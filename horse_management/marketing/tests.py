@@ -313,3 +313,14 @@ class QuoteMessageTests(TestCase):
         self.assertIn('Pro · £154 a month + VAT', message.quote)
         self.assertIn('25% off for 6 months (£115.50 a month)', message.quote)
         self.assertIn('£154 a month + VAT', mail.outbox[0].alternatives[0][0])
+
+
+class TrialAndNoticeTests(TestCase):
+    @override_settings(MARKETING_SITE_ENABLED=True)
+    def test_home_and_faq_state_trial_and_notice(self):
+        home = self.client.get('/').content.decode()
+        self.assertIn('30-day trial', home)
+        self.assertIn('1 month notice', home)
+        pricing = self.client.get('/pricing/').content.decode()
+        self.assertIn('30-day trial', pricing)
+        self.assertIn('1 month&#x27;s notice', pricing)

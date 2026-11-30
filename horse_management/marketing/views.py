@@ -60,6 +60,7 @@ def root(request):
             'horse_tabs': content.HORSE_TABS, 'showcase_stats': content.SHOWCASE_STATS,
             'showcase_week': content.SHOWCASE_WEEK, 'showcase_timeline': content.SHOWCASE_TIMELINE, 'plans': content.PLANS, 'addons': content.ADDONS, 'steps': content.STEPS,
             'beliefs': content.BELIEFS, 'partner_percent': content.PARTNER_PERCENT, 'offer_months': content.OFFER_MONTHS,
+            'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
     # The same address gives two pages, chosen by the session cookie.
     patch_vary_headers(response, ('Cookie',))

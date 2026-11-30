@@ -139,10 +139,13 @@ def quote_summary(q):
             f"({money(q['per_horse'])} per horse) · Offer: {offer}")
 
 
+TRIAL_DAYS = 30
+NOTICE = '1 month'
+
 PRICING_FAQ = [
     ('Can we try it first?',
-     'Yes. Ask us for a trial. We set it up with your own horses and owners, so you see Cgate working on '
-     'your yard before you decide.'),
+     f'Yes. Ask us for a {TRIAL_DAYS}-day trial. We set it up with your own horses and owners, so you see '
+     'Cgate working on your yard before you decide.'),
     ('How hard is it to get started?',
      'Not hard: set-up is fully supported. We set up your yard with you: horses, owners, stables, fields, '
      'livery rates and staff logins. You do not need any technical knowledge.'),
@@ -156,8 +159,8 @@ PRICING_FAQ = [
      'Simply. One bill each month: the number of horses times your plan price, plus any add-on, plus VAT. '
      'Onboarding and data transfer are included.'),
     ('Is there a contract? What if we want to leave?',
-     'No long contract. You pay month by month and can leave at short notice. Your data is yours: you can '
-     'export your horses and owners at any time.'),
+     f'No long contract. You pay month by month and can leave with {NOTICE}\'s notice. Your data is yours: '
+     'you can export your horses and owners at any time.'),
     ('How do you count horses?',
      'We count the horses at your yard each month. A horse that leaves stops counting the next month, so '
      'your bill follows your yard.'),
