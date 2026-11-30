@@ -50,7 +50,10 @@ _HEADINGS = {
     'height': 'height', 'heighthh': 'height', 'heighthands': 'height',
 }
 
-MAX_ROWS = 2000
+# Each row is matched and checked while the file is read, about 13
+# database queries a row, in the request. 500 rows is a large yard and
+# stays well inside the time a request may take; a longer file is split.
+MAX_ROWS = 500
 MAX_BYTES = 2 * 1024 * 1024
 
 # One-letter forms as on a racecard: m mare, f filly, c colt, g gelding,

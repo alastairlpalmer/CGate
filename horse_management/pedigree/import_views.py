@@ -4,12 +4,11 @@ Upload a CSV → a review screen with each row and each proposed change →
 Apply. Nothing changes a horse before Apply.
 """
 
-from datetime import date
-
 from django import forms
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from core.csv_export import csv_response
@@ -106,11 +105,37 @@ def records_backfill(request):
     return redirect('records_import_review', pk=batch.pk)
 
 
-def _read_decisions(request, batch):
-    """Store the ticks, choices and matches from the review form.
-    Returns the rows whose match changed (their changes were remade)."""
+# Rows on one page of the review. The form has one box for each proposed
+# change, about 16 for a new horse, and Django refuses a form with more
+# than 1,000 fields (DATA_UPLOAD_MAX_NUMBER_FIELDS). With every row on one
+# page, a file of about 67 new horses could not be applied, saved or
+# discarded: each button answered 400. A page of 25 rows stays far below
+# the limit, whatever the size of the file.
+REVIEW_PAGE_ROWS = 25
+
+
+def _review_page(batch, number):
+    """Page ``number`` of the batch's rows, in file order."""
+    from django.core.paginator import Paginator
+
+    paginator = Paginator(batch.rows.order_by('number', 'pk'), REVIEW_PAGE_ROWS)
+    return paginator.get_page(number)
+
+
+def _review_url(batch, page_number=1):
+    from django.urls import reverse
+
+    url = reverse('records_import_review', args=[batch.pk])
+    return f'{url}?page={page_number}' if int(page_number) > 1 else url
+
+
+def _read_decisions(request, rows):
+    """Store the ticks, choices and matches for ``rows``: the rows on the
+    page of the review form that was sent. Rows on other pages keep the
+    choices they have. Returns the rows whose match changed (their changes
+    were remade)."""
     rematched = []
-    for row in batch.rows.all():
+    for row in rows:
         if row.result.startswith('Left out'):
             continue
         if row.horse_id is None or row.match_how == 'chosen':
@@ -127,7 +152,8 @@ def _read_decisions(request, batch):
             row.create_new = create
             row.save(update_fields=['create_new'])
     remade = {row.pk for row in rematched}
-    for change in ProposedChange.objects.filter(row__batch=batch).exclude(row__pk__in=remade):
+    on_page = [row.pk for row in rows if row.pk not in remade]
+    for change in ProposedChange.objects.filter(row__pk__in=on_page):
         accept = f'accept_{change.pk}' in request.POST
         choice = change.choice
         if change.is_pedigree and (change.choice_ids or change.note):
@@ -151,18 +177,31 @@ def records_import_review(request, pk):
             batch.save(update_fields=['status'])
             messages.info(request, 'Discarded. Nothing was changed.')
             return redirect('records_imports')
-        rematched = _read_decisions(request, batch)
+        # The form holds one page of rows. Its choices are stored, then the
+        # button's action is done.
+        page = _review_page(batch, request.POST.get('page'))
+        here = _review_url(batch, page.number)
+        rematched = _read_decisions(request, list(page.object_list))
         if rematched:
             names = ', '.join(f'row {row.number}' for row in rematched)
             messages.info(request, f'The match changed for {names}. Check the changes, then apply.')
-            return redirect('records_import_review', pk=batch.pk)
+            return redirect(here)
+        goto = request.POST.get('goto', '')
+        if goto.isdigit():
+            # Another page: the choices on this one are stored first.
+            return redirect(_review_url(batch, _review_page(batch, goto).number))
         if action == 'apply':
+            # Apply uses the stored choices of every page.
             waiting = ProposedChange.objects.filter(row__batch=batch, accept=True, target__startswith='pedigree.',
-                                                    choice='').count()
-            if waiting:
-                messages.error(request, f'Choose the record for {waiting} pedigree name{"s" if waiting != 1 else ""} '
+                                                    choice='')
+            if waiting.exists():
+                count = waiting.count()
+                messages.error(request, f'Choose the record for {count} pedigree name{"s" if count != 1 else ""} '
                                         'first, or untick them.')
-                return redirect('records_import_review', pk=batch.pk)
+                # Open the page that has the first of them.
+                first = waiting.order_by('row__number', 'row__pk').values_list('row__number', flat=True).first()
+                before = batch.rows.filter(number__lt=first).count()
+                return redirect(_review_url(batch, before // REVIEW_PAGE_ROWS + 1))
             try:
                 counts = imports.apply_batch(batch, request.user)
             except imports.ApplyRefused as error:
@@ -174,13 +213,15 @@ def records_import_review(request, pk):
                 if counts['failed']:
                     text += f". {counts['failed']} row{'s' if counts['failed'] != 1 else ''} not saved: see below"
                 messages.success(request, text + '.')
-            return redirect('records_import_review', pk=batch.pk)
+            return redirect(here)
         messages.success(request, 'Your choices are saved. Nothing is applied yet.')
-        return redirect('records_import_review', pk=batch.pk)
+        return redirect(here)
 
-    rows = list(batch.rows.select_related('horse').prefetch_related('changes'))
-    ticked = sum(1 for row in rows for c in row.changes.all() if c.accept)
+    page = _review_page(batch, request.GET.get('page'))
+    rows = list(page.object_list.select_related('horse').prefetch_related('changes'))
     return render(request, 'pedigree/records/import_review.html', {
-        'tab': 'imports', 'batch': batch, 'rows': rows, 'ticked': ticked,
-        'is_open': batch.status == ImportBatch.Status.OPEN, 'today': date.today(),
+        'tab': 'imports', 'batch': batch, 'rows': rows, 'page': page,
+        'row_count': page.paginator.count,
+        'ticked': ProposedChange.objects.filter(row__batch=batch, accept=True).count(),
+        'is_open': batch.status == ImportBatch.Status.OPEN, 'today': timezone.localdate(),
     })
