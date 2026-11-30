@@ -23,10 +23,6 @@ CORE_GROUPS = [
      'line': 'Record a job on a phone, where it happens.',
      'points': ['Phone, tablet and computer', 'Quick find for any horse or owner', 'Feed stock and feeding',
                 'A login for each member of staff, with set access']},
-    {'key': 'support', 'icon': 'security', 'title': 'Set-up, support and security',
-     'line': 'We set you up, move your data and stay with you.',
-     'points': ['Set-up fully supported', 'Data transfer done for you', 'Support throughout', 'Two-step sign-in',
-                'Daily backups', 'Export your data at any time']},
 ]
 PRO_GROUPS = [
     {'key': 'maps', 'icon': 'locations', 'title': 'Maps, stables and fields',
@@ -44,12 +40,20 @@ PRO_GROUPS = [
 
 PLANS = [
     {'key': 'core', 'name': 'Core', 'price': Decimal('5'), 'for': 'Run the yard day to day',
-     'groups': CORE_GROUPS},
+     'includes': 'For every yard', 'groups': CORE_GROUPS},
     {'key': 'pro', 'name': 'Pro', 'price': Decimal('7'), 'for': 'Run the yard and its money',
      'includes': 'Everything in Core, plus', 'groups': PRO_GROUPS, 'recommended': True},
 ]
 _PLANS = {plan['key']: plan for plan in PLANS}
 DEFAULT_PLAN = 'pro'
+
+# In every plan: shown once, under the plan cards, not inside one of them.
+TRIAL_DAYS = 30
+NOTICE = '1 month'
+EVERY_PLAN = {'key': 'support', 'icon': 'security', 'title': 'Included in every plan',
+              'points': ['Set-up fully supported', 'Data transfer done for you', 'Support throughout',
+                         f'{TRIAL_DAYS}-day trial', f'{NOTICE} notice', 'Two-step sign-in', 'Daily backups',
+                         'Export your data at any time']}
 
 # Modules that are not out yet. A yard that adds one helps us build it.
 ADDONS = [
@@ -65,7 +69,7 @@ ADDONS = [
 _ADDONS = {addon['key']: addon for addon in ADDONS}
 
 # Every feature group, for checks (tests).
-FEATURES = CORE_GROUPS + PRO_GROUPS
+FEATURES = CORE_GROUPS + PRO_GROUPS + [EVERY_PLAN]
 
 EXAMPLE_HORSES = 20
 # No upper limit on yard size: the price is per horse at any size. The
@@ -139,9 +143,6 @@ def quote_summary(q):
             f"({money(q['per_horse'])} per horse) · Offer: {offer}")
 
 
-TRIAL_DAYS = 30
-NOTICE = '1 month'
-
 PRICING_FAQ = [
     ('Can we try it first?',
      f'Yes. Ask us for a {TRIAL_DAYS}-day trial. We set it up with your own horses and owners, so you see '
@@ -204,9 +205,9 @@ HERO_HORSES = [
 
 # Home page lists.
 STEPS = [
-    ('Set up your yard', 'Add your horses, owners, stables and livery rates.'),
-    ('Record the day', 'Moves, health jobs, visits and extras, on a phone in the yard.'),
-    ('Send the invoices', 'Made each month from what you recorded, and sent to owners and to Xero.'),
+    ('Set up your yard', 'We set it up with you and move your data across: horses, owners, stables and rates.'),
+    ('Record the day', 'Moves, health jobs, visits and extras go in once, on a phone in the yard.'),
+    ('The office work follows', 'Records, due dates, owner reminders, invoices and Xero stay up to date from it.'),
 ]
 
 BELIEFS = [
