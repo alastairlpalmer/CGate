@@ -142,8 +142,9 @@ no cross-customer isolation boundary to get wrong.
   (`CVET_SESSION_*`); untick the login in its practice to cut off a lost
   phone at once. When a visit is finished, one module (`cvet/billing.py`)
   writes the yard's part into the yard's own records: item names, amounts
-  and dates, never note text. It writes nothing while `CVET_TEST_MODE` is
-  on.
+  and dates, never note text. A note made while `CVET_TEST_MODE` is on is
+  a test note: it writes nothing there, and it is never on a real bill,
+  also when the mode changes while its visit is open.
 - The database connection requires TLS (`sslmode=require`), and so does the
   backup's `pg_dump`. `DATABASE_SSLMODE` changes it.
 

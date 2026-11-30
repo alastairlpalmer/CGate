@@ -136,20 +136,31 @@ def _parts_by_addressee(lines):
     by_addressee = defaultdict(list)
     for line in lines:
         visit = line.note.visit
+        is_test = _is_test(line)
         payers = line.note.payers if visit.bill_to == OWNERS else []
         parts = split_amount(line.total_inc_vat, payers)
         if not parts:
             # The yard is billed; or owners are, and this horse has none
             # on record. The yard asked for the visit, so the yard gets it.
-            key = (visit.is_test, YARD, None, visit.yard_name or 'The yard', visit.practice_client_id)
+            key = (is_test, YARD, None, visit.yard_name or 'The yard', visit.practice_client_id)
             by_addressee[key].append((line, Decimal('100.00'), line.total_inc_vat))
             continue
         share_sum = sum((Decimal(str(payer['share'])) for payer, _ in parts), Decimal('0'))
         for payer, amount in parts:
             share = (Decimal(str(payer['share'])) * 100 / share_sum).quantize(PENNY, ROUND_HALF_UP)
-            key = (visit.is_test, OWNERS, payer.get('owner_id'), payer['name'], visit.practice_client_id)
+            key = (is_test, OWNERS, payer.get('owner_id'), payer['name'], visit.practice_client_id)
             by_addressee[key].append((line, share, amount))
     return by_addressee
+
+
+def _is_test(line):
+    """True for an item that is test work: its visit is, or its note is.
+
+    A note goes on a visit of its own mode (views._visit_for). This also
+    covers a note stored before that rule, on a visit of the other mode:
+    a test item is never on a real bill.
+    """
+    return line.note.visit.is_test or line.note.is_test
 
 
 def make_bills(practice, *, visit=None, before=None):
@@ -375,7 +386,7 @@ def bill_month_end(today=None):
 
 def unbilled_summary(practice, is_test):
     """(number of visits, total) of finished work that is on no bill yet."""
-    lines = [line for line in unbilled_lines(practice) if line.note.visit.is_test == is_test]
+    lines = [line for line in unbilled_lines(practice) if _is_test(line) == is_test]
     visits = {line.note.visit_id for line in lines}
     return len(visits), sum((line.total_inc_vat for line in lines), Decimal('0.00'))
 

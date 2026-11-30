@@ -288,6 +288,8 @@ Rules that tests hold (`cvet/tests.py`):
 - The app shows **test notes** at the top of the screen.
 - Django admin → C-vet → Practices → select the practice → **Delete the test notes of the selected practices**. This deletes the notes, their files and their change history. It reads none of them. The receipts stay, so the test results are kept.
 - Set `CVET_TEST_MODE=False` when the trial with real clinical notes starts (phase 7). Do this after open decisions 1, 5 and 8 are closed and a vet adviser has checked the record design.
+- **Test notes and real notes never share a visit.** A phone keeps its open visit when the mode changes on the server. A note for a visit of the other mode goes on a visit of its own mode (`cvet/views.py`, `_visit_for`), so a real note is never on a TEST bill and a test item is never on a real bill. **Finish visit** closes both visits. On the day of the change, a phone that had an open test visit can show that client's visit twice until its next download: have each vet finish the open test visits and tap **Phone → Clear this phone** before the change.
+- **The date of a note cannot be in the future.** A phone with its clock ahead gave the visit, the bill and the yard's vaccination record a date that had not come. The server uses its own time for such a note, and keeps what the phone said on the receipt.
 
 ### What phase 3 does not do
 
@@ -442,7 +444,7 @@ One bill for each owner, for that owner's part (decision 18). The yard still get
 2. C-gate → Settings: the yard's email address, and its VAT rate (0 if the yard is not VAT-registered).
 3. In the app, **Prices**: mark each vaccination price with its vaccination type.
 4. In the app, **Phone → Bills**: choose when to bill the yard.
-5. Set `CVET_TEST_MODE=False`. Delete the test notes first (section 7b).
+5. Set `CVET_TEST_MODE=False`. Before that: each vet finishes any open test visit and taps **Phone → Clear this phone**; then delete the test notes (section 7b).
 6. After the first real visit, check in C-gate: Charges, Costs, the horses' health records, and the email. Then **Charges → Add margin**: choose "Vet and vaccination", type the margin, untick the charges that get none, and set it, before the owners are invoiced.
 
 ### What phase 6 does not do
