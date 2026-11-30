@@ -1617,18 +1617,19 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
             with transaction.atomic():
                 self.object = form.save()
                 ownership_formset.instance = self.object
-                ownership_formset.save()
-                # The open stay is billed to the Ownership card's primary owner,
-                # as on the ownership screen (manage_ownership_shares).
-                from ..services import PlacementService
-                PlacementService.sync_placement_owner(self.object)
+                # A change of owners applies from a date, as on the
+                # ownership screen (manage_ownership_shares).
+                change = _save_owners(self.request, self.object, ownership_formset)
         except ValidationError as error:
             ownership_formset.report(error)
             return self.render_to_response(
                 self.get_context_data(form=form, ownership_formset=ownership_formset)
             )
         _warn_if_incomplete_ownership(self.request, ownership_formset)
-        messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
+        note = f"Horse '{self.object.name}' updated successfully."
+        if change is not None:
+            note += _owner_change_note(change)
+        messages.success(self.request, note)
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
 
@@ -2747,16 +2748,15 @@ def manage_ownership_shares(request, pk):
         if formset.is_valid():
             try:
                 with transaction.atomic():
-                    formset.save()
-                    billed_to = PlacementService.sync_placement_owner(horse)
+                    change = _save_owners(request, horse, formset)
                 saved = True
             except ValidationError as error:
                 formset.report(error)
         if saved:
             _warn_if_incomplete_ownership(request, formset)
             note = f"Ownership shares for {horse.name} updated."
-            if billed_to is not None:
-                note += f" The current stay is now billed to {billed_to.name}."
+            if change is not None:
+                note += _owner_change_note(change)
             messages.success(request, note)
             return redirect('horse_detail', pk=horse.pk)
     else:
@@ -2766,6 +2766,52 @@ def manage_ownership_shares(request, pk):
         'horse': horse,
         'formset': formset,
     })
+
+
+def _owners_from(request):
+    """The "Owners change from" date beside the ownership rows. Today when
+    the box is empty, or the page has no such box."""
+    from datetime import date
+
+    raw = request.POST.get('owners_from', '').strip()
+    if not raw:
+        return timezone.localdate()
+    try:
+        return date.fromisoformat(raw)
+    except ValueError:
+        raise ValidationError("Enter the date the owners change from, for example 20/11/2026.") from None
+
+
+def _save_owners(request, horse, formset):
+    """Save the ownership rows of ``horse``, then bill by them from the
+    date on the form (PlacementService.change_owners). Call it in a
+    transaction. Returns the ``OwnerChange``, or None when who pays is the
+    same as before."""
+    from ..services import PlacementService
+
+    from_date = _owners_from(request)
+    # Locked before the read, so two saves at once cannot both start from
+    # the same owners (the formset locks the same row).
+    Horse.objects.select_for_update().filter(pk=horse.pk).first()
+    before = PlacementService.owner_arrangement(horse)
+    formset.save()
+    return PlacementService.change_owners(horse, before, from_date)
+
+
+def _owner_change_note(change):
+    """What a change of owners did to the billing, for the message."""
+    from django.utils.formats import date_format
+
+    day = date_format(change.from_date, 'j M Y')
+    if change.split:
+        who = f" to {change.billed_to.name}" if change.billed_to is not None else ' by the new shares'
+        return (
+            f" Livery from {day} is billed{who}."
+            " The days before that stay with the owners as they were."
+        )
+    if change.billed_to is not None:
+        return f" The current stay is now billed to {change.billed_to.name}."
+    return ''
 
 
 # Every health kind the dashboard collects for a horse. A high egg count

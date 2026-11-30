@@ -1,11 +1,12 @@
 """Ownership is shown in one place and the open stay follows it.
 
 The Ownership card on the horse page is the only owner shown. Saving the
-ownership screen points the open stay (the one livery is billed against)
-at the primary share; editing the open stay's owner moves a single share
-the other way. Past stays keep the owner they were billed to. The
-``sync_placement_owners`` command finds and fixes stays from before this
-rule.
+ownership screen points the stay from that day (the one livery is billed
+against) at the primary share: the days before the change stay with the
+owner as it was (core/tests/test_owner_change_date.py). Editing the open
+stay's owner moves a single share the other way. Past stays keep the
+owner they were billed to. The ``sync_placement_owners`` command finds
+and fixes stays from before this rule.
 """
 
 from datetime import timedelta
@@ -38,6 +39,9 @@ class OwnershipSyncTests(TestCase):
             rate_type=self.rate, start_date=self.today - timedelta(days=7),
         )
 
+    def _open_stay(self):
+        return Placement.objects.get(horse=self.horse, end_date__isnull=True)
+
     def _shares_post(self, *rows):
         data = {
             'ownership_shares-TOTAL_FORMS': str(len(rows)),
@@ -69,9 +73,12 @@ class OwnershipSyncTests(TestCase):
             self._shares_post((self.maite, '100', True)),
             follow=True,
         )
+        # The stay from today is Maite's. The 7 days before stay with Milly.
+        self.assertEqual(self._open_stay().owner, self.maite)
+        self.assertEqual(self._open_stay().start_date, self.today)
         self.stay.refresh_from_db()
-        self.assertEqual(self.stay.owner, self.maite)
-        self.assertContains(response, 'The current stay is now billed to Maite Marre.')
+        self.assertEqual((self.stay.owner, self.stay.end_date), (self.milly, self.today - timedelta(days=1)))
+        self.assertContains(response, 'is billed to Maite Marre.')
 
     def test_co_ownership_bills_the_stay_to_the_primary_contact(self):
         third = Owner.objects.create(name='Third Party')
@@ -79,8 +86,7 @@ class OwnershipSyncTests(TestCase):
             reverse('horse_ownership', args=[self.horse.pk]),
             self._shares_post((self.maite, '60', False), (third, '40', True)),
         )
-        self.stay.refresh_from_db()
-        self.assertEqual(self.stay.owner, third)
+        self.assertEqual(self._open_stay().owner, third)
 
     def test_past_stays_are_left_alone(self):
         old = Placement.objects.create(
@@ -235,8 +241,7 @@ class MovingSharesTests(OwnershipSyncTests):
         ])
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self._shares(), [('Maite Marre', Decimal('100.00'))])
-        self.stay.refresh_from_db()
-        self.assertEqual(self.stay.owner, self.maite)
+        self.assertEqual(self._open_stay().owner, self.maite)
 
     def test_over_100_is_still_refused(self):
         milly = self._share(self.milly, 100, primary=True)
@@ -265,5 +270,4 @@ class MovingSharesTests(OwnershipSyncTests):
             (maite, self.maite, '40', True, False),
         ], extra=horse_fields)
         self.assertEqual(response.status_code, 302)
-        self.stay.refresh_from_db()
-        self.assertEqual(self.stay.owner, self.maite)
+        self.assertEqual(self._open_stay().owner, self.maite)
