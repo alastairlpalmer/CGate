@@ -272,11 +272,21 @@ async function openVisit(page, clientName) {
   check('the horse says what it looks like', (await text(page, '#horse-ids')) === 'Bay mare, 12yo', await text(page, '#horse-ids'));
   await page.locator('#history .link', { hasText: 'Change' }).click();
   await page.waitForFunction(() => document.getElementById('note').value.startsWith('In foal'));
-  check('a note that is not sent opens again as it was', (await page.locator('#lines > li').count()) === 1 && (await text(page, '#lines-total')) === 'Total £40.00' && (await text(page, '#unsent')) === '4 notes not sent', await text(page, '#lines-total'));
+  // The note stays on the phone while it is open, so it still counts as not sent.
+  check('a note that is not sent opens again as it was', (await page.locator('#lines > li').count()) === 1 && (await text(page, '#lines-total')) === 'Total £40.00' && (await text(page, '#unsent')) === '5 notes not sent', `${await text(page, '#lines-total')}, ${await text(page, '#unsent')}`);
+  // Leave without saving: the note is as it was. Before, it was lost here.
+  await page.click('#back');
+  await horseRow(page, 'Juniper').click();
+  check('leaving a note that was open to be changed keeps it as it was', (await text(page, '#unsent')) === '5 notes not sent' && (await page.locator('#history').textContent()).includes('In foal. Scan again in a month.'), await text(page, '#unsent'));
+  await page.locator('#history .link', { hasText: 'Change' }).click();
+  await page.waitForFunction(() => document.getElementById('note').value.startsWith('In foal'));
   await page.fill('#note', 'In foal, 45 days. Scan again in a month.');
   await page.click('#save');
   await page.waitForFunction(() => document.getElementById('unsent').textContent === '5 notes not sent');
-  check('saved again, it is one note, as before', true);
+  await horseRow(page, 'Juniper').click();
+  const juniperNotes = await page.locator('#history').textContent();
+  check('saved again, it is one note, with the new words', juniperNotes.includes('In foal, 45 days.') && !juniperNotes.includes('In foal. Scan again'), juniperNotes.slice(0, 120));
+  await page.click('#back');
 
   // ── Visits: one open visit for each client, each folded to a line.
   await tab(page, 'visits');

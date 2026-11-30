@@ -32,7 +32,14 @@ vet, _ = User.objects.get_or_create(
 vet.set_password('qa-pass-123')
 vet.save()
 assign_role(vet, Role.objects.get(name='Vet'))
-PracticeMember.objects.get_or_create(practice=practice, user=vet)
+# Approved: a new member of a practice waits until a member lets it in
+# (cvet/access.py). Without this the vet gets "Forbidden" on /c-vet/.
+from django.utils import timezone
+
+member, _ = PracticeMember.objects.get_or_create(practice=practice, user=vet)
+if member.approved_at is None:
+    member.approved_at = timezone.now()
+    member.save(update_fields=['approved_at'])
 
 
 
