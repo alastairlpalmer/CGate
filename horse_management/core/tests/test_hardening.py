@@ -250,6 +250,7 @@ class BackupConnectionTests(SimpleTestCase):
         with tempfile.TemporaryDirectory() as folder, \
                 mock.patch.object(runner, 'settings', fake), \
                 mock.patch('shutil.which', return_value='/usr/bin/pg_dump'), \
+                mock.patch.object(runner, 'version_problem', return_value=''), \
                 mock.patch('subprocess.run', return_value=SimpleNamespace(returncode=1, stderr='no')) as run:
             with self.assertRaises(runner.BackupError):
                 runner.dump_database(folder)

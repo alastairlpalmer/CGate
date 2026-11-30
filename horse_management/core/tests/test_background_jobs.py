@@ -184,8 +184,14 @@ class HealthCheckTests(TestCase):
 
     @override_settings(BACKUP_ENABLED=True, BACKUP_STALE_HOURS=26)
     def test_backup_states(self):
+        from unittest import mock
+
         from core.models import BackupRun
 
+        # The pg_dump on the machine that runs the tests is not part of this test.
+        fits = mock.patch('core.backup.runner.version_problem', return_value='')
+        fits.start()
+        self.addCleanup(fits.stop)
         self.assertEqual(self.client.get('/_health/').json()['checks']['backup'], 'none yet')
         good = BackupRun.objects.create(status=BackupRun.STATUS_SUCCESS, finished_at=timezone.now())
         self.assertEqual(self.client.get('/_health/').json()['checks']['backup'], 'ok')
@@ -197,6 +203,30 @@ class HealthCheckTests(TestCase):
         response = self.client.get('/_health/')
         self.assertEqual(response.json()['checks']['backup'], 'failed')
         self.assertEqual(response.status_code, 503)
+
+    @override_settings(BACKUP_ENABLED=True, BACKUP_STALE_HOURS=26)
+    def test_a_pg_dump_older_than_the_database_shows_before_the_backup_fails(self):
+        """The last backup was good. The database was upgraded after it:
+        the health check is red now, not after tonight's failure."""
+        from unittest import mock
+
+        from core.models import BackupRun
+
+        BackupRun.objects.create(status=BackupRun.STATUS_SUCCESS, finished_at=timezone.now())
+        with mock.patch('core.backup.runner.version_problem', return_value='pg_dump on this host is version 17'):
+            response = self.client.get('/_health/')
+        self.assertEqual(response.json()['checks']['backup'], 'pg_dump too old')
+        self.assertEqual(response.status_code, 503)
+        # The public answer names the state only: no versions, no file names.
+        self.assertNotIn('17', response.content.decode())
+
+    @override_settings(BACKUP_ENABLED=False)
+    def test_backups_off_does_not_look_at_pg_dump(self):
+        from unittest import mock
+
+        with mock.patch('core.backup.runner.version_problem') as asked:
+            self.client.get('/_health/')
+        asked.assert_not_called()
 
     def test_ok_before_any_scheduled_run(self):
         response = self.client.get('/_health/')

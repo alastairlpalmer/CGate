@@ -81,7 +81,8 @@ a stopped process sends nothing. These two checks can.
       every 5 minutes. It returns 503 when the database or Redis is down,
       when no scheduled task has finished in 26 hours, when a scheduled
       task failed on its latest run, or (with `BACKUP_ENABLED` on) when the
-      latest backup failed or the last good one is older than 26 hours.
+      latest backup failed, the last good one is older than 26 hours, or
+      `pg_dump` is older than the database (see 2.3).
 - [ ] **Scheduled tasks:** in Healthchecks.io, create a project and copy its
       **ping key**. Create one check per task, with the slug set to the
       task's function name (for example `run_nightly_backup`,
@@ -177,8 +178,21 @@ Do not wait until 02:00 to find out whether it works.
 tasks**, tick `nightly-backup`, action **Run selected tasks**, **Go**. The
 result appears under **Core → Backup runs**.
 
-**If it fails**, the error says which of the three causes it is: no
-`pg_dump` in the image, wrong credentials, or the pooler problem above.
+**If it fails**, the error says which of the four causes it is: no
+`pg_dump` in the image, a `pg_dump` older than the database, wrong
+credentials, or the pooler problem above.
+
+**`pg_dump` older than the database.** `pg_dump` cannot dump a server of
+a newer major version. The image installs the operating system's
+`postgresql-client` package. The database's version is Supabase's: an
+upgrade there is one click, and the image does not follow it. The app
+makes the check itself: `/_health/` shows `"backup": "pg_dump too old"`
+and the backup stops with a message that gives the two versions. The
+cure is in the image: in `horse_management/railpack.json` and
+`horse_management/railpack.worker.json`, change `postgresql-client` to
+the package for the database's version (for example
+`postgresql-client-18`), then deploy. If that package is not in the
+image's operating system, do not upgrade the database before it is.
 
 **A `Success` row with a dash under Media is not a pass.** It means the
 media archive found nothing. Do 2.4 before ticking this phase off.

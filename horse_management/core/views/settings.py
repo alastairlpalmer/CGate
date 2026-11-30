@@ -73,8 +73,9 @@ def health_check(request):
     has finished in the last SCHEDULED_TASK_STALE_HOURS (a beat or worker
     that has stopped), that no scheduled task failed on its latest run,
     and, with BACKUP_ENABLED on, that a backup succeeded in the last
-    BACKUP_STALE_HOURS. The response names each part and its
-    state, and nothing more: it is public.
+    BACKUP_STALE_HOURS and that this host's pg_dump is not older than the
+    database. The response names each part and its state, and nothing
+    more: it is public.
     """
     checks = {
         'database': _check_database(),
@@ -159,15 +160,23 @@ def _check_scheduled_tasks():
 
 
 def _check_backup():
-    """'disabled', 'ok', 'none yet', 'failed' (latest run) or 'stale'."""
+    """'disabled', 'ok', 'none yet', 'failed' (latest run), 'stale', or
+    'pg_dump too old' (it cannot dump this database: the next backup will
+    fail, see core.backup.runner.version_problem)."""
     from datetime import timedelta
 
     from django.utils import timezone
 
+    from ..backup import runner
     from ..models import BackupRun
 
     if not settings.BACKUP_ENABLED:
         return 'disabled'
+    try:
+        if runner.version_problem():
+            return 'pg_dump too old'
+    except Exception:
+        logger.exception('Health check: pg_dump version')
     try:
         latest = BackupRun.objects.exclude(status=BackupRun.STATUS_RUNNING).order_by('-started_at').first()
         good = (BackupRun.objects.filter(status=BackupRun.STATUS_SUCCESS)
