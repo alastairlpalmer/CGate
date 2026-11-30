@@ -10,6 +10,7 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
@@ -74,7 +75,13 @@ def _report(request, result, done_word):
         )
     if result.other:
         messages.info(request, f"{result.other} not changed: only Planned work can be changed this way.")
-    if not (result.changed or result.future or result.other):
+    if result.left:
+        messages.warning(
+            request,
+            f"{result.left} not changed: the horse left the yard before that date. "
+            "Mark the work Did not work, or remove it.",
+        )
+    if not (result.changed or result.future or result.other or result.left):
         messages.info(request, "Nothing was changed.")
 
 
@@ -215,6 +222,16 @@ def log_mark(request):
 
 # ─── One record ──────────────────────────────────────────────────────
 
+def record_version(activity):
+    """A value that changes each time the record is saved.
+
+    The form for a saved record carries it. A save with an old value is
+    refused (ActivityUpdateView): someone changed the record after the
+    form opened.
+    """
+    return activity.updated_at.isoformat() if activity.updated_at else ''
+
+
 class ActivityFormViewMixin:
     """Shared by add and change: who did it, where to go after.
 
@@ -245,6 +262,9 @@ class ActivityFormViewMixin:
         form = context.get('form')
         status = form['status'].value() if form is not None else Activity.Status.DONE
         context['initial_status'] = status or Activity.Status.DONE
+        record = getattr(self, 'object', None)
+        # A saved record: the form carries its version (record_version).
+        context['record_version'] = record_version(record) if record is not None and record.pk else ''
         return context
 
 
@@ -289,8 +309,15 @@ class ActivityUpdateView(TrainingEnabledMixin, ActivityFormViewMixin, PopupFormM
         with transaction.atomic():
             locked = (
                 Activity.objects.select_for_update(of=('self',))
-                .select_related('horse', 'extra_charge').get(pk=self.object.pk)
+                .select_related('horse', 'extra_charge', 'updated_by').get(pk=self.object.pk)
             )
+            # The sheet posts every field. If someone changed the record
+            # after this sheet opened (Done on the board, for example), a
+            # save put the old values back: Done became Planned again and
+            # its charge was removed. So such a save is refused.
+            sent = self.request.POST.get('version', '')
+            if sent and sent != record_version(locked):
+                return self._changed_since_opened(locked)
             billed = charges.refuse_if_billed([locked])
             if billed:
                 form.add_error(None, charges.billed_message(billed))
@@ -304,6 +331,25 @@ class ActivityUpdateView(TrainingEnabledMixin, ActivityFormViewMixin, PopupFormM
         messages.success(self.request, f"Training record for {form.instance.horse.name} saved.")
         _charge_feedback(self.request, counts)
         return response
+
+    def _changed_since_opened(self, current):
+        """Show the record as it is now, with a notice. Nothing is saved."""
+        self.object = current
+        kwargs = self.get_form_kwargs()
+        kwargs.pop('data', None)
+        kwargs.pop('files', None)
+        kwargs['instance'] = current
+        who = current.updated_by
+        name = (who.get_full_name() or who.get_username()) if who else 'Someone'
+        when = timezone.localtime(current.updated_at)
+        day = 'today' if when.date() == timezone.localdate() else f"on {date_format(when, 'j M')}"
+        notice = (
+            f"{name} changed this record {day} at {when:%H:%M}, after you opened it. "
+            "Nothing was saved. This is the record as it is now: make your change again."
+        )
+        return self.render_to_response(
+            self.get_context_data(form=self.get_form_class()(**kwargs), changed_notice=notice)
+        )
 
 
 @training_enabled
@@ -744,6 +790,11 @@ def training_board(request, day=None):
                 since=status.status_since if status else None,
             )
             row.fact = facts[0] if facts else None
+    # No Done button on work dated after its horse left the yard: Done
+    # there is refused (services.left_before).
+    gone = services.left_before(rows) if any(not r.horse.is_active for r in rows) else {}
+    for row in rows:
+        row.left_before = row.pk in gone
     on_board = board.on_board_horse_ids() if lot_days and can_change else set()
     taken = board.horses_on_board(day) if lot_days else set()
     horse_count = 0

@@ -23,15 +23,51 @@ class MarkResult:
     changed: int = 0
     future: int = 0     # Planned, but dated after today: not changed
     other: int = 0      # Not Planned: not changed
+    left: int = 0       # Dated after the horse left the yard: not changed
     charges: dict = field(default_factory=dict)     # phase 5: training.charges.sync counts
 
     @property
     def skipped(self):
-        return self.future + self.other
+        return self.future + self.other + self.left
 
 
 def _ids(activities):
     return [a.pk if isinstance(a, Activity) else int(a) for a in activities]
+
+
+def last_days_on_yard(horse_ids):
+    """``{horse id: its last day on the yard}`` for the horses that have left.
+
+    The last day is the end of the horse's last stay. It is None when no
+    stay with an end is on record. Horses still on the yard are not in it.
+    """
+    from core.models import Horse, Placement
+
+    gone = set(Horse.objects.filter(pk__in=set(horse_ids), is_active=False).values_list('pk', flat=True))
+    if not gone:
+        return {}
+    ended = dict(
+        Placement.objects.filter(horse_id__in=gone).values('horse_id')
+        .annotate(last=Max('end_date')).values_list('horse_id', 'last')
+    )
+    return {pk: ended.get(pk) for pk in gone}
+
+
+def left_before(rows):
+    """``{row pk: the horse's last day}`` for work dated after its horse left.
+
+    A row stays on the board when its horse leaves the yard, and the
+    trainer marks it (plan 5.5). Work on the horse's last day, or before
+    it, can be Done: the horse was here. Work dated after that day did not
+    take place, and Done made a charge for it on the owner's next invoice.
+    """
+    rows = list(rows)
+    last_days = last_days_on_yard(row.horse_id for row in rows)
+    return {
+        row.pk: last_days[row.horse_id] for row in rows
+        if row.horse_id in last_days
+        and (last_days[row.horse_id] is None or row.date > last_days[row.horse_id])
+    }
 
 
 def _save(rows, user, fields=CHANGED_FIELDS):
@@ -46,10 +82,14 @@ def _save(rows, user, fields=CHANGED_FIELDS):
 
 @transaction.atomic
 def mark_done(activities, *, user, today=None):
-    """Planned → Done, for rows dated today or earlier."""
+    """Planned → Done, for rows dated today or earlier.
+
+    Not for work dated after the horse left the yard (``left_before``).
+    """
     today = today or timezone.localdate()
     ids = _ids(activities)
     rows = list(Activity.objects.select_for_update().filter(pk__in=ids))
+    gone = left_before(rows)
     result = MarkResult()
     to_change = []
     for row in rows:
@@ -57,6 +97,8 @@ def mark_done(activities, *, user, today=None):
             result.other += 1
         elif row.date > today:
             result.future += 1
+        elif row.pk in gone:
+            result.left += 1    # no work, so no charge
         else:
             row.status = Activity.Status.DONE
             row.reason = ''

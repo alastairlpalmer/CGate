@@ -6,7 +6,12 @@ training/partials/_activity_fields.html.
 <form method="post" action="{{ request.get_full_path }}"
       hx-post="{{ request.get_full_path }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">
     {% csrf_token %}
+    {# Stops a save on top of a newer change (training.views.record_version). #}
+    {% if record_version %}<input type="hidden" name="version" value="{{ record_version }}">{% endif %}
     <div class="px-4 py-3 space-y-3" x-data="{ status: '{{ initial_status|escapejs }}' }">
+        {% if changed_notice %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3 text-sm text-error-red" role="alert" data-changed-notice>{{ changed_notice }}</div>
+        {% endif %}
         {% if popup_saved_note %}
         <div class="rounded-lg border border-sage/20 bg-sage-50 p-3 text-sm text-forest" role="status" data-popup-fresh>{{ popup_saved_note }}</div>
         {% endif %}

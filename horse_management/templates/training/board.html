@@ -181,7 +181,7 @@
                     </a>
                     {% if can_change %}
                     <span class="flex items-center gap-1 shrink-0">
-                        {% if row.can_mark_done %}
+                        {% if row.can_mark_done and not row.left_before %}
                         <form method="post" action="{% url 'training_activity_mark' row.pk %}">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="done">
