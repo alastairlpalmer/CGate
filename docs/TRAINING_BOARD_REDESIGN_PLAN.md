@@ -281,6 +281,27 @@ Not built, for the owner to decide:
 | J1 | A kind on a condition: Injury, Illness, Other, and the part of the body. | A change to the Health data. It gives a true "injury" tag and a list of injuries. |
 | J2 | One step for an injury: one form makes the condition, sets Box rest with a review date, and takes the horse off the boards. | Now it is four steps (the help guide lists them). |
 
+### 9.6 The injury kind and the injury form
+
+The owner chose all three options on 30 Nov 2026: J1 and J2 of section 9.5, and a PostgreSQL job in CI. The PostgreSQL job was already on `main` by then, from another change (the `test-postgres` job in `.github/workflows/ci.yml`, with `horse_management/test_settings_pg.py`). It was not built a second time.
+
+**The kind (J1).** A condition has a **Kind** (Injury, Illness, Other) and a **Part of the body** (Near fore, Off fore, Near hind, Off hind, Back, Neck, Head, Body, Other). Near is the horse's left side and off is its right side. A condition from before this change is Other. The kind shows on the horse page (the conditions card and the Timeline), on the training profile and in the conditions list, which has a Kind filter. Data: two columns on `health.MedicalCondition`, migration `health/0017`.
+
+**The form (J2).** One form, `health/injury.py`, at `/health/injuries/<horse>/add/`. It needs Full on Health.
+
+| Part | What one save does |
+|---|---|
+| The injury | A condition with the kind Injury, Active, on the date of the injury. |
+| Training | Planned work from the date of the injury to today becomes Did not work: Lame or sore. Work that is Done stays Done. The horse gets its new status (Box rest, Resting, Light work, or No change) with a review date. For Box rest and Resting it comes off the lot boards after today. |
+| The vet | If a vet saw the horse: a vet visit with the vet, the treatment and a follow-up date, and no cost. |
+
+- The training part shows only when Training is on and the person has Full on Training. If not, the form records the health part.
+- A horse in work starts with **Box rest** chosen. A horse that is not in work starts with **No change**.
+- Everything is one transaction: a fault in one part saves no part.
+- The form is on the board (the **…** menu of each horse), on the training profile, and on the horse page in **Notes & conditions**.
+
+Tests: 20, in `health/test_injury.py`.
+
 ## 10. Not in this plan
 
 - Messages inside the app to each rider ("your horses tomorrow").

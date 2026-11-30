@@ -355,7 +355,7 @@
                                         <span class="text-xs font-semibold text-sage">Training</span>
                                         {% elif event.type == 'condition' %}
                                         <svg class="w-3.5 h-3.5 text-charcoal-light shrink-0" aria-hidden="true"><use href="#i-heart"/></svg>
-                                        <span class="text-xs font-semibold text-charcoal-light">Condition</span>
+                                        <span class="text-xs font-semibold text-charcoal-light">{{ event.obj.kind_label }}</span>
                                         {% elif event.type == 'training_status' %}
                                         <svg class="w-3.5 h-3.5 text-sage shrink-0" aria-hidden="true"><use href="#i-stopwatch"/></svg>
                                         <span class="text-xs font-semibold text-sage">Training status</span>
@@ -480,7 +480,7 @@
                                     <p class="text-charcoal font-medium">{{ event.obj.work_type.name }}{% if event.obj.effort_label %} <span class="badge-neutral ml-1">{{ event.obj.effort_label }}</span>{% endif %}</p>
                                     <p class="text-sage text-xs mt-0.5">{% include 'training/_status_badge.html' with activity=event.obj %}{% if event.obj.minutes %} &middot; {{ event.obj.minutes }} min{% endif %}{% if event.obj.notes %} &middot; {{ event.obj.notes|truncatechars:120 }}{% endif %}</p>
                                     {% elif event.type == 'condition' %}
-                                    <p class="text-charcoal font-medium">{{ event.obj.name }}</p>
+                                    <p class="text-charcoal font-medium">{{ event.obj.name }}{% if event.obj.body_part %} <span class="font-normal text-charcoal-light">&middot; {{ event.obj.get_body_part_display }}</span>{% endif %}</p>
                                     <p class="text-sage text-xs mt-0.5">{% if event.obj.status == 'resolved' %}<span class="badge-neutral">Resolved</span>{% elif event.obj.status == 'monitoring' %}<span class="badge-info">Monitoring</span>{% else %}<span class="badge-warning">Active</span>{% endif %}{% if not event.obj.diagnosed_date %} &middot; recorded on this date{% endif %}{% if event.obj.notes %} &middot; {{ event.obj.notes|truncatechars:140 }}{% endif %}</p>
                                     {% elif event.type == 'training_status' %}
                                     <p class="text-charcoal font-medium">{% include 'training/_training_status.html' with value=event.obj.status label=event.obj.label %}</p>
@@ -520,7 +520,13 @@
             <div class="card order-first lg:order-none" id="notes-conditions">
                 <div class="section-header">
                     <h2 class="section-title">Notes &amp; conditions</h2>
-                    {% if feature_access.health.full %}<a href="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-get="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add condition for {{ horse.name }}" class="btn-ghost btn-xs">Add condition</a>{% endif %}
+                    {% if feature_access.health.full %}
+                    <span class="flex items-center gap-1">
+                        {# One form for an injury: the condition, the vet visit and the training status (training board redesign plan, 9.6). #}
+                        <a href="{% url 'injury_create' horse.pk %}" hx-get="{% url 'injury_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ horse.name }}" class="btn-ghost btn-xs">Record an injury</a>
+                        <a href="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-get="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add condition for {{ horse.name }}" class="btn-ghost btn-xs">Add condition</a>
+                    </span>
+                    {% endif %}
                 </div>
                 <div class="p-4">
                     {% if horse.breeding or horse.notes %}

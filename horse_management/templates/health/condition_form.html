@@ -47,6 +47,9 @@
                         <p class="text-xs text-sage mt-1">e.g. Laminitis, Sweet Itch, Colic</p>
                     </div>
 
+                    {% include "includes/form_field.html" with field=form.kind %}
+                    {% include "includes/form_field.html" with field=form.body_part %}
+
                     <div>
                         <label for="{{ form.diagnosed_date.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.diagnosed_date.label }}</label>
                         {{ form.diagnosed_date }}

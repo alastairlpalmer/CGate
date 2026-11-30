@@ -1194,11 +1194,15 @@ class MedicalConditionListView(FeatureAccessMixin, ListView):
         status = self.request.GET.get('status')
         if status:
             queryset = queryset.filter(status=status)
+        kind = self.request.GET.get('kind')
+        if kind in MedicalCondition.Kind.values:
+            queryset = queryset.filter(kind=kind)
         return queryset
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
+        context['kinds'] = MedicalCondition.Kind.choices
         return context
 
 
