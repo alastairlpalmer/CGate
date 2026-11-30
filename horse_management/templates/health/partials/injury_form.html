@@ -1,0 +1,63 @@
+{% comment %}
+One form that records an injury (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.6),
+in the shared pop-up sheet. Three parts: the injury, the training part
+(only when Training is on and the person can change it), and the vet part,
+which opens when a vet saw the horse. Context: horse, form, with_training,
+initial_status, initial_vet, next.
+{% endcomment %}
+<form method="post" action="{% url 'injury_create' horse.pk %}"
+      hx-post="{% url 'injury_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+      x-data="{ status: '{{ initial_status|escapejs }}', vet: {{ initial_vet|yesno:'true,false' }} }">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="px-4 py-3 space-y-3">
+        {% if form.non_field_errors %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert">
+            <p class="text-sm font-medium text-error-red">This wasn't saved:</p>
+            {% for error in form.non_field_errors %}<p class="text-sm text-error-red mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {% include "includes/form_field.html" with field=form.name span="2" %}
+            {% include "includes/form_field.html" with field=form.body_part %}
+            {% include "includes/form_field.html" with field=form.date %}
+            {% include "includes/form_field.html" with field=form.notes span="2" %}
+        </div>
+
+        {% if with_training %}
+        <fieldset class="injury-part{% if form.status.errors %} field-invalid{% endif %}">
+            <legend class="block text-sm font-medium text-charcoal">{{ form.status.label }}</legend>
+            <p class="text-xs text-sage">Now: {{ form.current_status_label }}.</p>
+            <div class="choice-seg mt-1">
+                {% for value, label in form.status.field.choices %}
+                <label class="choice-seg-item">
+                    <input type="radio" name="status" value="{{ value }}" x-model="status" class="sr-only"{% if form.status.value == value %} checked{% endif %}>
+                    <span>{{ label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if form.status.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.status.errors.0 }}</p>{% endif %}
+            <div class="mt-3" x-show="status === 'box_rest' || status === 'resting'" x-cloak>
+                {% include "includes/form_field.html" with field=form.review_on %}
+            </div>
+            <p class="mt-2 text-xs text-sage" x-show="status === 'box_rest' || status === 'resting'" x-cloak>The horse comes off the lot boards: planned work after today is removed.</p>
+            <div class="mt-3">{% include "includes/form_field.html" with field=form.not_worked %}</div>
+        </fieldset>
+        {% endif %}
+
+        <fieldset class="injury-part">
+            <legend class="sr-only">Vet</legend>
+            {% include "includes/form_field.html" with field=form.vet_visit %}
+            <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 mt-3" x-show="vet" x-cloak>
+                {% include "includes/form_field.html" with field=form.vet %}
+                {% include "includes/form_field.html" with field=form.follow_up_date %}
+                {% include "includes/form_field.html" with field=form.treatment span="2" %}
+                <p class="sm:col-span-2 text-xs text-sage">This makes a vet visit record with no cost. Add the cost on the vet visit later.</p>
+            </div>
+        </fieldset>
+    </div>
+    <div class="popup-footer">
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        <button type="submit" class="btn-primary">Record the injury</button>
+    </div>
+</form>

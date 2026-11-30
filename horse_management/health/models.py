@@ -745,10 +745,37 @@ class MedicalCondition(models.Model):
         RESOLVED = 'resolved', 'Resolved'
         MONITORING = 'monitoring', 'Monitoring'
 
+    # An injury is a condition with a kind (training board redesign plan,
+    # 9.6). A condition from before the kind existed is Other.
+    class Kind(models.TextChoices):
+        INJURY = 'injury', 'Injury'
+        ILLNESS = 'illness', 'Illness'
+        OTHER = 'other', 'Other'
+
+    # Near is the horse's left side and off is its right side.
+    class BodyPart(models.TextChoices):
+        NEAR_FORE = 'near_fore', 'Near fore'
+        OFF_FORE = 'off_fore', 'Off fore'
+        NEAR_HIND = 'near_hind', 'Near hind'
+        OFF_HIND = 'off_hind', 'Off hind'
+        BACK = 'back', 'Back'
+        NECK = 'neck', 'Neck'
+        HEAD = 'head', 'Head'
+        BODY = 'body', 'Body'
+        OTHER = 'other', 'Other'
+
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='medical_conditions'
     )
     name = models.CharField(max_length=200, help_text="e.g. Laminitis, Sweet Itch")
+    # db_default: the old code can still add a condition while a deploy
+    # runs (core/tests/test_deploy_safety.py).
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.OTHER, db_default=Kind.OTHER)
+    body_part = models.CharField(
+        max_length=10, choices=BodyPart.choices, blank=True, default='', db_default='',
+        verbose_name='Part of the body',
+        help_text='Near is the left side of the horse. Off is the right side.',
+    )
     diagnosed_date = models.DateField(null=True, blank=True)
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.ACTIVE
@@ -762,6 +789,15 @@ class MedicalCondition(models.Model):
 
     def __str__(self):
         return f"{self.horse.name} - {self.name} ({self.get_status_display()})"
+
+    @property
+    def kind_label(self):
+        """The word for this record on a timeline: Injury, Illness or Condition."""
+        return 'Condition' if self.kind == self.Kind.OTHER else self.get_kind_display()
+
+    @property
+    def is_injury(self):
+        return self.kind == self.Kind.INJURY
 
 
 class VetVisit(models.Model):

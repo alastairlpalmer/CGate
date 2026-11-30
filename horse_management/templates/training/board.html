@@ -226,6 +226,9 @@
                                 <a href="{% url 'condition_create' %}?horse={{ row.horse.pk }}" hx-get="{% url 'condition_create' %}?horse={{ row.horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Condition for {{ row.horse.name }}" class="row-menu-item">Record a condition</a>
                                 <a href="{% url 'vet_visit_create' %}?horse={{ row.horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ row.horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ row.horse.name }}" class="row-menu-item">Record a vet visit</a>
                                 {% endif %}
+                                {% if can_record_health %}
+                                <a href="{% url 'injury_create' row.horse.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'injury_create' row.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ row.horse.name }}" class="row-menu-item">Record an injury</a>
+                                {% endif %}
                                 <a href="{% url 'training_note_create' row.horse.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_note_create' row.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Note about {{ row.horse.name }}" class="row-menu-item">Add a note about {{ row.horse.name }}</a>
                                 <a href="{% url 'training_horse_profile' row.horse.pk %}" class="row-menu-item">Training profile</a>
                                 {% for other in lot_day.other_days %}

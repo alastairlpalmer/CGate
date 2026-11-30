@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block title %}Injury for {{ horse.name }} - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header"><div><h1 class="page-title">Injury for {{ horse.name }}</h1><p class="page-subtitle">One form: the injury, the training status and the vet visit.</p></div></div>
+    <div class="card">{% include 'health/partials/injury_form.html' %}</div>
+</div>
+{% endblock %}

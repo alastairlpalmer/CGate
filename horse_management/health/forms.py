@@ -367,13 +367,28 @@ class WormEggCountForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMix
         }
 
 
-class MedicalConditionForm(ActiveHorseFormMixin, forms.ModelForm):
+class ConditionKindMixin:
+    """The kind of a condition is a choice with a default. A form that
+    sends no kind (a page drawn before the kind existed, a script) records
+    Other, and is not refused."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['kind'].required = False
+
+    def clean_kind(self):
+        return self.cleaned_data.get('kind') or MedicalCondition.Kind.OTHER
+
+
+class MedicalConditionForm(ConditionKindMixin, ActiveHorseFormMixin, forms.ModelForm):
     class Meta:
         model = MedicalCondition
-        fields = ['horse', 'name', 'diagnosed_date', 'status', 'notes']
+        fields = ['horse', 'name', 'kind', 'body_part', 'diagnosed_date', 'status', 'notes']
         widgets = {
             'horse': forms.Select(attrs={'class': 'form-select'}),
             'name': forms.TextInput(attrs={'class': 'form-input'}),
+            'kind': forms.Select(attrs={'class': 'form-select'}),
+            'body_part': forms.Select(attrs={'class': 'form-select'}),
             'diagnosed_date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
@@ -645,12 +660,14 @@ class BulkRestoreForm(forms.Form):
     """
 
 
-class BulkMedicalConditionForm(forms.ModelForm):
+class BulkMedicalConditionForm(ConditionKindMixin, forms.ModelForm):
     class Meta:
         model = MedicalCondition
-        fields = ['name', 'diagnosed_date', 'status', 'notes']
+        fields = ['name', 'kind', 'body_part', 'diagnosed_date', 'status', 'notes']
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-input'}),
+            'kind': forms.Select(attrs={'class': 'form-select'}),
+            'body_part': forms.Select(attrs={'class': 'form-select'}),
             'diagnosed_date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'status': forms.Select(attrs={'class': 'form-select'}),
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),

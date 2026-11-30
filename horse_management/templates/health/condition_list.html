@@ -47,6 +47,13 @@
                     <option value="monitoring" {% if request.GET.status == 'monitoring' %}selected{% endif %}>Monitoring</option>
                 </select>
             </div>
+            <div>
+                <label for="filter-kind" class="dt-label mb-1">Kind</label>
+                <select id="filter-kind" name="kind" class="form-select">
+                    <option value="">All</option>
+                    {% for value, label in kinds %}<option value="{{ value }}" {% if request.GET.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+            </div>
             <div class="flex items-end gap-2">
                 <button type="submit" class="btn-secondary">Filter</button>
                 <a href="{% url 'condition_list' %}" class="btn-secondary">Clear</a>
@@ -73,7 +80,7 @@
                         <td data-label="Horse">
                             <a href="{% url 'horse_detail' c.horse.pk %}" class="link tap-pad">{{ c.horse.name }}</a>
                         </td>
-                        <td data-label="Condition">{{ c.name }}</td>
+                        <td data-label="Condition">{{ c.name }}{% if c.kind != 'other' or c.body_part %}<span class="block text-xs text-sage">{% if c.kind != 'other' %}{{ c.get_kind_display }}{% endif %}{% if c.kind != 'other' and c.body_part %} &middot; {% endif %}{% if c.body_part %}{{ c.get_body_part_display }}{% endif %}</span>{% endif %}</td>
                         <td class="text-sage" data-label="Diagnosed">{{ c.diagnosed_date|default:"-" }}</td>
                         <td data-label="Status">
                             {% if c.status == 'active' %}

@@ -36,6 +36,10 @@
             <a href="{% url 'training_note_create' horse.pk %}" hx-get="{% url 'training_note_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                data-popup-title="Note about {{ horse.name }}" class="btn-secondary max-sm:flex-1 justify-center">Add note</a>
             {% endif %}
+            {% if can_change_health %}
+            <a href="{% url 'injury_create' horse.pk %}?next={{ profile_url|urlencode }}" hx-get="{% url 'injury_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Injury for {{ horse.name }}" class="btn-ghost">Record an injury</a>
+            {% endif %}
         </div>
     </div>
 
@@ -148,7 +152,7 @@
                 {% with c=entry.obj %}
                 <li class="profile-entry">
                     <div class="flex items-start justify-between gap-2">
-                        <p class="profile-entry-head"><span class="font-medium text-charcoal">{{ entry.date|date:"D j M Y" }}</span> &middot; Condition {% if c.status == 'resolved' %}<span class="badge-neutral">Resolved</span>{% elif c.status == 'monitoring' %}<span class="badge-info">Monitoring</span>{% else %}<span class="badge-warning">Active</span>{% endif %}</p>
+                        <p class="profile-entry-head"><span class="font-medium text-charcoal">{{ entry.date|date:"D j M Y" }}</span> &middot; {{ c.kind_label }}{% if c.body_part %} &middot; {{ c.get_body_part_display }}{% endif %} {% if c.status == 'resolved' %}<span class="badge-neutral">Resolved</span>{% elif c.status == 'monitoring' %}<span class="badge-info">Monitoring</span>{% else %}<span class="badge-warning">Active</span>{% endif %}</p>
                         {% if can_change_health %}
                         <a href="{% url 'condition_update' c.pk %}" hx-get="{% url 'condition_update' c.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit condition" class="link text-xs tap-pad shrink-0" aria-label="Edit the condition {{ c.name }}">Edit</a>
                         {% endif %}

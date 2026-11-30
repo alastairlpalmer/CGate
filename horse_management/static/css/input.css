@@ -3044,6 +3044,9 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .board-start-foot { @apply px-4 py-2 border-t border-light-sage flex flex-wrap items-center gap-x-5 gap-y-1 text-sm; }
     .lot-day.is-preview { @apply border-dashed border-sage-300 shadow-none; }
 
+    /* The injury form: each part after the first starts with a rule. */
+    .injury-part { @apply pt-3 border-t border-light-sage; }
+
     /* The training profile: four figures in one card, the 8-week calendar,
        and the list of work and notes. */
     .fact-grid { @apply grid grid-cols-2 gap-px bg-light-sage sm:grid-cols-4 lg:grid-cols-2; }
