@@ -205,9 +205,9 @@ HERO_HORSES = [
 
 # Home page lists.
 STEPS = [
-    ('Set up your yard', 'Add your horses, owners, stables and livery rates.'),
-    ('Record the day', 'Moves, health jobs, visits and extras, on a phone in the yard.'),
-    ('Send the invoices', 'Made each month from what you recorded, and sent to owners and to Xero.'),
+    ('Set up your yard', 'We set it up with you and move your data across: horses, owners, stables and rates.'),
+    ('Record the day', 'Moves, health jobs, visits and extras go in once, on a phone in the yard.'),
+    ('The office work follows', 'Records, due dates, owner reminders, invoices and Xero stay up to date from it.'),
 ]
 
 BELIEFS = [
