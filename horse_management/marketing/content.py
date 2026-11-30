@@ -52,7 +52,7 @@ TRIAL_DAYS = 30
 NOTICE = '1 month'
 EVERY_PLAN = {'key': 'support', 'icon': 'security', 'title': 'Included in every plan',
               'points': ['Set-up fully supported', 'Data transfer done for you', 'Support throughout',
-                         f'{TRIAL_DAYS}-day trial', f'{NOTICE} notice', 'Two-step sign-in', 'Daily backups',
+                         f'Free {TRIAL_DAYS}-day trial', f'{NOTICE} notice', 'Two-step sign-in', 'Daily backups',
                          'Export your data at any time']}
 
 # Modules that are not out yet. A yard that adds one helps us build it.
@@ -145,7 +145,7 @@ def quote_summary(q):
 
 PRICING_FAQ = [
     ('Can we try it first?',
-     f'Yes. Ask us for a {TRIAL_DAYS}-day trial. We set it up with your own horses and owners, so you see '
+     f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We set it up with your own horses and owners, so you see '
      'Cgate working on your yard before you decide.'),
     ('How hard is it to get started?',
      'Not hard: set-up is fully supported. We set up your yard with you: horses, owners, stables, fields, '
