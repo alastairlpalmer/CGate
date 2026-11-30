@@ -2328,7 +2328,6 @@ def new_arrival(request):
                 })
             returning = None
             shares = _co_owner_shares(form, co_owners)
-            chose_stable = form.cleaned_data.get('stable') is not None
             try:
                 # One transaction when a stable was picked: if it turns
                 # out to be taken, the horse is not left created with no
@@ -2353,9 +2352,9 @@ def new_arrival(request):
                     )
                     _assign_chosen_stable(horse, form, form.cleaned_data['arrival_date'])
             except ValidationError as e:
-                if not chose_stable:
-                    # As before this form had a stable on it.
-                    raise
+                # Shown on the form, with or without a stable. Before, an
+                # error with no stable chosen (an arrival dated in the
+                # future, for example) was an error page.
                 form.add_error(None, e)
             else:
                 messages.success(request, format_html(
