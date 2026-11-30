@@ -122,7 +122,8 @@ Tap a horse. One form opens, with three steps and one button:
 
 - Past visits by date, with lines and totals.
 - Each month's total: "November: 18 horses · £1,530 · Paid / Not paid yet".
-- The farrier can change a line on the **same day**, before the yard checks it. After that, the farrier asks the yard.
+- The farrier can change a line on the **same day**, before the yard checks it or pays for it. After that, the farrier asks the yard. A line of a paid visit keeps its cost in the staff form too: the payment is one yard cost for the month's visits.
+- A visit is one day's work. If the farrier did not tap **Finish visit**, the visit stays open. When the farrier next adds a horse, that earlier visit is finished first and billed with its own date, and the new work goes on a new visit. Today's visit says when an earlier visit is not finished.
 
 ### What the farrier never sees
 

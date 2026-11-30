@@ -303,7 +303,7 @@ Each activity on the board has `follows_lot = True` until someone changes that h
 - **Training does not hook into the departure code.** A horse becomes inactive by at least 6 paths (6, "Departures"), and a departure can be undone. So the board checks `Horse.is_active` itself:
   - Board start and **Copy** skip a horse that is not active.
   - A horse that is not active keeps its `LotMember` row. The Lots tab shows it under "Left the yard", with **Remove**. If the departure is undone, the horse is back in its lot.
-  - On a board that already started, the row of a horse that is not active shows "Left the yard". **Mark lot done** does not change that row. The trainer marks it Done, Did not work or removes it.
+  - On a board that already started, the row of a horse that is not active shows "Left the yard". **Mark lot done** does not change that row. The trainer marks it Done, Did not work or removes it. Done is possible only for work on or before the horse's last day on the yard: work after that day did not take place, and Done makes a charge.
   - Past Done and Did not work activities of a horse that left never change.
 
 ### 5.6 The date is the day of the work
