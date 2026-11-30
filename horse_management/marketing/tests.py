@@ -319,8 +319,8 @@ class TrialAndNoticeTests(TestCase):
     @override_settings(MARKETING_SITE_ENABLED=True)
     def test_home_and_faq_state_trial_and_notice(self):
         home = self.client.get('/').content.decode()
-        self.assertIn('30-day trial', home)
+        self.assertIn('Free 30-day trial', home)
         self.assertIn('1 month notice', home)
         pricing = self.client.get('/pricing/').content.decode()
-        self.assertIn('30-day trial', pricing)
+        self.assertIn('a free 30-day trial', pricing)
         self.assertIn('1 month&#x27;s notice', pricing)
