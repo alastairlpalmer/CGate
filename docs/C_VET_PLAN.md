@@ -423,6 +423,23 @@ Then the app shows the bill on the Visit screen: "All sent to the practice. Bill
 - **Monthly.** With "once a month", Finish makes no bill, and the owner's charge is made at once. The monthly run makes one bill for the visits before the 1st, with one cost and one email. A second run bills nothing twice. An open visit is not billed.
 - **The margin stays with the yard manager.** C-vet passes the vet's amount on as it is. When the manager changes the cost on the yard's record, C-gate changes the owner's charge, and C-vet does not change it back. The vet's bill and the yard's cost stay at what the vet charged.
 
+### After a failure, the next call finishes the job (`cvet/tests_close_out_resume.py`)
+
+A request can stop between two steps: the server is restarted, or the database does not answer. No step uses what an earlier step had in memory. Each step reads what is stored and does what is missing.
+
+| Step | It is done when | A stop at this step |
+|---|---|---|
+| A note goes into the yard's records (steps 2 to 4) | The note has the time it went. | The next call sends the notes that did not go. |
+| The problems the yard must act on | They are stored on the note when it goes. | The email reads them from the note. It has them also when it is made by a later call, or a month later. |
+| The bill and its cost (steps 1 and 5) | Each item is on a bill. The bill and the cost are one transaction. | There is the bill with its cost, or there is neither. The number is not used. |
+| The email (step 6) | The bill has the time it was sent. | The next call sends it. |
+
+- **What makes the next call.** The phone sends **Finish visit** again until it gets an answer. It sends a note again until it gets an answer: a repeat of a note for a finished visit does the steps again. The Bills page (**Bill it now**) and the monthly run do them too.
+- **Bill it now sends a note to the yard first.** A note that did not go into the yard's records goes there before its items go on a bill. Before, the yard was billed for it and no owner was charged.
+- **An email that did not go** (the mail server was down, or the yard had no address) is tried again on each later call for the practice, for 7 days. A call stops at the first email that does not go.
+- **One email.** The bill's row is locked while its email goes. Two requests that find the same bill not sent do not both send it.
+- **The monthly run** continues with the other practices when one fails. It then shows as failed. Run it again: it bills what is left.
+
 ### For the practice
 
 | Part | Where |

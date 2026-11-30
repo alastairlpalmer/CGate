@@ -635,11 +635,18 @@ def _duplicate_response(request, client_id):
     must be refused, without a word about the note, when it belongs to
     another practice.
     """
-    existing = ClinicalNote.objects.select_related('receipt').filter(client_id=client_id).first()
+    existing = ClinicalNote.objects.select_related('receipt', 'visit').filter(client_id=client_id).first()
     if existing is None:
         return None
     if existing.practice_id != request.practice.pk:
         return JsonResponse({'error': 'client_id_in_use'}, status=409)
+    if existing.visit is not None and existing.visit.status == Visit.Status.FINISHED:
+        # A note that arrived after Finish visit, sent again. The first
+        # attempt stored it; if that attempt then stopped before the
+        # yard's records and the bill were made, this one finishes the
+        # job. It makes nothing twice (billing.close_out). If it fails
+        # too, the phone gets an error, keeps the note, and sends it again.
+        billing.close_out(existing.visit)
     # Keep the highest count of tries: it measures how often a reply is
     # lost in a weak signal. Nothing else changes on a repeat.
     receipt = getattr(existing, 'receipt', None)
