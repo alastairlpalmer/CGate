@@ -44,9 +44,9 @@
             </div>
             <a href="{% url 'marketing:pricing' %}" class="group inline-flex shrink-0 items-center gap-2 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
         </div>
-        <div class="mt-10 grid items-start gap-5 lg:grid-cols-3">
+        <div class="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
             {% for plan in plans %}
-            <div class="mk-reveal overflow-hidden rounded-3xl bg-white shadow-sm ring-1 {% if plan.recommended %}ring-forest shadow-xl shadow-forest/10{% else %}ring-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms">
+            <div class="mk-reveal flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 {% if plan.recommended %}ring-forest shadow-xl shadow-forest/10{% else %}ring-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms">
                 <div class="flex items-baseline justify-between gap-3 px-6 py-5 {% if plan.recommended %}bg-forest text-white{% else %}bg-parchment text-forest{% endif %}">
                     <div><h3 class="font-heading text-2xl font-semibold">{{ plan.name }}</h3><p class="text-sm {% if plan.recommended %}text-white/75{% else %}text-sage{% endif %}">{{ plan.for }}</p></div>
                     <p class="text-right text-sm"><strong class="font-heading text-2xl">{{ plan.price_label }}</strong><br><span class="{% if plan.recommended %}text-white/75{% else %}text-sage{% endif %}">per horse</span></p>
@@ -57,29 +57,37 @@
                 </div>
             </div>
             {% endfor %}
-            <div class="mk-reveal overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-saddle/30" style="--d:200ms">
+            <div class="mk-reveal flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-saddle/30" style="--d:200ms">
                 <div class="flex items-baseline justify-between gap-3 bg-saddle/10 px-6 py-5 text-saddle">
                     <div><h3 class="font-heading text-2xl font-semibold">Coming next</h3><p class="text-sm">Help us build these</p></div>
                     <p class="rounded-full bg-saddle px-3 py-1 text-sm font-semibold text-white">{{ partner_percent }}% off</p>
                 </div>
-                <div class="px-6 pb-6">
-                    <p class="mt-4 text-sm text-sage">Add one for {{ partner_percent }}% off your first {{ offer_months }} months.</p>
-                    {% for addon in addons %}
+                <div class="flex flex-1 flex-col px-6 pb-6">
+                                        {% for addon in addons %}
                     <div id="{{ addon.key }}" class="mt-5 scroll-mt-24">
                         <p class="flex items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-saddle/10 text-saddle">{% include "marketing/_icon.html" with name=addon.icon cls="h-4 w-4" %}</span>{{ addon.name }} <span class="text-sm font-normal text-sage">+{{ addon.price_label }} · {{ addon.status }}</span></p>
                         <ul class="mt-2 flex flex-wrap gap-1.5 pl-9">{% for point in addon.points %}<li class="rounded-full bg-saddle/5 px-2.5 py-1 text-xs text-charcoal ring-1 ring-saddle/20">{{ point }}</li>{% endfor %}</ul>
                     </div>
                     {% endfor %}
-                    <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+                    <div class="mt-auto rounded-2xl bg-saddle/5 p-5 ring-1 ring-saddle/15">
+                        <p class="font-heading font-semibold text-saddle">Become a build partner</p>
+                        <ul class="mt-3 space-y-2 text-sm text-charcoal">
+                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}{{ partner_percent }}% off your first {{ offer_months }} months</li>
+                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Tell us what your yard needs from it</li>
+                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Use each part as soon as it is ready</li>
+                        </ul>
+                        <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+                    </div>
                 </div>
             </div>
         </div>
+        {% include "marketing/_every_plan.html" with wide=True %}
     </div>
 </section>
 
 {# ── How it works ── #}
 <section class="bg-white" aria-labelledby="how-title">
-    <div class="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
+    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div class="mk-reveal rounded-3xl bg-parchment px-6 py-10 sm:px-10 lg:px-12">
             <h2 id="how-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Three steps to a calmer month end</h2>
             <div class="relative mt-10">

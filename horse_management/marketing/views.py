@@ -58,7 +58,7 @@ def root(request):
             'showcase_fields': content.SHOWCASE_FIELDS, 'showcase_invoices': content.SHOWCASE_INVOICES,
             'showcase_nav': content.SHOWCASE_NAV, 'showcase_owners': content.SHOWCASE_OWNERS,
             'horse_tabs': content.HORSE_TABS, 'showcase_stats': content.SHOWCASE_STATS,
-            'showcase_week': content.SHOWCASE_WEEK, 'showcase_timeline': content.SHOWCASE_TIMELINE, 'plans': content.PLANS, 'addons': content.ADDONS, 'steps': content.STEPS,
+            'showcase_week': content.SHOWCASE_WEEK, 'showcase_timeline': content.SHOWCASE_TIMELINE, 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'steps': content.STEPS,
             'beliefs': content.BELIEFS, 'partner_percent': content.PARTNER_PERCENT, 'offer_months': content.OFFER_MONTHS,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
@@ -89,7 +89,7 @@ def pricing(request):
     chosen = content.quote(request.GET.get('horses') or content.EXAMPLE_HORSES,
                            request.GET.get('plan') or content.DEFAULT_PLAN, addons)
     return render(request, 'marketing/pricing.html', {
-        'page': 'pricing', 'plans': content.PLANS, 'addons': content.ADDONS, 'quote': chosen,
+        'page': 'pricing', 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'quote': chosen,
         'faq': content.PRICING_FAQ, 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
         'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
         'partner_percent': content.PARTNER_PERCENT,
