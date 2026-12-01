@@ -1,13 +1,23 @@
 {% comment %}
 One medical condition on the horse page (UX review B6): name, since when,
 its status, and Edit for roles with full Health access. Context: c (a
-MedicalCondition), horse, feature_access.
+MedicalCondition with photo_count), horse, feature_access.
+
+An injury opens its pop-out, with its photos by day (training board
+redesign plan, 9.7). So does any condition that has photos. The pop-out
+needs View on Health, so the name is a link only for such a role.
 {% endcomment %}
-<li class="flex items-center justify-between gap-3 py-1">
+<li class="flex items-center justify-between gap-3 py-1" id="condition-{{ c.pk }}">
     <div class="min-w-0">
+        {% if feature_access.health.view and c.is_injury or feature_access.health.view and c.photo_count %}
+        <a href="{% url 'injury_detail' c.pk %}" hx-get="{% url 'injury_detail' c.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ c.name }}"
+           class="link text-sm font-medium tap-pad" data-testid="injury-open">{{ c.name }}</a>
+        {% else %}
         <span class="text-sm font-medium text-charcoal">{{ c.name }}</span>
-        {% if c.kind != 'other' or c.body_part %}<span class="text-xs text-charcoal-light ml-2">{% if c.kind != 'other' %}{{ c.get_kind_display }}{% endif %}{% if c.kind != 'other' and c.body_part %} &middot; {% endif %}{% if c.body_part %}{{ c.get_body_part_display }}{% endif %}</span>{% endif %}
-        {% if c.diagnosed_date %}<span class="text-xs text-sage ml-2">since {{ c.diagnosed_date|date:"j M Y" }}</span>{% endif %}
+        {% endif %}
+        {% if c.kind != 'other' or c.body_part %}<span class="text-xs text-charcoal-light ml-2 whitespace-nowrap">{% if c.kind != 'other' %}{{ c.get_kind_display }}{% endif %}{% if c.kind != 'other' and c.body_part %} &middot; {% endif %}{% if c.body_part %}{{ c.get_body_part_display }}{% endif %}</span>{% endif %}
+        {% if c.diagnosed_date %}<span class="text-xs text-sage ml-2 whitespace-nowrap">since {{ c.diagnosed_date|date:"j M Y" }}</span>{% endif %}
+        {% if c.photo_count %}<span class="text-xs text-sage ml-2 whitespace-nowrap" data-testid="injury-photo-count">{{ c.photo_count }} photo{{ c.photo_count|pluralize }}</span>{% endif %}
     </div>
     <div class="flex items-center gap-1 shrink-0">
         {# Active needs attention; it is not an error (UX review F4). #}

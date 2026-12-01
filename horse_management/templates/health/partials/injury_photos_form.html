@@ -1,0 +1,50 @@
+{% comment %}
+More photos for an injury (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.7), in
+the injury pop-out or on its own page. The last photo shows first, so that
+the next photo is from the same side and distance. Behaviour:
+static/js/photo_quick_add.js.
+
+Context: condition, horse, form, in_popup, skipped (file name and reason,
+when no file could be saved), last_photo, back_url.
+{% endcomment %}
+<form method="post" action="{% url 'injury_photos_add' condition.pk %}" enctype="multipart/form-data" hx-boost="false"
+      {% if in_popup %}hx-post="{% url 'injury_photos_add' condition.pk %}" hx-encoding="multipart/form-data" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      x-data="quickPhotoAdd('injury')" @submit="sync()">
+    {% csrf_token %}
+    <div class="px-4 py-3 space-y-3">
+        {% if skipped %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert">
+            <p class="text-sm font-medium text-error-red">Nothing was saved:</p>
+            {% for name, reason in skipped %}<p class="text-sm text-error-red mt-1">{{ name }}: {{ reason }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        {% if last_photo %}
+        <div class="flex items-center gap-3" data-testid="last-photo">
+            <img src="{% if last_photo.thumb %}{{ last_photo.thumb.url }}{% else %}{{ last_photo.image.url }}{% endif %}"
+                 alt="The last photo of {{ condition.name }}, {{ last_photo.day_label|lower }}"
+                 class="w-24 h-24 shrink-0 object-cover rounded-card ring-1 ring-light-sage" decoding="async">
+            <p class="text-sm text-charcoal-light">The last photo, {{ last_photo.day_label|lower }}. Take the new photo from the same side and the same distance.</p>
+        </div>
+        {% endif %}
+
+        {% include 'horses/partials/_photo_capture.html' %}
+
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {% include "includes/form_field.html" with field=form.date %}
+            {% include "includes/form_field.html" with field=form.caption %}
+        </div>
+    </div>
+
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        <a href="{{ back_url }}" class="btn-secondary"
+           {% if in_popup %}hx-get="{{ back_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ condition.name }}"{% endif %}>Back</a>
+        <button type="submit" class="btn-primary" :disabled="items.length === 0 || preparing > 0"
+                :class="{ 'opacity-50 cursor-not-allowed': items.length === 0 || preparing > 0 }">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+            </svg>
+            <span x-text="items.length > 1 ? 'Save ' + items.length + ' photos' : 'Save photo'">Save photos</span>
+        </button>
+    </div>
+</form>

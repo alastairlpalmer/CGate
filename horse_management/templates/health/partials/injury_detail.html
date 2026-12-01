@@ -1,0 +1,110 @@
+{% comment %}
+One injury with its photos (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.7): the
+pop-out on the horse page, and the body of its own page. The photos are in
+groups, one for each day, counted from the date of the injury, newest day
+first. With photos from two days or more, the first and the latest photo
+are side by side.
+
+A photo opens the full-screen viewer (static/js/lightbox.js); the viewer
+goes through all the photos of the injury.
+
+Context (health.injury_photos.detail_context): condition, horse, groups,
+pair, photo_count, day_now, can_change, in_popup; saved_note and skipped
+after "Add photos".
+{% endcomment %}
+{# x-init: after "Add photos" the sheet still has the title of that form. #}
+<div data-injury="{{ condition.pk }}"{% if in_popup %} x-data x-init="if ($store.popup.open) { $store.popup.title = '{{ condition.name|escapejs }}' }"{% endif %}>
+    <div class="px-4 py-3 space-y-4">
+        {% if saved_note %}
+        {# data-popup-fresh: this is saved, so a close does not ask about changes (static/js/popup.js). #}
+        <div class="rounded-lg border border-sage/20 bg-sage-50 p-3 text-sm text-forest" role="status" data-popup-fresh>{{ saved_note }}</div>
+        {% endif %}
+        {% if skipped %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert">
+            <p class="text-sm font-medium text-error-red">Not saved:</p>
+            {% for name, reason in skipped %}<p class="text-sm text-error-red mt-1">{{ name }}: {{ reason }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        {# The facts. #}
+        <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+                <p class="text-sm text-charcoal"><span class="font-medium">{{ condition.kind_label }}</span>{% if condition.body_part %} &middot; {{ condition.get_body_part_display }}{% endif %} &middot; {{ horse.name }}</p>
+                <p class="text-xs text-sage mt-0.5">Since {{ condition.start_date|date:"D j M Y" }}{% if condition.status != 'resolved' %} &middot; day {{ day_now }} today{% endif %}</p>
+            </div>
+            <div class="shrink-0 flex items-center gap-1">
+                {% if condition.status == 'active' %}<span class="badge-warning">Active</span>
+                {% elif condition.status == 'monitoring' %}<span class="badge-info">Monitoring</span>
+                {% else %}<span class="badge-success">Resolved</span>{% endif %}
+                {% if can_change %}
+                <a href="{% url 'condition_update' condition.pk %}" class="link text-xs tap-pad inline-flex justify-center min-w-[44px]" aria-label="Edit {{ condition.name }}"
+                   {% if in_popup %}hx-get="{% url 'condition_update' condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ condition.name }}"{% endif %}>Edit</a>
+                {% endif %}
+            </div>
+        </div>
+        {% if condition.notes %}
+        <p class="text-sm text-charcoal whitespace-pre-line" data-testid="injury-notes">{{ condition.notes }}</p>
+        {% endif %}
+
+        {% if pair %}
+        <section aria-labelledby="injury-pair-title" data-testid="injury-pair">
+            <h3 id="injury-pair-title" class="injury-heading">First and latest</h3>
+            <div class="grid grid-cols-2 gap-2">
+                {% for photo in pair %}
+                <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="relative block cursor-zoom-in"
+                   data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
+                   data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="injury-pair-{{ condition.pk }}">
+                    <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+                         alt="{% if forloop.first %}First{% else %}Latest{% endif %} photo of {{ condition.name }}, {{ photo.day_label|lower }}"
+                         class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" decoding="async">
+                    <span class="injury-photo-tag">{{ photo.day_label }} &middot; {{ photo.taken_on|date:"j M" }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+
+        <section aria-labelledby="injury-photos-title" data-testid="injury-days">
+            <h3 id="injury-photos-title" class="injury-heading">Photos{% if photo_count %} <span class="font-normal normal-case tracking-normal">{{ photo_count }}</span>{% endif %}</h3>
+            {% for group in groups %}
+            <div class="injury-day">
+                <div>
+                    <p class="text-sm font-semibold text-charcoal">{{ group.label }}</p>
+                    <p class="text-xs text-sage">{{ group.day|date:"D j M" }}</p>
+                </div>
+                <div class="min-w-0">
+                    {% for note in group.notes %}<p class="text-sm text-charcoal mb-1.5">{{ note }}</p>{% endfor %}
+                    <div class="grid grid-cols-3 gap-2">
+                        {% for photo in group.photos %}
+                        <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block cursor-zoom-in"
+                           data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
+                           data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="injury-{{ condition.pk }}">
+                            <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+                                 alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}"
+                                 class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-sm text-sage">No photos yet.{% if can_change %} Add a photo now, and more photos later, to see how the injury heals.{% endif %}</p>
+            {% endfor %}
+        </section>
+    </div>
+
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Close</button>
+        {% else %}
+        <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary">Back to {{ horse.name }}</a>
+        {% endif %}
+        {% if can_change %}
+        <a href="{% url 'injury_photos_add' condition.pk %}" class="btn-primary"
+           {% if in_popup %}hx-get="{% url 'injury_photos_add' condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Photos for {{ condition.name }}"{% endif %}>
+            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-camera"/></svg>
+            Add photos
+        </a>
+        {% endif %}
+    </div>
+</div>

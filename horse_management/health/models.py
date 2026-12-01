@@ -799,6 +799,37 @@ class MedicalCondition(models.Model):
     def is_injury(self):
         return self.kind == self.Kind.INJURY
 
+    @property
+    def start_date(self):
+        """Day 0 for the photos: the date of the injury, else the date the
+        record was made."""
+        return self.diagnosed_date or timezone.localtime(self.created_at).date()
+
+
+class ConditionPhoto(models.Model):
+    """A photo of a horse that belongs to one condition: an injury, most
+    often (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.7).
+
+    The photo itself is a ``core.HorsePhoto``, so it is also in the horse's
+    Photos card, and the horse's photo rules apply to it (a smaller size,
+    no location data, delete with Undo). This row only says which
+    condition it shows. The link is here, not on the photo, so that
+    ``core`` does not depend on ``health``.
+    """
+
+    condition = models.ForeignKey(
+        MedicalCondition, on_delete=models.CASCADE, related_name='photo_links'
+    )
+    photo = models.OneToOneField(
+        'core.HorsePhoto', on_delete=models.CASCADE, related_name='condition_link'
+    )
+
+    class Meta:
+        ordering = ['pk']
+
+    def __str__(self):
+        return f"Photo {self.photo_id} of condition {self.condition_id}"
+
 
 class VetVisit(models.Model):
     """Vet visit record for a horse."""

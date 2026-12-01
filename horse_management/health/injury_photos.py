@@ -1,0 +1,219 @@
+"""Photos on an injury (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.7).
+
+A photo of an injury is a photo of the horse (``core.HorsePhoto``, with
+the Injury category) and a link to the condition (``ConditionPhoto``). So
+it is in the horse's Photos card, and the photo rules of the horse apply
+to it.
+
+Two places add photos: the injury form (``health.injury``), and "Add
+photos" in the injury pop-out, here. The pop-out shows the photos by day,
+counted from the date of the injury, with the first and the latest photo
+side by side.
+
+To see an injury needs View on Health. To add photos needs Full on Health.
+"""
+
+from dataclasses import dataclass
+
+from django import forms
+from django.contrib import messages
+from django.db import transaction
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from core.forms import MultipleFileField
+from core.models import HorsePhoto
+from core.permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_feature_access
+from core.photos import check_upload, photo_time
+from core.views._popup import is_popup_request
+
+from .models import ConditionPhoto, MedicalCondition
+
+# The pop-up answers with this trigger when it saved and stays open: the
+# page beneath it reads its data again (static/js/popup.js).
+CHANGED_TRIGGER = 'popup:changed'
+
+
+def attach_photos(condition, uploads, *, user, day=None, caption=''):
+    """Save each good file as an Injury photo of the horse, linked to
+    ``condition``. One bad file does not stop the others.
+
+    Returns ``(photos, skipped)``: the saved photos, and a
+    ``(file name, reason)`` pair for each file that was not saved.
+    """
+    taken_at = photo_time(day)
+    photos, skipped = [], []
+    for upload in uploads:
+        upload, reason = check_upload(upload)
+        if reason:
+            skipped.append((upload.name, reason))
+            continue
+        with transaction.atomic():
+            photo = HorsePhoto.objects.create(
+                horse=condition.horse, image=upload, category=HorsePhoto.Category.INJURY,
+                caption=caption, taken_at=taken_at, uploaded_by=user,
+            )
+            ConditionPhoto.objects.create(condition=condition, photo=photo)
+        photos.append(photo)
+    return photos, skipped
+
+
+def saved_text(count):
+    return f"{count} photo{'s' if count != 1 else ''} saved"
+
+
+def condition_photos(condition):
+    """The photos of a condition, oldest first. A deleted photo is not here."""
+    photos = list(HorsePhoto.objects.filter(condition_link__condition=condition))
+    photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
+    return photos
+
+
+@dataclass
+class DayGroup:
+    """The photos of one day."""
+    day: object
+    number: int         # days from the date of the injury
+    photos: list
+    notes: list         # the notes typed with these photos, each one once
+
+    @property
+    def label(self):
+        return f'Day {self.number}'
+
+
+def _mark(photo, start):
+    """Give a photo its day number and the text the viewer shows."""
+    photo.day_number = (photo.taken_on - start).days
+    photo.day_label = f'Day {photo.day_number}'
+    text = f"{photo.day_label} · {photo.taken_on:%a} {photo.taken_on.day} {photo.taken_on:%b %Y}"
+    photo.viewer_caption = f'{text}: {photo.caption}' if photo.caption else text
+    return photo
+
+
+def day_groups(condition, photos):
+    """``photos`` (oldest first) as one group for each day, newest day first."""
+    start = condition.start_date
+    groups = {}
+    for photo in photos:
+        _mark(photo, start)
+        group = groups.setdefault(photo.taken_on, DayGroup(photo.taken_on, photo.day_number, [], []))
+        group.photos.append(photo)
+        if photo.caption and photo.caption not in group.notes:
+            group.notes.append(photo.caption)
+    return sorted(groups.values(), key=lambda group: group.day, reverse=True)
+
+
+def detail_context(request, condition, **more):
+    photos = condition_photos(condition)
+    groups = day_groups(condition, photos)
+    today = timezone.localdate()
+    # The pair shows a change over time: it needs photos from two days.
+    pair = (photos[0], photos[-1]) if len(groups) > 1 else None
+    return {
+        'condition': condition,
+        'horse': condition.horse,
+        'groups': groups,
+        'pair': pair,
+        'photo_count': len(photos),
+        'day_now': max((today - condition.start_date).days, 0),
+        'can_change': has_feature_access(request.user, 'health', LEVEL_FULL),
+        'in_popup': is_popup_request(request),
+        **more,
+    }
+
+
+def _condition(pk):
+    return get_object_or_404(MedicalCondition.objects.select_related('horse'), pk=pk)
+
+
+@feature_required('health', LEVEL_VIEW)
+def injury_detail(request, pk):
+    """One injury with its photos: the pop-out on the horse page, or a page."""
+    condition = _condition(pk)
+    template = 'health/partials/injury_detail.html' if is_popup_request(request) else 'health/injury_detail.html'
+    return render(request, template, detail_context(request, condition))
+
+
+class InjuryPhotosForm(forms.Form):
+    """More photos for an injury. Each file is checked by itself in
+    ``attach_photos``, so ``images`` has no checks here."""
+
+    images = MultipleFileField(required=True)
+    date = forms.DateField(
+        label='Date of the photos',
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
+        help_text='Change this for photos from a day before today.',
+    )
+    caption = forms.CharField(
+        required=False, max_length=200, label='Note',
+        widget=forms.TextInput(attrs={
+            'class': 'form-input', 'placeholder': 'Optional. For example: swelling is down',
+        }),
+    )
+
+    def __init__(self, *args, condition, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.condition = condition
+        today = timezone.localdate()
+        self.fields['date'].initial = today
+        self.fields['date'].widget.attrs.update(
+            {'min': condition.start_date.isoformat(), 'max': today.isoformat()})
+
+    def clean_images(self):
+        # An empty list passes the field's own check.
+        images = self.cleaned_data.get('images')
+        if not images:
+            raise forms.ValidationError('Add a photo first.')
+        return images
+
+    def clean_date(self):
+        day = self.cleaned_data['date']
+        if day > timezone.localdate():
+            raise forms.ValidationError('A photo cannot have a date after today.')
+        if day < self.condition.start_date:
+            raise forms.ValidationError('The date cannot be before the date of the injury.')
+        return day
+
+
+@feature_required('health')
+def injury_photos_add(request, pk):
+    """Add photos to an injury. In the pop-out, a save shows the injury
+    again with the new photos, and the page beneath reads its data again."""
+    condition = _condition(pk)
+    in_popup = is_popup_request(request)
+    skipped = []
+    form = InjuryPhotosForm(request.POST or None, request.FILES or None, condition=condition)
+    if request.method == 'POST' and form.is_valid():
+        data = form.cleaned_data
+        photos, skipped = attach_photos(
+            condition, data['images'], user=request.user, day=data['date'], caption=data['caption'])
+        if photos:
+            note = saved_text(len(photos)) + '.'
+            if in_popup:
+                html = render_to_string(
+                    'health/partials/injury_detail.html',
+                    detail_context(request, condition, saved_note=note, skipped=skipped),
+                    request=request,
+                )
+                return HttpResponse(html, headers={'HX-Trigger': CHANGED_TRIGGER})
+            messages.success(request, f"{saved_text(len(photos))} to {condition.name}.")
+            for name, reason in skipped:
+                messages.error(request, f"Skipped {name}: {reason}")
+            return redirect('injury_detail', pk=condition.pk)
+        # No file was good: show the form again, with the reason for each file.
+    photos = condition_photos(condition)
+    template = 'health/partials/injury_photos_form.html' if in_popup else 'health/injury_photos_form.html'
+    return render(request, template, {
+        'condition': condition,
+        'horse': condition.horse,
+        'form': form,
+        'in_popup': in_popup,
+        'skipped': skipped,
+        # The last photo, to take the next one from the same side.
+        'last_photo': _mark(photos[-1], condition.start_date) if photos else None,
+        'back_url': reverse('injury_detail', args=[condition.pk]),
+    })

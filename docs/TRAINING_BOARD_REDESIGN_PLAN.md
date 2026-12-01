@@ -302,6 +302,50 @@ The owner chose all three options on 30 Nov 2026: J1 and J2 of section 9.5, and 
 
 Tests: 20, in `health/test_injury.py`.
 
+### 9.7 Photos on an injury
+
+The owner asked for photos that show how an injury heals, as part of the injury process (1 Dec 2026). The plan had three stages: photos, checks (Better, Same, Worse, with a next check date), and share. The owner chose stage 1 only.
+
+**The decisions of the owner.**
+
+| # | Question | Decision |
+|---|---|---|
+| D1 | Photos only, or photos and checks? | Photos only for now. |
+| D2 | Who can add a photo to an injury? | A person with Full on Health. |
+| D3 | Do the photos show in the horse preview? | No. They show in the injury pop-out on the horse's full page, and with the other photos of the horse. |
+| D4 | Reminders for a new photo? | None for now. |
+| D5 | Share with the vet and the owner? | Not in the first build. |
+
+How the horse trots up goes in the notes, as text. Video is not in the plan.
+
+**What was there.** The horse page had a photo form (camera first, many photos in one save), a smaller size made on the phone, no location data, a small copy for lists, a full-screen viewer with swipe, and delete with Undo. A photo had a category, and Injury was one. But a photo belonged to the horse only: no photo said which injury it shows, and an injury had no view of its own.
+
+**What is built.**
+
+| Part | What it does |
+|---|---|
+| The link | `health.ConditionPhoto` joins a condition and a `core.HorsePhoto`. The photo is a photo of the horse with the category Injury, so every photo rule of the horse applies to it. The link is in `health`, so that `core` does not depend on `health`. Migration `health/0018`. |
+| The date of a photo | `HorsePhoto.taken_at` was not used. A photo of an injury has it. `taken_on` is the date: when the photo was taken, else when it arrived. |
+| The injury form | A **Photos** part, optional: Take photo, From gallery. The photos are saved after the injury. A file that is not a photo is reported, and the injury stays recorded. |
+| The injury pop-out | Opens from the name of the injury on the horse page (the row in Notes & conditions, and the Timeline). The facts, the notes, then the photos in groups by day. Day 0 is the date of the injury. With photos from two days or more, the first and the latest photo are side by side. A photo opens the viewer, which goes through all the photos of the injury. |
+| Add photos | In the pop-out, for Full on Health. The form shows the last photo, to take the next one from the same side and distance. **Date of the photos** is today, and can be an earlier day, from the date of the injury. After a save the pop-out shows again with the new photos, and the page beneath reads its data again (`HX-Trigger: popup:changed`, `static/js/popup.js`). |
+| The Photos card | The photos of an injury are in it, with the label Injury. For a role that can see Health, the viewer names the injury. |
+| The horse preview | Shows no photo with the category Injury. |
+
+- To see the pop-out needs View on Health. For a role with no access to Health, the name of the injury is not a link.
+- Escape closes the photo viewer only, when the viewer is open over the pop-up sheet. Before, it closed both.
+- The full-page injury form now sends a usual form. Before, it sent the pop-up request also on the full page.
+- Screens: `docs/training-redesign/injury-photos-form-phone.png`, `injury-photos-popout-phone.png`, `injury-photos-add-phone.png`.
+
+Tests: 34, in `health/test_injury_photos.py`.
+
+**Not done.**
+
+- The pop-out has no delete for a photo. Delete is on the Photos card (Full on Horses), with Undo.
+- The photo form of the horse page (Add photos, with the Injury category) does not ask which injury the photo shows. Such a photo is on the Photos card only.
+- The training profile and the conditions list do not open the pop-out.
+- Stages 2 and 3: checks, reminders, share.
+
 ## 10. Not in this plan
 
 - Messages inside the app to each rider ("your horses tomorrow").
@@ -309,3 +353,5 @@ Tests: 20, in `health/test_injury.py`.
 - Drag a horse between lots (module plan, D10).
 - An attention item from ratings (R8).
 - Offline use at the yard (module plan, D9).
+- Video of an injury or of a trot-up: large files, and a different store (9.7).
+- Checks on an injury (Better, Same, Worse), a reminder for the next photo, and share with the vet or the owner (9.7, stages 2 and 3).

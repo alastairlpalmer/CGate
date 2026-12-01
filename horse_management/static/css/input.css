@@ -3047,6 +3047,13 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     /* The injury form: each part after the first starts with a rule. */
     .injury-part { @apply pt-3 border-t border-light-sage; }
 
+    /* The injury pop-out: a heading for each block, the day mark on a
+       photo, and one row for each day (the day, then its photos). */
+    .injury-heading { @apply mb-2 text-xs font-semibold uppercase tracking-wide text-sage; }
+    .injury-photo-tag { @apply absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-xs font-medium bg-charcoal/80 text-white pointer-events-none; }
+    .injury-day { @apply grid gap-3 py-3 border-t border-light-sage; grid-template-columns: 4.25rem minmax(0, 1fr); }
+    .injury-day:first-of-type { @apply border-t-0 pt-0; }
+
     /* The training profile: four figures in one card, the 8-week calendar,
        and the list of work and notes. */
     .fact-grid { @apply grid grid-cols-2 gap-px bg-light-sage sm:grid-cols-4 lg:grid-cols-2; }

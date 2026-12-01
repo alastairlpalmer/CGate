@@ -8,6 +8,8 @@
  *   - closes and refreshes #main-content in place when a form answers
  *     204 + `HX-Trigger: popup:saved`, so the page shows the saved data
  *     and the Django message toast without a navigation,
+ *   - refreshes #main-content and stays open when an answer has
+ *     `HX-Trigger: popup:changed` (a save whose answer is the next view),
  *   - pushes one history entry while open so the phone's Back button
  *     closes the sheet instead of leaving the page,
  *   - owns the `confirm` store (includes/_confirm_sheet.html): a styled
@@ -466,5 +468,14 @@
         if (s) { s.close(true); }
         var done = refreshMain(flashId);
         if (done && done.then) { done.then(function () { refocus(key, flashId); }); }
+    });
+
+    // A save that keeps the sheet open: the answer is the next view for
+    // the sheet, with `HX-Trigger: popup:changed` (the injury pop-out after
+    // "Add photos"). The page beneath reads its data again, so it is up to
+    // date when the sheet closes. Quiet: the sheet shows that the save
+    // worked, and a failure here changes nothing.
+    document.body.addEventListener('popup:changed', function () {
+        refreshMain('', { quiet: true });
     });
 })();

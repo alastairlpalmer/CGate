@@ -64,7 +64,7 @@ from ..permissions import (
     feature_required,
     has_feature_access,
 )
-from ..models import Horse, HorseIdentifier, Location, Owner, OwnershipShare, Placement
+from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement
 from .placements import movement_history
 from .locations import (
     USAGE_COLORS,
@@ -1395,7 +1395,13 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
                 horse.extra_charges.order_by('-date', '-pk')[:CHARGES_ON_PAGE])
             context['extra_charge_count'] = horse.extra_charges.count()
         context['ownership_shares'] = horse.ownership_shares.select_related('owner').all()
-        context['photos'] = list(horse.photos.all()[:12])
+        # A photo of an injury names its injury in the viewer, for a role
+        # that can see Health (training board redesign plan, 9.7).
+        context['photos'] = list(horse.photos.select_related('condition_link__condition')[:12])
+        can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
+        for photo in context['photos']:
+            link = getattr(photo, 'condition_link', None)
+            photo.injury_name = link.condition.name if link and can_health else ''
         context['photo_count'] = horse.photos.count()
         # The photo the profile picture was made from gets a "Profile" mark
         # and no "Use as profile picture" (UX review B8).
@@ -1412,7 +1418,10 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['worming_treatments'] = horse.worming_treatments.all()[:10]
         context['egg_counts'] = horse.worm_egg_counts.all()[:10]
         # Open conditions first; resolved ones fold away (UX review B6).
-        conditions = list(horse.medical_conditions.all())
+        # photo_count: an injury with photos says how many (plan 9.7). A
+        # deleted photo does not count.
+        conditions = list(horse.medical_conditions.annotate(photo_count=Count(
+            'photo_links', filter=Q(photo_links__photo__deleted_at__isnull=True))))
         context['medical_conditions'] = sorted(
             (c for c in conditions if c.status != 'resolved'), key=lambda c: c.status != 'active')
         context['resolved_conditions'] = [c for c in conditions if c.status == 'resolved']
@@ -2098,7 +2107,10 @@ def _preview_gallery(horse):
     # "Use as profile picture" copies a log photo onto Horse.photo, so the
     # same picture is in both places. Show it once, as the profile photo:
     # a horse with one photo is "1 photo", not "1 of 2".
-    log = list(horse.photos.all()[:PREVIEW_GALLERY_LIMIT + 1])
+    # Not the photos of an injury: the preview is the first thing a person
+    # sees of a horse, on a shared screen too. They are on the horse page, in
+    # the injury and in the Photos card (training board redesign plan, 9.7).
+    log = list(horse.photos.exclude(category=HorsePhoto.Category.INJURY)[:PREVIEW_GALLERY_LIMIT + 1])
     source = _profile_source(horse.photo.name, log) if horse.photo else None
     if source is not None:
         log = [photo for photo in log if photo.pk != source.pk]
