@@ -9,6 +9,9 @@ tracks unsaved edits, and closes + refreshes #main-content when a form
 answers 204 with `HX-Trigger: popup:saved`. The sheet covers the mobile
 tab bar (z-60 > z-50) so a stray thumb can't navigate away mid-form.
 
+Escape closes the sheet, but not while the photo viewer is open over it
+(a photo in the injury pop-out): then Escape closes the viewer only.
+
 Add `data-popup-accent` to a trigger and the panel gets the accent
 outline (`popup-panel-accent`): a thick brand-coloured border and a
 tinted header, for sheets that act on many records at once (the bulk
@@ -22,7 +25,7 @@ action form) and must not be mistaken for the page behind them.
      x-transition:leave="transition ease-in duration-150"
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0"
-     @keydown.escape.window="if ($store.popup.open && !$store.confirm.open && !$event.defaultPrevented) { $event.preventDefault(); $store.popup.close() }">
+     @keydown.escape.window="if ($store.popup.open && !$store.confirm.open && !($store.lightbox && $store.lightbox.open) && !$event.defaultPrevented) { $event.preventDefault(); $store.popup.close() }">
 
     <!-- Scrim -->
     <div class="absolute inset-0 bg-charcoal/50" @click="$store.popup.close()"></div>

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ condition.name }}, {{ horse.name }} - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header"><div><h1 class="page-title">{{ condition.name }}</h1><p class="page-subtitle">{{ condition.kind_label }} of <a href="{% url 'horse_detail' horse.pk %}" class="link">{{ horse.name }}</a>, with its photos by day.</p></div></div>
+    <div class="card">{% include 'health/partials/injury_detail.html' %}</div>
+</div>
+{% endblock %}

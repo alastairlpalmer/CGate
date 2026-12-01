@@ -3,6 +3,8 @@ Photo grid card for a horse's quick-add photos. Include with:
   {% include 'horses/_photo_grid_card.html' with photos=photos photo_count=photo_count horse=horse %}
 photos is a (sliced) list of HorsePhoto; photo_count the unsliced total;
 profile_photo_pk (from the view) the photo the profile picture came from.
+A photo of an injury has injury_name (from the view), for a role that can
+see Health: the viewer then names the injury.
 {% endcomment %}
 <div class="card">
     <div class="section-header">
@@ -25,9 +27,9 @@ profile_photo_pk (from the view) the photo the profile picture came from.
                    class="block cursor-zoom-in"
                    data-lightbox-src="{{ photo.image.url }}"
                    data-lightbox-title="{{ horse.name }}"
-                   data-lightbox-caption="{{ photo.get_category_display }}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.uploaded_at|date:"j M Y" }})"
+                   data-lightbox-caption="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})"
                    data-lightbox-group="horse-photos"
-                   title="{{ photo.get_category_display }}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.uploaded_at|date:"j M Y" }})">
+                   title="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})">
                     <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                          alt="{{ photo.get_category_display }} photo of {{ horse.name }}"
                          class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage"
@@ -49,7 +51,7 @@ profile_photo_pk (from the view) the photo the profile picture came from.
                 <div class="more-menu absolute top-0 right-0" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)">
                     <button type="button" x-ref="trigger" @click="toggle()" @keydown="onTriggerKey($event)"
                             aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
-                            aria-label="Actions for the {{ photo.get_category_display|lower }} photo of {{ photo.uploaded_at|date:'j M Y' }}" title="Photo actions"
+                            aria-label="Actions for the {{ photo.get_category_display|lower }} photo of {{ photo.taken_on|date:'j M Y' }}" title="Photo actions"
                             class="photo-menu-btn group/pm">
                         <span class="photo-menu-dot"><svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#i-dots"/></svg></span>
                     </button>

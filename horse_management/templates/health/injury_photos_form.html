@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block title %}Photos for {{ condition.name }} - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header"><div><h1 class="page-title">Photos for {{ condition.name }}</h1><p class="page-subtitle">{{ horse.name }}</p></div></div>
+    <div class="card">{% include 'health/partials/injury_photos_form.html' %}</div>
+</div>
+{% endblock %}

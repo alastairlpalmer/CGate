@@ -1,13 +1,18 @@
 {% comment %}
-One form that records an injury (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.6),
-in the shared pop-up sheet. Three parts: the injury, the training part
-(only when Training is on and the person can change it), and the vet part,
-which opens when a vet saw the horse. Context: horse, form, with_training,
-initial_status, initial_vet, next.
+One form that records an injury (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.6
+and 9.7), in the shared pop-up sheet or on its own page. Four parts: the
+injury, its photos, the training part (only when Training is on and the
+person can change it), and the vet part, which opens when a vet saw the
+horse. Context: horse, form, with_training, initial_status, initial_vet,
+next, in_popup, photos_lost.
+
+The form's own x-data is the photo part (static/js/photo_quick_add.js), so
+that it hears the progress of the upload. The training part and the vet
+part each keep their own state.
 {% endcomment %}
-<form method="post" action="{% url 'injury_create' horse.pk %}"
-      hx-post="{% url 'injury_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-      x-data="{ status: '{{ initial_status|escapejs }}', vet: {{ initial_vet|yesno:'true,false' }} }">
+<form method="post" action="{% url 'injury_create' horse.pk %}" enctype="multipart/form-data" hx-boost="false"
+      {% if in_popup %}hx-post="{% url 'injury_create' horse.pk %}" hx-encoding="multipart/form-data" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      x-data="quickPhotoAdd('injury')" @submit="sync()">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     <div class="px-4 py-3 space-y-3">
@@ -21,11 +26,21 @@ initial_status, initial_vet, next.
             {% include "includes/form_field.html" with field=form.name span="2" %}
             {% include "includes/form_field.html" with field=form.body_part %}
             {% include "includes/form_field.html" with field=form.date %}
-            {% include "includes/form_field.html" with field=form.notes span="2" %}
         </div>
 
+        <fieldset class="injury-part space-y-3" data-testid="injury-photos">
+            <legend class="block text-sm font-medium text-charcoal">Photos <span class="font-normal text-sage">optional</span></legend>
+            {% if photos_lost and form.errors %}
+            <p class="text-sm text-saddle" role="alert">Add the photos again. They were not kept when the form came back.</p>
+            {% endif %}
+            {% include 'horses/partials/_photo_capture.html' with quiet=True %}
+            <p class="text-xs text-sage">Add a photo now, and more photos later, to see how the injury heals.</p>
+        </fieldset>
+
+        {% include "includes/form_field.html" with field=form.notes %}
+
         {% if with_training %}
-        <fieldset class="injury-part{% if form.status.errors %} field-invalid{% endif %}">
+        <fieldset class="injury-part{% if form.status.errors %} field-invalid{% endif %}" x-data="{ status: '{{ initial_status|escapejs }}' }">
             <legend class="block text-sm font-medium text-charcoal">{{ form.status.label }}</legend>
             <p class="text-xs text-sage">Now: {{ form.current_status_label }}.</p>
             <div class="choice-seg mt-1">
@@ -45,7 +60,7 @@ initial_status, initial_vet, next.
         </fieldset>
         {% endif %}
 
-        <fieldset class="injury-part">
+        <fieldset class="injury-part" x-data="{ vet: {{ initial_vet|yesno:'true,false' }} }">
             <legend class="sr-only">Vet</legend>
             {% include "includes/form_field.html" with field=form.vet_visit %}
             <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 mt-3" x-show="vet" x-cloak>
@@ -56,8 +71,12 @@ initial_status, initial_vet, next.
             </div>
         </fieldset>
     </div>
-    <div class="popup-footer">
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
-        <button type="submit" class="btn-primary">Record the injury</button>
+        {% else %}
+        <a href="{{ next }}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary" :disabled="preparing > 0" :class="{ 'opacity-50 cursor-not-allowed': preparing > 0 }">Record the injury</button>
     </div>
 </form>

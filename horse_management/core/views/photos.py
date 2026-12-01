@@ -7,8 +7,6 @@ document or horse-edit forms.
 from pathlib import Path
 
 from django.contrib import messages
-from django.core.exceptions import ValidationError
-from django.core.validators import FileExtensionValidator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -18,35 +16,11 @@ from django.views.decorators.http import require_POST
 from core.permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required
 
 from ..forms import QUICK_PHOTO_PASSPORT, QuickPhotoForm
-from ..images import normalise_photo
-from ..models import Document, Horse, HorsePhoto, validate_file_size
+from ..models import Document, Horse, HorsePhoto
+from ..photos import check_upload
 from ._popup import is_popup_request, popup_saved_response
 from ._next import safe_next
 from ._undo import undo_tag
-
-_image_extension_validator = FileExtensionValidator(
-    allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
-)
-
-
-def _validate_decodes_as_image(upload):
-    """Reject files that only look like images by extension.
-
-    objects.create() skips field validation entirely, so the ImageField's
-    Pillow check never ran on this path — a renamed non-image was stored
-    as a broken asset.
-    """
-    from PIL import Image, UnidentifiedImageError
-    try:
-        upload.seek(0)
-        with Image.open(upload) as img:
-            img.verify()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
-        # DecompressionBombError: a tiny file that opens to a huge image
-        # (it is not an OSError, and was a 500).
-        raise ValidationError("File is not a valid image, or is too large to open.")
-    finally:
-        upload.seek(0)
 
 
 def _passport_title(index, total):
@@ -106,13 +80,9 @@ def horse_photo_add(request, pk):
             first_photo = None
             passport_marked = False
             for index, upload in enumerate(uploads):
-                upload = normalise_photo(upload)
-                try:
-                    _image_extension_validator(upload)
-                    validate_file_size(upload)
-                    _validate_decodes_as_image(upload)
-                except ValidationError as e:
-                    skipped.append((upload.name, '; '.join(e.messages)))
+                upload, reason = check_upload(upload)
+                if reason:
+                    skipped.append((upload.name, reason))
                     continue
 
                 if category == QUICK_PHOTO_PASSPORT:

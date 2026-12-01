@@ -21,7 +21,7 @@ button and a tap on the photo all close it.
      x-transition:leave="transition ease-in duration-100"
      x-transition:leave-start="opacity-100"
      x-transition:leave-end="opacity-0"
-     @keydown.escape.window="$store.lightbox.open && $store.lightbox.close()">
+     @keydown.escape.window="if ($store.lightbox.open) { $event.preventDefault(); $store.lightbox.close() }">
 
     <!-- Scrim -->
     <div class="absolute inset-0 bg-charcoal/90" @click="$store.lightbox.tap()"></div>

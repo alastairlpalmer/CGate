@@ -2588,6 +2588,12 @@ class HorsePhoto(SoftDeleteModel):
     def __str__(self):
         return f"{self.get_category_display()} photo of {self.horse}"
 
+    @property
+    def taken_on(self):
+        """The date of the photo: when it was taken, if that is recorded,
+        else when it arrived."""
+        return timezone.localtime(self.taken_at or self.uploaded_at).date()
+
     def save(self, *args, **kwargs):
         # Photos are immutable once uploaded, so unlike Horse.photo_thumb
         # there is no change-diffing: generate the thumb once, on first save.
