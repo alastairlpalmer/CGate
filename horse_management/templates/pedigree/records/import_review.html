@@ -19,14 +19,20 @@ value is empty. Nothing changes a horse before Apply.
             <span class="rounded-full px-2 py-0.5 text-xs font-semibold {% if is_open %}bg-saddle/10 text-saddle{% else %}bg-light-sage text-sage{% endif %}">{{ batch.get_status_display }}</span>
         </div>
         <p class="mt-1 text-sm text-charcoal-light">
-            {% if is_open %}{{ rows|length }} row{{ rows|length|pluralize }}, {{ ticked }} change{{ ticked|pluralize }} ticked. A change is ticked only when the current value is empty. Tick or untick, then select <strong>Apply ticked changes</strong>.
+            {% if is_open %}{{ row_count }} row{{ row_count|pluralize }}, {{ ticked }} change{{ ticked|pluralize }} ticked. A change is ticked only when the current value is empty. Tick or untick, then select <strong>Apply ticked changes</strong>.
             {% else %}{% if batch.summary %}{{ batch.summary }}. {% endif %}{% if batch.applied_at %}Applied {{ batch.applied_at|date:"j M Y, H:i" }}{% if batch.applied_by %} by {{ batch.applied_by.get_full_name|default:batch.applied_by.username }}{% endif %}.{% endif %}{% endif %}
         </p>
         {% if is_open and batch.location_id %}<p class="mt-1 text-xs text-sage">New horses arrive at {{ batch.location.name }} for {{ batch.owner.name }}, from {{ batch.arrival_date|default:today|date:"j M Y" }}.</p>{% endif %}
+        {% if is_open and page.paginator.num_pages > 1 %}<p class="mt-1 text-sm text-charcoal-light" data-testid="pages-note">The rows are on {{ page.paginator.num_pages }} pages. Your ticks are saved when you go to another page. <strong>Apply ticked changes</strong> applies the ticked changes on every page.</p>{% endif %}
     </div>
+
+    {# Discard has a form of its own: it sends no ticks, so it works for a file of any size. #}
+    {% if is_open %}<form method="post" id="discard-form">{% csrf_token %}<input type="hidden" name="action" value="discard"></form>{% endif %}
 
     <form method="post" class="space-y-3">
         {% csrf_token %}
+        {# The form holds one page of rows (pedigree.import_views.REVIEW_PAGE_ROWS). #}
+        <input type="hidden" name="page" value="{{ page.number }}">
         {# Enter in the form saves the choices: never Discard or Apply by accident. #}
         <button type="submit" name="action" value="save" class="hidden" tabindex="-1" aria-hidden="true"></button>
         {% for row in rows %}
@@ -111,9 +117,24 @@ value is empty. Nothing changes a horse before Apply.
         </section>
         {% endfor %}
 
+        {% if page.paginator.num_pages > 1 %}
+        <nav class="flex items-center justify-between gap-3" aria-label="Pages of rows" data-testid="row-pages">
+            {# An open import: each button stores this page's ticks, then opens the other page. #}
+            {% if page.has_previous %}
+                {% if is_open %}<button type="submit" name="goto" value="{{ page.previous_page_number }}" class="btn-secondary">← Previous rows</button>
+                {% else %}<a href="?page={{ page.previous_page_number }}" class="btn-secondary">← Previous rows</a>{% endif %}
+            {% else %}<span></span>{% endif %}
+            <span class="text-sm text-charcoal-light">Rows {{ page.start_index }} to {{ page.end_index }} of {{ row_count }} · page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}
+                {% if is_open %}<button type="submit" name="goto" value="{{ page.next_page_number }}" class="btn-secondary">Next rows →</button>
+                {% else %}<a href="?page={{ page.next_page_number }}" class="btn-secondary">Next rows →</a>{% endif %}
+            {% else %}<span></span>{% endif %}
+        </nav>
+        {% endif %}
+
         {% if is_open %}
         <div class="sticky bottom-20 lg:bottom-4 z-20 flex items-center justify-end gap-2 rounded-xl border border-light-sage bg-white/95 px-3 py-2 sm:px-4 sm:py-3 shadow-sm backdrop-blur">
-            <button type="submit" name="action" value="discard" class="btn-ghost mr-auto px-2" onclick="return confirm('Discard this import? Nothing on the system changes.')">Discard</button>
+            <button type="submit" form="discard-form" class="btn-ghost mr-auto px-2" onclick="return confirm('Discard this import? Nothing on the system changes.')">Discard</button>
             <button type="submit" name="action" value="save" class="btn-secondary whitespace-nowrap"><span class="sm:hidden">Save</span><span class="max-sm:hidden">Save my choices</span></button>
             <button type="submit" name="action" value="apply" class="btn-primary whitespace-nowrap"><span class="sm:hidden">Apply ticked</span><span class="max-sm:hidden">Apply ticked changes</span></button>
         </div>

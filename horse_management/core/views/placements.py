@@ -107,7 +107,17 @@ class _PlacementFormViewMixin:
         response = super().form_valid(form)
         placement = self.object
         if placement.end_date is None:
-            PlacementService._sync_single_owner_share(placement.horse, placement.owner)
+            owner_was = PlacementService._sync_single_owner_share(placement.horse, placement.owner)
+            PlacementService._charges_stay_with(placement.horse, owner_was, placement.start_date)
+        elif 'owner' in form.changed_data:
+            # A past stay from before a change of owners keeps who pays
+            # for it (PlacementPayer). When that is one owner, it is the
+            # stay's owner: a correction here must change the payer too,
+            # or the invoice run still bills the owner it had.
+            payers = list(placement.payers.all())
+            if len(payers) == 1 and payers[0].owner_id != placement.owner_id:
+                payers[0].owner = placement.owner
+                payers[0].save(update_fields=['owner'])
         return response
 
     def get_success_url(self):

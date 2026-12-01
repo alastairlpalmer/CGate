@@ -43,6 +43,7 @@ Sync rules kept here (section 5 of the plan):
 import hashlib
 import json
 import uuid
+from datetime import timedelta
 from datetime import timezone as dt_timezone
 from decimal import Decimal, InvalidOperation
 from io import BytesIO
@@ -634,11 +635,18 @@ def _duplicate_response(request, client_id):
     must be refused, without a word about the note, when it belongs to
     another practice.
     """
-    existing = ClinicalNote.objects.select_related('receipt').filter(client_id=client_id).first()
+    existing = ClinicalNote.objects.select_related('receipt', 'visit').filter(client_id=client_id).first()
     if existing is None:
         return None
     if existing.practice_id != request.practice.pk:
         return JsonResponse({'error': 'client_id_in_use'}, status=409)
+    if existing.visit is not None and existing.visit.status == Visit.Status.FINISHED:
+        # A note that arrived after Finish visit, sent again. The first
+        # attempt stored it; if that attempt then stopped before the
+        # yard's records and the bill were made, this one finishes the
+        # job. It makes nothing twice (billing.close_out). If it fails
+        # too, the phone gets an error, keeps the note, and sends it again.
+        billing.close_out(existing.visit)
     # Keep the highest count of tries: it measures how often a reply is
     # lost in a weak signal. Nothing else changes on a repeat.
     receipt = getattr(existing, 'receipt', None)
@@ -674,15 +682,40 @@ def _client_for(request, own_horse):
         return access.clients_for(request.practice).filter(client_id=client_id).first(), True
 
 
+def _mode_visit_id(visit_id, is_test):
+    """The id of the visit that stands in for the phone's visit in the
+    other mode of CVET_TEST_MODE. Always the same for the same phone id,
+    so every note of the visit, and every repeat, finds the same one."""
+    return uuid.uuid5(visit_id, 'test' if is_test else 'real')
+
+
 def _visit_for(request, visit_id, seen_on, client):
-    """The visit this note belongs to, made on its first note."""
+    """The visit this note belongs to, made on its first note.
+
+    Test notes and real notes never share a visit. A phone keeps its open
+    visit when CVET_TEST_MODE is changed on the server: on the day the
+    trial ends, the first real notes named the test visit of that
+    morning. They joined it, so they were billed on a TEST bill and the
+    yard got no vaccination dates and no charges. (The other way round, a
+    test note joined a real visit and went on a real bill.) Now a note
+    for a visit of the other mode goes on a visit of its own mode, with
+    an id made from the phone's id (``_mode_visit_id``).
+    """
     if visit_id is None:
         return None
+    is_test = settings.CVET_TEST_MODE
     visit = Visit.objects.select_related('practice_client').filter(client_id=visit_id).first()
     if visit is not None:
         # Another practice's visit id: store the note without a visit
         # rather than refuse it or join it to their visit.
-        return visit if visit.practice_id == request.practice.pk else None
+        if visit.practice_id != request.practice.pk:
+            return None
+        if visit.is_test == is_test:
+            return visit
+        visit_id = _mode_visit_id(visit_id, is_test)
+        visit = Visit.objects.select_related('practice_client').filter(client_id=visit_id).first()
+        if visit is not None:
+            return visit if visit.practice_id == request.practice.pk else None
     link = access.open_link(request.practice)
     at_yard = client is None or client.is_yard
     try:
@@ -693,7 +726,7 @@ def _visit_for(request, visit_id, seen_on, client):
                 yard_name=client.name if client else (yard.yard_name() if link else ''),
                 # Only the C-gate yard can be set to "bill each owner".
                 bill_to=link.bill_to if link and at_yard else Visit._meta.get_field('bill_to').default,
-                is_test=settings.CVET_TEST_MODE,
+                is_test=is_test,
             )
     except IntegrityError:
         # Two notes of a new visit arrived at the same moment.
@@ -745,6 +778,31 @@ def _read_lines(request):
     return lines
 
 
+# A phone's clock can be a little ahead of the server's and still be right.
+CLOCK_AHEAD_ALLOWED = timedelta(minutes=5)
+
+
+def _phone_time(value):
+    """A time the phone sent, as an aware datetime, or None if it is not one."""
+    try:
+        when = parse_datetime(value or '')
+    except ValueError:      # the right form, but no such day or hour
+        return None
+    if when is not None and timezone.is_naive(when):
+        when = timezone.make_aware(when, dt_timezone.utc)
+    return when
+
+
+def _not_ahead(when):
+    """``when``, or now if the phone's clock put it in the future.
+
+    An earlier time is kept: a note written with no signal arrives later,
+    and the server cannot tell that from a clock that is behind.
+    """
+    now = timezone.now()
+    return now if when > now + CLOCK_AHEAD_ALLOWED else when
+
+
 def _store_note(request):
     """Store one note. Safe to call again with the same ``client_id``."""
     client_id = _uuid(request.POST.get('client_id'))
@@ -760,11 +818,13 @@ def _store_note(request):
     if not ratelimit.allow('cvet-notes', str(request.user.pk), NOTES_PER_HOUR, 3600):
         return JsonResponse({'error': 'too_many'}, status=429)
 
-    written_at = parse_datetime(request.POST.get('device_created_at', ''))
-    if written_at is None:
+    device_time = _phone_time(request.POST.get('device_created_at', ''))
+    if device_time is None:
         return JsonResponse({'error': 'device_created_at_invalid'}, status=400)
-    if timezone.is_naive(written_at):
-        written_at = timezone.make_aware(written_at, dt_timezone.utc)
+    # The date of the note becomes the date of the visit, of the bill and
+    # of the yard's vaccination record, with its next due date. A phone
+    # with its clock ahead gave all of them a date that has not come.
+    written_at = _not_ahead(device_time)
     seen_on = timezone.localtime(written_at).date()
 
     # A browser sends each line break of a form as two characters. The
@@ -775,7 +835,10 @@ def _store_note(request):
 
     follow_up_date = None
     if request.POST.get('follow_up_date'):
-        follow_up_date = parse_date(request.POST['follow_up_date'])
+        try:
+            follow_up_date = parse_date(request.POST['follow_up_date'])
+        except ValueError:      # the right form, but no such day (30 February)
+            follow_up_date = None
         if follow_up_date is None:
             return JsonResponse({'error': 'follow_up_date_invalid'}, status=400)
 
@@ -872,7 +935,8 @@ def _store_note(request):
             SyncReceipt.objects.create(
                 practice=request.practice, user=request.user, note=note,
                 note_client_id=client_id, is_test=is_test,
-                device_created_at=written_at, attempts=_attempts(request),
+                # What the phone's clock said, also when it was ahead.
+                device_created_at=device_time, attempts=_attempts(request),
                 text_length=len(findings), client_info=client_info, **receipt_fields,
             )
     except IntegrityError:
@@ -1006,23 +1070,32 @@ def api_visit_finish(request, client_id):
     note that arrives later still joins the visit: nothing is refused
     because the vet tapped Finish first.
     """
-    visit = (
+    # The phone's visit, and the visit that took its notes of the other
+    # mode of CVET_TEST_MODE, if the mode changed while it was open
+    # (_visit_for). Finish closes both: the vet finished one visit.
+    ids = [client_id, _mode_visit_id(client_id, True), _mode_visit_id(client_id, False)]
+    visits = list(
         access.visits_for(request.practice).select_related('practice_client', 'practice')
-        .filter(client_id=client_id).first()
+        .filter(client_id__in=ids)
     )
-    if visit is None:
-        raise Http404
-    if visit.status != Visit.Status.FINISHED:
-        finished_at = parse_datetime(request.POST.get('finished_at', '')) or timezone.now()
-        if timezone.is_naive(finished_at):
-            finished_at = timezone.make_aware(finished_at, dt_timezone.utc)
-        visit.status = Visit.Status.FINISHED
-        visit.finished_at = finished_at
-        visit.save(update_fields=['status', 'finished_at'])
-    # Every call, not only the first: if the first one made the bill and
-    # then failed, this one finishes the job. It makes nothing twice.
-    billing.close_out(visit)
-    return JsonResponse(_visit_payload(visit))
+    if not visits:
+        # In JSON, with a reason. The phone keeps a finish that gets any
+        # other "not found" (C-vet turned off, a page of the host during
+        # a deploy) and sends it again; this one it can forget.
+        return JsonResponse({'error': 'visit_unknown'}, status=404)
+    finished_at = _not_ahead(_phone_time(request.POST.get('finished_at', '')) or timezone.now())
+    for visit in visits:
+        if visit.status != Visit.Status.FINISHED:
+            visit.status = Visit.Status.FINISHED
+            visit.finished_at = finished_at
+            visit.save(update_fields=['status', 'finished_at'])
+        # Every call, not only the first: if the first one made the bill and
+        # then failed, this one finishes the job. It makes nothing twice.
+        billing.close_out(visit)
+    # The answer is the visit of the mode the server is in now: its bill
+    # is the one the vet can see.
+    visits.sort(key=lambda visit: (visit.is_test != settings.CVET_TEST_MODE, visit.client_id != client_id))
+    return JsonResponse(_visit_payload(visits[0]))
 
 
 # ── The practice's bills, for the app's Invoices screen ─────────────────

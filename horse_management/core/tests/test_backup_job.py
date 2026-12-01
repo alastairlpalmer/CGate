@@ -185,6 +185,96 @@ class DumpDatabaseTests(TestCase):
                 runner.dump_database('/tmp')
         self.assertIn('pg_dump is not installed', str(caught.exception))
 
+    @override_settings(DATABASES={'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'yardway', 'USER': 'u', 'PASSWORD': 'p',
+        'HOST': 'db.example', 'PORT': 5432,
+    }})
+    def test_a_pg_dump_older_than_the_database_stops_before_the_dump(self):
+        with mock.patch('core.backup.runner.shutil.which', return_value='/usr/bin/pg_dump'), \
+                mock.patch('core.backup.runner.version_problem', return_value='pg_dump on this host is version 17'), \
+                mock.patch('core.backup.runner.subprocess.run') as run:
+            with self.assertRaises(runner.BackupError) as caught:
+                runner.dump_database('/tmp')
+        self.assertIn('version 17', str(caught.exception))
+        run.assert_not_called()
+
+
+class PgDumpVersionTests(TestCase):
+    """pg_dump refuses a server newer than itself. The image's pg_dump
+    comes from the operating system; the server's version is the database
+    provider's choice. The app says so before the backup fails."""
+
+    def setUp(self):
+        runner._pg_dump_major = None
+        self.addCleanup(setattr, runner, '_pg_dump_major', None)
+
+    def versions(self, client_says, server):
+        """Patch the two answers: the text of `pg_dump --version`, and the server's major version."""
+        answer = mock.Mock(stdout=client_says)
+        return (
+            mock.patch('core.backup.runner.shutil.which', return_value='/usr/bin/pg_dump'),
+            mock.patch('core.backup.runner.subprocess.run', return_value=answer),
+            mock.patch('core.backup.runner.server_major', return_value=server),
+        )
+
+    def problem(self, client_says, server):
+        which, run, server_major = self.versions(client_says, server)
+        with which, run, server_major:
+            return runner.version_problem()
+
+    def test_it_reads_the_major_version(self):
+        for text, major in [
+            ('pg_dump (PostgreSQL) 17.5 (Debian 17.5-1.pgdg130+1)\n', 17),
+            ('pg_dump (PostgreSQL) 16.9\n', 16),
+            ('pg_dump (PostgreSQL) 18beta1\n', 18),
+        ]:
+            runner._pg_dump_major = None
+            which, run, _server = self.versions(text, 17)
+            with which, run:
+                self.assertEqual(runner.pg_dump_major(), major, text)
+
+    def test_the_same_version_is_no_problem(self):
+        self.assertEqual(self.problem('pg_dump (PostgreSQL) 17.5\n', 17), '')
+
+    def test_a_newer_pg_dump_is_no_problem(self):
+        self.assertEqual(self.problem('pg_dump (PostgreSQL) 17.5\n', 15), '')
+
+    def test_an_older_pg_dump_is_a_problem_and_the_message_gives_the_cure(self):
+        problem = self.problem('pg_dump (PostgreSQL) 17.5\n', 18)
+        self.assertIn('version 17', problem)
+        self.assertIn('version 18', problem)
+        self.assertIn('postgresql-client-18', problem)
+        self.assertIn('railpack.json', problem)
+
+    def test_no_pg_dump_is_not_this_problem(self):
+        """dump_database has its own message for a missing pg_dump."""
+        with mock.patch('core.backup.runner.shutil.which', return_value=None), \
+                mock.patch('core.backup.runner.server_major', return_value=18):
+            self.assertEqual(runner.version_problem(), '')
+
+    def test_an_answer_that_cannot_be_read_is_not_a_problem(self):
+        self.assertEqual(self.problem('something else\n', 18), '')
+
+    def test_a_pg_dump_that_does_not_start_is_not_a_problem(self):
+        with mock.patch('core.backup.runner.shutil.which', return_value='/usr/bin/pg_dump'), \
+                mock.patch('core.backup.runner.subprocess.run', side_effect=OSError('no')), \
+                mock.patch('core.backup.runner.server_major', return_value=18):
+            self.assertEqual(runner.version_problem(), '')
+
+    def test_a_database_that_is_not_postgresql_has_no_server_version(self):
+        from django.db import connection
+
+        with mock.patch.object(connection, 'vendor', 'sqlite'):
+            self.assertIsNone(runner.server_major())
+
+    def test_pg_dump_is_asked_one_time_only(self):
+        which, run, server_major = self.versions('pg_dump (PostgreSQL) 17.5\n', 18)
+        with which, run as asked, server_major:
+            runner.version_problem()
+            runner.version_problem()
+        self.assertEqual(asked.call_count, 1)
+
 
 class BackupRunModelTests(TestCase):
     def test_last_success_ignores_failed_and_running_rows(self):

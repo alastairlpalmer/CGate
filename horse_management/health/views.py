@@ -1902,11 +1902,19 @@ def breeding_foal_edit(request, pk):
     if request.method == 'POST':
         form = FoalDetailsForm(request.POST, record=record)
         if form.is_valid():
-            update_foal_details(record, **form.cleaned_data)
-            messages.success(request, "Foal details updated.")
-            if in_popup:
-                return popup_saved_response()
-            return _foal_return(record)
+            try:
+                update_foal_details(record, **form.cleaned_data)
+            except ValidationError as e:
+                # A date the foal's stays do not allow (it moved before the
+                # new date foaled, for example). The service saved nothing
+                # and its message says what to do. Before, this was an
+                # error page.
+                form.add_error(None, e)
+            else:
+                messages.success(request, "Foal details updated.")
+                if in_popup:
+                    return popup_saved_response()
+                return _foal_return(record)
     else:
         form = FoalDetailsForm(initial={
             'foal_name': record.foal.name if record.foal else '',

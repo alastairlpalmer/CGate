@@ -27,6 +27,32 @@ def _refuse_future_date(day, what):
             f"{what} can't be dated in the future. Record it on the day it happens."
         )
 
+
+def _long_date(day):
+    from django.utils.formats import date_format
+
+    return date_format(day, 'j M Y')
+
+
+class OwnerArrangement:
+    """The owners of a horse at one moment (PlacementService.owner_arrangement)."""
+
+    def __init__(self, shares, payers):
+        self.shares = shares    # the saved shares: [(owner id, share %, primary)]
+        self.payers = payers    # who pays the livery, in the same form
+
+
+class OwnerChange:
+    """What ``PlacementService.change_owners`` did."""
+
+    def __init__(self, from_date):
+        self.from_date = from_date
+        self.split = False       # a stay became two stays at from_date
+        self.billed_to = None    # the open stay's new owner, if it changed
+        self.kept = 0            # stays before from_date that keep their payers
+        self.charges_kept = 0    # charges before from_date that keep their payers
+
+
 # A superseding return may shorten the previous stay by at most this many
 # already-elapsed days. Small trims are the yard-reality case (departed
 # dated today/future, return backdated a few days); anything larger is
@@ -161,6 +187,7 @@ class PlacementService:
         # owned horses are auto-adjusted; genuine fractional co-ownership must
         # be edited explicitly on the ownership screen.
         share_owner_was = PlacementService._sync_single_owner_share(horse, new_owner)
+        PlacementService._charges_stay_with(horse, share_owner_was, move_date)
 
         # Views surface this so a trimmed departure is never silent.
         new_placement.superseded_trim = trimmed
@@ -436,6 +463,224 @@ class PlacementService:
         placement.save(update_fields=['owner', 'updated_at'])
         return share.owner
 
+    # ── A change of owners, from a date ─────────────────────────────
+
+    @staticmethod
+    def owner_arrangement(horse, *, saved_shares=False):
+        """Who owns the horse and who pays for it: an ``OwnerArrangement``,
+        to compare the owners before a save with the owners after it.
+
+        ``shares`` is the ownership shares as they are saved. ``payers``
+        is who pays the livery. Co-owners (two or more shares) pay by
+        their shares. With one share or none, one owner pays everything:
+        the owner of the open stay, because that is who the invoice run
+        bills. ``saved_shares=True`` is for the arrangement after a save:
+        the one share names the owner the stay is about to follow.
+        """
+        from decimal import Decimal
+
+        shares = sorted(
+            (share.owner_id, share.share_percentage, share.is_primary_contact)
+            for share in OwnershipShare.objects.filter(horse=horse)
+        )
+        if len(shares) >= 2:
+            return OwnerArrangement(shares, shares)
+        stay_owner = (
+            horse.placements.filter(end_date__isnull=True).values_list('owner_id', flat=True).first()
+        )
+        share_owner = shares[0][0] if shares else None
+        payer = (share_owner or stay_owner) if saved_shares else (stay_owner or share_owner)
+        return OwnerArrangement(shares, [(payer, Decimal('100.00'), True)] if payer else [])
+
+    @staticmethod
+    def last_invoiced_livery(horse):
+        """``(last day, invoice number)`` of the horse's livery on a live
+        invoice, or ``(None, '')``. The last day is the end of the invoice's
+        period: livery has no "billed" mark for each day."""
+        from invoicing.models import Invoice, InvoiceLineItem
+
+        line = (
+            InvoiceLineItem.objects.filter(horse=horse, line_type=InvoiceLineItem.LineType.LIVERY)
+            .exclude(invoice__status=Invoice.Status.CANCELLED)
+            .order_by('-invoice__period_end', '-invoice__pk')
+            .values_list('invoice__period_end', 'invoice__invoice_number').first()
+        )
+        return line or (None, '')
+
+    @staticmethod
+    @transaction.atomic
+    def change_owners(horse, before, from_date=None):
+        """The horse's owners changed. Bill the days before ``from_date``
+        to the owners as they were, and the days from it to the new owners.
+
+        Call it in the transaction that saved the ownership shares.
+        ``before`` is ``owner_arrangement(horse)`` from before that save.
+        A save that leaves the same people paying the same shares changes
+        no stay.
+
+        Ownership shares have no dates. Before this, a change of owner
+        pointed the whole open stay at the new owner, so the new owner was
+        billed for every day not yet invoiced, also the days before they
+        owned the horse; and new co-owners were billed for the old owner's
+        stays (pre-launch review, money and records). Now:
+
+        * a stay that has days on both sides of ``from_date`` becomes two
+          stays, in the same place at the same rate;
+        * each stay before ``from_date`` keeps the owners who pay for it
+          (``PlacementPayer``): the shares as they were, or the stay's own
+          owner for a horse that had one owner;
+        * each charge dated before ``from_date`` that is not fully invoiced
+          keeps its payers too (``_keep_charge_payers``);
+        * each stay from ``from_date`` is billed by the new shares, and
+          belongs to the new primary owner.
+
+        ``from_date`` cannot be in the future. It must be after the last
+        day of the horse's livery that is on an invoice: who paid for
+        invoiced days does not change here.
+
+        Returns None when the shares say the same as before (the open stay
+        still follows the primary owner, as ``sync_placement_owner``).
+        Otherwise an ``OwnerChange``.
+        """
+        from .models import PlacementPayer
+
+        after = PlacementService.owner_arrangement(horse, saved_shares=True)
+        if after.payers == before.payers:
+            PlacementService.sync_placement_owner(horse)
+            return None
+        today = timezone.localdate()
+        from_date = from_date or today
+        if from_date > today:
+            raise ValidationError(
+                "The owners can't change from a date in the future. Record the change on the day it happens."
+            )
+        placements = list(horse.placements.order_by('start_date', 'pk'))
+        last_day, number = PlacementService.last_invoiced_livery(horse)
+        if last_day is not None and from_date <= last_day:
+            earliest = last_day + timedelta(days=1)
+            raise ValidationError(
+                f"Livery for {horse.name} is on an invoice up to {_long_date(last_day)} ({number}). "
+                f"The owners can change from {_long_date(earliest)}. "
+                "For an earlier date, cancel that invoice first."
+            )
+
+        share = (
+            horse.ownership_shares.filter(is_primary_contact=True).select_related('owner').first()
+            or horse.ownership_shares.order_by('-share_percentage').select_related('owner').first()
+        )
+        new_owner = share.owner if share is not None else None
+
+        change = OwnerChange(from_date=from_date)
+        earlier = []
+        for placement in placements:
+            if placement.end_date is not None and placement.end_date < from_date:
+                earlier.append(placement)
+                continue
+            owner = new_owner or placement.owner
+            if placement.start_date < from_date:
+                # Days on both sides of the date: two stays. The same
+                # place and rate, so the field's history, the stable and
+                # the turnout carry on (Placement.save).
+                later = Placement(
+                    horse=horse, owner=owner, location=placement.location, rate_type=placement.rate_type,
+                    start_date=from_date, end_date=placement.end_date,
+                    expected_departure=PlacementService.kept_departure(placement, from_date),
+                    notes=placement.notes,
+                )
+                placement.end_date = from_date - timedelta(days=1)
+                placement.save()
+                later.full_clean()
+                later.save()
+                earlier.append(placement)
+                change.split = True
+                if later.end_date is None:
+                    change.billed_to = owner
+            elif placement.owner_id != owner.pk:
+                placement.owner = owner
+                placement.save(update_fields=['owner', 'updated_at'])
+                if placement.end_date is None:
+                    change.billed_to = owner
+
+        # The stays before the date keep who pays for them.
+        have = set(
+            PlacementPayer.objects.filter(placement__in=earlier).values_list('placement_id', flat=True)
+        )
+        rows = []
+        for placement in earlier:
+            if placement.pk in have:
+                continue    # frozen by an earlier change of owners
+            if len(before.shares) >= 2:
+                rows += [
+                    PlacementPayer(
+                        placement=placement, owner_id=owner_id,
+                        share_percentage=percentage, is_primary_contact=primary,
+                    )
+                    for owner_id, percentage, primary in before.shares
+                ]
+            else:
+                rows.append(PlacementPayer(
+                    placement=placement, owner_id=placement.owner_id,
+                    share_percentage=100, is_primary_contact=True,
+                ))
+        PlacementPayer.objects.bulk_create(rows)
+        change.kept = len(earlier)
+        change.charges_kept = PlacementService._keep_charge_payers(horse, before, from_date)
+        return change
+
+    @staticmethod
+    def _charges_stay_with(horse, owner_was, from_date):
+        """A horse with one owner changed owner with a move or an arrival
+        (``_sync_single_owner_share`` gave ``owner_was``, or None when the
+        owner is the same). The stays have their own owners already. The
+        charges dated before ``from_date`` that are not yet invoiced stay
+        with the owner as it was, as in ``change_owners``."""
+        from decimal import Decimal
+
+        if owner_was is None:
+            return 0
+        was = [(owner_was.pk, Decimal('100.00'), True)]
+        return PlacementService._keep_charge_payers(horse, OwnerArrangement(was, was), from_date)
+
+    @staticmethod
+    def _keep_charge_payers(horse, before, from_date):
+        """Charges dated before a change of owners keep who pays for them.
+
+        A charge that is split by ownership (most are) is billed by the
+        horse's shares on the day the invoice is made. Without this, a
+        farrier visit from before the sale went on the new owner's
+        invoice. Each such charge that is not fully invoiced gets its
+        payers (``billing.ChargePayer``): the shares as they were; or, for
+        a horse that had one owner, that owner; or the charge's own owner
+        when the horse had no shares. Those are who the invoice run billed
+        before the change. Returns how many charges were kept.
+        """
+        from billing.models import ChargePayer, ExtraCharge
+
+        # all_objects: a charge in Recently Deleted can be restored.
+        charges = ExtraCharge.all_objects.filter(
+            horse=horse, invoiced=False, split_by_ownership=True,
+            date__lt=from_date, payers__isnull=True,
+        )
+        rows = []
+        count = 0
+        for charge in charges:
+            count += 1
+            if len(before.shares) >= 2:
+                rows += [
+                    ChargePayer(
+                        charge=charge, owner_id=owner_id,
+                        share_percentage=percentage, is_primary_contact=primary,
+                    )
+                    for owner_id, percentage, primary in before.shares
+                ]
+            else:
+                owner_id = before.shares[0][0] if before.shares else charge.owner_id
+                rows.append(ChargePayer(
+                    charge=charge, owner_id=owner_id, share_percentage=100, is_primary_contact=True,
+                ))
+        ChargePayer.objects.bulk_create(rows)
+        return count
+
     @staticmethod
     def _sync_single_owner_share(horse, owner):
         """Point a singly-owned horse's ownership share at ``owner``.
@@ -486,7 +731,8 @@ class PlacementService:
         # share follow, or Horse.current_owner keeps pointing at the old
         # owner and every subsequent health/billing cost is invoiced to the
         # previous owner. Fractional co-ownership is never touched.
-        PlacementService._sync_single_owner_share(horse, owner)
+        owner_was = PlacementService._sync_single_owner_share(horse, owner)
+        PlacementService._charges_stay_with(horse, owner_was, arrival_date)
         placement.superseded_trim = trimmed
         return placement
 

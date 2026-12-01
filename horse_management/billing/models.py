@@ -4,7 +4,7 @@ Billing and extra charges models.
 
 from decimal import Decimal
 
-from django.core.validators import FileExtensionValidator, MinValueValidator
+from django.core.validators import FileExtensionValidator, MaxValueValidator, MinValueValidator
 
 from django.conf import settings
 
@@ -275,6 +275,57 @@ class ExtraCharge(SoftDeleteModel):
             )
         )
         return sum((c.amount - c.billed for c in charges), Decimal('0.00'))
+
+
+class ChargePayer(models.Model):
+    """Who pays for a charge from before the horse's owners changed.
+
+    A charge that is split by ownership is billed by the horse's shares
+    as they are when the invoice is made. So a charge that was not yet
+    invoiced when the owners changed went to the new owners. When the
+    owners change from a date (``PlacementService.change_owners``), each
+    such charge dated before it gets its payers here: the owners as they
+    were, with their shares. The invoice run bills it to them
+    (``InvoiceService.get_unbilled_charges``).
+
+    The same idea as ``core.PlacementPayer`` for livery. A charge with no
+    rows here is billed as before.
+    """
+
+    charge = models.ForeignKey(
+        ExtraCharge,
+        on_delete=models.CASCADE,
+        related_name='payers',
+    )
+    owner = models.ForeignKey(
+        'core.Owner',
+        on_delete=models.PROTECT,
+        related_name='charge_payers',
+    )
+    share_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[
+            MinValueValidator(Decimal('0.01')),
+            MaxValueValidator(Decimal('100.00')),
+        ],
+    )
+    # Takes the pennies left by rounding, as on OwnershipShare.
+    is_primary_contact = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-share_percentage', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=['charge', 'owner'], name='chargepayer_one_row_per_owner'),
+            models.CheckConstraint(
+                condition=Q(share_percentage__gte=Decimal('0.01'), share_percentage__lte=100),
+                name='chargepayer_share_in_range',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.owner.name} pays {self.share_percentage}% of charge {self.charge_id}"
 
 
 class YardCost(SoftDeleteModel):

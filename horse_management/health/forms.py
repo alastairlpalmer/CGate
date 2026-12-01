@@ -284,6 +284,18 @@ class FarrierVisitForm(FarrierProviderMixin, ServicePickerMixin, ActiveHorseForm
         ):
             cleaned_data['next_due_date'] = None
             self.instance.next_due_date = None
+        # A line of a visit the yard has paid the farrier for keeps its
+        # cost. The payment is one yard cost for the visits of the month
+        # (farrier_yard.record_payment); a new cost here would no longer
+        # add up to it, and the statement would show the wrong amount paid.
+        visit = self.instance.provider_visit if self.instance.pk else None
+        if visit is not None and visit.paid_on and 'cost' in self.changed_data:
+            from django.utils.formats import date_format
+            self.add_error(
+                'cost',
+                f"The yard paid the farrier for this visit on {date_format(visit.paid_on, 'j M Y')}. "
+                "The cost cannot change now.",
+            )
         return cleaned_data
 
 

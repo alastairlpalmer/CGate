@@ -329,6 +329,27 @@
         return 'later';
     }
 
+    // "Not found" for a finish: forget it only if the visit is unknown.
+    function finishOutcome(status, data) {
+        if (status === 404) return data && data.error === 'visit_unknown' ? 'failed' : 'later';
+        return outcome(status);
+    }
+
+    // Notes to send now: not one open to be changed.
+    function toSend(entries, byHand) {
+        return unsent(entries).filter(function (entry) {
+            return !entry.changing && (byHand || entry.status !== 'failed');
+        });
+    }
+
+    // A changed note keeps the id, visit and time of the note it was.
+    function changedEntry(original, fresh) {
+        return Object.assign({}, fresh, {
+            clientId: original.clientId, visitId: original.visitId,
+            createdAt: original.createdAt, attempts: original.attempts || 0
+        });
+    }
+
     function formatBytes(bytes) {
         if (typeof bytes !== 'number' || !isFinite(bytes)) return 'not known';
         if (bytes < 1024) return bytes + ' B';
@@ -569,6 +590,9 @@
         unsent: unsent,
         unsentText: unsentText,
         outcome: outcome,
+        finishOutcome: finishOutcome,
+        toSend: toSend,
+        changedEntry: changedEntry,
         formatBytes: formatBytes,
         pickAudioType: pickAudioType,
         matchesHorse: matchesHorse

@@ -888,7 +888,8 @@
         saved = saved || {};
         state.draft = {
             horse: horse, lines: saved.lines || [], followUp: saved.followUp || '',
-            photo: saved.photo || null, audio: saved.audio || null
+            photo: saved.photo || null, audio: saved.audio || null,
+            changing: saved.changing || ''
         };
         $('note').value = saved.note || '';
         $('photo').value = '';
@@ -931,9 +932,10 @@
         if (draftTimer) clearTimeout(draftTimer);
         draftTimer = setTimeout(function () {
             var draft = state.draft;
-            var saved = draft && !draftIsEmpty() ? {
+            var saved = draft && (draft.changing || !draftIsEmpty()) ? {
                 horseId: draft.horse.id, note: $('note').value, lines: draft.lines,
-                followUp: draft.followUp, photo: draft.photo, audio: draft.audio
+                followUp: draft.followUp, photo: draft.photo, audio: draft.audio,
+                changing: draft.changing || ''
             } : null;
             setMeta('draft', saved).catch(function () { /* the note is still on the screen */ });
         }, 300);
@@ -957,11 +959,15 @@
     }
 
     function leaveHorse() {
-        if (!draftIsEmpty() && !window.confirm('Leave without saving this horse?')) return false;
+        var changing = state.draft && state.draft.changing;
+        var question = changing ? 'Leave your changes? The note stays as it was.'
+            : 'Leave without saving this horse?';
+        if (!draftIsEmpty() && !window.confirm(question)) return false;
         stopRecording();
         state.draft = null;
         setPreview(null);
         forgetDraft();
+        if (changing) stopChanging().then(function () { renderBar(); sync(false); });
         return true;
     }
 
@@ -1117,7 +1123,7 @@
         var record = {};
         (state.olderNotes || []).forEach(function (note) { record[note.id] = note; });
         var notes = state.entries.filter(function (entry) {
-            return String(entry.horseId) === String(horse.id);
+            return String(entry.horseId) === String(horse.id) && !entry.changing;
         }).map(function (entry) {
             var sent = entry.status === 'sent' && record[entry.clientId];
             delete record[entry.clientId];
@@ -1288,10 +1294,8 @@
         return true;
     }
 
-    // Open a note that has not gone again, as it was: its items, its
-    // words, its recheck date, its photo and its recording. It leaves the
-    // list of notes and is the note in progress, which the phone keeps
-    // as it is typed; Save puts it back.
+    // Open a note that has not gone again. It stays stored, marked
+    // `changing` (not sent); Save replaces it, leaving unmarks it.
     function changeEntry(entry) {
         if (busySending()) return;
         var horse = state.horsesById[entry.horseId];
@@ -1300,16 +1304,29 @@
         function file(stored, bytes) {
             return stored ? { buffer: stored.buffer, type: stored.type, bytes: bytes, sha256: stored.sha256 } : null;
         }
-        remove('entries', entry.clientId).then(function () {
-            state.entries.splice(state.entries.indexOf(entry), 1);
+        stopChanging().then(function () {
+            entry.changing = true;
+            return put('entries', entry);
+        }).then(function () {
             openHorse(horse, {
                 note: entry.note, followUp: entry.followUp,
                 lines: (entry.lines || []).map(function (line) { return Object.assign({ custom: !line.priceId }, line); }),
-                photo: file(entry.photo, entry.photoBytes), audio: file(entry.audio, entry.audioBytes)
+                photo: file(entry.photo, entry.photoBytes), audio: file(entry.audio, entry.audioBytes),
+                changing: entry.clientId
             });
             persistDraft();
             say('The note is open again. Tap Save when it is right.', true);
-        });
+        }).catch(function () { entry.changing = false; });
+    }
+
+    // Unmark every note but `keep`. Always resolves.
+    function stopChanging(keep) {
+        return Promise.all(state.entries.filter(function (entry) {
+            return entry.changing && entry.clientId !== keep;
+        }).map(function (entry) {
+            entry.changing = false;
+            return put('entries', entry).catch(function () {});
+        }));
     }
 
     function removeEntry(entry) {
@@ -1481,16 +1498,21 @@
         }
         var now = new Date();
         var clientId = clientIdOf(draft.horse);
-        var visit = currentVisit(clientId, now);
+        var original = draft.changing ? state.entries.filter(function (entry) {
+            return entry.clientId === draft.changing && entry.status !== 'sent';
+        })[0] : null;
+        var visit = original ? { id: original.visitId } : currentVisit(clientId, now);
         var entry = newEntry(draft.horse, visit, now, {
             note: note, followUp: draft.followUp, lines: draft.lines, photo: draft.photo, audio: draft.audio
         });
+        if (original) entry = core.changedEntry(original, entry);
         $('save').disabled = true;
         askToKeepStorage();
-        keepVisit(clientId, visit).then(function () {
+        (original ? Promise.resolve() : keepVisit(clientId, visit)).then(function () {
             return put('entries', entry);
         }).then(function () {
-            state.entries.push(entry);
+            if (original) state.entries.splice(state.entries.indexOf(original), 1, entry);
+            else state.entries.push(entry);
             state.draft = null;
             setPreview(null);
             forgetDraft();
@@ -2192,6 +2214,7 @@
             if (horse.is_active === false && state.view === 'horse') {
                 state.draft = null;
                 forgetDraft();
+                stopChanging();
                 show('client');
             } else {
                 render();
@@ -2532,7 +2555,7 @@
             var form = new FormData();
             form.append('finished_at', item.finishedAt);
             return post(config.visitsUrl + item.id + '/finish/', form, csrf).then(function (result) {
-                var what = result.kind === 'ok' ? core.outcome(result.status)
+                var what = result.kind === 'ok' ? core.finishOutcome(result.status, result.data)
                     : result.kind === 'signin' ? 'signin' : 'later';
                 // sent: the visit is closed. failed: the server has no
                 // such visit (none of its notes arrived). Either way
@@ -2569,9 +2592,7 @@
         if (state.syncing) return state.syncPromise || Promise.resolve();
         // A download sends what waits when it ends.
         if (state.downloading) return Promise.resolve();
-        var queue = unsentEntries().filter(function (entry) {
-            return byHand || entry.status !== 'failed';
-        });
+        var queue = core.toSend(state.entries, byHand);
         if (!queue.length && !finishQueue().length && !pendingChanges().length) {
             if (byHand) say('Nothing to send.');
             return Promise.resolve();
@@ -2884,6 +2905,7 @@
             }
             var saved = state.meta.draft;
             var horse = saved && state.horsesById[saved.horseId];
+            stopChanging(horse && saved.changing ? saved.changing : '');
             if (horse) {
                 openHorse(horse, saved);
                 say('Your note for ' + horse.name + ' is back. It was not saved yet.', true);

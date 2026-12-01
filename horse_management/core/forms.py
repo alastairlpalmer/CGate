@@ -1242,6 +1242,16 @@ class LocationMoveForm(GroupMoveForm):
         field.choices, self.room = move_destinations(exclude_pk=source.pk)
 
 
+def _arrival_not_in_the_future(day):
+    """The check PlacementService makes, on the form: the message is
+    beside the date box, and no arrival is started that must be refused."""
+    if day and day > timezone.localdate():
+        raise forms.ValidationError(
+            "An arrival can't be dated in the future. Record it on the day it happens."
+        )
+    return day
+
+
 class ArrivalForm(forms.Form):
     """Form for logging horse arrivals at a location (supports multiple horses)."""
     horses = forms.ModelMultipleChoiceField(
@@ -1274,6 +1284,9 @@ class ArrivalForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields['owner'].queryset = Owner.objects.active()
         self.fields['rate_type'].queryset = RateType.objects.filter(is_active=True)
+
+    def clean_arrival_date(self):
+        return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
 class SingleArrivalForm(StablePickerMixin, forms.Form):
@@ -1312,6 +1325,9 @@ class SingleArrivalForm(StablePickerMixin, forms.Form):
         required=False,
         widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2})
     )
+
+    def clean_arrival_date(self):
+        return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
 class NewArrivalForm(StablePickerMixin, forms.Form):
@@ -1399,6 +1415,9 @@ class NewArrivalForm(StablePickerMixin, forms.Form):
         self.fields['location'].choices = get_grouped_location_choices()
         self.init_stable_picker()
         self.fields['rate_type'].queryset = RateType.objects.filter(is_active=True)
+
+    def clean_arrival_date(self):
+        return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
 class DepartureForm(forms.Form):

@@ -23,6 +23,20 @@ arrives after it goes on a further bill.
 Each new bill to the yard is also recorded as a cost in the yard's books
 and sent to the yard by email.
 
+**After a failure, the next call finishes the job.** A request can stop
+between two steps: the server is restarted, the database does not answer.
+So no step uses what an earlier step had in memory. Each one reads what
+is stored and does what is missing:
+
+- a note is sent to the yard while its ``yard_sent_at`` is empty, and
+  what the yard must know about it is written on the note;
+- an item is billed while it is on no bill;
+- the bill and its cost in the yard's books are made in one transaction,
+  so there is never one without the other;
+- the yard's email goes while the bill's ``emailed_at`` is empty.
+
+A call with nothing left to do makes nothing twice.
+
 This module is the one place where C-vet writes to the yard's records.
 It writes nothing clinical: item names, amounts and dates only.
 
@@ -33,9 +47,11 @@ cost or email is.
 
 import logging
 from collections import defaultdict
+from datetime import timedelta
 from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from . import access
@@ -46,6 +62,12 @@ logger = logging.getLogger(__name__)
 PENNY = Decimal('0.01')
 YARD = PracticeYardLink.BillTo.YARD
 OWNERS = PracticeYardLink.BillTo.OWNERS
+
+# A bill's email to the yard that did not go is tried again on each later
+# call, for this many days. The limit is for a yard that had no email
+# address, or a mail server that was down, for a long time: it does not
+# then get every old bill in one hour.
+YARD_EMAIL_RETRY_DAYS = 7
 
 
 # ── Money ────────────────────────────────────────────────────────────────
@@ -136,28 +158,44 @@ def _parts_by_addressee(lines):
     by_addressee = defaultdict(list)
     for line in lines:
         visit = line.note.visit
+        is_test = _is_test(line)
         payers = line.note.payers if visit.bill_to == OWNERS else []
         parts = split_amount(line.total_inc_vat, payers)
         if not parts:
             # The yard is billed; or owners are, and this horse has none
             # on record. The yard asked for the visit, so the yard gets it.
-            key = (visit.is_test, YARD, None, visit.yard_name or 'The yard', visit.practice_client_id)
+            key = (is_test, YARD, None, visit.yard_name or 'The yard', visit.practice_client_id)
             by_addressee[key].append((line, Decimal('100.00'), line.total_inc_vat))
             continue
         share_sum = sum((Decimal(str(payer['share'])) for payer, _ in parts), Decimal('0'))
         for payer, amount in parts:
             share = (Decimal(str(payer['share'])) * 100 / share_sum).quantize(PENNY, ROUND_HALF_UP)
-            key = (visit.is_test, OWNERS, payer.get('owner_id'), payer['name'], visit.practice_client_id)
+            key = (is_test, OWNERS, payer.get('owner_id'), payer['name'], visit.practice_client_id)
             by_addressee[key].append((line, share, amount))
     return by_addressee
 
 
-def make_bills(practice, *, visit=None, before=None):
+def _is_test(line):
+    """True for an item that is test work: its visit is, or its note is.
+
+    A note goes on a visit of its own mode (views._visit_for). This also
+    covers a note stored before that rule, on a visit of the other mode:
+    a test item is never on a real bill.
+    """
+    return line.note.visit.is_test or line.note.is_test
+
+
+def make_bills(practice, *, visit=None, before=None, link=None):
     """Bill the practice's unbilled items. Returns the new bills.
 
     With ``visit``: that visit's items, on a bill for the visit. Without:
     the items of every finished visit (before ``before``, if given), on a
     bill for the period they cover.
+
+    ``link``: the practice's open link to the yard. With it, each real
+    bill to the yard also becomes a cost in the yard's books, in the same
+    transaction: a request that stops after this function leaves both, and
+    one that stops in it leaves neither.
 
     Safe to call again: the second call finds nothing unbilled and makes
     nothing.
@@ -198,6 +236,8 @@ def make_bills(practice, *, visit=None, before=None):
                 )
                 for line, share, amount in parts
             ])
+            if link is not None and _for_the_yard(bill):
+                _record_yard_cost(bill, link)
             bills.append(bill)
         return bills
 
@@ -208,6 +248,9 @@ def send_note_to_yard(note, link):
     """Write one note's dates and costs into the yard's records, once.
 
     Returns the problems the yard must know about, as a list of strings.
+    They are also stored on the note (``yard_records['problems']``): the
+    yard's email reads them there (``yard_problems``), so it has them when
+    it is made by a later call, or a month later.
     """
     from core.models import BusinessSettings
     from health.models import Vaccination, VetVisit
@@ -283,13 +326,33 @@ def send_note_to_yard(note, link):
                         f'owner in C-gate, so no charge was made. Give the horse an owner and save '
                         f'the record again.'
                     )
+        if problems:
+            made['problems'] = problems
         # No history row: nothing of the clinical record changed.
         ClinicalNote.objects.filter(pk=note.pk).update(yard_sent_at=timezone.now(), yard_records=made)
     return problems
 
 
+def yard_problems(bill):
+    """What the yard must know about the horses on a bill (``send_note_to_yard``)."""
+    notes = access.notes_for(bill.practice).filter(lines__bill_lines__bill=bill).distinct().order_by('horse_name', 'pk')
+    return [problem for note in notes for problem in (note.yard_records or {}).get('problems', [])]
+
+
+def _for_the_yard(bill):
+    """True for a real bill to the C-gate yard: it has a cost in the yard's books and an email."""
+    if bill.is_test or bill.bill_to != YARD:
+        return False
+    # A client of the practice that is not the C-gate yard: nothing of
+    # its bill enters the yard's books or its inbox.
+    return bill.practice_client is None or bill.practice_client.is_yard
+
+
 def _record_yard_cost(bill, link):
-    """The bill as a cost in the yard's books: what the yard owes the practice."""
+    """The bill as a cost in the yard's books: what the yard owes the practice.
+
+    Call it in the transaction that makes the bill (``make_bills``).
+    """
     from billing.models import YardCost
 
     if bill.yard_cost_id or bill.bill_to != YARD or not link.sends_charges:
@@ -305,44 +368,53 @@ def _record_yard_cost(bill, link):
     bill.save(update_fields=['yard_cost'])
 
 
-def _tell_yard(bills, link, problems=()):
-    """Each new real bill to the yard: a cost in its books, and an email."""
-    for bill in bills:
-        if bill.is_test or bill.bill_to != YARD:
-            continue
-        if bill.practice_client is not None and not bill.practice_client.is_yard:
-            # A client of the practice that is not the C-gate yard:
-            # nothing of its bill enters the yard's books or its inbox.
-            continue
-        _record_yard_cost(bill, link)
-        # After the transaction, so a failed email undoes nothing.
-        transaction.on_commit(lambda pk=bill.pk, found=tuple(problems): email_bill_to_yard(pk, found))
+def _send_to_yard(notes, link):
+    """Send each of these notes to the yard's records. A note that went before is left alone."""
+    for note in notes:
+        send_note_to_yard(note, link)
+
+
+def unsent_yard_bills(practice_pk):
+    """The practice's real bills to the C-gate yard that the yard has not had by email."""
+    since = timezone.now() - timedelta(days=YARD_EMAIL_RETRY_DAYS)
+    return Bill.objects.filter(
+        Q(practice_client__isnull=True) | Q(practice_client__yard_link__isnull=False),
+        practice_id=practice_pk, is_test=False, bill_to=YARD, emailed_at__isnull=True, issued_at__gte=since,
+    ).order_by('pk')
+
+
+def _email_yard(practice):
+    """Send the yard each bill it has not had: the new ones, and one whose email failed before.
+
+    After the transaction, so a failed email undoes nothing.
+    """
+    transaction.on_commit(lambda pk=practice.pk: email_unsent_bills(pk))
 
 
 # ── When each thing happens ──────────────────────────────────────────────
 
 def close_out(visit):
-    """A finished visit: the yard's records, and the bill if it is due now.
+    """A finished visit: the yard's records, the bill if it is due now, and the yard's email.
 
-    Called when the vet finishes the visit, and again for each note that
-    arrives after that. Safe to call again. Returns the new bills.
+    Called when the vet finishes the visit, for each note that arrives
+    after that, and each time the phone sends one of the two again. Safe
+    to call again, and a call after a failure finishes the job: each step
+    does what the stored records show is not done. Returns the new bills.
     """
     if visit.status != Visit.Status.FINISHED:
         return []
     link = access.open_link(visit.practice)
 
-    problems = []
     # Only a visit at the C-gate yard writes to the yard's records.
     if link is not None and not visit.is_test and visit.at_cgate_yard:
-        for note in visit.notes.filter(yard_sent_at__isnull=True, is_test=False):
-            problems += send_note_to_yard(note, link)
+        _send_to_yard(visit.notes.filter(yard_sent_at__isnull=True, is_test=False), link)
     # If the link to the yard has ended, nothing more goes into the
     # yard's records; the work is still billed.
 
     bill_now_ = link is None or link.bill_when == PracticeYardLink.BillWhen.VISIT
-    bills = make_bills(visit.practice, visit=visit) if bill_now_ else []
+    bills = make_bills(visit.practice, visit=visit, link=link) if bill_now_ else []
     if link is not None:
-        _tell_yard(bills, link, problems)
+        _email_yard(visit.practice)
     return bills
 
 
@@ -351,11 +423,28 @@ def bill_now(practice, *, before=None):
 
     The button on the Bills page, and the monthly run. Returns the new bills.
     """
-    bills = make_bills(practice, before=before)
     link = access.open_link(practice)
     if link is not None:
-        _tell_yard(bills, link)
+        # A note goes into the yard's records before its items go on a
+        # bill. close_out did that when the visit was finished. This is
+        # for a note whose close_out failed and was not done again: with
+        # no record in C-gate, the yard is billed for the note and no
+        # owner is ever charged for it.
+        note_ids = set(
+            unbilled_lines(practice, before=before)
+            .filter(note__yard_sent_at__isnull=True, note__is_test=False, note__visit__is_test=False)
+            .order_by().values_list('note_id', flat=True)
+        )
+        notes = access.notes_for(practice).filter(pk__in=note_ids).select_related('visit__practice_client')
+        _send_to_yard([note for note in notes.order_by('pk') if note.visit.at_cgate_yard], link)
+    bills = make_bills(practice, before=before, link=link)
+    if link is not None:
+        _email_yard(practice)
     return bills
+
+
+class MonthEndFailed(RuntimeError):
+    """The monthly run could not bill every practice."""
 
 
 def bill_month_end(today=None):
@@ -363,44 +452,92 @@ def bill_month_end(today=None):
 
     Covers every finished visit before the first day of this month. Run
     on the 1st; safe on any later day, and safe to run twice.
+
+    A failure for one practice does not stop the bills of the others. The
+    run then fails after the last practice, so that it shows as failed;
+    run it again and it bills what is left.
     """
     first_of_month = (today or timezone.localdate()).replace(day=1)
     bills = []
+    failed = []
     for link in PracticeYardLink.objects.filter(
         bill_when=PracticeYardLink.BillWhen.MONTH, practice__is_active=True,
     ).select_related('practice'):
-        bills += bill_now(link.practice, before=first_of_month)
+        try:
+            bills += bill_now(link.practice, before=first_of_month)
+        except Exception:
+            # The practice's number only: its name is not for the log.
+            logger.exception('Monthly bills: practice %s failed', link.practice_id)
+            failed.append(link.practice_id)
+    if failed:
+        raise MonthEndFailed(
+            f'The monthly bills failed for {len(failed)} practice(s) and were made for the others '
+            f'({len(bills)} bill(s)). Run the task again.'
+        )
     return bills
 
 
 def unbilled_summary(practice, is_test):
     """(number of visits, total) of finished work that is on no bill yet."""
-    lines = [line for line in unbilled_lines(practice) if line.note.visit.is_test == is_test]
+    lines = [line for line in unbilled_lines(practice) if _is_test(line) == is_test]
     visits = {line.note.visit_id for line in lines}
     return len(visits), sum((line.total_inc_vat for line in lines), Decimal('0.00'))
 
 
 # ── Telling the yard ─────────────────────────────────────────────────────
 
-def email_bill_to_yard(bill_pk, problems=()):
-    """Send the yard its bill. True if it went."""
+def email_unsent_bills(practice_pk):
+    """Send the yard each bill of the practice that it has not had. Returns how many went.
+
+    Stops at the first one that does not go: the mail server is down, and
+    each further try waits for it (settings.EMAIL_TIMEOUT) in a request
+    that the vet's phone is waiting for. The next call tries again.
+    """
+    sent = 0
+    for pk in list(unsent_yard_bills(practice_pk).values_list('pk', flat=True)):
+        went = email_bill_to_yard(pk)
+        if went is False:
+            break
+        sent += bool(went)
+    return sent
+
+
+def email_bill_to_yard(bill_pk):
+    """Send the yard its bill by email, one time.
+
+    True: it went. False: it did not (the yard has no address, or the mail
+    server refused it); a later call tries again. None: there was nothing
+    to send (it went before, or another request is sending it now).
+    """
     from django.template.loader import render_to_string
 
     from core.models import BusinessSettings
     from notifications.mail import message
 
-    bill = Bill.objects.select_related('practice', 'visit').get(pk=bill_pk)
     business = BusinessSettings.objects.first()
     if not business or not business.email:
         return False
-    subject = f'Vet bill {bill.number} from {bill.practice.name}: £{bill.total_inc_vat:,.2f}'
-    html = render_to_string('cvet/email/bill_to_yard.html', dict(bill_context(bill), problems=problems))
-    try:
-        message(subject, html, [business.email]).send()
-    except Exception:
-        logger.exception('Failed to send bill %s to the yard', bill.number)
-        return False
-    Bill.objects.filter(pk=bill.pk).update(emailed_at=timezone.now())
+    with transaction.atomic():
+        # The bill's row is locked while its email goes. Two requests can
+        # find the same bill not sent (two vets finish at the same time, or
+        # the phone repeats a request that is still running): the second
+        # one skips the locked row, so the yard gets one email.
+        bill = (
+            Bill.objects.select_for_update(skip_locked=True, of=('self',))
+            .select_related('practice', 'visit').filter(pk=bill_pk, emailed_at__isnull=True).first()
+        )
+        if bill is None:
+            return None
+        subject = f'Vet bill {bill.number} from {bill.practice.name}: £{bill.total_inc_vat:,.2f}'
+        html = render_to_string(
+            'cvet/email/bill_to_yard.html', dict(bill_context(bill), problems=yard_problems(bill)),
+        )
+        try:
+            message(subject, html, [business.email]).send()
+        except Exception:
+            logger.exception('Failed to send bill %s to the yard', bill.number)
+            return False
+        Bill.objects.filter(pk=bill.pk).update(emailed_at=timezone.now())
     return True
 
 

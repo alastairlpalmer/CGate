@@ -19,4 +19,14 @@ Context: formset (OwnershipShareFormSet).
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
         Add owner
     </button>
+    {% if formset.instance.pk %}
+    {# A change of owners applies from a date (PlacementService.change_owners). #}
+    {% now "Y-m-d" as owners_from_today %}
+    <div class="mt-4 max-w-xs" data-testid="owners-from">
+        <label for="owners-from" class="block text-xs font-medium text-charcoal-light mb-1">Owners change from</label>
+        <input type="date" id="owners-from" name="owners_from" class="form-input" max="{{ owners_from_today }}"
+               value="{{ request.POST.owners_from|default:owners_from_today }}" aria-describedby="owners-from-help">
+        <p id="owners-from-help" class="mt-1 text-xs text-sage">Only for a change of who owns the horse. Livery from this date is billed to the owners above. The days before it stay with the owners as they were.</p>
+    </div>
+    {% endif %}
 </div>

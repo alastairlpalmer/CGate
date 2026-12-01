@@ -3,6 +3,13 @@
 {% block heading %}Farrier visit · {% now "j M" %}{% endblock %}
 {% block header_extra %} · {% include "farrier/_counter.html" %}{% endblock %}
 {% block content %}
+{% if earlier_visit %}
+{# A visit left open on an earlier day. Its lines are not billed until it is finished. #}
+<div class="rounded-lg border border-saddle bg-white px-4 py-3 space-y-1" role="status" data-earlier-visit>
+    <p class="font-heading font-semibold">Your visit of {{ earlier_visit.date|date:"j M" }} is not finished</p>
+    <p class="text-sm">The yard does not have it yet. <a href="{% url 'farrier:visit_detail' earlier_visit.pk %}" class="text-forest underline">Review and finish that visit</a>. If you add a horse today first, that visit is finished for you.</p>
+</div>
+{% endif %}
 {% include "farrier/_horse_list.html" %}
 <section class="space-y-2" aria-labelledby="find-heading">
     <h2 id="find-heading" class="text-sm uppercase tracking-wide text-sage">Find another horse</h2>

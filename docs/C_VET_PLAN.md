@@ -288,6 +288,8 @@ Rules that tests hold (`cvet/tests.py`):
 - The app shows **test notes** at the top of the screen.
 - Django admin → C-vet → Practices → select the practice → **Delete the test notes of the selected practices**. This deletes the notes, their files and their change history. It reads none of them. The receipts stay, so the test results are kept.
 - Set `CVET_TEST_MODE=False` when the trial with real clinical notes starts (phase 7). Do this after open decisions 1, 5 and 8 are closed and a vet adviser has checked the record design.
+- **Test notes and real notes never share a visit.** A phone keeps its open visit when the mode changes on the server. A note for a visit of the other mode goes on a visit of its own mode (`cvet/views.py`, `_visit_for`), so a real note is never on a TEST bill and a test item is never on a real bill. **Finish visit** closes both visits. On the day of the change, a phone that had an open test visit can show that client's visit twice until its next download: have each vet finish the open test visits and tap **Phone → Clear this phone** before the change.
+- **The date of a note cannot be in the future.** A phone with its clock ahead gave the visit, the bill and the yard's vaccination record a date that had not come. The server uses its own time for such a note, and keeps what the phone said on the receipt.
 
 ### What phase 3 does not do
 
@@ -421,6 +423,23 @@ Then the app shows the bill on the Visit screen: "All sent to the practice. Bill
 - **Monthly.** With "once a month", Finish makes no bill, and the owner's charge is made at once. The monthly run makes one bill for the visits before the 1st, with one cost and one email. A second run bills nothing twice. An open visit is not billed.
 - **The margin stays with the yard manager.** C-vet passes the vet's amount on as it is. When the manager changes the cost on the yard's record, C-gate changes the owner's charge, and C-vet does not change it back. The vet's bill and the yard's cost stay at what the vet charged.
 
+### After a failure, the next call finishes the job (`cvet/tests_close_out_resume.py`)
+
+A request can stop between two steps: the server is restarted, or the database does not answer. No step uses what an earlier step had in memory. Each step reads what is stored and does what is missing.
+
+| Step | It is done when | A stop at this step |
+|---|---|---|
+| A note goes into the yard's records (steps 2 to 4) | The note has the time it went. | The next call sends the notes that did not go. |
+| The problems the yard must act on | They are stored on the note when it goes. | The email reads them from the note. It has them also when it is made by a later call, or a month later. |
+| The bill and its cost (steps 1 and 5) | Each item is on a bill. The bill and the cost are one transaction. | There is the bill with its cost, or there is neither. The number is not used. |
+| The email (step 6) | The bill has the time it was sent. | The next call sends it. |
+
+- **What makes the next call.** The phone sends **Finish visit** again until it gets an answer. It sends a note again until it gets an answer: a repeat of a note for a finished visit does the steps again. The Bills page (**Bill it now**) and the monthly run do them too.
+- **Bill it now sends a note to the yard first.** A note that did not go into the yard's records goes there before its items go on a bill. Before, the yard was billed for it and no owner was charged.
+- **An email that did not go** (the mail server was down, or the yard had no address) is tried again on each later call for the practice, for 7 days. A call stops at the first email that does not go.
+- **One email.** The bill's row is locked while its email goes. Two requests that find the same bill not sent do not both send it.
+- **The monthly run** continues with the other practices when one fails. It then shows as failed. Run it again: it bills what is left.
+
 ### For the practice
 
 | Part | Where |
@@ -442,7 +461,7 @@ One bill for each owner, for that owner's part (decision 18). The yard still get
 2. C-gate → Settings: the yard's email address, and its VAT rate (0 if the yard is not VAT-registered).
 3. In the app, **Prices**: mark each vaccination price with its vaccination type.
 4. In the app, **Phone → Bills**: choose when to bill the yard.
-5. Set `CVET_TEST_MODE=False`. Delete the test notes first (section 7b).
+5. Set `CVET_TEST_MODE=False`. Before that: each vet finishes any open test visit and taps **Phone → Clear this phone**; then delete the test notes (section 7b).
 6. After the first real visit, check in C-gate: Charges, Costs, the horses' health records, and the email. Then **Charges → Add margin**: choose "Vet and vaccination", type the margin, untick the charges that get none, and set it, before the owners are invoiced.
 
 ### What phase 6 does not do

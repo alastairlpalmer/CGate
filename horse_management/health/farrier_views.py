@@ -11,6 +11,7 @@ reads data only through the scoped helpers in ``health.farrier``.
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.formats import date_format
 from django.views.decorators.http import require_POST
 
 from core.models import Horse
@@ -35,6 +36,8 @@ def _list_context(request, provider, open_pk=None):
     return {
         'provider': provider,
         'visit': farrier.open_visit(provider),
+        # A visit left open on an earlier day: the page says so.
+        'earlier_visit': farrier.earlier_open_visit(provider),
         'list_horses': on_list,
         'results': results,
         'search': search,
@@ -125,6 +128,7 @@ def horse_add(request, pk):
     price = request.POST.get('price', '').strip() or None
     note = request.POST.get('note', '')
     error = saved = ''
+    earlier = None
     try:
         if item is None and work_done is None and price is None:
             if not note.strip():
@@ -132,12 +136,26 @@ def horse_add(request, pk):
             farrier.add_note(provider, request.user, horse, note)
             saved = 'Note saved. No charge.'
         else:
-            farrier.record_line(
+            line = farrier.record_line(
                 provider, request.user, horse,
                 item=item, work_done=work_done, price=price, note=note,
             )
+            earlier = line.earlier_visit
     except LineError as exc:
         error = str(exc)
+    if earlier is not None:
+        # A visit left open on an earlier day was finished first. Every row
+        # on the page showed that visit's lines, so load the page again.
+        messages.info(
+            request,
+            f"Your visit of {date_format(earlier.date, 'j M')} was not finished. It is finished now, "
+            f"and the yard has it. {horse.name} is on today's visit.",
+        )
+        url = f"{reverse('farrier:today')}#horse-{horse.pk}"
+        if getattr(request, 'htmx', False):
+            from django_htmx.http import HttpResponseClientRedirect
+            return HttpResponseClientRedirect(url)
+        return redirect(url)
     if getattr(request, 'htmx', False):
         return _row_response(request, provider, horse.pk, open_panel=bool(error or saved), error=error, saved=saved)
     if error:

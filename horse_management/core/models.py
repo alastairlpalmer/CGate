@@ -140,6 +140,10 @@ class Owner(models.Model):
         counts = {
             'stays': self.placements.count(),
             'ownership shares': self.ownership_shares.count(),
+            # A share of a stay from before the horse's owners changed
+            # (PlacementPayer): the owner is PROTECT there too.
+            'earlier stays they pay a share of': self.placement_payers.exclude(placement__owner=self).count(),
+            'earlier charges they pay a share of': self.charge_payers.exclude(charge__owner=self).count(),
             'invoices': self.invoices.count(),
             # all_objects: a charge or document in Recently Deleted still
             # points at the owner (a charge's owner is PROTECT), so a delete
@@ -159,7 +163,7 @@ class Owner(models.Model):
         from billing.models import ExtraCharge
 
         related = (
-            self.placements, self.ownership_shares, self.invoices,
+            self.placements, self.ownership_shares, self.placement_payers, self.charge_payers, self.invoices,
             ExtraCharge.all_objects.filter(owner=self),
             Document.all_objects.filter(owner=self), self.horse_ownerships,
         )
@@ -1937,6 +1941,57 @@ class OwnershipShare(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+
+class PlacementPayer(models.Model):
+    """Who pays for a stay that ended before the horse's owners changed.
+
+    Ownership shares have no dates: they say who owns the horse now, and
+    livery that is not yet invoiced was billed by them, also for days
+    before they owned the horse. So when the owners change from a date
+    (``PlacementService.change_owners``), each stay before that date gets
+    its payers here: the owners as they were, with their shares. The
+    invoice run bills such a stay to these owners and never to the new
+    ones (``InvoiceService.calculate_livery_charges``).
+
+    A stay with no rows here is billed as before: by the horse's shares
+    when it has co-owners, else to the stay's own owner.
+    """
+
+    placement = models.ForeignKey(
+        Placement,
+        on_delete=models.CASCADE,
+        related_name='payers',
+    )
+    owner = models.ForeignKey(
+        Owner,
+        on_delete=models.PROTECT,
+        related_name='placement_payers',
+    )
+    share_percentage = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        validators=[
+            MinValueValidator(Decimal('0.01')),
+            MaxValueValidator(Decimal('100.00')),
+        ],
+    )
+    # Takes the pennies left by rounding, as on OwnershipShare.
+    is_primary_contact = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-share_percentage', 'pk']
+        constraints = [
+            models.UniqueConstraint(fields=['placement', 'owner'], name='placementpayer_one_row_per_owner'),
+            models.CheckConstraint(
+                condition=Q(share_percentage__gte=Decimal('0.01'), share_percentage__lte=100),
+                name='placementpayer_share_in_range',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.owner.name} pays {self.share_percentage}% of stay {self.placement_id}"
 
 
 def default_muted_reminders():

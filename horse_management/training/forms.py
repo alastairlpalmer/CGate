@@ -112,6 +112,25 @@ class ActivityRulesMixin:
             else:
                 self.add_error('status', 'Work cannot be Done on a date after today. Choose Planned.')
 
+        # Work dated after the horse left the yard cannot become Done: it
+        # did not take place, and Done makes a charge (services.left_before).
+        # A record that is Done already can still be corrected.
+        horse = cleaned.get('horse')
+        becomes_done = status == Activity.Status.DONE and (
+            is_new or 'status' in self.changed_data or 'date' in self.changed_data
+        )
+        if becomes_done and horse is not None and day and not horse.is_active:
+            from django.utils.formats import date_format
+
+            from .services import last_days_on_yard
+            last_day = last_days_on_yard([horse.pk]).get(horse.pk)
+            if last_day is None or day > last_day:
+                when = f" on {date_format(last_day, 'j M Y')}" if last_day else ''
+                self.add_error(
+                    'status',
+                    f"{horse.name} left the yard{when}. Work after that date cannot be Done.",
+                )
+
         if status == Activity.Status.NOT_DONE and not reason:
             self.add_error('reason', 'Choose why the horse did not work.')
         elif status and status != Activity.Status.NOT_DONE:

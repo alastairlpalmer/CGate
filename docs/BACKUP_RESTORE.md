@@ -74,6 +74,19 @@ avoids the trap that the pooler's username is `postgres.<project-ref>` and
 not plain `postgres` — and that the error for a wrong username reads
 `password authentication failed`, which sends you hunting the wrong thing.
 
+**Before a database upgrade.** `pg_dump` cannot dump a server of a newer
+major version than itself. The image's `pg_dump` is the operating
+system's `postgresql-client` package and stays as it is when the database
+is upgraded. If the upgrade makes the database newer than `pg_dump`,
+each backup after it fails. `/_health/` then shows
+`"backup": "pg_dump too old"`, and the failed backup's message gives the
+two versions and the package to install. Before you upgrade the
+database, run `pg_dump --version` in the Railway shell. If its major
+version is lower than the version you upgrade to, first change
+`postgresql-client` in `horse_management/railpack.json` and
+`horse_management/railpack.worker.json` to the package for the new
+version (for example `postgresql-client-18`), and deploy.
+
 **What it does**, nightly at 02:00 Europe/London:
 
 1. `pg_dump --format=custom` of the database.

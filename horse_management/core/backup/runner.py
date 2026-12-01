@@ -8,6 +8,7 @@ because you stop worrying about it.
 import logging
 import os
 import posixpath
+import re
 import shutil
 import subprocess
 import tarfile
@@ -55,6 +56,9 @@ def dump_database(destination_dir, now=None):
             'pg_dump is not installed on this host. Add the PostgreSQL '
             'client to the image (see horse_management/railpack.json).'
         )
+    too_old = version_problem()
+    if too_old:
+        raise BackupError(too_old)
 
     path = Path(destination_dir) / f'yardway-db-{stamp(now)}.dump'
     # The password goes to pg_dump in PGPASSWORD, never on its command
@@ -91,6 +95,60 @@ def dump_database(destination_dir, now=None):
     if not path.exists() or path.stat().st_size == 0:
         raise BackupError('pg_dump produced no output.')
     return path
+
+
+_pg_dump_major = None     # read once: the program does not change while this process runs
+
+
+def pg_dump_major():
+    """The major version of the pg_dump on this host (17 for "17.5"), or
+    None when there is no pg_dump or its answer cannot be read."""
+    global _pg_dump_major
+    if _pg_dump_major is None and shutil.which('pg_dump') is not None:
+        try:
+            answer = subprocess.run(  # noqa: S603, S607 - fixed argv, no shell
+                ['pg_dump', '--version'], capture_output=True, text=True, timeout=10, check=False,
+            ).stdout
+        except (OSError, subprocess.SubprocessError):
+            return None
+        found = re.search(r'(\d+)(?:\.\d+)*', answer.replace('pg_dump', ''))
+        _pg_dump_major = int(found.group(1)) if found else 0
+    return _pg_dump_major or None
+
+
+def server_major():
+    """The major version of the PostgreSQL server (17), or None when the
+    database is not PostgreSQL or does not answer."""
+    from django.db import connection
+
+    if connection.vendor != 'postgresql':
+        return None
+    try:
+        return connection.pg_version // 10000
+    except Exception:
+        return None
+
+
+def version_problem():
+    """Why the pg_dump on this host cannot dump the database, or ''.
+
+    pg_dump refuses a server of a newer major version than itself. The
+    image's pg_dump comes from the operating system's package, so it
+    stays as it is when the database provider upgrades the server (one
+    click in Supabase). Every backup after that fails. The cure is a
+    change to the image, not a setting, so the message says what to do,
+    and /_health/ shows it as soon as it is true, not at the next backup.
+    (The web image and the worker image install the same package, so the
+    web's answer is true for the worker that takes the backup.)
+    """
+    client, server = pg_dump_major(), server_major()
+    if not client or not server or client >= server:
+        return ''
+    return (
+        f'pg_dump on this host is version {client} and the database is version {server}. '
+        f'pg_dump must be the same version or newer. Put postgresql-client-{server} in the '
+        'image (horse_management/railpack.json and railpack.worker.json), then deploy.'
+    )
 
 
 def _split_password(dsn):

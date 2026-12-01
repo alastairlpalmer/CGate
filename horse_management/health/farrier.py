@@ -231,6 +231,20 @@ def open_visit(provider):
     return visits(provider).filter(status=ProviderVisit.Status.OPEN).first()
 
 
+def earlier_open_visit(provider, today=None):
+    """The open visit, when the farrier left it open on an earlier day.
+
+    Only one with lines counts: an empty one becomes today's visit when
+    the farrier adds a horse (``_get_or_open_visit``).
+    """
+    from django.utils import timezone
+
+    visit = open_visit(provider)
+    if visit is None or visit.date >= (today or timezone.localdate()):
+        return None
+    return visit if visit.farrier_visits.exists() else None
+
+
 def get_visit(provider, pk):
     """One of this provider's visits, or 404 (also for another's id)."""
     return get_object_or_404(ProviderVisit, pk=pk, provider=provider)
@@ -413,7 +427,7 @@ def todays_notes(provider, today=None):
 def add_note(provider, user, horse, text):
     """Leave a note on ``horse`` with no work and no charge.
 
-    It joins the open visit if there is one, so the yard sees it with
+    It joins today's open visit if there is one, so the yard sees it with
     that visit; otherwise it stands alone on the horse's record.
     """
     from django.utils import timezone
@@ -425,9 +439,15 @@ def add_note(provider, user, horse, text):
         raise LineError("Write the note first.")
     if len(text) > NOTE_MAX:
         raise LineError(f"Keep the note under {NOTE_MAX} characters.")
+    today = timezone.localdate()
+    visit = open_visit(provider)
+    if visit is not None and visit.date != today:
+        # A visit left open on an earlier day: today's note is not part of
+        # it. Finish visit picks the note up for today's visit.
+        visit = None
     return FarrierNote.objects.create(
-        horse=horse, provider=provider, provider_visit=open_visit(provider),
-        date=timezone.localdate(), text=text, created_by=user,
+        horse=horse, provider=provider, provider_visit=visit,
+        date=today, text=text, created_by=user,
     )
 
 
@@ -447,17 +467,40 @@ class LineError(ValueError):
 
 
 def _get_or_open_visit(provider, user):
-    """This provider's open visit, made if there is none.
+    """This provider's open visit for today, made if there is none.
 
     Locks the provider row first, so two taps at once open one visit,
     not two (the database also allows only one open visit).
+
+    A visit is one day's work. If the farrier did not tap Finish visit on
+    an earlier day, that visit is still open. Today's work must not go on
+    it: each line takes the visit's date, so the work was dated and billed
+    on the earlier day, and a second line for the same horse replaced the
+    first one. So the earlier visit is finished here first, and billed with
+    its own date. One with no lines becomes today's visit.
+
+    The visit returned has ``earlier_visit``: the visit that was finished
+    on the way, or None.
     """
+    from django.utils import timezone
+
     from billing.models import ServiceProvider
 
     ServiceProvider.objects.select_for_update().filter(pk=provider.pk).first()
+    today = timezone.localdate()
     visit = open_visit(provider)
+    earlier = None
+    if visit is not None and visit.date < today:
+        if visit.farrier_visits.exists():
+            _finish(provider, visit)
+            earlier, visit = visit, None
+        else:
+            visit.date = today
+            visit.started_at = timezone.now()
+            visit.save(update_fields=['date', 'started_at', 'updated_at'])
     if visit is None:
         visit = ProviderVisit.objects.create(provider=provider, created_by=user)
+    visit.earlier_visit = earlier
     return visit
 
 
@@ -516,6 +559,9 @@ def record_line(provider, user, horse, *, item=None, work_done=None, price=None,
 
     No charge is made here. Charges are made when the farrier taps Finish
     visit (step 4), through ``sync_record_charge``.
+
+    The line returned has ``earlier_visit``: a visit left open on an
+    earlier day that was finished first (``_get_or_open_visit``), or None.
     """
     from django.db import transaction
 
@@ -536,6 +582,8 @@ def record_line(provider, user, horse, *, item=None, work_done=None, price=None,
         line.cost = price
         line.notes = notes
         line.save()
+    # A visit left open on an earlier day, finished on the way (or None).
+    line.earlier_visit = visit.earlier_visit
     return line
 
 
@@ -598,39 +646,51 @@ def finish_visit(provider, user):
     Returns ``(visit, lines)`` or None when there is nothing to finish.
     """
     from django.db import transaction
-    from django.utils import timezone
 
     from billing.models import ServiceProvider
-
-    from .views import sync_record_charge
 
     with transaction.atomic():
         ServiceProvider.objects.select_for_update().filter(pk=provider.pk).first()
         visit = open_visit(provider)
         if visit is None:
             return None
-        records = list(
-            visit.farrier_visits.select_for_update()
-            .select_related('horse').order_by('horse__name')
-        )
-        if not records:
-            raise LineError("Add at least one horse before you finish.")
-        lines = []
-        for record in records:
-            status = sync_record_charge(record)
-            record.refresh_from_db()
-            lines.append(FinishedLine(record, status))
-        visit.status = ProviderVisit.Status.FINISHED
-        visit.finished_at = timezone.now()
-        visit.save(update_fields=['status', 'finished_at', 'updated_at'])
-        # Notes left today before the visit opened go with it, so the yard
-        # sees them on the visit page.
-        from .models import FarrierNote
-        FarrierNote.objects.filter(
-            provider=provider, date=visit.date, provider_visit__isnull=True,
-        ).update(provider_visit=visit)
-        transaction.on_commit(lambda: send_visit_emails(visit.pk))
+        lines = _finish(provider, visit)
     return visit, lines
+
+
+def _finish(provider, visit):
+    """Bill every line of the open ``visit`` and close it. Returns the lines.
+
+    Call it in a transaction with the provider row locked. The summary
+    emails go after the commit.
+    """
+    from django.db import transaction
+    from django.utils import timezone
+
+    from .models import FarrierNote
+    from .views import sync_record_charge
+
+    records = list(
+        visit.farrier_visits.select_for_update()
+        .select_related('horse').order_by('horse__name')
+    )
+    if not records:
+        raise LineError("Add at least one horse before you finish.")
+    lines = []
+    for record in records:
+        status = sync_record_charge(record)
+        record.refresh_from_db()
+        lines.append(FinishedLine(record, status))
+    visit.status = ProviderVisit.Status.FINISHED
+    visit.finished_at = timezone.now()
+    visit.save(update_fields=['status', 'finished_at', 'updated_at'])
+    # Notes left that day before the visit opened go with it, so the yard
+    # sees them on the visit page.
+    FarrierNote.objects.filter(
+        provider=provider, date=visit.date, provider_visit__isnull=True,
+    ).update(provider_visit=visit)
+    transaction.on_commit(lambda: send_visit_emails(visit.pk))
+    return lines
 
 
 def finished_lines(visit):
@@ -672,8 +732,10 @@ def can_change_finished(visit, today=None):
     """True while the farrier may still change a finished visit.
 
     Same day only, and only until the yard has checked the visit
-    (docs/FARRIER_PAGE_PLAN.md, section 5, screen 4). Each line is also
-    refused once its charge is on a live invoice.
+    (docs/FARRIER_PAGE_PLAN.md, section 5, screen 4) or paid for it: the
+    payment is one yard cost for the visits of the month, and a changed
+    line would no longer add up to it (farrier_yard.record_payment). Each
+    line is also refused once its charge is on a live invoice.
     """
     from django.utils import timezone
 
@@ -682,6 +744,7 @@ def can_change_finished(visit, today=None):
         not visit.is_open
         and visit.date == today
         and visit.checked_at is None
+        and visit.paid_on is None
     )
 
 

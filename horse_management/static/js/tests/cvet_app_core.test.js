@@ -430,3 +430,65 @@ test('daysBetween: whole days, over a month end and a year end', () => {
     assert.equal(core.daysBetween('2026-11-24', '2026-11-24'), 0);
     assert.equal(core.daysBetween('2026-11-24', '2026-11-20'), -4);
 });
+
+test('finishOutcome: "not found" keeps the finish, unless the server says the visit is unknown', () => {
+    // C-vet turned off, or a page of the host during a deploy: no JSON.
+    assert.equal(core.finishOutcome(404, {}), 'later');
+    assert.equal(core.finishOutcome(404, undefined), 'later');
+    // The server has no such visit: nothing more to send for it.
+    assert.equal(core.finishOutcome(404, { error: 'visit_unknown' }), 'failed');
+});
+
+test('finishOutcome: every other reply is as for a note', () => {
+    assert.equal(core.finishOutcome(200, {}), 'sent');
+    assert.equal(core.finishOutcome(401, {}), 'signin');
+    assert.equal(core.finishOutcome(403, {}), 'denied');
+    assert.equal(core.finishOutcome(500, {}), 'later');
+    assert.equal(core.finishOutcome(400, {}), 'failed');
+});
+
+test('toSend: a note that is open to be changed is not sent as it was', () => {
+    const entries = [
+        { clientId: 'a', status: 'pending', createdAt: '2026-11-16T10:00:00.000Z' },
+        { clientId: 'b', status: 'pending', createdAt: '2026-11-16T10:01:00.000Z', changing: true },
+        { clientId: 'c', status: 'sent', createdAt: '2026-11-16T10:02:00.000Z' },
+    ];
+    assert.deepEqual(core.toSend(entries, false).map((e) => e.clientId), ['a']);
+    assert.deepEqual(core.toSend(entries, true).map((e) => e.clientId), ['a']);
+    // It is still a note that has not gone: the count shows it.
+    assert.equal(core.unsent(entries).length, 2);
+});
+
+test('toSend: a refused note goes again only when the vet asks', () => {
+    const entries = [
+        { clientId: 'a', status: 'failed', createdAt: '2026-11-16T10:00:00.000Z' },
+        { clientId: 'b', status: 'pending', createdAt: '2026-11-16T10:01:00.000Z' },
+    ];
+    assert.deepEqual(core.toSend(entries, false).map((e) => e.clientId), ['b']);
+    assert.deepEqual(core.toSend(entries, true).map((e) => e.clientId), ['a', 'b']);
+});
+
+test('changedEntry: the new words in the place of the same note', () => {
+    const original = {
+        clientId: 'note-1', visitId: 'visit-1', ownerId: 'client-1', ownerName: 'Palmer Farm',
+        createdAt: '2026-11-16T10:00:00.000Z', attempts: 2, status: 'failed', lastError: 'refused',
+        note: 'Mild heat', changing: true,
+    };
+    const fresh = {
+        clientId: 'note-2', visitId: 'visit-2', ownerId: 'client-1', ownerName: 'Palmer Farm',
+        createdAt: '2026-11-17T09:00:00.000Z', attempts: 0, status: 'pending', lastError: '',
+        note: 'Mild heat, left fore', lines: [{ id: 'l1' }],
+    };
+    const changed = core.changedEntry(original, fresh);
+    assert.equal(changed.note, 'Mild heat, left fore');
+    assert.deepEqual(changed.lines, [{ id: 'l1' }]);
+    // The same note, of the same visit, written at the same time.
+    assert.equal(changed.clientId, 'note-1');
+    assert.equal(changed.visitId, 'visit-1');
+    assert.equal(changed.createdAt, '2026-11-16T10:00:00.000Z');
+    assert.equal(changed.attempts, 2);
+    // Ready to go again, and no longer marked as open.
+    assert.equal(changed.status, 'pending');
+    assert.equal(changed.lastError, '');
+    assert.equal(changed.changing, undefined);
+});

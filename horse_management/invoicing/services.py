@@ -291,7 +291,7 @@ class InvoiceService:
 
     @staticmethod
     def _unbilled_share_ranges(horse_id, owner_id, share_percentage,
-                               period_start, period_end):
+                               period_start, period_end, placement_ids=None):
         """The date ranges in the period where this owner's share is unbilled.
 
         Adds up, for each day, the share of the horse's livery that other
@@ -301,6 +301,15 @@ class InvoiceService:
         share existed (for example 100% to the old sole owner), so it is left
         out. Returns [(start, end), …], the whole period when nothing is
         billed elsewhere.
+
+        A stay from before a change of owners (it has payers) is a group
+        of its own. Its lines bill days that the stays after the change
+        do not have, but a line counts for the whole period of its
+        invoice: the old owner's invoice for 1 to 9 Oct left the new
+        owners unbilled for the rest of October. So without
+        ``placement_ids`` only the lines of stays with no payers count.
+        With ``placement_ids`` (stays that share the same payers) only the
+        lines of those stays count.
         """
         billed_lines = (
             InvoiceLineItem.objects.filter(
@@ -311,7 +320,13 @@ class InvoiceService:
             )
             .exclude(invoice__status=Invoice.Status.CANCELLED)
             .exclude(invoice__owner_id=owner_id)
-            .values_list('invoice_id', 'invoice__period_start', 'invoice__period_end', 'share_percentage')
+        )
+        if placement_ids is None:
+            billed_lines = billed_lines.exclude(placement__payers__isnull=False)
+        else:
+            billed_lines = billed_lines.filter(placement_id__in=placement_ids)
+        billed_lines = billed_lines.values_list(
+            'invoice_id', 'invoice__period_start', 'invoice__period_end', 'share_percentage',
         )
         # One count for each invoice. An invoice can have two livery lines
         # for the horse (a rate change, a gap, a move); counting each line
@@ -365,6 +380,11 @@ class InvoiceService:
           ownership changes over time — when a horse is moved to a new owner,
           the pre-move placement is billed to the old owner and the post-move
           placement to the new owner (QA #3).
+
+        A stay from before a change of owners is in neither group. It keeps
+        the owners who pay for it (``PlacementPayer``, written by
+        ``PlacementService.change_owners``) and is billed to them by their
+        shares, whoever owns the horse now.
         """
         charges = []
         co_owned_ids = cls._co_owned_horse_ids()
@@ -376,6 +396,45 @@ class InvoiceService:
                 end_date__lt=period_start
             ).select_related('horse', 'location', 'rate_type').prefetch_related('rate_type__prices')
 
+        # --- Stays from before a change of owners: billed to their payers ---
+        kept = list(
+            overlapping(Placement.objects.filter(payers__owner=owner))
+            .prefetch_related('payers').distinct()
+        )
+        # Stays next to each other with the same payers bill as one line
+        # (a move inside the yard), as for any other stay.
+        by_payers = {}
+        for placement in kept:
+            payers = sorted(placement.payers.all(), key=lambda payer: payer.owner_id)
+            key = (placement.horse_id, tuple(
+                (payer.owner_id, payer.share_percentage, payer.is_primary_contact) for payer in payers
+            ))
+            by_payers.setdefault(key, (payers, []))[1].append(placement)
+        for payers, placements in by_payers.values():
+            mine = next(payer for payer in payers if payer.owner_id == owner.id)
+            if len(payers) == 1:
+                pct, amount_for = Decimal('100.00'), None
+            else:
+                pct = cls._effective_share_percentage(mine, payers)
+                amount_for = payers
+            # Days that another owner's invoice has billed in full are left
+            # out, as for co-owners below: before owners had dates, a stay
+            # was pointed at its new owner, and its earlier days are on the
+            # old owner's invoices.
+            for sub_start, sub_end in cls._unbilled_share_ranges(
+                placements[0].horse_id, owner.id, pct, period_start, period_end,
+                placement_ids=[placement.pk for placement in placements],
+            ):
+                for run in cls._merge_placement_runs(placements, sub_start, sub_end):
+                    full = cls._run_full_amount(run, sub_start, sub_end)
+                    charge = cls._build_livery_charge(
+                        run, sub_start, sub_end,
+                        share_percentage=pct,
+                        amount=cls._reconciled_amount(full, owner.id, amount_for) if amount_for else None,
+                    )
+                    if charge:
+                        charges.append(charge)
+
         # --- Co-owned horses this owner has a share in: split by share % ---
         owner_shares = OwnershipShare.objects.filter(
             owner=owner
@@ -386,7 +445,7 @@ class InvoiceService:
             all_shares = list(share.horse.ownership_shares.all())
             pct = cls._effective_share_percentage(share, all_shares)
             runs = cls._merge_placement_runs(
-                overlapping(Placement.objects.filter(horse_id=share.horse_id)),
+                overlapping(Placement.objects.filter(horse_id=share.horse_id, payers__isnull=True)),
                 period_start, period_end,
             )
             # Shares have no dates, so a share added after a period was
@@ -396,7 +455,7 @@ class InvoiceService:
                 share.horse_id, owner.id, pct, period_start, period_end,
             ):
                 sub_runs = cls._merge_placement_runs(
-                    overlapping(Placement.objects.filter(horse_id=share.horse_id)),
+                    overlapping(Placement.objects.filter(horse_id=share.horse_id, payers__isnull=True)),
                     sub_start, sub_end,
                 ) if (sub_start, sub_end) != (period_start, period_end) else runs
                 for run in sub_runs:
@@ -414,7 +473,7 @@ class InvoiceService:
         # --- Single-owner horses: bill each placement's owner at 100% ---
         single_owner_runs = cls._merge_placement_runs(
             overlapping(
-                Placement.objects.filter(owner=owner)
+                Placement.objects.filter(owner=owner, payers__isnull=True)
                 .exclude(horse_id__in=co_owned_ids)
             ),
             period_start, period_end,
@@ -438,6 +497,8 @@ class InvoiceService:
         - split_by_ownership=True: charge is split among co-owners by share %,
           with the rounding remainder / sub-100% shortfall billed to the
           primary contact so the splits sum exactly to the charge (QA #4/#5)
+        - a charge from before a change of owners is split among the
+          owners it kept (billing.ChargePayer), in the same way
 
         A split charge on a horse with NO OwnershipShare rows has no shares to
         split across, so it falls back to Case 1 and bills 100% to the
@@ -454,6 +515,7 @@ class InvoiceService:
                 invoiced=False,
                 date__lte=period_end,
                 split_by_ownership=True,
+                payers__isnull=True,    # case 3 bills a charge that has payers
             )
             .exclude(horse__ownership_shares__isnull=False)
             .values_list('id', flat=True)
@@ -482,28 +544,47 @@ class InvoiceService:
                 'line_type': charge.charge_type,
             })
 
+        # A split charge stays invoiced=False until every co-owner is
+        # billed, so exclude charges this owner already has a line item
+        # for on a live (non-cancelled) invoice — otherwise the same
+        # share would be billed to them again.
+        # charge__isnull excludes livery lines: their NULL charge_id would
+        # poison the NOT IN subquery and exclude every split charge.
+        already_billed_here = InvoiceLineItem.objects.filter(
+            invoice__owner=owner,
+            charge__isnull=False,
+        ).exclude(
+            invoice__status=Invoice.Status.CANCELLED,
+        ).values('charge_id')
+
+        def split_line(charge, mine, everyone):
+            """This owner's line for a charge split between ``everyone``."""
+            pct = cls._effective_share_percentage(mine, everyone)
+            share_note = f" ({pct:g}% share)" if pct < Decimal('100') else ""
+            return {
+                'horse': charge.horse,
+                'charge': charge,
+                'description': f"{cls._charge_line_description(charge)}{share_note}",
+                'date': charge.date,
+                'days': 1,
+                'daily_rate': charge.amount,
+                'full_amount': charge.amount,
+                'amount': cls._reconciled_amount(charge.amount, owner.id, everyone),
+                'share_percentage': pct,
+                'line_type': charge.charge_type,
+            }
+
         # Case 2: Split charges — find charges on horses this owner has shares in
         owner_shares = OwnershipShare.objects.filter(owner=owner).select_related('horse')
         horse_share_map = {s.horse_id: s for s in owner_shares}
 
         if horse_share_map:
-            # A split charge stays invoiced=False until every co-owner is
-            # billed, so exclude charges this owner already has a line item
-            # for on a live (non-cancelled) invoice — otherwise the same
-            # share would be billed to them again.
-            # charge__isnull excludes livery lines: their NULL charge_id would
-            # poison the NOT IN subquery and exclude every split charge.
-            already_billed_here = InvoiceLineItem.objects.filter(
-                invoice__owner=owner,
-                charge__isnull=False,
-            ).exclude(
-                invoice__status=Invoice.Status.CANCELLED,
-            ).values('charge_id')
             split_charges = ExtraCharge.objects.filter(
                 horse_id__in=horse_share_map.keys(),
                 invoiced=False,
                 date__lte=period_end,
                 split_by_ownership=True,
+                payers__isnull=True,    # case 3 bills a charge that has payers
             ).exclude(
                 id__in=already_billed_here,
             ).select_related('horse', 'service_provider')
@@ -516,25 +597,23 @@ class InvoiceService:
             for charge in split_charges:
                 share = horse_share_map[charge.horse_id]
                 all_shares = all_shares_by_horse.get(charge.horse_id, [share])
-                owner_amount = cls._reconciled_amount(charge.amount, owner.id, all_shares)
-                pct = cls._effective_share_percentage(share, all_shares)
+                charges.append(split_line(charge, share, all_shares))
 
-                share_note = ""
-                if pct < Decimal('100'):
-                    share_note = f" ({pct:g}% share)"
-
-                charges.append({
-                    'horse': charge.horse,
-                    'charge': charge,
-                    'description': f"{cls._charge_line_description(charge)}{share_note}",
-                    'date': charge.date,
-                    'days': 1,
-                    'daily_rate': charge.amount,
-                    'full_amount': charge.amount,
-                    'amount': owner_amount,
-                    'share_percentage': pct,
-                    'line_type': charge.charge_type,
-                })
+        # Case 3: charges from before a change of owners. They keep the
+        # owners who pay for them (billing.ChargePayer, written by
+        # PlacementService.change_owners) and are split by those shares,
+        # whoever owns the horse now.
+        kept_charges = ExtraCharge.objects.filter(
+            payers__owner=owner,
+            invoiced=False,
+            date__lte=period_end,
+        ).exclude(
+            id__in=already_billed_here,
+        ).select_related('horse', 'service_provider').prefetch_related('payers').distinct()
+        for charge in kept_charges:
+            payers = list(charge.payers.all())
+            mine = next(payer for payer in payers if payer.owner_id == owner.id)
+            charges.append(split_line(charge, mine, payers))
 
         return charges
 
@@ -756,8 +835,12 @@ class InvoiceService:
     @staticmethod
     def _maybe_mark_split_charge_invoiced(extra_charge, invoice, current_owner):
         """Mark a split charge as invoiced once all co-owners have been billed for it."""
-        all_shares = OwnershipShare.objects.filter(horse=extra_charge.horse)
-        all_owner_ids = set(s.owner_id for s in all_shares)
+        # The owners the charge kept at a change of owners, else the
+        # horse's owners now.
+        all_owner_ids = set(extra_charge.payers.values_list('owner_id', flat=True))
+        if not all_owner_ids:
+            all_shares = OwnershipShare.objects.filter(horse=extra_charge.horse)
+            all_owner_ids = set(s.owner_id for s in all_shares)
 
         # Find which owners already have invoice line items for this charge
         # on live invoices — a cancelled invoice doesn't bill anyone.
@@ -784,6 +867,8 @@ class InvoiceService:
           (co-owners), OR
         - an overlapping placement they own directly (single-owner horses,
           including ownership changes via a move), OR
+        - a share of an overlapping stay from before a change of owners
+          (PlacementPayer), OR
         - direct (non-split) unbilled extra charges.
         """
         overlapping_placements = Placement.objects.filter(
@@ -804,6 +889,12 @@ class InvoiceService:
         # horses and both sides of an ownership change).
         owners_via_placements = Owner.objects.filter(
             placements__in=overlapping_placements
+        ).distinct()
+
+        # Owners who pay for a stay from before a change of owners
+        # (PlacementPayer): they may own no horse on the yard any more.
+        owners_via_payers = Owner.objects.filter(
+            placement_payers__placement__in=overlapping_placements
         ).distinct()
 
         # Owners with direct (non-split) unbilled charges, plus split charges
@@ -828,12 +919,29 @@ class InvoiceService:
             ownership_shares__horse__extra_charges__deleted_at__isnull=True,
         ).distinct()
 
-        return (
+        # Owners who pay for a charge from before a change of owners
+        # (billing.ChargePayer).
+        owners_via_charge_payers = Owner.objects.filter(
+            charge_payers__charge__invoiced=False,
+            charge_payers__charge__date__lte=period_end,
+            charge_payers__charge__deleted_at__isnull=True,
+        ).distinct()
+
+        owners = (
             owners_via_shares
             | owners_via_placements
             | owners_via_charges
             | owners_via_split_charges
         ).distinct()
+        # The two payer groups are added by id, not with "|": each "|"
+        # joins one more table to the same query, and the rows multiply.
+        kept = set(owners_via_payers.values_list('pk', flat=True))
+        kept |= set(owners_via_charge_payers.values_list('pk', flat=True))
+        if not kept:
+            return owners
+        return Owner.objects.filter(
+            models.Q(pk__in=owners.values('pk')) | models.Q(pk__in=kept)
+        )
 
     @classmethod
     def uncovered_periods(cls, owner, period_start, period_end, horse=None):
