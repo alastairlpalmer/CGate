@@ -10,6 +10,10 @@ photos" in the injury pop-out, here. The pop-out shows the photos by day,
 counted from the date of the injury, with the first and the latest photo
 side by side.
 
+The photos of a vet visit that is for the injury are photos of the injury
+also (plan 9.13, ``health.visit_photos``). The pop-out reads them from the
+visit, so the link is stored one time.
+
 To see an injury needs View on Health. To add photos needs Full on Health.
 """
 
@@ -18,6 +22,7 @@ from dataclasses import dataclass
 from django import forms
 from django.contrib import messages
 from django.db import transaction
+from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -66,10 +71,21 @@ def saved_text(count):
 
 
 def condition_photos(condition):
-    """The photos of a condition, oldest first. A deleted photo is not here."""
-    photos = list(HorsePhoto.objects.filter(condition_link__condition=condition))
+    """The photos of a condition, oldest first: its own photos, and the
+    photos of the vet visits that are for it. A deleted photo is not here."""
+    photos = list(HorsePhoto.objects.filter(
+        Q(condition_link__condition=condition) | Q(visit_link__visit__condition=condition),
+    ).select_related('visit_link'))
     photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
     return photos
+
+
+def day_label(number):
+    """"Day 3" for a day from the date of the injury. A photo of a vet
+    visit can be from before that date: "2 days before"."""
+    if number >= 0:
+        return f'Day {number}'
+    return f"{-number} day{'s' if number != -1 else ''} before"
 
 
 @dataclass
@@ -82,14 +98,18 @@ class DayGroup:
 
     @property
     def label(self):
-        return f'Day {self.number}'
+        return day_label(self.number)
 
 
 def _mark(photo, start):
     """Give a photo its day number and the text the viewer shows."""
     photo.day_number = (photo.taken_on - start).days
-    photo.day_label = f'Day {photo.day_number}'
+    photo.day_label = day_label(photo.day_number)
+    # A photo that was added on a vet visit of the injury says so.
+    photo.from_visit = getattr(photo, 'visit_link', None) is not None
     text = f"{photo.day_label} · {photo.taken_on:%a} {photo.taken_on.day} {photo.taken_on:%b %Y}"
+    if photo.from_visit:
+        text += ' · vet visit'
     photo.viewer_caption = f'{text}: {photo.caption}' if photo.caption else text
     return photo
 

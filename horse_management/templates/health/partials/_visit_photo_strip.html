@@ -1,0 +1,23 @@
+{% comment %}
+The photos of one vet visit, as small pictures in a row
+(docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.13). A tap opens the full-screen
+viewer (static/js/lightbox.js), which goes through the photos of the visit.
+
+Context: visit (with `photos`, from health.visit_photos.with_photos),
+title (the heading in the viewer: the name of the horse), where (a word
+that is different for each place on one page that shows the same visit, so
+that each place is its own set in the viewer), lift (for a phone list
+card: the card has one link that covers all of it, and the photos must be
+above that link to get the tap).
+{% endcomment %}
+<div class="flex flex-wrap gap-1.5 mt-1.5{% if lift %} relative z-10{% endif %}" data-testid="visit-photo-strip">
+    {% for photo in visit.photos %}
+    <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
+       data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ title }}"
+       data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="{{ where }}-visit-{{ visit.pk }}">
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+             alt="Photo {{ forloop.counter }} of the vet visit of {{ visit.date|date:'j M Y' }}"
+             class="w-12 h-12 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+    </a>
+    {% endfor %}
+</div>

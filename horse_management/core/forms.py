@@ -1726,8 +1726,12 @@ class MultipleFileField(forms.FileField):
 
 # Quick-add offers passport alongside the HorsePhoto categories; the view
 # routes passport uploads to Document so expiry reminders keep working.
+# Not the Vet visit category: a photo of a vet visit is added on the visit,
+# which says which visit it is of (health.visit_photos).
 QUICK_PHOTO_PASSPORT = 'passport'
-QUICK_PHOTO_CATEGORY_CHOICES = list(HorsePhoto.Category.choices) + [
+QUICK_PHOTO_CATEGORY_CHOICES = [
+    choice for choice in HorsePhoto.Category.choices if choice[0] != HorsePhoto.Category.VET
+] + [
     (QUICK_PHOTO_PASSPORT, 'Passport'),
 ]
 

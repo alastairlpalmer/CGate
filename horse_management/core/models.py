@@ -2541,6 +2541,9 @@ class HorsePhoto(SoftDeleteModel):
         CONDITION = 'condition', 'Condition'
         MARKINGS = 'markings', 'Markings'
         INJURY = 'injury', 'Injury'
+        # A photo that was added on a vet visit (health.visit_photos). The
+        # quick-add form does not offer it: the vet visit form makes it.
+        VET = 'vet', 'Vet visit'
         ARRIVAL = 'arrival', 'Arrival / check-in'
         FOALING = 'foaling', 'Foaling'
         OTHER = 'other', 'Other'

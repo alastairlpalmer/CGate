@@ -4,7 +4,8 @@ Photo grid card for a horse's quick-add photos. Include with:
 photos is a (sliced) list of HorsePhoto; photo_count the unsliced total;
 profile_photo_pk (from the view) the photo the profile picture came from.
 A photo of an injury has injury_name (from the view), for a role that can
-see Health: the viewer then names the injury.
+see Health: the viewer then names the injury. A photo of a vet visit has
+visit_reason in the same way.
 {% endcomment %}
 <div class="card">
     <div class="section-header">
@@ -27,9 +28,9 @@ see Health: the viewer then names the injury.
                    class="block cursor-zoom-in"
                    data-lightbox-src="{{ photo.image.url }}"
                    data-lightbox-title="{{ horse.name }}"
-                   data-lightbox-caption="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})"
+                   data-lightbox-caption="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})"
                    data-lightbox-group="horse-photos"
-                   title="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})">
+                   title="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})">
                     <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                          alt="{{ photo.get_category_display }} photo of {{ horse.name }}"
                          class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage"

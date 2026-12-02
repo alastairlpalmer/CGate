@@ -10,9 +10,9 @@ vaccination type), visit_vaccinations (on Edit: the vaccinations that the
 visit has).
 {% endcomment %}
 {% if form.vaccinated %}
-<fieldset class="injury-part{% if form.vaccination_types.errors %} field-invalid{% endif %}" data-testid="visit-vaccinations"
+{# aria-label, not a hidden legend: a hidden legend is as wide as the part, and made the full page 32 px too wide on a phone. #}
+<fieldset class="injury-part{% if form.vaccination_types.errors %} field-invalid{% endif %}" data-testid="visit-vaccinations" aria-label="Vaccinations"
           x-data="{ vaccinated: {{ form.vaccinated.value|yesno:'true,false' }} }">
-    <legend class="sr-only">Vaccinations</legend>
     {% if visit_vaccinations %}
     <div class="mb-3" data-testid="visit-vaccinations-given">
         <p class="block text-sm font-medium text-charcoal">Vaccinations at this visit</p>

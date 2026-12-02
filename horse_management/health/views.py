@@ -85,6 +85,13 @@ from .models import (
     current_farrier_visits,
     current_vaccinations,
 )
+from .visit_photos import (
+    attach_photos,
+    photos_of,
+    tell as tell_photos,
+    when_the_visit_changed as photos_when_the_visit_changed,
+    with_photos,
+)
 from core.templatetags.ui_extras import gbp
 
 
@@ -274,6 +281,8 @@ def health_dashboard(request):
             queryset = queryset.filter(horse_id=horse)
         paginator = Paginator(queryset.order_by('-date'), 50)
         page_obj = paginator.get_page(request.GET.get('page'))
+        # Each visit of the page with its photos (plan 9.13).
+        page_obj.object_list = with_photos(page_obj.object_list)
         context['vet_visits'] = page_obj
         context['page_obj'] = page_obj
         context['is_paginated'] = page_obj.has_other_pages()
@@ -1376,21 +1385,41 @@ class VetVisitListView(FeatureAccessMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
+        # Each visit of the page with its photos (plan 9.13).
+        context['vet_visits'] = with_photos(context['vet_visits'])
         return context
 
 
-class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
+class VisitPhotosMixin:
+    """The Photos part of the vet visit form (health.visit_photos)."""
+
+    # The vaccinations and the photos have their own blocks below the boxes.
+    popup_extra_template = 'health/partials/_vet_visit_extras.html'
+    popup_deferred_fields = ('vaccinated', 'vaccination_types', 'images')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # A browser cannot put files back in a form that comes back with a fault.
+        context['photos_lost'] = self.request.method == 'POST' and bool(self.request.FILES.getlist('images'))
+        return context
+
+    def save_photos(self, form):
+        """After the transaction of the visit: a file that cannot be
+        saved must not undo the visit."""
+        photos, skipped = attach_photos(
+            form.instance, form.cleaned_data.get('images') or [], user=self.request.user)
+        tell_photos(self.request, photos, skipped)
+
+
+class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
-    # "The vet vaccinated the horse" has its own block below the boxes.
-    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
-    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
     template_name = 'health/vet_visit_form.html'
     dashboard_type = 'vet_visits'
-    # Where the injury form is: this form has no injury and no photos.
+    # Where the injury form is: this form records no injury.
     popup_intro_template = 'health/partials/_vet_visit_injury_hint.html'
 
     def get_context_data(self, **kwargs):
@@ -1430,6 +1459,7 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
         with transaction.atomic():
             response = super().form_valid(form)
             given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+        self.save_photos(form)
         _report_charge_sync(
             self.request, form.instance,
             sync_record_charge(form.instance),
@@ -1459,12 +1489,9 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
         return HttpResponse(html, headers={'HX-Trigger': CHANGED_TRIGGER})
 
 
-class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
+class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
-    # "The vet vaccinated the horse" has its own block below the boxes.
-    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
-    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1479,6 +1506,8 @@ class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMix
         context = super().get_context_data(**kwargs)
         # The vaccinations that the visit has: the form lists them above the tick.
         context['visit_vaccinations'] = of_visit(self.object)
+        # The photos that the visit has: the form shows them above the buttons.
+        context['visit_photos'] = photos_of(self.object)
         return context
 
     def form_valid(self, form):
@@ -1490,9 +1519,12 @@ class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMix
             # the new ones are of the horse and the date as they are now.
             told = when_the_visit_changed(form.instance, form.changed_data)
             given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+            # The photos go with the visit: to its horse and to its date.
+            moved = photos_when_the_visit_changed(form.instance, form.changed_data)
+        self.save_photos(form)
         for sentence in told:
             messages.warning(self.request, sentence)
-        for sentence in given.messages():
+        for sentence in given.messages() + moved:
             messages.success(self.request, sentence)
         _report_charge_sync(
             self.request, form.instance,

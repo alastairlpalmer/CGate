@@ -12,9 +12,12 @@ Before the photos: the vet visits that are joined to the injury, a Join
 button for a visit of the horse that is recorded and joined to nothing,
 and "Add a vet visit" (plan 9.9, health/injury_visits.py).
 
+The photos of a vet visit that is for the injury are here also, with the
+mark "Vet" (plan 9.13, health/visit_photos.py).
+
 Context (health.injury_photos.detail_context): condition, horse, groups,
-pair, photo_count, day_now, can_change, in_popup; visits, loose_visits,
-visit_reason; saved_note and skipped after a save.
+pair, photo_count, day_now, can_change, in_popup; visits (each with its
+photos), loose_visits, visit_reason; saved_note and skipped after a save.
 {% endcomment %}
 {# x-init: after "Add photos" the sheet still has the title of that form. #}
 <div data-injury="{{ condition.pk }}"{% if in_popup %} x-data x-init="if ($store.popup.open) { $store.popup.title = '{{ condition.name|escapejs }}' }"{% endif %}>
@@ -60,6 +63,8 @@ visit_reason; saved_note and skipped after a save.
                     {% if visit.reason != visit_reason %}<p class="text-sm text-charcoal">{{ visit.reason }}</p>{% endif %}
                     {% if visit.treatment %}<p class="text-sm text-charcoal-light whitespace-pre-line">{{ visit.treatment }}</p>{% endif %}
                     {% if visit.follow_up_date %}<p class="text-xs text-forest font-medium mt-0.5">Follow-up: {{ visit.follow_up_date|date:"D j M Y" }}</p>{% endif %}
+                    {# The photos of the visit are in Photos below, on the day of the visit (plan 9.13). #}
+                    {% if visit.photos %}<p class="text-xs text-sage mt-0.5" data-testid="injury-visit-photos">{{ visit.photos|length }} photo{{ visit.photos|length|pluralize }}, in Photos below</p>{% endif %}
                 </div>
                 {% if can_change %}
                 <a href="{% url 'vet_visit_update' visit.pk %}" class="link text-xs tap-pad inline-flex justify-center min-w-[44px] shrink-0" aria-label="Edit the vet visit of {{ visit.date|date:'j M Y' }}"
@@ -123,12 +128,14 @@ visit_reason; saved_note and skipped after a save.
                     {% for note in group.notes %}<p class="text-sm text-charcoal mb-1.5">{{ note }}</p>{% endfor %}
                     <div class="grid grid-cols-3 gap-2">
                         {% for photo in group.photos %}
-                        <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block cursor-zoom-in"
+                        <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="relative block cursor-zoom-in"
                            data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
                            data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="injury-{{ condition.pk }}">
                             <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
-                                 alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}"
+                                 alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}{% if photo.from_visit %}, from a vet visit{% endif %}"
                                  class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+                            {# Added on a vet visit of the injury (plan 9.13). #}
+                            {% if photo.from_visit %}<span class="injury-photo-tag" data-testid="photo-from-visit">Vet</span>{% endif %}
                         </a>
                         {% endfor %}
                     </div>

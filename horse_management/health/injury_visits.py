@@ -92,8 +92,11 @@ def visit_label(visit):
 
 def visits_context(condition, can_change):
     """What the injury pop-out shows about vet visits."""
+    from .visit_photos import with_photos
+
     return {
-        'visits': list(condition.vet_visits.select_related('vet').order_by('date', 'pk')),
+        # Each visit with its photos: the row says how many (plan 9.13).
+        'visits': with_photos(condition.vet_visits.select_related('vet').order_by('date', 'pk')),
         # A visit that is recorded and not joined, from the date of the injury.
         'loose_visits': list(loose_visits(condition.horse_id, condition.start_date)[:LOOSE_LIMIT]) if can_change else [],
         'visit_reason': reason_for(condition),

@@ -45,6 +45,7 @@ from health.models import (
     current_vaccinations,
     current_worming_treatments,
 )
+from health.visit_photos import with_photos
 from training import horse as training_horse
 
 from ..forms import (
@@ -1396,12 +1397,16 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             context['extra_charge_count'] = horse.extra_charges.count()
         context['ownership_shares'] = horse.ownership_shares.select_related('owner').all()
         # A photo of an injury names its injury in the viewer, for a role
-        # that can see Health (training board redesign plan, 9.7).
-        context['photos'] = list(horse.photos.select_related('condition_link__condition')[:12])
+        # that can see Health (training board redesign plan, 9.7). A photo
+        # of a vet visit gives the reason of the visit (plan 9.13).
+        context['photos'] = list(
+            horse.photos.select_related('condition_link__condition', 'visit_link__visit')[:12])
         can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
         for photo in context['photos']:
             link = getattr(photo, 'condition_link', None)
             photo.injury_name = link.condition.name if link and can_health else ''
+            visit_link = getattr(photo, 'visit_link', None)
+            photo.visit_reason = visit_link.visit.reason if visit_link and can_health else ''
         context['photo_count'] = horse.photos.count()
         # The photo the profile picture was made from gets a "Profile" mark
         # and no "Use as profile picture" (UX review B8).
@@ -1420,13 +1425,23 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['egg_counts'] = horse.worm_egg_counts.prefetch_related('treatments').all()[:10]
         # Open conditions first; resolved ones fold away (UX review B6).
         # photo_count: an injury with photos says how many (plan 9.7). A
-        # deleted photo does not count.
-        conditions = list(horse.medical_conditions.annotate(photo_count=Count(
-            'photo_links', filter=Q(photo_links__photo__deleted_at__isnull=True))))
+        # deleted photo does not count. The photos of the vet visits of the
+        # injury count also (plan 9.13). distinct: the two joins together
+        # give one row for each pair of photos.
+        conditions = list(horse.medical_conditions.annotate(
+            photo_count=Count(
+                'photo_links', distinct=True, filter=Q(photo_links__photo__deleted_at__isnull=True)),
+            visit_photo_count=Count(
+                'vet_visits__photo_links', distinct=True,
+                filter=Q(vet_visits__photo_links__photo__deleted_at__isnull=True)),
+        ))
+        for condition in conditions:
+            condition.photo_count += condition.visit_photo_count
         context['medical_conditions'] = sorted(
             (c for c in conditions if c.status != 'resolved'), key=lambda c: c.status != 'active')
         context['resolved_conditions'] = [c for c in conditions if c.status == 'resolved']
-        context['vet_visits'] = (
+        # Each visit with its photos: the Timeline shows them (plan 9.13).
+        context['vet_visits'] = with_photos(
             horse.vet_visits.select_related('vet', 'condition')
             .prefetch_related('vaccinations__vaccination_type').all()[:10]
         )
@@ -2114,7 +2129,10 @@ def _preview_gallery(horse):
     # Not the photos of an injury: the preview is the first thing a person
     # sees of a horse, on a shared screen too. They are on the horse page, in
     # the injury and in the Photos card (training board redesign plan, 9.7).
-    log = list(horse.photos.exclude(category=HorsePhoto.Category.INJURY)[:PREVIEW_GALLERY_LIMIT + 1])
+    # The same for the photos of a vet visit (plan 9.13).
+    log = list(horse.photos.exclude(
+        category__in=[HorsePhoto.Category.INJURY, HorsePhoto.Category.VET],
+    )[:PREVIEW_GALLERY_LIMIT + 1])
     source = _profile_source(horse.photo.name, log) if horse.photo else None
     if source is not None:
         log = [photo for photo in log if photo.pk != source.pk]
