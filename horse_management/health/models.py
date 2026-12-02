@@ -843,6 +843,15 @@ class VetVisit(models.Model):
         null=True, blank=True, related_name='vet_visits'
     )
     reason = models.CharField(max_length=500)
+    # The injury or condition that the visit was for
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.9). Empty for a visit that
+    # is for no condition: a check, a vaccination day. An injury can have
+    # many visits: the first one, and each recheck. The condition is of
+    # the same horse (health.forms.VetVisitForm, health.injury_visits).
+    condition = models.ForeignKey(
+        MedicalCondition, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='vet_visits', verbose_name='For an injury or condition',
+    )
     diagnosis = models.TextField(blank=True)
     treatment = models.TextField(blank=True)
     follow_up_date = models.DateField(null=True, blank=True)

@@ -106,7 +106,7 @@ class VetVisitAdmin(admin.ModelAdmin):
     list_filter = ['date', 'vet']
     search_fields = ['horse__name', 'reason', 'diagnosis']
     date_hierarchy = 'date'
-    raw_id_fields = ['horse', 'extra_charge']
+    raw_id_fields = ['horse', 'extra_charge', 'condition']
     readonly_fields = ['created_at', 'updated_at']
 
 

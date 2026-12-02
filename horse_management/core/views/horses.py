@@ -1425,7 +1425,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['medical_conditions'] = sorted(
             (c for c in conditions if c.status != 'resolved'), key=lambda c: c.status != 'active')
         context['resolved_conditions'] = [c for c in conditions if c.status == 'resolved']
-        context['vet_visits'] = horse.vet_visits.select_related('vet').all()[:10]
+        context['vet_visits'] = horse.vet_visits.select_related('vet', 'condition').all()[:10]
         # Breeding (mare only) — single query, filter active in Python. A
         # role without Breeding access sees none of it, timeline included.
         can_breeding = has_feature_access(self.request.user, 'breeding', LEVEL_VIEW)

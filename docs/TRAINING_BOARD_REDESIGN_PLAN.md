@@ -370,9 +370,39 @@ Tests: 9, in `health/test_injury_entry.py`.
 
 **Not done. Decisions for the owner.**
 
-- A vet visit that is saved has no link to an injury. To record the injury after the vet visit, use the injury form and do not tick **A vet saw the horse**; the two are together on the Timeline by date. A stored link would let the injury show its vet visits, and let a second visit join the same injury.
-- A vet visit takes no photos. The photos go with the injury, or with the horse (the Photo tile).
+- A vet visit that was saved had no link to an injury. The owner asked for the link the same day: section 9.9.
+- A vet visit takes no photos. The photos go with the injury, or with the horse (the Photo tile). With the link of 9.9, the vet visit names its injury, and the injury has the photos.
 - Photos that go with the injury form have the date of today, also when the injury has an earlier date: they show as Day 5, not Day 0. **Add photos** has a date box for photos from an earlier day; the injury form has none.
+
+### 9.9 A vet visit is for an injury
+
+The owner asked for the link from a vet visit to an injury (2 Dec 2026).
+
+**The data.** `VetVisit.condition`: the injury or condition that the visit was for, or empty. An injury can have many visits: the first one, and each recheck. The condition is of the same horse. When a condition is deleted, its visits stay, with no condition. Migration `health/0019`: one new column that can be empty, so the code before it works during the deploy. The migration also joins the visits that the injury form made before this change: the same horse, the date of the injury, and the name of the injury as the reason. It joins only that exact visit, and only when one injury fits.
+
+**Where a visit gets its injury.**
+
+| Where | What it does |
+|---|---|
+| The injury form | The visit that the form makes (**A vet saw the horse**) is joined to the injury. |
+| The injury form, a visit that is recorded | The form lists the vet visits of the horse of the last 30 days that are joined to nothing (**Vet visits that are recorded**). A tick joins the visit. This is the path of the owner: the vet visit first, then the injury. No visit is ticked for the person. With such a list, the tick for a new visit says "A vet saw the horse, and that visit is not recorded". |
+| The vet visit form | **For an injury or condition**: the conditions of the horse, open ones first, with "Not for an injury or condition" as the first choice. The box is there only when the horse has a condition. In the pop-up sheet it is with the first boxes, not in More details. |
+| The injury pop-out | **Vet visits**, before the photos: each visit with its date, the vet, the treatment and the follow-up date, and **Edit**. **Add a vet visit** opens the vet visit form with the injury chosen and its name as the reason; after the save the sheet shows the injury again. **Join** is on each visit of the horse that is recorded from the date of the injury and joined to nothing. |
+
+- To take a visit out of an injury: **Edit** the visit, and choose **Not for an injury or condition**.
+- The Timeline of the horse page and the two vet visit lists of Health say "For" and the name of the injury on a visit that has one. On the Timeline the name opens the injury.
+- To see the visits needs View on Health. To join, add or edit needs Full on Health.
+- A visit is never joined to a condition of another horse: the form refuses it, Join refuses it, and a visit that goes to another horse loses the condition of the first horse.
+- The cost of a visit stays on the visit, and its charge to the owner is as before. The pop-out does not show the cost.
+
+Screens: `docs/training-redesign/injury-visits-form-phone.png`, `injury-visits-popout-phone.png`.
+
+Tests: 42, in `health/test_injury_visits.py`. Browser: 60 checks at phone size and at computer size (the vet visit first, then the injury with a tick; add a visit from the injury; Join; Edit to take a visit out; the lists).
+
+**Not done.**
+
+- The training profile does not name the injury on a vet visit.
+- A vaccination and a vet visit have no link, and an egg count and a worming treatment have no link. The owner said on 2 Dec 2026 that these belong together. It is a decision for the owner.
 
 ## 10. Not in this plan
 

@@ -71,6 +71,18 @@
                         {% endif %}
                     </div>
 
+                    {% if form.condition %}
+                    {# Only for a horse that has a condition (health.forms.VetVisitForm). #}
+                    <div class="sm:col-span-2{% if form.condition.errors %} field-invalid{% endif %}">
+                        <label for="{{ form.condition.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.condition.label }}</label>
+                        {{ form.condition }}
+                        {% if form.condition.errors %}
+                          <p id="{{ form.condition.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.condition.errors.0 }}</p>
+                        {% endif %}
+                        <p class="text-xs text-sage mt-1">{{ form.condition.help_text }}</p>
+                    </div>
+                    {% endif %}
+
                     <div class="sm:col-span-2">
                         <label for="{{ form.diagnosis.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.diagnosis.label }}</label>
                         {{ form.diagnosis }}

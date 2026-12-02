@@ -266,7 +266,7 @@ def health_dashboard(request):
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
     elif tab == 'vet_visits':
-        queryset = VetVisit.objects.select_related('horse', 'vet').filter(
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').filter(
             horse__is_active=True
         )
         horse = request.GET.get('horse')
@@ -1319,7 +1319,7 @@ class VetVisitListView(FeatureAccessMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = VetVisit.objects.select_related('horse', 'vet').filter(
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').filter(
             horse__is_active=True
         )
         horse = self.request.GET.get('horse')
@@ -1335,7 +1335,7 @@ class VetVisitListView(FeatureAccessMixin, ListView):
 
 class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1350,12 +1350,27 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
         context['injury_horse'] = Horse.objects.filter(pk=horse_id).only('name').first() if horse_id else None
         return context
 
+    def _asked_condition(self):
+        """The injury that "Add a vet visit" in the injury pop-out asks for
+        (``?horse=<id>&condition=<id>``), if it is a condition of that horse."""
+        horse_id = self.request.GET.get('horse', '')
+        condition_id = self.request.GET.get('condition', '')
+        if not (horse_id.isdigit() and condition_id.isdigit()):
+            return None
+        return MedicalCondition.objects.filter(pk=condition_id, horse_id=horse_id).first()
+
     def get_initial(self):
         initial = super().get_initial()
         horse_id = self.request.GET.get('horse')
         if horse_id:
             initial['horse'] = horse_id
         initial['date'] = timezone.localdate()
+        condition = self._asked_condition()
+        if condition is not None:
+            from .injury_visits import reason_for
+
+            initial['condition'] = condition.pk
+            initial['reason'] = reason_for(condition)
         return initial
 
     def form_valid(self, form):
@@ -1364,13 +1379,32 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
             self.request, form.instance,
             sync_record_charge(form.instance),
         )
+        back = self._back_to_the_injury(form.instance)
+        if back is not None:
+            return back
         messages.success(self.request, "Vet visit recorded successfully.")
         return response
+
+    def _back_to_the_injury(self, visit):
+        """A visit added from the injury pop-out: the answer is the injury
+        again, with the new visit, and the page beneath reads its data again."""
+        asked = self._asked_condition()
+        if not self.in_popup or 'save_and_add' in self.request.POST:
+            return None
+        if asked is None or visit.condition_id != asked.pk:
+            return None
+        from .injury_photos import CHANGED_TRIGGER, detail_context
+
+        html = render_to_string(
+            'health/partials/injury_detail.html',
+            detail_context(self.request, asked, saved_note='Vet visit recorded.'), request=self.request,
+        )
+        return HttpResponse(html, headers={'HX-Trigger': CHANGED_TRIGGER})
 
 
 class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm

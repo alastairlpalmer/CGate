@@ -473,7 +473,7 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
     class Meta:
         model = VetVisit
         fields = [
-            'horse', 'date', 'vet', 'reason', 'diagnosis',
+            'horse', 'date', 'vet', 'reason', 'condition', 'diagnosis',
             'treatment', 'follow_up_date', 'cost', 'notes'
         ]
         widgets = {
@@ -481,6 +481,7 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
             'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'vet': forms.Select(attrs={'class': 'form-select'}),
             'reason': forms.TextInput(attrs={'class': 'form-input'}),
+            'condition': forms.Select(attrs={'class': 'form-select'}),
             'diagnosis': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
             'treatment': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
             'follow_up_date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date', **quick_dates('+1w +2w', 'date')}),
@@ -488,12 +489,51 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._set_conditions()
+
+    def _horse_id(self):
+        """The horse of the visit: the one that was sent, else the saved
+        one, else the one the form opens with."""
+        if self.is_bound:
+            raw = self.data.get(self.add_prefix('horse'))
+        elif self.instance.pk:
+            raw = self.instance.horse_id
+        else:
+            raw = self.initial.get('horse')
+        raw = getattr(raw, 'pk', raw)
+        return int(raw) if str(raw or '').isdigit() else None
+
+    def _set_conditions(self):
+        """The box "For an injury or condition": the conditions of this
+        horse (health.injury_visits). With no horse yet, or a horse with no
+        condition, there is nothing to choose and the box is not there."""
+        from .injury_visits import condition_label, conditions_of
+
+        field = self.fields['condition']
+        field.queryset = conditions_of(self._horse_id())
+        if not field.queryset.exists():
+            del self.fields['condition']
+            return
+        field.empty_label = 'Not for an injury or condition'
+        field.label_from_instance = condition_label
+        field.error_messages['invalid_choice'] = 'Choose an injury or condition of this horse.'
+        field.help_text = 'The injury shows this visit, with its photos.'
+
     def clean(self):
         cleaned_data = super().clean()
         visit_date = cleaned_data.get('date')
         follow_up = cleaned_data.get('follow_up_date')
         if visit_date and follow_up and follow_up <= visit_date:
             self.add_error('follow_up_date', "Follow-up date must be after the visit date.")
+        # A saved visit that goes to another horse, and that horse has no
+        # condition: the box is not in the form, so the old condition would
+        # stay. A visit is never joined to a condition of another horse.
+        horse = cleaned_data.get('horse')
+        if 'condition' not in self.fields and horse and self.instance.condition_id:
+            if self.instance.condition.horse_id != horse.pk:
+                self.instance.condition = None
         return cleaned_data
 
 
