@@ -493,6 +493,51 @@ Tests: 38, in `health/test_egg_worming.py`. Browser: 40 checks at phone size and
 - An egg count after a dose, to see if the dose worked (a reduction test), has no link of its own. The egg count form shows the last dose, and the Timeline has the two rows.
 - The egg count form does not record a dose in the same save: the count and the dose are most often on different days.
 
+### 9.13 Photos on a vet visit
+
+The owner asked for the photos on the vet visit (2 Dec 2026). The first test on a phone (9.8) had found that a vet visit took no photo: the photos went with the injury only.
+
+**The data.** `VisitPhoto`: one row that joins a photo of the horse (`core.HorsePhoto`) to a vet visit. It has the same shape as `ConditionPhoto` (9.7). The photo has a new category, **Vet visit**. Migrations `health/0022` (one new table) and `core/0077` (the list of categories; the column does not change). The photo form of the horse does not offer the category: only the vet visit form makes such a photo, because it knows the visit.
+
+**The vet visit form.** A **Photos** part below the boxes, in the pop-up sheet and on the full page, for a new visit and for a saved one: **Take photo**, **From gallery**, the photos that are ready, and how much of the upload has gone. It is the same photo component as the injury form (`static/js/photo_quick_add.js`). Here the component is a part of a larger form, so it finds the form by itself: it shows the progress of the upload, and it holds **Save** while a photo is made smaller.
+
+- The photos are saved after the visit. A file that is not a photo is reported, and the visit stays recorded.
+- A photo gets the date of the visit.
+- On **Edit**, the form shows the photos that the visit has, and takes more.
+- A form that comes back with a fault says "Add the photos again": a browser cannot keep the files.
+
+**Where the photos show.**
+
+| Place | What it shows |
+|---|---|
+| The Timeline row of the visit | Small photos below the reason. A tap opens the viewer, which goes through the photos of that visit. |
+| The vet visit lists (Health, and the list page) | The same small photos, in the phone cards and in the table. |
+| The Photos card of the horse | The photo with the mark **Vet visit**. The viewer gives the reason of the visit, for a role that can see Health. |
+| The injury | When the visit is for an injury: the photo is in the photos of the injury, on its day, with the mark **Vet**. The row of the visit says "1 photo, in Photos below". The count on the row of the injury on the horse page has these photos also. |
+| The preview of a horse | Not there, the same as the photos of an injury. |
+
+**One link, not two.** The injury reads the photos of its vet visits; no second link is stored. So a visit that joins an injury later brings its photos, and a visit that leaves takes them. A photo of a visit from before the date of the injury is "2 days before", not "Day -2".
+
+**The photos go with the visit.** A new date of the visit moves the date of its photos, because the injury counts its days from the date of each photo. A visit that goes to another horse takes its photos to that horse, and a message says so: a visit that was recorded for the wrong horse has photos of the correct horse. When a visit is deleted, its photos stay in the Photos card of the horse.
+
+**The hint on the vet visit form** (9.8) said "That form takes photos" about the injury form. It now says only that the injury form records the vet visit also.
+
+**Two faults that the test found.**
+
+- In the phone list of vet visits, one link covers the card. The small photos were below that link, so a tap opened the horse. They are now above it.
+- The full pages of the vet visit form and the injury form were 32 px too wide on a phone: a hidden legend ("Vaccinations", "Vet") was as wide as its part. The two parts now have a label for screen readers and no hidden legend.
+
+Screens: `docs/training-redesign/visit-photos-form-phone.png`, `visit-photos-timeline-phone.png`, `visit-photos-injury-phone.png`, `visit-photos-edit-desktop.png`.
+
+Tests: 48, in `health/test_visit_photos.py`. Browser: 66 checks at phone size and 66 at computer size.
+
+**Not done.**
+
+- No note for each photo of a visit: the visit has its own Notes box.
+- No button on the vet visit form to delete one photo: use the menu on the photo in the Photos card (delete with Undo).
+- **Record for several horses** takes no photos.
+- The notes that a vet writes in C-vet take no photos.
+
 ## 10. Not in this plan
 
 - Messages inside the app to each rider ("your horses tomorrow").

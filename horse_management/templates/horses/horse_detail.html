@@ -455,6 +455,10 @@
                                     {# What the vet gave at the visit (plan 9.11). Each one is also a Vaccination row of the Timeline. #}
                                     <p class="text-xs text-charcoal-light mt-0.5" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in event.obj.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
                                     {% endif %}
+                                    {% if event.obj.photos %}
+                                    {# The photos of the visit (plan 9.13). They are in the Photos card also. #}
+                                    {% include 'health/partials/_visit_photo_strip.html' with visit=event.obj title=horse.name where='timeline' %}
+                                    {% endif %}
                                     <p class="text-sage text-xs mt-0.5">
                                         {% if event.obj.vet %}{{ event.obj.vet.name }}{% endif %}
                                         {% if event.obj.cost and feature_access.charges.view %}&middot; {{ event.obj.cost|gbp }}{% endif %}

@@ -890,6 +890,32 @@ class VetVisit(models.Model):
         return f"{self.horse.name} - {self.reason} ({self.date})"
 
 
+class VisitPhoto(models.Model):
+    """A photo of a horse that belongs to one vet visit: the injury on
+    that day, an X-ray, the vet's notes (docs/TRAINING_BOARD_REDESIGN_PLAN.md,
+    9.13).
+
+    The same shape as ``ConditionPhoto``: the photo itself is a
+    ``core.HorsePhoto`` (with the Vet visit category), so it is also in the
+    horse's Photos card, and the horse's photo rules apply to it. This row
+    only says which visit it is of. A visit that is for an injury shows
+    its photos in that injury also (``health.injury_photos``).
+    """
+
+    visit = models.ForeignKey(
+        VetVisit, on_delete=models.CASCADE, related_name='photo_links'
+    )
+    photo = models.OneToOneField(
+        'core.HorsePhoto', on_delete=models.CASCADE, related_name='visit_link'
+    )
+
+    class Meta:
+        ordering = ['pk']
+
+    def __str__(self):
+        return f"Photo {self.photo_id} of vet visit {self.visit_id}"
+
+
 class BreedingRecord(models.Model):
     """Breeding and foaling record for a mare."""
 

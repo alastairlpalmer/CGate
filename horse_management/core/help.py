@@ -73,7 +73,7 @@ GUIDES = [
     Guide('breeding', 'Breeding', 'Mares, scans, foaling and foals.',
           'Health', features=('breeding',), keywords=('mare', 'stallion', 'scan', 'foal', 'ehv', 'pregnant')),
     Guide('health', 'Health', 'Vaccinations, worming, egg counts, vet visits and injuries.',
-          'Health', features=('health',), keywords=('vaccination', 'flu', 'tetanus', 'worming', 'egg count', 'vet', 'injury', 'injury photo', 'lame', 'wound')),
+          'Health', features=('health',), keywords=('vaccination', 'flu', 'tetanus', 'worming', 'egg count', 'vet', 'vet visit photo', 'x-ray', 'injury', 'injury photo', 'lame', 'wound')),
     Guide('farrier', 'Farrier', 'Farrier visits and when each horse is next due.',
           'Health', features=('health', 'charges'), keywords=('shoes', 'trim', 'farrier visit')),
     Guide('charges-and-invoices', 'Charges and invoices', 'Extra charges, monthly invoices, payments and overdue invoices.',

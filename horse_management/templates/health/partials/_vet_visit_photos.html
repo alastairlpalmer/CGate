@@ -1,0 +1,38 @@
+{% comment %}
+The Photos part of the vet visit form
+(docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.13), in the pop-up sheet (below
+the boxes) and on the full page. On Edit, the photos that the visit has
+show first. Each new photo is saved after the visit
+(health/visit_photos.py).
+
+This part is the photo component (static/js/photo_quick_add.js). It is a
+part of a larger form, so the component finds the form by itself: for the
+progress of the upload, and to hold Save while a photo is made smaller.
+
+Context: form (VetVisitForm), object (on Edit), visit_photos (on Edit: the
+photos that the visit has), photos_lost.
+{% endcomment %}
+<fieldset class="injury-part space-y-3" data-testid="visit-photos" x-data="quickPhotoAdd('vet')">
+    <legend class="block text-sm font-medium text-charcoal">Photos <span class="font-normal text-sage">optional</span></legend>
+    {% if visit_photos %}
+    <div data-testid="visit-photos-saved">
+        <p class="text-xs text-sage">{{ visit_photos|length }} photo{{ visit_photos|length|pluralize }} with this visit. Add more below.</p>
+        <div class="flex flex-wrap gap-1.5 mt-1.5">
+            {% for photo in visit_photos %}
+            <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
+               data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ object.horse.name }}"
+               data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="form-visit-{{ object.pk }}">
+                <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+                     alt="Photo {{ forloop.counter }} of this vet visit"
+                     class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+    {% if photos_lost and form.errors %}
+    <p class="text-sm text-saddle" role="alert">Add the photos again. They were not kept when the form came back.</p>
+    {% endif %}
+    {% include 'horses/partials/_photo_capture.html' with quiet=True %}
+    <p class="text-xs text-sage">For example: the injury, an X-ray, the notes of the vet. The photos get the date of the visit.{% if form.condition %} A visit that is for an injury shows its photos in the injury also.{% endif %}</p>
+</fieldset>

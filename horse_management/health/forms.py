@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from billing.forms import ServicePickerMixin
-from core.forms import GroupMoveForm
+from core.forms import GroupMoveForm, MultipleFileField
 from core.models import Horse
 from core.widgets import MoneyInput
 from pedigree.widgets import stallion_input
@@ -580,6 +580,10 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
         queryset=VaccinationType.objects.none(), required=False, label='Which vaccinations?',
         widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
     )
+    # Photos of the visit (health.visit_photos). Not a field of the visit:
+    # the view saves each file after it saves the visit, and each file is
+    # checked by itself there, so one bad file does not stop the visit.
+    images = MultipleFileField(required=False, label='Photos')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -60,8 +60,8 @@ part each keep their own state.
         </fieldset>
         {% endif %}
 
-        <fieldset class="injury-part" x-data="{ vet: {{ initial_vet|yesno:'true,false' }} }">
-            <legend class="sr-only">Vet</legend>
+        {# aria-label, not a hidden legend: a hidden legend is as wide as the part, and made the full page 32 px too wide on a phone. #}
+        <fieldset class="injury-part" aria-label="Vet" x-data="{ vet: {{ initial_vet|yesno:'true,false' }} }">
             {% if form.existing_visits %}
             {# A vet visit that was recorded before the injury: a tick joins it (plan 9.9). #}
             <div class="mb-3" data-testid="injury-existing-visits">

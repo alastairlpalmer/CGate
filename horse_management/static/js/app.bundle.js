@@ -2735,6 +2735,9 @@
  * from the camera and gallery inputs into one DataTransfer and mirrors
  * them onto the real, submitted `images` input.
  *
+ * The injury forms use it also, and the vet visit form, where it is one
+ * part of a larger form (templates/health/partials/_vet_visit_photos.html).
+ *
  * A photo is made smaller on the phone before it is sent
  * (docs/MOBILE_APP_PLAN.md, item B8). A phone photo is 3 to 10 MB; the
  * server takes 5 MB at most, and on a weak signal a full-size photo takes
@@ -2833,12 +2836,27 @@
 
                 init: function () {
                     var self = this;
+                    // The component is the form itself (the photo form, the
+                    // injury form), or a part of a larger form (the Photos
+                    // part of the vet visit form). htmx reports on the form.
+                    var form = this.$el.closest('form') || this.$el;
                     // htmx reports how much of the upload has gone.
-                    this.$el.addEventListener('htmx:xhr:progress', function (e) {
+                    form.addEventListener('htmx:xhr:progress', function (e) {
                         var d = e.detail || {};
                         if (d.lengthComputable && d.total) { self.progress = Math.max(1, Math.round((d.loaded / d.total) * 100)); }
                     });
-                    this.$el.addEventListener('htmx:afterRequest', function () { self.progress = 0; });
+                    form.addEventListener('htmx:afterRequest', function () { self.progress = 0; });
+                    if (form !== this.$el) {
+                        // The Save buttons are not in this part, so they
+                        // cannot read `preparing`. Hold them while a photo
+                        // is made smaller: a save in that time goes
+                        // without the photo.
+                        this.$watch('preparing', function (count) {
+                            Array.prototype.forEach.call(form.querySelectorAll('button[type="submit"]'), function (button) {
+                                button.disabled = count > 0;
+                            });
+                        });
+                    }
                 },
 
                 get totalMB() {

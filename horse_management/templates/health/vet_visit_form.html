@@ -15,7 +15,8 @@
 
     <!-- Form -->
     <div class="card">
-        <form method="post">
+        {# multipart: the form takes photos (plan 9.13). #}
+        <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -128,6 +129,10 @@
 
                     <div class="sm:col-span-2">
                         {% include 'health/partials/_vet_visit_vaccinations.html' %}
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        {% include 'health/partials/_vet_visit_photos.html' %}
                     </div>
                 </div>
             </fieldset>
