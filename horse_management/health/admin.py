@@ -33,7 +33,7 @@ class VaccinationAdmin(admin.ModelAdmin):
     list_filter = ['vaccination_type', 'reminder_sent', 'date_given']
     search_fields = ['horse__name', 'vet__name', 'batch_number']
     date_hierarchy = 'date_given'
-    raw_id_fields = ['horse']
+    raw_id_fields = ['horse', 'vet_visit']
     readonly_fields = ['created_at', 'updated_at']
 
     def status_display(self, obj):
@@ -72,7 +72,7 @@ class WormingTreatmentAdmin(admin.ModelAdmin):
     list_filter = ['date', 'product_name']
     search_fields = ['horse__name', 'product_name', 'active_ingredient']
     date_hierarchy = 'date'
-    raw_id_fields = ['horse']
+    raw_id_fields = ['horse', 'egg_count']
     readonly_fields = ['created_at', 'updated_at']
 
 
@@ -106,7 +106,7 @@ class VetVisitAdmin(admin.ModelAdmin):
     list_filter = ['date', 'vet']
     search_fields = ['horse__name', 'reason', 'diagnosis']
     date_hierarchy = 'date'
-    raw_id_fields = ['horse', 'extra_charge']
+    raw_id_fields = ['horse', 'extra_charge', 'condition']
     readonly_fields = ['created_at', 'updated_at']
 
 

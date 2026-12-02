@@ -59,6 +59,8 @@
                     <span class="list-card-title">{{ v.horse.name }}</span>
                 </a>
                 <div class="list-card-meta line-clamp-2">{{ v.reason|truncatewords:10 }}</div>
+                {% if v.condition %}<div class="list-card-meta" data-testid="visit-condition">For {{ v.condition.name }}</div>{% endif %}
+                {% if v.vaccinations.all %}<div class="list-card-meta" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in v.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
                 <div class="list-card-meta">
                     {{ v.date|date:"j M Y" }}{% if v.vet %} &middot; {{ v.vet.name }}{% endif %}
                     {% if v.follow_up_date %} &middot; <span class="text-forest">follow-up {{ v.follow_up_date|date:"j M Y" }}</span>{% endif %}
@@ -102,7 +104,7 @@
                         <a href="{% url 'horse_detail' v.horse.pk %}" class="link tap-pad">{{ v.horse.name }}</a>
                     </td>
                     <td class="text-sage">{{ v.date|date:"j M Y" }}</td>
-                    <td>{{ v.reason|truncatewords:10 }}</td>
+                    <td>{{ v.reason|truncatewords:10 }}{% if v.condition %}<span class="block text-xs text-sage" data-testid="visit-condition">For {{ v.condition.name }}</span>{% endif %}{% if v.vaccinations.all %}<span class="block text-xs text-sage" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in v.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
                     <td class="text-sage">{% if v.vet %}{{ v.vet.name }}{% else %}<span class="text-sage">-</span>{% endif %}</td>
                     <td class="{% if v.follow_up_date %}text-forest{% else %}text-sage{% endif %}">
                         {% if v.follow_up_date %}{{ v.follow_up_date|date:"j M Y" }}{% else %}-{% endif %}

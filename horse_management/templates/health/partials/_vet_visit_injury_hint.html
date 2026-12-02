@@ -1,0 +1,17 @@
+{% comment %}
+On a new vet visit for one horse: where the injury form is. A person who
+starts from Vet visit looks here for the injury and its photos; the vet
+visit form has neither. The injury form records the vet visit also
+(health/injury.py), so the person does not type it two times.
+
+Context: injury_horse (empty with no horse in the address, and on Edit),
+in_popup.
+{% endcomment %}
+{% if injury_horse %}
+<p class="text-sm text-charcoal-light" data-testid="injury-hint">
+    For an injury, use
+    <a href="{% url 'injury_create' injury_horse.pk %}" class="link font-medium tap-pad"
+       {% if in_popup %}hx-get="{% url 'injury_create' injury_horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ injury_horse.name }}"{% endif %}>Record an injury</a>.
+    That form takes photos, and it records the vet visit also.
+</p>
+{% endif %}

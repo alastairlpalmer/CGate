@@ -28,6 +28,7 @@
 
             <fieldset class="px-4 py-3 space-y-3">
                 <legend class="section-title">Treatment Details</legend>
+                {% include 'health/partials/_worming_last_count.html' %}
 
                 <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
                     <div class="sm:col-span-2{% if form.service_item.errors %} field-invalid{% endif %}">
@@ -61,6 +62,18 @@
                           <p id="{{ form.product_name.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.product_name.errors.0 }}</p>
                         {% endif %}
                     </div>
+
+                    {% if form.egg_count %}
+                    {# Only for a horse that has a recent egg count (health.forms.WormingTreatmentForm). #}
+                    <div class="sm:col-span-2{% if form.egg_count.errors %} field-invalid{% endif %}">
+                        <label for="{{ form.egg_count.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.egg_count.label }}</label>
+                        {{ form.egg_count }}
+                        {% if form.egg_count.errors %}
+                          <p id="{{ form.egg_count.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.egg_count.errors.0 }}</p>
+                        {% endif %}
+                        <p class="text-xs text-sage mt-1">{{ form.egg_count.help_text }}</p>
+                    </div>
+                    {% endif %}
 
                     <div>
                         <label for="{{ form.active_ingredient.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.active_ingredient.label }}</label>

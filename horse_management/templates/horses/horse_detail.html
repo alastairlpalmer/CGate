@@ -192,8 +192,14 @@
     {% if feature_access.health.full %}
     {% comment %}Below the lg width the three most used records sit here, under
     the header, and "All" opens every Record tile in the pop-up sheet. The
-    Record card itself shows from lg only (UX review A7).{% endcomment %}
+    Record card itself shows from lg only (UX review A7). The vet's two
+    records are next to each other, in the order of the sheet
+    (horses/_quick_actions.html).{% endcomment %}
     <div class="qa-strip lg:hidden" role="group" aria-label="Record for {{ horse.name }}">
+        <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ horse.name }}" class="qa-tile">
+            <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span>
+            <span class="qa-tile-label">Vet visit</span>
+        </a>
         <a href="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vaccination for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-syringe"/></svg></span>
             <span class="qa-tile-label">Vaccination</span>
@@ -201,10 +207,6 @@
         <a href="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-get="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Farrier visit for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-horseshoe"/></svg></span>
             <span class="qa-tile-label">Farrier</span>
-        </a>
-        <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ horse.name }}" class="qa-tile">
-            <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span>
-            <span class="qa-tile-label">Vet visit</span>
         </a>
         <a href="{% url 'horse_record_actions' horse.pk %}" hx-get="{% url 'horse_record_actions' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg class="w-4 h-4" aria-hidden="true"><use href="#i-dots"/></svg></span>
@@ -445,6 +447,14 @@
 
                                     {% elif event.type == 'vet_visit' %}
                                     <p class="text-charcoal font-medium">{{ event.obj.reason|truncatewords:10 }}</p>
+                                    {% if event.obj.condition %}
+                                    {# The injury or condition of the visit (training board redesign plan, 9.9). #}
+                                    <p class="text-xs text-charcoal-light mt-0.5" data-testid="visit-condition">For {% if feature_access.health.view %}<a href="{% url 'injury_detail' event.obj.condition.pk %}" hx-get="{% url 'injury_detail' event.obj.condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ event.obj.condition.name }}" class="link">{{ event.obj.condition.name }}</a>{% else %}{{ event.obj.condition.name }}{% endif %}</p>
+                                    {% endif %}
+                                    {% if event.obj.vaccinations.all %}
+                                    {# What the vet gave at the visit (plan 9.11). Each one is also a Vaccination row of the Timeline. #}
+                                    <p class="text-xs text-charcoal-light mt-0.5" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in event.obj.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+                                    {% endif %}
                                     <p class="text-sage text-xs mt-0.5">
                                         {% if event.obj.vet %}{{ event.obj.vet.name }}{% endif %}
                                         {% if event.obj.cost and feature_access.charges.view %}&middot; {{ event.obj.cost|gbp }}{% endif %}
@@ -464,6 +474,7 @@
                                     {% elif event.type == 'worming' %}
                                     <p class="text-charcoal font-medium">{{ event.obj.product_name }}</p>
                                     <p class="text-sage text-xs mt-0.5 dot-list" data-testid="worming-line">
+                                        {% if event.obj.egg_count %}<span data-testid="worming-count">For the egg count of {{ event.obj.egg_count.date|date:"j M" }}: {{ event.obj.egg_count.count }} EPG</span>{% endif %}
                                         {% if event.obj.active_ingredient %}<span>{{ event.obj.active_ingredient }}</span>{% endif %}
                                         {% if event.obj.administered_by %}<span>By: {{ event.obj.administered_by }}</span>{% endif %}
                                         {% if event.obj.cost and feature_access.charges.view %}<span>{{ event.obj.cost|gbp }}</span>{% endif %}
@@ -476,6 +487,10 @@
                                         <span class="{{ event.obj.level_badge_class }} ml-1">{{ event.obj.level_label }}</span>
                                     </p>
                                     <p class="text-sage text-xs mt-0.5">{{ event.obj.get_sample_type_display }}{% if event.obj.cost and feature_access.charges.view %} &middot; {{ event.obj.cost|gbp }}{% endif %}</p>
+                                    {% for dose in event.obj.treatments.all %}
+                                    {# The dose that this count led to (plan 9.12). #}
+                                    <p class="text-xs text-charcoal-light mt-0.5" data-testid="count-dose">Wormed {{ dose.date|date:"j M Y" }}: {{ dose.product_name }}</p>
+                                    {% endfor %}
                                     {% elif event.type == 'training' %}
                                     <p class="text-charcoal font-medium">{{ event.obj.work_type.name }}{% if event.obj.effort_label %} <span class="badge-neutral ml-1">{{ event.obj.effort_label }}</span>{% endif %}</p>
                                     <p class="text-sage text-xs mt-0.5">{% include 'training/_status_badge.html' with activity=event.obj %}{% if event.obj.minutes %} &middot; {{ event.obj.minutes }} min{% endif %}{% if event.obj.notes %} &middot; {{ event.obj.notes|truncatechars:120 }}{% endif %}</p>

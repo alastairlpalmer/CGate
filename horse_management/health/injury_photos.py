@@ -108,11 +108,14 @@ def day_groups(condition, photos):
 
 
 def detail_context(request, condition, **more):
+    from .injury_visits import visits_context
+
     photos = condition_photos(condition)
     groups = day_groups(condition, photos)
     today = timezone.localdate()
     # The pair shows a change over time: it needs photos from two days.
     pair = (photos[0], photos[-1]) if len(groups) > 1 else None
+    can_change = has_feature_access(request.user, 'health', LEVEL_FULL)
     return {
         'condition': condition,
         'horse': condition.horse,
@@ -120,8 +123,10 @@ def detail_context(request, condition, **more):
         'pair': pair,
         'photo_count': len(photos),
         'day_now': max((today - condition.start_date).days, 0),
-        'can_change': has_feature_access(request.user, 'health', LEVEL_FULL),
+        'can_change': can_change,
         'in_popup': is_popup_request(request),
+        # The vet visits of the injury, and the ones that can join it (plan 9.9).
+        **visits_context(condition, can_change),
         **more,
     }
 

@@ -66,7 +66,7 @@
                             <a href="{% url 'horse_detail' t.horse.pk %}" class="link tap-pad">{{ t.horse.name }}</a>
                         </td>
                         <td class="text-sage" data-label="Date">{{ t.date|date:"j M Y" }}</td>
-                        <td data-label="Product">{{ t.product_name }}</td>
+                        <td data-label="Product">{{ t.product_name }}{% if t.egg_count %}<span class="block text-xs text-sage" data-testid="worming-count">For the egg count of {{ t.egg_count.date|date:"j M" }}: {{ t.egg_count.count }} EPG</span>{% endif %}</td>
                         <td class="text-sage" data-label="Active Ingredient">{{ t.active_ingredient|default:"-" }}</td>
                         <td class="text-sage" data-label="Administered By">{{ t.administered_by|default:"-" }}</td>
                         <td>

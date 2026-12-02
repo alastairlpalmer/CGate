@@ -8,9 +8,13 @@ are side by side.
 A photo opens the full-screen viewer (static/js/lightbox.js); the viewer
 goes through all the photos of the injury.
 
+Before the photos: the vet visits that are joined to the injury, a Join
+button for a visit of the horse that is recorded and joined to nothing,
+and "Add a vet visit" (plan 9.9, health/injury_visits.py).
+
 Context (health.injury_photos.detail_context): condition, horse, groups,
-pair, photo_count, day_now, can_change, in_popup; saved_note and skipped
-after "Add photos".
+pair, photo_count, day_now, can_change, in_popup; visits, loose_visits,
+visit_reason; saved_note and skipped after a save.
 {% endcomment %}
 {# x-init: after "Add photos" the sheet still has the title of that form. #}
 <div data-injury="{{ condition.pk }}"{% if in_popup %} x-data x-init="if ($store.popup.open) { $store.popup.title = '{{ condition.name|escapejs }}' }"{% endif %}>
@@ -45,6 +49,49 @@ after "Add photos".
         {% if condition.notes %}
         <p class="text-sm text-charcoal whitespace-pre-line" data-testid="injury-notes">{{ condition.notes }}</p>
         {% endif %}
+
+        {# The vet visits of the injury (plan 9.9): the first one, and each recheck. #}
+        <section aria-labelledby="injury-visits-title" data-testid="injury-visits">
+            <h3 id="injury-visits-title" class="injury-heading">Vet visits{% if visits %} <span class="font-normal normal-case tracking-normal">{{ visits|length }}</span>{% endif %}</h3>
+            {% for visit in visits %}
+            <div class="flex items-start justify-between gap-3 py-1.5{% if not forloop.first %} border-t border-light-sage{% endif %}" data-testid="injury-visit">
+                <div class="min-w-0">
+                    <p class="text-sm text-charcoal"><span class="font-semibold">{{ visit.date|date:"D j M Y" }}</span>{% if visit.vet %} &middot; {{ visit.vet.name }}{% endif %}</p>
+                    {% if visit.reason != visit_reason %}<p class="text-sm text-charcoal">{{ visit.reason }}</p>{% endif %}
+                    {% if visit.treatment %}<p class="text-sm text-charcoal-light whitespace-pre-line">{{ visit.treatment }}</p>{% endif %}
+                    {% if visit.follow_up_date %}<p class="text-xs text-forest font-medium mt-0.5">Follow-up: {{ visit.follow_up_date|date:"D j M Y" }}</p>{% endif %}
+                </div>
+                {% if can_change %}
+                <a href="{% url 'vet_visit_update' visit.pk %}" class="link text-xs tap-pad inline-flex justify-center min-w-[44px] shrink-0" aria-label="Edit the vet visit of {{ visit.date|date:'j M Y' }}"
+                   {% if in_popup %}hx-get="{% url 'vet_visit_update' visit.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit vet visit"{% endif %}>Edit</a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-sm text-sage">No vet visit is joined to this {{ condition.kind_label|lower }}.</p>
+            {% endfor %}
+
+            {% if can_change %}
+            {% if loose_visits %}
+            {# Recorded for this horse, and joined to nothing: one tap joins it. #}
+            <div class="mt-2 rounded-lg border border-light-sage p-3" data-testid="injury-loose-visits">
+                <p class="text-xs text-sage">Recorded for {{ horse.name }}, and not joined to an injury or condition:</p>
+                {% for visit in loose_visits %}
+                <form method="post" action="{% url 'injury_visit_join' condition.pk %}" hx-boost="false" class="flex items-center justify-between gap-3 mt-2"
+                      {% if in_popup %}hx-post="{% url 'injury_visit_join' condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
+                    {% csrf_token %}
+                    <input type="hidden" name="visit" value="{{ visit.pk }}">
+                    <p class="min-w-0 text-sm text-charcoal"><span class="font-medium">{{ visit.date|date:"D j M Y" }}</span> &middot; {{ visit.reason|truncatechars:60 }}{% if visit.vet %} &middot; {{ visit.vet.name }}{% endif %}</p>
+                    <button type="submit" class="btn-secondary btn-xs shrink-0" aria-label="Join the vet visit of {{ visit.date|date:'j M Y' }} to {{ condition.name }}">Join</button>
+                </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+            <p class="mt-2">
+                <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}&amp;condition={{ condition.pk }}" class="link text-sm font-medium tap-pad" data-testid="injury-add-visit"
+                   {% if in_popup %}hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}&amp;condition={{ condition.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ horse.name }}"{% endif %}>Add a vet visit</a>
+            </p>
+            {% endif %}
+        </section>
 
         {% if pair %}
         <section aria-labelledby="injury-pair-title" data-testid="injury-pair">

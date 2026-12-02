@@ -1,0 +1,15 @@
+{% comment %}
+On a new worming treatment for one horse: the last egg count of the horse
+(docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.12). A person reads the count
+before the dose. The box "For an egg count" joins the dose to a count.
+
+Context: last_egg_count (empty with no horse in the address, on Edit, and
+for a horse with no egg count).
+{% endcomment %}
+{% if last_egg_count %}
+<p class="text-sm text-charcoal-light" data-testid="last-egg-count">
+    Last egg count: <span class="font-medium {% if last_egg_count.is_high %}text-saddle{% else %}text-charcoal{% endif %}">{{ last_egg_count.count }} EPG</span>
+    <span class="{{ last_egg_count.level_badge_class }}">{{ last_egg_count.level_label }}</span>
+    on {{ last_egg_count.date|date:"D j M Y" }}.
+</p>
+{% endif %}

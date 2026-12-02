@@ -165,7 +165,7 @@ def health_dashboard(request):
         action_required, coming_up = attention.health_lists(request.user, today=today)
 
         # High egg counts (last 90 days)
-        high_egg_counts = list(WormEggCount.objects.select_related('horse').filter(
+        high_egg_counts = list(WormEggCount.objects.select_related('horse').prefetch_related('treatments').filter(
             horse__is_active=True,
             date__gte=today - timedelta(days=90),
             count__gte=WormEggCount.TREATMENT_THRESHOLD,
@@ -221,7 +221,7 @@ def health_dashboard(request):
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
     elif tab == 'worming':
-        queryset = WormingTreatment.objects.select_related('horse').filter(
+        queryset = WormingTreatment.objects.select_related('horse', 'egg_count').filter(
             horse__is_active=True
         )
         horse = request.GET.get('horse')
@@ -235,7 +235,7 @@ def health_dashboard(request):
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
     elif tab == 'egg_counts':
-        queryset = WormEggCount.objects.select_related('horse').filter(
+        queryset = WormEggCount.objects.select_related('horse').prefetch_related('treatments').filter(
             horse__is_active=True
         )
         horse = request.GET.get('horse')
@@ -266,9 +266,9 @@ def health_dashboard(request):
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
     elif tab == 'vet_visits':
-        queryset = VetVisit.objects.select_related('horse', 'vet').filter(
-            horse__is_active=True
-        )
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').prefetch_related(
+            'vaccinations__vaccination_type',
+        ).filter(horse__is_active=True)
         horse = request.GET.get('horse')
         if horse and horse.isdigit():
             queryset = queryset.filter(horse_id=horse)
@@ -734,10 +734,20 @@ def bulk_health_apply(request):
                 charge.save()
                 count += 1
         else:
+            standing = {}
+            if action_type == 'worming':
+                # A dose for a horse with a high egg count and no dose after
+                # it is the answer to that count (health.egg_worming): the
+                # same count that the form for one horse chooses.
+                from .egg_worming import standing_counts
+
+                standing = standing_counts([horse.pk for horse in horses], form.cleaned_data['date'])
             for horse in horses:
                 obj = form.save(commit=False)
                 obj.pk = None
                 obj.horse = horse
+                if action_type == 'worming':
+                    obj.egg_count = standing.get(horse.pk)
                 if hasattr(obj, 'extra_charge'):
                     # form.save reuses one instance across the loop — without
                     # this, horse #2 inherits horse #1's charge FK and hits
@@ -1041,7 +1051,7 @@ class WormingListView(FeatureAccessMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = WormingTreatment.objects.select_related('horse').filter(
+        queryset = WormingTreatment.objects.select_related('horse', 'egg_count').filter(
             horse__is_active=True
         )
         horse = self.request.GET.get('horse')
@@ -1057,7 +1067,9 @@ class WormingListView(FeatureAccessMixin, ListView):
 
 class WormingCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'date', 'product_name')
+    popup_main_fields = ('horse', 'date', 'product_name', 'egg_count')
+    # The last egg count of the horse: a person looks at it before a dose.
+    popup_intro_template = 'health/partials/_worming_last_count.html'
     feature = 'health'
     model = WormingTreatment
     form_class = WormingTreatmentForm
@@ -1065,12 +1077,28 @@ class WormingCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucce
     dashboard_type = 'worming'
 
     def get_initial(self):
+        from .egg_worming import standing_count
+
         initial = super().get_initial()
         horse_id = self.request.GET.get('horse')
         if horse_id:
             initial['horse'] = horse_id
         initial['date'] = timezone.localdate()
+        if horse_id and horse_id.isdigit():
+            # A high count with no dose after it: this dose is its answer,
+            # so it is chosen when the form opens. The person can change it.
+            count = standing_count(int(horse_id))
+            if count is not None:
+                initial['egg_count'] = count.pk
         return initial
+
+    def get_context_data(self, **kwargs):
+        from .egg_worming import last_count
+
+        context = super().get_context_data(**kwargs)
+        horse_id = context.get('from_horse_id')
+        context['last_egg_count'] = last_count(int(horse_id)) if horse_id else None
+        return context
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1084,7 +1112,7 @@ class WormingCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucce
 
 class WormingUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'date', 'product_name')
+    popup_main_fields = ('horse', 'date', 'product_name', 'egg_count')
     feature = 'health'
     model = WormingTreatment
     form_class = WormingTreatmentForm
@@ -1113,7 +1141,7 @@ class WormEggCountListView(FeatureAccessMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = WormEggCount.objects.select_related('horse').filter(
+        queryset = WormEggCount.objects.select_related('horse').prefetch_related('treatments').filter(
             horse__is_active=True
         )
         horse = self.request.GET.get('horse')
@@ -1130,6 +1158,8 @@ class WormEggCountListView(FeatureAccessMixin, ListView):
 class WormEggCountCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'date', 'count', 'sample_type')
+    # The last dose of the horse: a count is read against it.
+    popup_intro_template = 'health/partials/_egg_count_last_dose.html'
     feature = 'health'
     model = WormEggCount
     form_class = WormEggCountForm
@@ -1144,6 +1174,14 @@ class WormEggCountCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecord
         initial['date'] = timezone.localdate()
         return initial
 
+    def get_context_data(self, **kwargs):
+        from .egg_worming import last_dose
+
+        context = super().get_context_data(**kwargs)
+        horse_id = context.get('from_horse_id')
+        context['last_worming'] = last_dose(int(horse_id)) if horse_id else None
+        return context
+
     def form_valid(self, form):
         response = super().form_valid(form)
         _report_charge_sync(
@@ -1151,6 +1189,14 @@ class WormEggCountCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecord
             sync_record_charge(form.instance),
         )
         messages.success(self.request, "Egg count recorded successfully.")
+        count = form.instance
+        if count.is_high:
+            # The next step is a dose: say so, and say where the two are joined.
+            messages.warning(
+                self.request,
+                f"{count.count} EPG is {WormEggCount.TREATMENT_THRESHOLD} or more: {count.horse.name} needs worming. "
+                f"Record the dose with Worming. That form chooses this egg count.",
+            )
         return response
 
 
@@ -1319,9 +1365,9 @@ class VetVisitListView(FeatureAccessMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = VetVisit.objects.select_related('horse', 'vet').filter(
-            horse__is_active=True
-        )
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').prefetch_related(
+            'vaccinations__vaccination_type',
+        ).filter(horse__is_active=True)
         horse = self.request.GET.get('horse')
         if horse and horse.isdigit():
             queryset = queryset.filter(horse_id=horse)
@@ -1335,12 +1381,32 @@ class VetVisitListView(FeatureAccessMixin, ListView):
 
 class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # "The vet vaccinated the horse" has its own block below the boxes.
+    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
+    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
     template_name = 'health/vet_visit_form.html'
     dashboard_type = 'vet_visits'
+    # Where the injury form is: this form has no injury and no photos.
+    popup_intro_template = 'health/partials/_vet_visit_injury_hint.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        horse_id = context.get('from_horse_id')
+        context['injury_horse'] = Horse.objects.filter(pk=horse_id).only('name').first() if horse_id else None
+        return context
+
+    def _asked_condition(self):
+        """The injury that "Add a vet visit" in the injury pop-out asks for
+        (``?horse=<id>&condition=<id>``), if it is a condition of that horse."""
+        horse_id = self.request.GET.get('horse', '')
+        condition_id = self.request.GET.get('condition', '')
+        if not (horse_id.isdigit() and condition_id.isdigit()):
+            return None
+        return MedicalCondition.objects.filter(pk=condition_id, horse_id=horse_id).first()
 
     def get_initial(self):
         initial = super().get_initial()
@@ -1348,21 +1414,57 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
         if horse_id:
             initial['horse'] = horse_id
         initial['date'] = timezone.localdate()
+        condition = self._asked_condition()
+        if condition is not None:
+            from .injury_visits import reason_for
+
+            initial['condition'] = condition.pk
+            initial['reason'] = reason_for(condition)
         return initial
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        from .visit_vaccinations import give
+
+        # The visit and its vaccinations are one save: a fault in a
+        # vaccination saves no visit.
+        with transaction.atomic():
+            response = super().form_valid(form)
+            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
         _report_charge_sync(
             self.request, form.instance,
             sync_record_charge(form.instance),
         )
+        for sentence in given.messages():
+            messages.success(self.request, sentence)
+        back = self._back_to_the_injury(form.instance)
+        if back is not None:
+            return back
         messages.success(self.request, "Vet visit recorded successfully.")
         return response
+
+    def _back_to_the_injury(self, visit):
+        """A visit added from the injury pop-out: the answer is the injury
+        again, with the new visit, and the page beneath reads its data again."""
+        asked = self._asked_condition()
+        if not self.in_popup or 'save_and_add' in self.request.POST:
+            return None
+        if asked is None or visit.condition_id != asked.pk:
+            return None
+        from .injury_photos import CHANGED_TRIGGER, detail_context
+
+        html = render_to_string(
+            'health/partials/injury_detail.html',
+            detail_context(self.request, asked, saved_note='Vet visit recorded.'), request=self.request,
+        )
+        return HttpResponse(html, headers={'HX-Trigger': CHANGED_TRIGGER})
 
 
 class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # "The vet vaccinated the horse" has its own block below the boxes.
+    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
+    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1371,8 +1473,27 @@ class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMix
     def get_success_url(self):
         return reverse('health_dashboard') + '?type=vet_visits'
 
+    def get_context_data(self, **kwargs):
+        from .visit_vaccinations import of_visit
+
+        context = super().get_context_data(**kwargs)
+        # The vaccinations that the visit has: the form lists them above the tick.
+        context['visit_vaccinations'] = of_visit(self.object)
+        return context
+
     def form_valid(self, form):
-        response = super().form_valid(form)
+        from .visit_vaccinations import give, when_the_visit_changed
+
+        with transaction.atomic():
+            response = super().form_valid(form)
+            # First the vaccinations that the visit had, then the new ones:
+            # the new ones are of the horse and the date as they are now.
+            told = when_the_visit_changed(form.instance, form.changed_data)
+            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+        for sentence in told:
+            messages.warning(self.request, sentence)
+        for sentence in given.messages():
+            messages.success(self.request, sentence)
         _report_charge_sync(
             self.request, form.instance,
             sync_record_charge(form.instance),

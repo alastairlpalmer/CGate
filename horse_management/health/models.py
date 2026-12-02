@@ -167,6 +167,14 @@ class Vaccination(models.Model):
         limit_choices_to={'provider_type': 'vet'},
     )
     batch_number = models.CharField(max_length=100, blank=True)
+    # The vet visit at which the vaccination was given
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.11). Empty for a vaccination
+    # that is recorded by itself: most are. A visit can have more than one
+    # vaccination. The visit is of the same horse (health.visit_vaccinations).
+    vet_visit = models.ForeignKey(
+        'health.VetVisit', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='vaccinations',
+    )
     cost = models.DecimalField(
         max_digits=8,
         decimal_places=2,
@@ -557,6 +565,14 @@ class WormingTreatment(models.Model):
         help_text="Left blank, this is set to 13 weeks after the dose",
     )
     product_name = models.CharField(max_length=200, help_text="Brand name of wormer")
+    # The egg count that the dose was for
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.12). Empty for a routine
+    # dose. The count is of the same horse, and not after the dose
+    # (health.egg_worming).
+    egg_count = models.ForeignKey(
+        'health.WormEggCount', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='treatments', verbose_name='For an egg count',
+    )
     active_ingredient = models.CharField(max_length=200, blank=True)
     dose = models.CharField(max_length=100, blank=True)
     administered_by = models.CharField(max_length=200, blank=True)
@@ -843,6 +859,15 @@ class VetVisit(models.Model):
         null=True, blank=True, related_name='vet_visits'
     )
     reason = models.CharField(max_length=500)
+    # The injury or condition that the visit was for
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.9). Empty for a visit that
+    # is for no condition: a check, a vaccination day. An injury can have
+    # many visits: the first one, and each recheck. The condition is of
+    # the same horse (health.forms.VetVisitForm, health.injury_visits).
+    condition = models.ForeignKey(
+        MedicalCondition, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='vet_visits', verbose_name='For an injury or condition',
+    )
     diagnosis = models.TextField(blank=True)
     treatment = models.TextField(blank=True)
     follow_up_date = models.DateField(null=True, blank=True)

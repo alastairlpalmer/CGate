@@ -4,7 +4,7 @@ URL configuration for health app.
 
 from django.urls import path
 
-from . import farrier_yard_views, injury, injury_photos, views
+from . import farrier_yard_views, injury, injury_photos, injury_visits, views
 
 urlpatterns = [
     # Health Dashboard
@@ -64,6 +64,8 @@ urlpatterns = [
     # One injury with its photos, and more photos for it (the injury pop-out on the horse page).
     path('injuries/<int:pk>/', injury_photos.injury_detail, name='injury_detail'),
     path('injuries/<int:pk>/photos/add/', injury_photos.injury_photos_add, name='injury_photos_add'),
+    # Join a recorded vet visit of the horse to this injury or condition.
+    path('injuries/<int:pk>/visits/join/', injury_visits.injury_visit_join, name='injury_visit_join'),
 
     # Vet Visits
     path('vet-visits/', views.VetVisitListView.as_view(), name='vet_visit_list'),

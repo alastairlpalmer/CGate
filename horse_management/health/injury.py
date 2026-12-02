@@ -4,7 +4,9 @@ An injury was four steps: Did not work on the board, a condition, a vet
 visit, and a new training status. This form does them in one save:
 
 - a condition with the kind Injury, always;
-- a vet visit, when a vet saw the horse;
+- a vet visit, when a vet saw the horse. The visit is joined to the injury
+  (``VetVisit.condition``). A vet visit that was recorded before the
+  injury can be joined also (plan 9.9);
 - when Training is on and the person can change it: the planned work from
   the date of the injury becomes Did not work (Lame or sore), the horse
   gets its new training status with a review date, and it comes off the
@@ -36,6 +38,7 @@ from core.views._popup import is_popup_request, popup_saved_response
 
 from .forms import quick_dates
 from .injury_photos import attach_photos, saved_text
+from .injury_visits import reason_for, recent_loose_visits, visit_label
 from .models import MedicalCondition, VetVisit
 
 NO_CHANGE = ''
@@ -81,7 +84,14 @@ class InjuryForm(forms.Form):
         widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
         help_text='Planned work from the date of the injury to today becomes Did not work: Lame or sore.',
     )
-    # The vet part.
+    # The vet part. First the visits that are recorded already and joined
+    # to no condition: a person often records the vet visit first, and the
+    # injury after it. Only with such a visit (``__init__``).
+    existing_visits = forms.ModelMultipleChoiceField(
+        queryset=VetVisit.objects.none(), required=False, label='Vet visits that are recorded',
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
+        help_text='Tick a visit that was for this injury. It is then joined to the injury.',
+    )
     vet_visit = forms.BooleanField(
         required=False, label='A vet saw the horse',
         widget=forms.CheckboxInput(attrs={'class': 'form-checkbox', 'x-model': 'vet'}),
@@ -102,6 +112,14 @@ class InjuryForm(forms.Form):
         self.horse = horse
         self.with_training = with_training
         self.fields['vet'].queryset = ServiceProvider.objects.filter(provider_type='vet', is_active=True)
+        recorded = recent_loose_visits(horse.pk)
+        if recorded.exists():
+            self.fields['existing_visits'].queryset = recorded
+            self.fields['existing_visits'].label_from_instance = visit_label
+            # The tick below makes a new visit: say so, when a visit is listed.
+            self.fields['vet_visit'].label = 'A vet saw the horse, and that visit is not recorded'
+        else:
+            del self.fields['existing_visits']
         self.fields['date'].initial = timezone.localdate()
         # The quick buttons under the box and the browser both stop at today.
         self.fields['date'].widget.attrs['max'] = timezone.localdate().isoformat()
@@ -148,6 +166,7 @@ class InjuryForm(forms.Form):
 class InjuryResult:
     condition: object
     visit: object = None
+    joined: int = 0             # vet visits recorded before, joined to the injury
     status_label: str = ''      # the new training status, when it changed
     not_done: int = 0           # planned records marked Did not work
     removed: int = 0            # planned days after today taken off the boards
@@ -164,10 +183,15 @@ def record_injury(horse, data, *, user, with_training):
         status=MedicalCondition.Status.ACTIVE, notes=data.get('notes') or '',
     )
     result = InjuryResult(condition)
+    recorded = data.get('existing_visits')
+    if recorded:
+        # Of this horse and joined to nothing: the same rule as the form's list.
+        result.joined = VetVisit.objects.filter(
+            pk__in=[visit.pk for visit in recorded], horse=horse, condition__isnull=True,
+        ).update(condition=condition)
     if data.get('vet_visit'):
-        where = f" ({condition.get_body_part_display().lower()})" if condition.body_part else ''
         result.visit = VetVisit.objects.create(
-            horse=horse, date=day, vet=data.get('vet'), reason=f"{condition.name}{where}"[:500],
+            horse=horse, date=day, vet=data.get('vet'), reason=reason_for(condition), condition=condition,
             treatment=data.get('treatment') or '', follow_up_date=data.get('follow_up_date'),
         )
     if with_training:
@@ -214,6 +238,8 @@ def _safe_next(request, fallback):
 
 def _summary(horse, result):
     parts = [f"Injury recorded for {horse.name}: {result.condition.name}."]
+    if result.joined:
+        parts.append(f"{result.joined} vet visit{'s' if result.joined != 1 else ''} joined.")
     if result.visit:
         parts.append("Vet visit recorded.")
     if result.status_label:

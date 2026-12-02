@@ -47,6 +47,9 @@ class PopupFormMixin:
     # One line at the top of the sheet: what the form is for, when the
     # button that opens it is too small to say (UX review C8).
     popup_intro = ''
+    # A template included at the top of the sheet, for an intro that needs
+    # more than text (a link to another form).
+    popup_intro_template = ''
     # The fields the sheet shows first. When it is set, a new record's
     # other fields wait under "More details", with "Save & add another":
     # the usual record needs two or three answers, and a sheet of ten
@@ -79,6 +82,7 @@ class PopupFormMixin:
         context['popup_extra_template'] = self.popup_extra_template
         context['popup_deferred_fields'] = list(self.popup_deferred_fields)
         context['popup_intro'] = self.popup_intro if self.in_popup else ''
+        context['popup_intro_template'] = self.popup_intro_template if self.in_popup else ''
         context.update(self._popup_more(context.get('form')))
         return context
 
