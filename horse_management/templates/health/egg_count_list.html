@@ -69,6 +69,7 @@
                         <td class="text-sage" data-label="Date">{{ ec.date|date:"j M Y" }}</td>
                         <td class="{% if ec.is_high %}text-error-red{% endif %} font-semibold" data-label="Count EPG">
                             {{ ec.count }}
+                            {% for dose in ec.treatments.all %}<span class="block text-xs font-normal text-sage" data-testid="count-dose">Wormed {{ dose.date|date:"j M Y" }}: {{ dose.product_name }}</span>{% endfor %}
                         </td>
                         <td class="text-sage" data-label="Sample Type">{{ ec.get_sample_type_display }}</td>
                         <td class="text-sage" data-label="Lab">{{ ec.lab_name|default:"-" }}</td>

@@ -58,6 +58,7 @@
                     <span class="list-card-title">{{ t.horse.name }}</span>
                 </a>
                 <div class="list-card-meta">{{ t.product_name }} &middot; {{ t.date|date:"j M Y" }}</div>
+                {% if t.egg_count %}<div class="list-card-meta" data-testid="worming-count">For the egg count of {{ t.egg_count.date|date:"j M" }}: {{ t.egg_count.count }} EPG</div>{% endif %}
                 <div class="list-card-meta truncate">
                     {% if t.active_ingredient %}{{ t.active_ingredient }}{% endif %}
                     {% if t.administered_by %}{% if t.active_ingredient %} &middot; {% endif %}by {{ t.administered_by }}{% endif %}
@@ -97,7 +98,7 @@
                         <a href="{% url 'horse_detail' t.horse.pk %}" class="link tap-pad">{{ t.horse.name }}</a>
                     </td>
                     <td class="text-sage">{{ t.date|date:"j M Y" }}</td>
-                    <td>{{ t.product_name }}</td>
+                    <td>{{ t.product_name }}{% if t.egg_count %}<span class="block text-xs text-sage" data-testid="worming-count">For the egg count of {{ t.egg_count.date|date:"j M" }}: {{ t.egg_count.count }} EPG</span>{% endif %}</td>
                     <td class="text-sage">{{ t.active_ingredient|default:"-" }}</td>
                     <td class="text-sage">{{ t.administered_by|default:"-" }}</td>
                     <td>

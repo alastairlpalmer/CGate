@@ -192,7 +192,7 @@
                 <li class="px-4 py-3 flex items-center justify-between">
                     <div>
                         <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=ec.horse %}<a href="{% url 'horse_detail' ec.horse.pk %}" class="link text-sm font-medium tap-pad">{{ ec.horse.name }}</a></span>
-                        <p class="text-xs text-sage mt-0.5">{{ ec.date|ago_label }} &middot; <span class="text-error-red font-semibold">{{ ec.count }} EPG</span></p>
+                        <p class="text-xs text-sage mt-0.5">{{ ec.date|ago_label }} &middot; <span class="text-error-red font-semibold">{{ ec.count }} EPG</span>{% for dose in ec.treatments.all %} &middot; <span data-testid="count-dose">wormed {{ dose.date|date:"j M" }}</span>{% endfor %}</p>
                     </div>
                     <a href="{% url 'worming_create' %}?horse={{ ec.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'worming_create' %}?horse={{ ec.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Worming for {{ ec.horse.name }}" class="btn-ghost btn-xs">Record Worming</a>
                 </li>

@@ -474,6 +474,7 @@
                                     {% elif event.type == 'worming' %}
                                     <p class="text-charcoal font-medium">{{ event.obj.product_name }}</p>
                                     <p class="text-sage text-xs mt-0.5 dot-list" data-testid="worming-line">
+                                        {% if event.obj.egg_count %}<span data-testid="worming-count">For the egg count of {{ event.obj.egg_count.date|date:"j M" }}: {{ event.obj.egg_count.count }} EPG</span>{% endif %}
                                         {% if event.obj.active_ingredient %}<span>{{ event.obj.active_ingredient }}</span>{% endif %}
                                         {% if event.obj.administered_by %}<span>By: {{ event.obj.administered_by }}</span>{% endif %}
                                         {% if event.obj.cost and feature_access.charges.view %}<span>{{ event.obj.cost|gbp }}</span>{% endif %}
@@ -486,6 +487,10 @@
                                         <span class="{{ event.obj.level_badge_class }} ml-1">{{ event.obj.level_label }}</span>
                                     </p>
                                     <p class="text-sage text-xs mt-0.5">{{ event.obj.get_sample_type_display }}{% if event.obj.cost and feature_access.charges.view %} &middot; {{ event.obj.cost|gbp }}{% endif %}</p>
+                                    {% for dose in event.obj.treatments.all %}
+                                    {# The dose that this count led to (plan 9.12). #}
+                                    <p class="text-xs text-charcoal-light mt-0.5" data-testid="count-dose">Wormed {{ dose.date|date:"j M Y" }}: {{ dose.product_name }}</p>
+                                    {% endfor %}
                                     {% elif event.type == 'training' %}
                                     <p class="text-charcoal font-medium">{{ event.obj.work_type.name }}{% if event.obj.effort_label %} <span class="badge-neutral ml-1">{{ event.obj.effort_label }}</span>{% endif %}</p>
                                     <p class="text-sage text-xs mt-0.5">{% include 'training/_status_badge.html' with activity=event.obj %}{% if event.obj.minutes %} &middot; {{ event.obj.minutes }} min{% endif %}{% if event.obj.notes %} &middot; {{ event.obj.notes|truncatechars:120 }}{% endif %}</p>

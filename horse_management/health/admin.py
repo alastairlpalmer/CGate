@@ -72,7 +72,7 @@ class WormingTreatmentAdmin(admin.ModelAdmin):
     list_filter = ['date', 'product_name']
     search_fields = ['horse__name', 'product_name', 'active_ingredient']
     date_hierarchy = 'date'
-    raw_id_fields = ['horse']
+    raw_id_fields = ['horse', 'egg_count']
     readonly_fields = ['created_at', 'updated_at']
 
 

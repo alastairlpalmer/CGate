@@ -1415,8 +1415,9 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         from pedigree.display import diagram_context, record_for_page
         context['pedigree'] = diagram_context(record_for_page(horse), page_horse=horse)
         # New sections
-        context['worming_treatments'] = horse.worming_treatments.all()[:10]
-        context['egg_counts'] = horse.worm_egg_counts.all()[:10]
+        # Each dose with its egg count, and each count with its doses (plan 9.12).
+        context['worming_treatments'] = horse.worming_treatments.select_related('egg_count').all()[:10]
+        context['egg_counts'] = horse.worm_egg_counts.prefetch_related('treatments').all()[:10]
         # Open conditions first; resolved ones fold away (UX review B6).
         # photo_count: an injury with photos says how many (plan 9.7). A
         # deleted photo does not count.

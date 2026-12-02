@@ -402,11 +402,11 @@ Tests: 44, in `health/test_injury_visits.py`. Browser: 60 checks at phone size a
 **Not done.**
 
 - The training profile does not name the injury on a vet visit.
-- A vaccination and a vet visit had no link, and an egg count and a worming treatment have no link. The owner said on 2 Dec 2026 that these belong together. The first step is section 9.10. The vaccination is section 9.11. The egg count is not built.
+- A vaccination and a vet visit had no link, and an egg count and a worming treatment have no link. The owner said on 2 Dec 2026 that these belong together. The first step is section 9.10. The vaccination is section 9.11. The egg count is section 9.12.
 
 ### 9.10 The Record tiles in groups
 
-The owner looked at the Record tiles (2 Dec 2026) and said that they showed connected records as separate things: a vaccination is a task that the vet does, and an egg count is done in and around the time of worming. The owner chose the first of three steps: put the tiles in groups. The second step, a vaccination in a vet visit, is section 9.11. The third step, an egg count with a worming, is not built.
+The owner looked at the Record tiles (2 Dec 2026) and said that they showed connected records as separate things: a vaccination is a task that the vet does, and an egg count is done in and around the time of worming. The owner chose the first of three steps: put the tiles in groups. The second step, a vaccination in a vet visit, is section 9.11. The third step, an egg count with a worming, is section 9.12.
 
 | Group | Tiles |
 |---|---|
@@ -456,7 +456,42 @@ Tests: 30, in `health/test_visit_vaccinations.py`, and one more check in `cvet/t
 - The vaccination form has no box for a vet visit. To join a vaccination that is recorded to a visit that is recorded: **Edit** the visit, tick **The vet vaccinated the horse**, and tick the vaccination. If the two have the same horse and the same day, the record is joined, not made again.
 - There is no button to take a vaccination out of a visit. The link is made only for the same horse and the same day.
 - The records that C-vet made at the yard before this change are not joined.
-- An egg count with a worming treatment: the third step.
+
+### 9.12 A worming treatment is for an egg count
+
+The owner asked for the third step (2 Dec 2026): an egg count is done in and around the time of worming, so the two are joined.
+
+**What was there.** The dashboard joined them by date only: a dose on or after a high count (200 EPG or more, in the last 90 days) was the answer to that count, and the "high egg count" item went away. No record said which count a dose was for.
+
+**The data.** `WormingTreatment.egg_count`: the egg count that the dose was for, or empty for a routine dose. Migration `health/0021`: one new column that can be empty. When a count is deleted, its dose stays, with no count.
+
+**The worming form.**
+
+| Part | What it does |
+|---|---|
+| The last egg count | A line at the top of a new dose for one horse: "Last egg count: 450 EPG, Mild, on Wed 2 Dec 2026". Of any age. |
+| **For an egg count** | The egg counts of the horse of the last 90 days, newest first, with "Not for an egg count" as the first choice. The box is there only when the horse has such a count. In the pop-up sheet it is with the first boxes. |
+| The count that is chosen | A high count with no dose on or after it is chosen when the form opens: this dose is the answer to it. It is the same count that the dashboard asks the yard to act on, so the path "High egg count, Record worming" needs no more taps. A low count is not chosen; the person can choose it. |
+
+- A count after the date of the dose is refused: it cannot be the reason for the dose. A count of another horse is refused.
+- **Record for several horses** joins each dose by itself, to the count that the form for one horse chooses.
+- The rule of the dashboard is the same as before. A joined dose is never before its count, so the two agree.
+
+**The egg count form.** A line at the top of a new count for one horse: "Last worming: Equest on Tue 1 Sep 2026". After a save of a high count, a message says that the horse needs worming, and that the worming form chooses this count.
+
+**Where it shows.** The Timeline row of a dose says "For the egg count of 2 Dec: 450 EPG". The row of a count says "Wormed 2 Dec 2026: Equest". The worming lists and the egg count lists of Health say the same, and the **High Egg Counts** card of the Health overview says "wormed 2 Dec" on a count that has its dose.
+
+**To change the link.** **Edit** the dose, and choose another count or **Not for an egg count**. A dose that goes to another horse, or to a date before its count, loses the count. A count that goes to another horse, or to a date after its dose, loses the dose.
+
+Screens: `docs/training-redesign/worming-egg-count-form-phone.png`, `worming-egg-count-timeline-phone.png`.
+
+Tests: 38, in `health/test_egg_worming.py`. Browser: 40 checks at phone size and at computer size.
+
+**Not done.**
+
+- The doses that are recorded before this change are not joined. The dashboard reads them by date, as before.
+- An egg count after a dose, to see if the dose worked (a reduction test), has no link of its own. The egg count form shows the last dose, and the Timeline has the two rows.
+- The egg count form does not record a dose in the same save: the count and the dose are most often on different days.
 
 ## 10. Not in this plan
 

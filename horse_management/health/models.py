@@ -565,6 +565,14 @@ class WormingTreatment(models.Model):
         help_text="Left blank, this is set to 13 weeks after the dose",
     )
     product_name = models.CharField(max_length=200, help_text="Brand name of wormer")
+    # The egg count that the dose was for
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.12). Empty for a routine
+    # dose. The count is of the same horse, and not after the dose
+    # (health.egg_worming).
+    egg_count = models.ForeignKey(
+        'health.WormEggCount', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='treatments', verbose_name='For an egg count',
+    )
     active_ingredient = models.CharField(max_length=200, blank=True)
     dose = models.CharField(max_length=100, blank=True)
     administered_by = models.CharField(max_length=200, blank=True)

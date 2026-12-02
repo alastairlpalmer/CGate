@@ -1,0 +1,13 @@
+{% comment %}
+On a new egg count for one horse: the last worming treatment of the horse
+(docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.12). A count is read against the
+last dose: a count soon after a dose shows if the dose worked.
+
+Context: last_worming (empty with no horse in the address, on Edit, and
+for a horse with no worming treatment).
+{% endcomment %}
+{% if last_worming %}
+<p class="text-sm text-charcoal-light" data-testid="last-worming">
+    Last worming: <span class="font-medium text-charcoal">{{ last_worming.product_name }}</span> on {{ last_worming.date|date:"D j M Y" }}.
+</p>
+{% endif %}

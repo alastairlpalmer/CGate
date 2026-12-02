@@ -80,6 +80,22 @@ class ActiveHorseFormMixin:
         self.order_fields([name for name in ('horse', 'mare') if name in self.fields])
 
 
+class HorseOfTheFormMixin:
+    """``_horse_id()``: the horse that the record of this form is about.
+    For a box whose choices are records of that horse."""
+
+    def _horse_id(self):
+        """The horse that was sent, else the saved one, else the one the form opens with."""
+        if self.is_bound:
+            raw = self.data.get(self.add_prefix('horse'))
+        elif self.instance.pk:
+            raw = self.instance.horse_id
+        else:
+            raw = self.initial.get('horse')
+        raw = getattr(raw, 'pk', raw)
+        return int(raw) if str(raw or '').isdigit() else None
+
+
 def quick_dates(spec, base):
     """Attributes for a date box whose date is weeks or months away.
 
@@ -325,20 +341,21 @@ class VaccinationTypeForm(forms.ModelForm):
         return interval
 
 
-class WormingTreatmentForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMixin, forms.ModelForm):
+class WormingTreatmentForm(HorseOfTheFormMixin, ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMixin, forms.ModelForm):
     service_category = 'worming'
     service_fill = (('product_name', 'name'),)
 
     class Meta:
         model = WormingTreatment
         fields = [
-            'horse', 'date', 'product_name', 'active_ingredient',
+            'horse', 'date', 'product_name', 'egg_count', 'active_ingredient',
             'dose', 'administered_by', 'next_due_date', 'cost', 'notes'
         ]
         widgets = {
             'horse': forms.Select(attrs={'class': 'form-select'}),
             'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'product_name': forms.TextInput(attrs={'class': 'form-input'}),
+            'egg_count': forms.Select(attrs={'class': 'form-select'}),
             'active_ingredient': forms.TextInput(attrs={'class': 'form-input'}),
             'dose': forms.TextInput(attrs={'class': 'form-input'}),
             'administered_by': forms.TextInput(attrs={'class': 'form-input'}),
@@ -347,12 +364,39 @@ class WormingTreatmentForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFor
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._set_egg_counts()
+
+    def _set_egg_counts(self):
+        """The box "For an egg count": the recent egg counts of this horse
+        (health.egg_worming). With no horse yet, or a horse with no recent
+        count, there is nothing to choose and the box is not there."""
+        from .egg_worming import count_label, counts_to_choose
+
+        field = self.fields['egg_count']
+        field.queryset = counts_to_choose(self._horse_id(), keep=self.instance.egg_count_id)
+        if not field.queryset.exists():
+            del self.fields['egg_count']
+            return
+        field.empty_label = 'Not for an egg count'
+        field.label_from_instance = count_label
+        field.error_messages['invalid_choice'] = 'Choose an egg count of this horse.'
+        field.help_text = 'The egg count that showed that the horse needs this dose.'
+
     def clean(self):
         cleaned_data = super().clean()
         dose_date = cleaned_data.get('date')
         next_due = cleaned_data.get('next_due_date')
         if dose_date and next_due and next_due <= dose_date:
             self.add_error('next_due_date', "Next due date must be after the dose date.")
+        count = cleaned_data.get('egg_count')
+        if count and dose_date and count.date > dose_date:
+            self.add_error(
+                'egg_count',
+                'This egg count is after the date of the dose. Choose an egg count from before the dose, '
+                'or "Not for an egg count".',
+            )
         # Same rule as FarrierVisitForm: a corrected dose date with the due
         # date left alone means "recalculate it". WormingTreatment.save()
         # only fills an empty due date, so the old one stayed anchored to
@@ -365,6 +409,17 @@ class WormingTreatmentForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFor
             cleaned_data['next_due_date'] = None
             self.instance.next_due_date = None
         return cleaned_data
+
+    def save(self, commit=True):
+        from .egg_worming import keeps_its_count
+
+        # A dose is joined only to an egg count of its own horse that is
+        # not after it. The box checks what a person chooses; this is for a
+        # saved dose that goes to another horse or another date while the
+        # box is not in the form.
+        if not keeps_its_count(self.instance):
+            self.instance.egg_count = None
+        return super().save(commit=commit)
 
 
 class WormEggCountForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMixin, forms.ModelForm):
@@ -383,6 +438,16 @@ class WormEggCountForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMix
             'cost': MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0'}),
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
+
+    def save(self, commit=True):
+        count = super().save(commit=commit)
+        if commit and count.pk:
+            from .egg_worming import drop_doses_that_do_not_fit
+
+            # A count that goes to another horse, or to a date after a
+            # dose: that dose is not for this count now.
+            drop_doses_that_do_not_fit(count)
+        return count
 
 
 class ConditionKindMixin:
@@ -481,7 +546,7 @@ class MeasurementForm(ActiveHorseFormMixin, forms.ModelForm):
         return super().save(commit=commit)
 
 
-class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
+class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
     service_category = 'vet'
     service_fill = (('reason', 'name'),)
 
@@ -531,18 +596,6 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
             del self.fields['vaccinated'], self.fields['vaccination_types']
             return
         self.fields['vaccination_types'].queryset = types
-
-    def _horse_id(self):
-        """The horse of the visit: the one that was sent, else the saved
-        one, else the one the form opens with."""
-        if self.is_bound:
-            raw = self.data.get(self.add_prefix('horse'))
-        elif self.instance.pk:
-            raw = self.instance.horse_id
-        else:
-            raw = self.initial.get('horse')
-        raw = getattr(raw, 'pk', raw)
-        return int(raw) if str(raw or '').isdigit() else None
 
     def _set_conditions(self):
         """The box "For an injury or condition": the conditions of this
