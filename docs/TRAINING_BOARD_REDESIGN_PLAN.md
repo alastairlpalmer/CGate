@@ -529,7 +529,7 @@ The owner asked for the photos on the vet visit (2 Dec 2026). The first test on 
 
 Screens: `docs/training-redesign/visit-photos-form-phone.png`, `visit-photos-timeline-phone.png`, `visit-photos-injury-phone.png`, `visit-photos-edit-desktop.png`.
 
-Tests: 48, in `health/test_visit_photos.py`. Browser: 66 checks at phone size and 66 at computer size.
+Tests: 48, in `health/test_visit_photos.py`. Browser: 67 checks at phone size and 67 at computer size.
 
 **Not done.**
 
