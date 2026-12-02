@@ -192,8 +192,14 @@
     {% if feature_access.health.full %}
     {% comment %}Below the lg width the three most used records sit here, under
     the header, and "All" opens every Record tile in the pop-up sheet. The
-    Record card itself shows from lg only (UX review A7).{% endcomment %}
+    Record card itself shows from lg only (UX review A7). The vet's two
+    records are next to each other, in the order of the sheet
+    (horses/_quick_actions.html).{% endcomment %}
     <div class="qa-strip lg:hidden" role="group" aria-label="Record for {{ horse.name }}">
+        <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ horse.name }}" class="qa-tile">
+            <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span>
+            <span class="qa-tile-label">Vet visit</span>
+        </a>
         <a href="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vaccination for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-syringe"/></svg></span>
             <span class="qa-tile-label">Vaccination</span>
@@ -201,10 +207,6 @@
         <a href="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-get="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Farrier visit for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-horseshoe"/></svg></span>
             <span class="qa-tile-label">Farrier</span>
-        </a>
-        <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ horse.name }}" class="qa-tile">
-            <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-stethoscope"/></svg></span>
-            <span class="qa-tile-label">Vet visit</span>
         </a>
         <a href="{% url 'horse_record_actions' horse.pk %}" hx-get="{% url 'horse_record_actions' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg class="w-4 h-4" aria-hidden="true"><use href="#i-dots"/></svg></span>
