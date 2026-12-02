@@ -274,6 +274,30 @@ class VetVisitFormTests(Base):
         self.assertEqual((visit.horse, visit.condition), (self.otis, cut))
 
 
+class ConditionMovesTests(Base):
+    def test_a_condition_that_goes_to_another_horse_loses_the_visits_of_the_first_horse(self):
+        cut = self.injury()
+        visit = self.visit(condition=cut)
+        response = self.client.post(reverse('condition_update', args=[cut.pk]), {
+            'horse': self.wren.pk, 'name': cut.name, 'kind': 'injury', 'body_part': 'near_fore',
+            'diagnosed_date': cut.diagnosed_date.isoformat(), 'status': 'active', 'notes': '',
+        })
+        self.assertEqual(response.status_code, 302)
+        cut.refresh_from_db()
+        visit.refresh_from_db()
+        self.assertEqual((cut.horse, visit.horse, visit.condition), (self.wren, self.otis, None))
+
+    def test_another_change_to_a_condition_keeps_its_visits(self):
+        cut = self.injury()
+        visit = self.visit(condition=cut)
+        self.client.post(reverse('condition_update', args=[cut.pk]), {
+            'horse': self.otis.pk, 'name': cut.name, 'kind': 'injury', 'body_part': 'near_fore',
+            'diagnosed_date': cut.diagnosed_date.isoformat(), 'status': 'resolved', 'notes': '',
+        })
+        visit.refresh_from_db()
+        self.assertEqual(visit.condition, cut)
+
+
 class AddFromTheInjuryTests(Base):
     """"Add a vet visit" in the injury pop-out."""
 

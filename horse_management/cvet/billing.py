@@ -318,6 +318,10 @@ def send_note_to_yard(note, link):
                 )
                 records.append(visit_record)
                 made['vet_visit'] = visit_record.pk
+                # The vaccinations of the same note were given at this visit
+                # (training board redesign plan, 9.11).
+                if made['vaccinations']:
+                    Vaccination.objects.filter(pk__in=made['vaccinations']).update(vet_visit=visit_record)
 
             for record in records:
                 if sync_record_charge(record) == 'no_owner':

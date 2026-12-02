@@ -392,21 +392,21 @@ The owner asked for the link from a vet visit to an injury (2 Dec 2026).
 - To take a visit out of an injury: **Edit** the visit, and choose **Not for an injury or condition**.
 - The Timeline of the horse page and the two vet visit lists of Health say "For" and the name of the injury on a visit that has one. On the Timeline the name opens the injury.
 - To see the visits needs View on Health. To join, add or edit needs Full on Health.
-- A visit is never joined to a condition of another horse: the form refuses it, Join refuses it, and a visit that goes to another horse loses the condition of the first horse.
+- A visit is never joined to a condition of another horse: the form refuses it, Join refuses it, and a visit that goes to another horse loses the condition of the first horse. A condition that goes to another horse loses the visits of the first horse.
 - The cost of a visit stays on the visit, and its charge to the owner is as before. The pop-out does not show the cost.
 
 Screens: `docs/training-redesign/injury-visits-form-phone.png`, `injury-visits-popout-phone.png`.
 
-Tests: 42, in `health/test_injury_visits.py`. Browser: 60 checks at phone size and at computer size (the vet visit first, then the injury with a tick; add a visit from the injury; Join; Edit to take a visit out; the lists).
+Tests: 44, in `health/test_injury_visits.py`. Browser: 60 checks at phone size and at computer size (the vet visit first, then the injury with a tick; add a visit from the injury; Join; Edit to take a visit out; the lists).
 
 **Not done.**
 
 - The training profile does not name the injury on a vet visit.
-- A vaccination and a vet visit have no link, and an egg count and a worming treatment have no link. The owner said on 2 Dec 2026 that these belong together. The first step is section 9.10; the links are a decision for the owner.
+- A vaccination and a vet visit had no link, and an egg count and a worming treatment have no link. The owner said on 2 Dec 2026 that these belong together. The first step is section 9.10. The vaccination is section 9.11. The egg count is not built.
 
 ### 9.10 The Record tiles in groups
 
-The owner looked at the Record tiles (2 Dec 2026) and said that they showed connected records as separate things: a vaccination is a task that the vet does, and an egg count is done in and around the time of worming. The owner chose the first of three steps: put the tiles in groups. The other two steps (a vaccination in a vet visit, and an egg count with a worming) are not built.
+The owner looked at the Record tiles (2 Dec 2026) and said that they showed connected records as separate things: a vaccination is a task that the vet does, and an egg count is done in and around the time of worming. The owner chose the first of three steps: put the tiles in groups. The second step, a vaccination in a vet visit, is section 9.11. The third step, an egg count with a worming, is not built.
 
 | Group | Tiles |
 |---|---|
@@ -422,6 +422,41 @@ The owner looked at the Record tiles (2 Dec 2026) and said that they showed conn
 Screens: `docs/training-redesign/record-tile-groups-phone.png`, `record-tile-groups-computer.png`.
 
 Tests: 6, in `core/tests/test_record_tile_groups.py`. Browser: 25 checks at phone size and at computer size.
+
+### 9.11 A vaccination at a vet visit
+
+The owner asked for the second step (2 Dec 2026): a vaccination is a task that the vet does, so the vet visit records it.
+
+**The data.** `Vaccination.vet_visit`: the vet visit at which the vaccination was given, or empty. A visit can have more than one vaccination. Migration `health/0020`: one new column that can be empty. When a visit is deleted, its vaccinations stay, with no visit.
+
+**The vet visit form.** It has **The vet vaccinated the horse**. A tick opens the list of the yard's vaccinations that are in use, each with its interval. Each vaccination that is ticked becomes a vaccination record in the same save:
+
+| Of the vaccination | Where it comes from |
+|---|---|
+| The horse, the date, the vet | The visit. |
+| The next due date | The type of the vaccination, as for a vaccination that is recorded by itself. |
+| The cost | None. The cost of the visit is on the visit, so the owner is charged one time. |
+| The batch number, the course stage | Empty. **Edit** the vaccination to add them. |
+
+- The vaccination is the same record as before: it is in the vaccination lists, the reminders read it, and the Timeline has its row.
+- A vaccination of the same type that is recorded for that horse and that day is not made a second time. It is joined to the visit. So a person who recorded the vaccination first, with its batch number and cost, and then the visit, gets one record. If that vaccination is in another visit of the same day, it stays there, and the person is told.
+- The tick with no vaccination is a fault, and nothing is saved. With the tick, the date of the visit cannot be after today: the same rule as the vaccination form. A visit that is planned, with no tick, is as before.
+- The visit and its vaccinations are one transaction.
+- **Edit** of a visit lists its vaccinations, each with **Edit**, and the tick says **The vet gave one more vaccination**.
+- A saved visit that gets another date: its vaccinations keep their date, because the next due date and the reminders come from it, and the person is told. A saved visit that goes to another horse: its vaccinations are of the first horse, so they leave the visit, and the person is told. A vaccination that goes to another horse leaves the visit also.
+- The Timeline row of a visit and the two vet visit lists of Health say "Vaccinated:" and the names.
+- C-vet: when one note of the vet makes a vaccination record and a vet visit record at the yard, the two are joined (`cvet/billing.py`).
+
+Screens: `docs/training-redesign/visit-vaccinations-form-phone.png`, `visit-vaccinations-edit-phone.png`.
+
+Tests: 30, in `health/test_visit_vaccinations.py`, and one more check in `cvet/tests_billing.py`. Browser: 38 checks at phone size and at computer size.
+
+**Not done.**
+
+- The vaccination form has no box for a vet visit. To join a vaccination that is recorded to a visit that is recorded: **Edit** the visit, tick **The vet vaccinated the horse**, and tick the vaccination. If the two have the same horse and the same day, the record is joined, not made again.
+- There is no button to take a vaccination out of a visit. The link is made only for the same horse and the same day.
+- The records that C-vet made at the yard before this change are not joined.
+- An egg count with a worming treatment: the third step.
 
 ## 10. Not in this plan
 

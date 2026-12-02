@@ -451,6 +451,10 @@
                                     {# The injury or condition of the visit (training board redesign plan, 9.9). #}
                                     <p class="text-xs text-charcoal-light mt-0.5" data-testid="visit-condition">For {% if feature_access.health.view %}<a href="{% url 'injury_detail' event.obj.condition.pk %}" hx-get="{% url 'injury_detail' event.obj.condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ event.obj.condition.name }}" class="link">{{ event.obj.condition.name }}</a>{% else %}{{ event.obj.condition.name }}{% endif %}</p>
                                     {% endif %}
+                                    {% if event.obj.vaccinations.all %}
+                                    {# What the vet gave at the visit (plan 9.11). Each one is also a Vaccination row of the Timeline. #}
+                                    <p class="text-xs text-charcoal-light mt-0.5" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in event.obj.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+                                    {% endif %}
                                     <p class="text-sage text-xs mt-0.5">
                                         {% if event.obj.vet %}{{ event.obj.vet.name }}{% endif %}
                                         {% if event.obj.cost and feature_access.charges.view %}&middot; {{ event.obj.cost|gbp }}{% endif %}

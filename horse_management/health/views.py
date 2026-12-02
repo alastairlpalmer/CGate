@@ -266,9 +266,9 @@ def health_dashboard(request):
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
     elif tab == 'vet_visits':
-        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').filter(
-            horse__is_active=True
-        )
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').prefetch_related(
+            'vaccinations__vaccination_type',
+        ).filter(horse__is_active=True)
         horse = request.GET.get('horse')
         if horse and horse.isdigit():
             queryset = queryset.filter(horse_id=horse)
@@ -1319,9 +1319,9 @@ class VetVisitListView(FeatureAccessMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').filter(
-            horse__is_active=True
-        )
+        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').prefetch_related(
+            'vaccinations__vaccination_type',
+        ).filter(horse__is_active=True)
         horse = self.request.GET.get('horse')
         if horse and horse.isdigit():
             queryset = queryset.filter(horse_id=horse)
@@ -1336,6 +1336,9 @@ class VetVisitListView(FeatureAccessMixin, ListView):
 class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # "The vet vaccinated the horse" has its own block below the boxes.
+    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
+    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1374,11 +1377,19 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
         return initial
 
     def form_valid(self, form):
-        response = super().form_valid(form)
+        from .visit_vaccinations import give
+
+        # The visit and its vaccinations are one save: a fault in a
+        # vaccination saves no visit.
+        with transaction.atomic():
+            response = super().form_valid(form)
+            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
         _report_charge_sync(
             self.request, form.instance,
             sync_record_charge(form.instance),
         )
+        for sentence in given.messages():
+            messages.success(self.request, sentence)
         back = self._back_to_the_injury(form.instance)
         if back is not None:
             return back
@@ -1405,6 +1416,9 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
 class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # "The vet vaccinated the horse" has its own block below the boxes.
+    popup_extra_template = 'health/partials/_vet_visit_vaccinations.html'
+    popup_deferred_fields = ('vaccinated', 'vaccination_types')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1413,8 +1427,27 @@ class VetVisitUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMix
     def get_success_url(self):
         return reverse('health_dashboard') + '?type=vet_visits'
 
+    def get_context_data(self, **kwargs):
+        from .visit_vaccinations import of_visit
+
+        context = super().get_context_data(**kwargs)
+        # The vaccinations that the visit has: the form lists them above the tick.
+        context['visit_vaccinations'] = of_visit(self.object)
+        return context
+
     def form_valid(self, form):
-        response = super().form_valid(form)
+        from .visit_vaccinations import give, when_the_visit_changed
+
+        with transaction.atomic():
+            response = super().form_valid(form)
+            # First the vaccinations that the visit had, then the new ones:
+            # the new ones are of the horse and the date as they are now.
+            told = when_the_visit_changed(form.instance, form.changed_data)
+            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+        for sentence in told:
+            messages.warning(self.request, sentence)
+        for sentence in given.messages():
+            messages.success(self.request, sentence)
         _report_charge_sync(
             self.request, form.instance,
             sync_record_charge(form.instance),

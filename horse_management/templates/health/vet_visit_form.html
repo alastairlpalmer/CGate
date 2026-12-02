@@ -125,6 +125,10 @@
                           <p id="{{ form.notes.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.notes.errors.0 }}</p>
                         {% endif %}
                     </div>
+
+                    <div class="sm:col-span-2">
+                        {% include 'health/partials/_vet_visit_vaccinations.html' %}
+                    </div>
                 </div>
             </fieldset>
 

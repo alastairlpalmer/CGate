@@ -167,6 +167,14 @@ class Vaccination(models.Model):
         limit_choices_to={'provider_type': 'vet'},
     )
     batch_number = models.CharField(max_length=100, blank=True)
+    # The vet visit at which the vaccination was given
+    # (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.11). Empty for a vaccination
+    # that is recorded by itself: most are. A visit can have more than one
+    # vaccination. The visit is of the same horse (health.visit_vaccinations).
+    vet_visit = models.ForeignKey(
+        'health.VetVisit', on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='vaccinations',
+    )
     cost = models.DecimalField(
         max_digits=8,
         decimal_places=2,

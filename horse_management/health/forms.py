@@ -213,6 +213,12 @@ class VaccinationForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMixi
         return cleaned_data
 
     def save(self, commit=True):
+        # A vaccination is joined only to a vet visit of its own horse
+        # (health.visit_vaccinations). One that goes to another horse leaves
+        # the visit of the first horse.
+        visit = self.instance.vet_visit if self.instance.vet_visit_id else None
+        if visit is not None and visit.horse_id != self.instance.horse_id:
+            self.instance.vet_visit = None
         name = getattr(self, '_new_type_name', '')
         if getattr(self, '_use_flu', False):
             self.instance.vaccination_type = VaccinationType.default_flu()
@@ -406,6 +412,15 @@ class MedicalConditionForm(ConditionKindMixin, ActiveHorseFormMixin, forms.Model
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    def save(self, commit=True):
+        condition = super().save(commit=commit)
+        if commit and condition.pk:
+            # A vet visit is joined only to a condition of its own horse
+            # (health.injury_visits). When the condition goes to another
+            # horse, the visits of the first horse leave it.
+            VetVisit.objects.filter(condition=condition).exclude(horse_id=condition.horse_id).update(condition=None)
+        return condition
+
 
 class MeasurementForm(ActiveHorseFormMixin, forms.ModelForm):
     """Weight, height, body condition and girth on one day. Height is typed
@@ -489,9 +504,33 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    # The vet's vaccinations at this visit (health.visit_vaccinations). Not
+    # fields of the visit: the view makes a vaccination record for each
+    # type that is ticked, after it saves the visit.
+    vaccinated = forms.BooleanField(
+        required=False, label='The vet vaccinated the horse',
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox', 'x-model': 'vaccinated'}),
+    )
+    vaccination_types = forms.ModelMultipleChoiceField(
+        queryset=VaccinationType.objects.none(), required=False, label='Which vaccinations?',
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._set_conditions()
+        self._set_vaccinations()
+
+    def _set_vaccinations(self):
+        """The vaccinations a person can tick. With no vaccination type in
+        the yard's list there is nothing to tick, and the part is not there."""
+        from .visit_vaccinations import types_to_give
+
+        types = types_to_give()
+        if not types.exists():
+            del self.fields['vaccinated'], self.fields['vaccination_types']
+            return
+        self.fields['vaccination_types'].queryset = types
 
     def _horse_id(self):
         """The horse of the visit: the one that was sent, else the saved
@@ -527,6 +566,16 @@ class VetVisitForm(ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
         follow_up = cleaned_data.get('follow_up_date')
         if visit_date and follow_up and follow_up <= visit_date:
             self.add_error('follow_up_date', "Follow-up date must be after the visit date.")
+        if 'vaccinated' in self.fields:
+            if not cleaned_data.get('vaccinated'):
+                # The boxes are hidden then: a tick left in them is not a vaccination.
+                cleaned_data['vaccination_types'] = []
+            elif not cleaned_data.get('vaccination_types'):
+                self.add_error('vaccination_types', 'Tick each vaccination that the vet gave.')
+            elif visit_date and visit_date > timezone.localdate():
+                # The same rule as the vaccination form: a date after today
+                # moves the next due date, and the reminders with it.
+                self.add_error('date', 'A vaccination cannot have a date after today. Record the vaccination when the vet has given it.')
         # A saved visit that goes to another horse, and that horse has no
         # condition: the box is not in the form, so the old condition would
         # stay. A visit is never joined to a condition of another horse.

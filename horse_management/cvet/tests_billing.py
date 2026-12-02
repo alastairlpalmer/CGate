@@ -204,6 +204,8 @@ class YardRecordsTests(BillingCase):
         self.assertEqual(dose.extra_charge.charge_type, 'vaccination')
         # The other item is the vet visit record; the two add up to the bill.
         self.assertEqual(VetVisit.objects.get().cost, Decimal('40.00'))
+        # The vaccination was given at that visit (training board redesign plan, 9.11).
+        self.assertEqual(dose.vet_visit, VetVisit.objects.get())
         self.assertEqual(sum(c.amount for c in ExtraCharge.objects.all()), Bill.objects.get().total_inc_vat)
         # The vet's own list now shows the next dose as the one due.
         due = self.client.get(YARD).json()['horses'][0]['due']

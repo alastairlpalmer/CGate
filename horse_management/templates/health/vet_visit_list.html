@@ -68,7 +68,7 @@
                             <a href="{% url 'horse_detail' v.horse.pk %}" class="link tap-pad">{{ v.horse.name }}</a>
                         </td>
                         <td class="text-sage" data-label="Date">{{ v.date|date:"j M Y" }}</td>
-                        <td data-label="Reason">{{ v.reason|truncatewords:10 }}{% if v.condition %}<span class="block text-xs text-sage" data-testid="visit-condition">For {{ v.condition.name }}</span>{% endif %}</td>
+                        <td data-label="Reason">{{ v.reason|truncatewords:10 }}{% if v.condition %}<span class="block text-xs text-sage" data-testid="visit-condition">For {{ v.condition.name }}</span>{% endif %}{% if v.vaccinations.all %}<span class="block text-xs text-sage" data-testid="visit-vaccinations">Vaccinated: {% for vaccination in v.vaccinations.all %}{{ vaccination.vaccination_type.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}</td>
                         <td class="text-sage" data-label="Vet">{% if v.vet %}{{ v.vet.name }}{% else %}<span class="text-sage">-</span>{% endif %}</td>
                         <td class="{% if v.follow_up_date %}text-forest{% else %}text-sage{% endif %}" data-label="Follow-up">
                             {% if v.follow_up_date %}{{ v.follow_up_date|date:"j M Y" }}{% else %}-{% endif %}

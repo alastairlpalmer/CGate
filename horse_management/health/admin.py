@@ -33,7 +33,7 @@ class VaccinationAdmin(admin.ModelAdmin):
     list_filter = ['vaccination_type', 'reminder_sent', 'date_given']
     search_fields = ['horse__name', 'vet__name', 'batch_number']
     date_hierarchy = 'date_given'
-    raw_id_fields = ['horse']
+    raw_id_fields = ['horse', 'vet_visit']
     readonly_fields = ['created_at', 'updated_at']
 
     def status_display(self, obj):
