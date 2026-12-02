@@ -1341,6 +1341,14 @@ class VetVisitCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSucc
     form_class = VetVisitForm
     template_name = 'health/vet_visit_form.html'
     dashboard_type = 'vet_visits'
+    # Where the injury form is: this form has no injury and no photos.
+    popup_intro_template = 'health/partials/_vet_visit_injury_hint.html'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        horse_id = context.get('from_horse_id')
+        context['injury_horse'] = Horse.objects.filter(pk=horse_id).only('name').first() if horse_id else None
+        return context
 
     def get_initial(self):
         initial = super().get_initial()

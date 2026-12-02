@@ -346,6 +346,34 @@ Tests: 34, in `health/test_injury_photos.py`.
 - The training profile and the conditions list do not open the pop-out.
 - Stages 2 and 3: checks, reminders, share.
 
+### 9.8 The ways to the injury form
+
+The owner tested on a phone (2 Dec 2026): a vet visit was recorded first, and then there was no way to record the injury or to add photos.
+
+**What the test found.** The injury form itself was correct at phone size and at computer size: the injury, the photos, the vet visit, the training part, and more photos on later days (browser checks: 76 on the main flow, 39 on faults and limits, 69 on roles, Training, a browser with no script, the Photos card and Edit). The fault was the way to the form:
+
+| Where | Before |
+|---|---|
+| The horse page | **Record an injury** was only in the head of **Notes & conditions**. That card does not show for a horse with no note and no condition, so such a horse had no way to the form. |
+| The Record tiles | They had Vet visit and Condition, and no Injury. On a phone the tiles are the first thing below the name of the horse. |
+| The vet visit form | It has no injury and no photos, and it did not say where they are. |
+
+**What is built.**
+
+- **Injury** is one of the Record tiles, next to Condition and Vet visit: on the Record card (a computer) and in the sheet that **All** opens (a phone). It opens the injury form in the pop-up sheet. It needs Full on Health, as the form does.
+- A new vet visit for one horse says, at the top: "For an injury, use Record an injury. That form takes photos, and it records the vet visit also." The link puts the injury form in the same sheet. The line does not show on Edit, or with no horse in the address.
+- The Health guide has the steps (**Record an injury, with photos**). Before, they were only in the Training guide, which a yard with Training off does not see.
+
+Screens: `docs/training-redesign/injury-entry-record-tiles-phone.png`, `injury-entry-vet-visit-phone.png`, `injury-entry-record-card-computer.png`.
+
+Tests: 9, in `health/test_injury_entry.py`.
+
+**Not done. Decisions for the owner.**
+
+- A vet visit that is saved has no link to an injury. To record the injury after the vet visit, use the injury form and do not tick **A vet saw the horse**; the two are together on the Timeline by date. A stored link would let the injury show its vet visits, and let a second visit join the same injury.
+- A vet visit takes no photos. The photos go with the injury, or with the horse (the Photo tile).
+- Photos that go with the injury form have the date of today, also when the injury has an earlier date: they show as Day 5, not Day 0. **Add photos** has a date box for photos from an earlier day; the injury form has none.
+
 ## 10. Not in this plan
 
 - Messages inside the app to each rider ("your horses tomorrow").

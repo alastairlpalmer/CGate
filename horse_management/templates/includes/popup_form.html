@@ -14,6 +14,7 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
     <div class="px-4 py-3 space-y-3">
 
         {% if popup_intro %}<p class="text-sm text-charcoal-light">{{ popup_intro }}</p>{% endif %}
+        {% if popup_intro_template %}{% include popup_intro_template %}{% endif %}
 
         {% if popup_saved_note %}
         {# data-popup-fresh: a clean form after "Save & add another", not an edited one #}
