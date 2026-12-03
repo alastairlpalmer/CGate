@@ -34,6 +34,12 @@
 | [`UI_AUDIT.md`](UI_AUDIT.md) | Interface audit. |
 | [`MOBILE_APP_PLAN.md`](MOBILE_APP_PLAN.md) | The main app on a phone (22 Nov 2026): how it is used, what was measured, findings for reliability, speed and the layout of key information, the route to an installed app and to the app stores, and a six-phase plan. |
 
+## Tests
+
+- Unit tests: `python manage.py test`, on SQLite and on PostgreSQL in CI.
+- JavaScript tests: `node --test 'static/js/tests/*.test.js'`.
+- Browser tests: [`../horse_management/e2e/README.md`](../horse_management/e2e/README.md). Chromium uses the real app at phone size and at computer size. CI runs them on each pull request.
+
 ## QA history
 
 Point-in-time records. They cite the scripts in `horse_management/tools/qa/`.

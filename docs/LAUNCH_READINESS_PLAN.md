@@ -244,11 +244,11 @@ These are small. Do them before anything else.
 |---|---|---|---|---|
 | Unit tests from someone who knows the logic | ✅ | About 1,490 Django tests, 69 JavaScript tests, in CI | Ask the yard owner to review the invoicing test cases against real invoices. | P1 |
 | Integration tests for third-party APIs | 🟡 | Xero mocked at client level; email via test outbox | Add tests for the OAuth and refresh flow. Run a contract test against the Xero demo company before each release. | P1 |
-| End-to-end tests for money flows | 🟡 | Playwright scripts in `tools/qa/` are one-off, not in CI | Turn three of them into CI tests: sign in, create and send an invoice, record a payment. | P1 |
+| End-to-end tests for money flows | 🟡 | Browser tests run in CI from 3 Dec 2026 (`e2e/`, the **Browser tests** job): 9 tests, 517 checks, for the health records (injuries, vet visits, vaccinations, egg counts, photos). No test for a money flow yet. The Playwright scripts in `tools/qa/` stay one-off. | Add three tests to `e2e/`: sign in, create and send an invoice, record a payment. | P1 |
 | Load testing | ❌ | None | One Locust run against staging with SaaS-sized data before the multi-yard launch. | P2 |
 | Test data like production, but not production | 🟡 | `tools/qa/seed_qa.py` is a shell script with hard-coded passwords | Make a `seed_demo` management command with made-up data. Use it for staging and reviewers. | P1 |
 | Regression tests | 🟡 | Many tests cite bug numbers in `docs/BUGFIXES.md` | Rule in the PR template: every bug fix adds a test. | P1 |
-| Postgres in tests | ❌ | SQLite only; `select_for_update` and pgbouncer settings never run in CI | Add a Postgres job to CI. | P1 |
+| Postgres in tests | ✅ | The `test-postgres` job in CI runs the migrations from an empty database and all the unit tests on PostgreSQL 16 | — | P1 |
 | Testing on an old laptop / slow device | ❌ | Mobile QA done once (`MOBILE_QA_REPORT.md`) | Lighthouse run with CPU and network throttling, recorded each release. | P2 |
 | Accessibility compliance | 🟡 | Many labels and ARIA attributes. No skip link, no audit, no automated checks. | Add a skip link. Add axe checks to the E2E tests. Do one keyboard-only and one screen-reader pass. | P1 |
 
@@ -377,7 +377,7 @@ Dashboard:
 | 7 | ✅ **Jobs** (done): retries with backoff, `acks_late`, failed-task table with Run again, once-a-day claim for scheduled tasks, fix expiry claim, heartbeats, health check covers Redis and scheduled tasks | Jobs, cron, monitoring | 3 days |
 | 8 | ✅ **Hardening** (done; the database user and the security address are dashboard steps in Go-live phase 6): upload content check and `attachment` header, `Permissions-Policy`, DB `sslmode=require`, separate DB user, encrypted backups, Python lockfile, Actions pinned by SHA, trim Xero error logs, `security.txt` | Security | 3 days |
 | 9 | ✅ **Unicode and data quality** (done): PDF font, safe file names, CSV BOM, import encoding fix and `--dry-run`, DB check constraints | Unicode, imports, validation | 3 days |
-| 10 | **Tests and CI**: Postgres job in CI, three E2E tests in CI with axe checks, Xero OAuth tests, `seed_demo` command | Testing, accessibility | 1 week |
+| 10 | **Tests and CI** (in part): the Postgres job in CI is done. Browser tests run in CI (`e2e/`), for the health records. Not done: browser tests for the three money flows, axe checks, Xero OAuth tests, `seed_demo` command | Testing, accessibility | 1 week |
 | 11 | **Cleanup and docs**: delete Vercel and import dead code, skip link, missing admin models, JSON logs, global HTMX error message, `CONTRIBUTING.md`, PR template, CODEOWNERS, `CHANGELOG.md`, first ADRs, README update, `HANDOVER.md`, runbooks (site down, email, Xero, worker, rollback, stolen laptop, DR), postmortem template | Docs, team, ops | 1 week |
 
 **Non-code, in parallel:**

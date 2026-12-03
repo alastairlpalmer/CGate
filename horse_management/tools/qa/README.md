@@ -15,6 +15,12 @@ They live here rather than beside the Django apps for two reasons:
 The real test suite is `python manage.py test`. Prefer adding a test there
 over adding a script here.
 
+The browser tests that CI runs are not here: they are in `e2e/` (see
+`e2e/README.md`). They use three seeds from this folder for their data:
+`seed_qa.py`, `mobile_seed.py` and `phone_yard_seed.py`. Those tests name
+horses by their number, so a change to one of the three seeds can break
+them. Run `python e2e/run.py` after such a change.
+
 The QA reports under `docs/` cite several of these by bare filename (for
 example "`verify_final.py` TEST H"). Those reports are a record of what was
 checked at the time; the scripts they name are the ones in this directory.
