@@ -1,0 +1,75 @@
+"""More data for the browser tests, on top of the three seeds of tools/qa.
+
+    python manage.py shell < e2e/seed.py
+
+run.py runs this after seed_qa.py, mobile_seed.py and phone_yard_seed.py.
+The tests name horses by their number. Each test has its own horses, so
+that one test does not change what another test counts:
+
+| Horses | Test |
+|---|---|
+| 59, 68 | injury_flow, then injury_more (it reads the injuries that injury_flow made) |
+| 1 to 5, 7 | injury_more |
+| 41, 50 | injury_edge |
+| 8, 9 | visit_injury_link |
+| 12, 13 | injury_tile |
+| 14, 15 | visit_vaccinations |
+| 16, 17 | worming_egg_count |
+| 18 to 21 | visit_photos |
+| the first mare | record_tiles (it reads the tiles and records nothing) |
+"""
+
+from django.contrib.auth import get_user_model
+
+from core.models import Horse, HorsePhoto, Role
+from core.roles_testutils import assign_role
+from health.models import (
+    MedicalCondition,
+    Vaccination,
+    VaccinationType,
+    VetVisit,
+    WormEggCount,
+    WormingTreatment,
+)
+from training import services
+from training.models import Lot, WorkType
+
+User = get_user_model()
+
+# Three roles for the tests of who sees what: Health to view, no Health,
+# and Health in full.
+base = dict(Role.objects.get(name='Viewer').access)
+for name, health, horses in (('healthview', 'view', 'view'), ('nohealth', 'hidden', 'view'), ('healthfull', 'full', 'full')):
+    training = 'full' if name == 'healthfull' else 'hidden'
+    role, _ = Role.objects.get_or_create(
+        name=f'QA {name}',
+        defaults={'access': {**base, 'health': health, 'horses': horses, 'training': training}},
+    )
+    user, _ = User.objects.get_or_create(username=name, defaults={'email': f'{name}@example.com'})
+    user.set_password('QaPass12345!')
+    user.save()
+    assign_role(user, role)
+
+# A lot with three horses, for the Training part of an injury.
+canter, _ = WorkType.objects.get_or_create(name='Canter', defaults={'kind': 'ridden', 'effort': 2})
+lot, _ = Lot.objects.get_or_create(name='First lot', defaults={'usual_work_type': canter})
+services.add_to_lot(lot, list(Horse.objects.filter(pk__in=[4, 5, 6])))
+
+# visit_vaccinations: three vaccination types, and two horses with no vaccination.
+VaccinationType.objects.get_or_create(name='Tetanus', defaults={'interval_months': 24})
+VaccinationType.objects.get_or_create(name='Herpes (EHV)', defaults={'interval_months': 6})
+Vaccination.objects.filter(horse_id__in=[14, 15]).delete()
+
+# worming_egg_count: two horses with no egg count and no worming treatment.
+WormingTreatment.objects.filter(horse_id__in=[16, 17]).delete()
+WormEggCount.objects.filter(horse_id__in=[16, 17]).delete()
+
+# visit_photos: four horses with no vet visit, no condition and no photo.
+VetVisit.objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
+MedicalCondition.objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
+HorsePhoto.all_objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
+
+print(
+    'e2e seed done:', User.objects.count(), 'users;', lot.members.count(), 'horses in the lot;',
+    VaccinationType.objects.filter(is_active=True).count(), 'vaccination types',
+)

@@ -107,6 +107,19 @@ Node (no npm package needed):
 node --test 'static/js/tests/*.test.js'
 ```
 
+The browser tests use the app as a person does: Chromium opens the real app
+at the size of a phone and of a computer, and records injuries, vet visits,
+vaccinations, egg counts and photos. They make their own database and start
+the app themselves. CI runs them in the **Browser tests** job.
+[`horse_management/e2e/README.md`](horse_management/e2e/README.md) has the
+steps, the list of tests and what to do when one fails.
+
+```bash
+cd horse_management
+(cd e2e && npm ci && npx playwright install chromium)   # one time
+python e2e/run.py                                       # about 5 minutes
+```
+
 ## Location mapping
 
 Locations can carry a latitude/longitude and, from a Land App export, a field

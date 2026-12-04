@@ -104,6 +104,64 @@ jobs:
       - name: Tests on PostgreSQL
         run: python manage.py test --noinput --parallel auto
 
+  # The app in a real browser, at phone size and at computer size
+  # (horse_management/e2e/README.md). The unit tests above check the rules.
+  # These find what they cannot see: a button below another part, a sheet
+  # that is too wide for a phone, a script that does not run.
+  browser:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: horse_management
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: horse_management/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --require-hashes -r requirements.txt
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: horse_management/e2e/package-lock.json
+
+      - name: Install Playwright and Chromium
+        working-directory: horse_management/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      # run.py makes its own database and starts the app itself. A lane
+      # that fails runs one more time on a new database: a test that then
+      # passes is reported as NOT STABLE in the log, and the job passes.
+      - name: Browser tests
+        run: python e2e/run.py --retries 1 --out "$RUNNER_TEMP/browser-tests"
+
+      # The logs of each test, the screenshots it took, and the log of the
+      # app with the traceback of an error.
+      - name: Keep the logs and the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests
+          path: |
+            ${{ runner.temp }}/browser-tests/logs
+            ${{ runner.temp }}/browser-tests/shots
+            ${{ runner.temp }}/browser-tests/seed.log
+            ${{ runner.temp }}/browser-tests/lane-*/server.log
+          retention-days: 7
+          if-no-files-found: ignore
+
   website:
     runs-on: ubuntu-latest
     defaults:
