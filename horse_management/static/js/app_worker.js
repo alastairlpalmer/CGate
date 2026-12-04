@@ -3,7 +3,7 @@
  * core.views.app_shell.service_worker serves this file at /sw.js, with one
  * line in front of it:
  *
- *   self.APP_SHELL = { version, offline, needed, wanted, staticPrefix, skip };
+ *   self.APP_SHELL = { version, offline, needed, wanted, staticPrefix, skip, icon };
  *
  * What it keeps on the phone: the styles, the scripts, the fonts, the
  * icons, and one page that says "No signal". With those an installed app
@@ -22,6 +22,11 @@
  * The version changes with each deploy. That changes this file, so the
  * browser installs it again; the new one stores fresh copies and deletes
  * the old store.
+ *
+ * It also shows the notifications that the server sends to this phone
+ * (item D5, notifications/push.py). A message is a title, a line of text
+ * and a link. The worker shows it and keeps nothing; a tap opens the app
+ * at the link.
  */
 (function () {
     'use strict';
@@ -61,8 +66,36 @@
 
     function cacheName(config) { return PREFIX + config.version; }
 
+    // What to show for one message from the server. `data` is what
+    // notifications/push.py sent, or null if it could not be read: a
+    // phone must show something for each message, or its maker stops
+    // the messages. The link is a page of this app and nothing else.
+    function notice(data, config) {
+        data = data && typeof data === 'object' ? data : {};
+        var url = typeof data.url === 'string' && data.url.charAt(0) === '/' && data.url.charAt(1) !== '/'
+            ? data.url : '/';
+        var options = { body: data.body ? String(data.body) : '', icon: config.icon, data: { url: url } };
+        if (data.tag) options.tag = String(data.tag);
+        return {
+            title: data.title ? String(data.title) : 'Cgate',
+            options: options,
+            // The count for the app's icon; null leaves the icon as it is.
+            count: typeof data.badge === 'number' && data.badge >= 0 ? data.badge : null,
+        };
+    }
+
+    // Which open window a tap on a notification uses: the first one of
+    // this app that is not one of the `skip` addresses (C-vet). -1: none.
+    function windowFor(clients, config, origin) {
+        for (var i = 0; i < clients.length; i++) {
+            var url = new URL(clients[i].url);
+            if (url.origin === origin && !startsWithAny(url.pathname, config.skip)) return i;
+        }
+        return -1;
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { plan: plan, cacheName: cacheName, PREFIX: PREFIX };
+        module.exports = { plan: plan, cacheName: cacheName, PREFIX: PREFIX, notice: notice, windowFor: windowFor };
         return;
     }
 
@@ -133,5 +166,33 @@
         var what = plan(event.request, CONFIG, self.location.origin);
         if (what === 'kept') event.respondWith(kept(event.request));
         else if (what === 'page') event.respondWith(page(event));
+    });
+
+    // ── Notifications ──
+    self.addEventListener('push', function (event) {
+        var data = null;
+        try { data = event.data ? event.data.json() : null; } catch (err) { data = null; }
+        var what = notice(data, CONFIG);
+        var jobs = [self.registration.showNotification(what.title, what.options)];
+        var nav = self.navigator;
+        if (what.count !== null && nav && nav.setAppBadge) {
+            var counted = what.count ? nav.setAppBadge(what.count) : nav.clearAppBadge();
+            jobs.push(Promise.resolve(counted).catch(function () { /* no icon to count on */ }));
+        }
+        event.waitUntil(Promise.all(jobs));
+    });
+
+    self.addEventListener('notificationclick', function (event) {
+        event.notification.close();
+        var url = (event.notification.data && event.notification.data.url) || '/';
+        event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clients) {
+            var at = windowFor(clients, CONFIG, self.location.origin);
+            if (at === -1) return self.clients.openWindow(url);
+            // The app is open: bring it to the front and go to the link.
+            var client = clients[at];
+            return client.focus().then(function (focused) {
+                return (focused || client).navigate(url);
+            }).catch(function () { return self.clients.openWindow(url); });
+        }));
     });
 })();

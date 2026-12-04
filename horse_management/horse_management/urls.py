@@ -11,6 +11,7 @@ from core.views import account as account_views
 from core.views import profile as profile_views
 from core.views import help as help_views
 from notifications import centre_views
+from notifications import push_views
 from core.views import audit_log as audit_log_views
 from core.views import google as google_views
 from core.views import database_check as database_check_views
@@ -79,6 +80,11 @@ urlpatterns = [
     path('notifications/<int:pk>/open/', centre_views.open_notification, name='notification_open'),
     path('notifications/dismiss/', centre_views.dismiss, name='notification_dismiss'),
     path('notifications/restore/', centre_views.restore, name='notification_restore'),
+    # Notifications to a phone (notifications/push_views.py).
+    path('notifications/push/subscribe/', push_views.subscribe, name='push_subscribe'),
+    path('notifications/push/state/', push_views.state, name='push_state'),
+    path('notifications/push/unsubscribe/', push_views.unsubscribe, name='push_unsubscribe'),
+    path('notifications/push/test/', push_views.test, name='push_test'),
     path('email/unsubscribe/<str:token>/', notification_views.unsubscribe, name='email_unsubscribe'),
     path('email/events/postmark/<str:token>/', notification_views.postmark_events, name='email_events_postmark'),
     path('email/events/resend/', notification_views.resend_events, name='email_events_resend'),

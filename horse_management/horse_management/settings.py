@@ -794,6 +794,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'notifications.tasks.send_action_digests',
         'schedule': crontab(**_staggered(25)),
     },
+    # The day's summary of work to each phone that asked for it
+    # (notifications/push.py). Each hour, because each person chooses
+    # their own hour; after the hourly sync above.
+    'send-push-summaries': {
+        'task': 'notifications.tasks.send_push_summaries',
+        'schedule': crontab(minute=35),
+    },
     # Documents (passports, insurance) expiring within 30 days — one summary
     # email to the business address, one reminder per document.
     'send-document-expiry-reminders': {
@@ -807,7 +814,25 @@ CELERY_BEAT_SCHEDULE = {
 
 # Scheduled tasks that run every hour. core/jobs.py claims these once an
 # hour instead of once a day.
-HOURLY_SCHEDULED_TASKS = {'notifications.tasks.sync_action_notifications'}
+HOURLY_SCHEDULED_TASKS = {
+    'notifications.tasks.sync_action_notifications',
+    'notifications.tasks.send_push_summaries',
+}
+
+# Notifications to a phone (notifications/push.py, docs/MOBILE_APP_PLAN.md
+# item D5). The app makes its own key pair and keeps it in the database,
+# so there is nothing more to set. False turns it off: the profile shows
+# no phone column, and nothing is sent.
+WEB_PUSH_ENABLED = env.bool('WEB_PUSH_ENABLED', default=True)
+# True: each message is made, encrypted and signed, and then not sent.
+# For a developer's computer and the browser tests (e2e/run.py).
+WEB_PUSH_DRY_RUN = env.bool('WEB_PUSH_DRY_RUN', default=False)
+# Who a push service can ask about the messages (the "sub" of RFC 8292):
+# an https or mailto address. Empty: the app's own address.
+WEB_PUSH_CONTACT = env('WEB_PUSH_CONTACT', default='')
+# More push service hosts to accept, if a browser uses one that
+# notifications/push.py does not list.
+WEB_PUSH_EXTRA_HOSTS = [h.strip().lower() for h in env.list('WEB_PUSH_EXTRA_HOSTS', default=[]) if h.strip()]
 
 # Login settings
 # Users can sign in with their email address (or legacy username).

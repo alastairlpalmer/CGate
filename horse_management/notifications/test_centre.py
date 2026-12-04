@@ -67,14 +67,15 @@ class CentreTestBase(TestCase):
 class PreferenceTests(CentreTestBase):
 
     def test_defaults_are_in_app_on_email_off(self):
-        self.assertEqual(centre.preferences(self.groom), {A: (True, False), MOVE: (True, False), MONEY: (True, False)})
+        prefs = centre.preferences(self.groom)
+        self.assertEqual({(p['in_app'], p['email']) for p in prefs.values()}, {(True, False)})
 
     def test_save(self):
-        centre.save_preferences(self.groom, {'movement_in_app': 'on', 'movement_email': 'on', 'action_email': 'on'})
+        centre.save_preferences(self.groom, {'moves_in_app': 'on', 'moves_email': 'on', 'departures_email': 'on'})
         prefs = centre.preferences(self.groom)
-        self.assertEqual(prefs[MOVE], (True, True))
-        self.assertEqual(prefs[A], (False, True))
-        self.assertEqual(prefs[MONEY], (False, False))
+        self.assertEqual((prefs['moves']['in_app'], prefs['moves']['email']), (True, True))
+        self.assertEqual((prefs['departures']['in_app'], prefs['departures']['email']), (False, True))
+        self.assertEqual((prefs['arrivals']['in_app'], prefs['arrivals']['email']), (False, False))
 
     def test_turning_off_clears_the_badge_for_that_category(self):
         Notification.objects.create(recipient=self.groom, category=MOVE, kind='arrived', title='x', dedupe_key='k')
@@ -82,11 +83,15 @@ class PreferenceTests(CentreTestBase):
         centre.save_preferences(self.groom, {})
         self.assertEqual(centre.unread_count(self.groom), 0)
 
-    def test_rows_only_offer_categories_the_role_can_see(self):
-        categories = [row['category'] for row in centre.preference_rows(self.groom)]
-        self.assertEqual(categories, [A, MOVE])
-        categories = [row['category'] for row in centre.preference_rows(self.bookkeeper)]
-        self.assertEqual(categories, [A, MONEY])
+    def _topics(self, user):
+        return [row['key'] for group in centre.preference_groups(user) for row in group['rows']]
+
+    def test_rows_only_offer_topics_the_role_can_see(self):
+        self.assertEqual(
+            self._topics(self.groom),
+            ['documents', 'departures', 'rates', 'arrivals', 'moves', 'leaves'],
+        )
+        self.assertEqual(self._topics(self.bookkeeper), ['invoices_due', 'invoice_paid', 'invoice_overdue'])
 
 
 class MovementTests(CentreTestBase):
@@ -377,18 +382,19 @@ class SidebarAndProfileTests(CentreTestBase):
     def test_profile_notifications_tab_saves(self):
         self.client.force_login(self.groom)
         response = self.client.post(
-            reverse('profile'), {'action': 'notifications', 'movement_in_app': 'on', 'movement_email': 'on'},
+            reverse('profile'), {'action': 'notifications', 'moves_in_app': 'on', 'moves_email': 'on'},
             HTTP_HX_REQUEST='true', HTTP_HX_TARGET='popup-body',
         )
         self.assertEqual(response.status_code, 204)
-        self.assertEqual(centre.preferences(self.groom)[MOVE], (True, True))
-        self.assertEqual(centre.preferences(self.groom)[A], (False, False))
+        prefs = centre.preferences(self.groom)
+        self.assertEqual((prefs['moves']['in_app'], prefs['moves']['email']), (True, True))
+        self.assertEqual((prefs['departures']['in_app'], prefs['departures']['email']), (False, False))
 
     def test_profile_shows_the_notifications_tab(self):
         self.client.force_login(self.groom)
         response = self.client.get(reverse('profile') + '?tab=notifications', HTTP_HX_REQUEST='true', HTTP_HX_TARGET='popup-body')
-        self.assertContains(response, 'name="movement_email"')
-        self.assertNotContains(response, 'name="money_email"')
+        self.assertContains(response, 'name="moves_email"')
+        self.assertNotContains(response, 'name="invoice_paid_email"')
 
 
 class HourlyClaimTests(TestCase):

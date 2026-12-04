@@ -5,6 +5,10 @@
  * refresh, so a notification read in the drawer drops off the count.
  * A save in the pop-up sheet (popup:saved) reloads an open panel with a
  * fresh sync: a vaccination recorded from the drawer closes its row.
+ *
+ * A page address with ?notifications=action (or new, or all) opens the
+ * drawer on that tab. The day's summary on a phone links to it
+ * (notifications.centre.push_summary).
  */
 (function () {
     'use strict';
@@ -60,6 +64,22 @@
                 }
             },
         });
+    });
+
+    // Which tab a page address asks for: 'new', 'action', 'all' or ''.
+    function tabInAddress(search) {
+        var match = /[?&]notifications=(new|action|all)(?:&|$)/.exec(search || '');
+        return match ? match[1] : '';
+    }
+
+    document.addEventListener('alpine:initialized', function () {
+        var tab = tabInAddress(window.location.search);
+        if (!tab || !Alpine.store('notif') || !panel()) { return; }
+        // Take it out of the address: a reload must not open the drawer again.
+        var url = new URL(window.location.href);
+        url.searchParams.delete('notifications');
+        window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+        Alpine.store('notif').show(tab);
     });
 
     document.addEventListener('popup:saved', function () {

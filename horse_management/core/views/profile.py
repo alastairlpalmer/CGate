@@ -7,8 +7,9 @@ docs/SIDEBAR_AND_NOTIFICATIONS_PLAN.md, WP2. Tabs:
 * Security: change password, the state of two-step sign-in and Google
   sign-in, with links to the existing pages for the steps that need a
   full page (setting up an authenticator app shows a QR code).
-* Notifications: which kinds of notification to get, in the app and by
-  email (added with the notification centre, WP3).
+* Notifications: what to be told about, topic by topic, and where: in
+  the app, by email, on this phone (notifications/topics.py and
+  notifications/push.py).
 
 Inside the pop-up sheet (HX-Target: popup-body) a valid save answers
 204 + popup:saved: the sheet closes, the page beneath refreshes and the
@@ -127,10 +128,29 @@ def profile(request):
         'google_identity': GoogleIdentity.objects.filter(user=user).first(),
         'in_popup': is_popup_request(request),
     }
-    from notifications.centre import preference_rows
-    context['notification_rows'] = preference_rows(user)
+    context.update(_notification_context(user))
     template = 'account/_profile_body.html' if context['in_popup'] else 'account/profile.html'
     return render(request, template, context)
+
+
+def _notification_context(user):
+    """What the Notifications tab shows: the topics, and the phone part
+    when notifications to a phone are on for this app."""
+    from notifications import centre, push
+    from notifications.push_views import devices
+
+    context = {
+        'notification_groups': centre.preference_groups(user),
+        'push_enabled': push.enabled(),
+    }
+    if context['push_enabled']:
+        context.update({
+            'push_public_key': push.public_key(),
+            'push_devices': devices(user),
+            'push_settings': centre.push_settings(user),
+            'hours': [(hour, f'{hour:02d}:00') for hour in range(24)],
+        })
+    return context
 
 
 def _saved(request, reload_page=False):

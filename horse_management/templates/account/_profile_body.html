@@ -122,40 +122,155 @@ invalid post shows its errors here, a valid one closes the sheet.
     </div>
 
     {# ── Notifications ── #}
+    {% comment %}
+    Two parts. "On this device": turn notifications on for the phone or
+    the browser in the person's hand (static/js/push.js, the pushDevice
+    component; it is outside the form, because it saves at once). Then the
+    form: each topic (notifications/topics.py) and where it goes, and
+    when the phone may get it.
+    {% endcomment %}
     <div id="profile-panel-notifications" role="tabpanel" aria-labelledby="profile-tab-notifications" x-show="tab === 'notifications'"{% if tab != 'notifications' %} x-cloak{% endif %}>
-        <form method="post" action="{{ profile_url }}"
+        {% if push_enabled %}
+        <section class="px-4 pt-4" aria-labelledby="push-device-title" x-data="pushDevice" data-push-device
+                 data-key="{{ push_public_key }}" data-csrf="{{ csrf_token }}"
+                 data-subscribe-url="{% url 'push_subscribe' %}" data-state-url="{% url 'push_state' %}"
+                 data-unsubscribe-url="{% url 'push_unsubscribe' %}" data-test-url="{% url 'push_test' %}">
+            {{ push_devices|json_script:"push-devices" }}
+            <h3 id="push-device-title" class="text-sm font-semibold text-charcoal">Notifications on this device</h3>
+            <div class="mt-1 text-sm text-charcoal" aria-live="polite" :data-push-state="state">
+                <p x-show="state === 'checking'" class="text-sage">Checking this device.</p>
+                <div x-show="state === 'off'" x-cloak>
+                    <p class="text-sage">Off. Turn them on to get notifications when the app is closed. Do this on each phone that you use.</p>
+                    <button type="button" class="mt-2 btn-primary btn-sm" data-testid="push-turn-on" @click="turnOn()" :disabled="busy">Turn on notifications</button>
+                </div>
+                <div x-show="state === 'on'" x-cloak>
+                    <p><strong>On.</strong> <span class="text-sage">This device gets what you select in the <strong>Phone</strong> column.</span></p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" class="btn-secondary btn-sm" data-testid="push-test" @click="test()" :disabled="busy">Send a test</button>
+                        <button type="button" class="btn-secondary btn-sm" data-testid="push-turn-off" @click="turnOff()" :disabled="busy">Turn off</button>
+                    </div>
+                </div>
+                <p x-show="state === 'blocked'" x-cloak class="text-saddle">Notifications are blocked for Cgate on this device. Allow them in the settings of the device, then open this page again.</p>
+                <p x-show="state === 'install'" x-cloak class="text-sage">On an iPhone or iPad, first add Cgate to the Home Screen: select <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open Cgate from its icon, then come back to this page.</p>
+                <p x-show="state === 'update'" x-cloak class="text-sage">This device needs iOS 16.4 or later to get notifications.</p>
+                <p x-show="state === 'unsupported'" x-cloak class="text-sage">This browser cannot get notifications. Your choices below are still saved for your other devices.</p>
+                <p x-show="message" x-cloak x-text="message" class="mt-2 text-xs text-forest" data-testid="push-message"></p>
+                <p x-show="error" x-cloak x-text="error" class="mt-2 text-xs text-error-red" role="alert" data-testid="push-error"></p>
+            </div>
+            <ul x-show="devices.length" x-cloak class="mt-3 divide-y divide-light-sage border-y border-light-sage" aria-label="Your devices that get notifications">
+                <template x-for="device in devices" :key="device.id">
+                    <li class="flex items-center justify-between gap-3 py-2 text-sm" data-testid="push-device-row">
+                        <span class="min-w-0">
+                            <span class="font-medium text-charcoal" x-text="device.label"></span>
+                            <span class="text-xs text-sage" x-text="(device.id === id ? 'This device. ' : '') + 'Added ' + device.added"></span>
+                        </span>
+                        <button type="button" class="link text-xs shrink-0" @click="remove(device.id)" :disabled="busy"
+                                :aria-label="'Remove ' + device.label + ', added ' + device.added">Remove</button>
+                    </li>
+                </template>
+            </ul>
+        </section>
+        {% endif %}
+
+        <form method="post" action="{{ profile_url }}" x-data="notifChoices"
               {% if in_popup %}hx-post="{{ profile_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
             {% csrf_token %}
             <input type="hidden" name="action" value="notifications">
             <div class="px-4 py-4">
-                <p class="text-sm text-sage">Choose what you see in the notification centre, and what also comes by email.</p>
-                <table class="mt-3 w-full text-sm">
+                <p class="text-sm text-sage">Choose what Cgate tells you, and where: in the notification centre, by email{% if push_enabled %}, on your phone{% endif %}.</p>
+                {% for group in notification_groups %}
+                <table class="notif-choices" data-testid="notif-choices-{{ group.key }}" @change="sync()">
+                    <caption>
+                        <span class="block text-sm font-semibold text-charcoal">{{ group.label }}</span>
+                        <span class="block mt-0.5 text-xs font-normal text-sage">{{ group.help }}</span>
+                    </caption>
                     <thead>
-                        <tr class="text-left text-xs text-sage">
-                            <th scope="col" class="py-2 font-medium">Type</th>
-                            <th scope="col" class="py-2 px-2 font-medium text-center w-20">In the app</th>
-                            <th scope="col" class="py-2 pl-2 font-medium text-center w-20">By email</th>
+                        <tr>
+                            <th scope="col" class="text-left">
+                                <span class="sr-only">Topic</span>
+                                <span aria-hidden="true">All</span>
+                            </th>
+                            <th scope="col">
+                                <label><span class="block">App</span>
+                                <input type="checkbox" class="form-checkbox" data-all data-group="{{ group.key }}" data-channel="in_app"
+                                       aria-label="{{ group.label }}: all in the app" @change="setAll('{{ group.key }}', 'in_app', $event.target.checked)"></label>
+                            </th>
+                            <th scope="col">
+                                <label><span class="block">Email</span>
+                                <input type="checkbox" class="form-checkbox" data-all data-group="{{ group.key }}" data-channel="email"
+                                       aria-label="{{ group.label }}: all by email" @change="setAll('{{ group.key }}', 'email', $event.target.checked)"{% if not user.email %} disabled{% endif %}></label>
+                            </th>
+                            {% if push_enabled %}
+                            <th scope="col">
+                                <label><span class="block">Phone</span>
+                                <input type="checkbox" class="form-checkbox" data-all data-group="{{ group.key }}" data-channel="push"
+                                       aria-label="{{ group.label }}: all on your phone" @change="setAll('{{ group.key }}', 'push', $event.target.checked)"></label>
+                            </th>
+                            {% endif %}
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-light-sage border-t border-light-sage">
-                        {% for row in notification_rows %}
+                    <tbody>
+                        {% for row in group.rows %}
                         <tr>
-                            <th scope="row" class="py-3 pr-2 text-left align-top font-normal">
-                                <span class="block font-semibold text-charcoal">{{ row.label }}</span>
-                                <span class="block mt-0.5 text-xs text-sage">{{ row.help }}</span>
+                            <th scope="row">
+                                <span class="block font-medium text-charcoal">{{ row.label }}</span>
+                                <span class="block mt-0.5 text-xs font-normal text-sage">{{ row.help }}</span>
                             </th>
-                            <td class="py-3 px-2 text-center align-top">
-                                <input type="checkbox" name="{{ row.category }}_in_app" class="form-checkbox" aria-label="{{ row.label }} in the app"{% if row.in_app %} checked{% endif %}>
+                            <td>
+                                <label><input type="checkbox" name="{{ row.key }}_in_app" class="form-checkbox" data-group="{{ group.key }}" data-channel="in_app" aria-label="{{ row.label }}: in the app"{% if row.in_app %} checked{% endif %}></label>
                             </td>
-                            <td class="py-3 pl-2 text-center align-top">
-                                <input type="checkbox" name="{{ row.category }}_email" class="form-checkbox" aria-label="{{ row.label }} by email"{% if row.email %} checked{% endif %}{% if not user.email %} disabled{% endif %}>
+                            <td>
+                                <label><input type="checkbox" name="{{ row.key }}_email" class="form-checkbox" data-group="{{ group.key }}" data-channel="email" aria-label="{{ row.label }}: by email"{% if row.email %} checked{% endif %}{% if not user.email %} disabled{% endif %}></label>
                             </td>
+                            {% if push_enabled %}
+                            <td>
+                                <label><input type="checkbox" name="{{ row.key }}_push" class="form-checkbox" data-group="{{ group.key }}" data-channel="push" aria-label="{{ row.label }}: on your phone"{% if row.push %} checked{% endif %}></label>
+                            </td>
+                            {% endif %}
                         </tr>
                         {% endfor %}
                     </tbody>
                 </table>
+                {% empty %}
+                <p class="mt-3 text-sm text-charcoal">Your role has no notifications.</p>
+                {% endfor %}
                 {% if not user.email %}<p class="mt-2 text-xs text-saddle">Add an email address under Details to get notifications by email.</p>{% endif %}
-                <p class="mt-3 text-xs text-sage">Needs action by email comes as one message each morning. Horse movements and money come as they happen.</p>
+
+                {% if push_enabled and notification_groups %}
+                {# Not a fieldset: a hidden legend made the page wider than the screen. #}
+                <div role="group" aria-labelledby="push-when-title" class="mt-5 border-t border-light-sage pt-4">
+                    <p id="push-when-title" class="text-sm font-semibold text-charcoal">When your phone gets them</p>
+                    <div class="mt-2 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        <div class="sm:col-span-2">
+                            <label for="push-summary-hour" class="block text-sm font-medium text-charcoal">Send the summary of work to do at</label>
+                            <select name="summary_hour" id="push-summary-hour" class="form-select sm:max-w-40">
+                                {% for value, label in hours %}<option value="{{ value }}"{% if value == push_settings.summary_hour %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                            <p class="mt-1 text-xs text-sage">One notification a day, for example “Work to do: 3 overdue, 2 due today”. There is none on a day with no work.</p>
+                        </div>
+                        <label class="flex items-start gap-2 text-sm text-charcoal sm:col-span-2">
+                            <input type="checkbox" name="only_overdue" class="form-checkbox mt-0.5"{% if push_settings.only_overdue %} checked{% endif %}>
+                            <span>Send the summary only on a day with overdue work</span>
+                        </label>
+                        <div>
+                            <label for="push-quiet-from" class="block text-sm font-medium text-charcoal">Quiet hours from</label>
+                            <select name="quiet_from" id="push-quiet-from" class="form-select">
+                                <option value="">No quiet hours</option>
+                                {% for value, label in hours %}<option value="{{ value }}"{% if value == push_settings.quiet_from %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="push-quiet-to" class="block text-sm font-medium text-charcoal">Quiet hours to</label>
+                            <select name="quiet_to" id="push-quiet-to" class="form-select">
+                                <option value="">No quiet hours</option>
+                                {% for value, label in hours %}<option value="{{ value }}"{% if value == push_settings.quiet_to %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <p class="text-xs text-sage sm:col-span-2">In quiet hours, your phone gets no notification from “When something happens”. Those wait in the app. The summary comes at the time that you chose.</p>
+                    </div>
+                </div>
+                {% endif %}
+                <p class="mt-3 text-xs text-sage">Work to do by email comes as one message each morning.</p>
             </div>
             <div class="popup-footer">
                 {% if in_popup %}<button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>{% endif %}

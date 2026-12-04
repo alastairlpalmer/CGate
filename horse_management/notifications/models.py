@@ -8,8 +8,10 @@ docs/SIDEBAR_AND_NOTIFICATIONS_PLAN.md, WP3. Three categories:
 * ``movement``: a horse arrived, moved or left.
 * ``money``: an invoice was paid or became overdue, or Xero sync failed.
 
-Each person chooses, per category, whether to see them in the app and
-whether to get them by email (NotificationPreference).
+Each person chooses, topic by topic, where each one goes: in the app, by
+email, to their phone (NotificationTopicPreference). The topics are in
+notifications/topics.py. A phone gets them by web push (PushSubscription,
+notifications/push.py).
 """
 
 from django.conf import settings
@@ -84,8 +86,10 @@ class Notification(models.Model):
 
 
 class NotificationPreference(models.Model):
-    """One person's choice for one category. No row means the default:
-    in the app on, by email off."""
+    """One person's choice for one category, as it was before there were
+    topics. Nothing writes it now. It is read as the default for a topic
+    the person has no NotificationTopicPreference for, so a choice made
+    then still holds. No row means: in the app on, by email off."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notification_preferences',
@@ -101,3 +105,102 @@ class NotificationPreference(models.Model):
 
     def __str__(self):
         return f'{self.user} · {self.category}'
+
+
+class NotificationTopicPreference(models.Model):
+    """One person's choice for one topic (notifications.topics): in the
+    app, by email, to their phone. No row means the default: what they
+    chose for the topic's category before (NotificationPreference), and
+    for the phone the topic's own default."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notification_topic_preferences',
+    )
+    topic = models.CharField(max_length=40)
+    in_app = models.BooleanField(default=True)
+    email = models.BooleanField(default=False)
+    push = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'topic'], name='notification_topic_pref_unique'),
+        ]
+
+    def __str__(self):
+        return f'{self.user} · {self.topic}'
+
+
+class PushSettings(models.Model):
+    """When one person's phone may get notifications."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='push_settings',
+    )
+    # The hour (0 to 23, the yard's time) of the day's summary of work.
+    summary_hour = models.PositiveSmallIntegerField(default=7)
+    # The summary goes only on a day that has overdue work.
+    only_overdue = models.BooleanField(default=False)
+    # No event goes to the phone from this hour to that hour. Both empty:
+    # no quiet hours.
+    quiet_from = models.PositiveSmallIntegerField(null=True, blank=True)
+    quiet_to = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The day of the last summary, so there is one a day.
+    last_summary_on = models.DateField(null=True, blank=True)
+
+    def __str__(self):
+        return f'Phone settings of {self.user}'
+
+    def is_quiet(self, hour):
+        """Is ``hour`` (0 to 23) in this person's quiet hours?"""
+        start, end = self.quiet_from, self.quiet_to
+        if start is None or end is None or start == end:
+            return False
+        if start < end:
+            return start <= hour < end
+        return hour >= start or hour < end
+
+
+class PushSubscription(models.Model):
+    """One browser or installed app that said yes to notifications.
+
+    The browser makes the address (``endpoint``) and the two keys. A
+    message to the address shows on that device and nowhere else. The
+    address works only for a sender that has this yard's private key
+    (PushKey), so the address alone lets nobody send.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='push_subscriptions',
+    )
+    endpoint = models.CharField(max_length=1000, unique=True)
+    p256dh = models.CharField(max_length=200)
+    auth = models.CharField(max_length=100)
+    # "iPhone", "Android phone": for the list in the profile.
+    label = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    # Sends that failed one after the other. A send that works sets 0.
+    failures = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.label or "Device"} of {self.user}'
+
+
+class PushKey(models.Model):
+    """This yard's key pair for web push (VAPID, RFC 8292). One row.
+
+    The app makes it the first time it is needed, so there is nothing to
+    set on the server. The public key goes to each browser that turns
+    notifications on. The private key signs each message; it is stored
+    encrypted (core.encryption).
+    """
+
+    public_key = models.CharField(max_length=120)
+    private_key = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        return 'Web push key'
