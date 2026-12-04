@@ -360,7 +360,7 @@ The owner tested on a phone (2 Dec 2026): a vet visit was recorded first, and th
 
 **What is built.**
 
-- **Injury** is one of the Record tiles, with Vet visit, Vaccination and Condition (the groups are in section 9.10): on the Record card (a computer) and in the sheet that **All** opens (a phone). It opens the injury form in the pop-up sheet. It needs Full on Health, as the form does.
+- **Injury** is one of the Record tiles, with Vet visit, Vaccination and Condition (the groups are in section 9.10): on the Record card (a computer) and in the sheet that **More** opens (a phone). It opens the injury form in the pop-up sheet. It needs Full on Health, as the form does.
 - A new vet visit for one horse says, at the top: "For an injury, use Record an injury. That form takes photos, and it records the vet visit also." The link puts the injury form in the same sheet. The line does not show on Edit, or with no horse in the address.
 - The Health guide has the steps (**Record an injury, with photos**). Before, they were only in the Training guide, which a yard with Training off does not see.
 
@@ -414,9 +414,9 @@ The owner looked at the Record tiles (2 Dec 2026) and said that they showed conn
 | **Worms** | Worming, Egg count |
 | **Other** | Farrier, Weight, Covering or Foaling, Training, Photo, Other charge |
 
-- The groups are on the Record card (a computer) and in the sheet that **All** opens (a phone). Each group has a small heading across the two columns.
+- The groups are on the Record card (a computer) and in the sheet that **More** opens (a phone). Each group has a small heading across the two columns.
 - A tile shows for the roles that it showed for before. A role with no Full on Health has only tiles of the last group, so it gets no heading.
-- The row of three tiles below the name of the horse on a phone is now Vet visit, Vaccination, Farrier, then **All**. Before, it was Vaccination, Farrier, Vet visit. The two records of the vet are next to each other, in the order of the sheet.
+- The row of three tiles below the name of the horse on a phone is now Vet visit, Vaccination, Farrier, then **More** (the name was **All** until December 2026: a person read "All" as a filter). Before, it was Vaccination, Farrier, Vet visit. The two records of the vet are next to each other, in the order of the sheet.
 - No tile was added or removed, and no form changed.
 
 Screens: `docs/training-redesign/record-tile-groups-phone.png`, `record-tile-groups-computer.png`.

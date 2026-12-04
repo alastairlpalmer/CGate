@@ -1792,8 +1792,8 @@ def horse_identity(request, pk):
 
 @feature_required('horses', LEVEL_VIEW)
 def horse_record_actions(request, pk):
-    """Every Record tile in the pop-up sheet: the phone row's "All" (UX
-    review A7). A direct visit goes to the horse page's Record card."""
+    """Every Record tile in the pop-up sheet: the phone row's "More" (UX
+    review A7) and "Add record" in the quick view. A direct visit goes to the horse page's Record card."""
     horse = get_object_or_404(Horse, pk=pk)
     if not is_popup_request(request):
         return redirect(reverse('horse_detail', args=[horse.pk]) + '#quick-actions')

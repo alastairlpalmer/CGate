@@ -1412,8 +1412,11 @@ class VisitPhotosMixin:
 
 
 class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
-    # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # The sheet shows these first; the rest wait under "More details". The
+    # vet is one of them: who came is a main fact of a visit, and under
+    # "More details" a person did not find the yard's vet (phone test,
+    # December 2026).
+    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'condition', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1490,8 +1493,11 @@ class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
 
 
 class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
-    # The sheet shows these first; the rest wait under "More details".
-    popup_main_fields = ('horse', 'service_item', 'date', 'reason', 'condition', 'cost')
+    # The sheet shows these first; the rest wait under "More details". The
+    # vet is one of them: who came is a main fact of a visit, and under
+    # "More details" a person did not find the yard's vet (phone test,
+    # December 2026).
+    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'condition', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm

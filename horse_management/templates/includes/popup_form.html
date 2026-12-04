@@ -39,6 +39,8 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
             {% for field in form.visible_fields %}
                 {% if field.name in popup_deferred_fields %}
                     {# Rendered by popup_extra_template below, not in the grid #}
+                {% elif field.name in popup_empty_fields %}
+                    {# A box with nothing to choose (PopupFormMixin._popup_empty_fields): not in the sheet #}
                 {% elif field.name in popup_more_fields %}
                     {# Under "More details" below #}
                 {% else %}

@@ -11,10 +11,10 @@ async function run(kind) {
   let scope;
   if (kind === 'phone') {
     const row = await page.locator('.qa-strip:visible .qa-tile-label').allTextContents();
-    check(t('the row below the name: Vet visit, Vaccination, Farrier, All'), row.join(',') === 'Vet visit,Vaccination,Farrier,All', row.join(','));
+    check(t('the row below the name: Vet visit, Vaccination, Farrier, More'), row.join(',') === 'Vet visit,Vaccination,Farrier,More', row.join(','));
     await page.locator('.qa-strip:visible').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${OUT}/groups-${kind}-row.png` });
-    await page.locator('.qa-strip .qa-tile', { hasText: 'All' }).click();
+    await page.locator('.qa-strip .qa-tile', { hasText: 'More' }).click();
     await page.waitForSelector('[data-testid="record-actions"]');
     await page.waitForTimeout(500);
     scope = page.locator('[data-testid="record-actions"]');
@@ -47,7 +47,7 @@ async function run(kind) {
     if (kind === 'phone') {
       await page.goto(`${BASE}/horses/${mare}/`);
       await page.waitForLoadState('networkidle');
-      await page.locator('.qa-strip .qa-tile', { hasText: 'All' }).click();
+      await page.locator('.qa-strip .qa-tile', { hasText: 'More' }).click();
       await page.waitForSelector('[data-testid="record-actions"]');
       await page.locator('[data-testid="record-actions"] .qa-tile', { hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
     } else {

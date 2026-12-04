@@ -191,7 +191,8 @@
 
     {% if feature_access.health.full %}
     {% comment %}Below the lg width the three most used records sit here, under
-    the header, and "All" opens every Record tile in the pop-up sheet. The
+    the header, and "More" opens every Record tile in the pop-up sheet. (It
+    was "All": a person read that as a filter, not as more records.) The
     Record card itself shows from lg only (UX review A7). The vet's two
     records are next to each other, in the order of the sheet
     (horses/_quick_actions.html).{% endcomment %}
@@ -210,7 +211,7 @@
         </a>
         <a href="{% url 'horse_record_actions' horse.pk %}" hx-get="{% url 'horse_record_actions' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record for {{ horse.name }}" class="qa-tile">
             <span class="qa-tile-icon"><svg class="w-4 h-4" aria-hidden="true"><use href="#i-dots"/></svg></span>
-            <span class="qa-tile-label">All</span>
+            <span class="qa-tile-label">More</span>
         </a>
     </div>
     {% endif %}

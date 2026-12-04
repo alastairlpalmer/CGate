@@ -72,4 +72,4 @@ class RecordTileGroupTests(TestCase):
         self.login(health='full', horses='view')
         html = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
         row = html.split('class="qa-strip lg:hidden"', 1)[1].split('</div>', 1)[0]
-        self.assertEqual(items(row), ['Vet visit', 'Vaccination', 'Farrier', 'All'])
+        self.assertEqual(items(row), ['Vet visit', 'Vaccination', 'Farrier', 'More'])

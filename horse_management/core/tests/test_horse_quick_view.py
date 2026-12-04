@@ -115,21 +115,46 @@ class QuickViewContentTests(QuickViewFixture):
             ('horse_move', [self.horse.pk]),
             ('horse_quick_edit', [self.horse.pk]),
             ('horse_photo_add', [self.horse.pk]),
+            ('horse_record_actions', [self.horse.pk]),
         ):
             with self.subTest(action=name):
                 self.assertIn(f'hx-get="{reverse(name, args=args)}"', body)
+        self.assertIn('Add record', body)
+
+    def test_the_actions_are_one_row_of_tiles(self):
+        """Phone test, December 2026: four buttons took two lines, and the
+        menu of "Add record" opened behind the buttons at the bottom of the
+        sheet."""
+        body = self.client.get(self.url, **POPUP).content.decode()
+        row = body.split('class="quick-view-actions"', 1)[1].split('</div>', 1)[0]
+        self.assertEqual(row.count('<a '), 4)
+        labels = [part.split('<', 1)[0] for part in row.split('<span class="qa-tile-label">')[1:]]
+        self.assertEqual(labels, ['Move', 'Edit', 'Photos', 'Add record'])
+        # One tile has the colour of the main button: the first one.
+        self.assertEqual(row.count('qa-tile is-main'), 1)
+        self.assertLess(row.index('qa-tile is-main'), row.index('Edit'))
+        # No menu in the sheet: "Add record" loads the Record tiles.
+        self.assertNotIn('role="menu"', body)
+        self.assertNotIn('x-show="addOpen"', body)
+
+    def test_add_record_opens_each_record_tile_in_the_sheet(self):
+        body = self.client.get(
+            reverse('horse_record_actions', args=[self.horse.pk]), **POPUP
+        ).content.decode()
         for name in ('vaccination_create', 'farrier_create', 'worming_create',
                      'egg_count_create', 'condition_create', 'vet_visit_create',
-                     'breeding_create'):
+                     'measurement_create', 'breeding_create'):
             with self.subTest(record=name):
                 self.assertIn(f'hx-get="{reverse(name)}?horse={self.horse.pk}"', body)
-        self.assertIn('Add record', body)
+        # The menu of the quick view did not have the injury form.
+        self.assertIn(f'hx-get="{reverse("injury_create", args=[self.horse.pk])}"', body)
 
     def test_breeding_is_offered_for_mares_only(self):
         gelding = Horse.objects.create(name='Avicii', sex=Horse.Sex.GELDING)
         body = self.client.get(
-            reverse('horse_quick_view', args=[gelding.pk]), **POPUP
+            reverse('horse_record_actions', args=[gelding.pk]), **POPUP
         ).content.decode()
+        self.assertIn(reverse('vet_visit_create'), body)
         self.assertNotIn(reverse('breeding_create'), body)
 
     def test_a_horse_off_the_yard_offers_log_arrival_instead_of_move(self):
@@ -169,7 +194,8 @@ class QuickViewAccessTests(QuickViewFixture):
         )
         body = self.client.get(self.url, **POPUP).content.decode()
         self.assertIn('Add record', body)
-        self.assertIn(reverse('vaccination_create'), body)
+        self.assertIn(reverse('horse_record_actions', args=[self.horse.pk]), body)
+        self.assertEqual(body.count('class="qa-tile-label"'), 1)
         self.assertNotIn(reverse('horse_move', args=[self.horse.pk]), body)
         self.assertNotIn(reverse('horse_quick_edit', args=[self.horse.pk]), body)
 

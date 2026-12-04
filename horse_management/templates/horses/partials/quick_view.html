@@ -79,87 +79,47 @@ sheet closes itself once the new page has landed.
 
     {% if feature_access.horses.full or feature_access.health.full %}
     <!-- Quick actions -->
-    <div x-data="{ addOpen: false }" class="space-y-2">
+    {% comment %}One row of tiles, the same as the row below the name on the
+    horse page. Four buttons with the name next to the icon did not go on one
+    line of a phone. "Add record" opens each Record tile in this sheet
+    (horse_record_actions): a menu below the buttons opened behind the
+    buttons at the bottom of the sheet, where nobody saw it.{% endcomment %}
+    <div class="space-y-2">
         <p class="quick-view-label">Quick actions</p>
-        <div class="flex flex-wrap gap-2">
+        <div class="quick-view-actions" role="group" aria-label="Quick actions for {{ horse.name }}">
             {% if feature_access.horses.full %}
             {% if current_placement %}
             <a href="{% url 'horse_move' horse.pk %}" hx-get="{% url 'horse_move' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Move {{ horse.name }}" class="btn-primary">
-                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-arrows-lr"/></svg>
-                Move
+               data-popup-title="Move {{ horse.name }}" class="qa-tile is-main">
+                <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-arrows-lr"/></svg></span>
+                <span class="qa-tile-label">Move</span>
             </a>
             {% else %}
             <a href="{% url 'horse_arrive' horse.pk %}" hx-get="{% url 'horse_arrive' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Log arrival for {{ horse.name }}" class="btn-primary">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                Log arrival
+               data-popup-title="Log arrival for {{ horse.name }}" class="qa-tile is-main">
+                <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-gate"/></svg></span>
+                <span class="qa-tile-label">Log arrival</span>
             </a>
             {% endif %}
             <a href="{% url 'horse_update' horse.pk %}" hx-get="{% url 'horse_quick_edit' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Edit {{ horse.name }}" class="btn-secondary">
-                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
-                Edit
+               data-popup-title="Edit {{ horse.name }}" class="qa-tile">
+                <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-pencil"/></svg></span>
+                <span class="qa-tile-label">Edit</span>
             </a>
             <a href="{% url 'horse_photo_add' horse.pk %}" hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Add photos for {{ horse.name }}" class="btn-secondary">
-                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-camera"/></svg>
-                Photos
+               data-popup-title="Add photos for {{ horse.name }}" class="qa-tile">
+                <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>
+                <span class="qa-tile-label">Photos</span>
             </a>
             {% endif %}
             {% if feature_access.health.full %}
-            {# The menu opens in the flow below (not floated): the sheet body scrolls, so a floated menu would be clipped #}
-            <button type="button" @click="addOpen = !addOpen" :aria-expanded="addOpen ? 'true' : 'false'"
-                    aria-haspopup="true" aria-controls="quick-view-add-menu" class="btn-secondary">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-                Add record
-                <svg class="w-3.5 h-3.5 transition-transform duration-150" :class="addOpen && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
-            </button>
-            {% endif %}
-        </div>
-
-        {% if feature_access.health.full %}
-        <div id="quick-view-add-menu" x-show="addOpen" x-cloak x-transition.opacity.duration.100ms
-             role="menu" aria-label="Add a record for {{ horse.name }}" class="quick-view-menu">
-            <a href="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vaccination_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Vaccination for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-sage-50 text-sage"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg></span>
-                Vaccination
-            </a>
-            <a href="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-get="{% url 'farrier_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Farrier visit for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-saddle-50 text-saddle"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17l-5.648 3.203a.75.75 0 01-1.088-.791l1.078-6.29-4.57-4.454a.75.75 0 01.416-1.28l6.317-.917L11.11 1.14a.75.75 0 011.346 0l2.826 5.72 6.317.917a.75.75 0 01.416 1.28l-4.57 4.454 1.078 6.29a.75.75 0 01-1.088.79l-5.648-3.203z"/></svg></span>
-                Farrier
-            </a>
-            <a href="{% url 'worming_create' %}?horse={{ horse.pk }}" hx-get="{% url 'worming_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Worming for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-sand-50 text-saddle"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5"/></svg></span>
-                Worming
-            </a>
-            <a href="{% url 'egg_count_create' %}?horse={{ horse.pk }}" hx-get="{% url 'egg_count_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Egg count for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-sand-50 text-saddle"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9 5.25h.008v.008H12v-.008z"/></svg></span>
-                Egg count
-            </a>
-            <a href="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-get="{% url 'condition_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Condition for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-error-red-50 text-error-red"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z"/></svg></span>
-                Condition
-            </a>
-            <a href="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Vet visit for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-error-red-50 text-error-red"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></span>
-                Vet visit
-            </a>
-            {% if horse.is_mare %}
-            <a href="{% url 'breeding_create' %}?horse={{ horse.pk }}" hx-get="{% url 'breeding_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Breeding for {{ horse.name }}" role="menuitem" class="quick-view-menu-item">
-                <span class="quick-view-menu-icon bg-sage-50 text-forest"><svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z"/></svg></span>
-                Breeding
+            <a href="{% url 'horse_record_actions' horse.pk %}" hx-get="{% url 'horse_record_actions' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Record for {{ horse.name }}" class="qa-tile" data-testid="quick-view-add-record">
+                <span class="qa-tile-icon"><svg fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg></span>
+                <span class="qa-tile-label">Add record</span>
             </a>
             {% endif %}
         </div>
-        {% endif %}
     </div>
     {% endif %}
 </div>

@@ -5,7 +5,7 @@ Forms for health app.
 from datetime import timedelta
 
 from django import forms
-from django.db.models import Q
+from django.db.models import Case, IntegerField, Q, When
 from django.utils import timezone
 
 from billing.forms import ServicePickerMixin
@@ -587,8 +587,20 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._set_vet()
         self._set_conditions()
         self._set_vaccinations()
+
+    def _set_vet(self):
+        """The Vet box has each provider of the yard: a dentist or a physio
+        can be the one who came. The vets come first in it. Before, the
+        list was in the order of the kind of provider, and a farrier came
+        before the vet."""
+        field = self.fields['vet']
+        field.empty_label = 'Select vet...'
+        field.queryset = field.queryset.order_by(
+            Case(When(provider_type='vet', then=0), default=1, output_field=IntegerField()), 'name',
+        )
 
     def _set_vaccinations(self):
         """The vaccinations a person can tick. With no vaccination type in

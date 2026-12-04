@@ -74,6 +74,12 @@ class ServicePickerField(forms.ChoiceField):
         self.category = category
         self.load_items(category)
 
+    @property
+    def nothing_to_choose(self):
+        """True when the list has no service: "Other" is all there is.
+        The pop-up sheet then leaves the box out (PopupFormMixin)."""
+        return not self.widget.items_by_pk
+
     def hide_prices(self):
         """Offer the services by name only, for a user who may not see money."""
         self.widget.show_prices = False
