@@ -48,12 +48,17 @@ test('with the service worker switched off nothing can come', () => {
 });
 
 test('keyBytes: the public key as the 65 bytes the browser wants', () => {
-    // An uncompressed point on P-256 starts with 4.
-    const key = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8';
-    const bytes = keyBytes(key);
+    // An uncompressed point on P-256 is 65 bytes and starts with 4. The
+    // text is made here, so this file holds no long random text. 251 and
+    // 255 give the two letters that only the URL form of base64 has.
+    const point = Buffer.from([4, 251, 255].concat(Array.from({ length: 62 }, (_, i) => (i * 37 + 11) % 256)));
+    const text = point.toString('base64url');
+    assert.match(text, /-/);
+    assert.match(text, /_/);
+    const bytes = keyBytes(text);
     assert.equal(bytes.length, 65);
     assert.equal(bytes[0], 4);
-    assert.equal(Buffer.from(bytes).toString('base64url'), key);
+    assert.equal(Buffer.from(bytes).toString('base64url'), text);
 });
 
 test('keyBytes: text of each length, with - and _', () => {
