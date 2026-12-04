@@ -16,10 +16,13 @@
 
     <div x-data="{ activeTab: '{{ active_tab }}' }">
         <!-- Tab Bar -->
-        <div class="border-b border-light-sage">
-            <nav class="-mb-px flex gap-4 overflow-x-auto tab-strip-fade" aria-label="Health tabs">
+        {# On a phone the tabs are a grid of buttons, all in view (.hub-tabs): one line of six went off the screen. #}
+        <div class="sm:border-b sm:border-light-sage">
+            <nav class="hub-tabs" aria-label="Health tabs">
                 {% for tab_key, tab_label in tabs %}
                 <button
+                    type="button"
+                    {% if tab_key == active_tab %}aria-current="page"{% endif %}
                     :aria-current="activeTab === '{{ tab_key }}' ? 'page' : null"
                     hx-boost="false"
                     hx-get="{% url 'health_dashboard' %}?type={{ tab_key }}"
@@ -28,10 +31,8 @@
                     hx-swap="innerHTML"
                     hx-indicator="#health-skeleton"
                     @click="activeTab = '{{ tab_key }}'"
-                    :class="activeTab === '{{ tab_key }}'
-                        ? 'border-forest text-forest'
-                        : 'border-transparent text-sage hover:text-charcoal hover:border-sage/30'"
-                    class="whitespace-nowrap px-4 py-2.5 min-h-[44px] sm:min-h-0 text-sm font-medium border-b-2 transition-colors duration-150"
+                    :class="{ 'is-active': activeTab === '{{ tab_key }}' }"
+                    class="hub-tab{% if tab_key == active_tab %} is-active{% endif %}"
                 >
                     {{ tab_label }}
                 </button>
@@ -45,7 +46,8 @@
         </div>
 
         <!-- Tab Content Area -->
-        <div id="health-table-area" hx-boost="false">
+        {# mt-4: the first thing in a tab (a button) must not touch the tabs. #}
+        <div id="health-table-area" class="mt-4" hx-boost="false">
             {% if active_tab == 'overview' %}
                 {% include 'health/partials/overview_content.html' %}
             {% elif active_tab == 'vaccinations' %}

@@ -77,6 +77,41 @@ class HealthTabTests(TestCase):
         self.assertIn('data-nav-skip="/health/farrier /health/breeding/"', on_farrier)
 
 
+class HealthPageTabsTests(TestCase):
+    """Phone test, December 2026: six tabs in one line went off the screen,
+    and the page moved to the side to show them."""
+
+    css = (Path(settings.BASE_DIR) / 'static' / 'css' / 'input.css').read_text()
+
+    def setUp(self):
+        self.client.force_login(make_admin('boss'))
+
+    def test_the_tabs_are_a_grid_on_a_phone_and_one_line_from_sm(self):
+        rule = self.css.split('.hub-tabs {', 1)[1].split('}', 1)[0]
+        self.assertIn('grid grid-cols-3', rule)
+        self.assertIn('sm:flex', rule)
+        tab = self.css.split('.hub-tab {', 1)[1].split('}', 1)[0]
+        self.assertIn('min-h-[44px]', tab)
+
+    def test_the_page_uses_them_and_does_not_move_to_the_side(self):
+        html = self.client.get(reverse('health_dashboard'), {'type': 'vet_visits'}).content.decode()
+        nav = html.split('aria-label="Health tabs"', 1)[0].rsplit('<nav', 1)[1]
+        self.assertIn('class="hub-tabs"', nav)
+        self.assertNotIn('overflow-x-auto', nav)
+        self.assertEqual(html.count('class="hub-tab'), 6 + 1)  # six tabs and the nav
+
+    def test_the_open_tab_is_marked_before_the_script_runs(self):
+        html = self.client.get(reverse('health_dashboard'), {'type': 'vet_visits'}).content.decode()
+        self.assertEqual(html.count('class="hub-tab is-active"'), 1)
+        marked = html.split('class="hub-tab is-active"', 1)[1].split('</button>', 1)[0]
+        self.assertIn('Vet Visits', marked)
+        self.assertEqual(html.count('\n                    aria-current="page"'), 1)
+
+    def test_the_first_thing_in_a_tab_does_not_touch_the_tabs(self):
+        html = self.client.get(reverse('health_dashboard'), {'type': 'vet_visits'}).content.decode()
+        self.assertIn('<div id="health-table-area" class="mt-4"', html)
+
+
 class TabletTests(SimpleTestCase):
     """C12: a tablet on a stand can turn, and gets no keyboard hint."""
 
@@ -628,6 +663,10 @@ class ShortRecordSheetTests(TestCase):
         return before, inside, after.split('class="popup-footer"', 1)[1]
 
     def test_a_new_vaccination_shows_the_type_and_the_date_first(self):
+        from billing.models import ServiceItem
+
+        # With no priced vaccination the Service box is not in the sheet.
+        ServiceItem.objects.create(name='Flu jab', category='vaccination', price=40)
         before, inside, footer = self.parts(self.sheet('vaccination_create', horse=self.horse.pk))
         for name in ('vaccination_type', 'date_given'):
             self.assertIn(f'name="{name}"', before)
@@ -656,6 +695,63 @@ class ShortRecordSheetTests(TestCase):
             with self.subTest(sheet=url_name):
                 before, inside, footer = self.parts(self.sheet(url_name, horse=self.horse.pk))
                 self.assertNotIn(' required', inside)
+
+    def test_a_vet_visit_asks_who_came_before_more_details(self):
+        """Phone test, December 2026: the vet was under "More details", and
+        a person looked for the yard's vet in the Service box."""
+        from billing.models import ServiceProvider
+
+        ServiceProvider.objects.create(name='Abbey Farrier', provider_type='farrier')
+        vet = ServiceProvider.objects.create(name='Zed Vets', provider_type='vet')
+        before, inside, footer = self.parts(self.sheet('vet_visit_create', horse=self.horse.pk))
+        self.assertIn('name="vet"', before)
+        self.assertNotIn('name="vet"', inside)
+        self.assertLess(before.index('name="date"'), before.index('name="vet"'))
+        self.assertLess(before.index('name="vet"'), before.index('name="reason"'))
+        # The vets are first in the list, then the other providers.
+        box = before.split('name="vet"', 1)[1].split('</select>', 1)[0]
+        self.assertIn('Select vet...', box)
+        self.assertLess(box.index(f'value="{vet.pk}"'), box.index('Abbey Farrier'))
+        # The closed line names what is left.
+        self.assertIn('<span class="popup-more-hint">diagnosis, treatment, follow up date, notes</span>', before + inside)
+
+    def test_a_service_box_with_no_service_is_not_in_the_sheet(self):
+        """With no priced service of that kind, the list had "Other" only."""
+        from billing.models import ServiceItem
+
+        ServiceItem.objects.filter(category='vet').delete()
+        html = self.sheet('vet_visit_create', horse=self.horse.pk)
+        self.assertNotIn('name="service_item"', html)
+        self.assertNotIn('Other (enter details manually)', html)
+        self.assertNotIn('service', html.split('class="popup-more-hint">', 1)[1].split('<', 1)[0])
+        # The visit saves with no answer for the box.
+        from django.utils import timezone
+
+        from health.models import VetVisit
+
+        response = self.client.post(
+            reverse('vet_visit_create') + f'?horse={self.horse.pk}',
+            {'horse': self.horse.pk, 'date': timezone.localdate().isoformat(), 'reason': 'Check', 'cost': '0'},
+            **self.POPUP,
+        )
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(VetVisit.objects.get().reason, 'Check')
+
+    def test_a_service_box_with_a_service_stays_in_the_sheet(self):
+        from billing.models import ServiceItem
+
+        ServiceItem.objects.create(name='Call-out', category='vet', price=45)
+        before, inside, footer = self.parts(self.sheet('vet_visit_create', horse=self.horse.pk))
+        self.assertIn('name="service_item"', before)
+        self.assertIn('Call-out', before)
+        self.assertIn('Other (enter details manually)', before)
+
+    def test_the_full_page_keeps_the_service_box(self):
+        from billing.models import ServiceItem
+
+        ServiceItem.objects.filter(category='vet').delete()
+        page = self.client.get(reverse('vet_visit_create')).content.decode()
+        self.assertIn('name="service_item"', page)
 
     def test_a_saved_record_opens_with_more_details_open(self):
         from django.utils import timezone

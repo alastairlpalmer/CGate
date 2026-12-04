@@ -17,6 +17,7 @@ that one test does not change what another test counts:
 | 16, 17 | worming_egg_count |
 | 18 to 21 | visit_photos |
 | the first mare | record_tiles (it reads the tiles and records nothing) |
+| the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 """
 
 from django.contrib.auth import get_user_model

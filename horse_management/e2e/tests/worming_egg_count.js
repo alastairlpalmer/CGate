@@ -14,7 +14,7 @@ async function run(kind) {
     await page.goto(`${BASE}/horses/${horse.pk}/`);
     await page.waitForLoadState('networkidle');
     if (kind === 'phone') {
-      await page.locator('.qa-strip .qa-tile', { hasText: 'All' }).click();
+      await page.locator('.qa-strip .qa-tile', { hasText: 'More' }).click();
       await page.waitForSelector('[data-testid="record-actions"]');
       await page.locator('[data-testid="record-actions"] .qa-tile', { hasText: new RegExp(`^\\s*${label}\\s*$`) }).click();
     } else {

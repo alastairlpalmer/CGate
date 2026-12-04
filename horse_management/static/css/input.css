@@ -916,9 +916,14 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    bottom edge and Save stays in reach while fields scroll under it. */
 /* Quick view card (horses/partials/quick_view.html) */
 .quick-view-label { @apply text-[11px] font-semibold text-sage uppercase tracking-widest; }
-.quick-view-menu { @apply grid grid-cols-2 gap-1 p-1.5 rounded-lg border border-light-sage bg-white shadow-lg; }
-.quick-view-menu-item { @apply flex items-center gap-2.5 px-2.5 py-2 min-h-[44px] rounded-btn text-sm font-medium text-charcoal hover:bg-parchment focus:bg-parchment focus:outline-hidden transition-colors duration-100; }
-.quick-view-menu-icon { @apply inline-flex items-center justify-center w-8 h-8 rounded-full shrink-0; }
+/* The actions are one row of tiles (.qa-tile), each as wide as the others,
+   for two, three or four of them. The first one is what most people came
+   to do (Move), so it has the colour of the main button. */
+.quick-view-actions { @apply grid grid-flow-col auto-cols-fr gap-2; }
+.quick-view-actions .qa-tile { @apply p-2 min-w-0; }
+.quick-view-actions .qa-tile.is-main { @apply border-saddle bg-saddle hover:border-saddle-dark hover:bg-saddle-dark; }
+.quick-view-actions .qa-tile.is-main .qa-tile-icon { @apply bg-white/15 text-white; }
+.quick-view-actions .qa-tile.is-main .qa-tile-label { @apply text-white; }
 
 /* The sheet while a trigger inside it fetches the next step (popup.js) */
 #popup-body.popup-busy { @apply opacity-50 pointer-events-none transition-opacity duration-150; }
@@ -1081,6 +1086,17 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .tab-underline, .tab-underline-active, .tab-underline-inactive { @apply inline-flex items-end pb-3 text-sm font-medium border-b-2 transition-colors duration-100 min-h-[44px] sm:min-h-0 whitespace-nowrap; }
     .tab-underline-active { @apply border-forest text-forest; }
     .tab-underline-inactive { @apply border-transparent text-sage hover:text-charcoal hover:border-sage/50; }
+}
+
+/* The tabs of a page with many tabs (Health). On a phone six tabs in one
+   line went off the screen, and the tab that was open was not in view. So
+   on a phone they are a grid of buttons, three in a line, all in view. From
+   the sm width they are one line with a line below the open one. */
+@layer components {
+    .hub-tabs { @apply grid grid-cols-3 gap-1.5 sm:-mb-px sm:flex sm:gap-4; }
+    .hub-tab { @apply min-h-[44px] rounded-btn border border-light-sage bg-white px-1 text-center text-sm font-medium text-charcoal-light whitespace-nowrap transition-colors duration-150
+        sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:border-transparent sm:bg-transparent sm:px-4 sm:py-2.5 sm:text-sage sm:hover:border-sage/30 sm:hover:text-charcoal; }
+    .hub-tab.is-active { @apply border-forest bg-sage-50 text-forest sm:border-forest sm:bg-transparent sm:text-forest sm:hover:border-forest sm:hover:text-forest; }
 }
 
 /* Scrollable tab strips: fade the right edge on phones so it's obvious

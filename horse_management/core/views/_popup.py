@@ -83,10 +83,28 @@ class PopupFormMixin:
         context['popup_deferred_fields'] = list(self.popup_deferred_fields)
         context['popup_intro'] = self.popup_intro if self.in_popup else ''
         context['popup_intro_template'] = self.popup_intro_template if self.in_popup else ''
-        context.update(self._popup_more(context.get('form')))
+        empty = self._popup_empty_fields(context.get('form'))
+        context['popup_empty_fields'] = empty
+        context.update(self._popup_more(context.get('form'), empty))
         return context
 
-    def _popup_more(self, form):
+    def _popup_empty_fields(self, form):
+        """The boxes with nothing to choose: the sheet does not show them.
+
+        A field says so with ``nothing_to_choose`` (the Service box, when
+        the yard has no priced service of that kind). On a phone that box
+        was the first thing in the sheet, and its list had "Other" only. A
+        person looked for the vet in it, and the vet was not there
+        (phone test, December 2026). The full page of a form has its own
+        template and is not changed."""
+        if not self.in_popup or form is None:
+            return []
+        return [
+            field.name for field in form.visible_fields()
+            if getattr(field.field, 'nothing_to_choose', False)
+        ]
+
+    def _popup_more(self, form, empty=()):
         """Which fields wait under "More details", and is it open."""
         nothing = {'popup_more_fields': [], 'popup_more_open': False, 'popup_more_hint': ''}
         if not (self.in_popup and self.popup_main_fields and form is not None):
@@ -95,6 +113,7 @@ class PopupFormMixin:
             field for field in form.visible_fields()
             if field.name not in self.popup_main_fields
             and field.name not in self.popup_deferred_fields
+            and field.name not in empty
             and not field.field.required
         ]
         if not more:
