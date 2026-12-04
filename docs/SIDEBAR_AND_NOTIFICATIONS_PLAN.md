@@ -83,6 +83,7 @@ There are 5 packages. Each one is a separate pull request, so each one is small 
 
 - `Notification`: recipient, category (`action` / `movement` / `money`), kind, title, body, link URL, `dedupe_key`, `created_at`, `read_at`, `emailed_at`. Unique on (recipient, dedupe_key), so the same item never shows two times.
 - `NotificationPreference`: user, category, `in_app` (default on), `email` (default off).
+  From December 2026 the choices are per topic and also for a phone (`NotificationTopicPreference`, `docs/MOBILE_APP_PLAN.md`, phase 5 notes). The rows of this model are the start value of each topic.
 
 **Who gets a notification:** each active user whose role can see that area. Example: a role with Invoices hidden never gets a "Money" notification. This uses the same `has_feature_access` checks as the rest of the app.
 

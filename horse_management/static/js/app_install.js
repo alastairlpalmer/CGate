@@ -61,6 +61,10 @@
     var doc = root.document;
     var offer = null;  // the browser's offer to install (Android)
 
+    // js/push.js asks the same two questions.
+    root.Yardway = root.Yardway || {};
+    root.Yardway.device = { isInstalled: isInstalled, platform: platform };
+
     function closed() {
         try { return root.localStorage.getItem(KEY) === 'closed'; } catch (err) { return false; }
     }

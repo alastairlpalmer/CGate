@@ -5,6 +5,9 @@ Both are public. Neither holds data: the worker is a list of addresses of
 styles, scripts, fonts and icons, and the page is one message. The worker
 stores no page of the app, so there is nothing of a horse, an owner or
 money on the phone because of it.
+
+The worker also shows the notifications that the server sends to the
+phone (notifications/push.py). It shows each one and keeps nothing.
 """
 
 import json
@@ -68,6 +71,8 @@ def shell_config():
         'wanted': wanted,
         'staticPrefix': settings.STATIC_URL,
         'skip': list(SKIP_PREFIXES),
+        # The picture on a notification (notifications/push.py).
+        'icon': static('icons/icon-192.png'),
     }
 
 

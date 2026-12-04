@@ -22,6 +22,8 @@ js/share_file.js
 js/share_text.js
 # notifications.js registers the drawer's Alpine store on alpine:init
 js/notifications.js
+# push.js registers the profile's phone-notification parts on alpine:init; needs app_install.js
+js/push.js
 # lightbox.js registers an Alpine store on alpine:init, so it must run before Alpine starts
 js/lightbox.js
 # more_menu.js registers an Alpine component on alpine:init, so it must run before Alpine starts

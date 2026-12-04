@@ -2251,6 +2251,20 @@ a.pane-item-title:hover { @apply text-forest; }
 .profile-photo-inner { @apply w-16 h-16 rounded-full bg-sand text-forest flex items-center justify-center text-2xl font-semibold overflow-hidden; }
 .profile-photo-inner img { @apply w-full h-full object-cover; }
 
+/* The Notifications tab: a topic in each row, a place in each column
+   (In the app, By email, On your phone). The columns are narrow and of
+   one width, so the boxes line up down a phone screen. Each box sits in
+   a label that fills its cell: a thumb can hit a cell, not a 20 px box. */
+.notif-choices { @apply mt-4 w-full table-fixed text-sm; }
+.notif-choices caption { @apply pb-1 text-left; }
+.notif-choices thead th { @apply w-14 p-0 text-center align-bottom text-xs font-medium text-sage; }
+.notif-choices thead th:first-child { @apply w-auto pb-3 pr-3 text-right align-bottom; }
+.notif-choices thead label { @apply flex min-h-[44px] cursor-pointer flex-col items-center justify-end gap-1 pb-2.5; }
+.notif-choices tbody { @apply divide-y divide-light-sage border-y border-light-sage; }
+.notif-choices tbody th { @apply py-2.5 pr-2 text-left align-top font-normal; }
+.notif-choices tbody td { @apply w-14 p-0 text-center align-top; }
+.notif-choices tbody label { @apply flex min-h-[44px] cursor-pointer items-start justify-center py-2.5; }
+
 /* ── Notification centre (includes/_notification_drawer.html) ──
    A drawer beside the sidebar on a computer (it follows the rail when
    collapsed), the whole screen on a phone. Below the pop-up sheet (z-60),

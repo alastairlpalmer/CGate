@@ -36,7 +36,7 @@ python e2e/run.py --out /tmp/e2e        # keep the logs and screenshots there
 python e2e/run.py --jobs 1              # one lane at a time (a slow computer)
 ```
 
-The last line gives the result, for example `560 of 560 checks passed`.
+The last line gives the result, for example `642 of 642 checks passed`.
 The exit code is 0 only when each check passed, no test stopped early, and
 the app gave no answer of 500.
 
@@ -54,6 +54,7 @@ the app gave no answer of 500.
 | `visit_vaccinations` | The vaccinations that the vet gave at a vet visit. | 38 |
 | `worming_egg_count` | A worming treatment that is for an egg count. | 40 |
 | `visit_photos` | Photos on a vet visit: the form, the Timeline, the lists, the Photos card, the injury. | 134 |
+| `push_settings` | The profile's Notifications tab: turn notifications on and off for a device, send a test, the choices per topic, the summary hour and quiet hours, sign-out. The browser's push parts are a stand-in, and the app sends nothing (`WEB_PUSH_DRY_RUN`). | 82 |
 
 Each test runs its steps one time at phone size and one time at computer
 size.

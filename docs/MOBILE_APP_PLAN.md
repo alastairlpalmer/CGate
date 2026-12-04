@@ -17,7 +17,7 @@ it ready to launch as an app.
 | 2. Faster taps | Done in this branch: B1, B2, B7, B8, and part of B5 and B6. Not done: B3, B4 (see the notes below the table) |
 | 3. Key information first | Done in this branch: C1 to C12, and B4 from phase 2 (see the notes below the table) |
 | 4. Installed app | Done in this branch: D2, D3, D4, D6, D7 (see the notes below the table). Not done: the tests on real phones (section 8) |
-| 5. Push notifications | Not started |
+| 5. Push notifications | Done in this branch: D5 (see the notes below the table). Not done: the tests on real phones (section 8, tests 17 to 22) |
 | 6. App stores | Later: the installed web app comes first (section 9, decision 6) |
 
 Phase 1 notes:
@@ -233,6 +233,65 @@ Phase 4 notes:
 - **Section 8 is not done.** A browser on a computer cannot show how an
   iPhone or an Android phone installs and starts the app. Tests 13 to 16
   are new in that list.
+
+Phase 5 notes:
+
+- D5: the app sends notifications to a phone (web push). No new library
+  and no new service: `notifications/push.py` encrypts each message for
+  the phone (RFC 8291) and signs it for the push service (RFC 8292) with
+  `cryptography`, and sends it with `requests`. The app makes its key
+  pair on first use and keeps it in the database (`PushKey`; the private
+  half is encrypted with `core/encryption.py`). There is no variable to
+  set. `WEB_PUSH_ENABLED=False` hides the phone parts and sends nothing.
+- **Each person chooses, per topic.** The profile's Notifications tab is
+  a table: 18 topics (`notifications/topics.py`) by three places, App,
+  Email and Phone, with a box for a full column. The topics are in two
+  groups. "Work to do" is the work in Needs action (12 topics, for
+  example Vaccinations, Farrier, Invoices to chase). "When something
+  happens" is a change (6 topics: a horse arrives, moves or leaves, an
+  invoice is paid or becomes overdue, Xero cannot sync). A person sees
+  only the topics of the areas that their role can open. The choices
+  per type from before (`NotificationPreference`) are the start value
+  of each topic; that table is not written any more.
+- **Work to do is one summary a day**, not one notification for each
+  job: "Work to do: 3 overdue, 2 due today", then the first three jobs.
+  A tap opens Needs action. The person chooses the hour (07:00 at the
+  start) and can ask for it only on a day with overdue work. There is
+  no summary on a day with no work. The task runs each hour
+  (`send_push_summaries`); a summary that is 3 hours late or more is
+  not sent.
+- **A change is sent when it occurs.** A tap opens its page and marks
+  the notification as read. Quiet hours stop these on the phone (they
+  stay in the app); they do not stop the summary. The person who made
+  the change is not told. At the start the Phone column is on for
+  "Work to do" and off for "When something happens".
+- The device: **Turn on notifications** asks the phone one time, in the
+  tap. **Send a test** sends one. The tab lists the person's devices
+  with **Remove**. Sign-out stops the notifications to that device. A
+  device that the push service says is gone is deleted; so is one that
+  fails 8 times in a row. An iPhone must have the app on the Home
+  Screen and iOS 16.4 or later: the tab says so in place of the button.
+- The count on the app's icon is the number of unread notifications
+  (`navigator.setAppBadge`), set by a notification and by each page.
+- The address of a device must be a known push service (Apple, Google,
+  Mozilla, Microsoft): the app sends to no other host
+  (`push.allowed_endpoint`). A message holds a title, one line of text
+  and a link inside the app, and it is encrypted for the one device.
+- The three in the plan: the morning summary is done. "Arrival due
+  today" is in the summary when it is an item on the yard calendar
+  (the topic Yard and calendar); the app has no other record of an
+  arrival that is expected. **"Farrier visit finished" is not done**:
+  no event tells the notification centre that a visit was recorded.
+  Farrier work that is due is in the summary.
+- **Not done:** when a browser changes the address of a device by
+  itself (`pushsubscriptionchange`), the notifications stop until the
+  person opens the tab; the tab then shows **Turn on notifications**.
+  An administrator cannot set the choices of another person.
+- **Section 8 is not done** for this phase. A computer cannot receive a
+  push from Apple or Google in a test. The browser test
+  (`e2e/tests/push_settings.js`) uses a stand-in for the phone's push
+  parts, and the app makes and signs each message but does not send it
+  (`WEB_PUSH_DRY_RUN`). Tests 17 to 22 are new in that list.
 
 Not part of the plan, done with phase 2: **"Remember this device"** for
 two-step sign-in. After a correct code a device is remembered for
@@ -889,6 +948,23 @@ Added with phase 4:
     itself?
 16. In the installed app, open an invoice and tap **Download PDF**. Does
     the share sheet open, and can you send the file by email?
+
+Added with phase 5:
+
+17. In the installed app, open **Your profile**, then **Notifications**.
+    Tap **Turn on notifications** and allow them. Does the tab say
+    **On**, and does the list show this phone?
+18. Tap **Send a test**, then close the app. Does the notification come
+    in some seconds? Tap it. Does the app open?
+19. Lock the phone. Ask another person to log an arrival (with **A
+    horse arrives** selected in your Phone column). Does the
+    notification come, and does a tap open the horse?
+20. Set the summary to the next hour. Does one notification come at 35
+    minutes after that hour, and does a tap open Needs action?
+21. Does the icon of the app show the number of unread notifications?
+    (An iPhone shows it. Many Android phones show a dot.)
+22. Sign out, then ask for a test from another device. Does this phone
+    get nothing?
 
 ## 9. Decisions needed from you
 

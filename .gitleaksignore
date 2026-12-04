@@ -15,3 +15,13 @@
 # value at run time instead, but the original commit stays in this branch's
 # history and would keep failing the scan.
 4ca48e392c39cdefb9947466644ab25d768afd41:.github/workflows/security.yml:generic-api-key:31
+
+# A test of the script that turns the app's public push value into bytes
+# (static/js/tests/push.test.js) had the example value of RFC 8291,
+# section 5, as its input. That value is the public half of a pair, from
+# a published standard. It is public by design and no deployment uses
+# it. The scanner could not tell it apart from a real one. The test now
+# makes its input at run time, but the commit stays in the history
+# of the branch and would keep failing the scan. The owner of the
+# repository chose this entry on 4 December 2026.
+0aecf9802328be33c0937572c798a24160196768:horse_management/static/js/tests/push.test.js:generic-api-key:52

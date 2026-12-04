@@ -3,8 +3,10 @@
 docs/SIDEBAR_AND_NOTIFICATIONS_PLAN.md, WP3.
 
 Who gets a notification: every active user whose role can see the area it
-is about (has_feature_access), who has not turned that category off. The
-person who did the thing does not get told about it.
+is about (has_feature_access), who has not turned its topic off
+(notifications/topics.py). The person who did the thing does not get told
+about it. Each person chooses, topic by topic, where it goes: in the app,
+by email, to their phone (notifications/push.py).
 
 Event notifications (movements, money) are made from the code that does
 the work, after the database commit, and never let a failure of their own
@@ -26,18 +28,17 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from .models import Notification, NotificationPreference
+from . import topics
+from .models import (
+    Notification,
+    NotificationPreference,
+    NotificationTopicPreference,
+    PushSettings,
+)
 
 logger = logging.getLogger(__name__)
 
 Category = Notification.Category
-
-# Shown in the profile's Notifications tab, in this order.
-CATEGORY_HELP = {
-    Category.ACTION: 'Overdue and due-today jobs: vaccinations, farrier, worming, passports, documents, feed stock and more.',
-    Category.MOVEMENT: 'A horse arrives, moves to another location, or leaves.',
-    Category.MONEY: 'An invoice is paid or becomes overdue, or Xero cannot sync.',
-}
 
 # The area a person must be able to see to get each category. Needs-action
 # rows are gated item by item by the attention collectors themselves.
@@ -54,65 +55,134 @@ GROUP_OVER = 5
 
 # ── Preferences ──────────────────────────────────────────────────────────────
 
+def _choices(topic, stored, old):
+    """One topic's ``{'in_app', 'email', 'push'}``: the person's own row,
+    or else what they chose for the category before there were topics."""
+    row = stored.get(topic.key)
+    if row is not None:
+        return {'in_app': row.in_app, 'email': row.email, 'push': row.push}
+    in_app, email = old.get(topic.category, (True, False))
+    return {'in_app': in_app, 'email': email, 'push': topic.push}
+
+
 def preferences(user):
-    """``{category: (in_app, email)}`` with the defaults filled in."""
-    stored = {
+    """``{topic key: {'in_app': bool, 'email': bool, 'push': bool}}`` for
+    every topic, with the defaults filled in."""
+    stored = {p.topic: p for p in NotificationTopicPreference.objects.filter(user=user)}
+    old = {
         p.category: (p.in_app, p.email)
         for p in NotificationPreference.objects.filter(user=user)
     }
-    return {c: stored.get(c, (True, False)) for c in Category.values}
+    return {topic.key: _choices(topic, stored, old) for topic in topics.TOPICS}
 
 
-def preference_rows(user):
-    """The rows of the profile's Notifications tab."""
+def kinds_off(user, channel, group=None, prefs=None):
+    """The kinds this person turned off for ``channel`` ('in_app', 'email'
+    or 'push'). A kind that is in no topic is never off."""
+    prefs = prefs if prefs is not None else preferences(user)
+    return frozenset(
+        kind
+        for topic in topics.TOPICS
+        if (group is None or topic.group == group) and not prefs[topic.key][channel]
+        for kind in topic.kinds
+    )
+
+
+def wants_any(user, channel, group, prefs=None):
+    """Has this person a topic of ``group`` on for ``channel`` that their
+    role can get?"""
+    prefs = prefs if prefs is not None else preferences(user)
+    return any(
+        prefs[topic.key][channel] and topics.may_get(user, topic)
+        for topic in topics.in_group(group)
+    )
+
+
+def push_settings(user):
+    """This person's PushSettings, or one with the defaults (not saved)."""
+    return PushSettings.objects.filter(user=user).first() or PushSettings(user=user)
+
+
+def preference_groups(user):
+    """The profile's Notifications tab: the two groups and their rows.
+    A topic that the person's role can never get is left out."""
     prefs = preferences(user)
-    return [
-        {
-            'category': category,
-            'label': Category(category).label,
-            'help': CATEGORY_HELP[category],
-            'in_app': prefs[category][0],
-            'email': prefs[category][1],
-        }
-        for category in Category.values
-        if _may_get(user, category)
-    ]
+    groups = []
+    for group in (topics.JOBS, topics.EVENTS):
+        rows = [
+            {'key': topic.key, 'label': topic.label, 'help': topic.help, **prefs[topic.key]}
+            for topic in topics.in_group(group)
+            if topics.may_get(user, topic)
+        ]
+        if rows:
+            groups.append({
+                'key': group,
+                'label': topics.GROUP_LABELS[group],
+                'help': topics.GROUP_HELP[group],
+                'rows': rows,
+            })
+    return groups
+
+
+def _hour(value):
+    """An hour from a form, 0 to 23, or None."""
+    try:
+        hour = int(value)
+    except (TypeError, ValueError):
+        return None
+    return hour if 0 <= hour <= 23 else None
 
 
 def save_preferences(user, data):
-    """Save the Notifications tab. ``data`` is the POST: a checkbox named
-    ``<category>_in_app`` and ``<category>_email`` per category."""
-    for category in Category.values:
-        in_app = data.get(f'{category}_in_app') == 'on'
-        email = data.get(f'{category}_email') == 'on'
-        NotificationPreference.objects.update_or_create(
-            user=user, category=category, defaults={'in_app': in_app, 'email': email},
+    """Save the Notifications tab. ``data`` is the POST: for each topic a
+    checkbox named ``<topic>_in_app``, ``<topic>_email`` and
+    ``<topic>_push``, and the phone settings (``summary_hour``,
+    ``only_overdue``, ``quiet_from``, ``quiet_to``).
+
+    Only the topics on the person's form are saved. One that their role
+    cannot get keeps its value, for the day the role changes."""
+    turned_off = []
+    for topic in topics.TOPICS:
+        if not topics.may_get(user, topic):
+            continue
+        choice = {channel: data.get(f'{topic.key}_{channel}') == 'on' for channel in topics.CHANNELS}
+        NotificationTopicPreference.objects.update_or_create(
+            user=user, topic=topic.key, defaults=choice,
         )
-        if not in_app:
-            # Turned off: what is there now goes too, and the badge drops.
-            Notification.objects.filter(
-                recipient=user, category=category, read_at__isnull=True,
-            ).update(read_at=timezone.now())
+        if not choice['in_app']:
+            turned_off.extend(topic.kinds)
+    if turned_off:
+        # Turned off: what is there now goes too, and the badge drops.
+        Notification.objects.filter(
+            recipient=user, kind__in=turned_off, read_at__isnull=True,
+        ).update(read_at=timezone.now())
+
+    if 'summary_hour' in data:
+        # The form has the phone settings (web push is on for this app).
+        quiet_from, quiet_to = _hour(data.get('quiet_from')), _hour(data.get('quiet_to'))
+        if quiet_from is None or quiet_to is None or quiet_from == quiet_to:
+            quiet_from = quiet_to = None
+        summary_hour = _hour(data.get('summary_hour'))
+        PushSettings.objects.update_or_create(user=user, defaults={
+            'summary_hour': 7 if summary_hour is None else summary_hour,
+            'only_overdue': data.get('only_overdue') == 'on',
+            'quiet_from': quiet_from,
+            'quiet_to': quiet_to,
+        })
 
 
 def enabled_categories(user):
+    """The categories with a topic that shows in the app."""
     prefs = preferences(user)
-    return [c for c in Category.values if prefs[c][0]]
-
-
-def _may_get(user, category):
-    from core.permissions import has_feature_access
-    feature = CATEGORY_FEATURE.get(category)
-    if feature is None:
-        return True
-    return has_feature_access(user, feature)
+    on = {topic.category for topic in topics.TOPICS if prefs[topic.key]['in_app']}
+    return [c for c in Category.values if c in on]
 
 
 # ── Reading ──────────────────────────────────────────────────────────────────
 
 def visible(user):
-    """This person's notifications for the categories they have on."""
-    return Notification.objects.filter(recipient=user, category__in=enabled_categories(user))
+    """This person's notifications, without the topics they turned off."""
+    return Notification.objects.filter(recipient=user).exclude(kind__in=kinds_off(user, 'in_app'))
 
 
 def unread_count(user):
@@ -149,10 +219,17 @@ def _short_key(*parts):
     return raw[:120] + ':' + hashlib.sha256(raw.encode()).hexdigest()[:40]
 
 
-def _recipients(category, feature, actor):
-    """``[(user, in_app, email)]`` for an event in ``category``."""
+def _recipients(category, kind, feature, actor):
+    """``[(user, in_app, email, push)]`` for an event of ``kind``."""
     from core.permissions import has_feature_access
-    stored = {
+    topic = topics.of_kind(kind)
+    stored = {}
+    if topic is not None:
+        stored = {
+            p.user_id: (p.in_app, p.email, p.push)
+            for p in NotificationTopicPreference.objects.filter(topic=topic.key)
+        }
+    old = {
         p.user_id: (p.in_app, p.email)
         for p in NotificationPreference.objects.filter(category=category)
     }
@@ -162,9 +239,13 @@ def _recipients(category, feature, actor):
             continue
         if not has_feature_access(user, feature):
             continue
-        in_app, email = stored.get(user.pk, (True, False))
-        if in_app or email:
-            people.append((user, in_app, email))
+        if user.pk in stored:
+            in_app, email, push = stored[user.pk]
+        else:
+            in_app, email = old.get(user.pk, (True, False))
+            push = topic.push if topic is not None else False
+        if in_app or email or push:
+            people.append((user, in_app, email, push))
     return people
 
 
@@ -184,11 +265,14 @@ def notify(category, *, kind, title, body='', url='', dedupe_key, feature=None,
 def _notify(category, *, kind, title, body, url, dedupe_key, feature, tags, actor):
     made = 0
     emails = []
-    for user, in_app, email in _recipients(category, feature, actor):
+    # ``[(user id, the id of their notification in the app, or None)]``
+    phones = []
+    for user, in_app, email, push in _recipients(category, kind, feature, actor):
+        row = None
         if in_app:
             try:
                 with transaction.atomic():
-                    _, created = Notification.objects.get_or_create(
+                    row, created = Notification.objects.get_or_create(
                         recipient=user, dedupe_key=dedupe_key,
                         defaults={
                             'category': category, 'kind': kind, 'title': title[:200],
@@ -202,10 +286,18 @@ def _notify(category, *, kind, title, body, url, dedupe_key, feature, tags, acto
                 continue
         if email and user.email:
             emails.append(user.pk)
+        if push:
+            phones.append((user.pk, row.pk if row is not None else None))
+    payload = {'title': title, 'body': body, 'url': url, 'category': category}
     if emails:
         from .tasks import send_notification_email
-        payload = {'title': title, 'body': body, 'url': url, 'category': category}
         transaction.on_commit(lambda: send_notification_email.delay(emails, payload))
+    if phones:
+        from . import push as web_push
+        if web_push.enabled():
+            from .tasks import send_push
+            tag = hashlib.sha256(dedupe_key.encode()).hexdigest()[:24]
+            transaction.on_commit(lambda: send_push.delay(phones, {**payload, 'tag': tag}))
     return made
 
 
@@ -293,11 +385,10 @@ def _move_undone(horses, moved_to_id, day, back_in, actor):
         category=Category.MOVEMENT,
         dedupe_key__in=[_move_key('moved', [horse], moved_to_id, day) for horse in horses],
     )
+    # Read in the app, or sent by email or to a phone: it cannot be taken back.
     seen = (
         stale.filter(read_at__isnull=False).exists()
-        or NotificationPreference.objects.filter(
-            category=Category.MOVEMENT, email=True, user__is_active=True,
-        ).exists()
+        or any(email or push for _, _, email, push in _recipients(Category.MOVEMENT, 'moved', 'horses', None))
     )
     stale.delete()
     if not seen:
@@ -434,12 +525,63 @@ def _row_fields(row):
     }
 
 
-def _live_rows(user, today):
+def _live_rows(user, today, without=frozenset()):
+    """The Needs action rows for this person now. ``without``: kinds to
+    leave out (the topics they turned off for one channel)."""
     from core.dashboard import attention, dismissals
     items = attention.collect(user, today=today)
+    if without:
+        items = [item for item in items if item.kind not in without]
     items, _ = dismissals.without_dismissed(items)
     inbox, _ = attention.split(items, today)
     return attention.rows(inbox, user)
+
+
+def job_rows(user, channel, today=None):
+    """The open work this person wants by ``channel`` ('email' or
+    'push'), most urgent first: ``[{'title', 'body', 'url', 'severity'}]``."""
+    prefs = preferences(user)
+    if not wants_any(user, channel, topics.JOBS, prefs):
+        return []
+    rows = _live_rows(user, today or timezone.localdate(), kinds_off(user, channel, topics.JOBS, prefs))
+    result = []
+    for row in rows:
+        fields = _row_fields(row)
+        result.append({key: fields[key] for key in ('title', 'body', 'url', 'severity')})
+    return result
+
+
+def push_summary(user, today=None, rows=None):
+    """The day's summary for this person's phone, or None when there is
+    nothing to say. ``{'title', 'body', 'url', 'tag'}``."""
+    from django.urls import reverse
+
+    if rows is None:
+        rows = job_rows(user, 'push', today)
+    if not rows:
+        return None
+    overdue = sum(1 for row in rows if row['severity'] == 'overdue')
+    if push_settings(user).only_overdue and not overdue:
+        return None
+    due = sum(1 for row in rows if row['severity'] == 'due')
+    other = len(rows) - overdue - due
+    parts = []
+    if overdue:
+        parts.append(f'{overdue} overdue')
+    if due:
+        parts.append(f'{due} due today')
+    if other:
+        parts.append(f'{other} to check')
+    names = [row['title'] for row in rows[:3]]
+    body = ' · '.join(names)
+    if len(rows) > 3:
+        body += f' and {len(rows) - 3} more'
+    return {
+        'title': 'Work to do: ' + ', '.join(parts),
+        'body': body,
+        'url': reverse('dashboard') + '?notifications=action',
+        'tag': 'summary',
+    }
 
 
 def sync_actions(user, *, force=False, today=None):
@@ -465,10 +607,10 @@ def _sync_actions(user, today):
             recipient=user, category=Category.ACTION, resolved_at__isnull=True,
         )
     }
-    in_app, _ = preferences(user)[Category.ACTION]
+    prefs = preferences(user)
     live = {}
-    if in_app:
-        for row in _live_rows(user, today):
+    if wants_any(user, 'in_app', topics.JOBS, prefs):
+        for row in _live_rows(user, today, kinds_off(user, 'in_app', topics.JOBS, prefs)):
             due = row.due_date.isoformat() if row.due_date else ''
             live[_short_key('action', row.key, due)] = row
 

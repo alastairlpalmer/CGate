@@ -35,10 +35,39 @@
 <h2 id="choose">Choose your notifications</h2>
 <ol class="help-steps">
     <li>Select the sliders icon at the top of the notification panel. You can also open <strong>Your profile</strong> and select <strong>Notifications</strong>.</li>
-    <li>For each type, select <strong>In the app</strong>, <strong>By email</strong>, or both.</li>
+    <li>Find the topic, for example <strong>Farrier</strong> or <strong>A horse arrives</strong>. You see only the topics that your role can use.</li>
+    <li>Select where you get it: <strong>App</strong> (the notification panel), <strong>Email</strong>, <strong>Phone</strong>, or more than one.</li>
+    <li>To select or clear a full column, use the box in the <strong>All</strong> row.</li>
     <li>Select <strong>Save choices</strong>.</li>
 </ol>
-<p>Emails about horse movements and money come when the change occurs. Emails about <strong>Needs action</strong> come as one message each morning.</p>
+<p>The topics are in two groups:</p>
+<ul>
+    <li><strong>Work to do</strong> is the work in <strong>Needs action</strong>, for example a vaccination that is due. By email and on your phone, you get one summary each day.</li>
+    <li><strong>When something happens</strong> is a change, for example a horse that arrives or an invoice that is paid. You get it when the change occurs.</li>
+</ul>
+<p class="help-note">When you clear <strong>App</strong> for a topic, that work does not show in your notification panel. The record stays on its own page, and other users see it as before.</p>
+
+<h2 id="phone">Get notifications on your phone</h2>
+<p>Your phone can show a notification when Cgate is closed. Do these steps one time on each phone or computer that you use.</p>
+<ol class="help-steps">
+    <li>On an iPhone or iPad, first put Cgate on the Home Screen and open it from its icon: see <a href="{% url 'help_article' 'install-the-app' %}">Install Cgate on your phone</a>. An iPhone needs iOS 16.4 or later.</li>
+    <li>Open <strong>Your profile</strong> and select <strong>Notifications</strong>.</li>
+    <li>Select <strong>Turn on notifications</strong>.</li>
+    <li>When the phone asks, select <strong>Allow</strong>.</li>
+    <li>Select <strong>Send a test</strong>. A notification comes in a few seconds.</li>
+</ol>
+<p>Your phone gets the topics that you select in the <strong>Phone</strong> column. At the start, that is all of <strong>Work to do</strong> and none of <strong>When something happens</strong>.</p>
+<p>The number on the icon of the app is the number of notifications that you have not read. Some phones do not show a number.</p>
+<p class="help-note">When you sign out, Cgate stops the notifications to that phone. After you sign in again, select <strong>Turn on notifications</strong> again. The list below the button shows each device that gets notifications. Select <strong>Remove</strong> to stop one, for example a phone that you lost.</p>
+
+<h2 id="phone-times">Choose when your phone gets them</h2>
+<p>These choices are below the topics, under <strong>When your phone gets them</strong>.</p>
+<ul>
+    <li><strong>Send the summary of work to do at</strong>: the hour of the one summary each day, for example 07:00. On a day with no work, there is no summary.</li>
+    <li><strong>Send the summary only on a day with overdue work</strong>: select this if you do not want a summary for work that is only due today.</li>
+    <li><strong>Quiet hours</strong>: in these hours, your phone gets no notification from <strong>When something happens</strong>. Those notifications stay in the notification panel. The summary comes at the hour that you chose.</li>
+</ul>
+<p>Select <strong>Save choices</strong> after a change.</p>
 
 <h2 id="dismiss">Dismiss work for the whole yard</h2>
 <p>An administrator can remove a needs-action notification for all users.</p>
@@ -53,7 +82,15 @@
     <dt>I moved a horse, but I have no notification. Why?</dt>
     <dd>Cgate does not tell you about the changes that you make. Other users get the notification.</dd>
     <dt>I do not get emails. What do I do?</dt>
-    <dd>Make sure that your profile has an email address. Then make sure that <strong>By email</strong> is selected for that type.</dd>
+    <dd>Make sure that your profile has an email address. Then make sure that <strong>Email</strong> is selected for that topic.</dd>
+    <dt>My phone gets no notifications. What do I do?</dt>
+    <dd>Open <strong>Your profile</strong> and select <strong>Notifications</strong>. If you see <strong>Turn on notifications</strong>, select it. If you see <strong>On</strong>, select <strong>Send a test</strong>. If the test does not come, make sure that the settings of the phone allow notifications for Cgate, and that the phone is not in a mode that hides notifications.</dd>
+    <dt>The page says that notifications are blocked. What do I do?</dt>
+    <dd>You, or the phone, said no to notifications for Cgate. Open the settings of the phone, find Cgate (or the browser), and allow notifications. Then open the page again.</dd>
+    <dt>I do not see <strong>Turn on notifications</strong> on my iPhone. Why?</dt>
+    <dd>An iPhone gives notifications only to an app on the Home Screen. Put Cgate on the Home Screen and open it from its icon. The iPhone must have iOS 16.4 or later.</dd>
+    <dt>The summary did not come this morning. Why?</dt>
+    <dd>There is no summary on a day with no work in the topics that you selected. If you selected <strong>only on a day with overdue work</strong>, there is none when nothing is overdue.</dd>
     <dt>Some work does not show in Needs action. Why?</dt>
     <dd>Your role may not give you access to that area. Also, your yard can turn off some reminders in <strong>Settings</strong>, under <strong>Reminders</strong>.</dd>
     <dt>A notification stays after I did the work. Why?</dt>

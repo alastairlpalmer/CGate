@@ -511,33 +511,105 @@ def send_notification_email(user_ids, payload):
 
 @shared_task
 def send_action_digests():
-    """Each morning: one email per person who asked for Needs action by
-    email, listing what is open for them now."""
+    """Each morning: one email per person who asked for work to do by
+    email, listing what is open for them now in the topics they chose."""
     from django.contrib.auth import get_user_model
 
-    from .centre import Category, preferences, sync_actions
+    from .centre import job_rows, sync_actions
     from .emails import send_action_digest
-    from .models import Notification, NotificationPreference
 
     sent = 0
-    wanted = NotificationPreference.objects.filter(
-        category=Category.ACTION, email=True,
-    ).values_list('user_id', flat=True)
-    for user in get_user_model().objects.filter(pk__in=wanted, is_active=True).exclude(email=''):
+    for user in get_user_model().objects.filter(is_active=True).exclude(email=''):
+        rows = job_rows(user, 'email')
+        if not rows:
+            continue
         sync_actions(user, force=True)
-        if not preferences(user)[Category.ACTION][0]:
-            # In the app off, email on: the sync made no rows, so read the
-            # live list for the email.
-            from .centre import _live_rows
-            rows = [{'title': r.title, 'body': r.subtitle, 'url': r.url, 'severity': r.severity}
-                    for r in _live_rows(user, timezone.localdate())]
-        else:
-            rows = [
-                {'title': n.title, 'body': n.body, 'url': n.url, 'severity': n.severity}
-                for n in Notification.objects.filter(
-                    recipient=user, category=Category.ACTION, resolved_at__isnull=True,
-                ).order_by('due_date', 'title')
-            ]
-        if rows:
-            sent += int(send_action_digest(user, rows))
+        sent += int(send_action_digest(user, rows))
     return f"Sent {sent} needs-action digest(s)"
+
+
+# ── To a phone (notifications/push.py) ───────────────────────────────────────
+
+@shared_task
+def send_push(recipients, payload):
+    """Send one movement or money notification to the phones of the
+    people who asked for its topic on their phone.
+
+    ``recipients``: ``[[user id, the id of their notification in the app
+    or None]]``. A tap on the phone opens that notification, which marks
+    it as read. In a person's quiet hours nothing is sent: the
+    notification waits in the app, if they have that topic in the app.
+    """
+    from django.contrib.auth import get_user_model
+    from django.urls import reverse
+
+    from . import push
+    from .centre import push_settings, unread_count
+
+    if not push.enabled():
+        return 'disabled'
+    rows = {int(user_id): row_id for user_id, row_id in recipients}
+    hour = timezone.localtime().hour
+    sent = 0
+    keys = None
+    for user in get_user_model().objects.filter(pk__in=rows, is_active=True):
+        if not push.has_device(user) or push_settings(user).is_quiet(hour):
+            continue
+        keys = keys or push.key_pair()
+        message = dict(payload, badge=unread_count(user))
+        if rows[user.pk]:
+            message['url'] = reverse('notification_open', args=[rows[user.pk]])
+        sent += push.send_to_user(user, message, keys=keys)
+    return f"Sent {sent} push notification(s)"
+
+
+# The summary goes in the hour the person chose. If the worker was down
+# in that hour, it still goes in the two hours after it.
+SUMMARY_LATE_HOURS = 2
+
+
+@shared_task
+def send_push_summaries(now=None):
+    """Each hour: the day's summary of work to the phone of each person
+    whose hour it is. One a day, and none on a day with nothing to do.
+    ``now``: the yard's time, for a test."""
+    from django.contrib.auth import get_user_model
+    from django.db.models import Q
+
+    from . import push
+    from .centre import push_summary, unread_count
+    from .models import PushSettings, PushSubscription
+
+    if not push.enabled():
+        return 'disabled'
+    now = now or timezone.localtime()
+    today = now.date()
+    sent = 0
+    if not PushSubscription.objects.exists():
+        return "Sent 0 push summary(ies)"
+    # Before a day is claimed: if this worker cannot read the key, the
+    # task fails (Settings shows it) and each summary can still go later.
+    keys = push.key_pair()
+    with_device = PushSubscription.objects.values_list('user_id', flat=True).distinct()
+    for user in get_user_model().objects.filter(pk__in=with_device, is_active=True):
+        settings_row, _ = PushSettings.objects.get_or_create(user=user)
+        if not settings_row.summary_hour <= now.hour <= settings_row.summary_hour + SUMMARY_LATE_HOURS:
+            continue
+        # Claim the day first, so two workers send one summary.
+        claimed = PushSettings.objects.filter(pk=settings_row.pk).filter(
+            Q(last_summary_on__isnull=True) | Q(last_summary_on__lt=today),
+        ).update(last_summary_on=today)
+        if not claimed:
+            continue
+        try:
+            summary = push_summary(user, today)
+        except Exception:
+            logger.exception('Could not make the push summary for user %s', user.pk)
+            continue
+        if summary is None:
+            continue
+        summary['badge'] = unread_count(user)
+        sent += int(bool(push.send_to_user(
+            user, summary, ttl=push.TTL_SUMMARY, topic='summary', keys=keys,
+        )))
+    return f"Sent {sent} push summary(ies)"

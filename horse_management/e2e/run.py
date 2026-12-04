@@ -52,7 +52,7 @@ SEEDS = ('tools/qa/seed_qa.py', 'tools/qa/mobile_seed.py', 'tools/qa/phone_yard_
 # The three lanes take about the same time (160 to 200 seconds each).
 LANES = (
     ('injury', ('injury_flow', 'injury_more', 'injury_tile', 'worming_egg_count')),
-    ('visits', ('injury_edge', 'visit_injury_link', 'visit_vaccinations')),
+    ('visits', ('injury_edge', 'visit_injury_link', 'visit_vaccinations', 'push_settings')),
     ('photos', ('visit_photos', 'record_tiles', 'phone_screens')),
 )
 
@@ -86,6 +86,8 @@ def safe_environment(folder, port=None):
         'CACHE_URL': 'locmemcache://',
         'CELERY_BROKER_URL': 'memory://',
         'BACKUP_ENABLED': 'False',
+        # A notification to a phone is made and not sent: no push service.
+        'WEB_PUSH_DRY_RUN': 'True',
         # No file store, no error reports, no analytics, no accounts
         # package, no sign-in with Google, no heartbeat.
         'MEDIA_S3_BUCKET': '', 'MEDIA_S3_ACCESS_KEY': '', 'MEDIA_S3_SECRET_KEY': '', 'MEDIA_S3_ENDPOINT': '',
