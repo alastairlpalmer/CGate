@@ -26,7 +26,7 @@ brotli~=1.2
 sentry-sdk[django]~=2.74
 
 # Off-site backups: upload to any S3-compatible store (core/backup/).
-boto3~=1.43
+boto3~=1.44
 
 # Uploads held in an S3-compatible bucket rather than a local disk, so
 # every service can read them (settings.STORAGES / MEDIA_S3_*).
@@ -56,11 +56,11 @@ gunicorn~=26.2
 psycopg2-binary~=2.9.11
 
 # PDF Generation
-reportlab~=5.1.0
+reportlab~=5.1.2
 
 # Task queue
 celery~=5.7.0
-redis~=8.1.0
+redis~=8.2.0
 django-celery-beat~=2.9.0
 django-celery-results~=2.6.0
 
@@ -69,7 +69,7 @@ django-celery-results~=2.6.0
 # CVE here is reachable by anyone who can add a horse photo. 12.1.1
 # carried 27 of them.
 Pillow~=13.0
-pillow-heif~=1.8.1  # decode iPhone HEIC uploads (converted to JPEG on save)
+pillow-heif~=1.9.0  # decode iPhone HEIC uploads (converted to JPEG on save)
 
 # Development
 django-debug-toolbar~=6.2.0
