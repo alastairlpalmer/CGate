@@ -296,3 +296,25 @@ def turnout_line(context, horse, compact=False, placement=None):
     }
 
 
+
+
+# The sidebar's drop-down groups (templates/includes/_sidebar.html), each
+# with the addresses of its pages. Breeding is under /health/ but in Manage,
+# so it is tested before Yard. The longest-prefix rule in base.html's
+# syncNav marks the link; this only says which group to open and mark.
+NAV_SECTIONS = (
+    ('manage', ('/training/', '/health/breeding/')),
+    ('office', ('/owners/', '/finances/', '/invoicing/', '/billing/charges/',
+                '/billing/costs/', '/billing/providers/')),
+    ('yard', ('/horses/', '/locations/', '/placements/', '/health/', '/billing/feed')),
+)
+
+
+@register.filter
+def nav_section(path):
+    """'/health/farrier/' -> 'yard': the sidebar group that holds a page."""
+    path = path or ''
+    for section, prefixes in NAV_SECTIONS:
+        if any(path.startswith(p) for p in prefixes):
+            return section
+    return ''

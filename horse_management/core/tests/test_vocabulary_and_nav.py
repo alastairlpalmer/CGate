@@ -100,8 +100,9 @@ class TemplateCommentLintTests(SimpleTestCase):
         self.assertIn('#}', one_line.split('{#', 1)[1])
 
 
-class OwnersInFinanceTests(TestCase):
-    """Owners belongs to Finance: its page is contacts and billing."""
+class OwnersInOfficeTests(TestCase):
+    """Owners belongs to the Office group: its page is contacts and billing.
+    Horses and Locations are in Yard (templates/includes/_sidebar.html)."""
 
     @classmethod
     def setUpTestData(cls):
@@ -110,41 +111,41 @@ class OwnersInFinanceTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
-    def _sidebar(self):
-        html = self.client.get(reverse('horse_list')).content.decode()
-        return html[:html.index('User footer')]
+    def _sidebar(self, name='horse_list'):
+        html = self.client.get(reverse(name)).content.decode()
+        start = html.index('<aside class="app-sidebar')
+        return html[start:html.index('User footer', start)]
 
-    def test_owners_sits_under_the_finance_heading(self):
+    def test_owners_sits_in_the_office_group(self):
         sidebar = self._sidebar()
-        finance = sidebar.index('>Finance<')
+        manage = sidebar.index('id="nav-group-manage"')
+        office = sidebar.index('id="nav-group-office"')
         owners = sidebar.index(f'href="{reverse("owner_list")}"')
-        manage = sidebar.index('>Manage<')
-        self.assertLess(manage, finance)
-        self.assertLess(finance, owners, 'Owners should follow the Finance heading')
+        self.assertLess(manage, office)
+        self.assertLess(office, owners, 'Owners should be in the Office group')
 
-    def test_manage_still_holds_horses_and_locations(self):
+    def test_yard_holds_horses_and_locations(self):
         sidebar = self._sidebar()
-        manage = sidebar.index('>Manage<')
-        finance = sidebar.index('>Finance<')
+        yard = sidebar.index('id="nav-group-yard"')
+        manage = sidebar.index('id="nav-group-manage"')
         for name in ('horse_list', 'location_list'):
             with self.subTest(name=name):
                 position = sidebar.index(f'href="{reverse(name)}"')
-                self.assertLess(manage, position)
-                self.assertLess(position, finance)
+                self.assertLess(yard, position)
+                self.assertLess(position, manage)
 
-    def test_finance_heading_shows_for_an_owners_only_role(self):
-        """Owners alone must still get its group heading."""
+    def test_office_group_shows_for_an_owners_only_role(self):
+        """Owners alone must still get its group."""
         user = make_user_with_access('ownersonly', horses='view', owners='view')
         self.client.force_login(user)
-        html = self.client.get(reverse('horse_list')).content.decode()
-        self.assertIn('>Finance<', html)
-        self.assertIn(reverse('owner_list'), html)
+        sidebar = self._sidebar()
+        self.assertIn('>Office<', sidebar)
+        self.assertIn(reverse('owner_list'), sidebar)
 
-    def test_manage_heading_hidden_when_only_owners_is_visible(self):
-        """Owners no longer keeps the Manage heading alive on its own."""
+    def test_manage_group_hidden_when_only_owners_is_visible(self):
+        """Owners does not keep the Manage group alive on its own."""
         user = make_user_with_access('financeonly', owners='view')
         self.client.force_login(user)
-        html = self.client.get(reverse('owner_list')).content.decode()
-        sidebar = html[:html.index('User footer')]
+        sidebar = self._sidebar('owner_list')
         self.assertNotIn('>Manage<', sidebar)
-        self.assertIn('>Finance<', sidebar)
+        self.assertIn('>Office<', sidebar)

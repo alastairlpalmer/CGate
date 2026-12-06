@@ -52,15 +52,15 @@ class SidebarContentTests(TestCase):
         self.assertIsNotNone(tag)
         self.assertIn('lg:hidden', tag.group(1))
 
-    def test_support_and_settings_sit_above_the_profile_card(self):
+    def test_settings_and_support_sit_above_the_profile_card(self):
         sidebar = _sidebar(self._get())
         support = sidebar.index(f'href="{reverse("help_index")}"')
         settings_link = sidebar.index(f'href="{reverse("app_settings")}"')
         card = sidebar.index('sidebar-user-card')
         nav_end = sidebar.index('User footer')
-        self.assertLess(nav_end, support)
-        self.assertLess(support, settings_link)
-        self.assertLess(settings_link, card)
+        self.assertLess(nav_end, settings_link)
+        self.assertLess(settings_link, support)
+        self.assertLess(support, card)
 
     def test_profile_card_shows_name_and_email(self):
         sidebar = _sidebar(self._get())
@@ -75,6 +75,94 @@ class SidebarContentTests(TestCase):
     def test_settings_marked_active_on_the_settings_page(self):
         sidebar = _sidebar(self._get('app_settings'))
         self.assertRegex(sidebar, r'class="nav-link-active" title="Settings"')
+
+
+def _nav(html):
+    sidebar = _sidebar(html)
+    return sidebar[sidebar.index('id="app-sidebar-nav"'):sidebar.index('User footer')]
+
+
+def _group(nav, key):
+    start = nav.rindex('<div class="nav-group', 0, nav.index(f'id="nav-group-{key}"'))
+    end = nav.find('<div class="nav-group', nav.index(f'id="nav-group-{key}"'))
+    return nav[start:end if end != -1 else len(nav)]
+
+
+class SidebarGroupTests(TestCase):
+    """Dashboard on its own, then the Yard, Manage and Office drop-downs.
+    Health holds Farrier, Feed and Vet."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = make_admin('grouper')
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def _nav(self, name='horse_list'):
+        return _nav(self.client.get(reverse(name)).content.decode())
+
+    def test_dashboard_then_yard_manage_office(self):
+        nav = self._nav()
+        order = [nav.index(f'title="{t}"') for t in ('Dashboard', 'Yard', 'Manage', 'Office')]
+        self.assertEqual(order, sorted(order))
+        self.assertLess(nav.index('class="nav-divider"'), nav.index('title="Yard"'))
+        self.assertNotIn('nav-group-label', nav)
+
+    def test_each_group_holds_its_pages(self):
+        nav = self._nav()
+        groups = {
+            'yard': ('horse_list', 'location_list', 'health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_visit_list'),
+            'manage': ('breeding_list',),
+            'office': ('owner_list', 'finances'),
+        }
+        for key, names in groups.items():
+            group = _group(nav, key)
+            for name in names:
+                with self.subTest(group=key, page=name):
+                    self.assertIn(f'href="{reverse(name)}"', group)
+
+    def test_farrier_feed_and_vet_hang_under_health(self):
+        yard = _group(self._nav(), 'yard')
+        branch = yard[yard.index('<div class="nav-branch">'):]
+        self.assertTrue(branch.split('<a href="')[1].startswith(reverse('health_dashboard')))
+        for name in ('farrier_list', 'feed_dashboard', 'vet_visit_list'):
+            with self.subTest(page=name):
+                self.assertIn(f'href="{reverse(name)}"', branch)
+
+    def test_group_of_the_current_page_starts_open_and_marked(self):
+        cases = {'horse_list': 'yard', 'farrier_list': 'yard', 'breeding_list': 'manage',
+                 'owner_list': 'office', 'invoice_list': 'office'}
+        for name, key in cases.items():
+            with self.subTest(page=name):
+                nav = self._nav(name)
+                for other in ('yard', 'manage', 'office'):
+                    group = _group(nav, other)
+                    head = group[:group.index('>')]
+                    if other == key:
+                        self.assertIn('is-open has-active', head)
+                        self.assertIn('navGroup(true)', head)
+                    else:
+                        self.assertNotIn('has-active', head)
+                        self.assertIn('navGroup(false)', head)
+
+    def test_vet_is_marked_on_vet_visits_and_health_is_not(self):
+        nav = self._nav('vet_visit_list')
+        self.assertRegex(nav, rf'href="{reverse("vet_visit_list")}"\s+class="nav-link-active"')
+        self.assertRegex(nav, rf'href="{reverse("health_dashboard")}"\s+class="nav-link"')
+
+
+class SidebarGroupAccessTests(TestCase):
+
+    def test_feed_is_a_plain_yard_link_without_health(self):
+        user = make_user_with_access('feedonly2', feed='view')
+        self.client.force_login(user)
+        nav = _nav(self.client.get(reverse('feed_dashboard')).content.decode())
+        self.assertIn('id="nav-group-yard"', nav)
+        self.assertIn(f'href="{reverse("feed_dashboard")}"', nav)
+        self.assertNotIn('nav-branch', nav)
+        self.assertNotIn('id="nav-group-manage"', nav)
+        self.assertNotIn('id="nav-group-office"', nav)
 
 
 class SidebarSearchAccessTests(TestCase):

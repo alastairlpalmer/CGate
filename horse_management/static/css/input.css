@@ -2185,6 +2185,52 @@ a.pane-item-title:hover { @apply text-forest; }
            hover:text-white hover:bg-white/10 transition-[color,background-color,opacity] duration-100 shrink-0;
 }
 
+/* The nav: Dashboard, a divider, then the Yard, Manage and Office
+   drop-downs. A group's button is a nav-link with a chevron; the group that
+   holds the current page has white text and a cream icon. Its pages hang
+   from a tree line under the icon, and the current one has a cream dot.
+   syncNav (base.html) rewrites each link's class to nav-link or
+   nav-link-active, so the tree is styled from .nav-tree, not on the <a>. */
+.nav-divider { @apply my-2 mx-3 border-t border-white/10; }
+.nav-group-btn { @apply w-full; }
+.nav-group-chev { @apply w-4 h-4 shrink-0 text-white/50 transition-transform duration-150; }
+.nav-group.is-open .nav-group-chev { rotate: 90deg; }
+.nav-group.has-active > .nav-group-btn { @apply text-white font-semibold; }
+.nav-group.has-active > .nav-group-btn > svg:first-child { color: #E6E1D1; }
+
+/* The tree. 1.375rem puts the line under the centre of the group's icon
+   (0.75rem padding + half of the 1.25rem icon, less half the line). */
+.nav-tree { @apply flex flex-col pt-0.5 pb-1; margin-left: 1.3125rem; }
+.nav-tree > * { position: relative; }
+.nav-branch > .nav-tree { margin-left: 1.25rem; }
+/* The line down the tree: full height past every item but the last. */
+.nav-tree > *::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+    border-left: 1.5px solid rgb(255 255 255 / 0.22);
+}
+/* The curve into each item, ending at the middle of its 2.25rem row. */
+.nav-tree > *::after {
+    content: ''; position: absolute; left: 0; top: 0; width: 0.75rem; height: 1.125rem;
+    border-left: 1.5px solid rgb(255 255 255 / 0.22);
+    border-bottom: 1.5px solid rgb(255 255 255 / 0.22);
+    border-bottom-left-radius: 0.5rem;
+}
+.nav-tree > *:last-child::before { display: none; }
+/* The pages: no icon, a quiet row, a cream dot on the current one. */
+.nav-tree a.nav-link,
+.nav-tree a.nav-link-active {
+    @apply min-h-9 py-1.5 pr-2 gap-2 rounded-btn ring-0 shadow-none;
+    padding-left: 1.75rem;
+}
+.nav-tree a.nav-link-active {
+    @apply bg-transparent text-white font-semibold;
+    background-image: radial-gradient(circle, #E6E1D1 0 3px, transparent 3.5px);
+    background-repeat: no-repeat;
+    background-size: 8px 8px;
+    background-position: 0.875rem 50%;
+}
+.nav-tree a.nav-link:hover { @apply bg-white/[0.05]; }
+
 /* Search. The results panel opens to the right of the sidebar, over the
    page, so it can be as wide as the app bar's panel was. */
 .sidebar-tools { @apply relative flex items-start gap-2 px-3 pb-3 shrink-0; }
@@ -2390,6 +2436,14 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-collapsed .sidebar-user-dots,
 .sidebar-collapsed .side-search-kbd { display: none; }
 .sidebar-collapsed .app-sidebar nav a { justify-content: center; padding-left: 0; padding-right: 0; }
+.sidebar-collapsed .app-sidebar nav .nav-group-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+/* On the rail a group is its icon: no chevron, no tree (x-show sets an
+   inline display, so this needs !important). The group that holds the
+   current page gets the active tile, so the rail still says where you are. */
+.sidebar-collapsed .nav-group-chev { display: none; }
+.sidebar-collapsed .app-sidebar .nav-group > .nav-tree { display: none !important; }
+.sidebar-collapsed .nav-group.has-active > .nav-group-btn { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
+.sidebar-collapsed .nav-divider { @apply mx-1; }
 
 /* The logo and the expand button share one square: side by side they
    need 74px and the rail has 40px, which made them overlap. The button
