@@ -276,7 +276,17 @@
             h.hidden = kind !== 'all';
         });
         list.querySelectorAll('[data-card-site]').forEach(function (site) {
-            site.hidden = !site.querySelector('[data-kind]:not([hidden])');
+            var any = !!site.querySelector('[data-kind]:not([hidden])');
+            site.hidden = !any;
+            // Fields or Barns is a question: show the answer, not a closed
+            // fold. On All, a fold the filter opened closes again.
+            if (any && kind !== 'all' && !site.open) {
+                site.open = true;
+                site.setAttribute('data-kind-opened', '');
+            } else if (kind === 'all' && site.hasAttribute('data-kind-opened')) {
+                site.open = false;
+                site.removeAttribute('data-kind-opened');
+            }
         });
     }
 

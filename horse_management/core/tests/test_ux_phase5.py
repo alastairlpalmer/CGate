@@ -316,19 +316,23 @@ class LocationSiteFoldTests(TestCase):
 
     def fold(self, body, site):
         import re
-        return re.search(r'<details class="group-fold" x-data="settingsFold" data-fold-key="locations:%s"( open)?>' % site, body)
+        return re.search(r'<details class="group-fold" x-data="settingsFold" data-card-site data-fold-key="locations:%s"( open)?>' % site, body)
+
+    def cards(self, **params):
+        # Every site on one page: the cards of All sites.
+        return self.client.get(reverse('location_list'), {'view': 'cards', 'site': '_all', **params}).content.decode()
 
     def test_a_site_with_horses_opens_and_an_empty_site_is_one_line(self):
-        body = self.client.get(reverse('location_list')).content.decode()
+        body = self.cards()
         self.assertEqual(self.fold(body, 'Home').group(1), ' open')
         self.assertIsNone(self.fold(body, 'Away').group(1))
-        self.assertIn('1 horse &middot; 1 location', body)
-        self.assertIn('0 horses &middot; 2 locations', body)
+        self.assertIn('1 horse &middot; 1 field', body)
+        self.assertIn('0 horses &middot; 2 fields', body)
         # The cards of a closed site are still on the page, for the reader who opens it.
         self.assertIn('Far Field', body)
 
     def test_a_search_opens_every_site_it_shows(self):
-        body = self.client.get(reverse('location_list'), {'search': 'Far'}).content.decode()
+        body = self.cards(search='Far')
         self.assertEqual(self.fold(body, 'Away').group(1), ' open')
 
     def test_a_yard_with_one_site_opens_it(self):
@@ -337,9 +341,9 @@ class LocationSiteFoldTests(TestCase):
         Location.objects.filter(site='Home').update(site='Away')
         from core.models import Placement
         Placement.objects.all().delete()
-        body = self.client.get(reverse('location_list')).content.decode()
+        body = self.cards()
         self.assertEqual(self.fold(body, 'Away').group(1), ' open')
-        self.assertIn('0 horses &middot; 3 locations', body)
+        self.assertIn('0 horses &middot; 3 fields', body)
 
 
 class ListRowTests(LocationSiteFoldTests):

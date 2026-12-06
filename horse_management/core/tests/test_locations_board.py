@@ -159,24 +159,30 @@ class BoardPageTests(BoardFixture):
     def body(self, **params):
         return self.client.get(self.url, params).content.decode()
 
-    def test_the_rail_names_the_site_and_says_how_much_is_drawn(self):
+    def test_the_rail_counts_the_fields_and_says_how_much_is_drawn(self):
+        """The site is named once, in the page's top bar
+        (docs/LOCATIONS_FILTERS_PLAN.md 2.1). A site with no barn has no
+        filter: the rail counts its fields."""
         body = self.body()
         self.assertIn('data-site-board', body)
         self.assertIn('Somerford', body)
-        self.assertIn('4 of 5 locations on the map', body)
+        self.assertIn('5 fields</p>', body)
+        self.assertIn('4 of 5 fields on the map', body)
         self.assertIn('2 ready to take horses', body)
+        self.assertNotIn('data-kind-filter', body)
 
     def test_the_rest_strip_is_on_the_usage_tab_not_the_rail(self):
         """Moved in December 2026 (docs/LOCATIONS_PAGE_UI_PLAN.md 2.5)."""
         body = self.body()
         self.assertNotIn('data-loc-bar', body)
         self.assertNotIn('Rest &amp; rotation', body)
-        usage = self.body(tab='usage')
+        usage = self.body(view='usage')
         self.assertEqual(usage.count('data-loc-bar'), 5)
         self.assertIn('Rest &amp; rotation', usage)
 
     def test_the_rest_strip_runs_longest_rested_first(self):
-        strip = self.client.get(self.url, {'tab': 'usage'}).context['usage_board']['strip']
+        blocks = self.client.get(self.url, {'view': 'usage'}).context['usage_blocks']
+        strip = blocks[0]['board']['strip']
         order = [bar['name'] for bar in strip['bars']]
         self.assertEqual(order[:3], ['Hill-Whitakers', 'Hawkhill', 'Caravan Field'])
 
@@ -300,19 +306,27 @@ class SiteSwitchTests(BoardFixture):
     def body(self, **params):
         return self.client.get(self.url, params).content.decode()
 
-    def test_the_rail_offers_the_other_site_in_a_dropdown(self):
-        """A menu under the name, not a panel that takes the rail over
-        (docs/LOCATIONS_PAGE_UI_PLAN.md 2.2)."""
+    def test_the_top_bar_offers_the_other_site_in_a_dropdown(self):
+        """A small menu beside the page title, not a panel that takes the
+        rail over (docs/LOCATIONS_FILTERS_PLAN.md 2.3)."""
         body = self.body()
         self.assertIn('data-site-dd-button', body)
-        self.assertIn('id="loc-site-dd-board"', body)
+        self.assertIn('id="loc-site-dd"', body)
         self.assertIn('Bicknoller', body)
         self.assertNotIn('data-rail-sites', body)
         self.assertNotIn('data-board-action', body)
 
+    def test_the_menu_offers_all_sites_first(self):
+        body = self.body()
+        menu = body[body.index('id="loc-site-dd"'):]
+        menu = menu[:menu.index('</div>')]
+        self.assertLess(menu.index('All sites'), menu.index('Bicknoller'))
+        self.assertLess(menu.index('Bicknoller'), menu.index('Somerford'))
+        self.assertIn('?view=map&amp;site=_all', menu)
+
     def test_the_menu_is_closed_until_asked(self):
         body = self.body()
-        menu = body[body.index('id="loc-site-dd-board"'):]
+        menu = body[body.index('id="loc-site-dd"'):]
         self.assertIn('hidden', menu[:menu.index('>')])
         self.assertIn('aria-expanded="false"', body)
 
@@ -335,15 +349,16 @@ class SiteSwitchTests(BoardFixture):
         shell is what swapped the whole page into #main-content, one more
         app bar and sidebar per switch."""
         body = self.body()
-        panel = body[body.index('id="loc-site-dd-board"'):]
-        panel = panel[:panel.index('loc-rail-controls')]
+        panel = body[body.index('id="loc-site-dd"'):]
+        panel = panel[:panel.index('data-testid="view-switch"')]
         # The site rows only. "+ Add a location" is a pop-up and carries
         # its own htmx, on itself, which is the pattern this is defending.
         rows = [
             chunk for chunk in panel.split('<a ')[1:]
             if 'loc-site-item' in chunk[:chunk.index('>')]
         ]
-        self.assertEqual(len(rows), 2)
+        # All sites, Bicknoller, Somerford.
+        self.assertEqual(len(rows), 3)
         for row in rows:
             with self.subTest(row=row[:60]):
                 self.assertNotIn('hx-select', row[:row.index('>')])
@@ -359,23 +374,38 @@ class SiteSwitchTests(BoardFixture):
 
 @override_settings(LOCATION_MAPS_ENABLED=True)
 class ChromeTests(BoardFixture):
-    """The two switches above the board share one row.
-
-    Stacked, they cost the board a band of empty page before it started.
-    """
+    """One switch of three views, Map | Cards | Usage, in the top bar
+    (docs/LOCATIONS_FILTERS_PLAN.md 2.2). It took the place of two
+    switches, Locations | Usage and Map | Cards."""
 
     def setUp(self):
         self.client.force_login(make_admin())
 
-    def test_both_switches_sit_in_one_row(self):
-        body = self.client.get(self.url).content.decode()
-        row = body.split('loc-chrome')[1].split('{# /chrome #}')[0]
-        self.assertIn('aria-label="Locations view"', row)
-        self.assertIn('aria-label="Locations layout"', row)
-
-    def test_the_usage_tab_has_no_layout_switch_to_show(self):
-        body = self.client.get(self.url, {'tab': 'usage'}).content.decode()
+    def switch(self, **params):
+        body = self.client.get(self.url, params).content.decode()
         self.assertNotIn('aria-label="Locations layout"', body)
+        part = body.split('data-testid="view-switch"', 1)[1]
+        return part[:part.index('</div>')]
+
+    def test_one_switch_has_the_three_views(self):
+        switch = self.switch(site='Somerford')
+        self.assertIn('?view=map&amp;site=Somerford', switch)
+        self.assertIn('?view=cards&amp;site=Somerford', switch)
+        self.assertIn('?view=usage&amp;site=Somerford', switch)
+        self.assertLess(switch.index('Map'), switch.index('Cards'))
+        self.assertLess(switch.index('Cards'), switch.index('Usage'))
+
+    def test_the_usage_view_keeps_the_switch_and_marks_usage(self):
+        switch = self.switch(view='usage')
+        usage = switch[switch.index('?view=usage'):]
+        self.assertIn('is-active', usage[:usage.index('>')])
+
+    @override_settings(LOCATION_MAPS_ENABLED=False)
+    def test_with_maps_off_there_is_no_map_view(self):
+        switch = self.switch()
+        self.assertNotIn('?view=map', switch)
+        self.assertIn('?view=cards', switch)
+        self.assertIn('?view=usage', switch)
 
 
 @override_settings(LOCATION_MAPS_ENABLED=True)

@@ -218,7 +218,7 @@ class SiteBoardTests(TestCase):
             response = self.client.get(reverse('location_list'))
             self.assertNotContains(response, 'data-site-board')
             self.assertNotContains(response, '?view=map')
-        self.assertEqual(response.context['current_tab'], 'locations')
+        self.assertEqual(response.context['location_view'], 'cards')
         self.assertContains(response, 'Grain store field')
 
     def test_pinned_marker_on_the_badge(self):
@@ -237,7 +237,7 @@ class SiteBoardTests(TestCase):
         self.assertEqual(payload['located'], 2)
 
     def test_the_cards_view_uses_the_ring_partial(self):
-        response = self.client.get(reverse('location_list') + '?view=cards')
+        response = self.client.get(reverse('location_list') + '?view=cards&site=_all')
         self.assertContains(response, '0 of 12 spaces used')
         self.assertContains(response, 'width:44px;height:44px', count=3)
 

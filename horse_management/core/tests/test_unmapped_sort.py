@@ -49,7 +49,7 @@ class UnmappedOrderTests(TestCase):
 
     def names(self, body, block_start):
         block = body.split(block_start, 1)[1].split('</div>\n', 1)[0]
-        return re.findall(r'data-name="([^"]+)" data-unmapped', block)
+        return re.findall(r'data-name="([^"]+)"[^>]*data-unmapped', block)
 
     def body(self):
         return self.client.get(reverse('location_list')).content.decode()
@@ -69,10 +69,20 @@ class UnmappedOrderTests(TestCase):
 
     def test_both_scripts_sort_the_block(self):
         # The block keeps its place at the end, and its rows are put in
-        # the order of the sort that is on.
-        for name, rows in (('locations_mobile.js', 'rows'), ('locations_board.js', 'looseRows')):
-            script = (Path(settings.BASE_DIR) / 'static' / 'js' / name).read_text()
-            block = script.split("querySelector('[data-loc-unmapped]')", 1)[1].split('unmapped-count', 1)[0]
-            self.assertIn(f'{rows}.sort(function', block, name)
-            self.assertIn('compareRows(state.sort', block, name)
-            self.assertIn('appendChild(r.el)', block, name)
+        # the order of the sort that is on: fields before barns, then the
+        # sort (static/js/tests/locations_kind.test.js tests the order).
+        def script(name):
+            return (Path(settings.BASE_DIR) / 'static' / 'js' / name).read_text()
+
+        phone = script('locations_mobile.js')
+        block = phone.split("querySelector('[data-loc-unmapped]')", 1)[1].split('unmapped-count', 1)[0]
+        self.assertIn('rows.sort(order)', block)
+        self.assertIn('appendChild(r.el)', block)
+        self.assertIn('K.orderRows(sort, a, b)', phone.split('function order(', 1)[1].split('\n    }', 1)[0])
+
+        board = script('locations_board.js')
+        block = board.split("querySelectorAll('[data-loc-unmapped]')", 1)[1].split('unmapped-count', 1)[0]
+        self.assertIn('fillBox(box, kind, sort)', block)
+        fill = board.split('function fillBox(', 1)[1].split('\n    }', 1)[0]
+        self.assertIn('orderRows(sort', fill)
+        self.assertIn('appendChild(r.el)', fill)

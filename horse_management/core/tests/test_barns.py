@@ -211,11 +211,11 @@ class BarnUsageRulesTests(BarnTestCase):
             'usage': 'rested', 'change_date': self.today.isoformat(),
         }).status_code, 404)
 
-    def test_the_usage_tab_lists_no_barn(self):
+    def test_the_usage_view_lists_no_barn(self):
         make_barn()
         Location.objects.create(name='Back Paddock', site='Manor Farm')
-        response = self.client.get(reverse('location_list'), {'tab': 'usage'})
-        names = [row['name'] for _site, rows in response.context['usage_overview'] for row in rows]
+        response = self.client.get(reverse('location_list'), {'view': 'usage', 'site': '_all'})
+        names = [row['name'] for block in response.context['usage_blocks'] for row in block['board']['rows']]
         self.assertEqual(names, ['Back Paddock'])
 
 
@@ -385,16 +385,19 @@ class BarnPagesTests(BarnTestCase):
         self.assertNotContains(response, 'data-testid="barn-plan"')
         self.assertContains(response, '?tab=usage')
 
-    def test_cards_group_barns_then_fields_on_a_site_with_both(self):
+    def test_cards_group_fields_then_barns_on_a_site_with_both(self):
+        """Fields first: most of a yard is fields
+        (docs/LOCATIONS_FILTERS_PLAN.md 9, decision 3)."""
         make_barn(stables=20)
         Location.objects.create(name='Back Paddock', site='Manor Farm')
         Location.objects.create(name='Hill Field', site='Other Farm')
-        response = self.client.get(reverse('location_list'), {'view': 'cards'})
+        response = self.client.get(reverse('location_list'), {'view': 'cards', 'site': '_all'})
         grouped = {site: locs for site, locs, _n in response.context['grouped_locations']}
         manor = grouped['Manor Farm']
-        self.assertEqual([loc.name for loc in manor], ['Top Barn', 'Back Paddock'])
-        self.assertEqual([loc.type_heading for loc in manor], ['Barns', 'Fields'])
-        self.assertEqual(manor[0].stable_summary, (20, 0))
+        self.assertEqual([loc.name for loc in manor], ['Back Paddock', 'Top Barn'])
+        self.assertEqual([loc.type_heading for loc in manor], ['Fields', 'Barns'])
+        self.assertEqual(manor[1].stable_summary, (20, 0))
+        self.assertEqual((manor.fields, manor.barns), (1, 1))
         # A site with one type gets no heading at all.
         self.assertEqual([loc.type_heading for loc in grouped['Other Farm']], [''])
         self.assertContains(response, 'data-testid="location-type-heading"', count=2)

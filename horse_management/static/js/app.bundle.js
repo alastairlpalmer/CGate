@@ -5146,6 +5146,8 @@
     var LABEL_CELL_W = 170, LABEL_CELL_H = 90;
     var COMPACT_BADGE_MIN = 6;
     var FIT_PADDING = [36, 36];
+    // The least height of map above the phone's sheet worth fitting to.
+    var FIT_BAND_MIN = 80;
     // All sites (docs/LOCATIONS_FILTERS_PLAN.md 4.1): the pointer stays on
     // a row this long before the map moves to a site out of view, so a
     // quick run down the list does not swing the map; then the move.
@@ -5904,8 +5906,9 @@
                     var bottom = sheet ? box.bottom - sheet.getBoundingClientRect().top : 0;
                     var top = FIT_PADDING[1];
                     bottom = Math.max(FIT_PADDING[1], bottom + 12);
-                    // A sheet pulled up to full would leave no band at all.
-                    if (top + bottom > box.height * 0.7) { return { padding: FIT_PADDING }; }
+                    // A sheet pulled up to full leaves too thin a band to
+                    // fit to. Half leaves enough, even on a small phone.
+                    if (box.height - top - bottom < FIT_BAND_MIN) { return { padding: FIT_PADDING }; }
                     return {
                         paddingTopLeft: [FIT_PADDING[0], Math.round(top)],
                         paddingBottomRight: [FIT_PADDING[0], Math.round(bottom)]
@@ -6513,13 +6516,40 @@
                 swap: 'innerHTML'
             }).catch(function () { /* said by js/connection.js */ });
         }
-        if (state.snap === 'peek') { setSnap('half'); }
+        var rising = state.snap === 'peek';
+        if (rising) { setSnap('half'); }
         markRows();
         // Aim the map at what was picked, so the sheet and the map agree.
+        // The map keeps its fit clear of the sheet, so it must measure the
+        // sheet where it stops, not on its way up.
         var site = p.getAttribute('data-site');
-        window.dispatchEvent(new CustomEvent('yardway:map-focus', {
-            detail: { site: site, highlight: parseInt(state.pk, 10) }
-        }));
+        var pk = parseInt(state.pk, 10);
+        var aim = function () {
+            window.dispatchEvent(new CustomEvent('yardway:map-focus', {
+                detail: { site: site, highlight: pk }
+            }));
+        };
+        if (rising) { whenSheetStops(aim); } else { aim(); }
+    }
+
+    /** Run `then` once the sheet has finished its move to a snap. */
+    function whenSheetStops(then) {
+        var panel = sheet();
+        var done = false;
+        function go() {
+            if (done) { return; }
+            done = true;
+            if (panel) { panel.removeEventListener('transitionend', onEnd); }
+            then();
+        }
+        function onEnd(e) {
+            if (e.target === panel && e.propertyName === 'transform') { go(); }
+        }
+        // No move to wait for: reduced motion turns the transition off.
+        if (!panel || parseFloat(getComputedStyle(panel).transitionDuration) === 0) { go(); return; }
+        panel.addEventListener('transitionend', onEnd);
+        // A move that is cut short sends no transitionend.
+        setTimeout(go, 400);
     }
 
     function clearSelection() {
@@ -7048,7 +7078,17 @@
             h.hidden = kind !== 'all';
         });
         list.querySelectorAll('[data-card-site]').forEach(function (site) {
-            site.hidden = !site.querySelector('[data-kind]:not([hidden])');
+            var any = !!site.querySelector('[data-kind]:not([hidden])');
+            site.hidden = !any;
+            // Fields or Barns is a question: show the answer, not a closed
+            // fold. On All, a fold the filter opened closes again.
+            if (any && kind !== 'all' && !site.open) {
+                site.open = true;
+                site.setAttribute('data-kind-opened', '');
+            } else if (kind === 'all' && site.hasAttribute('data-kind-opened')) {
+                site.open = false;
+                site.removeAttribute('data-kind-opened');
+            }
         });
     }
 

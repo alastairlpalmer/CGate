@@ -158,7 +158,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
                 <h2 id="usage-rest-title-{{ forloop.counter }}" class="text-base font-semibold text-charcoal">Rest &amp; rotation</h2>
                 <span class="text-xs text-sage">{{ strip.summary }}</span>
             </div>
-            <p class="mt-1 text-[13px] text-sage">One bar for each location, the longest rested first. A taller bar has rested longer. Click a bar to open the location{% if usage_open_on_board %} on the map{% endif %}.</p>
+            <p class="mt-1 text-[13px] text-sage">One bar per field, the longest rested first. A taller bar has rested longer. Click a bar to open it{% if usage_open_on_board %} on the map{% endif %}.</p>
             <div class="loc-rest-bars is-tall" aria-label="Days of rest for each location">
                 {% for bar in strip.bars %}
                 <a href="{{ bar.url }}" class="loc-rest-bar" data-loc-bar data-pk="{{ bar.pk }}"
@@ -177,11 +177,13 @@ with a sheet over it on a phone (locations/_phone_map.html).
         </section>
         {% endif %}
 
-        <!-- Each location: the state now and a timeline of the period -->
+        {% comment %}One row per field: the state now and a timeline of
+        the period. A barn has no land use, so the list holds fields only
+        and says so (docs/LOCATIONS_FILTERS_PLAN.md 3.4).{% endcomment %}
         <section class="card p-4" aria-labelledby="usage-fields-title-{{ forloop.counter }}" data-testid="usage-fields">
             <div class="flex items-baseline justify-between gap-3">
-                <h2 id="usage-fields-title-{{ forloop.counter }}" class="text-base font-semibold text-charcoal">Each location</h2>
-                <span class="text-xs text-sage">{{ usage_board.rows|length }} location{{ usage_board.rows|length|pluralize }}</span>
+                <h2 id="usage-fields-title-{{ forloop.counter }}" class="text-base font-semibold text-charcoal">Fields</h2>
+                <span class="text-xs text-sage">{{ usage_board.rows|length }} field{{ usage_board.rows|length|pluralize }}</span>
             </div>
             <p class="mt-1 text-[13px] text-sage">The band shows each land use in date order, {{ usage_dates_label }}. A gap is days with no record.</p>
             <div class="loc-rest-key">
@@ -193,7 +195,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
             {% if usage_board.rows %}
             <div class="mt-3 divide-y divide-light-sage">
                 <div class="usage-row is-head py-1.5 text-xs font-semibold text-sage" aria-hidden="true">
-                    <span class="usage-name hidden lg:block">Location</span>
+                    <span class="usage-name hidden lg:block">Field</span>
                     <span class="usage-now hidden lg:block">Now</span>
                     <span class="usage-ticks relative block h-4">
                         {% for tick in usage_board.ticks %}{% if tick.labelled %}<span class="absolute top-0 pl-1 whitespace-nowrap border-l border-light-sage leading-4{% if tick.minor %} hidden lg:block{% endif %}" style="left: {{ tick.left|unlocalize }}%">{{ tick.label }}</span>{% endif %}{% endfor %}

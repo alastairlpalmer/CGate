@@ -304,13 +304,40 @@
                 swap: 'innerHTML'
             }).catch(function () { /* said by js/connection.js */ });
         }
-        if (state.snap === 'peek') { setSnap('half'); }
+        var rising = state.snap === 'peek';
+        if (rising) { setSnap('half'); }
         markRows();
         // Aim the map at what was picked, so the sheet and the map agree.
+        // The map keeps its fit clear of the sheet, so it must measure the
+        // sheet where it stops, not on its way up.
         var site = p.getAttribute('data-site');
-        window.dispatchEvent(new CustomEvent('yardway:map-focus', {
-            detail: { site: site, highlight: parseInt(state.pk, 10) }
-        }));
+        var pk = parseInt(state.pk, 10);
+        var aim = function () {
+            window.dispatchEvent(new CustomEvent('yardway:map-focus', {
+                detail: { site: site, highlight: pk }
+            }));
+        };
+        if (rising) { whenSheetStops(aim); } else { aim(); }
+    }
+
+    /** Run `then` once the sheet has finished its move to a snap. */
+    function whenSheetStops(then) {
+        var panel = sheet();
+        var done = false;
+        function go() {
+            if (done) { return; }
+            done = true;
+            if (panel) { panel.removeEventListener('transitionend', onEnd); }
+            then();
+        }
+        function onEnd(e) {
+            if (e.target === panel && e.propertyName === 'transform') { go(); }
+        }
+        // No move to wait for: reduced motion turns the transition off.
+        if (!panel || parseFloat(getComputedStyle(panel).transitionDuration) === 0) { go(); return; }
+        panel.addEventListener('transitionend', onEnd);
+        // A move that is cut short sends no transitionend.
+        setTimeout(go, 400);
     }
 
     function clearSelection() {

@@ -169,8 +169,10 @@ class PhoneMapPageTests(PhoneMapFixture):
         site including this one, how much of it is drawn — which is what
         you need before you switch, not after."""
         body = self.body()
-        self.assertIn('3 locations &middot; 2 mapped', body)
-        self.assertIn('1 location &middot; 0 mapped', body)
+        self.assertIn('3 fields &middot; 2 on the map', body)
+        self.assertIn('1 field &middot; 0 on the map', body)
+        # All sites first, with the sum of them.
+        self.assertIn('4 fields &middot; 2 on the map', body)
 
     def test_the_selector_rides_in_the_app_bar_rather_than_a_row_of_its_own(self):
         """One row of chrome over the map, using the same teleport the
@@ -192,11 +194,17 @@ class PhoneMapPageTests(PhoneMapFixture):
         # No rest record reads as -1, never as "rested nought days".
         self.assertIn('data-rest="-1"', body)
 
-    def test_the_usage_page_is_still_reachable_from_the_sheet(self):
-        self.assertIn(f'{self.url}?tab=usage', self.body())
+    def test_the_three_views_are_reachable_from_the_sheet(self):
+        body = self.body(site='Somerford')
+        switch = body.split('data-testid="phone-view-switch"', 1)[1].split('</nav>', 1)[0]
+        self.assertIn(f'{self.url}?view=map&amp;site=Somerford', switch)
+        self.assertIn(f'{self.url}?view=cards&amp;site=Somerford', switch)
+        self.assertIn(f'{self.url}?view=usage&amp;site=Somerford', switch)
 
     def test_usage_does_not_build_a_map_it_cannot_show(self):
-        self.assertNotIn('data-phone-map', self.body(tab='usage'))
+        response = self.client.get(self.url, {'view': 'usage'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('data-phone-map', response.content.decode())
 
     def test_the_cards_view_drops_both_shapes_of_the_board(self):
         body = self.body(view='cards')

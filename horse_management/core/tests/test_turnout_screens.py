@@ -267,7 +267,7 @@ class TurnoutOnlyGroundTests(TurnoutScreenTestCase):
         self.assertEqual((data['horses'][index], data['capacity'][index]), (2, 20))
 
     def test_turnout_is_a_usage_the_pages_can_show(self):
-        response = self.client.get(reverse('location_list'), {'tab': 'usage'})
+        response = self.client.get(reverse('location_list'), {'view': 'usage', 'site': '_all'})
         self.assertContains(response, 'Turnout')
         response = self.client.get(reverse('location_detail', args=[self.paddock.pk]))
         self.assertContains(response, 'Turnout')

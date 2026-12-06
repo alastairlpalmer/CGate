@@ -34,6 +34,8 @@
     var LABEL_CELL_W = 170, LABEL_CELL_H = 90;
     var COMPACT_BADGE_MIN = 6;
     var FIT_PADDING = [36, 36];
+    // The least height of map above the phone's sheet worth fitting to.
+    var FIT_BAND_MIN = 80;
     // All sites (docs/LOCATIONS_FILTERS_PLAN.md 4.1): the pointer stays on
     // a row this long before the map moves to a site out of view, so a
     // quick run down the list does not swing the map; then the move.
@@ -792,8 +794,9 @@
                     var bottom = sheet ? box.bottom - sheet.getBoundingClientRect().top : 0;
                     var top = FIT_PADDING[1];
                     bottom = Math.max(FIT_PADDING[1], bottom + 12);
-                    // A sheet pulled up to full would leave no band at all.
-                    if (top + bottom > box.height * 0.7) { return { padding: FIT_PADDING }; }
+                    // A sheet pulled up to full leaves too thin a band to
+                    // fit to. Half leaves enough, even on a small phone.
+                    if (box.height - top - bottom < FIT_BAND_MIN) { return { padding: FIT_PADDING }; }
                     return {
                         paddingTopLeft: [FIT_PADDING[0], Math.round(top)],
                         paddingBottomRight: [FIT_PADDING[0], Math.round(bottom)]

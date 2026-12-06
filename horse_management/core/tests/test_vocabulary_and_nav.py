@@ -3,6 +3,11 @@
 "Location" is the model name and the word the interface uses. "Field" is
 wrong the moment the record is Big Barn or Stables Block A, and it crept
 in once already through the archive work — so it is worth a lint.
+
+"Field" is correct where it names a field and not a barn: the Fields |
+Barns | All filter on the Locations page, and counts such as "11 fields ·
+1 barn" (docs/LOCATIONS_FILTERS_PLAN.md 2). Those lines say "fields"
+with no determiner in front, so the lint below does not see them.
 """
 
 import re

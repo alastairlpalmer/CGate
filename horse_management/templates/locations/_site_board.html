@@ -43,7 +43,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
         <div id="loc-rail-detail" class="loc-rail-detail" hidden></div>
 
         <div class="loc-rail-list" data-rail-list>
-            {% comment %}The head of the list: the Fields | Barns | All filter
+            {% comment %}The head of the list: the kind filter (Fields | Barns | All)
             where the site has barns (docs/LOCATIONS_FILTERS_PLAN.md 3.1),
             and the horses in the rows that show. The site is the choice in
             the page's top bar, so it is not here.{% endcomment %}
@@ -79,7 +79,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
 
             {% comment %}One part for each site: one for a single site, and
             for All sites one under each site's heading (plan 4.1). In a
-            part, the fields come first, then the barns (plan 9, decision
+            part, fields come first, then barns (plan 9, decision
             3); on All, each kind has a small heading. The script filters and
             sorts inside each box and keeps the order of the kinds.{% endcomment %}
             <div class="loc-rail-rows" data-loc-rows>
