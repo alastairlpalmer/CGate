@@ -1,4 +1,4 @@
-"""The Finance group of the sidebar: Owners and one Finances item, whose
+"""The Office group of the sidebar: Owners and one Finances item, whose
 four pages share a tab bar (includes/_finance_tabs.html)."""
 
 import re
@@ -26,9 +26,9 @@ class FinanceSidebarTests(TestCase):
         self.admin = make_admin('moneyboss')
         self.client.force_login(self.admin)
 
-    def test_finance_group_has_two_items(self):
+    def test_office_group_has_two_items(self):
         sidebar = _sidebar(self.client.get(reverse('horse_list')).content.decode())
-        finance = sidebar[sidebar.index('>Finance<'):]
+        finance = sidebar[sidebar.index('>Office<'):]
         self.assertEqual(finance.count('<a href='), 2)
         self.assertIn(f'href="{reverse("owner_list")}"', finance)
         self.assertIsNotNone(_finance_link(finance))

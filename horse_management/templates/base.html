@@ -572,6 +572,16 @@
             if (!href || href === '#') return;
             a.className = (a === sidebarActive) ? 'nav-link-active' : 'nav-link';
         });
+        // The drop-down group that holds the current page is marked, and
+        // opens if it was closed. The others keep the state the reader left.
+        document.querySelectorAll('aside .nav-group').forEach(function (group) {
+            var holds = !!(sidebarActive && group.contains(sidebarActive));
+            group.classList.toggle('has-active', holds);
+            if (holds && window.Alpine) {
+                var data = window.Alpine.$data(group);
+                if (data && !data.open) data.open = true;
+            }
+        });
         // Mobile tab bar
         var tabBar = document.getElementById('mobile-tab-bar');
         if (tabBar) {
@@ -808,6 +818,25 @@
 <!-- Register Alpine components before Alpine starts (loaded with defer) -->
 <script>
 document.addEventListener('alpine:init', function() {
+    // ── Sidebar drop-down groups (includes/_sidebar.html) ──
+    // On the rail the pages are hidden, so a click on a group's icon
+    // widens the sidebar and opens that group.
+    Alpine.data('navGroup', function (startOpen) {
+        return {
+            open: !!startOpen,
+            toggle: function () {
+                var root = document.documentElement;
+                if (root.classList.contains('sidebar-collapsed')) {
+                    var widen = document.querySelector('[data-sidebar-toggle]');
+                    if (widen) widen.click();
+                    this.open = true;
+                } else {
+                    this.open = !this.open;
+                }
+            }
+        };
+    });
+
     // ── List filters ──
     // The toggle lives in the app bar (teleported, see
     // includes/_filter_toggle.html); the panel stays with the list. The

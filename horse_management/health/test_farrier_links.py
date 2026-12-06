@@ -65,7 +65,8 @@ class MenuItemTests(TestCase):
                 body = self.client.get(url).content.decode()
                 item = body[body.index(f'href="{HUB_URL}" {NAV_ITEM}'):][:250]
                 self.assertIn('nav-link-active', item)
-                health = body[body.index(f'href="{reverse("health_dashboard")}"'):][:300]
+                health = body[body.index(f'href="{reverse("health_dashboard")}"'):]
+                health = health[:health.index('</a>')]
                 self.assertNotIn('nav-link-active', health)
 
 

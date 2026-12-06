@@ -1,0 +1,18 @@
+{% comment %}
+Farrier, Feed and Vet in the sidebar (includes/_sidebar.html). They sit
+under Health in the Yard group; for a role that cannot see Health they
+are plain Yard links. The classes are swapped by syncNav in base.html, so
+an <a> here carries only nav-link or nav-link-active.
+{% endcomment %}
+{% if feature_access.health.view or feature_access.charges.view %}
+<a href="{% url 'farrier_list' %}" data-nav="farrier" data-nav-match="/health/farrier"
+   class="{% if '/health/farrier' in request.path %}nav-link-active{% else %}nav-link{% endif %}" title="Farrier"><span class="sidebar-label">Farrier</span></a>
+{% endif %}
+{% if feature_access.feed.view %}
+<a href="{% url 'feed_dashboard' %}"
+   class="{% if '/billing/feed' in request.path %}nav-link-active{% else %}nav-link{% endif %}" title="Feed"><span class="sidebar-label">Feed</span></a>
+{% endif %}
+{% if feature_access.health.view %}
+<a href="{% url 'vet_visit_list' %}"
+   class="{% if '/health/vet-visits/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" title="Vet"><span class="sidebar-label">Vet</span></a>
+{% endif %}
