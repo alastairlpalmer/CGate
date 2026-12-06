@@ -48,7 +48,7 @@ class FinanceSidebarTests(TestCase):
     def test_phone_menu_has_one_finances_item(self):
         html = self.client.get(reverse('horse_list')).content.decode()
         sheet = html[html.index('id="more-sheet"'):]
-        sheet = sheet[sheet.index('>Finance<'):sheet.index('<!-- Account -->')]
+        sheet = sheet[sheet.index('>Office<'):sheet.index('<!-- Account -->')]
         self.assertEqual(sheet.count('<a href='), 2)
 
 
