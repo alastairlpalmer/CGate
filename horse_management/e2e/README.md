@@ -55,6 +55,7 @@ the app gave no answer of 500.
 | `worming_egg_count` | A worming treatment that is for an egg count. | 40 |
 | `visit_photos` | Photos on a vet visit: the form, the Timeline, the lists, the Photos card, the injury. | 134 |
 | `push_settings` | The profile's Notifications tab: turn notifications on and off for a device, send a test, the choices per topic, the summary hour and quiet hours, sign-out. The browser's push parts are a stand-in, and the app sends nothing (`WEB_PUSH_DRY_RUN`). | 82 |
+| `locations_filters` | The Locations page: the top bar, All sites (the map moves to the site of a row), the Fields, Barns, All filter in the list, in Cards and on the phone, the site menu and Usage. Map tiles are a stand-in. | 24 |
 
 Each test runs its steps one time at phone size and one time at computer
 size.

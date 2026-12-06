@@ -2,10 +2,11 @@
 (docs/LOCATIONS_PAGE_UI_PLAN.md).
 
 Covered here:
-  - one header shape in the rail, and no "In use" chip beside "Grazing"
-  - the page remembers the site, Map or Cards, and the usage period
+  - one top bar for the page, and no "In use" chip beside "Grazing"
+  - the page remembers the site, the view (Map, Cards or Usage) and the
+    usage period
   - ?open=<pk> opens a location of the site shown, and nothing else
-  - the Usage tab: one site at a time, the state now, the rest strip, a
+  - the Usage view: one site at a time, the state now, the rest strip, a
     timeline per field, and no day after today
   - core.views._usage_board, the arithmetic behind the Usage tab
 """
@@ -33,13 +34,27 @@ class HeaderTests(BoardFixture):
     def setUp(self):
         self.client.force_login(make_admin())
 
-    def test_the_rail_header_has_the_detail_header_rows(self):
-        """A 28 px top row, the title, the facts: the rail does not jump
-        when a location opens."""
-        body = self.client.get(self.url).content.decode()
-        self.assertIn('loc-head-eyebrow', body)
-        self.assertIn('<h1 class="loc-head-title">Somerford</h1>', body)
-        self.assertIn('loc-head-meta', body)
+    def test_one_bar_holds_the_title_the_site_and_the_views(self):
+        """docs/LOCATIONS_FILTERS_PLAN.md 2.1: the title and the site
+        choice read as a path, the view switch is at the right."""
+        def bar():
+            body = self.client.get(self.url, {'site': 'Somerford'}).content.decode()
+            # The rail does not name the site again.
+            self.assertNotIn('loc-head-title', body)
+            return body.split('class="loc-top"', 1)[1].split('<!-- ═══', 1)[0]
+
+        # One site: its name, and no menu to open.
+        one = bar()
+        self.assertIn('<h1 class="page-title page-title-list">Locations</h1>', one)
+        self.assertIn('data-testid="site-name"', one)
+        self.assertNotIn('data-testid="site-button"', one)
+        self.assertIn('<span class="truncate">Somerford</span>', one)
+        self.assertIn('data-testid="view-switch"', one)
+        # Two sites: a menu.
+        Location.objects.create(name='Long Acre', site='Bicknoller')
+        two = bar()
+        self.assertIn('data-testid="site-button"', two)
+        self.assertIn('<span class="truncate">Somerford</span>', two)
 
     def test_the_detail_says_grazing_once(self):
         url = reverse('location_preview', args=[self.grazing.pk])
@@ -113,24 +128,34 @@ class RememberTests(BoardFixture):
         self.assertEqual(self.get().context['location_view'], 'cards')
 
     def test_the_usage_period_is_remembered(self):
-        self.get(tab='usage', range='3mo')
-        self.assertEqual(self.get(tab='usage').context['usage_range'], '3mo')
+        self.get(view='usage', range='3mo')
+        self.assertEqual(self.get(view='usage').context['usage_range'], '3mo')
 
     def test_a_year_is_remembered_with_its_year(self):
         last_year = timezone.localdate().year - 1
-        self.get(tab='usage', range='year', year=last_year)
-        response = self.get(tab='usage')
+        self.get(view='usage', range='year', year=last_year)
+        response = self.get(view='usage')
         self.assertEqual(response.context['usage_range'], 'year')
         self.assertEqual(response.context['usage_year'], last_year)
 
-    def test_the_usage_tab_opens_on_the_saved_site(self):
+    def test_the_usage_view_opens_on_the_saved_site(self):
         self.get(site='Bicknoller')
-        self.assertEqual(self.get(tab='usage').context['usage_site'], 'Bicknoller')
+        blocks = self.get(view='usage').context['usage_blocks']
+        self.assertEqual([b['key'] for b in blocks], ['Bicknoller'])
 
-    def test_the_menu_link_lands_on_the_board_not_on_usage(self):
-        """The tab is not kept: "Locations" always opens the board."""
-        self.get(tab='usage')
-        self.assertEqual(self.get().context['current_tab'], 'locations')
+    def test_usage_is_remembered_like_the_other_views(self):
+        """docs/LOCATIONS_FILTERS_PLAN.md 2.2: Usage is one of the three
+        views now, so the menu link opens it again."""
+        self.get(view='usage')
+        self.assertEqual(self.get().context['location_view'], 'usage')
+
+    def test_the_old_usage_address_goes_to_the_usage_view(self):
+        response = self.get(tab='usage', range='3mo', site='Bicknoller')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('view=usage', response['Location'])
+        self.assertIn('range=3mo', response['Location'])
+        self.assertIn('site=Bicknoller', response['Location'])
+        self.assertNotIn('tab=', response['Location'])
 
 
 @override_settings(LOCATION_MAPS_ENABLED=True)
@@ -168,25 +193,44 @@ class UsageTabTests(BoardFixture):
         )
 
     def usage(self, **params):
-        return self.client.get(self.url, {'tab': 'usage', 'site': 'Somerford', **params})
+        return self.client.get(self.url, {'view': 'usage', 'site': 'Somerford', **params})
+
+    def board(self, response):
+        """The usage board of the one site shown."""
+        blocks = response.context['usage_blocks']
+        self.assertEqual(len(blocks), 1)
+        return blocks[0]['board']
 
     def rows(self, response):
-        return {row['name']: row for row in response.context['usage_board']['rows']}
+        return {row['name']: row for row in self.board(response)['rows']}
 
     def test_one_site_at_a_time(self):
         names = self.rows(self.usage())
         self.assertIn('Hawkhill', names)
         self.assertNotIn('Long Acre', names)
-        names = self.rows(self.client.get(self.url, {'tab': 'usage', 'site': 'Bicknoller'}))
+        names = self.rows(self.client.get(self.url, {'view': 'usage', 'site': 'Bicknoller'}))
         self.assertEqual(list(names), ['Long Acre'])
 
-    def test_the_site_dropdown_keeps_the_period(self):
+    def test_all_sites_is_one_block_for_each_site(self):
+        response = self.client.get(self.url, {'view': 'usage', 'site': '_all'})
+        blocks = response.context['usage_blocks']
+        self.assertEqual([b['label'] for b in blocks], ['Bicknoller', 'Somerford'])
+        self.assertTrue(response.context['usage_many'])
+        body = response.content.decode()
+        self.assertEqual(body.count('data-testid="usage-site-title"'), 2)
+        # One site: no heading, the top bar names it.
+        self.assertNotIn('data-testid="usage-site-title"', self.usage().content.decode())
+
+    def test_the_site_menu_keeps_the_view_and_the_period(self):
         body = self.usage(range='3mo').content.decode()
-        self.assertIn('id="loc-site-dd-usage"', body)
-        self.assertIn('?tab=usage&amp;range=3mo&amp;site=Bicknoller', body)
+        self.assertIn('id="loc-site-dd"', body)
+        self.assertIn('?view=usage&amp;site=Bicknoller', body)
+        # The period is saved, so the other site opens on it too.
+        response = self.client.get(self.url, {'view': 'usage', 'site': 'Bicknoller'})
+        self.assertEqual(response.context['usage_range'], '3mo')
 
     def test_the_four_facts_about_now(self):
-        facts = self.usage().context['usage_board']['facts']
+        facts = self.board(self.usage())['facts']
         self.assertEqual(facts['ready']['count'], 2)
         self.assertEqual(facts['ready']['names'], 'Hill-Whitakers, Hawkhill')
         self.assertEqual(facts['recovering']['count'], 1)
@@ -239,7 +283,7 @@ class UsageTabTests(BoardFixture):
 
     def test_the_legend_lists_only_the_land_uses_on_the_tab(self):
         # Red Hatches has horses, three fields rest: no hay, no mixed.
-        board = self.usage().context['usage_board']
+        board = self.board(self.usage())
         self.assertEqual(sorted(board['used']), ['horses', 'rested'])
         body = self.usage().content.decode()
         key = body.split('data-testid="usage-fields"', 1)[1].split('usage-row is-head', 1)[0]

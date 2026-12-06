@@ -238,10 +238,11 @@ class BatchedUsageQueryTests(TestCase):
         self.assertLessEqual(with_strip, without + 2)
 
     def test_locations_usage_tab_is_batched_too(self):
-        """The tab this helper was extracted from must benefit as well."""
+        """The Usage view this helper was extracted from must benefit as well,
+        with every site on it."""
         with CaptureQueriesContext(connection) as ctx:
             response = self.client.get(
-                reverse('location_list'), {'tab': 'usage'},
+                reverse('location_list'), {'view': 'usage', 'site': '_all'},
             )
         self.assertEqual(response.status_code, 200)
         usage_queries = [

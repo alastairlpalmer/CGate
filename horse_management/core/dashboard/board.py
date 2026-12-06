@@ -209,6 +209,41 @@ def map_locations_by_site():
     return {band['name']: _shape_band(band) for band in sites_overview()}
 
 
+ALL_SITES = '_all'
+
+
+def all_sites_payload(bands, keys):
+    """The payloads of the sites in ``keys`` as one, for All sites on the
+    Locations page (docs/LOCATIONS_FILTERS_PLAN.md 4). ``bands`` is
+    ``map_locations_by_site()``, so this costs no query. Each location
+    keeps its ``site``; the payload's own site is ``ALL_SITES``.
+
+    ``sites`` lists each site in order with its counts, for the rail's
+    site parts and the map's first view.
+    """
+    from django.urls import reverse
+
+    parts = [bands[key] for key in keys]
+    return {
+        'urls': {'list': reverse('location_list')},
+        'site': ALL_SITES,
+        'horses': sum(part['horses'] for part in parts),
+        'total': sum(part['total'] for part in parts),
+        'located': sum(part['located'] for part in parts),
+        'unlocated': sum(part['unlocated'] for part in parts),
+        'locations': [loc for part in parts for loc in part['locations']],
+        'sites': [
+            {
+                'name': part['site'],
+                'horses': part['horses'],
+                'total': part['total'],
+                'located': part['located'],
+            }
+            for part in parts
+        ],
+    }
+
+
 def _shape_band(band):
     from django.urls import reverse
     from ..boundary_import import anchor_for, area_hectares, display_geometry

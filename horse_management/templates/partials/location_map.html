@@ -39,9 +39,10 @@ map button opens the Map tab.
      x-data="locationMap({ variant: '{{ variant }}', picks: {{ picks|yesno:'true,false' }}, highlight: {{ highlight|default:'null' }} })"
      data-site="{{ payload.site }}">
     {{ payload|json_script:map_id }}
-    <div x-ref="map" class="absolute inset-0" role="img" aria-label="Map of {{ payload.site|default:'the site' }}"></div>
+    <div x-ref="map" class="absolute inset-0" role="img" aria-label="Map of {% if payload.sites %}all sites{% else %}{{ payload.site|default:'the site' }}{% endif %}"></div>
     <svg x-ref="leaders" class="location-map-leaders" aria-hidden="true"></svg>
     <div x-ref="hint" class="location-map-hint" hidden aria-live="polite"></div>
+    {% if payload.sites %}{# All sites: the site in view (docs/LOCATIONS_FILTERS_PLAN.md 4.1). #}<p x-ref="site" class="location-map-site" hidden aria-live="polite"></p>{% endif %}
     <button type="button" class="location-map-fit" @click.stop="focus(highlight)" title="Show the whole site again">Fit</button>
     <button type="button" class="location-map-tiles" @click.stop="toggleTiles()" :aria-pressed="tiles ? 'true' : 'false'"
             :title="tiles ? 'Hide the map behind the shapes' : 'Show the map behind the shapes'">Map</button>

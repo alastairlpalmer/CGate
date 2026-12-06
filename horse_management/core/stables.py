@@ -333,6 +333,26 @@ def barn_summaries(barns):
     return {row['location_id']: (row['total'], row['off']) for row in rows}
 
 
+def barn_stable_use(barn_pks):
+    """``{barn pk: (stables with a horse, stables in use)}`` for the rows
+    of barns on the Locations board ("6 of 8 stables",
+    docs/LOCATIONS_FILTERS_PLAN.md 3.3). A stable out of use, or a gap in
+    the plan, is not counted. A barn with no stables is not in the result.
+
+    One query however many barns there are.
+    """
+    rows = Stable.objects.filter(
+        location__in=list(barn_pks), is_gap=False, in_use=True,
+    ).values('location_id').annotate(
+        total=Count('pk', distinct=True),
+        filled=Count(
+            'pk', distinct=True,
+            filter=Q(stays__pk__isnull=False, stays__end_date__isnull=True),
+        ),
+    )
+    return {row['location_id']: (row['filled'], row['total']) for row in rows}
+
+
 # ──────────────────────────────────────────────────────────────────────────
 # Who is in which stable (phase 2a)
 # ──────────────────────────────────────────────────────────────────────────

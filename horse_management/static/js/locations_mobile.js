@@ -77,7 +77,53 @@
     function page() { return document.querySelector('[data-phone-map]'); }
     function sheet() { return document.querySelector('[data-loc-sheet]'); }
 
-    var state = { snap: 'peek', pk: null, filter: 'all', sort: 'horses' };
+    var state = { snap: 'peek', pk: null, filter: 'all', sort: 'horses', kind: 'all' };
+
+    // The Fields | Barns | All filter is shared with the rail and the
+    // cards (static/js/locations_board.js, docs/LOCATIONS_FILTERS_PLAN.md 3).
+    function kinds() { return window.YardwayLocationsBoard; }
+
+    /** The kind the sheet shows: the choice, where the sheet has the
+     *  filter. A site with no barn has no filter, and shows all. */
+    function kindNow() {
+        var p = page();
+        return p && p.querySelector('[data-kind-filter]') ? state.kind : 'all';
+    }
+
+    function passes(r) {
+        var K = kinds();
+        return rowPasses(state.filter, r.state, r.count) && (!K || K.kindPasses(kindNow(), r.kind));
+    }
+
+    function order(a, b) {
+        var K = kinds();
+        var sort = K ? K.sortFor(kindNow(), state.sort) : state.sort;
+        return K ? K.orderRows(sort, a, b) : compareRows(sort, a, b);
+    }
+
+    // The map dims the other kind and hides its names.
+    function sendKind() {
+        var p = page();
+        if (!p) { return; }
+        window.dispatchEvent(new CustomEvent('yardway:map-kind', {
+            detail: { site: p.getAttribute('data-site'), kind: kindNow() }
+        }));
+    }
+
+    /** The filter, and the sort buttons: no "Longest rested" for Barns. */
+    function applyKindTools() {
+        var p = page();
+        var K = kinds();
+        if (!p || !K) { return; }
+        var kind = kindNow();
+        K.markKind(p.querySelector('[data-kind-filter]'), kind);
+        var sort = K.sortFor(kind, state.sort);
+        p.querySelectorAll('[data-loc-sort]').forEach(function (b) {
+            var mode = b.getAttribute('data-loc-sort');
+            b.classList.toggle('is-active', mode === sort);
+            if (mode === 'rest') { b.hidden = kind === 'barn'; }
+        });
+    }
 
     function mappedBox() { return document.querySelector('[data-loc-mapped]'); }
 
@@ -92,7 +138,8 @@
             count: parseInt(el.getAttribute('data-count'), 10) || 0,
             rest: parseInt(el.getAttribute('data-rest'), 10),
             state: el.getAttribute('data-state') || '',
-            name: el.getAttribute('data-name') || ''
+            name: el.getAttribute('data-name') || '',
+            kind: el.getAttribute('data-kind') || 'field'
         };
     }
 
@@ -163,13 +210,14 @@
         var rows = rowsIn(box).map(readRow);
         var shown = 0;
         rows.forEach(function (r) {
-            var on = rowPasses(state.filter, r.state, r.count);
+            var on = passes(r);
             r.el.hidden = !on;
             if (on) { shown++; }
         });
         // Appending in order re-sorts in place; hidden rows come along, so
         // clearing a filter never reshuffles what is already on screen.
-        rows.sort(function (a, b) { return compareRows(state.sort, a, b); });
+        // Fields come before barns.
+        rows.sort(order);
         rows.forEach(function (r) { box.appendChild(r.el); });
         // Only a filter that hid everything earns the note. A site with
         // no boundaries at all has none of these rows to begin with, and
@@ -180,6 +228,7 @@
         // the block below it says so far better.
         var empty = document.querySelector('[data-loc-empty]');
         if (empty) { empty.hidden = shown > 0 || loose > 0 || rows.length === 0; }
+        applyKindTools();
         markRows();
     }
 
@@ -194,13 +243,13 @@
         var rows = rowsIn(box).map(readRow);
         var shown = 0;
         rows.forEach(function (r) {
-            var on = rowPasses(state.filter, r.state, r.count);
+            var on = passes(r);
             r.el.hidden = !on;
             if (on) { shown++; }
         });
         // The rows come after the block's heading, so an append in order
         // sorts them and leaves the heading first.
-        rows.sort(function (a, b) { return compareRows(state.sort, a, b); });
+        rows.sort(order);
         rows.forEach(function (r) { box.appendChild(r.el); });
         box.hidden = shown === 0;
         var count = box.querySelector('[data-loc-unmapped-count]');
@@ -255,13 +304,40 @@
                 swap: 'innerHTML'
             }).catch(function () { /* said by js/connection.js */ });
         }
-        if (state.snap === 'peek') { setSnap('half'); }
+        var rising = state.snap === 'peek';
+        if (rising) { setSnap('half'); }
         markRows();
         // Aim the map at what was picked, so the sheet and the map agree.
+        // The map keeps its fit clear of the sheet, so it must measure the
+        // sheet where it stops, not on its way up.
         var site = p.getAttribute('data-site');
-        window.dispatchEvent(new CustomEvent('yardway:map-focus', {
-            detail: { site: site, highlight: parseInt(state.pk, 10) }
-        }));
+        var pk = parseInt(state.pk, 10);
+        var aim = function () {
+            window.dispatchEvent(new CustomEvent('yardway:map-focus', {
+                detail: { site: site, highlight: pk }
+            }));
+        };
+        if (rising) { whenSheetStops(aim); } else { aim(); }
+    }
+
+    /** Run `then` once the sheet has finished its move to a snap. */
+    function whenSheetStops(then) {
+        var panel = sheet();
+        var done = false;
+        function go() {
+            if (done) { return; }
+            done = true;
+            if (panel) { panel.removeEventListener('transitionend', onEnd); }
+            then();
+        }
+        function onEnd(e) {
+            if (e.target === panel && e.propertyName === 'transform') { go(); }
+        }
+        // No move to wait for: reduced motion turns the transition off.
+        if (!panel || parseFloat(getComputedStyle(panel).transitionDuration) === 0) { go(); return; }
+        panel.addEventListener('transitionend', onEnd);
+        // A move that is cut short sends no transitionend.
+        setTimeout(go, 400);
     }
 
     function clearSelection() {
@@ -321,10 +397,17 @@
         if (sort && p.contains(sort)) {
             e.preventDefault();
             state.sort = sort.getAttribute('data-loc-sort');
-            p.querySelectorAll('[data-loc-sort]').forEach(function (b) {
-                b.classList.toggle('is-active', b === sort);
-            });
             applyList();
+            return;
+        }
+
+        var kind = e.target.closest('[data-loc-kind]');
+        if (kind && p.contains(kind) && kinds()) {
+            e.preventDefault();
+            state.kind = kinds().restoreKind(kind.getAttribute('data-loc-kind'));
+            kinds().saveKind(state.kind);
+            applyList();
+            sendKind();
             return;
         }
 
@@ -462,12 +545,17 @@
         state.pk = null;
         state.filter = 'all';
         state.sort = 'horses';
+        state.kind = kinds() ? kinds().readKind() : 'all';
+        // A location named in the address shows, whatever the filter was.
+        var open = page().getAttribute('data-open');
+        var named = open && page().querySelector('[data-loc-row][data-pk="' + open + '"]');
+        if (named && kinds() && !kinds().kindPasses(state.kind, named.getAttribute('data-kind'))) { state.kind = 'all'; }
         bindDrag();
         setSnap(start);
         applyList();
+        sendKind();
         // A location named in the address (?open=, from the Usage tab's
         // rest strip) opens once, as a tap on its row would.
-        var open = page().getAttribute('data-open');
         if (open) {
             page().removeAttribute('data-open');
             // Only when the phone shape has the screen: on a computer
@@ -477,6 +565,14 @@
             }
         }
     }
+
+    // The map mounts when Leaflet has loaded, which can be after the
+    // sheet set the filter: tell it again.
+    window.addEventListener('yardway:map-ready', function (e) {
+        var p = page();
+        if (!p || !e.detail || e.detail.site !== p.getAttribute('data-site')) { return; }
+        sendKind();
+    });
 
     document.addEventListener('DOMContentLoaded', setUp);
     document.addEventListener('htmx:afterSwap', function (e) {

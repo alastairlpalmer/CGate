@@ -4,11 +4,10 @@
 {% block title %}Locations - Cgate{% endblock %}
 
 {% block content %}
-{% comment %}The site board. One payload, two shapes: a rail beside the
-map from `lg` (locations/_site_board.html), and the map with a sheet over
-it on a phone (locations/_phone_map.html). Built for the default tab
-only, so Usage keeps its own layout. The cards below are the other view,
-one click away on the Map/Cards switch.
+{% comment %}Three views of one site choice (docs/LOCATIONS_FILTERS_PLAN.md 2):
+the map, the cards and Usage. The map is one payload in two shapes: a
+rail beside the map from `lg` (locations/_site_board.html), and the map
+with a sheet over it on a phone (locations/_phone_map.html).
 {% endcomment %}
 {% if board_payload and location_view == 'map' %}
 {% include 'locations/_phone_map.html' %}
@@ -16,57 +15,27 @@ one click away on the Map/Cards switch.
 
 <div class="space-y-6{% if board_payload and location_view == 'map' %} hidden lg:block{% endif %}">
 
-    {% comment %}The <h1> shows from `lg` only. On a phone the tab bar names the
-    section, so a title row would cost a screen line for nothing; on a wide
-    screen the page needs a title to say where you are (UX plan B1).
-    {% endcomment %}
-    <h1 class="page-title page-title-list">Locations</h1>
-
-    {% comment %}One row of chrome, not two. The section switch and the
-    layout switch are both "what am I looking at", and stacking them cost
-    the board a band of empty page before it started.{% endcomment %}
-    <div class="loc-chrome">
-    <div class="segmented-scroll">
-        <div class="segmented" x-data="segmented" role="group" aria-label="Locations view">
-            <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-            <a href="{% url 'location_list' %}" @click="pick($el)"
-               class="segmented-item{% if current_tab != 'usage' %} is-active{% endif %}"
-               {% if current_tab != 'usage' %}aria-current="page"{% endif %}>
-                <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z"/></svg>
-                Locations
-            </a>
-            <a href="{% url 'location_list' %}?tab=usage" @click="pick($el)"
-               class="segmented-item{% if current_tab == 'usage' %} is-active{% endif %}"
-               {% if current_tab == 'usage' %}aria-current="page"{% endif %}>
-                <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
-                Usage
-            </a>
+    {% comment %}One bar on all three views, in one row where there is
+    room (docs/LOCATIONS_FILTERS_PLAN.md 2.1): the page title and the site
+    choice at the left, read as a path, and the view switch at the right.
+    Only the part under the bar changes.{% endcomment %}
+    <div class="loc-top">
+        <div class="loc-top-where">
+            <h1 class="page-title page-title-list">Locations</h1>
+            {% include 'locations/_site_menu.html' with menu_id='loc-site-dd' %}
         </div>
+        {% include 'locations/_view_switch.html' %}
     </div>
-    {% if current_tab != 'usage' and board_payload %}
-        <div class="segmented-scroll">
-            <div class="segmented" x-data="segmented" role="group" aria-label="Locations layout">
-                <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-                <a href="{% url 'location_list' %}?view=map{% if board_site %}&amp;site={{ board_site|urlencode }}{% endif %}" @click="pick($el)"
-                   class="segmented-item{% if location_view == 'map' %} is-active{% endif %}"
-                   {% if location_view == 'map' %}aria-current="true"{% endif %}>
-                    <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>
-                    Map
-                </a>
-                <a href="{% url 'location_list' %}?view=cards" @click="pick($el)"
-                   class="segmented-item{% if location_view == 'cards' %} is-active{% endif %}"
-                   {% if location_view == 'cards' %}aria-current="true"{% endif %}>
-                    <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
-                    Cards
-                </a>
-            </div>
-        </div>
-    {% endif %}
-    {% if current_tab != 'usage' %}{% if location_view != 'map' or not board_payload %}
-    {% comment %}Sort, on the same row as the view switches, at the right
-    (UX plan G2): two stacked switch rows read as two separate menus.
-    {% endcomment %}
-        <form method="get" class="flex items-center gap-2 sm:gap-3 sm:ml-auto min-w-0">
+
+    {% if location_view == 'cards' or location_view == 'map' and not board_payload %}{% if grouped_locations %}
+    {% comment %}The tools of the cards, on a row of their own under the bar
+    (UX plan G2).{% endcomment %}
+    <div class="loc-tools" data-cards-kind>
+        {% if card_kinds.filter %}
+        {# Fields | Barns | All, as in the rail (docs/LOCATIONS_FILTERS_PLAN.md 3.2). #}
+        <div class="segmented-scroll">{% include 'locations/_kind_filter.html' with kinds=card_kinds switch=True %}</div>
+        {% endif %}
+        <form method="get" class="flex items-center gap-2 sm:gap-3 min-w-0">
             <!-- Preserve the non-default sort across live searches -->
             {% if location_sort == 'default' %}<input type="hidden" name="sort" value="default">{% endif %}
 
@@ -76,7 +45,7 @@ one click away on the Map/Cards switch.
                 <div class="segmented-scroll">
                     <div class="segmented" x-data="segmented" role="group" aria-label="Sort locations">
                         <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-                        <a href="{% url 'location_list' %}{% if request.GET.search %}?search={{ request.GET.search|urlencode }}{% endif %}"
+                        <a href="{% url 'location_list' %}?view=cards{% if request.GET.search %}&amp;search={{ request.GET.search|urlencode }}{% endif %}"
                            @click="pick($el)"
                            title="Show locations with the most horses first"
                            {% if location_sort != 'default' %}aria-current="true"{% endif %}
@@ -86,7 +55,7 @@ one click away on the Map/Cards switch.
                             </svg>
                             Most horses first
                         </a>
-                        <a href="{% url 'location_list' %}?sort=default{% if request.GET.search %}&search={{ request.GET.search|urlencode }}{% endif %}"
+                        <a href="{% url 'location_list' %}?view=cards&amp;sort=default{% if request.GET.search %}&amp;search={{ request.GET.search|urlencode }}{% endif %}"
                            @click="pick($el)"
                            title="Show sites and locations in name order"
                            {% if location_sort == 'default' %}aria-current="true"{% endif %}
@@ -100,36 +69,32 @@ one click away on the Map/Cards switch.
                 </div>
             </div>
         </form>
+    </div>
     {% endif %}{% endif %}
-    </div>{# /chrome #}
 
-    {% if current_tab == 'usage' %}
-    <!-- ═══ Usage Tab ═══ -->
-    {% comment %}One site at a time, with the rail's site dropdown: what
-    the ground is doing now, the rest strip that used to sit in the rail,
-    and a timeline per location (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6). Built
-    by core/views/_usage_board.py.{% endcomment %}
-    <div class="card px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    {% if location_view == 'usage' %}
+    <!-- ═══ Usage ═══ -->
+    {% comment %}The sites of the choice, one block each: what the ground is
+    doing now, the rest strip, and a timeline per location
+    (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6). Built by
+    core/views/_usage_board.py. The site is the one choice in the bar
+    above (docs/LOCATIONS_FILTERS_PLAN.md 2.4).{% endcomment %}
+    <div class="card px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div class="min-w-0">
-            <p class="loc-head-eyebrow"><span class="loc-sheet-label">Site</span></p>
-            {% if usage_sites|length > 1 %}
-            {% include 'locations/_site_menu.html' with sites=usage_sites current=usage_site q=usage_site_query menu_id='loc-site-dd-usage' %}
-            {% else %}
-            <h1 class="loc-head-title">{{ usage_site|default:"No site" }}</h1>
-            {% endif %}
-            <p class="loc-head-meta" data-testid="usage-dates">{{ usage_dates_label }}</p>
+            <p class="text-sm font-semibold text-charcoal">{{ usage_period_label|capfirst }}</p>
+            <p class="mt-0.5 text-[13px] text-sage" data-testid="usage-dates">{{ usage_dates_label }}</p>
         </div>
         <div class="flex flex-col gap-2 sm:items-end">
             <div class="segmented-scroll">
                 <div class="segmented" x-data="segmented" role="group" aria-label="Usage period">
                     <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=3mo" @click="pick($el)"
+                    <a href="{% url 'location_list' %}?view=usage&amp;site={{ site_choice|urlencode }}&amp;range=3mo" @click="pick($el)"
                        class="segmented-item{% if usage_range == '3mo' %} is-active{% endif %}"
                        {% if usage_range == '3mo' %}aria-current="true"{% endif %}>3 months</a>
-                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=6mo" @click="pick($el)"
+                    <a href="{% url 'location_list' %}?view=usage&amp;site={{ site_choice|urlencode }}&amp;range=6mo" @click="pick($el)"
                        class="segmented-item{% if usage_range == '6mo' %} is-active{% endif %}"
                        {% if usage_range == '6mo' %}aria-current="true"{% endif %}>6 months</a>
-                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=year&amp;year={{ usage_year|unlocalize }}" @click="pick($el)"
+                    <a href="{% url 'location_list' %}?view=usage&amp;site={{ site_choice|urlencode }}&amp;range=year&amp;year={{ usage_year|unlocalize }}" @click="pick($el)"
                        class="segmented-item{% if usage_range == 'year' %} is-active{% endif %}"
                        {% if usage_range == 'year' %}aria-current="true"{% endif %}>Year</a>
                 </div>
@@ -139,7 +104,7 @@ one click away on the Map/Cards switch.
                 <div class="segmented" x-data="segmented" role="group" aria-label="Year">
                     <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
                     {% for y in usage_year_choices %}
-                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=year&amp;year={{ y|unlocalize }}" @click="pick($el)"
+                    <a href="{% url 'location_list' %}?view=usage&amp;site={{ site_choice|urlencode }}&amp;range=year&amp;year={{ y|unlocalize }}" @click="pick($el)"
                        class="segmented-item{% if y == usage_year %} is-active{% endif %}"
                        {% if y == usage_year %}aria-current="true"{% endif %}>{{ y|unlocalize }}</a>
                     {% endfor %}
@@ -149,130 +114,138 @@ one click away on the Map/Cards switch.
         </div>
     </div>
 
-    {% if usage_board %}
-    {% with facts=usage_board.facts strip=usage_board.strip %}
-    <!-- Now -->
-    <section aria-labelledby="usage-now-title">
-        <h2 id="usage-now-title" class="mb-2 text-xs font-semibold uppercase tracking-wider text-sage">Now</h2>
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-ready">
-                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.rested }}"></i>Ready for horses</p>
-                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.ready.count }}</p>
-                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.ready.count %}{{ facts.ready.names }}{% else %}No empty location has rested {{ ready_days }} days yet.{% endif %}</p>
-            </div>
-            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-recovering">
-                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.recovering }}"></i>Recovering</p>
-                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.recovering.count }}</p>
-                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.recovering.next %}Next ready: {{ facts.recovering.next.name }}, in {{ facts.recovering.next.days }} day{{ facts.recovering.next.days|pluralize }}.{% else %}No location is resting under {{ ready_days }} days.{% endif %}</p>
-            </div>
-            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-grazing">
-                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.grazing }}"></i>Grazing</p>
-                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.grazing.count }}</p>
-                <p class="mt-2 text-[13px] text-sage leading-snug">
-                    {% if facts.grazing.count %}{{ facts.grazing.horses }} horse{{ facts.grazing.horses|pluralize }}{% if facts.grazing.has_spaces %} in {{ facts.grazing.spaces }} space{{ facts.grazing.spaces|pluralize }}{% endif %}.{% else %}No location has horses on it.{% endif %}
-                    {% if facts.grazing.over %}<span class="text-error-red font-semibold">{{ facts.grazing.over }} over capacity.</span>{% endif %}
-                </p>
-            </div>
-            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-rest-share">
-                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.empty }}"></i>Rested in this period</p>
-                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{% if facts.rest_share.pct is not None %}{{ facts.rest_share.pct }}%{% else %}&ndash;{% endif %}</p>
-                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.rest_share.days %}{{ facts.rest_share.rested }} of {{ facts.rest_share.days }} days of grazing ground were rest.{% else %}No grazing or rest recorded in this period.{% endif %}</p>
-            </div>
-        </div>
-    </section>
-
-    <!-- Rest & rotation: moved here from the rail -->
-    {% if strip.bars %}
-    <section class="card p-4" aria-labelledby="usage-rest-title" data-testid="usage-rest">
-        <div class="flex items-baseline justify-between gap-3">
-            <h2 id="usage-rest-title" class="text-base font-semibold text-charcoal">Rest &amp; rotation</h2>
-            <span class="text-xs text-sage">{{ strip.summary }}</span>
-        </div>
-        <p class="mt-1 text-[13px] text-sage">One bar for each location, the longest rested first. A taller bar has rested longer. Click a bar to open the location{% if usage_open_on_board %} on the map{% endif %}.</p>
-        <div class="loc-rest-bars is-tall" aria-label="Days of rest for each location">
-            {% for bar in strip.bars %}
-            <a href="{{ bar.url }}" class="loc-rest-bar" data-loc-bar data-pk="{{ bar.pk }}"
-               style="height: {{ bar.height|unlocalize }}%; background: {{ bar.colour }}"
-               title="{{ bar.name }} &mdash; {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}">
-                <span class="sr-only">{{ bar.name }}: {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}</span>
-            </a>
-            {% endfor %}
-        </div>
-        <div class="loc-rest-key">
-            <span><i style="background: {{ rest_key.rested }}"></i>Rested {{ ready_days }} days or more</span>
-            <span><i style="background: {{ rest_key.recovering }}"></i>Still recovering</span>
-            <span><i style="background: {{ rest_key.grazing }}"></i>Grazing</span>
-            <span><i style="background: {{ rest_key.over }}"></i>Over capacity</span>
-        </div>
-    </section>
-    {% endif %}
-
-    <!-- Each location: the state now and a timeline of the period -->
-    <section class="card p-4" aria-labelledby="usage-fields-title" data-testid="usage-fields">
-        <div class="flex items-baseline justify-between gap-3">
-            <h2 id="usage-fields-title" class="text-base font-semibold text-charcoal">Each location</h2>
-            <span class="text-xs text-sage">{{ usage_board.rows|length }} location{{ usage_board.rows|length|pluralize }}</span>
-        </div>
-        <p class="mt-1 text-[13px] text-sage">The band shows each land use in date order, {{ usage_dates_label }}. A gap is days with no record.</p>
-        <div class="loc-rest-key">
-            {% for m in usage_meta %}{% if m.value in usage_board.used %}
-            <span><i style="background: {{ m.color }}"></i>{{ m.label }}</span>
-            {% endif %}{% endfor %}
-        </div>
-
-        {% if usage_board.rows %}
-        <div class="mt-3 divide-y divide-light-sage">
-            <div class="usage-row is-head py-1.5 text-xs font-semibold text-sage" aria-hidden="true">
-                <span class="usage-name hidden lg:block">Location</span>
-                <span class="usage-now hidden lg:block">Now</span>
-                <span class="usage-ticks relative block h-4">
-                    {% for tick in usage_board.ticks %}{% if tick.labelled %}<span class="absolute top-0 pl-1 whitespace-nowrap border-l border-light-sage leading-4{% if tick.minor %} hidden lg:block{% endif %}" style="left: {{ tick.left|unlocalize }}%">{{ tick.label }}</span>{% endif %}{% endfor %}
-                    {% if usage_board.ends_today %}<span class="absolute top-0 right-0 pr-1 whitespace-nowrap border-r border-light-sage leading-4">Today</span>{% endif %}
-                </span>
-                <span class="usage-nums hidden">
-                    <span class="usage-grazed text-right">Grazed</span>
-                    <span class="usage-rested text-right">Rested</span>
-                    <span class="usage-share text-right">Rest</span>
-                </span>
-            </div>
-            {% for row in usage_board.rows %}
-            <div class="usage-row py-3" data-usage-row data-pk="{{ row.pk }}">
-                <div class="usage-name min-w-0 flex flex-col">
-                    <a href="{% url 'location_detail' row.pk %}?tab=usage&amp;range={{ usage_range }}&amp;year={{ usage_year|unlocalize }}" class="link font-semibold truncate">{{ row.name }}</a>
-                    {% if row.area_ha %}<span class="text-xs text-sage">{{ row.area_ha }} ha</span>{% endif %}
-                </div>
-                <div class="usage-now flex flex-col items-end text-right lg:items-start lg:text-left">
-                    <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-charcoal whitespace-nowrap"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ row.state_colour }}"></i>{{ row.state_label }}{% if row.state_days is not None %} {{ row.state_days }} day{{ row.state_days|pluralize }}{% endif %}</span>
-                    {% if row.holds_horses and row.count %}<span class="text-xs text-sage">{{ row.count }}{% if row.capacity %} of {{ row.capacity }}{% endif %} horse{{ row.count|pluralize }}</span>{% endif %}
-                </div>
-                <div class="usage-track relative h-3.5 rounded-full bg-sand-100 overflow-hidden" role="img" aria-label="{{ row.track_text|default:'No usage recorded in this period' }}">
-                    {% for tick in usage_board.ticks %}<span class="absolute inset-y-0 w-px bg-white/80 z-[1]" style="left: {{ tick.left|unlocalize }}%"></span>{% endfor %}
-                    {% for band in row.bands %}
-                    <span class="absolute inset-y-0 min-w-[2px]" style="left: {{ band.left|unlocalize }}%; width: {{ band.width|unlocalize }}%; background: {{ band.colour }}"
-                          title="{{ band.label }}: {{ band.start|date:'j M' }} to {{ band.end|date:'j M Y' }}, {{ band.days }} day{{ band.days|pluralize }}"></span>
-                    {% endfor %}
-                </div>
-                <div class="usage-nums flex flex-wrap gap-x-4 gap-y-1">
-                    <div class="usage-grazed inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.grazed }}</span><span class="text-xs text-sage lg:sr-only">days grazed</span></div>
-                    <div class="usage-rested inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.rested }}</span><span class="text-xs text-sage lg:sr-only">days rested</span></div>
-                    <div class="usage-share inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{% if row.rest_share is not None %}{{ row.rest_share }}%{% else %}&ndash;{% endif %}</span><span class="text-xs text-sage lg:sr-only">rest</span></div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <p class="py-6 text-sm text-sage text-center">This site has no location with a land use. A barn has none, so it is not on this tab.</p>
+    {% for block in usage_blocks %}
+    {% with usage_board=block.board facts=block.board.facts strip=block.board.strip %}
+    <div class="space-y-6" data-usage-site="{{ block.key }}">
+        {% if usage_many %}
+        {# All sites: one block for each site, with its own totals (docs/LOCATIONS_FILTERS_PLAN.md 2.4). #}
+        <h2 class="text-lg font-semibold font-heading text-charcoal{% if not forloop.first %} pt-4 border-t border-light-sage{% endif %}" data-testid="usage-site-title">{{ block.label }}</h2>
         {% endif %}
-    </section>
+        <!-- Now -->
+        <section aria-labelledby="usage-now-title-{{ forloop.counter }}">
+            <h2 id="usage-now-title-{{ forloop.counter }}" class="mb-2 text-xs font-semibold uppercase tracking-wider text-sage">Now</h2>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-ready">
+                    <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.rested }}"></i>Ready for horses</p>
+                    <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.ready.count }}</p>
+                    <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.ready.count %}{{ facts.ready.names }}{% else %}No empty location has rested {{ ready_days }} days yet.{% endif %}</p>
+                </div>
+                <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-recovering">
+                    <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.recovering }}"></i>Recovering</p>
+                    <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.recovering.count }}</p>
+                    <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.recovering.next %}Next ready: {{ facts.recovering.next.name }}, in {{ facts.recovering.next.days }} day{{ facts.recovering.next.days|pluralize }}.{% else %}No location is resting under {{ ready_days }} days.{% endif %}</p>
+                </div>
+                <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-grazing">
+                    <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.grazing }}"></i>Grazing</p>
+                    <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.grazing.count }}</p>
+                    <p class="mt-2 text-[13px] text-sage leading-snug">
+                        {% if facts.grazing.count %}{{ facts.grazing.horses }} horse{{ facts.grazing.horses|pluralize }}{% if facts.grazing.has_spaces %} in {{ facts.grazing.spaces }} space{{ facts.grazing.spaces|pluralize }}{% endif %}.{% else %}No location has horses on it.{% endif %}
+                        {% if facts.grazing.over %}<span class="text-error-red font-semibold">{{ facts.grazing.over }} over capacity.</span>{% endif %}
+                    </p>
+                </div>
+                <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-rest-share">
+                    <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.empty }}"></i>Rested in this period</p>
+                    <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{% if facts.rest_share.pct is not None %}{{ facts.rest_share.pct }}%{% else %}&ndash;{% endif %}</p>
+                    <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.rest_share.days %}{{ facts.rest_share.rested }} of {{ facts.rest_share.days }} days of grazing ground were rest.{% else %}No grazing or rest recorded in this period.{% endif %}</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Rest & rotation: moved here from the rail -->
+        {% if strip.bars %}
+        <section class="card p-4" aria-labelledby="usage-rest-title-{{ forloop.counter }}" data-testid="usage-rest">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 id="usage-rest-title-{{ forloop.counter }}" class="text-base font-semibold text-charcoal">Rest &amp; rotation</h2>
+                <span class="text-xs text-sage">{{ strip.summary }}</span>
+            </div>
+            <p class="mt-1 text-[13px] text-sage">One bar per field, the longest rested first. A taller bar has rested longer. Click a bar to open it{% if usage_open_on_board %} on the map{% endif %}.</p>
+            <div class="loc-rest-bars is-tall" aria-label="Days of rest for each location">
+                {% for bar in strip.bars %}
+                <a href="{{ bar.url }}" class="loc-rest-bar" data-loc-bar data-pk="{{ bar.pk }}"
+                   style="height: {{ bar.height|unlocalize }}%; background: {{ bar.colour }}"
+                   title="{{ bar.name }} &mdash; {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}">
+                    <span class="sr-only">{{ bar.name }}: {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}</span>
+                </a>
+                {% endfor %}
+            </div>
+            <div class="loc-rest-key">
+                <span><i style="background: {{ rest_key.rested }}"></i>Rested {{ ready_days }} days or more</span>
+                <span><i style="background: {{ rest_key.recovering }}"></i>Still recovering</span>
+                <span><i style="background: {{ rest_key.grazing }}"></i>Grazing</span>
+                <span><i style="background: {{ rest_key.over }}"></i>Over capacity</span>
+            </div>
+        </section>
+        {% endif %}
+
+        {% comment %}One row per field: the state now and a timeline of
+        the period. A barn has no land use, so the list holds fields only
+        and says so (docs/LOCATIONS_FILTERS_PLAN.md 3.4).{% endcomment %}
+        <section class="card p-4" aria-labelledby="usage-fields-title-{{ forloop.counter }}" data-testid="usage-fields">
+            <div class="flex items-baseline justify-between gap-3">
+                <h2 id="usage-fields-title-{{ forloop.counter }}" class="text-base font-semibold text-charcoal">Fields</h2>
+                <span class="text-xs text-sage">{{ usage_board.rows|length }} field{{ usage_board.rows|length|pluralize }}</span>
+            </div>
+            <p class="mt-1 text-[13px] text-sage">The band shows each land use in date order, {{ usage_dates_label }}. A gap is days with no record.</p>
+            <div class="loc-rest-key">
+                {% for m in usage_meta %}{% if m.value in usage_board.used %}
+                <span><i style="background: {{ m.color }}"></i>{{ m.label }}</span>
+                {% endif %}{% endfor %}
+            </div>
+
+            {% if usage_board.rows %}
+            <div class="mt-3 divide-y divide-light-sage">
+                <div class="usage-row is-head py-1.5 text-xs font-semibold text-sage" aria-hidden="true">
+                    <span class="usage-name hidden lg:block">Field</span>
+                    <span class="usage-now hidden lg:block">Now</span>
+                    <span class="usage-ticks relative block h-4">
+                        {% for tick in usage_board.ticks %}{% if tick.labelled %}<span class="absolute top-0 pl-1 whitespace-nowrap border-l border-light-sage leading-4{% if tick.minor %} hidden lg:block{% endif %}" style="left: {{ tick.left|unlocalize }}%">{{ tick.label }}</span>{% endif %}{% endfor %}
+                        {% if usage_board.ends_today %}<span class="absolute top-0 right-0 pr-1 whitespace-nowrap border-r border-light-sage leading-4">Today</span>{% endif %}
+                    </span>
+                    <span class="usage-nums hidden">
+                        <span class="usage-grazed text-right">Grazed</span>
+                        <span class="usage-rested text-right">Rested</span>
+                        <span class="usage-share text-right">Rest</span>
+                    </span>
+                </div>
+                {% for row in usage_board.rows %}
+                <div class="usage-row py-3" data-usage-row data-pk="{{ row.pk }}">
+                    <div class="usage-name min-w-0 flex flex-col">
+                        <a href="{% url 'location_detail' row.pk %}?tab=usage&amp;range={{ usage_range }}&amp;year={{ usage_year|unlocalize }}" class="link font-semibold truncate">{{ row.name }}</a>
+                        {% if row.area_ha %}<span class="text-xs text-sage">{{ row.area_ha }} ha</span>{% endif %}
+                    </div>
+                    <div class="usage-now flex flex-col items-end text-right lg:items-start lg:text-left">
+                        <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-charcoal whitespace-nowrap"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ row.state_colour }}"></i>{{ row.state_label }}{% if row.state_days is not None %} {{ row.state_days }} day{{ row.state_days|pluralize }}{% endif %}</span>
+                        {% if row.holds_horses and row.count %}<span class="text-xs text-sage">{{ row.count }}{% if row.capacity %} of {{ row.capacity }}{% endif %} horse{{ row.count|pluralize }}</span>{% endif %}
+                    </div>
+                    <div class="usage-track relative h-3.5 rounded-full bg-sand-100 overflow-hidden" role="img" aria-label="{{ row.track_text|default:'No usage recorded in this period' }}">
+                        {% for tick in usage_board.ticks %}<span class="absolute inset-y-0 w-px bg-white/80 z-[1]" style="left: {{ tick.left|unlocalize }}%"></span>{% endfor %}
+                        {% for band in row.bands %}
+                        <span class="absolute inset-y-0 min-w-[2px]" style="left: {{ band.left|unlocalize }}%; width: {{ band.width|unlocalize }}%; background: {{ band.colour }}"
+                              title="{{ band.label }}: {{ band.start|date:'j M' }} to {{ band.end|date:'j M Y' }}, {{ band.days }} day{{ band.days|pluralize }}"></span>
+                        {% endfor %}
+                    </div>
+                    <div class="usage-nums flex flex-wrap gap-x-4 gap-y-1">
+                        <div class="usage-grazed inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.grazed }}</span><span class="text-xs text-sage lg:sr-only">days grazed</span></div>
+                        <div class="usage-rested inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.rested }}</span><span class="text-xs text-sage lg:sr-only">days rested</span></div>
+                        <div class="usage-share inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{% if row.rest_share is not None %}{{ row.rest_share }}%{% else %}&ndash;{% endif %}</span><span class="text-xs text-sage lg:sr-only">rest</span></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="py-6 text-sm text-sage text-center">This site has no location with a land use. A barn has none, so it is not in Usage.</p>
+            {% endif %}
+        </section>
+    </div>
     {% endwith %}
-    {% else %}
+    {% empty %}
     <div class="card py-16 text-center">
         <p class="text-sm font-medium text-sage">No locations to show usage for.</p>
     </div>
-    {% endif %}
+    {% endfor %}
 
     {% else %}
-    <!-- ═══ Locations Tab (default) ═══ -->
+    <!-- ═══ Map or Cards ═══ -->
 
     {% if location_view == 'map' and board_payload %}
     {% include 'locations/_site_board.html' %}
@@ -288,14 +261,14 @@ one click away on the Map/Cards switch.
     keeps what the reader opened or closed, in this tab.{% endcomment %}
     <div class="space-y-2">
         {% for site_name, site_locations, site_horse_count in grouped_locations %}
-        <details class="group-fold" x-data="settingsFold" data-fold-key="locations:{{ site_name }}"{% if site_horse_count or grouped_locations|length == 1 or request.GET.search %} open{% endif %}>
+        <details class="group-fold" x-data="settingsFold" data-card-site data-fold-key="locations:{{ site_name }}"{% if site_horse_count or grouped_locations|length == 1 or request.GET.search %} open{% endif %}>
             <!-- Site Header -->
             <summary>
                 <svg class="settings-fold-chevron w-3.5 h-3.5 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
                 </svg>
-                <h2 class="group-fold-title">{{ site_name }}</h2>
-                <span class="group-fold-meta">{{ site_horse_count }} horse{{ site_horse_count|pluralize }} &middot; {{ site_locations|length }} location{{ site_locations|length|pluralize }}</span>
+                <h2 class="group-fold-title">{{ site_name|default:"No site" }}</h2>
+                <span class="group-fold-meta">{{ site_horse_count }} horse{{ site_horse_count|pluralize }} &middot; {% if site_locations.fields or not site_locations.barns %}{{ site_locations.fields }} field{{ site_locations.fields|pluralize }}{% endif %}{% if site_locations.fields and site_locations.barns %} &middot; {% endif %}{% if site_locations.barns %}{{ site_locations.barns }} barn{{ site_locations.barns|pluralize }}{% endif %}</span>
                 <div class="group-fold-rule"></div>
                 {% if feature_access.locations.full and site_name %}
                 <a href="{% url 'site_settings' %}?site={{ site_name|urlencode }}" hx-get="{% url 'site_settings' %}?site={{ site_name|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit site {{ site_name }}" class="text-xs text-sage hover:text-charcoal-light transition-colors duration-100 tap-pad shrink-0">Edit site</a>
@@ -306,10 +279,10 @@ one click away on the Map/Cards switch.
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {% for location in site_locations %}
                 {% if location.type_heading %}
-                {# A site with barns and fields gets one heading for each (core.views.locations._group_barns_first). #}
-                <h3 class="col-span-full text-xs font-semibold uppercase tracking-wider text-sage{% if not forloop.first %} mt-2{% endif %}" data-testid="location-type-heading">{{ location.type_heading }}</h3>
+                {# A site with fields and barns gets one heading for each (core.views.locations._group_fields_first). #}
+                <h3 class="col-span-full text-xs font-semibold uppercase tracking-wider text-sage{% if not forloop.first %} mt-2{% endif %}" data-testid="location-type-heading" data-kind-heading="{{ location.is_barn|yesno:'barn,field' }}">{{ location.type_heading }}</h3>
                 {% endif %}
-                <div class="card-raised flex flex-col overflow-hidden"{% if location.is_barn %} data-testid="barn-card"{% endif %}>
+                <div class="card-raised flex flex-col overflow-hidden" data-kind="{{ location.is_barn|yesno:'barn,field' }}"{% if location.is_barn %} data-testid="barn-card"{% endif %}>
                     <div class="px-4 py-3 flex-1">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">

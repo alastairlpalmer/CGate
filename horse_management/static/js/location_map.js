@@ -34,6 +34,13 @@
     var LABEL_CELL_W = 170, LABEL_CELL_H = 90;
     var COMPACT_BADGE_MIN = 6;
     var FIT_PADDING = [36, 36];
+    // The least height of map above the phone's sheet worth fitting to.
+    var FIT_BAND_MIN = 80;
+    // All sites (docs/LOCATIONS_FILTERS_PLAN.md 4.1): the pointer stays on
+    // a row this long before the map moves to a site out of view, so a
+    // quick run down the list does not swing the map; then the move.
+    var HOVER_FLY_MS = 400;
+    var FLY_SECONDS = 0.6;
     var LABEL_HIDE_BELOW = 1.25;   // zoom levels under the fit zoom at which names hide
     // A dense site (more badges than this) shows names only once zoomed in
     // a level, and until then only the badges of locations that hold
@@ -86,6 +93,14 @@
                 layers: {},       // pk → Leaflet layer
                 locs: {},         // pk → the payload row it was drawn from
                 hoverPk: null,    // the location the pointer is on, as a string
+                // The board's Fields | Barns | All filter: the other kind
+                // dims and its names hide (docs/LOCATIONS_FILTERS_PLAN.md 3.2).
+                kind: 'all',
+                // All sites: the site in view, the wait before a move, and
+                // a move under way.
+                viewSite: null,
+                _flyTimer: null,
+                _flying: false,
                 // The white edge under the lit shape. Declared here, not
                 // just set later: Alpine writes a property no scope has
                 // onto the outermost scope, which both maps of the page
@@ -115,7 +130,21 @@
                     // The Near you card re-aims the map once it knows where you are.
                     this._onFocus = function (e) {
                         if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
-                        self.focus(e.detail.highlight);
+                        var pk = e.detail.highlight;
+                        var loc = pk && self.locs[pk];
+                        if (self.isAllSites() && loc) {
+                            // All sites: what was picked wins over the site
+                            // in view. On another site the map flies there.
+                            if (loc.site !== self.viewSite && self.map && self.fitZoom != null) {
+                                self.markOpen(pk);
+                                self._decided = null;
+                                self.visible = null;
+                                self.paintShapes();
+                                if (self.flyToSite(loc.site)) return;
+                            }
+                            self.viewSite = loc.site;
+                        }
+                        self.focus(pk);
                     };
                     window.addEventListener('yardway:map-focus', this._onFocus);
                     // The board beside the map points at a location by
@@ -123,7 +152,7 @@
                     // two lists read as unrelated.
                     this._onHover = function (e) {
                         if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
-                        self.highlightShape(e.detail.pk);
+                        self.hoverFromBoard(e.detail.pk);
                     };
                     window.addEventListener('yardway:map-hover', this._onHover);
                     // The board opened or closed a location. Unlike a
@@ -134,6 +163,13 @@
                         self.openLocation(e.detail.pk);
                     };
                     window.addEventListener('yardway:map-select', this._onSelect);
+                    this._onKind = function (e) {
+                        if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
+                        self.kind = e.detail.kind || 'all';
+                        self.paintShapes();
+                        self.paintKind();
+                    };
+                    window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };
                     window.addEventListener('resize', this._onResize);
                 },
@@ -143,6 +179,8 @@
                     window.removeEventListener('yardway:map-focus', this._onFocus);
                     window.removeEventListener('yardway:map-hover', this._onHover);
                     window.removeEventListener('yardway:map-select', this._onSelect);
+                    window.removeEventListener('yardway:map-kind', this._onKind);
+                    clearTimeout(this._flyTimer);
                     window.removeEventListener('resize', this._onResize);
                     this.unmount();
                 },
@@ -253,7 +291,7 @@
                             if (e.touches.length === 1) self.hint('Use two fingers to move the map');
                         }, { passive: true });
                     }
-                    if (full) {
+                    if (full && !this.picks) {
                         // A tap outside every shape opens the Locations list. It
                         // waits a beat so a double click still zooms instead;
                         // shape and badge taps never reach here (stopped below,
@@ -295,6 +333,11 @@
                         self.$el.classList.remove('is-zooming');
                         self.place();
                     });
+                    if (this.isAllSites()) {
+                        // The person can drag to another site too: the
+                        // label and Fit follow what is in view.
+                        this.map.on('moveend', function () { self.siteInView(); });
+                    }
                     this.map.on('move zoom viewreset', function () { if (!self._anim) self.place(true); });
                     this.map.on('resize', function () { self.place(); });
                     if (window.ResizeObserver) {
@@ -486,6 +529,20 @@
                             self.group.removeLayer(layer);
                         }
                     });
+                    // All sites: a close view of one site, never all of them
+                    // (sites can be miles apart). The site in view, else the
+                    // open location's, else the one the server chose.
+                    if (this.isAllSites()) {
+                        var open = this.highlight && this.locs[this.highlight];
+                        var site = this.viewSite != null ? this.viewSite
+                            : (open ? open.site : this.payload.start_site);
+                        var only = this.siteBounds(site);
+                        if (only.isValid()) {
+                            bounds = only;
+                            this.viewSite = site;
+                        }
+                        this.showSite();
+                    }
                     // fitBounds on a 0×0 container (display:none) computes a nonsense
                     // zoom; remember to fit when the ResizeObserver sees a size.
                     this._needsFit = !el || el.clientWidth === 0 || el.clientHeight === 0;
@@ -502,22 +559,122 @@
 
                 // Light the open location (pk), or none (null), without
                 // fitting the map again.
-                openLocation: function (pk) {
+                // The badge of the open location (pk), or of none (null).
+                markOpen: function (pk) {
                     var self = this;
                     this.highlight = pk || null;
                     Object.keys(this.badges).forEach(function (key) {
                         self.badges[key].classList.toggle('is-highlight', String(key) === String(self.highlight));
                     });
+                },
+
+                openLocation: function (pk) {
+                    this.markOpen(pk);
                     // Not mounted yet: mount() fits to the highlight.
                     if (!this.map || this.fitZoom == null) return;
                     var bounds = this.highlight ? this.bounds[this.highlight] : null;
                     if (bounds && !this.map.getBounds().contains(bounds)) {
-                        this.map.panTo(bounds.getCenter());
+                        // All sites: the open location may be on another
+                        // site, so the map moves to a close view of it.
+                        var loc = this.locs[this.highlight];
+                        if (!(this.isAllSites() && loc && this.flyToSite(loc.site))) {
+                            this.map.panTo(bounds.getCenter());
+                        }
                     }
                     // The open location's name always shows: decide again.
                     this._decided = null;
                     this.paintShapes();
                     this.place();
+                },
+
+                // ── All sites (docs/LOCATIONS_FILTERS_PLAN.md 4) ──
+
+                isAllSites: function () {
+                    return !!(this.payload && this.payload.sites);
+                },
+
+                // The bounds of every shape of one site.
+                siteBounds: function (site) {
+                    var self = this;
+                    var bounds = L.latLngBounds([]);
+                    Object.keys(this.locs).forEach(function (pk) {
+                        if (self.locs[pk].site === site && self.bounds[pk]) bounds.extend(self.bounds[pk]);
+                    });
+                    return bounds;
+                },
+
+                // Move to a close view of a site: smoothly, or at once where
+                // the device asks for less motion. False when the site has
+                // no shape to move to.
+                flyToSite: function (site) {
+                    var self = this;
+                    var bounds = this.siteBounds(site);
+                    if (!this.map || !bounds.isValid()) return false;
+                    this.viewSite = site;
+                    this.showSite();
+                    var options = this.fitPadding(this.$refs.map);
+                    var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                    this._flying = true;
+                    this.place(true);
+                    this.map.once('moveend', function () {
+                        // The names show by how far in the view is from a
+                        // fit, so the fit is the new site's now.
+                        self._flying = false;
+                        self.fitZoom = self.map.getZoom();
+                        self._decided = null;
+                        self.place();
+                    });
+                    if (still) {
+                        this.map.fitBounds(bounds, Object.assign({ animate: false }, options));
+                    } else {
+                        this.map.flyToBounds(bounds, Object.assign({ duration: FLY_SECONDS }, options));
+                    }
+                    return true;
+                },
+
+                // A row of the board is pointed at (pk), or no row is
+                // (null). The shape lights up. If it is out of view, the map
+                // moves to its site after a short wait; it does not move
+                // back when the pointer leaves the list.
+                hoverFromBoard: function (pk) {
+                    var self = this;
+                    clearTimeout(this._flyTimer);
+                    this.highlightShape(pk);
+                    if (!pk || !this.map || !this.isAllSites()) return;
+                    var loc = this.locs[pk];
+                    var bounds = this.bounds[pk];
+                    if (!loc || !bounds || this.map.getBounds().contains(bounds.getCenter())) return;
+                    this._flyTimer = setTimeout(function () {
+                        if (self.hoverPk === String(pk)) self.flyToSite(loc.site);
+                    }, HOVER_FLY_MS);
+                },
+
+                // Which site is in view: the one whose shapes hold the
+                // middle of the map, else the nearest.
+                siteInView: function () {
+                    if (!this.map || !this.isAllSites()) return;
+                    var centre = this.map.getCenter();
+                    var self = this;
+                    var best = null;
+                    var gap = Infinity;
+                    this.payload.sites.forEach(function (site) {
+                        var bounds = self.siteBounds(site.name);
+                        if (!bounds.isValid()) return;
+                        var d = bounds.contains(centre) ? -1 : centre.distanceTo(bounds.getCenter());
+                        if (d < gap) { gap = d; best = site.name; }
+                    });
+                    if (best !== null && best !== this.viewSite) {
+                        this.viewSite = best;
+                        this.showSite();
+                    }
+                },
+
+                // The small label that names the site in view.
+                showSite: function () {
+                    var node = this.$refs.site;
+                    if (!node || this.viewSite == null) return;
+                    node.textContent = this.viewSite || 'No site';
+                    node.hidden = false;
                 },
 
                 // The pointer is on a location (pk), or has left it (null):
@@ -548,13 +705,32 @@
                         var colour = self.locs[key] ? self.locs[key].drawn : undefined;
                         if (key === active) {
                             layer.setStyle({ color: HILITE_INK, weight: HILITE_WEIGHT, opacity: 1, fillOpacity: fill + HILITE_FILL_LIFT });
-                        } else if (pointing) {
+                        } else if (pointing || !self.kindShows(key)) {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: FADE_OPACITY, fillOpacity: fill * FADE_FILL });
                         } else {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 1, fillOpacity: fill });
                         }
                     });
                     this.paintHalo(active);
+                },
+
+                // Is this location of the kind the board shows?
+                kindShows: function (pk) {
+                    var loc = this.locs[pk];
+                    if (this.kind === 'all' || !loc) return true;
+                    return (loc.is_barn ? 'barn' : 'field') === this.kind;
+                },
+
+                // The badges and names of the other kind: faint, and no name.
+                // Inline, so the filter costs the stylesheet nothing. A
+                // faint shape still answers a click.
+                paintKind: function () {
+                    var self = this;
+                    Object.keys(this.badges).forEach(function (pk) {
+                        var shows = self.kindShows(pk);
+                        self.badges[pk].style.opacity = shows ? '' : '0.35';
+                        if (self.labels[pk]) self.labels[pk].style.visibility = shows ? '' : 'hidden';
+                    });
                 },
 
                 // A white line under the active shape's dark one, so it
@@ -618,8 +794,9 @@
                     var bottom = sheet ? box.bottom - sheet.getBoundingClientRect().top : 0;
                     var top = FIT_PADDING[1];
                     bottom = Math.max(FIT_PADDING[1], bottom + 12);
-                    // A sheet pulled up to full would leave no band at all.
-                    if (top + bottom > box.height * 0.7) { return { padding: FIT_PADDING }; }
+                    // A sheet pulled up to full leaves too thin a band to
+                    // fit to. Half leaves enough, even on a small phone.
+                    if (box.height - top - bottom < FIT_BAND_MIN) { return { padding: FIT_PADDING }; }
                     return {
                         paddingTopLeft: [FIT_PADDING[0], Math.round(top)],
                         paddingBottomRight: [FIT_PADDING[0], Math.round(bottom)]
@@ -647,12 +824,31 @@
                     // (a hidden compact map has none; Leaflet throws otherwise).
                     if (!this.map || this.fitZoom == null) return;
                     var self = this;
+                    if (this._flying) {
+                        // On the way to another site: no badge or name,
+                        // or they would ride the edge of the map. They come
+                        // back where the move ends.
+                        Object.keys(this.badges).forEach(function (pk) {
+                            self.badges[pk].hidden = true;
+                            if (self.labels[pk]) self.labels[pk].hidden = true;
+                        });
+                        Object.keys(this.leaders).forEach(function (pk) { self.leaders[pk].style.display = 'none'; });
+                        return;
+                    }
                     var compact = this.variant === 'compact';
                     var isHighlight = function (pk) { return String(pk) === String(self.highlight); };
                     var size = this.map.getSize();
                     var project = this.projector();
+                    // All sites: only the badges of what is in view. Another
+                    // site's would be pushed to the edge of the map.
+                    var near = this.isAllSites() ? this.map.getBounds().pad(0.25) : null;
                     if (!light || !this._decided) {
-                        var inView = Object.keys(this.badges).filter(function (pk) { return !self.visible || self.visible[pk]; });
+                        var inView = Object.keys(this.badges).filter(function (pk) {
+                            if (self.visible && !self.visible[pk]) return false;
+                            if (!near) return true;
+                            var parts = self.badges[pk].dataset.anchor.split(',');
+                            return near.contains([Number(parts[0]), Number(parts[1])]);
+                        });
                         var zoom = this._anim ? this._anim.zoom : this.map.getZoom();
                         var zoomedOut = zoom < this.fitZoom + 1;
                         // Room at this size: how many badges, and how many names,

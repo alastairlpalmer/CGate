@@ -1,7 +1,9 @@
-"""Tests for the card order on the Locations tab of the location list.
+"""Tests for the card order on the cards view of the location list.
 
 By default the page puts the fields with the most horses first
 (``?sort=fullest``). ``?sort=default`` keeps the plain site/name order.
+The cards show the chosen site; these tests mostly choose All sites
+(docs/LOCATIONS_FILTERS_PLAN.md 4).
 """
 
 from datetime import timedelta
@@ -58,6 +60,10 @@ class LocationSortTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
+    def get(self, **params):
+        """The cards of All sites, with ``params`` on top."""
+        return self.client.get(reverse('location_list'), {'view': 'cards', 'site': '_all', **params})
+
     def _order(self, response):
         return [
             (site, [loc.pk for loc in locs])
@@ -65,7 +71,7 @@ class LocationSortTests(TestCase):
         ]
 
     def test_fullest_first_is_the_default(self):
-        response = self.client.get(reverse('location_list'))
+        response = self.get()
         self.assertEqual(response.context['location_sort'], 'fullest')
         self.assertEqual(self._order(response), [
             # Beta has 3 horses to Alpha's 2, so it comes first; inside Beta
@@ -75,7 +81,7 @@ class LocationSortTests(TestCase):
         ])
 
     def test_default_sort_keeps_site_and_name_order(self):
-        response = self.client.get(reverse('location_list'), {'sort': 'default'})
+        response = self.get(sort='default')
         self.assertEqual(response.context['location_sort'], 'default')
         self.assertEqual(self._order(response), [
             ('Alpha', [self.alpha_a.pk, self.alpha_b.pk]),
@@ -83,36 +89,47 @@ class LocationSortTests(TestCase):
         ])
 
     def test_unknown_sort_falls_back_to_fullest_first(self):
-        response = self.client.get(reverse('location_list'), {'sort': 'bogus'})
+        response = self.get(sort='bogus')
         self.assertEqual(response.context['location_sort'], 'fullest')
 
     def test_site_horse_counts_survive_sorting(self):
-        response = self.client.get(reverse('location_list'))
+        response = self.get()
         counts = {site: n for site, _locs, n in response.context['grouped_locations']}
         self.assertEqual(counts, {'Alpha': 2, 'Beta': 3})
 
     def test_toggle_is_rendered_and_marks_the_active_option(self):
-        response = self.client.get(reverse('location_list'))
+        response = self.get()
         self.assertContains(response, 'Most horses first')
-        self.assertContains(response, '?sort=default')
+        self.assertContains(response, '?view=cards&amp;sort=default')
         # The default sort is not written into the search form.
         self.assertNotContains(response, 'name="sort"')
 
-        response = self.client.get(reverse('location_list'), {'sort': 'default'})
+        response = self.get(sort='default')
         # Live search must keep the chosen sort.
         self.assertContains(response, '<input type="hidden" name="sort" value="default">')
 
     def test_search_and_sort_work_together(self):
-        response = self.client.get(reverse('location_list'), {'search': 'beta', 'sort': 'default'})
+        response = self.get(search='beta', sort='default')
         self.assertEqual(self._order(response), [
             ('Beta', [self.beta_a.pk, self.beta_b.pk, self.beta_c.pk]),
         ])
         # The toggle links carry the search term along.
-        self.assertContains(response, '?search=beta')
-        self.assertContains(response, '?sort=default&search=beta')
+        self.assertContains(response, '?view=cards&amp;search=beta')
+        self.assertContains(response, '?view=cards&amp;sort=default&amp;search=beta')
 
-    def test_usage_tab_ignores_sort(self):
-        response = self.client.get(reverse('location_list'), {'tab': 'usage', 'sort': 'default'})
+    def test_one_site_shows_only_its_cards(self):
+        response = self.client.get(reverse('location_list'), {'view': 'cards', 'site': 'Alpha'})
+        self.assertEqual(self._order(response), [
+            ('Alpha', [self.alpha_a.pk, self.alpha_b.pk]),
+        ])
+
+    def test_a_search_looks_at_every_site(self):
+        # A name you type can be on any site, whichever site is chosen.
+        response = self.client.get(reverse('location_list'), {'view': 'cards', 'site': 'Alpha', 'search': 'C Field'})
+        self.assertEqual(self._order(response), [('Beta', [self.beta_c.pk])])
+
+    def test_usage_view_ignores_sort(self):
+        response = self.client.get(reverse('location_list'), {'view': 'usage', 'sort': 'default'})
         self.assertEqual(response.status_code, 200)
         self.assertNotIn('grouped_locations', response.context)
 

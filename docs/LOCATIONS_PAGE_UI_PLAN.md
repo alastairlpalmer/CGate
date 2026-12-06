@@ -2,7 +2,7 @@
 
 **Goal:** Make the Locations page easier to read and to use on a computer, and make the Usage tab useful.
 **Scope:** `templates/locations/location_list.html`, `_site_board.html`, `partials/preview.html`, `static/js/locations_board.js`, `static/js/location_map.js`, `core/views/locations.py` (`LocationListView` and the usage helpers).
-**Status:** Built.
+**Status:** Built. `docs/LOCATIONS_FILTERS_PLAN.md` follows this plan: it moves the site choice and the view switch into one top bar, makes Usage a view, and adds All sites and a Fields, Barns, All filter.
 
 ---
 

@@ -248,14 +248,15 @@ def sort_grouped_locations(grouped):
     return result
 
 
-def _group_barns_first(grouped):
-    """Split each site's cards into its barns and its other locations.
+def _group_fields_first(grouped):
+    """Split each site's cards into its fields and its barns.
 
-    A site with both gets two headings, ``Barns`` then ``Fields``; the
-    first card of each carries it as ``type_heading``. A site with only
-    one of the two is left exactly as it was, with no heading, so a yard
-    that has no barns sees no change. The order inside each half is the
-    order the page already chose.
+    A site with both gets two headings, ``Fields`` then ``Barns``, the
+    order of the Fields | Barns | All filter (docs/LOCATIONS_FILTERS_PLAN.md
+    9, decision 3); the first card of each carries it as ``type_heading``.
+    A site with only one of the two is left exactly as it was, with no
+    heading, so a yard that has no barns sees no change. The order inside
+    each half is the order the page already chose.
 
     Barn cards also get ``stable_summary`` — (stables, out of use) — from
     one query for the whole page.
@@ -270,13 +271,24 @@ def _group_barns_first(grouped):
             loc.type_heading = ''
             loc.stable_summary = summaries.get(loc.pk) if loc.is_barn else None
         site_barns = [loc for loc in locs if loc.is_barn]
-        others = [loc for loc in locs if not loc.is_barn]
-        if site_barns and others:
+        fields = [loc for loc in locs if not loc.is_barn]
+        if site_barns and fields:
+            fields[0].type_heading = 'Fields'
             site_barns[0].type_heading = 'Barns'
-            others[0].type_heading = 'Fields'
-            locs = site_barns + others
+            locs = fields + site_barns
         result.append((site, locs, site_horse_count))
     return result
+
+
+class _CardList(list):
+    """One site's cards, with how many are fields and how many are barns,
+    for the site's heading in Cards. Still a list, so a group unpacks and
+    counts as it did."""
+
+    def __init__(self, locations):
+        super().__init__(locations)
+        self.barns = sum(1 for loc in self if loc.is_barn)
+        self.fields = len(self) - self.barns
 
 
 CARD_HORSE_NAMES = 3
@@ -311,9 +323,18 @@ class LocationListView(FeatureAccessMixin, ListView):
     template_name = 'locations/location_list.html'
     context_object_name = 'locations'
 
+    # Three views of one site choice (docs/LOCATIONS_FILTERS_PLAN.md 2.2).
     VIEW_MAP = 'map'
     VIEW_CARDS = 'cards'
-    VIEWS = (VIEW_MAP, VIEW_CARDS)
+    VIEW_USAGE = 'usage'
+    VIEWS = (VIEW_MAP, VIEW_CARDS, VIEW_USAGE)
+
+    # The site choice is a site name or one of these two values
+    # (docs/LOCATIONS_FILTERS_PLAN.md 2.3). No site name starts with "_":
+    # the location form keeps a site name as the person types it, and a
+    # yard that did use one of these would only lose the menu item.
+    SITE_ALL = '_all'
+    SITE_NONE = '_none'
 
     def get(self, request, *args, **kwargs):
         # The movement log lives on the horse list now. Old links and
@@ -324,53 +345,47 @@ class LocationListView(FeatureAccessMixin, ListView):
             carried.pop('tab', None)
             carried['tab'] = 'movements'
             return redirect(f"{reverse('horse_list')}?{carried.urlencode()}")
-        # The map is not a tab of its own any more: it is how the
-        # Locations tab opens. Old links and bookmarks land on it, site
-        # and all, rather than on a page that no longer exists.
-        if request.GET.get('tab') == 'map' and settings.LOCATION_MAPS_ENABLED:
+        # The map and Usage were tabs. They are views now, on one switch
+        # with Cards. Old links and bookmarks land on the view, site,
+        # period and all, rather than on a page that no longer exists.
+        old_tab = request.GET.get('tab')
+        if old_tab in ('map', 'usage'):
             carried = request.GET.copy()
             carried.pop('tab', None)
-            carried['view'] = self.VIEW_MAP
+            carried['view'] = old_tab
             return redirect(f"{reverse('location_list')}?{carried.urlencode()}")
         return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         queryset = Location.objects.active().with_occupancy()
-        if self.request.GET.get('tab', 'locations') != 'history':
-            search = self.request.GET.get('search', '').strip()
-            if search:
-                queryset = queryset.filter(
-                    Q(name__icontains=search) | Q(site__icontains=search)
-                )
+        search = self.request.GET.get('search', '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) | Q(site__icontains=search)
+            )
         return queryset.order_by('site', 'name')
 
     # What the page remembers between visits (docs/LOCATIONS_PAGE_UI_PLAN.md
     # 2.4). The URL always wins and updates the saved choice; a visit with
     # no choice in the URL — the menu's "Locations" link — opens where the
-    # person was. The open location, the sort and the filter are kept by
+    # person was. The open location, the sort and the filters are kept by
     # the browser tab instead (static/js/locations_board.js).
     SESSION_SITE = 'locations.site'
     SESSION_VIEW = 'locations.view'
     SESSION_USAGE = 'locations.usage'
+    # The last single site: where the map of All sites opens
+    # (docs/LOCATIONS_FILTERS_PLAN.md 4.1).
+    SESSION_LAST_SITE = 'locations.last_site'
 
-    def _chosen_site(self, names, mapped_names):
-        """The site the page opens on.
+    def _default_site(self, names, mapped_names):
+        """The single site to show when the person has not chosen one.
 
-        The URL wins, then the site last chosen on this page, then the
-        dashboard preference, then the yard's default map site
-        (``DEFAULT_MAP_SITE``). Failing all of these, a site that actually
-        has boundaries drawn: landing on the map page and being told there
+        The dashboard preference, then the yard's default map site
+        (``DEFAULT_MAP_SITE``). Failing both, a site that actually has
+        boundaries drawn: landing on the map page and being told there
         is no map is a poor first answer when the yard next door is mapped.
         """
         from ..models import DashboardPreference
-        session = self.request.session
-        chosen = (self.request.GET.get('site') or '').strip()
-        if chosen in names:
-            session[self.SESSION_SITE] = chosen
-            return chosen
-        saved = session.get(self.SESSION_SITE)
-        if saved in names:
-            return saved
         pref = DashboardPreference.objects.filter(user=self.request.user).first()
         if pref and pref.site in names:
             return pref.site
@@ -382,46 +397,135 @@ class LocationListView(FeatureAccessMixin, ListView):
             return mapped_names[0]
         return names[0] if names else ''
 
+    def _chosen_site(self, choices, names, mapped_names):
+        """The site choice the page opens on: a site name, SITE_ALL or
+        SITE_NONE. The URL wins, then the choice last made on this page,
+        then ``_default_site``."""
+        session = self.request.session
+        chosen = (self.request.GET.get('site') or '').strip()
+        if chosen in choices:
+            session[self.SESSION_SITE] = chosen
+        else:
+            saved = session.get(self.SESSION_SITE)
+            chosen = saved if saved in choices else self._default_site(names, mapped_names)
+        if chosen in names:
+            session[self.SESSION_LAST_SITE] = chosen
+        return chosen
+
     @property
     def location_view(self):
-        """Map or cards. The map is how the page opens where the feature
-        is on; the cards are the layout this page had before it, kept a
-        click away for anyone who reads a yard better as a list. The last
-        choice is kept."""
-        if not settings.LOCATION_MAPS_ENABLED:
-            return self.VIEW_CARDS
+        """Map, Cards or Usage. The map is how the page opens where the
+        feature is on; the cards are the layout this page had before it,
+        kept a click away for anyone who reads a yard better as a list.
+        With maps off there is no map view. The last choice is kept."""
+        views = self.VIEWS if settings.LOCATION_MAPS_ENABLED else (self.VIEW_CARDS, self.VIEW_USAGE)
         value = self.request.GET.get('view')
-        if value in self.VIEWS:
+        if value in views:
             self.request.session[self.SESSION_VIEW] = value
             return value
         saved = self.request.session.get(self.SESSION_VIEW)
-        return saved if saved in self.VIEWS else self.VIEW_MAP
+        return saved if saved in views else views[0]
 
     def _site_choice(self):
-        """``(bands, names, chosen)``: every site's map payload from one
-        board query, the site names, and the site the page shows."""
+        """``(bands, names, choices, chosen)``: every site's map payload
+        from one board query, the site names, the values the site menu
+        offers, and the one the page shows.
+
+        All sites is a choice when there is more than one place to choose
+        from. No site is a choice when some locations have no site and
+        others have one: without it they would be on no map and in no
+        Usage (docs/LOCATIONS_FILTERS_PLAN.md 1, problem 5). A yard with
+        no site names at all keeps the page it had: cards only.
+        """
         if not hasattr(self, '_site_choice_cache'):
             from ..dashboard import board
             bands = board.map_locations_by_site()
-            names = [name for name in bands if name]
+            names = sorted((name for name in bands if name), key=str.lower)
             mapped_names = [name for name in names if bands[name]['located']]
-            chosen = self._chosen_site(names, mapped_names) if names else ''
-            self._site_choice_cache = (bands, names, chosen)
+            choices = list(names)
+            if names and '' in bands:
+                choices.append(self.SITE_NONE)
+            if len(choices) > 1:
+                choices.insert(0, self.SITE_ALL)
+            chosen = self._chosen_site(choices, names, mapped_names) if names else ''
+            self._site_choice_cache = (bands, names, choices, chosen)
         return self._site_choice_cache
 
-    @staticmethod
-    def _site_list(bands, names, chosen):
-        """The site dropdown's rows."""
-        return [
-            {
-                'name': name,
-                'total': bands[name]['total'],
-                'located': bands[name]['located'],
-                'horses': bands[name]['horses'],
-                'is_current': name == chosen,
+    def _chosen_bands(self):
+        """The site keys of ``bands`` that the choice covers, in the order
+        the page shows them: one site, or every site and then No site."""
+        bands, names, _choices, chosen = self._site_choice()
+        if chosen == self.SITE_ALL:
+            return names + ([''] if '' in bands else [])
+        if chosen == self.SITE_NONE:
+            return ['']
+        return [chosen] if chosen in bands else []
+
+    def _site_label(self, value):
+        if value == self.SITE_ALL:
+            return 'All sites'
+        if value == self.SITE_NONE or not value:
+            return 'No site'
+        return value
+
+    def _site_rows(self):
+        """The rows of the site menu: All sites, each site, No site.
+
+        Each row counts its fields and its barns, so a person sees what a
+        site holds before the switch (docs/LOCATIONS_FILTERS_PLAN.md 2.3).
+        """
+        bands, names, choices, chosen = self._site_choice()
+
+        def row(value, keys):
+            locations = [loc for key in keys for loc in bands[key]['locations']]
+            barns = sum(1 for loc in locations if loc['is_barn'])
+            return {
+                'value': value,
+                'name': self._site_label(value),
+                'is_all': value == self.SITE_ALL,
+                'is_none': value == self.SITE_NONE,
+                'total': len(locations),
+                'fields': len(locations) - barns,
+                'barns': barns,
+                'located': sum(bands[key]['located'] for key in keys),
+                'horses': sum(bands[key]['horses'] for key in keys),
+                'is_current': value == chosen,
             }
-            for name in names
-        ]
+
+        rows = []
+        for value in choices:
+            if value == self.SITE_ALL:
+                rows.append(row(value, names + ([''] if '' in bands else [])))
+            elif value == self.SITE_NONE:
+                rows.append(row(value, ['']))
+            else:
+                rows.append(row(value, [value]))
+        return rows
+
+    def _board_payload(self):
+        """The map payload of the choice: one site's, or every site's in
+        one (core.dashboard.board.all_sites_payload)."""
+        from ..dashboard import board
+
+        bands, names, _choices, chosen = self._site_choice()
+        keys = self._chosen_bands()
+        if not keys:
+            return None
+        if chosen != self.SITE_ALL:
+            return bands[keys[0]]
+        payload = board.all_sites_payload(bands, keys)
+        # The map of All sites opens on a close view of one site: the
+        # last single site the person looked at, else the yard's default
+        # (docs/LOCATIONS_FILTERS_PLAN.md 4.1). A site with no shape has
+        # nothing to look at, so a mapped site comes first.
+        mapped_names = [name for name in names if bands[name]['located']]
+        start = self.request.session.get(self.SESSION_LAST_SITE)
+        if start not in names:
+            start = self._default_site(names, mapped_names)
+        if start not in mapped_names and mapped_names:
+            start = mapped_names[0]
+        payload['start_site'] = start
+        return payload
 
     def _open_pk(self, payload):
         """``?open=<pk>``: a location of this site to open in the rail."""
@@ -434,26 +538,57 @@ class LocationListView(FeatureAccessMixin, ListView):
     def _site_board_context(self):
         from ..dashboard import board
 
-        bands, names, chosen = self._site_choice()
+        _bands, names, _choices, _chosen = self._site_choice()
         if not names:
             return {}
-        payload = bands.get(chosen)
+        payload = self._board_payload()
         if payload is None:
             return {}
 
+        from ..stables import barn_stable_use
+
+        barns = [loc for loc in payload['locations'] if loc['is_barn']]
+        stable_use = barn_stable_use(loc['pk'] for loc in barns) if barns else {}
         mapped, unmapped = [], []
         for loc in payload['locations']:
             # How full. Presentation, so it is worked out once here
             # rather than in two templates that would then have to agree.
+            # A barn with stables is as full as its stables are
+            # (docs/LOCATIONS_FILTERS_PLAN.md 3.3).
             capacity = loc['capacity']
-            loc['fill_pct'] = (
-                min(100, round(loc['count'] * 100 / capacity)) if capacity else 0
-            )
+            loc['stables'] = stable_use.get(loc['pk']) if loc['is_barn'] else None
+            if loc['stables']:
+                filled, total = loc['stables']
+                loc['fill_pct'] = min(100, round(filled * 100 / total)) if total else 0
+            else:
+                loc['fill_pct'] = (
+                    min(100, round(loc['count'] * 100 / capacity)) if capacity else 0
+                )
             (mapped if loc['kind'] else unmapped).append(loc)
-        # "Most horses" is the sort that is on when the page opens. The
-        # script sorts the mapped rows; the block with no boundary gets
-        # the same order here, so it is right before the script runs.
-        unmapped.sort(key=lambda loc: (-loc['count'], loc['name'].lower()))
+        # "Most horses" is the sort that is on when the page opens, and
+        # fields come before barns (docs/LOCATIONS_FILTERS_PLAN.md 9,
+        # decision 3). The script sorts the rows again; this order is
+        # right before it runs.
+        def first_order(loc):
+            return (loc['is_barn'], -loc['count'], loc['name'].lower())
+        mapped.sort(key=first_order)
+        unmapped.sort(key=first_order)
+
+        # The Fields | Barns | All filter, with what each part holds
+        # (docs/LOCATIONS_FILTERS_PLAN.md 3). There is no filter without
+        # barns: the head then says how many fields.
+        fields = [loc for loc in payload['locations'] if not loc['is_barn']]
+        used = [loc['stables'] for loc in barns if loc['stables']]
+        kinds = {
+            'field': len(fields),
+            'barn': len(barns),
+            'all': len(payload['locations']),
+            'filter': bool(barns),
+            'fields_mapped': sum(1 for loc in fields if loc['kind']),
+            'stables_filled': sum(filled for filled, _total in used),
+            'stables_total': sum(total for _filled, total in used),
+            'barn_horses': sum(loc['count'] for loc in barns),
+        }
 
         from ..models import DashboardPreference
         pinned = DashboardPreference.objects.filter(
@@ -461,7 +596,9 @@ class LocationListView(FeatureAccessMixin, ListView):
         ).values_list('pinned_location_id', flat=True).first()
 
         return {
-            'board_site': chosen,
+            # The payload's site: a name, '' for No site, or SITE_ALL.
+            # The map and the rail match their events on it.
+            'board_site': payload['site'],
             'board_payload': payload,
             'board_pinned': pinned,
             'board_mapped': mapped,
@@ -474,11 +611,35 @@ class LocationListView(FeatureAccessMixin, ListView):
                 loc for loc in payload['locations']
                 if loc['rest_state'] == 'rested'
             ],
-            'board_sites': self._site_list(bands, names, chosen),
+            'board_kinds': kinds,
+            'board_parts': self._board_parts(payload, mapped, unmapped),
         }
 
+    def _board_parts(self, payload, mapped, unmapped):
+        """The rail's list, one part for each site: one part for one site,
+        and for All sites a part for each, under a heading
+        (docs/LOCATIONS_FILTERS_PLAN.md 4.1). ``kinds`` is true where a
+        part has fields and barns on the map, so the list heads each kind
+        when the filter is on All."""
+        keys = [site['name'] for site in payload.get('sites', [])] or [payload['site']]
+        parts = []
+        for key in keys:
+            part_mapped = [loc for loc in mapped if loc['site'] == key or len(keys) == 1]
+            part_unmapped = [loc for loc in unmapped if loc['site'] == key or len(keys) == 1]
+            if not part_mapped and not part_unmapped:
+                continue
+            parts.append({
+                'site': key,
+                'label': self._site_label(key),
+                'horses': sum(loc['count'] for loc in part_mapped + part_unmapped),
+                'mapped': part_mapped,
+                'unmapped': part_unmapped,
+                'kinds': len({loc['is_barn'] for loc in part_mapped}) > 1,
+            })
+        return parts
+
     def _usage_params(self):
-        """The URL's period, or else the one last chosen on this tab."""
+        """The URL's period, or else the one last chosen in this view."""
         params = self.request.GET.copy()
         if params.get('range') not in ('3mo', '6mo', 'year'):
             saved = self.request.session.get(self.SESSION_USAGE) or {}
@@ -488,8 +649,10 @@ class LocationListView(FeatureAccessMixin, ListView):
         return params
 
     def _usage_context(self):
-        """The Usage tab: one site, its state now, the rest strip, and a
-        timeline per location (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6)."""
+        """The Usage view: for each site of the choice, its state now, the
+        rest strip, and a timeline per location
+        (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6; with All sites, one block for
+        each site, docs/LOCATIONS_FILTERS_PLAN.md 2.4)."""
         from urllib.parse import urlencode
 
         from ..dashboard import board
@@ -504,9 +667,6 @@ class LocationListView(FeatureAccessMixin, ListView):
         earliest = LocationUsagePeriod.objects.aggregate(
             first=Min('start_date')
         )['first']
-        query = {'tab': 'usage', 'range': window['range']}
-        if window['is_year']:
-            query['year'] = window['year']
         context = {
             'usage_range': window['range'],
             'usage_year': window['year'],
@@ -519,18 +679,19 @@ class LocationListView(FeatureAccessMixin, ListView):
             'usage_year_choices': _usage_year_choices(
                 earliest.year if earliest else None
             ),
-            # The site dropdown's links keep the period.
-            'usage_site_query': urlencode(query) + '&',
-            'usage_overview': [],
+            'usage_blocks': [],
         }
 
-        bands, names, chosen = self._site_choice()
-        payload = bands.get(chosen)
-        if not payload:
+        bands, _names, _choices, chosen = self._site_choice()
+        keys = self._chosen_bands() or ([''] if '' in bands else [])
+        if not keys:
             return context
-        # A barn has no land use, so it has no row here.
-        ground_ids = [loc['pk'] for loc in payload['locations'] if not loc['is_barn']]
-        # One query for every location on the tab, not one each.
+        # A barn has no land use, so it has no row here. One query for
+        # every location in the view, not one each.
+        ground_ids = [
+            loc['pk'] for key in keys for loc in bands[key]['locations']
+            if not loc['is_barn']
+        ]
         usage_by_location = usage_days_for_locations(
             ground_ids, window['start'], window['until'],
         )
@@ -538,99 +699,113 @@ class LocationListView(FeatureAccessMixin, ListView):
 
         def board_url(loc):
             return f"{list_url}?" + urlencode(
-                {'view': 'map', 'site': chosen, 'open': loc['pk']}
+                {'view': 'map', 'site': chosen or loc['site'], 'open': loc['pk']}
             )
 
-        built = _usage_board.build(
-            payload, usage_by_location,
-            window=window, today=timezone.localdate(), colours=USAGE_COLORS,
-            ready_days=board.REST_READY_DAYS, bar_height=_rest_bar_height,
-            board_url=board_url if settings.LOCATION_MAPS_ENABLED else None,
-            detail_url=lambda loc: loc['urls']['detail'],
-        )
+        today = timezone.localdate()
+        blocks = []
+        for key in keys:
+            built = _usage_board.build(
+                bands[key], usage_by_location,
+                window=window, today=today, colours=USAGE_COLORS,
+                ready_days=board.REST_READY_DAYS, bar_height=_rest_bar_height,
+                board_url=board_url if settings.LOCATION_MAPS_ENABLED else None,
+                detail_url=lambda loc: loc['urls']['detail'],
+            )
+            blocks.append({
+                'key': key or self.SITE_NONE,
+                'label': self._site_label(key),
+                'board': built,
+            })
         context.update({
-            'usage_board': built,
+            'usage_blocks': blocks,
+            # A heading for each block only when there is more than one.
+            'usage_many': len(blocks) > 1,
             'usage_open_on_board': settings.LOCATION_MAPS_ENABLED,
             'ready_days': board.REST_READY_DAYS,
             'rest_key': {
                 key: colour for key, (_label, colour) in board.REST_STATES.items()
             },
-            'usage_overview': [(chosen, built['rows'])],
-            'usage_site': chosen,
-            'usage_sites': self._site_list(bands, names, chosen),
         })
         return context
 
+    def _card_groups(self, locations):
+        """``[(site, locations, horse_count), ...]``: the cards, by site,
+        for the sites of the choice, in the chosen sort."""
+        # A search looks in every site: a name is easier to find than to
+        # place, and a match in another site must not read as no match.
+        keys = set() if self.request.GET.get('search', '').strip() else set(self._chosen_bands())
+        grouped = []
+        for site, locs in groupby(locations, key=lambda l: l.site):
+            if keys and site not in keys:
+                continue
+            site_locs = list(locs)
+            site_horse_count = sum(l.horse_count for l in site_locs)
+            grouped.append((site, site_locs, site_horse_count))
+            # Prime the cached properties from the annotation so the
+            # template's availability ring doesn't run one COUNT query
+            # per card — and so the ring and the n/capacity number can't
+            # disagree (the property counted stranded inactive horses,
+            # the annotation doesn't).
+            for loc in site_locs:
+                loc.__dict__['current_horse_count'] = loc.horse_count
+                # The ring counts everything standing on the ground:
+                # the horses that live there and the stabled horses
+                # turned out on it by day.
+                loc.using = loc.horse_count + loc.turnout_count
+                loc.__dict__['availability'] = (
+                    loc.capacity - loc.using
+                    if loc.capacity is not None else None
+                )
+        # A site name sorts before No site, as in the site menu.
+        grouped.sort(key=lambda g: (not g[0], (g[0] or '').lower()))
+        _attach_horse_names([loc for _site, locs, _n in grouped for loc in locs])
+        sort = self.request.GET.get('sort', LOCATION_SORT_FULLEST)
+        if sort not in LOCATION_SORTS:
+            sort = LOCATION_SORT_FULLEST
+        if sort == LOCATION_SORT_FULLEST:
+            grouped = sort_grouped_locations(grouped)
+        if settings.BARNS_ENABLED:
+            grouped = _group_fields_first(grouped)
+        grouped = [(site, _CardList(locs), n) for site, locs, n in grouped]
+        return grouped, sort
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['current_tab'] = self.request.GET.get('tab', 'locations')
-        if context['current_tab'] == 'map' and not settings.LOCATION_MAPS_ENABLED:
-            # Feature off: the tab does not exist, so the URL means the list.
-            context['current_tab'] = 'locations'
+        view = context['location_view'] = self.location_view
+        # The one site choice, for all three views
+        # (docs/LOCATIONS_FILTERS_PLAN.md 2.3).
+        _bands, _names, _choices, chosen = self._site_choice()
+        context.update({
+            'site_choice': chosen,
+            'site_label': self._site_label(chosen),
+            'site_rows': self._site_rows(),
+        })
 
-        if context['current_tab'] not in ('history', 'usage', 'map'):
-            # Group locations by site for card display
-            grouped = []
-            for site, locs in groupby(context['locations'], key=lambda l: l.site):
-                site_locs = list(locs)
-                site_horse_count = sum(l.horse_count for l in site_locs)
-                grouped.append((site, site_locs, site_horse_count))
-                # Prime the cached properties from the annotation so the
-                # template's availability ring doesn't run one COUNT query
-                # per card — and so the ring and the n/capacity number can't
-                # disagree (the property counted stranded inactive horses,
-                # the annotation doesn't).
-                for loc in site_locs:
-                    loc.__dict__['current_horse_count'] = loc.horse_count
-                    # The ring counts everything standing on the ground:
-                    # the horses that live there and the stabled horses
-                    # turned out on it by day.
-                    loc.using = loc.horse_count + loc.turnout_count
-                    loc.__dict__['availability'] = (
-                        loc.capacity - loc.using
-                        if loc.capacity is not None else None
-                    )
-            _attach_horse_names(context['locations'])
-            sort = self.request.GET.get('sort', LOCATION_SORT_FULLEST)
-            if sort not in LOCATION_SORTS:
-                sort = LOCATION_SORT_FULLEST
-            if sort == LOCATION_SORT_FULLEST:
-                grouped = sort_grouped_locations(grouped)
-            if settings.BARNS_ENABLED:
-                grouped = _group_barns_first(grouped)
+        if view == self.VIEW_USAGE:
+            context.update(self._usage_context())
+            return context
+
+        # The site board: drawn from one payload on both shapes of the
+        # page — a rail beside the map on a wide screen, a sheet over it
+        # on a phone. Built for the map view only: elsewhere it would
+        # mount a second Leaflet map nobody can see.
+        if view == self.VIEW_MAP:
+            context.update(self._site_board_context())
+        # The cards. Also the page under the map when there is no board
+        # to draw (no site names at all).
+        if view == self.VIEW_CARDS or not context.get('board_payload'):
+            grouped, sort = self._card_groups(context['locations'])
             context['location_sort'] = sort
             context['grouped_locations'] = grouped
-
-        # The site board: one site at a time, drawn from the same payload
-        # on both shapes of the page — a rail beside the map on a wide
-        # screen, a sheet over it on a phone. Built for the default tab
-        # only; Usage has its own layout, and building it there would
-        # mount a second Leaflet map nobody can see.
-        context['location_view'] = self.location_view
-        if context['current_tab'] == 'locations' and settings.LOCATION_MAPS_ENABLED:
-            context.update(self._site_board_context())
-
-        # Map tab: one site at a time, drawn by partials/location_map.html
-        if context['current_tab'] == 'map':
-            from ..dashboard import board
-            from ..models import DashboardPreference
-            names = board.site_names()
-            chosen = (self.request.GET.get('site') or '').strip()
-            if chosen not in names:
-                pref = DashboardPreference.objects.filter(user=self.request.user).first()
-                chosen = pref.site if pref and pref.site in names else (
-                    board.default_map_site(names, self.request) or (names[0] if names else ''))
-            context['map_site'] = chosen
-            context['map_sites'] = names
-            context['map_payload'] = board.map_locations(chosen) if chosen else None
-            pref_pin = DashboardPreference.objects.filter(
-                user=self.request.user,
-            ).values_list('pinned_location_id', flat=True).first()
-            context['map_pinned'] = pref_pin
-
-        if context['current_tab'] == 'usage':
-            context.update(self._usage_context())
-
+            # The Fields | Barns | All filter of the cards, where there
+            # are barns (docs/LOCATIONS_FILTERS_PLAN.md 3.2).
+            barns = sum(locs.barns for _site, locs, _n in grouped)
+            fields = sum(locs.fields for _site, locs, _n in grouped)
+            context['card_kinds'] = {
+                'field': fields, 'barn': barns, 'all': fields + barns,
+                'filter': bool(barns),
+            }
         return context
 
 

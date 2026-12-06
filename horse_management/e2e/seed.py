@@ -19,12 +19,14 @@ that one test does not change what another test counts:
 | the first mare | record_tiles (it reads the tiles and records nothing) |
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 | none | push_settings (it changes only the notification choices and devices of the administrator) |
+| none | locations_filters (two sites of its own, Brook Farm and Hilltop, with no horse) |
 """
 
 from django.contrib.auth import get_user_model
 
-from core.models import Horse, HorsePhoto, Role
+from core.models import Horse, HorsePhoto, Location, Role
 from core.roles_testutils import assign_role
+from core.stables import add_stables
 from health.models import (
     MedicalCondition,
     Vaccination,
@@ -70,6 +72,30 @@ WormEggCount.objects.filter(horse_id__in=[16, 17]).delete()
 VetVisit.objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
 MedicalCondition.objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
 HorsePhoto.all_objects.filter(horse_id__in=[18, 19, 20, 21]).delete()
+
+# locations_filters: two sites with a map, far apart, and a barn on one
+# (docs/LOCATIONS_FILTERS_PLAN.md). No horse is on them, so the screens of
+# the other tests do not change.
+def square(west, south, side=0.003):
+    return {'type': 'Polygon', 'coordinates': [[
+        [west, south], [west + side, south], [west + side, south + side],
+        [west, south + side], [west, south],
+    ]]}
+
+
+for site, name, west, south in (
+    ('Brook Farm', 'Brook Meadow', -2.400, 51.700),
+    ('Hilltop', 'Ridge Field', -2.200, 51.550),
+    ('Hilltop', 'Spring Field', -2.196, 51.550),
+):
+    Location.objects.update_or_create(
+        site=site, name=name, defaults={'capacity': 6, 'boundary': square(west, south)},
+    )
+hilltop_barn, made = Location.objects.get_or_create(
+    site='Hilltop', name='Hilltop Barn', defaults={'location_type': Location.LocationType.BARN},
+)
+if made:
+    add_stables(hilltop_barn, 4)
 
 print(
     'e2e seed done:', User.objects.count(), 'users;', lot.members.count(), 'horses in the lot;',

@@ -26,7 +26,7 @@ class BadQueryParamTests(TestCase):
 
     def test_location_usage_year_out_of_range(self):
         for year in ('0', '-1', '99999', 'abc'):
-            self._ok(reverse('location_list') + f'?tab=usage&range=year&year={year}')
+            self._ok(reverse('location_list') + f'?view=usage&range=year&year={year}')
 
     def test_health_dashboard_filters(self):
         for tab in ('vaccinations', 'worming', 'egg_counts',

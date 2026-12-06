@@ -10,6 +10,9 @@
  *   - remembering, per site and for this browser tab, the open location,
  *     the sort and the filter, so leaving the page and coming back finds
  *     it as it was (docs/LOCATIONS_PAGE_UI_PLAN.md 2.4)
+ *   - the Fields | Barns | All filter, in the rail and in the cards, with
+ *     the last choice kept in this browser for every site and view
+ *     (docs/LOCATIONS_FILTERS_PLAN.md 3)
  *
  * The site dropdown is static/js/site_menu.js.
  *
@@ -55,11 +58,66 @@
         return { pk: pk, sort: sort, query: query };
     }
 
+    // ── The Fields | Barns | All filter (docs/LOCATIONS_FILTERS_PLAN.md 3) ──
+
+    var KINDS = ['field', 'barn', 'all'];
+    // One choice for the rail, the cards and the phone sheet, kept in
+    // this browser: the page starts on All, then on the last choice.
+    var KIND_KEY = 'yardway.locKind';
+
+    /** A saved kind, or All when there is none or it is not one of ours. */
+    function restoreKind(saved) {
+        return KINDS.indexOf(saved) !== -1 ? saved : 'all';
+    }
+
+    /** Does a row of this kind show under the filter? */
+    function kindPasses(kind, rowKind) {
+        return !kind || kind === 'all' || rowKind === kind;
+    }
+
+    /** The list order: fields before barns, then the sort. */
+    function orderRows(mode, a, b) {
+        var ka = a.kind === 'barn' ? 1 : 0;
+        var kb = b.kind === 'barn' ? 1 : 0;
+        if (ka !== kb) { return ka - kb; }
+        return compareRows(mode, a, b);
+    }
+
+    /** A barn does not rest: "Longest rested" means nothing for Barns. */
+    function sortFor(kind, sort) {
+        return kind === 'barn' ? 'horses' : sort;
+    }
+
+    function readKind() {
+        try { return restoreKind(localStorage.getItem(KIND_KEY)); } catch (err) { return 'all'; }
+    }
+
+    function saveKind(kind) {
+        try { localStorage.setItem(KIND_KEY, kind); } catch (err) { /* private mode: the page still works */ }
+    }
+
+    /** Light the part of a filter that is chosen. */
+    function markKind(filter, kind) {
+        if (!filter) { return; }
+        filter.querySelectorAll('[data-loc-kind]').forEach(function (btn) {
+            var on = btn.getAttribute('data-loc-kind') === kind;
+            btn.classList.toggle('is-active', on);
+            btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+    }
+
     var api = {
         matchesQuery: matchesQuery,
         compareRows: compareRows,
         storageKey: storageKey,
-        restoreState: restoreState
+        restoreState: restoreState,
+        restoreKind: restoreKind,
+        kindPasses: kindPasses,
+        orderRows: orderRows,
+        sortFor: sortFor,
+        readKind: readKind,
+        saveKind: saveKind,
+        markKind: markKind
     };
     root.YardwayLocationsBoard = api;
     if (typeof module !== 'undefined' && module.exports) {
@@ -71,7 +129,7 @@
 
     function board() { return document.querySelector('[data-site-board]'); }
 
-    var state = { pk: null, query: '', sort: 'horses' };
+    var state = { pk: null, query: '', sort: 'horses', kind: 'all' };
 
     function readRow(el) {
         return {
@@ -80,8 +138,15 @@
             count: parseInt(el.getAttribute('data-count'), 10) || 0,
             rest: parseInt(el.getAttribute('data-rest'), 10),
             state: el.getAttribute('data-state') || '',
-            name: el.getAttribute('data-name') || ''
+            name: el.getAttribute('data-name') || '',
+            kind: el.getAttribute('data-kind') || 'field'
         };
+    }
+
+    /** The kind the rail shows: the choice, where the rail has the
+     *  filter. A site with no barn has no filter, and shows all. */
+    function kindNow(b) {
+        return b && b.querySelector('[data-kind-filter]') ? state.kind : 'all';
     }
 
     function rowsIn(box) {
@@ -90,46 +155,139 @@
 
     // ── The rail's list ──
 
+    /** Filter and sort the rows of one box, keeping fields before barns,
+     *  each under its heading where the box has them. The rows come after
+     *  anything else in the box (the "Not on the map" line), so an append
+     *  in order sorts them. Returns how many rows show. */
+    function fillBox(box, kind, sort) {
+        var rows = rowsIn(box);
+        var seen = 0;
+        var byKind = {};
+        rows.forEach(function (r) {
+            var on = kindPasses(kind, r.kind) && matchesQuery(r.name.toLowerCase(), state.query);
+            r.el.hidden = !on;
+            if (on) {
+                seen++;
+                byKind[r.kind] = (byKind[r.kind] || 0) + 1;
+            }
+        });
+        rows.sort(function (a, b2) { return orderRows(sort, a, b2); });
+        var heads = {};
+        box.querySelectorAll('[data-kind-heading]').forEach(function (h) {
+            heads[h.getAttribute('data-kind-heading')] = h;
+        });
+        var last = null;
+        rows.forEach(function (r) {
+            if (r.kind !== last && heads[r.kind]) { box.appendChild(heads[r.kind]); }
+            last = r.kind;
+            box.appendChild(r.el);
+        });
+        Object.keys(heads).forEach(function (k) {
+            heads[k].hidden = kind !== 'all' || !byKind[k];
+        });
+        return seen;
+    }
+
     function applyList() {
         var b = board();
         if (!b) { return; }
+        var kind = kindNow(b);
+        var sort = sortFor(kind, state.sort);
         var shown = 0;
 
-        var mapped = b.querySelector('[data-loc-mapped]');
-        if (mapped) {
-            var rows = rowsIn(mapped);
-            rows.forEach(function (r) {
-                var on = matchesQuery(r.name.toLowerCase(), state.query);
-                r.el.hidden = !on;
-                if (on) { shown++; }
+        // One part for each site (All sites), or one part.
+        var parts = b.querySelectorAll('[data-site-part]');
+        (parts.length ? Array.prototype.slice.call(parts) : [b]).forEach(function (part) {
+            var inPart = 0;
+            part.querySelectorAll('[data-loc-mapped]').forEach(function (box) {
+                inPart += fillBox(box, kind, sort);
             });
-            rows.sort(function (a, b2) { return compareRows(state.sort, a, b2); });
-            rows.forEach(function (r) { mapped.appendChild(r.el); });
-        }
-
-        var loose = b.querySelector('[data-loc-unmapped]');
-        if (loose) {
-            var seen = 0;
-            var looseRows = rowsIn(loose);
-            looseRows.forEach(function (r) {
-                var on = matchesQuery(r.name.toLowerCase(), state.query);
-                r.el.hidden = !on;
-                if (on) { seen++; }
+            // The block with no boundary stays at the end of its part,
+            // and the sort applies inside it: on a site with no map it is
+            // the whole list.
+            part.querySelectorAll('[data-loc-unmapped]').forEach(function (box) {
+                var seen = fillBox(box, kind, sort);
+                box.hidden = seen === 0;
+                var count = box.querySelector('[data-loc-unmapped-count]');
+                if (count) { count.textContent = String(seen); }
+                inPart += seen;
             });
-            // The block stays at the end, and the sort applies inside it:
-            // on a site with no map it is the whole list. The rows come
-            // after the block's heading, so an append in order sorts them.
-            looseRows.sort(function (a, b2) { return compareRows(state.sort, a, b2); });
-            looseRows.forEach(function (r) { loose.appendChild(r.el); });
-            loose.hidden = seen === 0;
-            var count = loose.querySelector('[data-loc-unmapped-count]');
-            if (count) { count.textContent = String(seen); }
-            shown += seen;
-        }
+            if (part !== b) { part.hidden = inPart === 0; }
+            shown += inPart;
+        });
 
         var empty = b.querySelector('[data-loc-empty]');
         if (empty) { empty.hidden = shown > 0; }
+        applyHead(b, kind, sort);
         markRows();
+    }
+
+    /** The head and the tools follow the kind: the filter, the line
+     *  under it, the horses, the words in the search box, and the sort
+     *  buttons (docs/LOCATIONS_FILTERS_PLAN.md 3.2). */
+    function applyHead(b, kind, sort) {
+        var filter = b.querySelector('[data-kind-filter]');
+        if (filter) {
+            markKind(filter, kind);
+            b.querySelectorAll('[data-kind-meta]').forEach(function (m) {
+                m.hidden = m.getAttribute('data-kind-meta') !== kind;
+            });
+            var input = b.querySelector('[data-rail-filter]');
+            var words = input && input.getAttribute('data-placeholder-' + kind);
+            if (words) { input.placeholder = words; }
+        }
+        var horses = 0;
+        rowsIn(b).forEach(function (r) { if (kindPasses(kind, r.kind)) { horses += r.count; } });
+        var count = b.querySelector('[data-loc-horses]');
+        if (count) { count.textContent = String(horses); }
+        var plural = b.querySelector('[data-loc-horses-s]');
+        if (plural) { plural.textContent = horses === 1 ? '' : 's'; }
+        b.querySelectorAll('[data-loc-sort]').forEach(function (x) {
+            var mode = x.getAttribute('data-loc-sort');
+            x.classList.toggle('is-active', mode === sort);
+            if (mode === 'rest') { x.hidden = kind === 'barn'; }
+        });
+    }
+
+    // The map dims the other kind and hides its names.
+    function sendKind() {
+        var b = board();
+        if (!b) { return; }
+        window.dispatchEvent(new CustomEvent('yardway:map-kind', {
+            detail: { site: b.getAttribute('data-site'), kind: kindNow(b) }
+        }));
+    }
+
+    // ── The cards' filter ──
+    // The cards are drawn by the server, fields before barns; the filter
+    // only hides. A site with nothing left to show folds away entirely.
+
+    function applyCards() {
+        var tools = document.querySelector('[data-cards-kind]');
+        var list = document.getElementById('list-results');
+        if (!tools || !list) { return; }
+        var filter = tools.querySelector('[data-kind-filter]');
+        var kind = filter ? state.kind : 'all';
+        markKind(filter, kind);
+        list.querySelectorAll('[data-kind]').forEach(function (el) {
+            el.hidden = !kindPasses(kind, el.getAttribute('data-kind'));
+        });
+        list.querySelectorAll('[data-kind-heading]').forEach(function (h) {
+            h.hidden = kind !== 'all';
+        });
+        list.querySelectorAll('[data-card-site]').forEach(function (site) {
+            var any = !!site.querySelector('[data-kind]:not([hidden])');
+            site.hidden = !any;
+            // Fields or Barns is a question: show the answer, not a closed
+            // fold. On All, a fold the filter opened closes again.
+            if (any && kind !== 'all' && !site.open) {
+                site.open = true;
+                site.setAttribute('data-kind-opened', '');
+            } else if (kind === 'all' && site.hasAttribute('data-kind-opened')) {
+                site.open = false;
+                site.removeAttribute('data-kind-opened');
+            }
+        });
     }
 
     // ── Remembering ──
@@ -269,6 +427,17 @@
 
     // ── Events ──
 
+    // The cards' filter. The cards are a view of their own, with no board.
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest) { return; }
+        var kind = e.target.closest('[data-cards-kind] [data-loc-kind]');
+        if (!kind) { return; }
+        e.preventDefault();
+        state.kind = restoreKind(kind.getAttribute('data-loc-kind'));
+        saveKind(state.kind);
+        applyCards();
+    });
+
     // Capture, not bubble: hx-boost listens on <body>, so a row that is
     // also a link would start navigating before a bubbling handler ran.
     document.addEventListener('click', function (e) {
@@ -288,11 +457,18 @@
         if (sort && b.contains(sort)) {
             e.preventDefault();
             state.sort = sort.getAttribute('data-loc-sort');
-            b.querySelectorAll('[data-loc-sort]').forEach(function (x) {
-                x.classList.toggle('is-active', x === sort);
-            });
             applyList();
             save();
+            return;
+        }
+
+        var kind = e.target.closest('[data-loc-kind]');
+        if (kind && b.contains(kind)) {
+            e.preventDefault();
+            state.kind = restoreKind(kind.getAttribute('data-loc-kind'));
+            saveKind(state.kind);
+            applyList();
+            sendKind();
             return;
         }
 
@@ -334,6 +510,7 @@
     window.addEventListener('yardway:map-ready', function (e) {
         var b = board();
         if (!b || !e.detail || e.detail.site !== b.getAttribute('data-site')) { return; }
+        sendKind();
         if (state.pk) { focusMap(); }
     });
 
@@ -345,19 +522,23 @@
     // ── Setting up, and doing it again after a swap ──
 
     function setUp() {
+        state.kind = readKind();
+        applyCards();
         var b = board();
         if (!b) { return; }
         var site = b.getAttribute('data-site');
         var back = restoreState(saved(site), b.getAttribute('data-open'));
+        // A location named in the address shows, whatever the filter
+        // was: the filter is All for this visit, and the choice is kept.
+        var named = b.hasAttribute('data-open') && b.querySelector('[data-loc-row][data-pk="' + back.pk + '"]');
+        if (named && !kindPasses(state.kind, named.getAttribute('data-kind'))) { state.kind = 'all'; }
         state.pk = null;
         state.query = back.query;
         state.sort = back.sort;
-        b.querySelectorAll('[data-loc-sort]').forEach(function (x) {
-            x.classList.toggle('is-active', x.getAttribute('data-loc-sort') === state.sort);
-        });
         var filter = b.querySelector('[data-rail-filter]');
         if (filter) { filter.value = state.query; }
         applyList();
+        sendKind();
         if (b.hasAttribute('data-open')) {
             // Opened once. A reload, or Back to this page, then finds the
             // location the person left open, not the one the link named.

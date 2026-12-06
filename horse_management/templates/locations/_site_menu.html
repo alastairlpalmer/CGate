@@ -1,40 +1,44 @@
 {% comment %}
-The site dropdown on a wide screen (docs/LOCATIONS_PAGE_UI_PLAN.md 2.2).
-The rail beside the map and the Usage tab both use it; the phone keeps
-its own menu in the app bar (locations/_phone_map.html).
+The site choice, in the top bar of every view of the Locations page
+(docs/LOCATIONS_FILTERS_PLAN.md 2.3). The phone map keeps its own copy in
+the app bar (locations/_phone_map.html), from the same rows.
 
-A menu that drops under the name, not a panel that takes the rail over:
+A small button that drops a menu, not a panel that takes the page over:
 the page under it stays where it is. Each site is an ordinary boosted
 link, so the switch still works without JavaScript. static/js/site_menu.js
 opens and closes it, and moves through it with the arrow keys.
 
+With one site there is nothing to choose: the bar shows its name as text.
+A yard with no site names has no rows, and no site choice.
+
 Context:
-  sites    rows from LocationListView._site_list
-  current  the site shown now
-  q        the query string before "site=", ending in "&"
-  menu_id  the menu's id, unique on the page
+  site_rows      LocationListView._site_rows: All sites, each site, No site
+  site_label     the name of the choice shown now
+  location_view  map, cards or usage: a site link keeps the view
+  menu_id        the menu's id, unique on the page
 {% endcomment %}
+{% if site_rows|length > 1 %}
 <div class="loc-site-dd" data-site-dd>
-    <h1 class="min-w-0">
-        <button type="button" class="loc-board-site" data-site-dd-button
-                aria-haspopup="true" aria-expanded="false" aria-controls="{{ menu_id }}"
-                title="Change site">
-            <span class="truncate">{{ current|default:"No site" }}</span>
-            <svg class="w-4 h-4 shrink-0 text-sage transition-transform duration-150" data-site-dd-chevron
-                 fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-            </svg>
-        </button>
-    </h1>
+    <button type="button" class="loc-site-btn" data-site-dd-button data-testid="site-button"
+            aria-haspopup="true" aria-expanded="false" aria-controls="{{ menu_id }}"
+            title="Change site">
+        <svg class="w-4 h-4 shrink-0 text-sage" aria-hidden="true"><use href="#i-pin"/></svg>
+        <span class="sr-only">Site:</span>
+        <span class="truncate">{{ site_label }}</span>
+        <svg class="w-4 h-4 shrink-0 text-sage transition-transform duration-150" data-site-dd-chevron
+             fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+        </svg>
+    </button>
     <div id="{{ menu_id }}" class="loc-site-dd-menu" data-site-dd-menu role="menu" aria-label="Sites" hidden>
-        {% for site in sites %}
-        <a href="{% url 'location_list' %}?{{ q }}site={{ site.name|urlencode }}" role="menuitem"
+        {% for site in site_rows %}
+        <a href="{% url 'location_list' %}?view={{ location_view }}&amp;site={{ site.value|urlencode }}" role="menuitem"
            class="loc-site-item{% if site.is_current %} is-current{% endif %}"
            {% if site.is_current %}aria-current="true"{% endif %}>
-            <span class="loc-site-initial{% if site.is_current %} is-current{% endif %}" aria-hidden="true">{{ site.name|slice:":1"|upper }}</span>
+            <span class="loc-site-initial{% if site.is_current %} is-current{% endif %}" aria-hidden="true">{% if site.is_all %}<svg class="w-4 h-4"><use href="#i-pin"/></svg>{% elif site.is_none %}&ndash;{% else %}{{ site.name|slice:":1"|upper }}{% endif %}</span>
             <span class="min-w-0 flex-1">
                 <span class="loc-site-name">{{ site.name }}</span>
-                <span class="loc-site-meta">{{ site.total }} location{{ site.total|pluralize }} &middot; {{ site.located }} on the map</span>
+                <span class="loc-site-meta">{% include 'locations/_site_counts.html' %}</span>
             </span>
             <span class="shrink-0 text-right">
                 <span class="loc-site-count">{{ site.horses }}</span>
@@ -50,3 +54,10 @@ Context:
         {% endif %}
     </div>
 </div>
+{% elif site_rows %}
+<p class="loc-site-btn is-static" data-testid="site-name">
+    <svg class="w-4 h-4 shrink-0 text-sage" aria-hidden="true"><use href="#i-pin"/></svg>
+    <span class="sr-only">Site:</span>
+    <span class="truncate">{{ site_label }}</span>
+</p>
+{% endif %}
