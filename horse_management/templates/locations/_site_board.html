@@ -9,13 +9,17 @@ detail partial, so the two shapes of the page can never drift apart.
 Hovering a row lights its shape on the map and the other way about;
 clicking either opens the detail in the rail. The map's own Fit and Map
 buttons are the ones it has always had.
+
+The rest strip that was here is on the Usage tab now
+(docs/LOCATIONS_PAGE_UI_PLAN.md 2.5). `data-open` names a location to
+open on arrival (?open=<pk>, from the Usage tab's bars).
 {% endcomment %}
 <div class="loc-board hidden lg:flex" data-site-board
      data-preview-url="{% url 'location_preview' 0 %}"
      data-resize-host="loc-board" data-resize-var="--loc-rail-w"
      data-resize-panel=".loc-rail" data-resize-side="left"
      data-resize-min="320" data-resize-min-other="352" data-resize-gap="16"
-     data-site="{{ board_site }}">
+     data-site="{{ board_site }}"{% if board_open %} data-open="{{ board_open }}"{% endif %}>
 
     {% comment %}The source of the detail request, and nothing else.
 
@@ -38,101 +42,28 @@ buttons are the ones it has always had.
         {# The detail's htmx target. Empty until a location is picked. #}
         <div id="loc-rail-detail" class="loc-rail-detail" hidden></div>
 
-        {% comment %}Switching site. The phone drops a menu out of the app
-        bar; the rail has no room to float one — it clips its own corners —
-        so the sites take the rail over instead, the way the detail does.
-        Ordinary links, so this still switches site without JavaScript.
-        {% endcomment %}
-        {% if board_sites|length > 1 %}
-        <div id="loc-rail-sites" class="loc-rail-sites" data-rail-sites hidden>
-            {# Back above the title, the same way round as the detail. #}
-            <div class="loc-rail-head">
-                <button type="button" class="loc-sheet-back" data-board-action="close-sites">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-                    </svg>
-                    {{ board_site|default:"Back" }}
-                </button>
-                <h2 class="text-xl font-semibold font-heading text-charcoal leading-tight">Sites</h2>
-                <p class="mt-1 text-[13px] text-sage">{{ board_sites|length }} sites &middot; how much of each is drawn</p>
-            </div>
-            <div class="loc-rail-sites-rows">
-                {% for site in board_sites %}
-                <a href="{% url 'location_list' %}?view=map&amp;site={{ site.name|urlencode }}"
-                   class="loc-site-item{% if site.is_current %} is-current{% endif %}"
-                   {% if site.is_current %}aria-current="true"{% endif %}>
-                    <span class="loc-site-initial{% if site.is_current %} is-current{% endif %}" aria-hidden="true">{{ site.name|slice:":1"|upper }}</span>
-                    <span class="min-w-0 flex-1">
-                        <span class="loc-site-name">{{ site.name }}</span>
-                        <span class="loc-site-meta">{{ site.total }} location{{ site.total|pluralize }} &middot; {{ site.located }} mapped</span>
-                    </span>
-                    <span class="shrink-0 text-right">
-                        <span class="loc-site-count">{{ site.horses }}</span>
-                        <span class="loc-site-meta">horses</span>
-                    </span>
-                </a>
-                {% endfor %}
-                {% if feature_access.locations.full %}
-                <a href="{% url 'location_create' %}"
-                   hx-get="{% url 'location_create' %}" hx-target="#popup-body"
-                   hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                   data-popup-title="Add location" class="loc-site-add">+ Add a location</a>
-                {% endif %}
-            </div>
-        </div>
-        {% endif %}
-
         <div class="loc-rail-list" data-rail-list>
+            {% comment %}The same three rows as the detail's header — a
+            28 px top row, the title, the facts — so opening a location
+            does not make the rail jump (docs/LOCATIONS_PAGE_UI_PLAN.md 2.1).
+            {% endcomment %}
             <div class="loc-rail-head">
-                <div class="flex items-baseline gap-2.5 flex-wrap">
-                    {% if board_sites|length > 1 %}
-                    <h1 class="min-w-0 flex-1">
-                        <button type="button" class="loc-board-site" data-board-action="sites"
-                                aria-expanded="false" aria-controls="loc-rail-sites"
-                                title="Switch site">
-                            <span class="truncate">{{ board_site|default:"No site" }}</span>
-                            <svg class="w-4 h-4 shrink-0 text-sage" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-                            </svg>
-                        </button>
-                    </h1>
-                    {% else %}
-                    <h1 class="text-xl font-semibold font-heading text-charcoal leading-tight">{{ board_site|default:"No site" }}</h1>
-                    {% endif %}
-                    <span class="loc-chip">{{ board_payload.horses }} horse{{ board_payload.horses|pluralize }}</span>
+                <p class="loc-head-eyebrow"><span class="loc-sheet-label">Site</span></p>
+                <div class="flex items-center gap-2.5">
+                    <div class="min-w-0 flex-1">
+                        {% if board_sites|length > 1 %}
+                        {% include 'locations/_site_menu.html' with sites=board_sites current=board_site q='view=map&amp;' menu_id='loc-site-dd-board' %}
+                        {% else %}
+                        <h1 class="loc-head-title">{{ board_site|default:"No site" }}</h1>
+                        {% endif %}
+                    </div>
+                    <span class="loc-chip shrink-0">{{ board_payload.horses }} horse{{ board_payload.horses|pluralize }}</span>
                 </div>
-                <p class="mt-1 text-[13px] text-sage">
+                <p class="loc-head-meta">
                     {{ board_payload.located }} of {{ board_payload.total }} location{{ board_payload.total|pluralize }} on the map
                     {% if board_ready %}&middot; {{ board_ready|length }} ready to take horses{% endif %}
                 </p>
             </div>
-
-            {% if board_mapped or board_unmapped %}
-            {% comment %}Rest and rotation. One bar per location, longest
-            rested first, height by days rested — the shape of the whole
-            site's recovery in one glance, and every bar is a way in.
-            {% endcomment %}
-            <div class="loc-rest">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <span class="loc-sheet-label">Rest &amp; rotation</span>
-                    <span class="text-xs text-sage" data-rest-summary></span>
-                </div>
-                <div class="loc-rest-bars" role="list" data-rest-bars>
-                    {% for loc in board_rest_order %}
-                    <button type="button" role="listitem" class="loc-rest-bar" data-loc-bar data-pk="{{ loc.pk }}"
-                            style="height: {{ loc.bar_height }}%; background: {{ loc.rest_colour }}"
-                            title="{{ loc.name }} &mdash; {{ loc.rest_label }}{% if loc.rest_days is not None %} {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% endif %}">
-                        <span class="sr-only">{{ loc.name }}</span>
-                    </button>
-                    {% endfor %}
-                </div>
-                <div class="loc-rest-key">
-                    <span><i style="background: {{ rest_key.rested }}"></i>Rested a fortnight or more</span>
-                    <span><i style="background: {{ rest_key.recovering }}"></i>Still recovering</span>
-                    <span><i style="background: {{ rest_key.over }}"></i>In use or over</span>
-                </div>
-            </div>
-            {% endif %}
 
             <div class="loc-rail-controls">
                 <label class="sr-only" for="loc-rail-filter">Filter this site's locations</label>

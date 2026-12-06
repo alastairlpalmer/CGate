@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load l10n %}
 
 {% block title %}Locations - Cgate{% endblock %}
 
@@ -103,89 +104,172 @@ one click away on the Map/Cards switch.
     </div>{# /chrome #}
 
     {% if current_tab == 'usage' %}
-    <!-- ═══ Usage Overview Tab ═══ -->
-
-    <!-- Period selector -->
-    <div class="card px-4 py-3 space-y-3">
-        <div class="segmented-scroll">
-            <div class="segmented" x-data="segmented" role="group" aria-label="Usage period">
-                <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-                <a href="{% url 'location_list' %}?tab=usage&range=3mo" @click="pick($el)"
-                   class="segmented-item{% if usage_range == '3mo' %} is-active{% endif %}"
-                   {% if usage_range == '3mo' %}aria-current="true"{% endif %}>3 months</a>
-                <a href="{% url 'location_list' %}?tab=usage&range=6mo" @click="pick($el)"
-                   class="segmented-item{% if usage_range == '6mo' %} is-active{% endif %}"
-                   {% if usage_range == '6mo' %}aria-current="true"{% endif %}>6 months</a>
-                <a href="{% url 'location_list' %}?tab=usage&range=year&year={{ usage_year }}" @click="pick($el)"
-                   class="segmented-item{% if usage_range == 'year' %} is-active{% endif %}"
-                   {% if usage_range == 'year' %}aria-current="true"{% endif %}>Year</a>
-            </div>
+    <!-- ═══ Usage Tab ═══ -->
+    {% comment %}One site at a time, with the rail's site dropdown: what
+    the ground is doing now, the rest strip that used to sit in the rail,
+    and a timeline per location (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6). Built
+    by core/views/_usage_board.py.{% endcomment %}
+    <div class="card px-4 py-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div class="min-w-0">
+            <p class="loc-head-eyebrow"><span class="loc-sheet-label">Site</span></p>
+            {% if usage_sites|length > 1 %}
+            {% include 'locations/_site_menu.html' with sites=usage_sites current=usage_site q=usage_site_query menu_id='loc-site-dd-usage' %}
+            {% else %}
+            <h1 class="loc-head-title">{{ usage_site|default:"No site" }}</h1>
+            {% endif %}
+            <p class="loc-head-meta" data-testid="usage-dates">{{ usage_dates_label }}</p>
         </div>
-        {% if usage_range == 'year' %}
-        <div class="segmented-scroll">
-            <div class="segmented" x-data="segmented" role="group" aria-label="Year">
-                <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-                {% for y in usage_year_choices %}
-                <a href="{% url 'location_list' %}?tab=usage&range=year&year={{ y }}" @click="pick($el)"
-                   class="segmented-item{% if y == usage_year %} is-active{% endif %}"
-                   {% if y == usage_year %}aria-current="true"{% endif %}>{{ y }}</a>
-                {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-        <p class="text-xs text-sage">Showing number of days per usage over the {{ usage_period_label }}.</p>
-    </div>
-
-    <!-- Legend -->
-    <div class="flex flex-wrap gap-4 px-1">
-        {% for m in usage_meta %}
-        <span class="inline-flex items-center gap-1.5 text-xs text-sage">
-            <span class="inline-block w-3 h-3 rounded-sm" style="background: {{ m.color }}"></span>
-            {{ m.label }}
-        </span>
-        {% endfor %}
-    </div>
-
-    {% for site, rows in usage_overview %}
-    <div class="space-y-2">
-        <h2 class="text-sm font-semibold text-charcoal">{{ site }}</h2>
-        <div class="card divide-y divide-light-sage">
-            {% for row in rows %}
-            <div class="p-4">
-                <div class="flex items-baseline justify-between gap-3">
-                    <a href="{% url 'location_detail' row.location.pk %}?tab=usage&range={{ usage_range }}&year={{ usage_year }}" class="link font-medium tap-pad">{{ row.location.name }}</a>
-                    <span class="text-xs text-sage tabular-nums shrink-0">{{ row.total }} day{{ row.total|pluralize }} tracked</span>
+        <div class="flex flex-col gap-2 sm:items-end">
+            <div class="segmented-scroll">
+                <div class="segmented" x-data="segmented" role="group" aria-label="Usage period">
+                    <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
+                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=3mo" @click="pick($el)"
+                       class="segmented-item{% if usage_range == '3mo' %} is-active{% endif %}"
+                       {% if usage_range == '3mo' %}aria-current="true"{% endif %}>3 months</a>
+                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=6mo" @click="pick($el)"
+                       class="segmented-item{% if usage_range == '6mo' %} is-active{% endif %}"
+                       {% if usage_range == '6mo' %}aria-current="true"{% endif %}>6 months</a>
+                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=year&amp;year={{ usage_year|unlocalize }}" @click="pick($el)"
+                       class="segmented-item{% if usage_range == 'year' %} is-active{% endif %}"
+                       {% if usage_range == 'year' %}aria-current="true"{% endif %}>Year</a>
                 </div>
-                {% if row.segments %}
-                <!-- Proportion bar -->
-                <div class="mt-2.5 flex h-2.5 w-full overflow-hidden rounded-full bg-light-sage">
-                    {% for seg in row.segments %}
-                    <div class="h-full" style="width: {{ seg.pct }}%; background: {{ seg.color }}" title="{{ seg.label }}: {{ seg.days }} days"></div>
+            </div>
+            {% if usage_range == 'year' and usage_year_choices|length > 1 %}
+            <div class="segmented-scroll">
+                <div class="segmented" x-data="segmented" role="group" aria-label="Year">
+                    <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
+                    {% for y in usage_year_choices %}
+                    <a href="{% url 'location_list' %}?tab=usage&amp;site={{ usage_site|urlencode }}&amp;range=year&amp;year={{ y|unlocalize }}" @click="pick($el)"
+                       class="segmented-item{% if y == usage_year %} is-active{% endif %}"
+                       {% if y == usage_year %}aria-current="true"{% endif %}>{{ y|unlocalize }}</a>
                     {% endfor %}
                 </div>
-                <!-- Day chips -->
-                <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
-                    {% for seg in row.segments %}
-                    <span class="inline-flex items-center gap-1.5 text-sm text-charcoal">
-                        <span class="inline-block w-2.5 h-2.5 rounded-sm shrink-0" style="background: {{ seg.color }}"></span>
-                        {{ seg.label }}
-                        <span class="font-semibold tabular-nums">{{ seg.days }}</span>
-                        <span class="text-sage">day{{ seg.days|pluralize }}</span>
-                    </span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if usage_board %}
+    {% with facts=usage_board.facts strip=usage_board.strip %}
+    <!-- Now -->
+    <section aria-labelledby="usage-now-title">
+        <h2 id="usage-now-title" class="mb-2 text-xs font-semibold uppercase tracking-wider text-sage">Now</h2>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-ready">
+                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.rested }}"></i>Ready for horses</p>
+                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.ready.count }}</p>
+                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.ready.count %}{{ facts.ready.names }}{% else %}No empty location has rested {{ ready_days }} days yet.{% endif %}</p>
+            </div>
+            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-recovering">
+                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.recovering }}"></i>Recovering</p>
+                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.recovering.count }}</p>
+                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.recovering.next %}Next ready: {{ facts.recovering.next.name }}, in {{ facts.recovering.next.days }} day{{ facts.recovering.next.days|pluralize }}.{% else %}No location is resting under {{ ready_days }} days.{% endif %}</p>
+            </div>
+            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-grazing">
+                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.grazing }}"></i>Grazing</p>
+                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{{ facts.grazing.count }}</p>
+                <p class="mt-2 text-[13px] text-sage leading-snug">
+                    {% if facts.grazing.count %}{{ facts.grazing.horses }} horse{{ facts.grazing.horses|pluralize }}{% if facts.grazing.has_spaces %} in {{ facts.grazing.spaces }} space{{ facts.grazing.spaces|pluralize }}{% endif %}.{% else %}No location has horses on it.{% endif %}
+                    {% if facts.grazing.over %}<span class="text-error-red font-semibold">{{ facts.grazing.over }} over capacity.</span>{% endif %}
+                </p>
+            </div>
+            <div class="card px-4 py-3 min-w-0" data-testid="usage-fact-rest-share">
+                <p class="flex items-center gap-1.5 text-[13px] font-semibold text-charcoal"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ rest_key.empty }}"></i>Rested in this period</p>
+                <p class="mt-1 text-3xl font-bold font-heading text-charcoal tabular-nums leading-none">{% if facts.rest_share.pct is not None %}{{ facts.rest_share.pct }}%{% else %}&ndash;{% endif %}</p>
+                <p class="mt-2 text-[13px] text-sage leading-snug">{% if facts.rest_share.days %}{{ facts.rest_share.rested }} of {{ facts.rest_share.days }} days of grazing ground were rest.{% else %}No grazing or rest recorded in this period.{% endif %}</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rest & rotation: moved here from the rail -->
+    {% if strip.bars %}
+    <section class="card p-4" aria-labelledby="usage-rest-title" data-testid="usage-rest">
+        <div class="flex items-baseline justify-between gap-3">
+            <h2 id="usage-rest-title" class="text-base font-semibold text-charcoal">Rest &amp; rotation</h2>
+            <span class="text-xs text-sage">{{ strip.summary }}</span>
+        </div>
+        <p class="mt-1 text-[13px] text-sage">One bar for each location, the longest rested first. A taller bar has rested longer. Click a bar to open the location{% if usage_open_on_board %} on the map{% endif %}.</p>
+        <div class="loc-rest-bars is-tall" aria-label="Days of rest for each location">
+            {% for bar in strip.bars %}
+            <a href="{{ bar.url }}" class="loc-rest-bar" data-loc-bar data-pk="{{ bar.pk }}"
+               style="height: {{ bar.height|unlocalize }}%; background: {{ bar.colour }}"
+               title="{{ bar.name }} &mdash; {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}">
+                <span class="sr-only">{{ bar.name }}: {{ bar.rest_label }}{% if bar.rest_days is not None %} {{ bar.rest_days }} day{{ bar.rest_days|pluralize }}{% endif %}</span>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="loc-rest-key">
+            <span><i style="background: {{ rest_key.rested }}"></i>Rested {{ ready_days }} days or more</span>
+            <span><i style="background: {{ rest_key.recovering }}"></i>Still recovering</span>
+            <span><i style="background: {{ rest_key.grazing }}"></i>Grazing</span>
+            <span><i style="background: {{ rest_key.over }}"></i>Over capacity</span>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Each location: the state now and a timeline of the period -->
+    <section class="card p-4" aria-labelledby="usage-fields-title" data-testid="usage-fields">
+        <div class="flex items-baseline justify-between gap-3">
+            <h2 id="usage-fields-title" class="text-base font-semibold text-charcoal">Each location</h2>
+            <span class="text-xs text-sage">{{ usage_board.rows|length }} location{{ usage_board.rows|length|pluralize }}</span>
+        </div>
+        <p class="mt-1 text-[13px] text-sage">The band shows each land use in date order, {{ usage_dates_label }}. A gap is days with no record.</p>
+        <div class="loc-rest-key">
+            {% for m in usage_meta %}{% if m.value in usage_board.used %}
+            <span><i style="background: {{ m.color }}"></i>{{ m.label }}</span>
+            {% endif %}{% endfor %}
+        </div>
+
+        {% if usage_board.rows %}
+        <div class="mt-3 divide-y divide-light-sage">
+            <div class="usage-row is-head py-1.5 text-xs font-semibold text-sage" aria-hidden="true">
+                <span class="usage-name hidden lg:block">Location</span>
+                <span class="usage-now hidden lg:block">Now</span>
+                <span class="usage-ticks relative block h-4">
+                    {% for tick in usage_board.ticks %}{% if tick.labelled %}<span class="absolute top-0 pl-1 whitespace-nowrap border-l border-light-sage leading-4{% if tick.minor %} hidden lg:block{% endif %}" style="left: {{ tick.left|unlocalize }}%">{{ tick.label }}</span>{% endif %}{% endfor %}
+                    {% if usage_board.ends_today %}<span class="absolute top-0 right-0 pr-1 whitespace-nowrap border-r border-light-sage leading-4">Today</span>{% endif %}
+                </span>
+                <span class="usage-nums hidden">
+                    <span class="usage-grazed text-right">Grazed</span>
+                    <span class="usage-rested text-right">Rested</span>
+                    <span class="usage-share text-right">Rest</span>
+                </span>
+            </div>
+            {% for row in usage_board.rows %}
+            <div class="usage-row py-3" data-usage-row data-pk="{{ row.pk }}">
+                <div class="usage-name min-w-0 flex flex-col">
+                    <a href="{% url 'location_detail' row.pk %}?tab=usage&amp;range={{ usage_range }}&amp;year={{ usage_year|unlocalize }}" class="link font-semibold truncate">{{ row.name }}</a>
+                    {% if row.area_ha %}<span class="text-xs text-sage">{{ row.area_ha }} ha</span>{% endif %}
+                </div>
+                <div class="usage-now flex flex-col items-end text-right lg:items-start lg:text-left">
+                    <span class="inline-flex items-center gap-1.5 text-[13px] font-semibold text-charcoal whitespace-nowrap"><i class="block w-2.5 h-2.5 rounded-[2px] shrink-0" style="background: {{ row.state_colour }}"></i>{{ row.state_label }}{% if row.state_days is not None %} {{ row.state_days }} day{{ row.state_days|pluralize }}{% endif %}</span>
+                    {% if row.holds_horses and row.count %}<span class="text-xs text-sage">{{ row.count }}{% if row.capacity %} of {{ row.capacity }}{% endif %} horse{{ row.count|pluralize }}</span>{% endif %}
+                </div>
+                <div class="usage-track relative h-3.5 rounded-full bg-sand-100 overflow-hidden" role="img" aria-label="{{ row.track_text|default:'No usage recorded in this period' }}">
+                    {% for tick in usage_board.ticks %}<span class="absolute inset-y-0 w-px bg-white/80 z-[1]" style="left: {{ tick.left|unlocalize }}%"></span>{% endfor %}
+                    {% for band in row.bands %}
+                    <span class="absolute inset-y-0 min-w-[2px]" style="left: {{ band.left|unlocalize }}%; width: {{ band.width|unlocalize }}%; background: {{ band.colour }}"
+                          title="{{ band.label }}: {{ band.start|date:'j M' }} to {{ band.end|date:'j M Y' }}, {{ band.days }} day{{ band.days|pluralize }}"></span>
                     {% endfor %}
                 </div>
-                {% else %}
-                <p class="mt-2 text-sm text-sage">No usage recorded in this period.</p>
-                {% endif %}
+                <div class="usage-nums flex flex-wrap gap-x-4 gap-y-1">
+                    <div class="usage-grazed inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.grazed }}</span><span class="text-xs text-sage lg:sr-only">days grazed</span></div>
+                    <div class="usage-rested inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{{ row.rested }}</span><span class="text-xs text-sage lg:sr-only">days rested</span></div>
+                    <div class="usage-share inline-flex items-baseline gap-1 lg:flex lg:flex-col lg:items-end lg:gap-0 lg:text-right"><span class="text-sm font-bold text-charcoal tabular-nums">{% if row.rest_share is not None %}{{ row.rest_share }}%{% else %}&ndash;{% endif %}</span><span class="text-xs text-sage lg:sr-only">rest</span></div>
+                </div>
             </div>
             {% endfor %}
         </div>
-    </div>
-    {% empty %}
+        {% else %}
+        <p class="py-6 text-sm text-sage text-center">This site has no location with a land use. A barn has none, so it is not on this tab.</p>
+        {% endif %}
+    </section>
+    {% endwith %}
+    {% else %}
     <div class="card py-16 text-center">
         <p class="text-sm font-medium text-sage">No locations to show usage for.</p>
     </div>
-    {% endfor %}
+    {% endif %}
 
     {% else %}
     <!-- ═══ Locations Tab (default) ═══ -->

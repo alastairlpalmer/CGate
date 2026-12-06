@@ -49,5 +49,7 @@ js/location_map.js
 js/locations_mobile.js
 # The same site on a wide screen: the rail beside the map.
 js/locations_board.js
+# The site dropdown on the rail and on the Usage tab.
+js/site_menu.js
 js/alpine-collapse.min.js
 js/alpine.min.js

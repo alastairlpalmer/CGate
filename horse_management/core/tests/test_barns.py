@@ -215,7 +215,7 @@ class BarnUsageRulesTests(BarnTestCase):
         make_barn()
         Location.objects.create(name='Back Paddock', site='Manor Farm')
         response = self.client.get(reverse('location_list'), {'tab': 'usage'})
-        names = [row['location'].name for _site, rows in response.context['usage_overview'] for row in rows]
+        names = [row['name'] for _site, rows in response.context['usage_overview'] for row in rows]
         self.assertEqual(names, ['Back Paddock'])
 
 

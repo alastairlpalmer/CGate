@@ -248,4 +248,7 @@ class BatchedUsageQueryTests(TestCase):
             q for q in ctx.captured_queries
             if 'usageperiod' in q['sql'].lower()
         ]
-        self.assertLessEqual(len(usage_queries), 2)
+        # A fixed number, whatever the number of locations: the board's
+        # open periods (the state now), the batched day count, and the
+        # first year on record for the year switch.
+        self.assertLessEqual(len(usage_queries), 3)

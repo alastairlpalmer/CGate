@@ -18,16 +18,31 @@ to know which shell it is being shown in.
 <div id="loc-sheet-content" data-preview-for="{{ location.pk }}">
 
     <!-- ── Which field, and how full ── -->
+    {% comment %}Three rows, the same as the rail's own header: the back
+    link in a 28 px row, the name, the facts. The ring stands beside the
+    name and the chips, not beside the back link
+    (docs/LOCATIONS_PAGE_UI_PLAN.md 2.1).{% endcomment %}
     <div class="loc-sheet-head">
-        <div class="flex items-start gap-3">
+        <button type="button" data-loc-action="back" class="loc-sheet-back">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
+            </svg>
+            {% if in_rail %}All locations{% else %}{{ location.site|default:"All locations" }}{% endif %}
+        </button>
+        <div class="flex items-center gap-3">
             <div class="min-w-0 flex-1">
-                <button type="button" data-loc-action="back" class="loc-sheet-back">
-                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
-                    </svg>
-                    {% if in_rail %}All locations{% else %}{{ location.site|default:"All locations" }}{% endif %}
-                </button>
                 <h2 class="loc-sheet-title">{{ location.name }}</h2>
+                <div class="loc-head-chips">
+                    {# One chip for the state: "Grazing" already says it is in use, #}
+                    {# and "Rested" beside "Rested 21 days" reads as a stutter.     #}
+                    <span class="loc-chip{% if rest_state == 'over' %} is-over{% endif %}">{{ rest_label }}{% if rest_days is not None %} {{ rest_days }} day{{ rest_days|pluralize }}{% endif %}</span>
+                    {% if location.is_barn %}
+                    <span class="loc-chip">Barn</span>
+                    {% endif %}
+                    {% if area_ha %}
+                    <span class="loc-chip">{{ area_ha }} ha</span>
+                    {% endif %}
+                </div>
             </div>
             {% if capacity %}
             {% include 'horses/_capacity_ring.html' with count=count capacity=capacity availability=availability size=62 %}
@@ -36,22 +51,6 @@ to know which shell it is being shown in.
                 <span class="loc-sheet-count-number">{{ count }}</span>
                 <span class="loc-sheet-count-label">horse{{ count|pluralize }}</span>
             </div>
-            {% endif %}
-        </div>
-
-        <div class="mt-2.5 flex flex-wrap gap-1.5">
-            {# One chip, not two: "Rested" beside "Rested 21 days" reads #}
-            {# as a stutter rather than as two facts.                    #}
-            <span class="loc-chip{% if rest_state == 'over' %} is-over{% endif %}">{{ rest_label }}{% if rest_days is not None %} {{ rest_days }} day{{ rest_days|pluralize }}{% endif %}</span>
-            {# A barn's own chip already says "In use" (board.rest_state). #}
-            {% if rest_days is None and count and not location.is_barn %}
-            <span class="loc-chip">In use</span>
-            {% endif %}
-            {% if location.is_barn %}
-            <span class="loc-chip">Barn</span>
-            {% endif %}
-            {% if area_ha %}
-            <span class="loc-chip">{{ area_ha }} ha</span>
             {% endif %}
         </div>
 

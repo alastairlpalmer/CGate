@@ -4,7 +4,7 @@ Covers the LocationUsageService writer, the automatic transitions driven by
 horse arrivals/departures, and the usage_days_for_year analytics helper.
 """
 
-from datetime import date, datetime, timezone as dt_timezone
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from io import StringIO
 
 from django.core.exceptions import ValidationError
@@ -70,21 +70,45 @@ class UsageDaysForYearTests(TestCase):
         self.loc = Location.objects.create(name='Spanning', site='Main')
 
     def test_clips_across_year_boundaries_and_sums_to_year(self):
-        # Rested all of 2025 into mid-2026, then horses for the rest of 2026.
+        # A past year: rested from mid-2024 into mid-2025, then horses.
         LocationUsagePeriod.objects.create(
             location=self.loc, usage=Location.Usage.RESTED,
-            start_date=date(2025, 6, 1), end_date=date(2026, 6, 30),
+            start_date=date(2024, 6, 1), end_date=date(2025, 6, 30),
         )
         LocationUsagePeriod.objects.create(
             location=self.loc, usage=Location.Usage.HORSES,
-            start_date=date(2026, 7, 1),  # open
+            start_date=date(2025, 7, 1),  # open
         )
-        totals, segments = usage_days_for_year(self.loc, 2026)
+        totals, segments = usage_days_for_year(self.loc, 2025)
         # Jan 1–Jun 30 = 181 days rested; Jul 1–Dec 31 = 184 days horses.
         self.assertEqual(totals[Location.Usage.RESTED], 181)
         self.assertEqual(totals[Location.Usage.HORSES], 184)
         self.assertEqual(sum(totals.values()), 365)
         self.assertEqual(len(segments), 2)
+
+    def test_the_current_year_stops_at_today(self):
+        """An open period counts the days that have happened. Until
+        December 2026 it counted every day to 31 December."""
+        today = timezone.localdate()
+        start = today - timedelta(days=9)
+        LocationUsagePeriod.objects.create(
+            location=self.loc, usage=Location.Usage.HAY, start_date=start,
+        )
+        totals, segments = usage_days_for_year(self.loc, today.year)
+        # Ten days: the start day to today, both counted. (A period that
+        # began in the year before is cut at 1 January.)
+        expected = (today - max(start, date(today.year, 1, 1))).days + 1
+        self.assertEqual(totals[Location.Usage.HAY], expected)
+        self.assertEqual(segments[-1]['end'], today.isoformat())
+
+    def test_a_window_still_to_come_counts_nothing(self):
+        today = timezone.localdate()
+        LocationUsagePeriod.objects.create(
+            location=self.loc, usage=Location.Usage.HAY, start_date=today,
+        )
+        totals, segments = usage_days_for_year(self.loc, today.year + 1)
+        self.assertEqual(sum(totals.values()), 0)
+        self.assertEqual(segments, [])
 
     def test_empty_year_returns_zeroes(self):
         totals, segments = usage_days_for_year(self.loc, 2020)

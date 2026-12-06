@@ -166,16 +166,18 @@ class BoardPageTests(BoardFixture):
         self.assertIn('4 of 5 locations on the map', body)
         self.assertIn('2 ready to take horses', body)
 
-    def test_the_rest_strip_has_a_bar_for_every_location(self):
+    def test_the_rest_strip_is_on_the_usage_tab_not_the_rail(self):
+        """Moved in December 2026 (docs/LOCATIONS_PAGE_UI_PLAN.md 2.5)."""
         body = self.body()
-        self.assertEqual(body.count('data-loc-bar'), 5)
-        self.assertIn('Rest &amp; rotation', body)
+        self.assertNotIn('data-loc-bar', body)
+        self.assertNotIn('Rest &amp; rotation', body)
+        usage = self.body(tab='usage')
+        self.assertEqual(usage.count('data-loc-bar'), 5)
+        self.assertIn('Rest &amp; rotation', usage)
 
     def test_the_rest_strip_runs_longest_rested_first(self):
-        order = [
-            loc['name'] for loc in
-            self.client.get(self.url).context['board_rest_order']
-        ]
+        strip = self.client.get(self.url, {'tab': 'usage'}).context['usage_board']['strip']
+        order = [bar['name'] for bar in strip['bars']]
         self.assertEqual(order[:3], ['Hill-Whitakers', 'Hawkhill', 'Caravan Field'])
 
     def test_a_rail_row_carries_its_area_and_how_full_it_is(self):
@@ -298,11 +300,21 @@ class SiteSwitchTests(BoardFixture):
     def body(self, **params):
         return self.client.get(self.url, params).content.decode()
 
-    def test_the_rail_offers_the_other_site(self):
+    def test_the_rail_offers_the_other_site_in_a_dropdown(self):
+        """A menu under the name, not a panel that takes the rail over
+        (docs/LOCATIONS_PAGE_UI_PLAN.md 2.2)."""
         body = self.body()
-        self.assertIn('data-rail-sites', body)
-        self.assertIn('data-board-action="sites"', body)
+        self.assertIn('data-site-dd-button', body)
+        self.assertIn('id="loc-site-dd-board"', body)
         self.assertIn('Bicknoller', body)
+        self.assertNotIn('data-rail-sites', body)
+        self.assertNotIn('data-board-action', body)
+
+    def test_the_menu_is_closed_until_asked(self):
+        body = self.body()
+        menu = body[body.index('id="loc-site-dd-board"'):]
+        self.assertIn('hidden', menu[:menu.index('>')])
+        self.assertIn('aria-expanded="false"', body)
 
     def test_switching_stays_on_the_map(self):
         """A site link that dropped ?view=map would land on the cards."""
@@ -323,8 +335,8 @@ class SiteSwitchTests(BoardFixture):
         shell is what swapped the whole page into #main-content, one more
         app bar and sidebar per switch."""
         body = self.body()
-        panel = body[body.index('data-rail-sites'):]
-        panel = panel[:panel.index('loc-rail-list')]
+        panel = body[body.index('id="loc-site-dd-board"'):]
+        panel = panel[:panel.index('loc-rail-controls')]
         # The site rows only. "+ Add a location" is a pop-up and carries
         # its own htmx, on itself, which is the pattern this is defending.
         rows = [
@@ -342,8 +354,7 @@ class SiteSwitchTests(BoardFixture):
         """A control with one place to go is worse than no control."""
         Location.objects.filter(site='Bicknoller').delete()
         body = self.body()
-        self.assertNotIn('data-rail-sites', body)
-        self.assertNotIn('data-board-action="sites"', body)
+        self.assertNotIn('data-site-dd', body)
 
 
 @override_settings(LOCATION_MAPS_ENABLED=True)

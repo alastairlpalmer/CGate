@@ -52,6 +52,17 @@
     var TILE_KEY = 'yardway.mapTiles.';
     var FILL_PLAIN = 0.2;
     var FILL_OVER_TILES = 0.12;
+    // The location being pointed at, or the open one, on a picking map
+    // (docs/LOCATIONS_PAGE_UI_PLAN.md 2.3). Fields share their edges, so a
+    // slightly heavier line was lost against the neighbour's: the shape
+    // comes to the front with a dark line on a white edge and a fuller
+    // wash, and while the pointer is on one, the rest fade.
+    var HILITE_INK = '#2C2C2C';
+    var HILITE_WEIGHT = 4.5;
+    var HILITE_HALO = 4;           // the white edge, each side of the dark line
+    var HILITE_FILL_LIFT = 0.24;
+    var FADE_OPACITY = 0.45;
+    var FADE_FILL = 0.4;           // share of the plain fill a faded shape keeps
 
     function haversine(a, b) {
         return window.YardwayGeo ? YardwayGeo.haversineMetres(a[0], a[1], b[0], b[1]) : Infinity;
@@ -73,6 +84,13 @@
                 map: null,
                 group: null,
                 layers: {},       // pk → Leaflet layer
+                locs: {},         // pk → the payload row it was drawn from
+                hoverPk: null,    // the location the pointer is on, as a string
+                // The white edge under the lit shape. Declared here, not
+                // just set later: Alpine writes a property no scope has
+                // onto the outermost scope, which both maps of the page
+                // share, and the old edge was then never taken away.
+                _halo: null,
                 bounds: {},       // pk → LatLngBounds (known without a map view)
                 badges: {},       // pk → <a>
                 labels: {},       // pk → <span>
@@ -108,6 +126,14 @@
                         self.highlightShape(e.detail.pk);
                     };
                     window.addEventListener('yardway:map-hover', this._onHover);
+                    // The board opened or closed a location. Unlike a
+                    // focus, this keeps the person's zoom: it only lights
+                    // the location, and pans to it when it is out of view.
+                    this._onSelect = function (e) {
+                        if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
+                        self.openLocation(e.detail.pk);
+                    };
+                    window.addEventListener('yardway:map-select', this._onSelect);
                     this._onResize = function () { self.sizeChanged(); };
                     window.addEventListener('resize', this._onResize);
                 },
@@ -116,6 +142,7 @@
                     if (this._sizeWatch) { this._sizeWatch.disconnect(); this._sizeWatch = null; }
                     window.removeEventListener('yardway:map-focus', this._onFocus);
                     window.removeEventListener('yardway:map-hover', this._onHover);
+                    window.removeEventListener('yardway:map-select', this._onSelect);
                     window.removeEventListener('resize', this._onResize);
                     this.unmount();
                 },
@@ -155,6 +182,10 @@
                         if (this._attribution) this._attribution.remove();
                     }
                     // Lighter fills over the map so what is under a parcel shows.
+                    if (this.picks) {
+                        this.paintShapes();
+                        return;
+                    }
                     var fill = this.tiles ? FILL_OVER_TILES : FILL_PLAIN;
                     Object.keys(this.layers).forEach(function (pk) {
                         var layer = self.layers[pk];
@@ -277,6 +308,12 @@
                         this._ro.observe(el);
                     }
                     this.focus(this.highlight);
+                    // The board may have put a remembered location back
+                    // before Leaflet had loaded; it answers this by saying
+                    // which one again.
+                    window.dispatchEvent(new CustomEvent('yardway:map-ready', {
+                        detail: { site: this.$el.dataset.site }
+                    }));
                 },
 
                 // Follow the container's size for the life of the component:
@@ -324,6 +361,7 @@
                     this._tileLayer = null;
                     this._attribution = null;
                     this._anim = null;
+                    this._halo = null;
                     this.fitZoom = null;
                 },
 
@@ -368,6 +406,26 @@
                             layer = L.circle([loc.lat, loc.lng], Object.assign({ radius: loc.radius_m || 25, interactive: interactive }, style));
                         }
                         if (!layer) return;   // no point: draw nothing, not even a placeholder
+                        if (picks) {
+                            // Pointing at a shape lights it, and tells the
+                            // board beside the map, which lights the row
+                            // and scrolls the rail to it. A touch screen
+                            // sends no hover, and needs none.
+                            layer.on('mouseover', function () {
+                                if (self.hoverPk === String(loc.pk)) return;
+                                self.highlightShape(loc.pk);
+                                window.dispatchEvent(new CustomEvent('yardway:map-point', {
+                                    detail: { site: self.$el.dataset.site, pk: loc.pk }
+                                }));
+                            });
+                            layer.on('mouseout', function () {
+                                if (self.hoverPk !== String(loc.pk)) return;
+                                self.highlightShape(null);
+                                window.dispatchEvent(new CustomEvent('yardway:map-point', {
+                                    detail: { site: self.$el.dataset.site, pk: null }
+                                }));
+                            });
+                        }
                         if (interactive) {
                             layer.on('click', function (e) {
                                 L.DomEvent.stopPropagation(e);   // not a background tap
@@ -390,13 +448,15 @@
                             : L.latLng(loc.lat, loc.lng).toBounds((loc.radius_m || 25) * 2);
                         layer.addTo(self.group);
                         self.layers[loc.pk] = layer;
+                        self.locs[loc.pk] = Object.assign({ drawn: colour }, loc);
                     });
                 },
 
                 // Which locations to show, and where to look.
                 focus: function (highlight) {
-                    if (!this.map) return;
+                    // Kept before the map exists, so mount() fits to it.
                     this.highlight = highlight || null;
+                    if (!this.map) return;
                     this._decided = null;
                     var self = this;
                     Object.keys(this.badges).forEach(function (pk) {
@@ -436,28 +496,114 @@
                         ));
                         this.fitZoom = this.map.getZoom();
                     }
+                    if (this.picks) this.paintShapes();
                     this.place();
                 },
 
-                // Lift one shape out of the rest: a heavier stroke and a
-                // fuller wash, so the eye finds it without the colour
-                // changing meaning.
-                highlightShape: function (pk) {
+                // Light the open location (pk), or none (null), without
+                // fitting the map again.
+                openLocation: function (pk) {
                     var self = this;
+                    this.highlight = pk || null;
+                    Object.keys(this.badges).forEach(function (key) {
+                        self.badges[key].classList.toggle('is-highlight', String(key) === String(self.highlight));
+                    });
+                    // Not mounted yet: mount() fits to the highlight.
+                    if (!this.map || this.fitZoom == null) return;
+                    var bounds = this.highlight ? this.bounds[this.highlight] : null;
+                    if (bounds && !this.map.getBounds().contains(bounds)) {
+                        this.map.panTo(bounds.getCenter());
+                    }
+                    // The open location's name always shows: decide again.
+                    this._decided = null;
+                    this.paintShapes();
+                    this.place();
+                },
+
+                // The pointer is on a location (pk), or has left it (null):
+                // from a row or a badge of the board, by event, or from the
+                // shape itself. The open location stays lit after.
+                highlightShape: function (pk) {
+                    this.hoverPk = pk != null ? String(pk) : null;
+                    this.paintShapes();
+                    // A light pass puts back what the last full pass
+                    // decided about badges and names, then paintHover()
+                    // adds the one being pointed at.
+                    if (this.map && this.fitZoom != null) { this.place(true); }
+                    else { this.paintHover(); }
+                },
+
+                // The shapes' styles, from who is pointed at and who is open.
+                // The colour never changes meaning: only the line and the
+                // wash do, so "grazing" still reads as grazing.
+                paintShapes: function () {
+                    var self = this;
+                    var open = this.highlight != null ? String(this.highlight) : null;
+                    var active = this.hoverPk || open;
+                    var pointing = !!this.hoverPk;
+                    var fill = this.tiles ? FILL_OVER_TILES : FILL_PLAIN;
                     Object.keys(this.layers).forEach(function (key) {
                         var layer = self.layers[key];
-                        var on = String(key) === String(pk);
-                        if (!layer.setStyle) { return; }
-                        layer.setStyle({
-                            weight: on ? STROKE_WEIGHT + 2 : STROKE_WEIGHT,
-                            fillOpacity: on
-                                ? (self.tiles ? FILL_OVER_TILES + 0.14 : FILL_PLAIN + 0.16)
-                                : (self.tiles ? FILL_OVER_TILES : FILL_PLAIN),
-                        });
+                        if (!layer.setStyle) return;
+                        var colour = self.locs[key] ? self.locs[key].drawn : undefined;
+                        if (key === active) {
+                            layer.setStyle({ color: HILITE_INK, weight: HILITE_WEIGHT, opacity: 1, fillOpacity: fill + HILITE_FILL_LIFT });
+                        } else if (pointing) {
+                            layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: FADE_OPACITY, fillOpacity: fill * FADE_FILL });
+                        } else {
+                            layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 1, fillOpacity: fill });
+                        }
                     });
+                    this.paintHalo(active);
+                },
+
+                // A white line under the active shape's dark one, so it
+                // stands clear of a neighbour's edge in every colour.
+                paintHalo: function (pk) {
+                    if (this._halo && this.group) { this.group.removeLayer(this._halo); }
+                    this._halo = null;
+                    var loc = pk ? this.locs[pk] : null;
+                    var layer = pk ? this.layers[pk] : null;
+                    if (!loc || !layer || !this.map || !this.group || !this.group.hasLayer(layer)) return;
+                    var style = { color: '#fff', weight: HILITE_WEIGHT + HILITE_HALO * 2, opacity: 0.95, fill: false, interactive: false };
+                    var halo;
+                    if (loc.boundary) {
+                        halo = L.geoJSON(loc.boundary, { style: style, interactive: false });
+                    } else if (loc.is_barn) {
+                        halo = L.rectangle(L.latLng(loc.lat, loc.lng).toBounds((loc.radius_m || 15) * 2), style);
+                    } else {
+                        halo = L.circle([loc.lat, loc.lng], Object.assign({ radius: loc.radius_m || 25 }, style));
+                    }
+                    halo.addTo(this.group);
+                    this._halo = halo;
+                    layer.bringToFront();
+                },
+
+                // The badge and the name of the location being pointed at.
+                // A dense map hides some badges and many names; this one
+                // shows either way, at its anchor.
+                paintHover: function () {
+                    var self = this;
+                    var pk = this.hoverPk;
                     Object.keys(this.badges).forEach(function (key) {
-                        self.badges[key].classList.toggle('is-hover', String(key) === String(pk));
+                        var on = String(key) === pk;
+                        self.badges[key].classList.toggle('is-hover', on);
+                        if (self.labels[key]) self.labels[key].classList.toggle('is-hover', on);
                     });
+                    if (!pk || !this.map || this.fitZoom == null) return;
+                    var badge = this.badges[pk];
+                    var label = this.labels[pk];
+                    if (!badge) return;
+                    if (badge.hidden) {
+                        var parts = badge.dataset.anchor.split(',');
+                        var p = this.projector()([Number(parts[0]), Number(parts[1])]);
+                        badge.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px) translate(-50%,-50%)';
+                        badge.hidden = false;
+                        if (label) {
+                            label.style.transform = 'translate(' + p.x + 'px,' + (p.y + BADGE_PX / 2 + 2) + 'px) translateX(-50%)';
+                        }
+                    }
+                    if (label) label.hidden = false;
                 },
 
                 // How much of the container the shapes must keep clear.
@@ -609,6 +755,7 @@
                         if (self.labels[pk]) self.labels[pk].hidden = true;
                         self.leader(pk, null);
                     });
+                    this.paintHover();
                 },
 
                 // A label's rendered width, measured once it can be (a hidden

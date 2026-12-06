@@ -56,6 +56,13 @@ def _tally_usage(periods, period_start, period_end):
     """
     totals = {choice.value: 0 for choice in Location.Usage}
     segments = []
+    # Count only days that have happened. An open period has no end date,
+    # and until December 2026 it counted every day to the end of the
+    # window: the year view said a field had been "hay" for 86 days when
+    # it had been hay for 61, and the rest of the year had not come yet.
+    period_end = min(period_end, timezone.localdate())
+    if period_start > period_end:
+        return totals, segments
     for p in periods:
         days = p.get_days_in_period(period_start, period_end)
         if days <= 0:
@@ -143,18 +150,23 @@ def _usage_year_choices(earliest_year):
     return list(range(this_year, earliest_year - 1, -1))
 
 
-def resolve_usage_window(request, default='year'):
+def resolve_usage_window(request, default='year', params=None):
     """Resolve the selected Usage analytics window from query params.
 
     Returns a dict: range ('3mo'|'6mo'|'year'), year, start, end (dates),
-    label, days (inclusive day count), is_year.
+    label, days (inclusive day count), is_year, and what has happened of
+    it so far (see ``_with_days_so_far``).
+
+    ``params`` stands in for ``request.GET``: the Locations page passes
+    the URL with the person's last choice filled in.
 
     ``default`` picks the window when the URL says nothing. The Locations
     analytics tab opens on the calendar year; the horse list opens on the
     last 3 months, which is what answers "has this location had a rest".
     """
     today = timezone.localdate()
-    range_key = request.GET.get('range', default)
+    params = request.GET if params is None else params
+    range_key = params.get('range', default)
     if range_key not in ('3mo', '6mo', 'year'):
         range_key = default if default in ('3mo', '6mo', 'year') else 'year'
 
@@ -163,25 +175,54 @@ def resolve_usage_window(request, default='year'):
         end = today
         start = _months_ago(today, months) + timedelta(days=1)
         label = f"last {months} months"
-        return {
+        return _with_days_so_far({
             'range': range_key, 'year': today.year,
             'start': start, 'end': end, 'label': label,
             'days': (end - start).days + 1, 'is_year': False,
-        }
+        }, today)
 
     try:
-        year = int(request.GET.get('year', today.year))
+        year = int(params.get('year', today.year))
         # date() raises for years outside 1..9999 (?year=0 was a 500).
         start, end = date(year, 1, 1), date(year, 12, 31)
     except (TypeError, ValueError):
         year = today.year
         start, end = date(year, 1, 1), date(year, 12, 31)
-    return {
+    return _with_days_so_far({
         'range': 'year', 'year': year,
         # "year 2026", not "2026": the pages say "for the …" and "over the …".
         'start': start, 'end': end, 'label': f'year {year}',
         'days': 366 if calendar.isleap(year) else 365, 'is_year': True,
-    }
+    }, today)
+
+
+def _long_date(d, with_year=True):
+    """"6 December 2026", without a leading zero on any platform."""
+    text = f'{d.day} {d:%B}'
+    return f'{text} {d.year}' if with_year else text
+
+
+def _with_days_so_far(window, today):
+    """Add what has happened of a window: ``until`` (its end, or today if
+    that comes first), ``days_so_far`` and ``dates_label``.
+
+    The usage helpers count no day after today, so a share of the window
+    must be a share of the days so far: 61 days of hay in a year that is
+    340 days old is 18%, not 17% of 365.
+    """
+    start = window['start']
+    until = min(window['end'], today)
+    window['until'] = until
+    window['days_so_far'] = max(0, (until - start).days + 1)
+    if until < start:
+        window['dates_label'] = 'No days yet'
+    elif start.year == until.year:
+        window['dates_label'] = (
+            f'{_long_date(start, with_year=False)} to {_long_date(until)}'
+        )
+    else:
+        window['dates_label'] = f'{_long_date(start)} to {_long_date(until)}'
+    return window
 
 
 # Card-order options for the Locations tab. ``fullest`` (the default) puts
@@ -303,19 +344,33 @@ class LocationListView(FeatureAccessMixin, ListView):
                 )
         return queryset.order_by('site', 'name')
 
-    def _chosen_site(self, names, mapped_names):
-        """The site the phone map opens on.
+    # What the page remembers between visits (docs/LOCATIONS_PAGE_UI_PLAN.md
+    # 2.4). The URL always wins and updates the saved choice; a visit with
+    # no choice in the URL — the menu's "Locations" link — opens where the
+    # person was. The open location, the sort and the filter are kept by
+    # the browser tab instead (static/js/locations_board.js).
+    SESSION_SITE = 'locations.site'
+    SESSION_VIEW = 'locations.view'
+    SESSION_USAGE = 'locations.usage'
 
-        The URL wins, then the dashboard preference, then the yard's
-        default map site (``DEFAULT_MAP_SITE``). Failing all three, a site
-        that actually has boundaries drawn: landing on the map page and
-        being told there is no map is a poor first answer when the yard
-        next door is mapped.
+    def _chosen_site(self, names, mapped_names):
+        """The site the page opens on.
+
+        The URL wins, then the site last chosen on this page, then the
+        dashboard preference, then the yard's default map site
+        (``DEFAULT_MAP_SITE``). Failing all of these, a site that actually
+        has boundaries drawn: landing on the map page and being told there
+        is no map is a poor first answer when the yard next door is mapped.
         """
         from ..models import DashboardPreference
+        session = self.request.session
         chosen = (self.request.GET.get('site') or '').strip()
         if chosen in names:
+            session[self.SESSION_SITE] = chosen
             return chosen
+        saved = session.get(self.SESSION_SITE)
+        if saved in names:
+            return saved
         pref = DashboardPreference.objects.filter(user=self.request.user).first()
         if pref and pref.site in names:
             return pref.site
@@ -331,35 +386,69 @@ class LocationListView(FeatureAccessMixin, ListView):
     def location_view(self):
         """Map or cards. The map is how the page opens where the feature
         is on; the cards are the layout this page had before it, kept a
-        click away for anyone who reads a yard better as a list."""
+        click away for anyone who reads a yard better as a list. The last
+        choice is kept."""
         if not settings.LOCATION_MAPS_ENABLED:
             return self.VIEW_CARDS
-        value = self.request.GET.get('view', self.VIEW_MAP)
-        return value if value in self.VIEWS else self.VIEW_MAP
+        value = self.request.GET.get('view')
+        if value in self.VIEWS:
+            self.request.session[self.SESSION_VIEW] = value
+            return value
+        saved = self.request.session.get(self.SESSION_VIEW)
+        return saved if saved in self.VIEWS else self.VIEW_MAP
+
+    def _site_choice(self):
+        """``(bands, names, chosen)``: every site's map payload from one
+        board query, the site names, and the site the page shows."""
+        if not hasattr(self, '_site_choice_cache'):
+            from ..dashboard import board
+            bands = board.map_locations_by_site()
+            names = [name for name in bands if name]
+            mapped_names = [name for name in names if bands[name]['located']]
+            chosen = self._chosen_site(names, mapped_names) if names else ''
+            self._site_choice_cache = (bands, names, chosen)
+        return self._site_choice_cache
+
+    @staticmethod
+    def _site_list(bands, names, chosen):
+        """The site dropdown's rows."""
+        return [
+            {
+                'name': name,
+                'total': bands[name]['total'],
+                'located': bands[name]['located'],
+                'horses': bands[name]['horses'],
+                'is_current': name == chosen,
+            }
+            for name in names
+        ]
+
+    def _open_pk(self, payload):
+        """``?open=<pk>``: a location of this site to open in the rail."""
+        try:
+            pk = int(self.request.GET.get('open', ''))
+        except ValueError:
+            return None
+        return pk if any(loc['pk'] == pk for loc in payload['locations']) else None
 
     def _site_board_context(self):
         from ..dashboard import board
 
-        bands = board.map_locations_by_site()
-        names = [name for name in bands if name]
+        bands, names, chosen = self._site_choice()
         if not names:
             return {}
-        mapped_names = [name for name in names if bands[name]['located']]
-        chosen = self._chosen_site(names, mapped_names)
         payload = bands.get(chosen)
         if payload is None:
             return {}
 
         mapped, unmapped = [], []
         for loc in payload['locations']:
-            # How full, and how tall its bar on the rest strip. Both are
-            # presentation, so they are worked out once here rather than
-            # in two templates that would then have to agree.
+            # How full. Presentation, so it is worked out once here
+            # rather than in two templates that would then have to agree.
             capacity = loc['capacity']
             loc['fill_pct'] = (
                 min(100, round(loc['count'] * 100 / capacity)) if capacity else 0
             )
-            loc['bar_height'] = _rest_bar_height(loc['rest_days'])
             (mapped if loc['kind'] else unmapped).append(loc)
         # "Most horses" is the sort that is on when the page opens. The
         # script sorts the mapped rows; the block with no boundary gets
@@ -377,11 +466,7 @@ class LocationListView(FeatureAccessMixin, ListView):
             'board_pinned': pinned,
             'board_mapped': mapped,
             'board_unmapped': unmapped,
-            # A barn is not in the rotation, so it has no bar on the strip.
-            'board_rest_order': sorted(
-                [loc for loc in payload['locations'] if not loc['is_barn']],
-                key=lambda loc: (-(loc['rest_days'] or 0), loc['name']),
-            ),
+            'board_open': self._open_pk(payload),
             'rest_key': {
                 key: colour for key, (_label, colour) in board.REST_STATES.items()
             },
@@ -389,17 +474,92 @@ class LocationListView(FeatureAccessMixin, ListView):
                 loc for loc in payload['locations']
                 if loc['rest_state'] == 'rested'
             ],
-            'board_sites': [
-                {
-                    'name': name,
-                    'total': bands[name]['total'],
-                    'located': bands[name]['located'],
-                    'horses': bands[name]['horses'],
-                    'is_current': name == chosen,
-                }
-                for name in names
-            ],
+            'board_sites': self._site_list(bands, names, chosen),
         }
+
+    def _usage_params(self):
+        """The URL's period, or else the one last chosen on this tab."""
+        params = self.request.GET.copy()
+        if params.get('range') not in ('3mo', '6mo', 'year'):
+            saved = self.request.session.get(self.SESSION_USAGE) or {}
+            for key in ('range', 'year'):
+                if saved.get(key):
+                    params[key] = str(saved[key])
+        return params
+
+    def _usage_context(self):
+        """The Usage tab: one site, its state now, the rest strip, and a
+        timeline per location (docs/LOCATIONS_PAGE_UI_PLAN.md 2.6)."""
+        from urllib.parse import urlencode
+
+        from ..dashboard import board
+        from . import _usage_board
+
+        window = resolve_usage_window(self.request, params=self._usage_params())
+        if self.request.GET.get('range') in ('3mo', '6mo', 'year'):
+            self.request.session[self.SESSION_USAGE] = {
+                'range': window['range'], 'year': window['year'],
+            }
+
+        earliest = LocationUsagePeriod.objects.aggregate(
+            first=Min('start_date')
+        )['first']
+        query = {'tab': 'usage', 'range': window['range']}
+        if window['is_year']:
+            query['year'] = window['year']
+        context = {
+            'usage_range': window['range'],
+            'usage_year': window['year'],
+            'usage_period_label': window['label'],
+            'usage_dates_label': window['dates_label'],
+            'usage_meta': [
+                {'value': v, 'label': label, 'color': USAGE_COLORS.get(v, '#6A8990')}
+                for v, label in Location.Usage.choices
+            ],
+            'usage_year_choices': _usage_year_choices(
+                earliest.year if earliest else None
+            ),
+            # The site dropdown's links keep the period.
+            'usage_site_query': urlencode(query) + '&',
+            'usage_overview': [],
+        }
+
+        bands, names, chosen = self._site_choice()
+        payload = bands.get(chosen)
+        if not payload:
+            return context
+        # A barn has no land use, so it has no row here.
+        ground_ids = [loc['pk'] for loc in payload['locations'] if not loc['is_barn']]
+        # One query for every location on the tab, not one each.
+        usage_by_location = usage_days_for_locations(
+            ground_ids, window['start'], window['until'],
+        )
+        list_url = reverse('location_list')
+
+        def board_url(loc):
+            return f"{list_url}?" + urlencode(
+                {'view': 'map', 'site': chosen, 'open': loc['pk']}
+            )
+
+        built = _usage_board.build(
+            payload, usage_by_location,
+            window=window, today=timezone.localdate(), colours=USAGE_COLORS,
+            ready_days=board.REST_READY_DAYS, bar_height=_rest_bar_height,
+            board_url=board_url if settings.LOCATION_MAPS_ENABLED else None,
+            detail_url=lambda loc: loc['urls']['detail'],
+        )
+        context.update({
+            'usage_board': built,
+            'usage_open_on_board': settings.LOCATION_MAPS_ENABLED,
+            'ready_days': board.REST_READY_DAYS,
+            'rest_key': {
+                key: colour for key, (_label, colour) in board.REST_STATES.items()
+            },
+            'usage_overview': [(chosen, built['rows'])],
+            'usage_site': chosen,
+            'usage_sites': self._site_list(bands, names, chosen),
+        })
+        return context
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -468,58 +628,8 @@ class LocationListView(FeatureAccessMixin, ListView):
             ).values_list('pinned_location_id', flat=True).first()
             context['map_pinned'] = pref_pin
 
-        # Usage analytics overview tab
         if context['current_tab'] == 'usage':
-            window = resolve_usage_window(self.request)
-
-            usage_meta = [
-                {'value': v, 'label': label, 'color': USAGE_COLORS.get(v, '#6A8990')}
-                for v, label in Location.Usage.choices
-            ]
-            label_for = {v: label for v, label in Location.Usage.choices}
-            # A barn has no land use, so it has no row here.
-            ground = [loc for loc in context['locations'] if not loc.is_barn]
-            # One query for every location on the page, not one each.
-            usage_by_location = usage_days_for_locations(
-                [loc.pk for loc in ground],
-                window['start'], window['end'],
-            )
-            overview = []
-            for site, locs in groupby(ground, key=lambda l: l.site):
-                rows = []
-                for loc in locs:
-                    totals, _ = usage_by_location[loc.pk]
-                    total = sum(totals.values())
-                    # Compact, mobile-friendly: only the non-zero usages, each
-                    # with its share of the location's tracked days for the bar.
-                    segments = [
-                        {
-                            'value': v,
-                            'label': label_for[v],
-                            'color': USAGE_COLORS.get(v, '#6A8990'),
-                            'days': totals[v],
-                            'pct': round(totals[v] / total * 100, 1) if total else 0,
-                        }
-                        for v in totals if totals[v]
-                    ]
-                    rows.append({
-                        'location': loc,
-                        'segments': segments,
-                        'total': total,
-                    })
-                overview.append((site, rows))
-
-            earliest = LocationUsagePeriod.objects.aggregate(
-                first=Min('start_date')
-            )['first']
-            context['usage_range'] = window['range']
-            context['usage_year'] = window['year']
-            context['usage_period_label'] = window['label']
-            context['usage_meta'] = usage_meta
-            context['usage_overview'] = overview
-            context['usage_year_choices'] = _usage_year_choices(
-                earliest.year if earliest else None
-            )
+            context.update(self._usage_context())
 
         return context
 
@@ -613,7 +723,10 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
                     'label': usage_labels[value],
                     'color': USAGE_COLORS.get(value, '#6A8990'),
                     'days': days,
-                    'pct': round(days / window['days'] * 100, 1) if days else 0,
+                    'pct': (
+                        round(days / window['days_so_far'] * 100, 1)
+                        if days and window['days_so_far'] else 0
+                    ),
                 }
                 for value, days in totals.items()
             ]
