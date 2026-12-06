@@ -158,7 +158,7 @@ class HealthPageTabsTests(TestCase):
     def test_the_page_uses_them_and_does_not_move_to_the_side(self):
         html = self.client.get(health_tab_url('vet_visits')).content.decode()
         nav = html.split('aria-label="Health tabs"', 1)[0].rsplit('<nav', 1)[1]
-        self.assertIn('class="hub-tabs"', nav)
+        self.assertIn('class="hub-tabs grid-cols-2"', nav)
         self.assertNotIn('overflow-x-auto', nav)
         self.assertEqual(html.count('class="hub-tab'), 2 + 1)  # Vet Visits, Vaccinations and the nav
 

@@ -17,9 +17,10 @@
     <div x-data="{ activeTab: '{{ active_top }}' }">
         <!-- Tab Bar: only when the page has more than one tab (Health is the overview alone). -->
         {% if tabs|length > 1 %}
-        {# On a phone the tabs are a grid of buttons, all in view (.hub-tabs): one line of six went off the screen. #}
+        {# On a phone the tabs are a grid of buttons, all in view (.hub-tabs): one line of six went off the screen.
+           Each page has two tabs, so the grid has two columns: in three, "Worming and egg counts" was cut. #}
         <div class="sm:border-b sm:border-light-sage">
-            <nav class="hub-tabs" aria-label="Health tabs">
+            <nav class="hub-tabs grid-cols-2" aria-label="Health tabs">
                 {% for tab_key, tab_label in tabs %}
                 <button
                     type="button"
