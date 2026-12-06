@@ -437,14 +437,14 @@ class EntryPointTests(MoveFixture):
     def test_a_location_with_no_horses_offers_the_arrival_under_its_own_name(self):
         html = self.preview(self.river)
         button = self.first_button(html)
-        self.assertIn('>Log arrival</a>', button)
+        self.assertIn('>Add horses</a>', button)
         self.assertIn(f'href="{reverse("location_arrive", args=[self.river.pk])}"', button)
         self.assertNotIn('Move horses', html)
         self.assertNotIn('data-testid="loc-arrival-link"', html)
 
     def test_a_role_that_cannot_move_horses_gets_the_arrival_or_the_list(self):
         keeper = make_user_with_access('keeper', locations='full', horses='view')
-        self.assertIn('>Log arrival</a>', self.first_button(self.preview(self.sandhills, keeper)))
+        self.assertIn('>Add horses</a>', self.first_button(self.preview(self.sandhills, keeper)))
         looker = make_user_with_access('looker', locations='view', horses='view')
         self.assertIn('>View horses</a>', self.first_button(self.preview(self.sandhills, looker)))
 

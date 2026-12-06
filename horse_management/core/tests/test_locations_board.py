@@ -443,13 +443,16 @@ class ShellInheritanceTests(BoardFixture):
 class DetailActionTests(BoardFixture):
     """An action may only ask for the pop-up if its view can fill it.
 
-    Logging an arrival is a page of its own — locations/location_arrive.html
-    extends base.html — so asking for it in the pop-up put the whole
-    application, app bar and sidebar included, inside the sheet.
+    Until December 2026 logging an arrival was a page of its own —
+    locations/location_arrive.html extends base.html — so it was an
+    ordinary link: asking for that page in the pop-up put the whole
+    application, app bar and sidebar included, inside the sheet. It is
+    now "Add horses", and its view serves a partial to the pop-up
+    (core/tests/test_location_add_horses.py).
 
-    "Move horses" was that link until 23 November 2026: it went to the
-    arrival page, which lists only horses with no location, so it could
-    not move the horses that are here. It now opens the group move
+    "Move horses" was the arrival link until 23 November 2026: it went to
+    the arrival page, which listed only horses with no location, so it
+    could not move the horses that are here. It now opens the group move
     (core/tests/test_location_move_horses.py), which has a partial.
     """
 
@@ -460,13 +463,19 @@ class DetailActionTests(BoardFixture):
         url = reverse('location_preview', args=[(location or self.grazing).pk])
         return self.client.get(url, **RAIL).content.decode()
 
-    def test_logging_an_arrival_is_an_ordinary_link(self):
+    def test_adding_horses_opens_the_popup(self):
+        links = []
         for body in (self.detail(), self.detail(self.near_ready)):
-            for link in re.findall(r'<a [^>]*href="/locations/\d+/arrive/"[^>]*>', body):
-                with self.subTest(link=link[:80]):
-                    self.assertNotIn('popup-body', link)
+            links += re.findall(r'<a [^>]*href="/locations/\d+/arrive/"[^>]*>', body)
         # Both are there: a link under the horses, and the first button
         # of a location with no horses.
+        self.assertEqual(len(links), 2)
+        for link in links:
+            with self.subTest(link=link[:80]):
+                self.assertIn('hx-target="#popup-body"', link)
+                self.assertIn('hx-select="unset"', link)
+                self.assertIn('hx-push-url="false"', link)
+                self.assertIn('data-popup-title="Add horses to ', link)
         self.assertIn('data-testid="loc-arrival-link"', self.detail())
         self.assertIn('data-testid="loc-log-arrival"', self.detail(self.near_ready))
 
@@ -474,6 +483,7 @@ class DetailActionTests(BoardFixture):
         """Each of these views answers a pop-up request with a form only."""
         for name, args in (
             ('location_move_horses', {'pk': self.grazing.pk}),
+            ('location_arrive', {'pk': self.grazing.pk}),
             ('feed_out_create', {'location_pk': self.grazing.pk}),
             ('location_set_usage', {'pk': self.grazing.pk}),
             ('location_update', {'pk': self.grazing.pk}),

@@ -388,7 +388,10 @@
                 <div class="px-4 py-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-sage">
                     <span>No horses here.</span>
                     {% if group.kind == 'location' and group.pk %}
-                    <a href="{% url 'location_arrive' group.pk %}" class="link tap-pad" @click.stop>Log an arrival</a>
+                    <a href="{% url 'location_arrive' group.pk %}"
+                       hx-get="{% url 'location_arrive' group.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                       data-popup-title="Add horses to {{ group.name }}"
+                       class="link tap-pad" @click.stop>Add horses</a>
                     <span class="text-sage/50">·</span>
                     <a href="{% url 'location_detail' group.pk %}" class="link tap-pad" @click.stop>Location details</a>
                     {% endif %}

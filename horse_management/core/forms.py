@@ -1252,22 +1252,57 @@ def _arrival_not_in_the_future(day):
     return day
 
 
+def name_list(horses, limit=3):
+    """"Ash", "Ash and Birch", "Ash, Birch, Cob and 2 more"."""
+    names = [horse.name for horse in horses]
+    if len(names) > limit:
+        return f"{', '.join(names[:limit])} and {len(names) - limit} more"
+    if len(names) > 1:
+        return f"{', '.join(names[:-1])} and {names[-1]}"
+    return names[0] if names else ''
+
+
 class ArrivalForm(forms.Form):
-    """Form for logging horse arrivals at a location (supports multiple horses)."""
+    """Add horses to one location: "Add horses" on a location
+    (core.views.locations.log_arrival).
+
+    A ticked horse with no stay *arrives*: it needs an owner and a rate.
+    A ticked horse in another location *moves* here, as "Move horses"
+    does: it keeps its owner and its rate, unless ``new_rate_type`` is
+    given. Which is which is read from the database when the form is
+    cleaned, not taken from the page: a horse that someone placed a moment
+    ago moves, and one that someone departed a moment ago arrives.
+    After ``is_valid()``, ``arriving`` and ``moving`` hold the two lists.
+
+    ``location``: where the horses go. A barn with stables adds the
+    stable picker. A stable is for one horse at a time.
+    ``horses``: the horses that can be ticked (the view decides, by role).
+    ``with_stable``: False for a role that may not put a horse in a
+    stable (the stable views are the ``horses`` feature).
+    """
     horses = forms.ModelMultipleChoiceField(
         queryset=Horse.objects.filter(is_active=True),
         widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox rounded'}),
-        help_text="Select horses to arrive at this location"
+        error_messages={'required': 'Choose at least one horse.'},
     )
+    # Required for an arrival only: clean() says so when one is ticked.
     owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(),
+        queryset=Owner.objects.active(), required=False,
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     rate_type = forms.ModelChoiceField(
-        queryset=RateType.objects.filter(is_active=True),
+        queryset=RateType.objects.filter(is_active=True), required=False,
+        label='Rate',
+        widget=forms.Select(attrs={'class': 'form-select'})
+    )
+    new_rate_type = forms.ModelChoiceField(
+        queryset=RateType.objects.filter(is_active=True), required=False,
+        label='New rate for horses that move',
+        empty_label='Keep each horse on its rate',
         widget=forms.Select(attrs={'class': 'form-select'})
     )
     arrival_date = forms.DateField(
+        label='Date',
         widget=forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
     )
     expected_departure = forms.DateField(
@@ -1279,14 +1314,72 @@ class ArrivalForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2})
     )
+    stable = forms.ModelChoiceField(
+        queryset=Stable.objects.none(), required=False, label='Stable',
+    )
+    share_stable = forms.BooleanField(required=False, label='Share the stable')
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, location=None, horses=None, with_stable=True, **kwargs):
         super().__init__(*args, **kwargs)
+        self.location = location
+        self.arriving = []
+        self.moving = []
+        if horses is not None:
+            self.fields['horses'].queryset = horses
         self.fields['owner'].queryset = Owner.objects.active()
         self.fields['rate_type'].queryset = RateType.objects.filter(is_active=True)
+        self.fields['new_rate_type'].queryset = RateType.objects.filter(is_active=True)
+        stables = (
+            location.stables.filter(is_gap=False, in_use=True)
+            if with_stable and settings.BARNS_ENABLED and location is not None and location.is_barn
+            else Stable.objects.none()
+        )
+        if stables.exists():
+            self.fields['stable'].queryset = stables
+        else:
+            del self.fields['stable']
+            del self.fields['share_stable']
 
     def clean_arrival_date(self):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
+
+    def clean(self):
+        cleaned = super().clean()
+        horses = list(cleaned.get('horses') or [])
+        placed = set(
+            Placement.objects.filter(horse__in=horses, end_date__isnull=True)
+            .values_list('horse_id', flat=True)
+        )
+        self.arriving = [horse for horse in horses if horse.pk not in placed]
+        self.moving = [horse for horse in horses if horse.pk in placed]
+        if self.arriving:
+            names = name_list(self.arriving)
+            if not cleaned.get('owner') and 'owner' not in self.errors:
+                self.add_error('owner', f'Choose the owner of {names}. A horse with no location needs an owner.')
+            if not cleaned.get('rate_type') and 'rate_type' not in self.errors:
+                self.add_error('rate_type', f'Choose the rate for {names}. A horse with no location needs a rate.')
+        if cleaned.get('stable') is not None and len(horses) > 1:
+            self.add_error('stable', (
+                'A stable is for one horse at a time. Leave it empty, '
+                'then put each horse in a stable from the barn plan.'
+            ))
+        return cleaned
+
+    @property
+    def stable_picker(self):
+        """The stables of the location, for the picker, or None."""
+        if 'stable' not in self.fields:
+            return None
+        from .stables import picker_options
+
+        if self.is_bound:
+            selected = self.data.get(self.add_prefix('stable'))
+        else:
+            selected = self.initial.get('stable')
+        picker = picker_options(self.location, selected=getattr(selected, 'pk', selected))
+        if picker is not None:
+            picker['share'] = bool(self.is_bound and self.data.get(self.add_prefix('share_stable')))
+        return picker
 
 
 class SingleArrivalForm(StablePickerMixin, forms.Form):

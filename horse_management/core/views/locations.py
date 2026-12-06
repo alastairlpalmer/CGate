@@ -10,7 +10,7 @@ from itertools import groupby
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Exists, Min, OuterRef, Prefetch, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -23,13 +23,17 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from ..forms import (
     AddStablesForm, ArrivalForm, BarnForm, ConvertToBarnForm, LocationForm,
     LocationMoveForm, LocationUsageForm, SiteSettingsForm, StableForm, StableGapForm,
+    name_list,
 )
 from ..boundary_import import area_hectares
 from ..geo import coords_from_link, site_distance_warning
 from ._next import safe_next
 from ._popup import PopupFormMixin, is_popup_request, popup_saved_response
 from ._undo import group_move_undo_url, read_group_move_token, undo_tag
-from ..permissions import LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, feature_required
+from ..permissions import (
+    LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, feature_required,
+    has_feature_access,
+)
 from ..models import Horse, Location, LocationUsagePeriod, Placement, SiteSettings, Stable
 
 # Chart/legend colour per usage type — reuses the established design palette.
@@ -1051,66 +1055,250 @@ def location_preview(request, pk):
     })
 
 
+def _addable_horses(location, can_move):
+    """The horses "Add horses" can put in ``location``: every active horse
+    that is not there now, by name.
+
+    A horse in another location moves; that is the ``horses`` feature, so
+    a role without it gets only the horses with no location, as before.
+    """
+    open_stay = Placement.objects.filter(horse=OuterRef('pk'), end_date__isnull=True)
+    horses = Horse.objects.filter(is_active=True).exclude(
+        Exists(open_stay.filter(location=location))
+    )
+    if not can_move:
+        horses = horses.exclude(Exists(open_stay))
+    return horses.order_by('name')
+
+
+def _arrival_rows(horses, today, ticked):
+    """One row for each horse of the "Add horses" list.
+
+    ``stay`` is the horse's open stay (None: it arrives). A horse whose
+    stay began today cannot move today, as on "Move horses": a stay cannot
+    end before it began. ``owner`` is the owner the row shows, and for an
+    arrival the owner the form fills in.
+    """
+    from ..models import OwnershipShare
+
+    horses = list(horses)
+    stays = {
+        stay.horse_id: stay
+        for stay in Placement.objects.filter(horse__in=horses, end_date__isnull=True)
+        .select_related('location', 'owner')
+    }
+    # The owner on record, as Horse.primary_owner reads it: the primary
+    # contact, else the largest share.
+    shares = {}
+    for share in (
+        OwnershipShare.objects.filter(horse__in=horses)
+        .select_related('owner').order_by('horse_id', '-is_primary_contact', '-share_percentage')
+    ):
+        shares.setdefault(share.horse_id, share)
+    rows = []
+    for horse in horses:
+        stay = stays.get(horse.pk)
+        share = shares.get(horse.pk)
+        owner = stay.owner if stay is not None else (share.owner if share else None)
+        can_tick = stay is None or stay.start_date < today
+        rows.append({
+            'horse': horse,
+            'stay': stay,
+            'owner': owner,
+            'can_tick': can_tick,
+            'ticked': can_tick and str(horse.pk) in ticked,
+            # What the search box looks in: the name, the owner and the
+            # location, so "bottom" finds every horse in Bottom field.
+            'find': ' '.join(filter(None, [
+                horse.name, owner.name if owner else '',
+                stay.location.name if stay is not None else '',
+            ])).lower(),
+        })
+    return rows
+
+
+def _add_horses(request, form, location):
+    """Save "Add horses": the horses with no stay arrive, the others move.
+
+    Each horse saves in its own savepoint, so one that cannot come leaves
+    the others alone. True when at least one horse came, with the messages
+    queued; False when none did, with the reasons on the form.
+    """
+    from ..rates import KIND_WORDS, rate_mismatch
+    from ..services import PlacementService
+    from ..stables import StableService
+
+    data = form.cleaned_data
+    day = data['arrival_date']
+    stable = data.get('stable')
+    arrived, moved, errors = 0, [], []
+    stable_note = ''
+    try:
+        # One transaction: a stable that turns out to be taken undoes the
+        # arrival or the move, as on the move of one horse.
+        with transaction.atomic():
+            if form.arriving:
+                arrived, errors = PlacementService.bulk_arrive(
+                    form.arriving,
+                    owner=data['owner'],
+                    location=location,
+                    rate_type=data['rate_type'],
+                    arrival_date=day,
+                    expected_departure=data.get('expected_departure'),
+                    notes=data['notes'],
+                )
+            if form.moving:
+                moved, failed = PlacementService.move_group(
+                    form.moving,
+                    new_location=location,
+                    move_date=day,
+                    new_rate_type=data.get('new_rate_type'),
+                    notes=data['notes'],
+                )
+                errors += [f'{horse.name}: {reason}' for horse, reason in failed]
+            if stable is not None and (arrived or moved):
+                # The form allows a stable with one horse only.
+                horse = (form.arriving or form.moving)[0]
+                StableService.assign(
+                    Horse.objects.get(pk=horse.pk), stable, day,
+                    share=bool(data.get('share_stable')),
+                )
+                stable_note = f' {horse.name} is in stable {stable.label}.'
+    except ValidationError as e:
+        form.add_error(None, e)
+        return False
+    except IntegrityError:
+        form.add_error(None, (
+            'That change clashed with another update to the same horse. '
+            'Refresh and check where it is before trying again.'
+        ))
+        return False
+
+    if not arrived and not moved:
+        for error in errors or ['No horse was added.']:
+            form.add_error(None, error)
+        return False
+
+    if arrived:
+        messages.success(
+            request,
+            f"{arrived} horse{'s' if arrived != 1 else ''} arrived at {location.name}."
+            + (stable_note if form.arriving else ''),
+        )
+        rate = data['rate_type']
+        if rate_mismatch(rate, location):
+            messages.warning(
+                request,
+                f"{rate.name} is not a rate for {KIND_WORDS[location.location_type]}. "
+                f"Check the rate for {'these horses' if arrived != 1 else 'this horse'}.",
+            )
+    if moved:
+        count = len(moved)
+        names = name_list([placement.horse for placement in moved]) if count <= 3 else f'{count} horses'
+        # Undo puts the moved horses back where they were
+        # (group_move_undo). An arrival has no Undo, as before.
+        undo = group_move_undo_url(request.user, moved)
+        messages.success(
+            request,
+            f"{names} moved to {location.name}." + (stable_note if not form.arriving else ''),
+            extra_tags=undo_tag(undo) if undo else '',
+        )
+        wrong_rate = [p for p in moved if rate_mismatch(p.rate_type, p.location)]
+        if wrong_rate:
+            wrong = ', '.join(p.horse.name for p in wrong_rate)
+            rates = ' / '.join(sorted({p.rate_type.name for p in wrong_rate}))
+            messages.warning(
+                request,
+                f"Check the rate: {wrong} {'is' if len(wrong_rate) == 1 else 'are'} "
+                f"still on {rates}, which is not a rate for this type of location.",
+            )
+    for error in errors:
+        messages.error(request, f'Not added: {error[:1].upper()}{error[1:]}')
+    now_there = len(_horses_here(location))
+    if location.capacity and now_there > location.capacity:
+        messages.warning(
+            request,
+            f"{location.name} now has {now_there} horses. Its limit is {location.capacity}.",
+        )
+    return True
+
+
 @feature_required('locations')
 def log_arrival(request, pk):
-    """Log one or more horses arriving at a location."""
+    """Add horses to a location: "Add horses" on the Locations board, on a
+    location's own page, on an empty location group of the horse list and
+    "Bring a horse from another location" on a stable.
+
+    Any active horse that is not here can be ticked. A horse with no
+    location arrives, with the owner and the rate chosen here. A horse in
+    another location moves here and keeps its owner and its rate, as
+    "Move horses" does (docs/ADD_HORSES_HERE_PLAN.md). Until December 2026
+    this form listed only the horses with no location.
+
+    One form partial serves two shells: the pop-up sheet, and a full page
+    for a direct visit. A ``?stable=`` chooses the stable of a barn.
+    """
     location = get_object_or_404(Location, pk=pk)
+    in_popup = is_popup_request(request)
 
     if location.is_archived:
         messages.error(
             request,
-            f"{location.name} is archived. Restore it before you log arrivals.",
+            f"{location.name} is archived. Restore it before you add horses to it.",
         )
+        if in_popup:
+            # Close the sheet: the message shows on the page beneath.
+            return popup_saved_response()
         return redirect('location_detail', pk=location.pk)
 
-    # Horses without an active placement (available to arrive)
-    horses_with_active = Placement.objects.filter(
-        horse=OuterRef('pk'), end_date__isnull=True
-    )
-    available_horses = Horse.objects.filter(
-        is_active=True
-    ).exclude(
-        Exists(horses_with_active)
-    ).order_by('name')
+    can_move = has_feature_access(request.user, 'horses', LEVEL_FULL)
+    horses = _addable_horses(location, can_move)
+    today = timezone.localdate()
+    form_kwargs = {'location': location, 'horses': horses, 'with_stable': can_move}
 
     if request.method == 'POST':
-        from ..services import PlacementService
-
-        form = ArrivalForm(request.POST)
-        form.fields['horses'].queryset = available_horses
-        if form.is_valid():
-            created, errors = PlacementService.bulk_arrive(
-                form.cleaned_data['horses'],
-                owner=form.cleaned_data['owner'],
-                location=location,
-                rate_type=form.cleaned_data['rate_type'],
-                arrival_date=form.cleaned_data['arrival_date'],
-                expected_departure=form.cleaned_data.get('expected_departure'),
-                notes=form.cleaned_data['notes'],
-            )
-            if created:
-                messages.success(
-                    request,
-                    f"{created} horse{'s' if created != 1 else ''} arrived at {location.name}."
-                )
-                from ..rates import KIND_WORDS, rate_mismatch
-                rate = form.cleaned_data['rate_type']
-                if rate_mismatch(rate, location):
-                    messages.warning(
-                        request,
-                        f"{rate.name} is not a rate for {KIND_WORDS[location.location_type]}. "
-                        f"Check the rate for {'these horses' if created != 1 else 'this horse'}.",
-                    )
-            for err in errors:
-                messages.error(request, err)
+        form = ArrivalForm(request.POST, **form_kwargs)
+        if form.is_valid() and _add_horses(request, form, location):
+            if in_popup:
+                return popup_saved_response()
             return redirect('location_detail', pk=location.pk)
+        ticked = set(request.POST.getlist('horses'))
     else:
-        form = ArrivalForm(initial={'arrival_date': timezone.localdate()})
-        form.fields['horses'].queryset = available_horses
+        initial = {'arrival_date': today}
+        stable_id = request.GET.get('stable', '')
+        if stable_id.isdigit():
+            initial['stable'] = stable_id
+        form = ArrivalForm(initial=initial, **form_kwargs)
+        ticked = set()
 
-    return render(request, 'locations/location_arrive.html', {
+    rows = _arrival_rows(horses, today, ticked)
+    arrive_rows = [row for row in rows if row['stay'] is None]
+    move_rows = [row for row in rows if row['stay'] is not None]
+    template = (
+        'locations/partials/arrive_form.html' if in_popup
+        else 'locations/location_arrive.html'
+    )
+    return render(request, template, {
         'location': location,
         'form': form,
+        'arrive_rows': arrive_rows,
+        'move_rows': move_rows,
+        'can_move': can_move,
+        # For the form's script, as JSON. The template escapes it, and the
+        # browser reads it back inside the attribute. Checkbox values are
+        # text in a browser, so the ids are text here too.
+        'horses_json': json.dumps({
+            str(row['horse'].pk): {
+                'f': row['find'],
+                'm': row['stay'] is not None,
+                'o': str(row['owner'].pk) if row['owner'] and row['stay'] is None else '',
+            }
+            for row in rows
+        }),
+        'ticked_json': json.dumps([str(row['horse'].pk) for row in rows if row['ticked']]),
+        'stable_picker': form.stable_picker if 'stable' in form.fields else None,
+        'in_popup': in_popup,
+        'today': today,
     })
 
 

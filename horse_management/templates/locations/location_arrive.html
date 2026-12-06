@@ -1,106 +1,18 @@
 {% extends 'base.html' %}
 
-{% block title %}Log Arrival at {{ location.name }} - Cgate{% endblock %}
+{% block title %}Add horses to {{ location.name }} - Cgate{% endblock %}
 
 {% block content %}
+{# The page for a direct visit. The pop-up sheet shows the same form partial. #}
 <div class="max-w-2xl mx-auto space-y-4">
-
-    <!-- Page Header -->
     <div class="page-header">
         <div>
-            <h1 class="page-title">Log Arrival</h1>
-            <p class="page-subtitle">{{ location.name }} &middot; {{ location.site }}</p>
+            <h1 class="page-title">Add horses</h1>
+            <p class="page-subtitle">To <a href="{% url 'location_detail' location.pk %}" class="link">{{ location.name }}</a>{% if location.site %} &middot; {{ location.site }}{% endif %}</p>
         </div>
     </div>
-
-    <!-- Arrival Form -->
     <div class="card">
-        <form method="post">
-            {% csrf_token %}
-
-            <!-- Horse Selection -->
-            <fieldset class="px-4 py-3 space-y-3">
-                <legend class="text-sm font-semibold text-charcoal mb-2">Select Horses</legend>
-                <p class="text-xs text-sage mb-3">Only horses without a current placement are shown.</p>
-
-                {% if form.horses.errors %}
-                <p id="{{ form.horses.auto_id }}_error" class="text-xs text-error-red" role="alert">{{ form.horses.errors.0 }}</p>
-                {% endif %}
-
-                <div class="max-h-64 overflow-y-auto border border-light-sage rounded-lg p-3 space-y-2">
-                    {% for checkbox in form.horses %}
-                    <label class="flex items-center gap-3 py-1.5 px-2 rounded hover:bg-parchment cursor-pointer">
-                        {{ checkbox.tag }}
-                        <span class="text-sm text-charcoal">{{ checkbox.choice_label }}</span>
-                    </label>
-                    {% empty %}
-                    <p class="text-sm text-sage text-center py-4">All horses are currently placed.</p>
-                    {% endfor %}
-                </div>
-                <p class="mt-2 text-xs text-sage">
-                    New horse? <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" class="link text-xs tap-pad">Create and arrive in one step &rarr;</a>
-                </p>
-            </fieldset>
-
-            <!-- Placement Details -->
-            <fieldset class="px-4 py-3 pt-0 sm:pt-0 space-y-3">
-                <legend class="text-sm font-semibold text-charcoal mb-2">Placement Details</legend>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                    <div>
-                        <label for="id_owner" class="block text-sm font-medium text-charcoal">Owner *</label>
-                        {{ form.owner }}
-                        {% if form.owner.errors %}
-                        <p id="{{ form.owner.auto_id }}_error" class="mt-1 text-xs text-error-red" role="alert">{{ form.owner.errors.0 }}</p>
-                        {% endif %}
-                    </div>
-
-                    <div>
-                        <label for="id_rate_type" class="block text-sm font-medium text-charcoal">Rate Type *</label>
-                        {{ form.rate_type }}
-                        {% if form.rate_type.errors %}
-                        <p id="{{ form.rate_type.auto_id }}_error" class="mt-1 text-xs text-error-red" role="alert">{{ form.rate_type.errors.0 }}</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
-                    <div>
-                        <label for="id_arrival_date" class="block text-sm font-medium text-charcoal">Arrival Date *</label>
-                        {{ form.arrival_date }}
-                        {% if form.arrival_date.errors %}
-                        <p id="{{ form.arrival_date.auto_id }}_error" class="mt-1 text-xs text-error-red" role="alert">{{ form.arrival_date.errors.0 }}</p>
-                        {% endif %}
-                    </div>
-
-                    <div>
-                        <label for="id_expected_departure" class="block text-sm font-medium text-charcoal">Expected Departure</label>
-                        {{ form.expected_departure }}
-                        <p class="mt-1 text-xs text-sage">When are these horses expected to leave?</p>
-                        {% if form.expected_departure.errors %}
-                        <p id="{{ form.expected_departure.auto_id }}_error" class="mt-1 text-xs text-error-red" role="alert">{{ form.expected_departure.errors.0 }}</p>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <div>
-                    <label for="id_notes" class="block text-sm font-medium text-charcoal">Notes</label>
-                    {{ form.notes }}
-                </div>
-            </fieldset>
-
-            <!-- Footer -->
-            <div class="form-footer">
-                <a href="{% url 'location_detail' location.pk %}" class="btn-secondary">Cancel</a>
-                <button type="submit" class="btn-primary">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-                    </svg>
-                    Log Arrival
-                </button>
-            </div>
-        </form>
+        {% include 'locations/partials/arrive_form.html' %}
     </div>
-
 </div>
 {% endblock %}

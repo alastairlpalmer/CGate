@@ -77,16 +77,20 @@ to know which shell it is being shown in.
         horses of this location.
 
         A location with no horses has nothing to move, so its first button
-        is the arrival, under its own name. That one is an ordinary link:
-        logging an arrival is a page of its own, with no partial to serve
-        a pop-up.{% endcomment %}
+        is "Add horses" (core.views.locations.log_arrival): any horse of the
+        yard, arriving or moving in. It opens in the pop-up, as the move
+        does. Until December 2026 it was "Log arrival", a page of its own
+        that listed only the horses with no location.{% endcomment %}
         {% if placements and feature_access.horses.full %}
         <a href="{% url 'location_move_horses' location.pk %}"
            hx-get="{% url 'location_move_horses' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
            data-popup-title="Move horses from {{ location.name }}"
            class="loc-action is-primary" data-testid="loc-move-horses">Move horses</a>
         {% elif feature_access.locations.full and not location.is_archived %}
-        <a href="{% url 'location_arrive' location.pk %}" class="loc-action is-primary" data-testid="loc-log-arrival">Log arrival</a>
+        <a href="{% url 'location_arrive' location.pk %}"
+           hx-get="{% url 'location_arrive' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Add horses to {{ location.name }}"
+           class="loc-action is-primary" data-testid="loc-log-arrival">Add horses</a>
         {% else %}
         <a href="{% url 'horse_list' %}?group_by=location&amp;location={{ location.pk }}" class="loc-action is-primary">View horses</a>
         {% endif %}
@@ -195,8 +199,11 @@ to know which shell it is being shown in.
         {% endif %}
 
         {% if placements and feature_access.locations.full and not location.is_archived %}
-        {# With horses here the first button is "Move horses", so the arrival is a link. #}
-        <a href="{% url 'location_arrive' location.pk %}" class="loc-sheet-more" data-testid="loc-arrival-link">Log an arrival here &rarr;</a>
+        {# With horses here the first button is "Move horses", so "Add horses" is a link. #}
+        <a href="{% url 'location_arrive' location.pk %}"
+           hx-get="{% url 'location_arrive' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Add horses to {{ location.name }}"
+           class="loc-sheet-more" data-testid="loc-arrival-link">Add horses here &rarr;</a>
         {% endif %}
         <a href="{% url 'location_detail' location.pk %}" class="loc-sheet-more">Open the location page &rarr;</a>
     </div>

@@ -527,6 +527,11 @@
         var verb = e.detail.requestConfig && e.detail.requestConfig.verb;
         var fresh = !!e.detail.target.querySelector('[data-popup-fresh]');
         if (s) { s.dirty = !!verb && verb !== 'get' && !fresh; }
+        // A new view starts at its top. A trigger inside the sheet (the
+        // stable panel's "Bring a horse from another location") swaps the
+        // next view into the same body, and the body kept the scroll of
+        // the view before it: on a phone the new form opened half way down.
+        if (!verb || verb === 'get' || fresh) { e.detail.target.scrollTop = 0; }
         // A form back with errors: put the user on the first field in
         // error, at every width, so they hear and see what to fix (on
         // phones focus used to drop to the page body).
