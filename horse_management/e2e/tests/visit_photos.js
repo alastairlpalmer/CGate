@@ -206,7 +206,8 @@ async function run(kind) {
   text = await page.locator('body').innerText();
   check(t('in the injury the viewer says the day and "vet visit"'), await viewer().isVisible() && /Day 5 · .* · vet visit/.test(text), (text.match(/Day 5 ·[^\n]*/) || [''])[0]);
   await closeViewer();
-  await page.locator('#popup-body button', { hasText: 'Close' }).click();
+  // The X of the sheet: on a phone the pop-out has no Close button (docs/INJURY_CARE_PLAN.md, 2.2).
+  await page.locator('button[aria-label="Close"]:visible').first().click();
   await page.waitForTimeout(900);
   const count = page.locator('#notes-conditions [data-testid="injury-photo-count"]').first();
   check(t('the row of the injury on the horse page says "1 photo"'), (await count.count()) === 1 && (await count.innerText()).trim() === '1 photo', (await count.count()) ? await count.innerText() : 'no count');

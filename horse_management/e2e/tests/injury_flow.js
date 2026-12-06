@@ -158,7 +158,8 @@ async function run(kind) {
   await page.waitForSelector('#popup-body [data-injury]');
 
   // 9. Close, and the page beneath has the new count.
-  await page.locator('#popup-body button', { hasText: 'Close' }).click();
+  // The X of the sheet: on a phone the pop-out has no Close button (docs/INJURY_CARE_PLAN.md, 2.2).
+  await page.locator('button[aria-label="Close"]:visible').first().click();
   await page.waitForTimeout(900);
   const rowAfter = await page.locator('#notes-conditions li', { hasText: injury }).innerText();
   check(t('the page beneath has the new photo count with no reload'), rowAfter.includes('4 photos'), rowAfter);

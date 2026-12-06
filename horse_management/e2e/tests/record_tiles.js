@@ -1,6 +1,9 @@
 // The Record tiles in groups, at phone size and at computer size.
 const { BASE, OUT, db, open, check, summary } = require('../lib.js');
-const EXPECT = ['VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition', 'WORMS', 'Worming', 'Egg count', 'OTHER', 'Farrier', 'Weight'];
+// Treatment: care that the yard gives itself (docs/INJURY_CARE_PLAN.md, 2.2).
+const EXPECT = ['VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition', 'Treatment', 'WORMS', 'Worming', 'Egg count', 'OTHER', 'Farrier', 'Weight'];
+// The tiles in the first group: the first tile of the second group comes after them.
+const FIRST_GROUP = EXPECT.indexOf('WORMS') - 1;
 
 async function run(kind) {
   const t = (name) => `[${kind}] ${name}`;
@@ -35,7 +38,7 @@ async function run(kind) {
     return { grid: box(grid), heads: [...grid.querySelectorAll('h3')].map(box), tiles: [...grid.querySelectorAll('.qa-tile')].map(box), overflow: grid.scrollWidth - grid.clientWidth };
   });
   check(t('each heading goes across the two columns'), geometry.heads.length === 3 && geometry.heads.every((h) => h.w > geometry.grid.w * 0.85), JSON.stringify(geometry.heads));
-  check(t('the first two tiles of a group are side by side, below their heading'), geometry.tiles[0].y === geometry.tiles[1].y && geometry.tiles[0].y > geometry.heads[0].y && geometry.tiles[4].y === geometry.tiles[5].y && geometry.tiles[4].y > geometry.heads[1].y, JSON.stringify(geometry.tiles.slice(0, 6)));
+  check(t('the first two tiles of a group are side by side, below their heading'), geometry.tiles[0].y === geometry.tiles[1].y && geometry.tiles[0].y > geometry.heads[0].y && geometry.tiles[FIRST_GROUP].y === geometry.tiles[FIRST_GROUP + 1].y && geometry.tiles[FIRST_GROUP].y > geometry.heads[1].y, JSON.stringify(geometry.tiles.slice(0, FIRST_GROUP + 2)));
   check(t('the tiles are not wider than their card or sheet'), geometry.overflow <= 0, geometry.overflow);
   check(t('each tile is 44 px high or more on a phone, 40 px on a computer'), geometry.tiles.every((b) => b.h >= (kind === 'phone' ? 44 : 40)), Math.min(...geometry.tiles.map((b) => b.h)));
   const headingFont = await scope.locator('h3').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
