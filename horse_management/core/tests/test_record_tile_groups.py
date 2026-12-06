@@ -36,7 +36,8 @@ class RecordTileGroupTests(TestCase):
         self.login(health='full', horses='full', charges='full')
         html = self.client.get(self.sheet, **POPUP).content.decode()
         self.assertEqual(items(html), [
-            'VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition',
+            # Treatment: care that the yard gives itself (docs/INJURY_CARE_PLAN.md, 2.2).
+            'VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition', 'Treatment',
             'WORMS', 'Worming', 'Egg count',
             'OTHER', 'Farrier', 'Weight', 'Photo', 'Other charge',
         ])
@@ -45,8 +46,9 @@ class RecordTileGroupTests(TestCase):
         self.login(health='full', horses='full')
         html = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
         card = html.split('id="quick-actions"', 1)[1].split('</div>\n            </div>', 1)[0]
-        self.assertEqual(items(card)[:8], [
-            'VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition', 'WORMS', 'Worming', 'Egg count',
+        self.assertEqual(items(card)[:9], [
+            'VET AND HEALTH', 'Vet visit', 'Vaccination', 'Injury', 'Condition', 'Treatment',
+            'WORMS', 'Worming', 'Egg count',
         ])
 
     def test_a_heading_goes_across_the_two_columns(self):

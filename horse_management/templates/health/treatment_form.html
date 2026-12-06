@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if treatment %}Edit treatment{% else %}Treatment for {{ horse.name }}{% endif %} - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header"><div><h1 class="page-title">{% if treatment %}Edit treatment{% else %}Treatment for {{ horse.name }}{% endif %}</h1><p class="page-subtitle">Care that you give the horse yourself.</p></div></div>
+    <div class="card">{% include 'health/partials/treatment_form.html' %}</div>
+</div>
+{% endblock %}

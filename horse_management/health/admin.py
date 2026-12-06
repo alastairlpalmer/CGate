@@ -9,6 +9,7 @@ from .models import (
     BreedingRecord,
     FarrierVisit,
     MedicalCondition,
+    Treatment,
     Vaccination,
     VaccinationType,
     VetVisit,
@@ -107,6 +108,16 @@ class VetVisitAdmin(admin.ModelAdmin):
     search_fields = ['horse__name', 'reason', 'diagnosis']
     date_hierarchy = 'date'
     raw_id_fields = ['horse', 'extra_charge', 'condition']
+    readonly_fields = ['created_at', 'updated_at']
+
+
+@admin.register(Treatment)
+class TreatmentAdmin(admin.ModelAdmin):
+    list_display = ['horse', 'date', 'what', 'condition', 'minutes']
+    list_filter = ['date']
+    search_fields = ['horse__name', 'what', 'notes']
+    date_hierarchy = 'date'
+    raw_id_fields = ['horse', 'condition', 'recorded_by']
     readonly_fields = ['created_at', 'updated_at']
 
 

@@ -44,6 +44,15 @@ class PopupFormMixin:
     # the fields it renders itself (skipped by the grid).
     popup_extra_template = ''
     popup_deferred_fields = ()
+    # A template included right after the main fields, before "More
+    # details": a part that a usual record needs, and that the field grid
+    # cannot draw (the vet visit's injury, which can open more boxes).
+    # Its fields are in popup_deferred_fields also.
+    popup_main_extra_template = ''
+    # The name of a field: the template above then takes the place of that
+    # field in the grid, not a place after the grid. The vet visit's injury
+    # comes right after Reason, because Reason can stay empty for an injury.
+    popup_main_extra_at = ''
     # One line at the top of the sheet: what the form is for, when the
     # button that opens it is too small to say (UX review C8).
     popup_intro = ''
@@ -80,6 +89,8 @@ class PopupFormMixin:
             self.in_popup and self.popup_add_another and self._is_create()
         )
         context['popup_extra_template'] = self.popup_extra_template
+        context['popup_main_extra_template'] = self.popup_main_extra_template
+        context['popup_main_extra_at'] = self.popup_main_extra_at
         context['popup_deferred_fields'] = list(self.popup_deferred_fields)
         context['popup_intro'] = self.popup_intro if self.in_popup else ''
         context['popup_intro_template'] = self.popup_intro_template if self.in_popup else ''

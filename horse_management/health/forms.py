@@ -5,6 +5,7 @@ Forms for health app.
 from datetime import timedelta
 
 from django import forms
+from django.db import transaction
 from django.db.models import Case, IntegerField, Q, When
 from django.utils import timezone
 
@@ -546,9 +547,71 @@ class MeasurementForm(ActiveHorseFormMixin, forms.ModelForm):
         return super().save(commit=commit)
 
 
+# The choice in "For an injury or condition" that makes a new condition
+# with the visit (docs/INJURY_CARE_PLAN.md, 2.3).
+NEW_CONDITION = 'new'
+NEW_CONDITION_LABEL = 'New injury or condition…'
+
+
+class _ConditionsAndNew(forms.models.ModelChoiceIterator):
+    """The conditions of the horse, then "New injury or condition…"."""
+
+    def __iter__(self):
+        yield from super().__iter__()
+        yield (NEW_CONDITION, NEW_CONDITION_LABEL)
+
+    def __len__(self):
+        return super().__len__() + 1
+
+
+class ConditionChoiceField(forms.ModelChoiceField):
+    """A condition of the horse, or ``NEW_CONDITION``: the form then makes
+    the condition from its "new" boxes."""
+
+    iterator = _ConditionsAndNew
+
+    def to_python(self, value):
+        if value == NEW_CONDITION:
+            return NEW_CONDITION
+        return super().to_python(value)
+
+    def validate(self, value):
+        if value == NEW_CONDITION:
+            return
+        super().validate(value)
+
+
 class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin, forms.ModelForm):
     service_category = 'vet'
     service_fill = (('reason', 'name'),)
+
+    # Always there: the conditions of the horse, and a new one
+    # (docs/INJURY_CARE_PLAN.md, 2.3). ``_set_conditions`` gives the choices.
+    condition = ConditionChoiceField(
+        queryset=MedicalCondition.objects.none(), required=False, label='For an injury or condition',
+        widget=forms.Select(attrs={'class': 'form-select', 'x-model': 'cond'}),
+    )
+    # The new condition, when "New injury or condition…" is chosen. Not
+    # fields of the visit: ``save`` makes the condition from them.
+    new_condition_name = forms.CharField(
+        required=False, max_length=200, label='What is it?',
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'For example: cut, tendon strain, foot abscess'}),
+    )
+    new_condition_kind = forms.ChoiceField(
+        required=False, label='Kind', initial=MedicalCondition.Kind.INJURY,
+        choices=[
+            (MedicalCondition.Kind.INJURY, 'Injury'),
+            (MedicalCondition.Kind.ILLNESS, 'Illness'),
+            (MedicalCondition.Kind.OTHER, 'Other condition'),
+        ],
+        widget=forms.RadioSelect,
+    )
+    new_condition_body_part = forms.ChoiceField(
+        required=False, label='Part of the body',
+        choices=[('', 'Not set')] + list(MedicalCondition.BodyPart.choices),
+        widget=forms.Select(attrs={'class': 'form-select'}),
+        help_text='Near is the left side of the horse. Off is the right side.',
+    )
 
     class Meta:
         model = VetVisit
@@ -587,9 +650,16 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # The condition that ``save`` made: the view tells the person.
+        self.new_condition = None
+        self._new_condition = False
         self._set_vet()
         self._set_conditions()
         self._set_vaccinations()
+        # A visit for an injury needs no reason: the name of the injury is
+        # the reason (``clean``).
+        self.fields['reason'].required = False
+        self.fields['reason'].help_text = 'For a visit for an injury or condition, you can leave this empty: its name is used.'
 
     def _set_vet(self):
         """The Vet box has each provider of the yard: a dentist or a physio
@@ -615,15 +685,13 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
 
     def _set_conditions(self):
         """The box "For an injury or condition": the conditions of this
-        horse (health.injury_visits). With no horse yet, or a horse with no
-        condition, there is nothing to choose and the box is not there."""
+        horse (health.injury_visits), and "New injury or condition…". The
+        box is always there: a horse with no condition, or no horse yet,
+        can still get a new one (docs/INJURY_CARE_PLAN.md, 2.3)."""
         from .injury_visits import condition_label, conditions_of
 
         field = self.fields['condition']
         field.queryset = conditions_of(self._horse_id())
-        if not field.queryset.exists():
-            del self.fields['condition']
-            return
         field.empty_label = 'Not for an injury or condition'
         field.label_from_instance = condition_label
         field.error_messages['invalid_choice'] = 'Choose an injury or condition of this horse.'
@@ -645,14 +713,65 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
                 # The same rule as the vaccination form: a date after today
                 # moves the next due date, and the reminders with it.
                 self.add_error('date', 'A vaccination cannot have a date after today. Record the vaccination when the vet has given it.')
-        # A saved visit that goes to another horse, and that horse has no
-        # condition: the box is not in the form, so the old condition would
-        # stay. A visit is never joined to a condition of another horse.
-        horse = cleaned_data.get('horse')
-        if 'condition' not in self.fields and horse and self.instance.condition_id:
-            if self.instance.condition.horse_id != horse.pk:
-                self.instance.condition = None
+        self._clean_new_condition(cleaned_data)
+        self._clean_reason(cleaned_data)
         return cleaned_data
+
+    def _clean_new_condition(self, cleaned_data):
+        """"New injury or condition…": its name is needed. The choice
+        becomes empty here, so the model never sees it; ``save`` makes the
+        condition and joins the visit to it."""
+        self._new_condition = cleaned_data.get('condition') == NEW_CONDITION
+        if not self._new_condition:
+            # The boxes are hidden then: values left in them are not a condition.
+            cleaned_data['new_condition_name'] = ''
+            return
+        cleaned_data['condition'] = None
+        name = ' '.join((cleaned_data.get('new_condition_name') or '').split())
+        cleaned_data['new_condition_name'] = name
+        if not name:
+            self.add_error('new_condition_name', 'Say what the injury or condition is.')
+
+    def _clean_reason(self, cleaned_data):
+        """A visit for an injury or condition can have no reason: the name
+        of the injury is the reason. A visit for nothing needs one."""
+        from .injury_visits import reason_for
+
+        if (cleaned_data.get('reason') or '').strip():
+            return
+        condition = cleaned_data.get('condition')
+        if condition is not None:
+            cleaned_data['reason'] = reason_for(condition)
+        elif self._new_condition and cleaned_data.get('new_condition_name'):
+            cleaned_data['reason'] = reason_for(self._unsaved_condition(cleaned_data))
+        elif not self._new_condition:
+            self.add_error('reason', 'Say why the vet came, or choose an injury or condition.')
+
+    def _unsaved_condition(self, cleaned_data):
+        """The new condition, not saved: for its name and its reason."""
+        day = cleaned_data.get('date') or timezone.localdate()
+        return MedicalCondition(
+            horse=cleaned_data.get('horse'), name=cleaned_data['new_condition_name'],
+            kind=cleaned_data.get('new_condition_kind') or MedicalCondition.Kind.INJURY,
+            body_part=cleaned_data.get('new_condition_body_part') or '',
+            # An injury cannot have a date after today: a visit booked for a
+            # later day is for an injury of today.
+            diagnosed_date=min(day, timezone.localdate()),
+            status=MedicalCondition.Status.ACTIVE,
+        )
+
+    def save(self, commit=True):
+        """With "New injury or condition…": the condition and the visit in
+        one save. A fault in one saves neither."""
+        if not getattr(self, '_new_condition', False) or not commit:
+            return super().save(commit=commit)
+        with transaction.atomic():
+            condition = self._unsaved_condition(self.cleaned_data)
+            condition.horse = self.instance.horse
+            condition.save()
+            self.instance.condition = condition
+            self.new_condition = condition
+            return super().save(commit=commit)
 
 
 # ─── Bulk Forms (no horse field) ──────────────────────────────────────

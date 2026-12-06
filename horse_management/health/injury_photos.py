@@ -72,10 +72,13 @@ def saved_text(count):
 
 def condition_photos(condition):
     """The photos of a condition, oldest first: its own photos, and the
-    photos of the vet visits that are for it. A deleted photo is not here."""
+    photos of the vet visits and the treatments that are for it
+    (docs/INJURY_CARE_PLAN.md, 2.2). A deleted photo is not here."""
     photos = list(HorsePhoto.objects.filter(
-        Q(condition_link__condition=condition) | Q(visit_link__visit__condition=condition),
-    ).select_related('visit_link'))
+        Q(condition_link__condition=condition)
+        | Q(visit_link__visit__condition=condition)
+        | Q(treatment_link__treatment__condition=condition),
+    ).select_related('visit_link', 'treatment_link'))
     photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
     return photos
 
@@ -105,11 +108,14 @@ def _mark(photo, start):
     """Give a photo its day number and the text the viewer shows."""
     photo.day_number = (photo.taken_on - start).days
     photo.day_label = day_label(photo.day_number)
-    # A photo that was added on a vet visit of the injury says so.
+    # A photo that was added on a vet visit or a treatment of the injury says so.
     photo.from_visit = getattr(photo, 'visit_link', None) is not None
+    photo.from_treatment = getattr(photo, 'treatment_link', None) is not None
     text = f"{photo.day_label} · {photo.taken_on:%a} {photo.taken_on.day} {photo.taken_on:%b %Y}"
     if photo.from_visit:
         text += ' · vet visit'
+    elif photo.from_treatment:
+        text += ' · treatment'
     photo.viewer_caption = f'{text}: {photo.caption}' if photo.caption else text
     return photo
 
@@ -127,8 +133,66 @@ def day_groups(condition, photos):
     return sorted(groups.values(), key=lambda group: group.day, reverse=True)
 
 
+@dataclass
+class PhotoDay:
+    """For the horse's Timeline: the photos that one condition got on one
+    day after its first day (docs/INJURY_CARE_PLAN.md, 2.1)."""
+    condition: object
+    day: object
+    number: int         # days from the date of the injury
+    photos: list
+    notes: list         # the notes typed with these photos, each one once
+
+    @property
+    def label(self):
+        return day_label(self.number)
+
+    @property
+    def key(self):
+        """One name for the day of this condition: each row is its own set in the photo viewer."""
+        return f"{self.condition.pk}-{self.number}"
+
+
+def timeline_photo_days(conditions):
+    """The photos of each condition for the horse's Timeline, with one query.
+
+    Only the photos of the condition itself: "Add photos" and the injury
+    form. The photos of a vet visit or a treatment show on the row of that
+    visit or treatment. The photos of the first day go on the condition,
+    as ``condition.first_photos``: its own row shows them. Each later day
+    is a ``PhotoDay``, which is its own row. Returns the PhotoDays, newest
+    day first.
+    """
+    conditions = list(conditions)
+    by_pk = {condition.pk: condition for condition in conditions}
+    for condition in conditions:
+        condition.first_photos = []
+    if not conditions:
+        return []
+    photos = list(HorsePhoto.objects.filter(
+        condition_link__condition__in=list(by_pk),
+    ).select_related('condition_link'))
+    photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
+    days = {}
+    for photo in photos:
+        condition = by_pk[photo.condition_link.condition_id]
+        _mark(photo, condition.start_date)
+        if photo.day_number <= 0:
+            condition.first_photos.append(photo)
+            continue
+        key = (condition.pk, photo.taken_on)
+        if key not in days:
+            days[key] = PhotoDay(condition, photo.taken_on, photo.day_number, [], [])
+        group = days[key]
+        group.photos.append(photo)
+        if photo.caption and photo.caption not in group.notes:
+            group.notes.append(photo.caption)
+    return sorted(days.values(), key=lambda group: (group.day, group.condition.pk), reverse=True)
+
+
 def detail_context(request, condition, **more):
     from .injury_visits import visits_context
+    from .treatments import with_photos as treatments_with_photos
 
     photos = condition_photos(condition)
     groups = day_groups(condition, photos)
@@ -147,6 +211,9 @@ def detail_context(request, condition, **more):
         'in_popup': is_popup_request(request),
         # The vet visits of the injury, and the ones that can join it (plan 9.9).
         **visits_context(condition, can_change),
+        # The care that the yard gave, newest first (docs/INJURY_CARE_PLAN.md, 2.2).
+        'treatments': treatments_with_photos(
+            condition.treatments.select_related('recorded_by').order_by('-date', '-pk')),
         **more,
     }
 

@@ -3,13 +3,14 @@ One medical condition on the horse page (UX review B6): name, since when,
 its status, and Edit for roles with full Health access. Context: c (a
 MedicalCondition with photo_count), horse, feature_access.
 
-An injury opens its pop-out, with its photos by day (training board
-redesign plan, 9.7). So does any condition that has photos. The pop-out
-needs View on Health, so the name is a link only for such a role.
+Every condition opens its pop-out: its vet visits, its treatments and its
+photos by day (training board redesign plan, 9.7; docs/INJURY_CARE_PLAN.md,
+2.1). The pop-out needs View on Health, so the name is a link only for
+such a role.
 {% endcomment %}
 <li class="flex items-center justify-between gap-3 py-1" id="condition-{{ c.pk }}">
     <div class="min-w-0">
-        {% if feature_access.health.view and c.is_injury or feature_access.health.view and c.photo_count %}
+        {% if feature_access.health.view %}
         <a href="{% url 'injury_detail' c.pk %}" hx-get="{% url 'injury_detail' c.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ c.name }}"
            class="link text-sm font-medium tap-pad" data-testid="injury-open">{{ c.name }}</a>
         {% else %}

@@ -1395,13 +1395,28 @@ class VisitPhotosMixin:
 
     # The vaccinations and the photos have their own blocks below the boxes.
     popup_extra_template = 'health/partials/_vet_visit_extras.html'
-    popup_deferred_fields = ('vaccinated', 'vaccination_types', 'images')
+    # The injury or condition is a part of its own, with the first boxes:
+    # "New injury or condition…" opens more boxes (docs/INJURY_CARE_PLAN.md, 2.3).
+    popup_main_extra_template = 'health/partials/_vet_visit_condition.html'
+    # Right after Reason: a visit for an injury can leave Reason empty.
+    popup_main_extra_at = 'condition'
+    popup_deferred_fields = (
+        'condition', 'new_condition_name', 'new_condition_kind', 'new_condition_body_part',
+        'vaccinated', 'vaccination_types', 'images',
+    )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         # A browser cannot put files back in a form that comes back with a fault.
         context['photos_lost'] = self.request.method == 'POST' and bool(self.request.FILES.getlist('images'))
         return context
+
+    def tell_new_condition(self, form):
+        """The visit made a new injury or condition: say so."""
+        condition = form.new_condition
+        if condition is not None:
+            messages.success(
+                self.request, f"{condition.kind_label} recorded for {condition.horse.name}: {condition.name}.")
 
     def save_photos(self, form):
         """After the transaction of the visit: a file that cannot be
@@ -1416,7 +1431,7 @@ class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
     # vet is one of them: who came is a main fact of a visit, and under
     # "More details" a person did not find the yard's vet (phone test,
     # December 2026).
-    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'condition', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1426,9 +1441,17 @@ class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
     popup_intro_template = 'health/partials/_vet_visit_injury_hint.html'
 
     def get_context_data(self, **kwargs):
+        from .injury import can_use_training
+
         context = super().get_context_data(**kwargs)
         horse_id = context.get('from_horse_id')
-        context['injury_horse'] = Horse.objects.filter(pk=horse_id).only('name').first() if horse_id else None
+        # The injury form only adds the training status now: the box below
+        # makes a new injury (docs/INJURY_CARE_PLAN.md, 2.3). So the line
+        # shows only to a person who can set that status.
+        context['injury_horse'] = (
+            Horse.objects.filter(pk=horse_id).only('name').first()
+            if horse_id and can_use_training(self.request.user) else None
+        )
         return context
 
     def _asked_condition(self):
@@ -1462,6 +1485,7 @@ class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
         with transaction.atomic():
             response = super().form_valid(form)
             given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+        self.tell_new_condition(form)
         self.save_photos(form)
         _report_charge_sync(
             self.request, form.instance,
@@ -1497,7 +1521,7 @@ class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
     # vet is one of them: who came is a main fact of a visit, and under
     # "More details" a person did not find the yard's vet (phone test,
     # December 2026).
-    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'condition', 'cost')
+    popup_main_fields = ('horse', 'service_item', 'date', 'vet', 'reason', 'cost')
     feature = 'health'
     model = VetVisit
     form_class = VetVisitForm
@@ -1527,6 +1551,7 @@ class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
             given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
             # The photos go with the visit: to its horse and to its date.
             moved = photos_when_the_visit_changed(form.instance, form.changed_data)
+        self.tell_new_condition(form)
         self.save_photos(form)
         for sentence in told:
             messages.warning(self.request, sentence)

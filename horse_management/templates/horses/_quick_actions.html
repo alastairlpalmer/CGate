@@ -5,8 +5,8 @@ tile has the same quiet style: the label says what it is, not a colour.
 
 The tiles are in groups: records that belong together are together
 (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.10). The vet's work is one
-group: a vaccination is a task of the vet, and an injury and a condition
-are why the vet comes. Worming and an egg count are one group: the egg
+group: a vaccination is a task of the vet, an injury and a condition
+are why the vet comes, and a treatment is the care between the visits. Worming and an egg count are one group: the egg
 count says if the horse needs worming. Each heading goes across the two
 columns of the grid that holds the tiles. A role with no Full on Health
 has few tiles, all of one group, so it gets no heading.
@@ -38,6 +38,12 @@ to it.{% endcomment %}
         <svg aria-hidden="true"><use href="#i-heart"/></svg>
     </span>
     <span class="qa-tile-label">Condition</span>
+</a>
+{% comment %}Care that the yard gives itself, most often for an injury: a
+bandage, walking in hand (docs/INJURY_CARE_PLAN.md, 2.2).{% endcomment %}
+<a href="{% url 'treatment_create' horse.pk %}" hx-get="{% url 'treatment_create' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Treatment for {{ horse.name }}" class="{{ tile }}" data-testid="record-treatment-tile">
+    <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-bandage"/></svg></span>
+    <span class="qa-tile-label">Treatment</span>
 </a>
 <h3 class="{{ head }} mt-1" data-testid="record-group">Worms</h3>
 <a href="{% url 'worming_create' %}?horse={{ horse.pk }}" hx-get="{% url 'worming_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Worming for {{ horse.name }}" class="{{ tile }}">

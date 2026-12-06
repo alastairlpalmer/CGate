@@ -357,10 +357,13 @@ class HorsePageTests(Base):
         itch = MedicalCondition.objects.create(horse=self.kestrel, name='Sweet itch')
         first, second = self.add(cut, back=0, count=2)
         response = self.client.get(self.page)
-        # The row in Notes & conditions, and the name on the Timeline.
-        self.assertContains(response, f'hx-get="{reverse("injury_detail", args=[cut.pk])}"', count=2)
+        # The row in Notes & conditions, the name on the Timeline, and the
+        # Timeline row of the photos of today, day 5 (docs/INJURY_CARE_PLAN.md, 2.1).
+        self.assertContains(response, f'hx-get="{reverse("injury_detail", args=[cut.pk])}"', count=3)
         self.assertContains(response, 'data-testid="injury-photo-count">2 photos<')
-        self.assertNotContains(response, reverse('injury_detail', args=[itch.pk]))
+        # Every condition opens its pop-out now, also one with no photo:
+        # the row in Notes & conditions and the name on the Timeline.
+        self.assertContains(response, f'hx-get="{reverse("injury_detail", args=[itch.pk])}"', count=2)
         # A deleted photo is not in the number.
         first.soft_delete(self.user)
         self.assertContains(self.client.get(self.page), 'data-testid="injury-photo-count">1 photo<')

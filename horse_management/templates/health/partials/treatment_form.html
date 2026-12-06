@@ -1,0 +1,112 @@
+{% comment %}
+A treatment: care that the yard gives the horse itself, not the vet
+(docs/INJURY_CARE_PLAN.md, 2.2, health/treatments.py). In the shared
+pop-up sheet or on its own page. The same form adds one and changes one.
+
+"What did you do?" has buttons under it. Each one adds its words to the
+box, so "Changed the bandage, cold hosed" is two taps.
+
+The Photos part is the photo component (static/js/photo_quick_add.js), as
+on the vet visit form. Delete is a form of its own, after this one.
+
+Context: horse, form, treatment (on Edit), injury (the injury the pop-out
+asks to go back to), in_popup, quick_what, next, saved_photos, photos_lost.
+{% endcomment %}
+{% if treatment %}{% url 'treatment_update' treatment.pk as action %}{% else %}{% url 'treatment_create' horse.pk as action %}{% endif %}
+<div data-testid="treatment-form">
+<form method="post" action="{{ action }}{% if injury %}?injury={{ injury.pk }}{% endif %}" enctype="multipart/form-data" hx-boost="false"
+      {% if in_popup %}hx-post="{{ action }}{% if injury %}?injury={{ injury.pk }}{% endif %}" hx-encoding="multipart/form-data" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      x-data="{ what: '{{ form.what.value|default_if_none:''|escapejs }}',
+                add(words) {
+                    const now = this.what.trim().replace(/[,.;]+$/, '');
+                    if (!now) { this.what = words; return; }
+                    if (now.toLowerCase().includes(words.toLowerCase())) { return; }
+                    this.what = now + ', ' + words.toLowerCase();
+                } }">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="px-4 py-3 space-y-3">
+        {% if not treatment %}
+        <p class="text-sm text-charcoal-light">Care that you give the horse yourself: a bandage, walking in hand, stretches. For the work of the vet, use Vet visit.</p>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert">
+            <p class="text-sm font-medium text-error-red">This wasn't saved:</p>
+            {% for error in form.non_field_errors %}<p class="text-sm text-error-red mt-1">{{ error }}</p>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {% if form.condition %}
+            {% include "includes/form_field.html" with field=form.condition span="2" %}
+            {% endif %}
+
+            <div class="sm:col-span-2{% if form.what.errors %} field-invalid{% endif %}" data-testid="treatment-what">
+                <label for="{{ form.what.id_for_label }}" class="block text-sm font-medium text-charcoal">{{ form.what.label }} *</label>
+                {{ form.what }}
+                {% if form.what.errors %}<p id="{{ form.what.auto_id }}_error" class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.what.errors.0 }}</p>{% endif %}
+                <div class="choice-chips mt-2" role="group" aria-label="Add to what you did">
+                    {% for words in quick_what %}
+                    <button type="button" class="choice-chip-btn" @click="add('{{ words|escapejs }}')"
+                            :class="what.toLowerCase().includes('{{ words|lower|escapejs }}') ? 'is-on' : ''">{{ words }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% include "includes/form_field.html" with field=form.date %}
+            {% include "includes/form_field.html" with field=form.minutes %}
+            {% include "includes/form_field.html" with field=form.notes span="2" %}
+        </div>
+
+        <fieldset class="injury-part space-y-3" data-testid="treatment-photos" x-data="quickPhotoAdd('injury')">
+            <legend class="block text-sm font-medium text-charcoal">Photos <span class="font-normal text-sage">optional</span></legend>
+            {% if saved_photos %}
+            <div data-testid="treatment-photos-saved">
+                <p class="text-xs text-sage">{{ saved_photos|length }} photo{{ saved_photos|length|pluralize }} with this treatment. Add more below.</p>
+                <div class="flex flex-wrap gap-1.5 mt-1.5">
+                    {% for photo in saved_photos %}
+                    <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
+                       data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ horse.name }}"
+                       data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="form-treatment-{{ treatment.pk }}">
+                        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+                             alt="Photo {{ forloop.counter }} of this treatment"
+                             class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if photos_lost and form.errors %}
+            <p class="text-sm text-saddle" role="alert">Add the photos again. They were not kept when the form came back.</p>
+            {% endif %}
+            {% include 'horses/partials/_photo_capture.html' with quiet=True %}
+            <p class="text-xs text-sage">The photos get the date of the treatment. A treatment for an injury shows its photos in the injury also.</p>
+        </fieldset>
+    </div>
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        {% if injury %}
+        <a href="{% url 'injury_detail' injury.pk %}" class="btn-secondary" hx-get="{% url 'injury_detail' injury.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">Cancel</a>
+        {% else %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% endif %}
+        {% else %}
+        <a href="{{ next }}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary">{% if treatment %}Save changes{% else %}Record the treatment{% endif %}</button>
+    </div>
+</form>
+
+{% if treatment %}
+{# Delete: a form of its own. The photos stay on the horse's Photos card. #}
+<form method="post" action="{% url 'treatment_delete' treatment.pk %}{% if injury %}?injury={{ injury.pk }}{% endif %}" class="px-4 pb-4 flex items-center justify-between gap-3" data-testid="treatment-delete"
+      hx-confirm="Delete this treatment? Its photos stay on the Photos card of {{ horse.name }}."
+      {% if in_popup %}hx-post="{% url 'treatment_delete' treatment.pk %}{% if injury %}?injury={{ injury.pk }}{% endif %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <p class="text-xs text-sage">Recorded {{ treatment.created_at|date:"j M Y" }}{% if treatment.recorded_by %} by {{ treatment.recorded_by.get_full_name|default:treatment.recorded_by.get_username }}{% endif %}.</p>
+    <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Delete</button>
+</form>
+{% endif %}
+</div>

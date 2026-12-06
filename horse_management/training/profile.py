@@ -63,23 +63,27 @@ def calendar(rows, today, *, weeks=WEEKS):
 
 # The kinds of entry in "Work and notes". The number is the order inside
 # one moment, and is never shown.
-WORK, NOTE, STATUS, CONDITION, VET = range(5)
-KIND_NAMES = {WORK: 'work', NOTE: 'note', STATUS: 'status', CONDITION: 'condition', VET: 'vet'}
+WORK, NOTE, STATUS, CONDITION, VET, TREATMENT = range(6)
+KIND_NAMES = {
+    WORK: 'work', NOTE: 'note', STATUS: 'status', CONDITION: 'condition', VET: 'vet', TREATMENT: 'treatment',
+}
 
 
 def _history(horse, today, only, page, show_health):
     """Records dated today or earlier, notes, training status changes and,
-    for a role that can see Health, conditions and vet visits: one list,
+    for a role that can see Health, conditions, vet visits and treatments
+    (docs/INJURY_CARE_PLAN.md, 2.2): one list,
     newest first. Only the keys of every row are read; the page's rows are
     read in full.
 
     ``only``: 'notes' is work with a note and the notes; 'missed' is the
     days the horse did not work; 'health' is those days with the status
-    changes, the conditions and the vet visits: what happened to the horse.
+    changes, the conditions, the vet visits and the treatments: what
+    happened to the horse.
     """
     from django.utils import timezone
 
-    from health.models import MedicalCondition, VetVisit
+    from health.models import MedicalCondition, Treatment, VetVisit
 
     activities = horse.activities.filter(date__lte=today)
     notes = horse.training_notes.all()
@@ -100,6 +104,8 @@ def _history(horse, today, only, page, show_health):
                 keys.append((diagnosed or timezone.localtime(created).date(), created, CONDITION, pk))
             keys += [(d, created, VET, pk) for pk, d, created in
                      VetVisit.objects.filter(horse=horse).values_list('pk', 'date', 'created_at')]
+            keys += [(d, created, TREATMENT, pk) for pk, d, created in
+                     Treatment.objects.filter(horse=horse).values_list('pk', 'date', 'created_at')]
     keys.sort(reverse=True)
     page_obj = Paginator(keys, PAGE_SIZE).get_page(page)
 
@@ -112,6 +118,7 @@ def _history(horse, today, only, page, show_health):
         STATUS: changes,
         CONDITION: MedicalCondition.objects.in_bulk(ids(CONDITION)) if ids(CONDITION) else {},
         VET: VetVisit.objects.select_related('vet').in_bulk(ids(VET)) if ids(VET) else {},
+        TREATMENT: Treatment.objects.select_related('condition').in_bulk(ids(TREATMENT)) if ids(TREATMENT) else {},
     }
     entries = []
     for day, _, kind, pk in page_obj.object_list:

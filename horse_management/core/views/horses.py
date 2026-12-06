@@ -1175,6 +1175,7 @@ def build_horse_timeline(
     *, placements, vaccinations, farrier_visits, worming_treatments,
     egg_counts, vet_visits, breeding_records=(), farrier_notes=(),
     stable_stays=(), activities=(), conditions=(), status_changes=(),
+    treatments=(), photo_days=(),
 ):
     """One list of dated events, newest first.
 
@@ -1217,6 +1218,14 @@ def build_horse_timeline(
         timeline.append({'type': 'condition', 'date': day, 'obj': condition})
     for change in status_changes:
         timeline.append({'type': 'training_status', 'date': change.date, 'obj': change})
+    # Each update of an injury is on the Timeline (docs/INJURY_CARE_PLAN.md,
+    # 2.1): the care that the yard gave, and each later day with photos
+    # (health.injury_photos.timeline_photo_days). The photos of the first
+    # day are on the condition's own row.
+    for treatment in treatments:
+        timeline.append({'type': 'treatment', 'date': treatment.date, 'obj': treatment})
+    for group in photo_days:
+        timeline.append({'type': 'condition_photos', 'date': group.day, 'obj': group})
     timeline.sort(key=lambda e: e['date'], reverse=True)
     # Only the newest record of a kind can be overdue: an old booster's next
     # due date is in the past for ever once the horse has had the next one.
@@ -1301,11 +1310,16 @@ TIMELINE_FILTERS = (
 )
 TIMELINE_FILTER_OF = {
     'stable': 'placement', 'egg_count': 'worming', 'farrier_note': 'farrier', 'training_status': 'training',
+    # The care of an injury and its photos go with the injury (docs/INJURY_CARE_PLAN.md, 2.1).
+    'treatment': 'condition', 'condition_photos': 'condition',
 }
 
 
 # How many Timeline entries show before "Show older" (UX review A6).
 TIMELINE_PAGE = 10
+# The Timeline shows this many treatments, newest first: in the weeks
+# after an injury there can be one or two each day.
+TREATMENTS_ON_TIMELINE = 30
 # The Charges card shows this many, newest first, then "See all records".
 CHARGES_ON_PAGE = 5
 
@@ -1317,6 +1331,7 @@ TIMELINE_LABELS = {
     'farrier': 'farrier visit', 'farrier_note': 'farrier note', 'vet_visit': 'vet visit',
     'breeding': 'breeding', 'worming': 'worming', 'egg_count': 'egg count', 'training': 'training',
     'condition': 'condition', 'training_status': 'training status',
+    'treatment': 'treatment', 'condition_photos': 'photos',
 }
 
 
@@ -1352,6 +1367,8 @@ def _timeline_capped(user, horse, context):
         ('farrier', context['farrier_visits'], 10, 'Showing the last 10 farrier visits.', ''),
         ('vet_visit', context['vet_visits'], 10, 'Showing the last 10 vet visits.', link('vet_visit_list')),
         ('worming', context['worming_treatments'], 10, 'Showing the last 10 wormings.', link('worming_list')),
+        ('condition', context['treatments'], TREATMENTS_ON_TIMELINE,
+         f'Showing the last {TREATMENTS_ON_TIMELINE} treatments.', ''),
     )
     return [{'filter': key, 'text': text, 'url': url}
             for key, rows, cap, text, url in caps if len(rows) >= cap]
@@ -1435,11 +1452,30 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
                 'vet_visits__photo_links', distinct=True,
                 filter=Q(vet_visits__photo_links__photo__deleted_at__isnull=True)),
         ))
+        # The photos of its treatments count also (docs/INJURY_CARE_PLAN.md,
+        # 2.2): one more query, not a third join on the one above.
+        from health.models import TreatmentPhoto
+        treatment_photos = dict(
+            TreatmentPhoto.objects.filter(
+                treatment__condition__horse=horse, photo__deleted_at__isnull=True,
+            ).values('treatment__condition').annotate(n=Count('pk')).values_list('treatment__condition', 'n')
+        ) if conditions else {}
         for condition in conditions:
-            condition.photo_count += condition.visit_photo_count
+            condition.photo_count += condition.visit_photo_count + treatment_photos.get(condition.pk, 0)
         context['medical_conditions'] = sorted(
             (c for c in conditions if c.status != 'resolved'), key=lambda c: c.status != 'active')
         context['resolved_conditions'] = [c for c in conditions if c.status == 'resolved']
+        # The updates of an injury (docs/INJURY_CARE_PLAN.md, 2.1): its
+        # photos by day, and the care that the yard gave. Each one is a row
+        # of the Timeline. A role with no access to Health sees none.
+        from health.injury_photos import timeline_photo_days
+        from health.treatments import with_photos as treatments_with_photos
+        if can_health:
+            context['photo_days'] = timeline_photo_days(conditions)
+            context['treatments'] = treatments_with_photos(
+                horse.treatments.select_related('condition').order_by('-date', '-pk')[:TREATMENTS_ON_TIMELINE])
+        else:
+            context['photo_days'], context['treatments'] = [], []
         # Each visit with its photos: the Timeline shows them (plan 9.13).
         context['vet_visits'] = with_photos(
             horse.vet_visits.select_related('vet', 'condition')
@@ -1521,6 +1557,8 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             activities=[],
             conditions=conditions,
             status_changes=training_horse.timeline_status_changes(self.request.user, horse, 20),
+            treatments=context['treatments'],
+            photo_days=context['photo_days'],
         )
         context['timeline_filters'], context['timeline_overdue'] = timeline_filters(
             context['timeline_events'])
