@@ -1,0 +1,242 @@
+{% comment %}
+"Add horses" on a location (core.views.locations.log_arrival).
+
+Shared by the pop-up sheet and the full page (locations/location_arrive.html),
+as the move forms are. `in_popup` is True when the sheet asked for it: the
+form then posts back into the sheet.
+
+Two groups of horses, one list:
+  arrive_rows  horses with no location. They arrive, so they need an owner
+               and a rate.
+  move_rows    horses in another location (only for a role that may move
+               horses). They move here and keep their owner and their rate.
+Each row: horse, stay (None for an arrival), owner, can_tick, ticked.
+
+  horses_json  for the form's script: {id: {f: search text, m: moves,
+               o: owner to fill in}}
+  ticked_json  the horses that are ticked
+  stable_picker  the stables of a barn, or None
+
+The owner and rate boxes show only when a horse with no location is
+ticked. Without JavaScript every box shows and the server checks the rules.
+{% endcomment %}
+<form method="post" action="{% url 'location_arrive' location.pk %}"
+      {% if in_popup %}hx-post="{% url 'location_arrive' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      data-testid="add-horses-form"
+      x-data="{
+          horses: {{ horses_json }},
+          picked: {{ ticked_json }},
+          q: '',
+          ownerTouched: {% if form.owner.value %}true{% else %}false{% endif %},
+          pickDate: {% if form.arrival_date.value and form.arrival_date.value|stringformat:'s' != today|date:'Y-m-d' %}true{% else %}false{% endif %},
+          shown(id) { var q = this.q.trim().toLowerCase(); return !q || this.horses[id].f.indexOf(q) !== -1; },
+          anyShown(moves) { var self = this; return Object.keys(this.horses).some(function (id) { return self.horses[id].m === moves && self.shown(id); }); },
+          arriving() { var self = this; return this.picked.filter(function (id) { return self.horses[id] && !self.horses[id].m; }).length; },
+          moving() { var self = this; return this.picked.filter(function (id) { return self.horses[id] && self.horses[id].m; }).length; },
+          fillOwner() {
+              var box = this.$refs.ownerBox && this.$refs.ownerBox.querySelector('select');
+              if (!box || this.ownerTouched) { return; }
+              var self = this, owners = [];
+              this.picked.forEach(function (id) {
+                  var horse = self.horses[id];
+                  if (horse && !horse.m && owners.indexOf(horse.o) === -1) { owners.push(horse.o); }
+              });
+              box.value = owners.length === 1 ? owners[0] : '';
+          },
+          label() { var n = this.picked.length; return n ? 'Add ' + n + ' horse' + (n === 1 ? '' : 's') : 'Add horses'; }
+      }"
+      x-init="$watch('picked', function () { fillOwner(); })">
+    {% csrf_token %}
+
+    <div class="px-4 py-3 space-y-4">
+
+        {% include 'includes/form_errors.html' with form=form intro="No horse was added:" %}
+
+        {# ── Which horses ── #}
+        <fieldset{% if form.horses.errors %} class="field-invalid"{% endif %}>
+            <legend class="flex w-full items-baseline justify-between gap-3">
+                <span class="text-sm font-medium text-charcoal">Horses *</span>
+                {% if arrive_rows or move_rows %}
+                <span class="text-sm text-charcoal-light" aria-live="polite" data-testid="add-count"
+                      x-text="picked.length + ' ticked'">{{ form.horses.value|length|default:0 }} ticked</span>
+                {% endif %}
+            </legend>
+            {% if form.horses.errors %}
+            <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.horses.errors.0 }}</p>
+            {% endif %}
+
+            {% if arrive_rows or move_rows %}
+            <label for="add-horse-search" class="sr-only">Find a horse</label>
+            <input id="add-horse-search" type="search" x-model="q" @keydown.enter.prevent
+                   placeholder="Find a horse, owner or location" class="form-input" autocomplete="off" data-testid="add-search">
+
+            <div class="move-pick-list" style="max-height: min(22rem, 45dvh)" data-testid="add-pick-list">
+                {% if arrive_rows %}
+                <div x-show="anyShown(false)" data-testid="add-group-arrive">
+                    <p class="sticky top-0 z-10 bg-sand-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-sage">Not in a location &middot; these arrive</p>
+                    <ul class="divide-y divide-light-sage">
+                        {% for row in arrive_rows %}
+                        <li x-show="shown('{{ row.horse.pk }}')">
+                            <label class="move-pick">
+                                <input type="checkbox" name="horses" value="{{ row.horse.pk }}" class="form-checkbox rounded"
+                                       x-model="picked"{% if row.ticked %} checked{% endif %}>
+                                {% include 'horses/_coat_dot.html' with horse=row.horse %}
+                                <span class="min-w-0 flex-1">
+                                    <span class="move-pick-name">{{ row.horse.name }}</span>
+                                    <span class="move-pick-sub">{% if row.owner %}{{ row.owner.name }}{% else %}No owner on record{% endif %}</span>
+                                </span>
+                            </label>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                {% if move_rows %}
+                <div x-show="anyShown(true)" data-testid="add-group-move">
+                    <p class="sticky top-0 z-10 bg-sand-50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-sage">In another location &middot; these move here</p>
+                    <ul class="divide-y divide-light-sage">
+                        {% for row in move_rows %}
+                        <li x-show="shown('{{ row.horse.pk }}')">
+                            <label class="move-pick{% if not row.can_tick %} is-stuck{% endif %}">
+                                <input type="checkbox" name="horses" value="{{ row.horse.pk }}" class="form-checkbox rounded"
+                                       x-model="picked"{% if row.ticked %} checked{% endif %}{% if not row.can_tick %} disabled{% endif %}>
+                                {% include 'horses/_coat_dot.html' with horse=row.horse %}
+                                <span class="min-w-0 flex-1">
+                                    <span class="move-pick-name">{{ row.horse.name }}</span>
+                                    <span class="move-pick-sub">In {{ row.stay.location.name }}{% if row.owner %} &middot; {{ row.owner.name }}{% endif %}</span>
+                                    {% if not row.can_tick %}
+                                    <span class="move-pick-note" data-testid="add-stuck">Came to {{ row.stay.location.name }} today. It can move tomorrow, or change the dates of its stay on its page.</span>
+                                    {% endif %}
+                                </span>
+                            </label>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+                <p class="px-3 py-3 text-sm text-sage" x-show="!anyShown(true) && !anyShown(false)" x-cloak>No horse matches <span class="font-medium" x-text="q"></span>.</p>
+            </div>
+            {% else %}
+            <p class="mt-1 text-sm text-charcoal-light" data-testid="add-empty">No other horse is on the yard.</p>
+            {% endif %}
+
+            {% if not can_move %}
+            <p class="mt-1.5 text-xs text-sage" data-testid="add-no-move">Horses in other locations are not shown: your role cannot move horses.</p>
+            {% endif %}
+            {% if feature_access.horses.full %}
+            <p class="mt-1.5 text-sm text-charcoal-light">
+                New horse? <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" hx-boost="false" class="link tap-pad">Create it and add it here in one step &rarr;</a>
+            </p>
+            {% endif %}
+        </fieldset>
+
+        {# ── Who pays: only for horses with no location ── #}
+        <div class="space-y-3" x-show="arriving() > 0" data-testid="add-arrival-fields">
+            <p class="text-sm text-charcoal-light">
+                For the <span x-text="arriving() === 1 ? 'horse' : arriving() + ' horses'">horses</span> with no location.
+                {% if move_rows %}Horses that move keep their owner and rate.{% endif %}
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+                <div x-ref="ownerBox" @change="ownerTouched = true"{% if form.owner.errors %} class="field-invalid"{% endif %}>
+                    <label for="{{ form.owner.id_for_label }}" class="block text-sm font-medium text-charcoal">Owner *</label>
+                    {{ form.owner }}
+                    {% if form.owner.errors %}
+                    <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.owner.errors.0 }}</p>
+                    {% endif %}
+                </div>
+                <div{% if form.rate_type.errors %} class="field-invalid"{% endif %}>
+                    <label for="{{ form.rate_type.id_for_label }}" class="block text-sm font-medium text-charcoal">Rate *</label>
+                    {{ form.rate_type }}
+                    {% if form.rate_type.errors %}
+                    <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.rate_type.errors.0 }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% if move_rows %}
+        <p class="text-sm text-charcoal-light" x-show="moving() > 0 && arriving() === 0" x-cloak data-testid="add-move-note">
+            Each horse keeps its owner, its rate and its expected departure date.
+        </p>
+        {% endif %}
+
+        {# ── Which stable (a barn) ── #}
+        {% if stable_picker %}
+        <fieldset :disabled="picked.length > 1" data-testid="add-stable">
+            {% include 'locations/partials/stable_options.html' with picker=stable_picker errors=form.stable.errors %}
+            <p class="mt-1 text-sm text-saddle" x-show="picked.length > 1" x-cloak data-testid="add-stable-one">
+                A stable is for one horse at a time. Put each horse in a stable from the barn plan.
+            </p>
+        </fieldset>
+        {% endif %}
+
+        {# ── When ── #}
+        <div{% if form.arrival_date.errors %} class="field-invalid"{% endif %} data-date-quick="off">
+            <span class="block text-sm font-medium text-charcoal" id="add-date-label">Date *</span>
+            <div class="mt-1 flex flex-wrap items-center gap-2" role="group" aria-labelledby="add-date-label">
+                <button type="button" class="chip" :class="!pickDate && 'chip-on'" :aria-pressed="!pickDate"
+                        @click="pickDate = false; $refs.addDate.value = '{{ today|date:'Y-m-d' }}'">Today</button>
+                <button type="button" class="chip" :class="pickDate && 'chip-on'" :aria-pressed="pickDate"
+                        @click="pickDate = true; $nextTick(() => $refs.addDate.focus())">Pick a date</button>
+            </div>
+            {# Always in the form so the value is sent; shown only when a date is picked. #}
+            <div x-show="pickDate" x-cloak class="mt-2">
+                <label for="id_arrival_date" class="sr-only">Date</label>
+                <input type="date" name="arrival_date" id="id_arrival_date" required x-ref="addDate" max="{{ today|date:'Y-m-d' }}"
+                       class="form-input !mt-0" value="{{ form.arrival_date.value|date:'Y-m-d'|default:form.arrival_date.value|default_if_none:'' }}">
+                <p class="mt-1 text-xs text-charcoal-light">Today or a day before today.</p>
+            </div>
+            {% if form.arrival_date.errors %}
+            <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.arrival_date.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <details class="group"{% if form.expected_departure.value or form.new_rate_type.value or form.notes.value or form.expected_departure.errors or form.new_rate_type.errors %} open{% endif %}>
+            <summary class="inline-flex items-center gap-1.5 min-h-[44px] sm:min-h-0 text-sm font-medium text-forest cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+                <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
+                </svg>
+                More options
+                <span class="font-normal text-charcoal-light">&middot; {% if move_rows %}rate, {% endif %}departure, notes</span>
+            </summary>
+            <div class="mt-3 space-y-3">
+                {% if move_rows %}
+                <div x-show="!picked.length || moving() > 0"{% if form.new_rate_type.errors %} class="field-invalid"{% endif %}>
+                    <label for="{{ form.new_rate_type.id_for_label }}" class="block text-sm font-medium text-charcoal">New rate for horses that move</label>
+                    {{ form.new_rate_type }}
+                    {% if form.new_rate_type.errors %}
+                    <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.new_rate_type.errors.0 }}</p>
+                    {% endif %}
+                    <p class="mt-1 text-xs text-charcoal-light">Leave it as it is and each horse keeps its rate.</p>
+                </div>
+                {% endif %}
+                <div x-show="!picked.length || arriving() > 0"{% if form.expected_departure.errors %} class="field-invalid"{% endif %}>
+                    <label for="{{ form.expected_departure.id_for_label }}" class="block text-sm font-medium text-charcoal">Expected departure</label>
+                    {{ form.expected_departure }}
+                    {% if form.expected_departure.errors %}
+                    <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.expected_departure.errors.0 }}</p>
+                    {% endif %}
+                    <p id="{{ form.expected_departure.auto_id }}_helptext" class="mt-1 text-xs text-charcoal-light">For horses with no location.{% if move_rows %} Horses that move keep their own date.{% endif %}</p>
+                </div>
+                <div{% if form.notes.errors %} class="field-invalid"{% endif %}>
+                    <label for="{{ form.notes.id_for_label }}" class="block text-sm font-medium text-charcoal">Notes</label>
+                    {{ form.notes }}
+                </div>
+            </div>
+        </details>
+    </div>
+
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% else %}
+        <a href="{% url 'location_detail' location.pk %}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary" data-testid="add-submit"{% if not arrive_rows and not move_rows %} disabled{% endif %}
+                :disabled="!picked.length" :class="!picked.length && 'opacity-50 cursor-not-allowed'">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            <span x-text="label()">Add horses</span>
+        </button>
+    </div>
+</form>

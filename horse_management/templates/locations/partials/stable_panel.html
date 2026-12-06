@@ -73,7 +73,17 @@ so the sheet closes and the barn redraws under it.
         <p class="mt-1 text-sm text-sage">Every horse in {{ location.name }} has a stable.</p>
         {% endif %}
         {% if not stays %}
-        <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}&amp;stable={{ stable.pk }}" hx-boost="false" class="link text-sm tap-pad inline-block mt-2">Arrive a new horse here &rarr;</a>
+        {# Two links one above the other: each is 44px tall on a phone, with no tap-pad, so neither covers the other. #}
+        <div class="mt-2 flex flex-col items-start gap-1">
+            {% if feature_access.locations.full %}
+            {# Any horse of the yard, into this stable: it moves in from another location, or arrives. #}
+            <a href="{% url 'location_arrive' location.pk %}?stable={{ stable.pk }}"
+               hx-get="{% url 'location_arrive' location.pk %}?stable={{ stable.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Add a horse to stable {{ stable.label }}"
+               class="link text-sm inline-flex items-center min-h-[44px] sm:min-h-0" data-testid="stable-bring-in">Bring a horse from another location &rarr;</a>
+            {% endif %}
+            <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}&amp;stable={{ stable.pk }}" hx-boost="false" class="link text-sm inline-flex items-center min-h-[44px] sm:min-h-0">Arrive a new horse here &rarr;</a>
+        </div>
         {% endif %}
     </div>
     {% endif %}

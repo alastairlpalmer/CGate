@@ -22,6 +22,7 @@
 | [`GOOGLE_SIGN_IN_PLAN.md`](GOOGLE_SIGN_IN_PLAN.md) | Review of the sign-in and invitation code, and a phased plan for sign-in with Google. |
 | [`DASHBOARD_REDESIGN_PLAN.md`](DASHBOARD_REDESIGN_PLAN.md) | Dashboard redesign. |
 | [`POPUP_EDIT_PLAN.md`](POPUP_EDIT_PLAN.md) | Popup editing. |
+| [`ADD_HORSES_HERE_PLAN.md`](ADD_HORSES_HERE_PLAN.md) | "Add horses" on a location (Dec 2026): put any horse of the yard into a location or a stable from the pop-up sheet. Horses with no location arrive; horses in another location move in. Built. |
 | [`FARRIER_PAGE_PLAN.md`](FARRIER_PAGE_PLAN.md) | Farrier page test (Option A): our farrier records visits on a phone; charges go on owners' monthly invoices; the yard pays the farrier monthly. |
 | [`C_VET_PLAN.md`](C_VET_PLAN.md) | C-vet, the vet's app built on C-gate: the two products, who owns which data, the offline rules, the phases, and what is built: the offline app (phase 1), the ownership seam that keeps clinical notes with the practice (phase 2), the API and sync (phase 3), the screens for a visit (phase 4), spoken notes with the yard as the practice's client (phase 5), the bill to the yard with charges and dates back into C-gate (phase 6), and the review of the screens. |
 | [`VET_TRIAL_PLAN.md`](VET_TRIAL_PLAN.md) | Vet trial with Tim, after the farrier test: horse list and treatment screen, voice notes typed by the app, no-signal mode, invoices in the practice's name, records back to Yardway. |
