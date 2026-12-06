@@ -2207,6 +2207,10 @@ a.pane-item-title:hover { @apply text-forest; }
     border-bottom-left-radius: 0.5rem;
 }
 .nav-tree > *:last-child::before { display: none; }
+/* Health's row: the link to the overview, and a chevron (a sidebar-toggle
+   button) that opens its branch: Farrier, Feed, Vet and Conditions. The
+   chevron is not a .nav-group-chev, which turns with the Yard group. */
+.nav-branch-row > a { flex: 1; min-width: 0; }
 /* The pages: no icon, a quiet row, a cream dot on the current one. */
 .nav-tree a.nav-link,
 .nav-tree a.nav-link-active {

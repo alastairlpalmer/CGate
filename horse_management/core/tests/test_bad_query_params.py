@@ -8,6 +8,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.roles_testutils import make_admin
+from health.views import health_tab_url
 
 
 class BadQueryParamTests(TestCase):
@@ -30,7 +31,7 @@ class BadQueryParamTests(TestCase):
     def test_health_dashboard_filters(self):
         for tab in ('vaccinations', 'worming', 'egg_counts',
                     'conditions', 'vet_visits'):
-            self._ok(reverse('health_dashboard') + f'?type={tab}&horse=abc')
+            self._ok(health_tab_url(tab) + '&horse=abc')
         # Farrier records moved to the Farrier page.
         self._ok(reverse('farrier_list') + '?horse=abc&status=zzz&page=zz')
 

@@ -106,6 +106,42 @@ HEALTH_TABS = [
     ('vet_visits', 'Vet Visits'),
 ]
 
+# The health records are on three pages, each with its own tabs (the
+# sidebar puts Vet and Conditions under Health). Health is the overview.
+# Worming and egg counts are one tab of Conditions, with a switch between
+# the two lists (health/partials/_worming_switch.html).
+HEALTH_HUBS = {
+    'health': {
+        'url': 'health_dashboard', 'title': 'Health',
+        'subtitle': 'Overview of health records across all horses',
+        'tabs': [('overview', 'Overview')],
+    },
+    'vet': {
+        'url': 'vet_hub', 'title': 'Vet',
+        'subtitle': 'Vet visits and vaccinations for all horses',
+        'tabs': [('vet_visits', 'Vet Visits'), ('vaccinations', 'Vaccinations')],
+    },
+    'conditions': {
+        'url': 'conditions_hub', 'title': 'Conditions',
+        'subtitle': 'Conditions, worming and egg counts for all horses',
+        'tabs': [('conditions', 'Conditions'), ('worming', 'Worming and egg counts')],
+    },
+}
+TAB_HUB = {
+    'overview': 'health',
+    'vet_visits': 'vet', 'vaccinations': 'vet',
+    'conditions': 'conditions', 'worming': 'conditions', 'egg_counts': 'conditions',
+}
+# The tab of the tab bar that a tab sits under.
+TOP_TAB = {'egg_counts': 'worming'}
+
+
+def health_tab_url(tab):
+    """'worming' -> '/health/conditions-and-worming/?type=worming'."""
+    hub = HEALTH_HUBS[TAB_HUB.get(tab, 'health')]
+    url = reverse(hub['url'])
+    return url if tab == 'overview' else f'{url}?type={tab}'
+
 
 def farrier_records_context(request, today):
     """The farrier records table (any farrier, staff-entered or from the
@@ -141,8 +177,22 @@ def farrier_records_context(request, today):
 
 
 @feature_required('health', LEVEL_VIEW)
+def vet_hub(request):
+    return _health_hub(request, 'vet')
+
+
+@feature_required('health', LEVEL_VIEW)
+def conditions_hub(request):
+    return _health_hub(request, 'conditions')
+
+
+@feature_required('health', LEVEL_VIEW)
 def health_dashboard(request):
-    tab = request.GET.get('type', 'overview')
+    return _health_hub(request, 'health')
+
+
+def _health_hub(request, hub):
+    tab = request.GET.get('type') or HEALTH_HUBS[hub]['tabs'][0][0]
     if tab == 'farrier':
         # Farrier records moved to the Farrier page (one place for all
         # farrier work). Old links, bookmarks and the dashboard's "due"
@@ -151,18 +201,33 @@ def health_dashboard(request):
         query.pop('type', None)
         url = reverse('farrier_list')
         return redirect(f'{url}?{query.urlencode()}' if query else url)
-    if tab not in {t[0] for t in HEALTH_TABS}:
+    if tab not in TAB_HUB:
         # The tab name is interpolated into a partial template path below;
         # an unknown value was a TemplateDoesNotExist 500 (or a
         # SuspiciousFileOperation for '../'), not an empty page.
-        tab = 'overview'
+        tab = HEALTH_HUBS[hub]['tabs'][0][0]
     today = timezone.localdate()
     is_htmx = request.headers.get('HX-Request') == 'true'
     htmx_target = request.headers.get('HX-Target', '')
+    partial = is_htmx and htmx_target == 'health-table-area'
+
+    # A tab of another page (an old link such as /health/?type=vaccinations)
+    # opens that page, with its filters. A tab swap gets its tab here.
+    if TAB_HUB[tab] != hub and not partial:
+        return redirect(f'{reverse(HEALTH_HUBS[TAB_HUB[tab]]["url"])}?{request.GET.urlencode()}')
+    hub = TAB_HUB[tab]
+    page = HEALTH_HUBS[hub]
+    hub_url = reverse(page['url'])
 
     context = {
-        'tabs': HEALTH_TABS,
+        'tabs': page['tabs'],
         'active_tab': tab,
+        'active_top': TOP_TAB.get(tab, tab),
+        'page_title': page['title'],
+        'page_subtitle': page['subtitle'],
+        'hub_url': hub_url,
+        'pagination_url': hub_url,
+        'worming_lists': (('worming', 'Worming'), ('egg_counts', 'Egg counts')),
         'today': today,
     }
 
@@ -288,7 +353,7 @@ def health_dashboard(request):
         context['is_paginated'] = page_obj.has_other_pages()
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
-    if is_htmx and htmx_target == 'health-table-area':
+    if partial:
         template = f'health/partials/{tab}_content.html'
         return render(request, template, context)
 
@@ -627,8 +692,9 @@ def bulk_health_apply(request):
             **_bulk_form_context(horse_ids),
         })
 
-    from core.services import PlacementService
     from django.db.models import Exists, OuterRef
+
+    from core.services import PlacementService
 
     open_placements = Placement.objects.filter(
         horse=OuterRef('pk'), end_date__isnull=True
@@ -897,7 +963,7 @@ class HealthRecordSuccessUrlMixin:
             return reverse('horse_detail', kwargs={'pk': horse_id})
         if self.dashboard_type == 'farrier':
             return reverse('farrier_list')
-        return reverse('health_dashboard') + f'?type={self.dashboard_type}'
+        return health_tab_url(self.dashboard_type)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -943,7 +1009,7 @@ class VaccinationUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccess
     template_name = 'health/vaccination_form.html'
 
     def get_success_url(self):
-        return reverse('health_dashboard') + '?type=vaccinations'
+        return health_tab_url('vaccinations')
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1128,7 +1194,7 @@ class WormingUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixi
     template_name = 'health/worming_form.html'
 
     def get_success_url(self):
-        return reverse('health_dashboard') + '?type=worming'
+        return health_tab_url('worming')
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1218,7 +1284,7 @@ class WormEggCountUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAcces
     template_name = 'health/egg_count_form.html'
 
     def get_success_url(self):
-        return reverse('health_dashboard') + '?type=egg_counts'
+        return health_tab_url('egg_counts')
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -1360,7 +1426,7 @@ class MedicalConditionUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView)
         return super().form_valid(form)
 
     def get_success_url(self):
-        return reverse('health_dashboard') + '?type=conditions'
+        return health_tab_url('conditions')
 
 
 # ─── Vet Visit Views ─────────────────────────────────────────────────
@@ -1528,7 +1594,7 @@ class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
     template_name = 'health/vet_visit_form.html'
 
     def get_success_url(self):
-        return reverse('health_dashboard') + '?type=vet_visits'
+        return health_tab_url('vet_visits')
 
     def get_context_data(self, **kwargs):
         from .visit_vaccinations import of_visit

@@ -19,6 +19,7 @@ from django.utils import timezone
 from billing.models import ServiceProvider
 from core.models import Horse
 from core.roles_testutils import make_user_with_access
+from health.views import health_tab_url
 
 from .forms import VetVisitForm
 from .injury_visits import JOIN_WINDOW_DAYS, condition_label, reason_for
@@ -474,7 +475,7 @@ class WhereItShowsTests(Base):
         self.assertContains(response, f'hx-get="{reverse("injury_detail", args=[self.cut.pk])}"')
 
     def test_the_vet_visit_lists_name_it(self):
-        for url in (reverse('vet_visit_list'), reverse('health_dashboard') + '?type=vet_visits'):
+        for url in (reverse('vet_visit_list'), health_tab_url('vet_visits')):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertContains(response, 'For Cut on the knee')

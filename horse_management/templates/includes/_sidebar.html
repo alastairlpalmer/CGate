@@ -65,7 +65,7 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
              group opens to a tree of its pages; the group that holds the
              current page starts open and is marked (has-active). syncNav in
              base.html keeps the mark right after a boosted page change. -->
-        {% with section=request.path|nav_section %}
+        {% with section=request.path|nav_section area=request.path|health_area %}
         <nav id="app-sidebar-nav" class="flex-1 overflow-y-auto px-3 pb-2 space-y-0.5">
 
             {% if feature_access.dashboard.view %}
@@ -95,11 +95,26 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                        class="{% if '/locations/' in request.path or '/placements/' in request.path %}nav-link-active{% else %}nav-link{% endif %}" title="Locations"><span class="sidebar-label">Locations</span></a>
                     {% endif %}
                     {% if feature_access.health.view %}
-                    {# Health holds Farrier, Feed and Vet: one branch of the tree. #}
-                    <div class="nav-branch">
-                        <a href="{% url 'health_dashboard' %}"
-                           class="{% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path and '/health/vet-visits/' not in request.path %}nav-link-active{% else %}nav-link{% endif %}" title="Health"><span class="sidebar-label">Health</span></a>
-                        <div class="nav-tree">
+                    {% comment %}Health holds Farrier, Feed, Vet and Conditions: a branch
+                    that opens on its own. The first click on Health opens the
+                    overview; a click on Health while you are on it (or on the
+                    chevron) opens or closes the branch. It starts open on one
+                    of its pages, and syncNav opens it when you go to one.
+                    The row reads the click in the capture phase: the tap
+                    script (tap_feedback.js) marks Health as active during the
+                    click, so a later check sees every first click as a second.{% endcomment %}
+                    <div class="nav-branch nav-subgroup{% if area in 'farrier feed vet conditions' and area %} is-open{% endif %}"
+                         x-data="navGroup({% if area in 'farrier feed vet conditions' and area %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
+                        <div class="nav-branch-row flex items-center gap-1" @click.capture="if ($event.target.closest('a')?.classList.contains('nav-link-active')) open = !open">
+                            <a href="{% url 'health_dashboard' %}"
+                               class="{% if area == 'health' %}nav-link-active{% else %}nav-link{% endif %}" title="Health"><span class="sidebar-label">Health</span></a>
+                            <button type="button" class="sidebar-toggle" @click="open = !open"
+                                    aria-controls="nav-sub-health" aria-label="Farrier, Feed, Vet and Conditions"
+                                    aria-expanded="{% if area in 'farrier feed vet conditions' and area %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
+                                <svg class="w-4 h-4 transition-transform duration-150{% if area in 'farrier feed vet conditions' and area %} rotate-90{% endif %}" :class="{ 'rotate-90': open }" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                            </button>
+                        </div>
+                        <div id="nav-sub-health" class="nav-tree" x-show="open" x-collapse{% if area not in 'farrier feed vet conditions' or not area %} style="display: none"{% endif %}>
                             {% include 'includes/_sidebar_care_links.html' %}
                         </div>
                     </div>

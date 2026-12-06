@@ -1,0 +1,16 @@
+{% comment %}
+Worming and egg counts are one tab of the Conditions page (health.views.
+HEALTH_HUBS). This switch moves between the two lists; each keeps its own
+filters, pages and Add button.
+{% endcomment %}
+<div class="segmented mb-4" role="group" aria-label="Worming and egg counts">
+    {% for key, label in worming_lists %}
+    <button type="button" class="segmented-item{% if key == active_tab %} is-active{% endif %}"
+            aria-pressed="{% if key == active_tab %}true{% else %}false{% endif %}"
+            hx-boost="false"
+            hx-get="{{ hub_url }}?type={{ key }}"
+            hx-target="#health-table-area" hx-select="unset"
+            hx-push-url="{{ hub_url }}?type={{ key }}"
+            hx-swap="innerHTML">{{ label }}</button>
+    {% endfor %}
+</div>

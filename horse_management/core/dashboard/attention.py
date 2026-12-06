@@ -52,6 +52,14 @@ BULK_ACTION_TYPES = {
 # Which tab of the health dashboard a grouped row opens. Named per kind
 # rather than decided with an either/or: when worming joined the bulk
 # kinds, an either/or sent its row to the vaccination tab.
+def _health_tab_url(tab):
+    # The farrier tab is the Farrier page: health_dashboard sends it there.
+    if tab == 'farrier':
+        return reverse('health_dashboard') + '?type=farrier'
+    from health.views import health_tab_url
+    return health_tab_url(tab)
+
+
 VISIT_ROW_TAB = {
     'vaccination': 'vaccinations',
     'farrier': 'farrier',
@@ -1164,7 +1172,7 @@ def rows(items, user):
             title=_names(horses),
             subtitle=(details[0] if len(details) == 1 else f'{KIND_LABELS[kind]} · {len(horses)} horses'),
             items=group,
-            url=reverse('health_dashboard') + f'?type={VISIT_ROW_TAB.get(kind, "overview")}',
+            url=_health_tab_url(VISIT_ROW_TAB.get(kind, 'overview')),
             horses=horses,
             action=_bulk_action(kind, horses, user),
             key=f'visit-{kind}-{due:%Y%m%d}',

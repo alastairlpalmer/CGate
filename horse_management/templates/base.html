@@ -271,11 +271,11 @@
             {% elif feature_access.health.view %}
             {% comment %}With no Training tab the bar has a free place, and
             health records are a daily job on a phone: Health takes it and
-            leaves the More sheet (item C2). Farrier, Vet and Breeding stay in
+            leaves the More sheet (item C2). Farrier, Vet, Conditions and Breeding stay in
             More and their addresses start with /health/ too, so
             data-nav-skip keeps this tab from marking itself for them.{% endcomment %}
-            <a href="{% url 'health_dashboard' %}" id="tab-health" data-nav-skip="/health/farrier /health/breeding/ /health/vet-visits/"
-               class="tab-bar-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path and '/health/vet-visits/' not in request.path %}active{% endif %}">
+            <a href="{% url 'health_dashboard' %}" id="tab-health" data-nav-skip="/health/farrier /health/breeding/ /health/vet /health/vaccination /health/conditions /health/worming/ /health/egg-counts/"
+               class="tab-bar-item {% if request.path|health_area == 'health' %}active{% endif %}">
                 <span class="tab-bar-icon">
                     <svg class="w-6 h-6" aria-hidden="true"><use href="#i-stethoscope"/></svg>
                 </span>
@@ -330,7 +330,7 @@
                 {% endif %}
                 {# Health is here only when Training has its place on the tab bar (see the bar). #}
                 {% if feature_access.health.view and training_enabled and feature_access.training.view %}
-                <a href="{% url 'health_dashboard' %}" class="sheet-nav-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path and '/health/vet-visits/' not in request.path %}sheet-nav-item-active{% endif %}">
+                <a href="{% url 'health_dashboard' %}" class="sheet-nav-item {% if request.path|health_area == 'health' %}sheet-nav-item-active{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-stethoscope"/></svg>
                     Health
                 </a>
@@ -348,9 +348,13 @@
                 </a>
                 {% endif %}
                 {% if feature_access.health.view %}
-                <a href="{% url 'vet_visit_list' %}" class="sheet-nav-item {% if '/health/vet-visits/' in request.path %}sheet-nav-item-active{% endif %}">
+                <a href="{% url 'vet_hub' %}" data-nav-match="/health/vet/ /health/vet-visits/ /health/vaccinations/ /health/vaccination-types/" class="sheet-nav-item {% if request.path|health_area == 'vet' %}sheet-nav-item-active{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-syringe"/></svg>
                     Vet
+                </a>
+                <a href="{% url 'conditions_hub' %}" data-nav-match="/health/conditions-and-worming/ /health/conditions/ /health/worming/ /health/egg-counts/" class="sheet-nav-item {% if request.path|health_area == 'conditions' %}sheet-nav-item-active{% endif %}">
+                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-wormer"/></svg>
+                    Conditions
                 </a>
                 {% endif %}
 
@@ -584,6 +588,15 @@
         });
         // The drop-down group that holds the current page is marked, and
         // opens if it was closed. The others keep the state the reader left.
+        // The Health branch opens when you go to one of its pages; it does
+        // not close by itself (a click on Health or its chevron does that).
+        document.querySelectorAll('aside .nav-subgroup').forEach(function (branch) {
+            var tree = branch.querySelector('.nav-tree');
+            if (sidebarActive && tree && tree.contains(sidebarActive) && window.Alpine) {
+                var data = window.Alpine.$data(branch);
+                if (data && !data.open) data.open = true;
+            }
+        });
         document.querySelectorAll('aside .nav-group').forEach(function (group) {
             var holds = !!(sidebarActive && group.contains(sidebarActive));
             group.classList.toggle('has-active', holds);
