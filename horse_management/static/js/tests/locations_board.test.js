@@ -1,7 +1,7 @@
 // Run with: node --test 'static/js/tests/*.test.js'   (from horse_management/)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { matchesQuery, compareRows, restSummary } = require('../locations_board.js');
+const { matchesQuery, compareRows, storageKey, restoreState } = require('../locations_board.js');
 
 // ── matchesQuery: the rail's filter box ──
 
@@ -48,24 +48,33 @@ test('compareRows: no rest record sorts below one that has rested nought days', 
     assert.deepEqual(rows.map(r => r.name), ['Beech', 'Ash']);
 });
 
-// ── restSummary: the line beside "Rest & rotation" ──
+// ── storageKey / restoreState: the board as it was left ──
+// The rest strip's summary moved to the Usage tab and is made on the
+// server now (core/views/_usage_board.py, tested in Python).
 
-test('restSummary: counts each state it has something to say about', () => {
-    const states = ['rested', 'rested', 'recovering', 'grazing', 'over'];
-    assert.equal(restSummary(states), '2 ready · 1 recovering · 1 over');
+test('storageKey: one key per site', () => {
+    assert.equal(storageKey('Somerford'), 'yardway.locBoard.Somerford');
+    assert.notEqual(storageKey('Somerford'), storageKey('Colgate'));
 });
 
-test('restSummary: says nothing about a state with nothing in it', () => {
-    assert.equal(restSummary(['rested', 'rested']), '2 ready');
-    assert.equal(restSummary(['grazing', 'grazing']), '');
+test('restoreState: nothing saved opens the board as it comes', () => {
+    assert.deepEqual(restoreState(null, null), { pk: null, sort: 'horses', query: '' });
 });
 
-test('restSummary: an empty site has no summary at all', () => {
-    assert.equal(restSummary([]), '');
+test('restoreState: puts back the open location, the sort and the filter', () => {
+    const back = restoreState({ pk: '8', sort: 'rest', query: 'mead' }, null);
+    assert.deepEqual(back, { pk: '8', sort: 'rest', query: 'mead' });
 });
 
-test('restSummary: empty ground is not counted as ready', () => {
-    // "empty" is grazing ground nobody has marked rested; claiming it is
-    // ready would send horses onto ground that has not had its break.
-    assert.equal(restSummary(['empty', 'empty', 'rested']), '1 ready');
+test('restoreState: a location named in the address wins over the saved one', () => {
+    // ?open= comes from a bar on the Usage tab: that click says which.
+    assert.equal(restoreState({ pk: '8' }, '12').pk, '12');
+});
+
+test('restoreState: a sort that is not ours falls back to most horses', () => {
+    assert.equal(restoreState({ sort: 'nonsense' }, null).sort, 'horses');
+});
+
+test('restoreState: a filter that is not text is dropped', () => {
+    assert.equal(restoreState({ query: 42 }, null).query, '');
 });

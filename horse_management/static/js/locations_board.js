@@ -3,10 +3,15 @@
  *
  * Drives templates/locations/_site_board.html:
  *   - filtering and sorting the rail, in the browser
- *   - hovering a row or a rest bar lights the shape on the map, and a
- *     shape lights its row
- *   - picking a location, from a row, a bar, a badge or the shape, and
- *     loading its detail into the rail over htmx
+ *   - hovering a row lights its shape on the map, and pointing at a shape
+ *     lights its row and scrolls the rail to it
+ *   - picking a location, from a row, a badge or the shape, and loading
+ *     its detail into the rail over htmx
+ *   - remembering, per site and for this browser tab, the open location,
+ *     the sort and the filter, so leaving the page and coming back finds
+ *     it as it was (docs/LOCATIONS_PAGE_UI_PLAN.md 2.4)
+ *
+ * The site dropdown is static/js/site_menu.js.
  *
  * The phone has its own file (locations_mobile.js) because the shapes of
  * the two pages differ; what they share is the payload, the detail
@@ -34,25 +39,27 @@
         return a.name.localeCompare(b.name);
     }
 
-    /** The line under "Rest & rotation": what the strip adds up to. */
-    function restSummary(states) {
-        var ready = 0, recovering = 0, over = 0;
-        states.forEach(function (state) {
-            if (state === 'rested') { ready++; }
-            else if (state === 'recovering') { recovering++; }
-            else if (state === 'over') { over++; }
-        });
-        var parts = [];
-        if (ready) { parts.push(ready + ' ready'); }
-        if (recovering) { parts.push(recovering + ' recovering'); }
-        if (over) { parts.push(over + ' over'); }
-        return parts.join(' · ');
+    /** Where this tab keeps a site's board: one key per site. */
+    function storageKey(site) {
+        return 'yardway.locBoard.' + (site || '');
+    }
+
+    /** What to put back on arrival. A location named in the URL
+     *  (?open=, from the Usage tab) wins over the one left open; a saved
+     *  sort that is not one of ours falls back to the default. */
+    function restoreState(saved, openPk) {
+        saved = saved || {};
+        var sort = saved.sort === 'rest' ? 'rest' : 'horses';
+        var query = typeof saved.query === 'string' ? saved.query : '';
+        var pk = openPk ? String(openPk) : (saved.pk ? String(saved.pk) : null);
+        return { pk: pk, sort: sort, query: query };
     }
 
     var api = {
         matchesQuery: matchesQuery,
         compareRows: compareRows,
-        restSummary: restSummary
+        storageKey: storageKey,
+        restoreState: restoreState
     };
     root.YardwayLocationsBoard = api;
     if (typeof module !== 'undefined' && module.exports) {
@@ -125,22 +132,30 @@
         markRows();
     }
 
-    function fillSummary() {
+    // ── Remembering ──
+
+    function save() {
         var b = board();
         if (!b) { return; }
-        var node = b.querySelector('[data-rest-summary]');
-        if (!node) { return; }
-        var states = Array.prototype.map.call(
-            b.querySelectorAll('[data-loc-row]'),
-            function (el) { return el.getAttribute('data-state'); }
-        );
-        node.textContent = restSummary(states);
+        try {
+            sessionStorage.setItem(storageKey(b.getAttribute('data-site')), JSON.stringify({
+                pk: state.pk, sort: state.sort, query: state.query
+            }));
+        } catch (err) { /* private mode or full: the page still works */ }
+    }
+
+    function saved(site) {
+        try {
+            return JSON.parse(sessionStorage.getItem(storageKey(site)) || 'null');
+        } catch (err) {
+            return null;
+        }
     }
 
     function markRows() {
         var b = board();
         if (!b) { return; }
-        b.querySelectorAll('[data-loc-row], [data-loc-bar]').forEach(function (el) {
+        b.querySelectorAll('[data-loc-row]').forEach(function (el) {
             el.classList.toggle(
                 'is-selected',
                 state.pk !== null && el.getAttribute('data-pk') === state.pk
@@ -155,17 +170,43 @@
     // The rail and the map are two views of one thing, so pointing at a
     // location in either has to answer in the other.
 
+    function lightRow(pk, on) {
+        var b = board();
+        if (!b || !pk) { return null; }
+        var row = null;
+        b.querySelectorAll('[data-loc-row][data-pk="' + pk + '"]').forEach(function (el) {
+            el.classList.toggle('is-hover', on);
+            row = el;
+        });
+        return row;
+    }
+
     function hover(pk, on) {
         var b = board();
         if (!b) { return; }
-        if (pk) {
-            b.querySelectorAll('[data-loc-row][data-pk="' + pk + '"], [data-loc-bar][data-pk="' + pk + '"]')
-                .forEach(function (el) { el.classList.toggle('is-hover', on); });
-        }
+        lightRow(pk, on);
         window.dispatchEvent(new CustomEvent('yardway:map-hover', {
             detail: { site: b.getAttribute('data-site'), pk: on ? pk : null }
         }));
     }
+
+    // The other way: the pointer is on a shape on the map
+    // (static/js/location_map.js lights the shape itself). The row lights
+    // up, and the rail scrolls to it if it is out of sight — "nearest"
+    // does not move a row that already shows.
+    window.addEventListener('yardway:map-point', function (e) {
+        var b = board();
+        if (!b || !e.detail || e.detail.site !== b.getAttribute('data-site')) { return; }
+        b.querySelectorAll('[data-loc-row].is-hover').forEach(function (el) {
+            el.classList.remove('is-hover');
+        });
+        if (!e.detail.pk) { return; }
+        var row = lightRow(String(e.detail.pk), true);
+        var list = b.querySelector('[data-rail-list]');
+        if (row && !row.hidden && list && !list.hidden && row.scrollIntoView) {
+            row.scrollIntoView({ block: 'nearest' });
+        }
+    });
 
     // ── Picking a location ──
 
@@ -182,7 +223,6 @@
         if (!b || !detail || !pk) { return; }
         var changed = state.pk !== String(pk);
         state.pk = String(pk);
-        showSites(false);
         detail.hidden = false;
         if (list) { list.hidden = true; }
         if (changed && window.htmx) {
@@ -201,47 +241,30 @@
             }).catch(function () { /* said by js/connection.js */ });
         }
         markRows();
-        window.dispatchEvent(new CustomEvent('yardway:map-focus', {
-            detail: { site: b.getAttribute('data-site'), highlight: parseInt(state.pk, 10) }
-        }));
+        save();
+        focusMap();
     }
 
-    // ── Switching site ──
-    // The sites take the rail over rather than floating above it: the
-    // rail clips its own corners, so a dropdown would be cut in half.
-
-    function showSites(on) {
+    // The map lights the open location, keeping the person's zoom.
+    function focusMap() {
         var b = board();
         if (!b) { return; }
-        var panel = b.querySelector('[data-rail-sites]');
-        var list = b.querySelector('[data-rail-list]');
-        var detail = document.getElementById('loc-rail-detail');
-        var pill = b.querySelector('[data-board-action="sites"]');
-        if (!panel) { return; }
-        panel.hidden = !on;
-        if (list) { list.hidden = on || state.pk !== null; }
-        if (detail && on) { detail.hidden = true; }
-        if (pill) { pill.setAttribute('aria-expanded', on ? 'true' : 'false'); }
-        if (on) {
-            var current = panel.querySelector('.loc-site-item.is-current');
-            if (current && current.scrollIntoView) { current.scrollIntoView({ block: 'nearest' }); }
-        }
-    }
-
-    function sitesOpen() {
-        var b = board();
-        var panel = b && b.querySelector('[data-rail-sites]');
-        return !!panel && !panel.hidden;
+        window.dispatchEvent(new CustomEvent('yardway:map-select', {
+            detail: { site: b.getAttribute('data-site'), pk: state.pk ? parseInt(state.pk, 10) : null }
+        }));
     }
 
     function clearSelection() {
         var b = board();
         var detail = document.getElementById('loc-rail-detail');
         var list = b && b.querySelector('[data-rail-list]');
+        var had = state.pk !== null;
         state.pk = null;
         if (detail) { detail.hidden = true; }
         if (list) { list.hidden = false; }
         markRows();
+        save();
+        if (had) { focusMap(); }
     }
 
     // ── Events ──
@@ -252,14 +275,6 @@
         var b = board();
         if (!b || !e.target.closest) { return; }
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
-
-        var site = e.target.closest('[data-board-action]');
-        if (site && b.contains(site)) {
-            e.preventDefault();
-            e.stopPropagation();
-            showSites(site.getAttribute('data-board-action') === 'sites');
-            return;
-        }
 
         var back = e.target.closest('[data-loc-action="back"]');
         if (back && b.contains(back)) {
@@ -277,10 +292,11 @@
                 x.classList.toggle('is-active', x === sort);
             });
             applyList();
+            save();
             return;
         }
 
-        var target = e.target.closest('[data-loc-row], [data-loc-bar], [data-loc-jump], [data-map-badge]');
+        var target = e.target.closest('[data-loc-row], [data-loc-jump], [data-map-badge]');
         if (target && b.contains(target)) {
             e.preventDefault();
             e.stopPropagation();
@@ -293,13 +309,14 @@
         if (!b || !e.target.matches || !e.target.matches('[data-rail-filter]')) { return; }
         state.query = e.target.value.trim().toLowerCase();
         applyList();
+        save();
     });
 
     ['mouseenter', 'mouseleave'].forEach(function (kind) {
         document.addEventListener(kind, function (e) {
             var b = board();
             if (!b || !e.target.closest) { return; }
-            var el = e.target.closest('[data-loc-row], [data-loc-bar], [data-map-badge]');
+            var el = e.target.closest('[data-loc-row], [data-map-badge]');
             if (!el || !b.contains(el)) { return; }
             hover(el.getAttribute('data-pk') || el.dataset.mapBadge, kind === 'mouseenter');
         }, true);
@@ -312,22 +329,59 @@
         else if (state.pk) { clearSelection(); }
     });
 
+    // The map mounts when Leaflet has loaded, which can be after the
+    // board put a remembered location back: tell it again.
+    window.addEventListener('yardway:map-ready', function (e) {
+        var b = board();
+        if (!b || !e.detail || e.detail.site !== b.getAttribute('data-site')) { return; }
+        if (state.pk) { focusMap(); }
+    });
+
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' || !board()) { return; }
-        if (sitesOpen()) { showSites(false); return; }
         if (state.pk) { clearSelection(); }
     });
 
     // ── Setting up, and doing it again after a swap ──
 
     function setUp() {
-        if (!board()) { return; }
+        var b = board();
+        if (!b) { return; }
+        var site = b.getAttribute('data-site');
+        var back = restoreState(saved(site), b.getAttribute('data-open'));
         state.pk = null;
-        state.query = '';
-        state.sort = 'horses';
-        showSites(false);
-        fillSummary();
+        state.query = back.query;
+        state.sort = back.sort;
+        b.querySelectorAll('[data-loc-sort]').forEach(function (x) {
+            x.classList.toggle('is-active', x.getAttribute('data-loc-sort') === state.sort);
+        });
+        var filter = b.querySelector('[data-rail-filter]');
+        if (filter) { filter.value = state.query; }
         applyList();
+        if (b.hasAttribute('data-open')) {
+            // Opened once. A reload, or Back to this page, then finds the
+            // location the person left open, not the one the link named.
+            b.removeAttribute('data-open');
+            dropOpenFromAddress();
+        }
+        // Both shapes of the page come in one response. On a phone this
+        // rail is display:none: it loads nothing and keeps what is saved.
+        if (b.offsetParent === null) { return; }
+        if (back.pk && b.querySelector('[data-loc-row][data-pk="' + back.pk + '"]')) {
+            select(back.pk);
+        } else {
+            save();
+        }
+    }
+
+    function dropOpenFromAddress() {
+        if (!window.history || !history.replaceState || !window.URL) { return; }
+        try {
+            var url = new URL(window.location.href);
+            if (!url.searchParams.has('open')) { return; }
+            url.searchParams.delete('open');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (err) { /* an old browser keeps the address as it is */ }
     }
 
     document.addEventListener('DOMContentLoaded', setUp);

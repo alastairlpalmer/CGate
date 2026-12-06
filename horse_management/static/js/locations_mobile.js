@@ -465,6 +465,17 @@
         bindDrag();
         setSnap(start);
         applyList();
+        // A location named in the address (?open=, from the Usage tab's
+        // rest strip) opens once, as a tap on its row would.
+        var open = page().getAttribute('data-open');
+        if (open) {
+            page().removeAttribute('data-open');
+            // Only when the phone shape has the screen: on a computer
+            // this page is display:none and the rail opens it instead.
+            if (page().offsetParent !== null && page().querySelector('[data-loc-row][data-pk="' + open + '"]')) {
+                select(open);
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', setUp);

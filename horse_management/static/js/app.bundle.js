@@ -5164,6 +5164,17 @@
     var TILE_KEY = 'yardway.mapTiles.';
     var FILL_PLAIN = 0.2;
     var FILL_OVER_TILES = 0.12;
+    // The location being pointed at, or the open one, on a picking map
+    // (docs/LOCATIONS_PAGE_UI_PLAN.md 2.3). Fields share their edges, so a
+    // slightly heavier line was lost against the neighbour's: the shape
+    // comes to the front with a dark line on a white edge and a fuller
+    // wash, and while the pointer is on one, the rest fade.
+    var HILITE_INK = '#2C2C2C';
+    var HILITE_WEIGHT = 4.5;
+    var HILITE_HALO = 4;           // the white edge, each side of the dark line
+    var HILITE_FILL_LIFT = 0.24;
+    var FADE_OPACITY = 0.45;
+    var FADE_FILL = 0.4;           // share of the plain fill a faded shape keeps
 
     function haversine(a, b) {
         return window.YardwayGeo ? YardwayGeo.haversineMetres(a[0], a[1], b[0], b[1]) : Infinity;
@@ -5185,6 +5196,13 @@
                 map: null,
                 group: null,
                 layers: {},       // pk → Leaflet layer
+                locs: {},         // pk → the payload row it was drawn from
+                hoverPk: null,    // the location the pointer is on, as a string
+                // The white edge under the lit shape. Declared here, not
+                // just set later: Alpine writes a property no scope has
+                // onto the outermost scope, which both maps of the page
+                // share, and the old edge was then never taken away.
+                _halo: null,
                 bounds: {},       // pk → LatLngBounds (known without a map view)
                 badges: {},       // pk → <a>
                 labels: {},       // pk → <span>
@@ -5220,6 +5238,14 @@
                         self.highlightShape(e.detail.pk);
                     };
                     window.addEventListener('yardway:map-hover', this._onHover);
+                    // The board opened or closed a location. Unlike a
+                    // focus, this keeps the person's zoom: it only lights
+                    // the location, and pans to it when it is out of view.
+                    this._onSelect = function (e) {
+                        if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
+                        self.openLocation(e.detail.pk);
+                    };
+                    window.addEventListener('yardway:map-select', this._onSelect);
                     this._onResize = function () { self.sizeChanged(); };
                     window.addEventListener('resize', this._onResize);
                 },
@@ -5228,6 +5254,7 @@
                     if (this._sizeWatch) { this._sizeWatch.disconnect(); this._sizeWatch = null; }
                     window.removeEventListener('yardway:map-focus', this._onFocus);
                     window.removeEventListener('yardway:map-hover', this._onHover);
+                    window.removeEventListener('yardway:map-select', this._onSelect);
                     window.removeEventListener('resize', this._onResize);
                     this.unmount();
                 },
@@ -5267,6 +5294,10 @@
                         if (this._attribution) this._attribution.remove();
                     }
                     // Lighter fills over the map so what is under a parcel shows.
+                    if (this.picks) {
+                        this.paintShapes();
+                        return;
+                    }
                     var fill = this.tiles ? FILL_OVER_TILES : FILL_PLAIN;
                     Object.keys(this.layers).forEach(function (pk) {
                         var layer = self.layers[pk];
@@ -5389,6 +5420,12 @@
                         this._ro.observe(el);
                     }
                     this.focus(this.highlight);
+                    // The board may have put a remembered location back
+                    // before Leaflet had loaded; it answers this by saying
+                    // which one again.
+                    window.dispatchEvent(new CustomEvent('yardway:map-ready', {
+                        detail: { site: this.$el.dataset.site }
+                    }));
                 },
 
                 // Follow the container's size for the life of the component:
@@ -5436,6 +5473,7 @@
                     this._tileLayer = null;
                     this._attribution = null;
                     this._anim = null;
+                    this._halo = null;
                     this.fitZoom = null;
                 },
 
@@ -5480,6 +5518,26 @@
                             layer = L.circle([loc.lat, loc.lng], Object.assign({ radius: loc.radius_m || 25, interactive: interactive }, style));
                         }
                         if (!layer) return;   // no point: draw nothing, not even a placeholder
+                        if (picks) {
+                            // Pointing at a shape lights it, and tells the
+                            // board beside the map, which lights the row
+                            // and scrolls the rail to it. A touch screen
+                            // sends no hover, and needs none.
+                            layer.on('mouseover', function () {
+                                if (self.hoverPk === String(loc.pk)) return;
+                                self.highlightShape(loc.pk);
+                                window.dispatchEvent(new CustomEvent('yardway:map-point', {
+                                    detail: { site: self.$el.dataset.site, pk: loc.pk }
+                                }));
+                            });
+                            layer.on('mouseout', function () {
+                                if (self.hoverPk !== String(loc.pk)) return;
+                                self.highlightShape(null);
+                                window.dispatchEvent(new CustomEvent('yardway:map-point', {
+                                    detail: { site: self.$el.dataset.site, pk: null }
+                                }));
+                            });
+                        }
                         if (interactive) {
                             layer.on('click', function (e) {
                                 L.DomEvent.stopPropagation(e);   // not a background tap
@@ -5502,13 +5560,15 @@
                             : L.latLng(loc.lat, loc.lng).toBounds((loc.radius_m || 25) * 2);
                         layer.addTo(self.group);
                         self.layers[loc.pk] = layer;
+                        self.locs[loc.pk] = Object.assign({ drawn: colour }, loc);
                     });
                 },
 
                 // Which locations to show, and where to look.
                 focus: function (highlight) {
-                    if (!this.map) return;
+                    // Kept before the map exists, so mount() fits to it.
                     this.highlight = highlight || null;
+                    if (!this.map) return;
                     this._decided = null;
                     var self = this;
                     Object.keys(this.badges).forEach(function (pk) {
@@ -5548,28 +5608,114 @@
                         ));
                         this.fitZoom = this.map.getZoom();
                     }
+                    if (this.picks) this.paintShapes();
                     this.place();
                 },
 
-                // Lift one shape out of the rest: a heavier stroke and a
-                // fuller wash, so the eye finds it without the colour
-                // changing meaning.
-                highlightShape: function (pk) {
+                // Light the open location (pk), or none (null), without
+                // fitting the map again.
+                openLocation: function (pk) {
                     var self = this;
+                    this.highlight = pk || null;
+                    Object.keys(this.badges).forEach(function (key) {
+                        self.badges[key].classList.toggle('is-highlight', String(key) === String(self.highlight));
+                    });
+                    // Not mounted yet: mount() fits to the highlight.
+                    if (!this.map || this.fitZoom == null) return;
+                    var bounds = this.highlight ? this.bounds[this.highlight] : null;
+                    if (bounds && !this.map.getBounds().contains(bounds)) {
+                        this.map.panTo(bounds.getCenter());
+                    }
+                    // The open location's name always shows: decide again.
+                    this._decided = null;
+                    this.paintShapes();
+                    this.place();
+                },
+
+                // The pointer is on a location (pk), or has left it (null):
+                // from a row or a badge of the board, by event, or from the
+                // shape itself. The open location stays lit after.
+                highlightShape: function (pk) {
+                    this.hoverPk = pk != null ? String(pk) : null;
+                    this.paintShapes();
+                    // A light pass puts back what the last full pass
+                    // decided about badges and names, then paintHover()
+                    // adds the one being pointed at.
+                    if (this.map && this.fitZoom != null) { this.place(true); }
+                    else { this.paintHover(); }
+                },
+
+                // The shapes' styles, from who is pointed at and who is open.
+                // The colour never changes meaning: only the line and the
+                // wash do, so "grazing" still reads as grazing.
+                paintShapes: function () {
+                    var self = this;
+                    var open = this.highlight != null ? String(this.highlight) : null;
+                    var active = this.hoverPk || open;
+                    var pointing = !!this.hoverPk;
+                    var fill = this.tiles ? FILL_OVER_TILES : FILL_PLAIN;
                     Object.keys(this.layers).forEach(function (key) {
                         var layer = self.layers[key];
-                        var on = String(key) === String(pk);
-                        if (!layer.setStyle) { return; }
-                        layer.setStyle({
-                            weight: on ? STROKE_WEIGHT + 2 : STROKE_WEIGHT,
-                            fillOpacity: on
-                                ? (self.tiles ? FILL_OVER_TILES + 0.14 : FILL_PLAIN + 0.16)
-                                : (self.tiles ? FILL_OVER_TILES : FILL_PLAIN),
-                        });
+                        if (!layer.setStyle) return;
+                        var colour = self.locs[key] ? self.locs[key].drawn : undefined;
+                        if (key === active) {
+                            layer.setStyle({ color: HILITE_INK, weight: HILITE_WEIGHT, opacity: 1, fillOpacity: fill + HILITE_FILL_LIFT });
+                        } else if (pointing) {
+                            layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: FADE_OPACITY, fillOpacity: fill * FADE_FILL });
+                        } else {
+                            layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 1, fillOpacity: fill });
+                        }
                     });
+                    this.paintHalo(active);
+                },
+
+                // A white line under the active shape's dark one, so it
+                // stands clear of a neighbour's edge in every colour.
+                paintHalo: function (pk) {
+                    if (this._halo && this.group) { this.group.removeLayer(this._halo); }
+                    this._halo = null;
+                    var loc = pk ? this.locs[pk] : null;
+                    var layer = pk ? this.layers[pk] : null;
+                    if (!loc || !layer || !this.map || !this.group || !this.group.hasLayer(layer)) return;
+                    var style = { color: '#fff', weight: HILITE_WEIGHT + HILITE_HALO * 2, opacity: 0.95, fill: false, interactive: false };
+                    var halo;
+                    if (loc.boundary) {
+                        halo = L.geoJSON(loc.boundary, { style: style, interactive: false });
+                    } else if (loc.is_barn) {
+                        halo = L.rectangle(L.latLng(loc.lat, loc.lng).toBounds((loc.radius_m || 15) * 2), style);
+                    } else {
+                        halo = L.circle([loc.lat, loc.lng], Object.assign({ radius: loc.radius_m || 25 }, style));
+                    }
+                    halo.addTo(this.group);
+                    this._halo = halo;
+                    layer.bringToFront();
+                },
+
+                // The badge and the name of the location being pointed at.
+                // A dense map hides some badges and many names; this one
+                // shows either way, at its anchor.
+                paintHover: function () {
+                    var self = this;
+                    var pk = this.hoverPk;
                     Object.keys(this.badges).forEach(function (key) {
-                        self.badges[key].classList.toggle('is-hover', String(key) === String(pk));
+                        var on = String(key) === pk;
+                        self.badges[key].classList.toggle('is-hover', on);
+                        if (self.labels[key]) self.labels[key].classList.toggle('is-hover', on);
                     });
+                    if (!pk || !this.map || this.fitZoom == null) return;
+                    var badge = this.badges[pk];
+                    var label = this.labels[pk];
+                    if (!badge) return;
+                    if (badge.hidden) {
+                        var parts = badge.dataset.anchor.split(',');
+                        var p = this.projector()([Number(parts[0]), Number(parts[1])]);
+                        badge.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px) translate(-50%,-50%)';
+                        badge.hidden = false;
+                        if (label) {
+                            label.style.transform = 'translate(' + p.x + 'px,' + (p.y + BADGE_PX / 2 + 2) + 'px) translateX(-50%)';
+                        }
+                    }
+                    if (label) label.hidden = false;
                 },
 
                 // How much of the container the shapes must keep clear.
@@ -5721,6 +5867,7 @@
                         if (self.labels[pk]) self.labels[pk].hidden = true;
                         self.leader(pk, null);
                     });
+                    this.paintHover();
                 },
 
                 // A label's rendered width, measured once it can be (a hidden
@@ -6334,6 +6481,17 @@
         bindDrag();
         setSnap(start);
         applyList();
+        // A location named in the address (?open=, from the Usage tab's
+        // rest strip) opens once, as a tap on its row would.
+        var open = page().getAttribute('data-open');
+        if (open) {
+            page().removeAttribute('data-open');
+            // Only when the phone shape has the screen: on a computer
+            // this page is display:none and the rail opens it instead.
+            if (page().offsetParent !== null && page().querySelector('[data-loc-row][data-pk="' + open + '"]')) {
+                select(open);
+            }
+        }
     }
 
     document.addEventListener('DOMContentLoaded', setUp);
@@ -6355,10 +6513,15 @@
  *
  * Drives templates/locations/_site_board.html:
  *   - filtering and sorting the rail, in the browser
- *   - hovering a row or a rest bar lights the shape on the map, and a
- *     shape lights its row
- *   - picking a location, from a row, a bar, a badge or the shape, and
- *     loading its detail into the rail over htmx
+ *   - hovering a row lights its shape on the map, and pointing at a shape
+ *     lights its row and scrolls the rail to it
+ *   - picking a location, from a row, a badge or the shape, and loading
+ *     its detail into the rail over htmx
+ *   - remembering, per site and for this browser tab, the open location,
+ *     the sort and the filter, so leaving the page and coming back finds
+ *     it as it was (docs/LOCATIONS_PAGE_UI_PLAN.md 2.4)
+ *
+ * The site dropdown is static/js/site_menu.js.
  *
  * The phone has its own file (locations_mobile.js) because the shapes of
  * the two pages differ; what they share is the payload, the detail
@@ -6386,25 +6549,27 @@
         return a.name.localeCompare(b.name);
     }
 
-    /** The line under "Rest & rotation": what the strip adds up to. */
-    function restSummary(states) {
-        var ready = 0, recovering = 0, over = 0;
-        states.forEach(function (state) {
-            if (state === 'rested') { ready++; }
-            else if (state === 'recovering') { recovering++; }
-            else if (state === 'over') { over++; }
-        });
-        var parts = [];
-        if (ready) { parts.push(ready + ' ready'); }
-        if (recovering) { parts.push(recovering + ' recovering'); }
-        if (over) { parts.push(over + ' over'); }
-        return parts.join(' · ');
+    /** Where this tab keeps a site's board: one key per site. */
+    function storageKey(site) {
+        return 'yardway.locBoard.' + (site || '');
+    }
+
+    /** What to put back on arrival. A location named in the URL
+     *  (?open=, from the Usage tab) wins over the one left open; a saved
+     *  sort that is not one of ours falls back to the default. */
+    function restoreState(saved, openPk) {
+        saved = saved || {};
+        var sort = saved.sort === 'rest' ? 'rest' : 'horses';
+        var query = typeof saved.query === 'string' ? saved.query : '';
+        var pk = openPk ? String(openPk) : (saved.pk ? String(saved.pk) : null);
+        return { pk: pk, sort: sort, query: query };
     }
 
     var api = {
         matchesQuery: matchesQuery,
         compareRows: compareRows,
-        restSummary: restSummary
+        storageKey: storageKey,
+        restoreState: restoreState
     };
     root.YardwayLocationsBoard = api;
     if (typeof module !== 'undefined' && module.exports) {
@@ -6477,22 +6642,30 @@
         markRows();
     }
 
-    function fillSummary() {
+    // ── Remembering ──
+
+    function save() {
         var b = board();
         if (!b) { return; }
-        var node = b.querySelector('[data-rest-summary]');
-        if (!node) { return; }
-        var states = Array.prototype.map.call(
-            b.querySelectorAll('[data-loc-row]'),
-            function (el) { return el.getAttribute('data-state'); }
-        );
-        node.textContent = restSummary(states);
+        try {
+            sessionStorage.setItem(storageKey(b.getAttribute('data-site')), JSON.stringify({
+                pk: state.pk, sort: state.sort, query: state.query
+            }));
+        } catch (err) { /* private mode or full: the page still works */ }
+    }
+
+    function saved(site) {
+        try {
+            return JSON.parse(sessionStorage.getItem(storageKey(site)) || 'null');
+        } catch (err) {
+            return null;
+        }
     }
 
     function markRows() {
         var b = board();
         if (!b) { return; }
-        b.querySelectorAll('[data-loc-row], [data-loc-bar]').forEach(function (el) {
+        b.querySelectorAll('[data-loc-row]').forEach(function (el) {
             el.classList.toggle(
                 'is-selected',
                 state.pk !== null && el.getAttribute('data-pk') === state.pk
@@ -6507,17 +6680,43 @@
     // The rail and the map are two views of one thing, so pointing at a
     // location in either has to answer in the other.
 
+    function lightRow(pk, on) {
+        var b = board();
+        if (!b || !pk) { return null; }
+        var row = null;
+        b.querySelectorAll('[data-loc-row][data-pk="' + pk + '"]').forEach(function (el) {
+            el.classList.toggle('is-hover', on);
+            row = el;
+        });
+        return row;
+    }
+
     function hover(pk, on) {
         var b = board();
         if (!b) { return; }
-        if (pk) {
-            b.querySelectorAll('[data-loc-row][data-pk="' + pk + '"], [data-loc-bar][data-pk="' + pk + '"]')
-                .forEach(function (el) { el.classList.toggle('is-hover', on); });
-        }
+        lightRow(pk, on);
         window.dispatchEvent(new CustomEvent('yardway:map-hover', {
             detail: { site: b.getAttribute('data-site'), pk: on ? pk : null }
         }));
     }
+
+    // The other way: the pointer is on a shape on the map
+    // (static/js/location_map.js lights the shape itself). The row lights
+    // up, and the rail scrolls to it if it is out of sight — "nearest"
+    // does not move a row that already shows.
+    window.addEventListener('yardway:map-point', function (e) {
+        var b = board();
+        if (!b || !e.detail || e.detail.site !== b.getAttribute('data-site')) { return; }
+        b.querySelectorAll('[data-loc-row].is-hover').forEach(function (el) {
+            el.classList.remove('is-hover');
+        });
+        if (!e.detail.pk) { return; }
+        var row = lightRow(String(e.detail.pk), true);
+        var list = b.querySelector('[data-rail-list]');
+        if (row && !row.hidden && list && !list.hidden && row.scrollIntoView) {
+            row.scrollIntoView({ block: 'nearest' });
+        }
+    });
 
     // ── Picking a location ──
 
@@ -6534,7 +6733,6 @@
         if (!b || !detail || !pk) { return; }
         var changed = state.pk !== String(pk);
         state.pk = String(pk);
-        showSites(false);
         detail.hidden = false;
         if (list) { list.hidden = true; }
         if (changed && window.htmx) {
@@ -6553,47 +6751,30 @@
             }).catch(function () { /* said by js/connection.js */ });
         }
         markRows();
-        window.dispatchEvent(new CustomEvent('yardway:map-focus', {
-            detail: { site: b.getAttribute('data-site'), highlight: parseInt(state.pk, 10) }
-        }));
+        save();
+        focusMap();
     }
 
-    // ── Switching site ──
-    // The sites take the rail over rather than floating above it: the
-    // rail clips its own corners, so a dropdown would be cut in half.
-
-    function showSites(on) {
+    // The map lights the open location, keeping the person's zoom.
+    function focusMap() {
         var b = board();
         if (!b) { return; }
-        var panel = b.querySelector('[data-rail-sites]');
-        var list = b.querySelector('[data-rail-list]');
-        var detail = document.getElementById('loc-rail-detail');
-        var pill = b.querySelector('[data-board-action="sites"]');
-        if (!panel) { return; }
-        panel.hidden = !on;
-        if (list) { list.hidden = on || state.pk !== null; }
-        if (detail && on) { detail.hidden = true; }
-        if (pill) { pill.setAttribute('aria-expanded', on ? 'true' : 'false'); }
-        if (on) {
-            var current = panel.querySelector('.loc-site-item.is-current');
-            if (current && current.scrollIntoView) { current.scrollIntoView({ block: 'nearest' }); }
-        }
-    }
-
-    function sitesOpen() {
-        var b = board();
-        var panel = b && b.querySelector('[data-rail-sites]');
-        return !!panel && !panel.hidden;
+        window.dispatchEvent(new CustomEvent('yardway:map-select', {
+            detail: { site: b.getAttribute('data-site'), pk: state.pk ? parseInt(state.pk, 10) : null }
+        }));
     }
 
     function clearSelection() {
         var b = board();
         var detail = document.getElementById('loc-rail-detail');
         var list = b && b.querySelector('[data-rail-list]');
+        var had = state.pk !== null;
         state.pk = null;
         if (detail) { detail.hidden = true; }
         if (list) { list.hidden = false; }
         markRows();
+        save();
+        if (had) { focusMap(); }
     }
 
     // ── Events ──
@@ -6604,14 +6785,6 @@
         var b = board();
         if (!b || !e.target.closest) { return; }
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
-
-        var site = e.target.closest('[data-board-action]');
-        if (site && b.contains(site)) {
-            e.preventDefault();
-            e.stopPropagation();
-            showSites(site.getAttribute('data-board-action') === 'sites');
-            return;
-        }
 
         var back = e.target.closest('[data-loc-action="back"]');
         if (back && b.contains(back)) {
@@ -6629,10 +6802,11 @@
                 x.classList.toggle('is-active', x === sort);
             });
             applyList();
+            save();
             return;
         }
 
-        var target = e.target.closest('[data-loc-row], [data-loc-bar], [data-loc-jump], [data-map-badge]');
+        var target = e.target.closest('[data-loc-row], [data-loc-jump], [data-map-badge]');
         if (target && b.contains(target)) {
             e.preventDefault();
             e.stopPropagation();
@@ -6645,13 +6819,14 @@
         if (!b || !e.target.matches || !e.target.matches('[data-rail-filter]')) { return; }
         state.query = e.target.value.trim().toLowerCase();
         applyList();
+        save();
     });
 
     ['mouseenter', 'mouseleave'].forEach(function (kind) {
         document.addEventListener(kind, function (e) {
             var b = board();
             if (!b || !e.target.closest) { return; }
-            var el = e.target.closest('[data-loc-row], [data-loc-bar], [data-map-badge]');
+            var el = e.target.closest('[data-loc-row], [data-map-badge]');
             if (!el || !b.contains(el)) { return; }
             hover(el.getAttribute('data-pk') || el.dataset.mapBadge, kind === 'mouseenter');
         }, true);
@@ -6664,22 +6839,59 @@
         else if (state.pk) { clearSelection(); }
     });
 
+    // The map mounts when Leaflet has loaded, which can be after the
+    // board put a remembered location back: tell it again.
+    window.addEventListener('yardway:map-ready', function (e) {
+        var b = board();
+        if (!b || !e.detail || e.detail.site !== b.getAttribute('data-site')) { return; }
+        if (state.pk) { focusMap(); }
+    });
+
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape' || !board()) { return; }
-        if (sitesOpen()) { showSites(false); return; }
         if (state.pk) { clearSelection(); }
     });
 
     // ── Setting up, and doing it again after a swap ──
 
     function setUp() {
-        if (!board()) { return; }
+        var b = board();
+        if (!b) { return; }
+        var site = b.getAttribute('data-site');
+        var back = restoreState(saved(site), b.getAttribute('data-open'));
         state.pk = null;
-        state.query = '';
-        state.sort = 'horses';
-        showSites(false);
-        fillSummary();
+        state.query = back.query;
+        state.sort = back.sort;
+        b.querySelectorAll('[data-loc-sort]').forEach(function (x) {
+            x.classList.toggle('is-active', x.getAttribute('data-loc-sort') === state.sort);
+        });
+        var filter = b.querySelector('[data-rail-filter]');
+        if (filter) { filter.value = state.query; }
         applyList();
+        if (b.hasAttribute('data-open')) {
+            // Opened once. A reload, or Back to this page, then finds the
+            // location the person left open, not the one the link named.
+            b.removeAttribute('data-open');
+            dropOpenFromAddress();
+        }
+        // Both shapes of the page come in one response. On a phone this
+        // rail is display:none: it loads nothing and keeps what is saved.
+        if (b.offsetParent === null) { return; }
+        if (back.pk && b.querySelector('[data-loc-row][data-pk="' + back.pk + '"]')) {
+            select(back.pk);
+        } else {
+            save();
+        }
+    }
+
+    function dropOpenFromAddress() {
+        if (!window.history || !history.replaceState || !window.URL) { return; }
+        try {
+            var url = new URL(window.location.href);
+            if (!url.searchParams.has('open')) { return; }
+            url.searchParams.delete('open');
+            history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+        } catch (err) { /* an old browser keeps the address as it is */ }
     }
 
     document.addEventListener('DOMContentLoaded', setUp);
@@ -6693,6 +6905,119 @@
         setUp();
     };
 })(typeof window !== 'undefined' ? window : globalThis);
+
+;
+/* ── js/site_menu.js ── */
+/**
+ * The site dropdown on a wide screen (templates/locations/_site_menu.html),
+ * on the Locations board's rail and on the Usage tab.
+ *
+ * Opens and closes the menu, and moves through it with the keyboard:
+ * Enter, Space or the arrow keys on the name open it; the arrow keys,
+ * Home and End move; Escape closes it and gives the focus back; Tab or a
+ * click outside closes it. The sites are ordinary links, so choosing one
+ * is a normal boosted navigation and works without this file.
+ *
+ * Delegated from the document, so it keeps working after an htmx swap
+ * brings in a new menu.
+ */
+(function () {
+    'use strict';
+
+    function parts(dd) {
+        return {
+            button: dd.querySelector('[data-site-dd-button]'),
+            menu: dd.querySelector('[data-site-dd-menu]'),
+            chevron: dd.querySelector('[data-site-dd-chevron]')
+        };
+    }
+
+    function items(menu) {
+        return Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]'));
+    }
+
+    function isOpen(dd) {
+        var p = parts(dd);
+        return !!p.menu && !p.menu.hidden;
+    }
+
+    function setOpen(dd, open, focusItem) {
+        var p = parts(dd);
+        if (!p.button || !p.menu) { return; }
+        p.menu.hidden = !open;
+        p.button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (p.chevron) { p.chevron.style.transform = open ? 'rotate(180deg)' : ''; }
+        if (!open) { return; }
+        var current = p.menu.querySelector('[aria-current="true"]') || items(p.menu)[0];
+        if (current && current.scrollIntoView) { current.scrollIntoView({ block: 'nearest' }); }
+        if (focusItem && current) { current.focus(); }
+    }
+
+    function closeAll(except) {
+        document.querySelectorAll('[data-site-dd]').forEach(function (dd) {
+            if (dd !== except && isOpen(dd)) { setOpen(dd, false); }
+        });
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest) { return; }
+        var button = e.target.closest('[data-site-dd-button]');
+        if (button) {
+            e.preventDefault();
+            var dd = button.closest('[data-site-dd]');
+            var open = !isOpen(dd);
+            closeAll(dd);
+            // A click from the keyboard (Enter or Space) has no detail:
+            // the focus then goes into the menu, as the arrow keys do.
+            setOpen(dd, open, open && e.detail === 0);
+            return;
+        }
+        var inside = e.target.closest('[data-site-dd]');
+        closeAll(inside);
+        // A site was chosen, or "Add a location": the menu has done its job.
+        if (inside && e.target.closest('[role="menuitem"]')) { setOpen(inside, false); }
+    });
+
+    // Capture, so Escape closes the menu before the board's own Escape
+    // (which closes the open location) hears it.
+    document.addEventListener('keydown', function (e) {
+        var dd = e.target.closest ? e.target.closest('[data-site-dd]') : null;
+        if (!dd) { return; }
+        var p = parts(dd);
+        var list = items(p.menu);
+        if (!list.length) { return; }
+
+        if (e.target === p.button && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            setOpen(dd, true, true);
+            if (e.key === 'ArrowUp') { list[list.length - 1].focus(); }
+            return;
+        }
+        if (!isOpen(dd)) { return; }
+
+        var i = list.indexOf(document.activeElement);
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            setOpen(dd, false);
+            p.button.focus();
+        } else if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            list[(i + 1) % list.length].focus();
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            list[(i - 1 + list.length) % list.length].focus();
+        } else if (e.key === 'Home') {
+            e.preventDefault();
+            list[0].focus();
+        } else if (e.key === 'End') {
+            e.preventDefault();
+            list[list.length - 1].focus();
+        } else if (e.key === 'Tab') {
+            setOpen(dd, false);
+        }
+    }, true);
+})();
 
 ;
 /* ── js/alpine-collapse.min.js ── */

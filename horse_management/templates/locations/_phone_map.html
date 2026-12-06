@@ -20,7 +20,7 @@ nothing.
 {% endcomment %}
 <div id="locations-phone" class="loc-phone lg:hidden" data-phone-map
      data-preview-url="{% url 'location_preview' 0 %}"
-     data-site="{{ board_site }}">
+     data-site="{{ board_site }}"{% if board_open %} data-open="{{ board_open }}"{% endif %}>
 
     {# The source of the detail request. A leaf, for the reason the #}
     {# board's copy of this explains at length. #}

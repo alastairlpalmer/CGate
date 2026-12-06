@@ -79,6 +79,8 @@ def sites_overview(*, site='', today=None, flagged=frozenset()):
             'no_stable': max(loc.horse_count - in_stables.get(loc.pk, 0), 0),
             'rest_days': rest_days,
             'rest_since': period.start_date if rest_days is not None else None,
+            # When the land use it has now began, whatever it is.
+            'usage_since': period.start_date if period is not None else None,
             'flagged': (loc.site, loc.name) in flagged,
             'flag_reasons': list(flagged.get((loc.site, loc.name), [])) if isinstance(flagged, dict) else [],
         }
@@ -244,6 +246,11 @@ def _shape_band(band):
             # Not "kind": that key is how the shape is drawn (below).
             'is_barn': tile['is_barn'],
             'rest_days': tile['rest_days'],
+            # The Usage tab's "Grazing 60 days". ISO text: the payload
+            # goes to the page as JSON.
+            'usage_since': (
+                tile['usage_since'].isoformat() if tile['usage_since'] else None
+            ),
             'lat': float(loc.latitude) if loc.latitude is not None else None,
             'lng': float(loc.longitude) if loc.longitude is not None else None,
             'boundary': (

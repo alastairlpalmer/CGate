@@ -2720,13 +2720,16 @@ a.pane-item-title:hover { @apply text-forest; }
 /* ── One location, opened ── */
 #loc-sheet-detail { @apply px-0; }
 .loc-sheet-head { @apply px-4 pb-3 border-b border-light-sage shrink-0; }
-.loc-sheet-back { @apply flex items-center gap-1 text-[13px] font-bold text-sage mb-1 min-h-[28px]; }
+.loc-sheet-back { @apply flex items-center gap-1 text-[13px] font-bold text-sage min-h-[28px]; }
 .loc-sheet-title { @apply text-xl font-bold font-heading text-charcoal leading-tight; }
 .loc-sheet-count { @apply shrink-0 w-[62px] h-[62px] grid place-items-center rounded-full border-[3px] border-light-sage text-center; }
 .loc-sheet-count-number { @apply block text-[17px] font-bold text-charcoal tabular-nums leading-none; }
 .loc-sheet-count-label { @apply block text-[10px] text-sage; }
 
 .loc-chip { @apply text-[13px] font-semibold px-2.5 py-1 rounded-full bg-sage-50 text-forest; }
+/* The chips under a name: 8 px under it, the second step of the header's
+   4 / 8 / 12 scale (docs/LOCATIONS_PAGE_UI_PLAN.md 2.1). */
+.loc-head-chips { @apply mt-2 flex flex-wrap gap-1.5; }
 .loc-chip.is-over { @apply bg-error-red-50 text-error-red; }
 
 .loc-sheet-actions { @apply grid grid-cols-2 gap-2 px-4 py-3 border-b border-light-sage shrink-0; }
@@ -2792,28 +2795,52 @@ a.pane-item-title:hover { @apply text-forest; }
     @apply flex flex-col min-h-0 bg-white border border-light-sage rounded-card overflow-hidden;
 }
 .loc-rail-list { @apply flex flex-col min-h-0 flex-1; }
-.loc-rail-sites { @apply flex flex-col min-h-0 flex-1; }
-.loc-rail-sites-rows { @apply flex-1 min-h-0 overflow-y-auto overscroll-contain; }
 
 /* The site name doubles as the way to another site, so it has to read as
-   a control without shouting louder than the heading it already is. */
+   a control without shouting louder than the heading it already is. The
+   same 20 px as a location's name, so the rail does not change size when
+   a location opens. */
 .loc-board-site {
     @apply inline-flex items-center gap-1.5 max-w-full -ml-1.5 px-1.5 py-0.5 rounded-btn
-           text-[22px] font-bold font-heading text-charcoal leading-tight text-left
+           text-xl font-bold font-heading text-charcoal leading-tight text-left
            transition-colors duration-100 hover:bg-sage-50;
 }
+.loc-board-site[aria-expanded="true"] { background: --theme(--color-sage-50); }
 .loc-rail-detail { @apply flex-1 min-h-0 overflow-y-auto overscroll-contain; }
 .loc-rail-head { @apply px-4 pt-4 pb-3 border-b border-light-sage shrink-0; }
 
-/* Rest and rotation: the whole site's recovery in one row of bars. */
-.loc-rest { @apply px-4 py-3 border-b border-light-sage bg-parchment/50 shrink-0; }
+/* One header shape for the site and for a location: a 28 px top row
+   ("Site", or the back link), the 20 px title, then the facts. The rail
+   gives the detail the same 16 px above it as the list; the phone's sheet
+   has its handle there instead. */
+.loc-rail-detail .loc-sheet-head { @apply pt-4; }
+.loc-head-eyebrow { @apply flex items-center min-h-[28px]; }
+.loc-head-title { @apply text-xl font-bold font-heading text-charcoal leading-tight truncate; }
+.loc-head-meta { @apply mt-1.5 text-[13px] text-sage; }
+
+/* The site dropdown (templates/locations/_site_menu.html). It drops from
+   the name and lies over what is under it; the rail clips its corners, so
+   it is no wider than a rail at its narrowest. */
+.loc-site-dd { @apply relative; }
+.loc-site-dd-menu {
+    @apply absolute left-0 top-full mt-2 z-40 w-[18rem] max-w-[calc(100vw-2rem)]
+           bg-white border border-light-sage rounded-card shadow-float
+           max-h-80 overflow-y-auto overscroll-contain;
+}
+.loc-site-dd-menu > a { min-height: 3.25rem; }
+.loc-site-dd-menu > a:hover,
+.loc-site-dd-menu > a:focus { background: --theme(--color-parchment); outline: none; }
+.loc-site-dd-menu > a:focus-visible { box-shadow: inset 0 0 0 2px --theme(--color-forest); }
+
+/* Rest and rotation: the whole site's recovery in one row of bars, on
+   the Usage tab (it was in the rail until December 2026). */
 .loc-rest-bars { @apply flex items-end gap-1 h-11; }
+.loc-rest-bars.is-tall { @apply h-20 mt-3; }
 .loc-rest-bar {
     @apply flex-1 min-w-[4px] rounded-sm transition-[filter,transform] duration-100;
     transform-origin: bottom;
 }
-.loc-rest-bar:hover, .loc-rest-bar.is-hover { filter: brightness(0.9); transform: scaleY(1.06); }
-.loc-rest-bar.is-selected { @apply ring-2 ring-saddle ring-offset-1; }
+.loc-rest-bar:hover, .loc-rest-bar:focus-visible { filter: brightness(0.9); transform: scaleY(1.06); }
 .loc-rest-key { @apply mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-charcoal-light; }
 .loc-rest-key span { @apply inline-flex items-center gap-1.5; }
 .loc-rest-key i { @apply block w-2 h-2 rounded-[2px]; }
@@ -2838,8 +2865,14 @@ a.pane-item-title:hover { @apply text-forest; }
    selected tile. Selected is obvious at a glance: a clear forest tint,
    a solid 2px forest edge and the name in forest. After .is-unmapped so they win there
    too; an unmapped card keeps its dashed edge. */
+/* Hover is strong enough to find from across the screen: the rail scrolls
+   to the row when its shape on the map is pointed at, and the eye must
+   land on it (docs/LOCATIONS_PAGE_UI_PLAN.md 2.3). */
 .loc-card:hover,
-.loc-card.is-hover { @apply bg-forest/[0.04] border-forest/[0.15]; }
+.loc-card.is-hover {
+    @apply bg-forest/[0.07] border-forest/50;
+    box-shadow: inset 4px 0 0 --theme(--color-forest);
+}
 .loc-card.is-selected,
 .loc-card.is-selected:hover { @apply bg-forest/[0.1] border-solid border-forest ring-1 ring-inset ring-forest; }
 .loc-card.is-selected .loc-card-name { @apply text-forest; }
@@ -2866,7 +2899,15 @@ a.pane-item-title:hover { @apply text-forest; }
 .loc-map-key span { @apply inline-flex items-center gap-1.5; }
 .loc-map-key i { @apply block w-2.5 h-2.5 rounded-[2px]; }
 
-.location-map-badge.is-hover { @apply border-sage ring-2 ring-sage/30; }
+/* The location being pointed at, on the map: the badge rises over its
+   neighbours with a dark ring and a white edge, and its name shows white
+   on dark even where the map hides names (static/js/location_map.js). */
+.location-map-badge.is-hover {
+    border: 2px solid --theme(--color-charcoal);
+    z-index: 505;
+    box-shadow: 0 0 0 3px #fff, 0 6px 16px rgb(0 0 0 / 0.28);
+}
+.location-map-label.is-hover { @apply bg-charcoal text-white; z-index: 506; }
 
 /* The detail panel's capacity bar and its nearest-ground chips. */
 .loc-detail-fill { @apply mt-3 h-1.5 rounded-full bg-light-sage overflow-hidden; }
@@ -2875,6 +2916,40 @@ a.pane-item-title:hover { @apply text-forest; }
     @apply inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-light-sage
            bg-parchment/60 text-[13px] font-semibold text-charcoal
            transition-colors duration-100 hover:border-saddle hover:text-saddle;
+}
+
+/* ── The Usage tab of the Locations page ─────────────────────────────
+   One site: its state now, the rest strip, and a timeline per field
+   (templates/locations/location_list.html, core/views/_usage_board.py).
+   The look is utilities in the template; only the grid is here.
+
+   A phone stacks each row: name and state, then the band, then the
+   totals on one line. From `lg` the rows line up as columns under one
+   header, and the totals' wrapper steps aside (display: contents). The
+   columns are fixed, not auto: each row is a grid of its own, and an
+   auto column would start one row's band further right than the next. */
+.usage-row {
+    display: grid;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name now" "track track" "nums nums";
+}
+.usage-row.is-head { grid-template-areas: "track track"; }
+.usage-name { grid-area: name; }
+.usage-now { grid-area: now; }
+.usage-track, .usage-ticks { grid-area: track; }
+.usage-nums { grid-area: nums; }
+@media (min-width: 1024px) {
+    .usage-row,
+    .usage-row.is-head {
+        grid-template-columns: minmax(8rem, 1.1fr) 11.5rem minmax(14rem, 3fr) 4.5rem 4.5rem 4rem;
+        grid-template-areas: "name now track g r s";
+    }
+    .usage-nums { display: contents; }
+    .usage-grazed { grid-area: g; }
+    .usage-rested { grid-area: r; }
+    .usage-share { grid-area: s; }
 }
 
 /* ── Resize bar (static/js/panel_resize.js) ────────────────────────────
