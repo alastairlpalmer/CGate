@@ -31,7 +31,10 @@ async function run(kind) {
 
   // 1. What the owner did: the vet visit first.
   await openTile('Vet visit');
-  check(t('a horse with no condition: the vet visit form has no box for an injury'), (await page.locator('#popup-body [name="condition"]').count()) === 0);
+  // The box is always there: a horse with no condition can get a new one (docs/INJURY_CARE_PLAN.md, 2.3).
+  const choices = await page.locator('#popup-body select[name="condition"] option').allTextContents();
+  check(t('a horse with no condition: the box has only "none" and "New injury or condition…"'),
+    choices.map((c) => c.trim()).join('|') === 'Not for an injury or condition|New injury or condition…', choices.join('|'));
   await page.fill('#popup-body input[name="reason"]', 'Lame near fore');
   await page.fill('#popup-body input[name="cost"]', '60');
   await saveVisit();
@@ -98,7 +101,8 @@ async function run(kind) {
   visits = page.locator('#popup-body [data-testid="injury-visit"]');
   check(t('after the save the sheet shows the injury again, with 2 visits'), (await visits.count()) === 2 && (await page.locator('#popup-body').innerText()).includes('Recheck: stitches out'));
   check(t('the records: 2 visits, the 2 joined'), state() === '2 2 1', state());
-  await page.locator('#popup-body button', { hasText: 'Close' }).click();
+  // The X of the sheet: on a phone the pop-out has no Close button (docs/INJURY_CARE_PLAN.md, 2.2).
+  await page.locator('button[aria-label="Close"]:visible').first().click();
   await page.waitForTimeout(900);
   check(t('the page beneath has the 2 visits with the injury, with no reload'), (await page.locator('[data-testid="visit-condition"]').count()) === 2);
 
