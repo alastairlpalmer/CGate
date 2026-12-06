@@ -112,7 +112,8 @@ class SidebarGroupTests(TestCase):
     def test_each_group_holds_its_pages(self):
         nav = self._nav()
         groups = {
-            'yard': ('horse_list', 'location_list', 'health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_visit_list'),
+            'yard': ('horse_list', 'location_list', 'health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_hub',
+                     'conditions_hub'),
             'manage': ('breeding_list',),
             'office': ('owner_list', 'finances'),
         }
@@ -122,11 +123,11 @@ class SidebarGroupTests(TestCase):
                 with self.subTest(group=key, page=name):
                     self.assertIn(f'href="{reverse(name)}"', group)
 
-    def test_farrier_feed_and_vet_hang_under_health(self):
+    def test_farrier_feed_vet_and_conditions_hang_under_health(self):
         yard = _group(self._nav(), 'yard')
-        branch = yard[yard.index('<div class="nav-branch">'):]
+        branch = yard[yard.index('<div class="nav-branch nav-subgroup'):]
         self.assertTrue(branch.split('<a href="')[1].startswith(reverse('health_dashboard')))
-        for name in ('farrier_list', 'feed_dashboard', 'vet_visit_list'):
+        for name in ('farrier_list', 'feed_dashboard', 'vet_hub', 'conditions_hub'):
             with self.subTest(page=name):
                 self.assertIn(f'href="{reverse(name)}"', branch)
 
@@ -148,7 +149,7 @@ class SidebarGroupTests(TestCase):
 
     def test_vet_is_marked_on_vet_visits_and_health_is_not(self):
         nav = self._nav('vet_visit_list')
-        self.assertRegex(nav, rf'href="{reverse("vet_visit_list")}"\s+class="nav-link-active"')
+        self.assertRegex(nav, rf'href="{reverse("vet_hub")}"[^>]*\s+class="nav-link-active"')
         self.assertRegex(nav, rf'href="{reverse("health_dashboard")}"\s+class="nav-link"')
 
 

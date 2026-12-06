@@ -19,6 +19,7 @@ from health.models import (
     FarrierVisit, MedicalCondition, VaccinationType, Vaccination,
     VetVisit, WormEggCount, WormingTreatment,
 )
+from health.views import health_tab_url
 
 POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
 
@@ -209,7 +210,7 @@ class PopupGenericTriggerTests(PopupGenericFormTestCase):
             ('conditions', 'Add condition'), ('vet_visits', 'Add vet visit'),
         ):
             with self.subTest(tab=tab):
-                response = self.client.get(reverse('health_dashboard'), {'type': tab})
+                response = self.client.get(health_tab_url(tab))
                 self.assertContains(response, f'data-popup-title="{title}"')
         # Farrier records: Add a record on the Farrier page.
         response = self.client.get(reverse('farrier_list'))

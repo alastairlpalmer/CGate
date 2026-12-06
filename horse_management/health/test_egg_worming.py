@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from core.models import Horse
 from core.roles_testutils import make_user_with_access
+from health.views import health_tab_url
 
 from .egg_worming import WINDOW_DAYS, count_label, standing_count, standing_counts
 from .forms import WormingTreatmentForm
@@ -322,10 +323,10 @@ class WhereItShowsTests(Base):
         self.assertContains(response, f'Wormed {self.treatment.date.day} {self.treatment.date:%b %Y}: Equest')
 
     def test_the_lists_of_health_say_it(self):
-        for url in (reverse('worming_list'), reverse('health_dashboard') + '?type=worming'):
+        for url in (reverse('worming_list'), health_tab_url('worming')):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'For the egg count of')
-        for url in (reverse('egg_count_list'), reverse('health_dashboard') + '?type=egg_counts'):
+        for url in (reverse('egg_count_list'), health_tab_url('egg_counts')):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'Wormed ')
 

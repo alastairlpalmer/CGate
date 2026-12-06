@@ -9,6 +9,10 @@ from . import farrier_yard_views, injury, injury_photos, injury_visits, views
 urlpatterns = [
     # Health Dashboard
     path('', views.health_dashboard, name='health_dashboard'),
+    # Under Health in the sidebar: Vet (visits, vaccinations) and Conditions
+    # (conditions, worming and egg counts). Same view, other tabs.
+    path('vet/', views.vet_hub, name='vet_hub'),
+    path('conditions-and-worming/', views.conditions_hub, name='conditions_hub'),
 
     # Bulk Actions
     path('bulk/form/', views.bulk_health_form, name='bulk_health_form'),

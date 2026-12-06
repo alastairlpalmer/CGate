@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Health - Cgate{% endblock %}
+{% block title %}{{ page_title|default:'Health' }} - Cgate{% endblock %}
 
 {% block content %}
 <div class="space-y-4">
@@ -8,37 +8,39 @@
     <!-- Page Header -->
     <div class="page-header">
         <div>
-            <h1 class="page-title page-title-list">Health</h1>
+            <h1 class="page-title page-title-list">{{ page_title|default:"Health" }}</h1>
             {# From lg only, with the title it explains: alone on a phone it is a stray line. #}
-            <p class="page-subtitle hidden lg:block">Overview of health records across all horses</p>
+            <p class="page-subtitle hidden lg:block">{{ page_subtitle }}</p>
         </div>
     </div>
 
-    <div x-data="{ activeTab: '{{ active_tab }}' }">
-        <!-- Tab Bar -->
+    <div x-data="{ activeTab: '{{ active_top }}' }">
+        <!-- Tab Bar: only when the page has more than one tab (Health is the overview alone). -->
+        {% if tabs|length > 1 %}
         {# On a phone the tabs are a grid of buttons, all in view (.hub-tabs): one line of six went off the screen. #}
         <div class="sm:border-b sm:border-light-sage">
             <nav class="hub-tabs" aria-label="Health tabs">
                 {% for tab_key, tab_label in tabs %}
                 <button
                     type="button"
-                    {% if tab_key == active_tab %}aria-current="page"{% endif %}
+                    {% if tab_key == active_top %}aria-current="page"{% endif %}
                     :aria-current="activeTab === '{{ tab_key }}' ? 'page' : null"
                     hx-boost="false"
-                    hx-get="{% url 'health_dashboard' %}?type={{ tab_key }}"
+                    hx-get="{{ hub_url }}?type={{ tab_key }}"
                     hx-target="#health-table-area" hx-select="unset"
-                    hx-push-url="{% url 'health_dashboard' %}?type={{ tab_key }}"
+                    hx-push-url="{{ hub_url }}?type={{ tab_key }}"
                     hx-swap="innerHTML"
                     hx-indicator="#health-skeleton"
                     @click="activeTab = '{{ tab_key }}'"
                     :class="{ 'is-active': activeTab === '{{ tab_key }}' }"
-                    class="hub-tab{% if tab_key == active_tab %} is-active{% endif %}"
+                    class="hub-tab{% if tab_key == active_top %} is-active{% endif %}"
                 >
                     {{ tab_label }}
                 </button>
                 {% endfor %}
             </nav>
         </div>
+        {% endif %}
 
         <!-- Loading skeleton (shown while a tab loads) -->
         <div id="health-skeleton" class="mt-4">

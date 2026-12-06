@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from health.models import FarrierVisit, Vaccination, VaccinationType
+from health.views import health_tab_url
 
 User = get_user_model()
 
@@ -86,7 +87,7 @@ class QueryCountTestCase(TestCase):
         self.assertMaxQueries(reverse('health_dashboard'), 15)
 
     def test_health_tab_query_count(self):
-        self.assertMaxQueries(reverse('health_dashboard') + '?type=vaccinations', 11)
+        self.assertMaxQueries(health_tab_url('vaccinations'), 11)
 
     def test_horse_list_query_count(self):
         # Constant queries regardless of horse count (prefetches, no N+1).

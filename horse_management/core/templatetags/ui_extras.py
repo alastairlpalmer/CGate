@@ -318,3 +318,26 @@ def nav_section(path):
         if any(path.startswith(p) for p in prefixes):
             return section
     return ''
+
+
+# The pages under Health in the sidebar, each with its addresses
+# (health.views.HEALTH_HUBS). Anything else under /health/ is Health.
+HEALTH_AREAS = (
+    ('breeding', ('/health/breeding/',)),
+    ('farrier', ('/health/farrier',)),
+    ('feed', ('/billing/feed',)),
+    ('vet', ('/health/vet/', '/health/vet-visits/', '/health/vaccinations/', '/health/vaccination-types/')),
+    ('conditions', ('/health/conditions-and-worming/', '/health/conditions/', '/health/worming/',
+                    '/health/egg-counts/')),
+    ('health', ('/health/',)),
+)
+
+
+@register.filter
+def health_area(path):
+    """'/health/worming/' -> 'conditions': which Health page a path is on."""
+    path = path or ''
+    for area, prefixes in HEALTH_AREAS:
+        if any(path.startswith(p) for p in prefixes):
+            return area
+    return ''
