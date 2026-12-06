@@ -74,7 +74,61 @@ class HealthTabTests(TestCase):
         tab = on_farrier[on_farrier.index('id="tab-health"'):]
         self.assertNotIn(marked, tab[:400])
         # The script that marks tabs after a tap has the same rule.
-        self.assertIn('data-nav-skip="/health/farrier /health/breeding/"', on_farrier)
+        self.assertIn('data-nav-skip="/health/farrier /health/breeding/ /health/vet-visits/"', on_farrier)
+
+    @override_settings(TRAINING_ENABLED=False)
+    def test_the_tab_is_not_marked_on_vet_visits(self):
+        self.client.force_login(make_admin('boss'))
+        bar = tab_bar(self.page('vet_visit_list'))
+        tab = bar[bar.index('id="tab-health"'):]
+        self.assertNotIn('class="tab-bar-item active"', tab[:400])
+
+
+class MoreSheetGroupTests(TestCase):
+    """The More sheet has the desktop sidebar's groups: Yard, Manage and
+    Office. Pages with a tab on the bar are not repeated."""
+
+    def sheet(self, url='horse_list'):
+        return more_sheet(self.client.get(reverse(url)).content.decode())
+
+    def heading(self, sheet, name):
+        return sheet.index(f'tracking-widest px-3 pt-{3 if name == "Yard" else 4} pb-2">{name}</p>')
+
+    @override_settings(TRAINING_ENABLED=True)
+    def test_yard_manage_office_in_order_with_their_pages(self):
+        self.client.force_login(make_admin('boss'))
+        sheet = self.sheet()
+        yard, manage, office = (self.heading(sheet, n) for n in ('Yard', 'Manage', 'Office'))
+        self.assertLess(yard, manage)
+        self.assertLess(manage, office)
+        self.assertLess(office, sheet.index('<!-- Account -->'))
+        for name in ('health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_visit_list'):
+            with self.subTest(page=name):
+                self.assertTrue(yard < sheet.index(f'href="{reverse(name)}"') < manage)
+        self.assertTrue(manage < sheet.index(f'href="{reverse("breeding_list")}"') < office)
+        self.assertLess(office, sheet.index(f'href="{reverse("owner_list")}"'))
+        for old in ('">Finance</p>', '>Manage</p>\n                {# Health'):
+            self.assertNotIn(old, sheet)
+
+    @override_settings(TRAINING_ENABLED=True)
+    def test_tab_bar_pages_are_not_repeated(self):
+        self.client.force_login(make_admin('boss'))
+        sheet = self.sheet()
+        for name in ('horse_list', 'location_list', 'training_home'):
+            with self.subTest(page=name):
+                self.assertNotIn(f'href="{reverse(name)}"', sheet)
+
+    def test_vet_is_marked_on_vet_visits(self):
+        self.client.force_login(make_admin('boss'))
+        sheet = self.sheet('vet_visit_list')
+        self.assertRegex(sheet, rf'href="{reverse("vet_visit_list")}" class="sheet-nav-item sheet-nav-item-active"')
+
+    def test_no_manage_heading_without_breeding(self):
+        self.client.force_login(make_user_with_access('feeder', horses='view', feed='view'))
+        sheet = self.sheet()
+        self.assertIn('">Yard</p>', sheet)
+        self.assertNotIn('">Manage</p>', sheet)
+        self.assertNotIn('">Office</p>', sheet)
 
 
 class HealthPageTabsTests(TestCase):
