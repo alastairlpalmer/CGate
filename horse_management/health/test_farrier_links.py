@@ -17,6 +17,7 @@ from django.urls import reverse
 from billing.models import ServiceProvider
 from core.models import Role
 from core.roles_testutils import assign_role, make_admin, make_user_with_access
+from health.views import health_tab_url
 
 User = get_user_model()
 seed_migration = importlib.import_module('core.migrations.0053_seed_farrier_role')

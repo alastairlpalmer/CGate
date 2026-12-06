@@ -21,17 +21,20 @@ async function run(kind) {
   const { browser, page, errors } = await open(kind);
   const width = page.viewportSize().width;
 
-  // 1. The Health page. Six tabs in one line went off the side of a phone.
+  // 1. The Vet page (the tabs of Health were six in one line, and went off
+  //    the side of a phone; they are now on Health, Vet and Conditions).
+  //    An old address of a Health tab goes to the page of that tab.
   await page.goto(`${BASE}/health/?type=vet_visits`);
   await page.waitForLoadState('networkidle');
+  check(t('the old address opens the Vet page'), new URL(page.url()).pathname === '/health/vet/', page.url());
   const nav = page.locator('nav[aria-label="Health tabs"]');
   const tabs = await places(nav.locator('button'));
-  check(t('the Health page has six tabs'), tabs.length === 6, names(tabs));
+  check(t('the Vet page has two tabs'), names(tabs) === 'Vet Visits,Vaccinations', names(tabs));
   check(t('the tabs do not move to the side'), (await nav.evaluate((n) => n.scrollWidth - n.clientWidth)) <= 0);
   check(t('each tab is on the screen, with all its text'), tabs.every((x) => x.left >= 0 && x.right <= width && !x.cut), JSON.stringify(tabs));
   check(t('the page is not wider than the screen'), await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   if (kind === 'phone') {
-    check(t('on a phone the tabs are two lines of three'), tops(tabs) === 2 && tabs[0].top === tabs[2].top && tabs[3].top === tabs[5].top, JSON.stringify(tabs.map((x) => x.top)));
+    check(t('on a phone the tabs are one line'), tops(tabs) === 1, JSON.stringify(tabs.map((x) => x.top)));
     check(t('each tab is 44 px high or more'), tabs.every((x) => x.bottom - x.top >= 44), JSON.stringify(tabs.map((x) => x.bottom - x.top)));
   } else {
     check(t('on a computer the tabs are one line'), tops(tabs) === 1, JSON.stringify(tabs.map((x) => x.top)));
@@ -43,12 +46,24 @@ async function run(kind) {
   await page.screenshot({ path: `${OUT}/screens-${kind}-health.png` });
   // The mark moves at the tap. The content and the address come with the answer of the server.
   await Promise.all([
-    page.waitForResponse((answer) => answer.url().includes('type=conditions')),
-    nav.locator('button', { hasText: 'Conditions' }).click(),
+    page.waitForResponse((answer) => answer.url().includes('type=vaccinations')),
+    nav.locator('button', { hasText: 'Vaccinations' }).click(),
   ]);
-  await page.waitForURL(/type=conditions/);
+  await page.waitForURL(/type=vaccinations/);
   const marked = (await nav.locator('[aria-current="page"]').innerText()).trim();
-  check(t('a tap on a tab opens that tab and marks it'), marked === 'Conditions' && (await page.locator('#health-table-area').innerText()).trim().length > 0, `${marked} ${page.url()}`);
+  check(t('a tap on a tab opens that tab and marks it'), marked === 'Vaccinations' && (await page.locator('#health-table-area').innerText()).trim().length > 0, `${marked} ${page.url()}`);
+
+  // The Conditions page: Worming and egg counts is one tab, with a switch.
+  await page.goto(`${BASE}/health/conditions-and-worming/?type=worming`);
+  await page.waitForLoadState('networkidle');
+  const conditionTabs = await places(nav.locator('button'));
+  check(t('the Conditions page has two tabs, on the screen'), names(conditionTabs) === 'Conditions,Worming and egg counts' && conditionTabs.every((x) => x.left >= 0 && x.right <= width && !x.cut), JSON.stringify(conditionTabs));
+  await Promise.all([
+    page.waitForResponse((answer) => answer.url().includes('type=egg_counts')),
+    page.locator('#health-table-area .segmented-item', { hasText: 'Egg counts' }).click(),
+  ]);
+  await page.waitForURL(/type=egg_counts/);
+  check(t('the switch opens the egg counts and the tab stays marked'), (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Worming and egg counts' && (await page.locator('#health-table-area').innerText()).includes('Egg Count'), page.url());
 
   // 2. The quick view of a horse, from the search. Four buttons took two
   //    lines, and the menu of "Add record" opened where nobody saw it.

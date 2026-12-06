@@ -17,6 +17,7 @@ from django.urls import reverse
 
 from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access, make_viewer
+from health.views import health_tab_url
 from invoicing.models import Invoice
 from invoicing.services import InvoiceService
 
@@ -125,7 +126,7 @@ class HealthCreateRedirectTests(TestCase):
         )
 
     def test_explicit_next_wins(self):
-        next_url = reverse("health_dashboard") + "?type=overview"
+        next_url = health_tab_url("overview")
         url = reverse("worming_create") + f"?horse={self.horse.pk}&next={next_url}"
         response = self.client.post(url, self._worming_data())
         self.assertEqual(response.url, next_url)
@@ -143,7 +144,7 @@ class HealthCreateRedirectTests(TestCase):
     def test_no_context_falls_back_to_dashboard_tab(self):
         response = self.client.post(reverse("worming_create"), self._worming_data())
         self.assertEqual(
-            response.url, reverse("health_dashboard") + "?type=worming"
+            response.url, health_tab_url("worming")
         )
 
     def test_save_and_add_reopens_form(self):

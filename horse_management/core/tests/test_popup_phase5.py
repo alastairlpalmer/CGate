@@ -18,6 +18,7 @@ from core.forms import DocumentForm, LocationForm
 from core.models import Document, Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin, make_viewer
 from health.models import Vaccination, VaccinationType
+from health.views import health_tab_url
 from invoicing.models import Invoice, Payment
 
 TEMP_MEDIA = tempfile.mkdtemp(prefix='cgate-popup5-tests-')
@@ -261,7 +262,7 @@ class RecordEditAndCreateSheetTests(Phase5TestCase):
         self.assertEqual(response.status_code, 204, response.content[:300])
         vax.refresh_from_db()
         self.assertEqual(vax.batch_number, 'B-1')
-        response = self.client.get(reverse('health_dashboard'), {'type': 'vaccinations'})
+        response = self.client.get(health_tab_url('vaccinations'))
         self.assertContains(response, 'data-popup-title="Edit vaccination"')
 
     def test_add_owner_and_add_location_in_the_sheet(self):

@@ -20,6 +20,7 @@ from billing.models import ExtraCharge, FeedOut
 from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_user_with_access
 from health.models import FarrierVisit, VetVisit
+from health.views import health_tab_url
 
 
 class MoneyVisibilityBase(TestCase):
@@ -119,7 +120,7 @@ class HealthListCostTests(MoneyVisibilityBase):
         self.pages = [
             reverse('farrier_list'),
             reverse('vet_visit_list'),
-            reverse('health_dashboard') + '?type=vet_visits',
+            health_tab_url('vet_visits'),
         ]
 
     def test_costs_are_hidden_without_charges_access(self):

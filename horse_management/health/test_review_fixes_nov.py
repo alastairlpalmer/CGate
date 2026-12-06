@@ -22,6 +22,7 @@ from core.roles_testutils import make_admin
 from health.models import (
     BreedingRecord, FarrierVisit, Vaccination, VaccinationType, VetVisit, WormEggCount,
 )
+from health.views import health_tab_url
 from notifications.tasks import breeding_reminder_entries, send_farrier_reminders
 
 
@@ -95,7 +96,7 @@ class ReplacedVaccinationTests(Base):
             horse=horse, vaccination_type=flu, date_given=self.today - timedelta(days=30),
             next_due_date=self.today + timedelta(days=335),
         )
-        for url in (reverse('health_dashboard') + '?type=vaccinations', reverse('vaccination_list')):
+        for url in (health_tab_url('vaccinations'), reverse('vaccination_list')):
             response = self.client.get(url)
             self.assertNotContains(response, 'badge-danger">Overdue', msg_prefix=url)
             self.assertContains(response, 'Replaced', msg_prefix=url)

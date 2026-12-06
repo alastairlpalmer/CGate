@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from billing.models import ExtraCharge
 from core.models import Horse, Location, Owner
+from health.views import health_tab_url
 from invoicing.models import Invoice
 
 User = get_user_model()
@@ -113,7 +114,7 @@ class ListSearchTestCase(TestCase):
 
     def test_health_dashboard_tabs_render(self):
         for tab in ('overview', 'vaccinations', 'worming', 'egg_counts', 'conditions', 'vet_visits'):
-            response = self.client.get(reverse('health_dashboard'), {'type': tab})
+            response = self.client.get(health_tab_url(tab))
             self.assertEqual(response.status_code, 200, tab)
         # Farrier records are on the Farrier page now.
         self.assertEqual(self.client.get(reverse('farrier_list')).status_code, 200)

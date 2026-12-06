@@ -17,7 +17,7 @@
         Filters
     </button>
     <form hx-boost="false"
-          hx-get="{% url 'health_dashboard' %}"
+          hx-get="{{ hub_url }}"
           hx-target="#health-table-area" hx-select="unset"
           hx-swap="innerHTML"
           hx-push-url="true"
@@ -46,7 +46,7 @@
             <button type="submit" class="btn-secondary">Filter</button>
             <button type="button"
                     hx-boost="false"
-                    hx-get="{% url 'health_dashboard' %}?type=conditions"
+                    hx-get="{{ hub_url }}?type=conditions"
                     hx-target="#health-table-area" hx-select="unset"
                     hx-swap="innerHTML"
                     hx-push-url="true"

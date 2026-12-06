@@ -23,6 +23,7 @@ from core.forms import QuickPhotoForm
 from core.models import Horse, HorsePhoto
 from core.roles_testutils import make_user_with_access
 from core.views.horses import _preview_gallery
+from health.views import health_tab_url
 
 from . import injury_photos, visit_photos
 from .models import MedicalCondition, VaccinationType, VetVisit, VisitPhoto
@@ -395,7 +396,7 @@ class WhereTests(Base):
         visit = self.visit()
         self.give(visit, 2)
         self.visit(back=2, horse=self.wren, reason='Teeth')
-        tab = self.client.get(reverse('health_dashboard'), {'type': 'vet_visits'})
+        tab = self.client.get(health_tab_url('vet_visits'))
         # The phone cards and the table each have the row of the visit.
         self.assertContains(tab, STRIP, count=2)
         self.assertContains(tab, f'data-lightbox-group="cards-visit-{visit.pk}"', count=2)
@@ -405,7 +406,7 @@ class WhereTests(Base):
 
     def test_more_visits_with_photos_do_not_make_more_queries(self):
         self.give(self.visit(), 1)
-        urls = (self.page, reverse('vet_visit_list'), reverse('health_dashboard') + '?type=vet_visits')
+        urls = (self.page, reverse('vet_visit_list'), health_tab_url('vet_visits'))
         for url in urls:
             # The first request reads settings that the next ones have ready.
             self.client.get(url)
@@ -428,7 +429,7 @@ class PhoneFaultTests(Base):
 
     def test_in_the_phone_list_the_photos_are_above_the_link_of_the_card(self):
         self.give(self.visit(), 1)
-        tab = self.client.get(reverse('health_dashboard'), {'type': 'vet_visits'})
+        tab = self.client.get(health_tab_url('vet_visits'))
         # The card has one link that covers all of it. Below that link, a
         # tap on a photo opened the horse.
         self.assertContains(tab, f'class="flex flex-wrap gap-1.5 mt-1.5 relative z-10" {STRIP}', count=1)

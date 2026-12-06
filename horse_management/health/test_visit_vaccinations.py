@@ -21,6 +21,7 @@ from django.utils import timezone
 from billing.models import ServiceProvider
 from core.models import Horse
 from core.roles_testutils import make_user_with_access
+from health.views import health_tab_url
 
 from . import visit_vaccinations
 from .forms import VetVisitForm
@@ -281,7 +282,7 @@ class WhereItShowsTests(Base):
         self.assertContains(response, 'Vaccinated: Flu, Tetanus')
 
     def test_the_vet_visit_lists_say_it(self):
-        for url in (reverse('vet_visit_list'), reverse('health_dashboard') + '?type=vet_visits'):
+        for url in (reverse('vet_visit_list'), health_tab_url('vet_visits')):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'Vaccinated: Flu, Tetanus')
 
