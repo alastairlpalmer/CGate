@@ -43,88 +43,115 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
         <div id="loc-rail-detail" class="loc-rail-detail" hidden></div>
 
         <div class="loc-rail-list" data-rail-list>
-            {% comment %}The same three rows as the detail's header — a
-            28 px top row, the title, the facts — so opening a location
-            does not make the rail jump (docs/LOCATIONS_PAGE_UI_PLAN.md 2.1).
-            {% endcomment %}
+            {% comment %}The head of the list: the Fields | Barns | All filter
+            where the site has barns (docs/LOCATIONS_FILTERS_PLAN.md 3.1),
+            and the horses in the rows that show. The site is the choice in
+            the page's top bar, so it is not here.{% endcomment %}
+            {% with kinds=board_kinds %}
             <div class="loc-rail-head">
-                <p class="loc-head-eyebrow"><span class="loc-sheet-label">Site</span></p>
                 <div class="flex items-center gap-2.5">
-                    <div class="min-w-0 flex-1">
-                        {% if board_sites|length > 1 %}
-                        {% include 'locations/_site_menu.html' with sites=board_sites current=board_site q='view=map&amp;' menu_id='loc-site-dd-board' %}
-                        {% else %}
-                        <h1 class="loc-head-title">{{ board_site|default:"No site" }}</h1>
-                        {% endif %}
-                    </div>
-                    <span class="loc-chip shrink-0">{{ board_payload.horses }} horse{{ board_payload.horses|pluralize }}</span>
+                    {% if kinds.filter %}
+                    {% include 'locations/_kind_filter.html' %}
+                    {% else %}
+                    <p class="min-w-0 flex-1 text-sm font-semibold text-charcoal">{{ kinds.field }} field{{ kinds.field|pluralize }}</p>
+                    {% endif %}
+                    <span class="loc-chip shrink-0"><span data-loc-horses>{{ board_payload.horses }}</span> horse<span data-loc-horses-s>{{ board_payload.horses|pluralize }}</span></span>
                 </div>
                 <p class="loc-head-meta">
-                    {{ board_payload.located }} of {{ board_payload.total }} location{{ board_payload.total|pluralize }} on the map
-                    {% if board_ready %}&middot; {{ board_ready|length }} ready to take horses{% endif %}
+                    <span data-kind-meta="field"{% if kinds.filter %} hidden{% endif %}>{{ kinds.fields_mapped }} of {{ kinds.field }} field{{ kinds.field|pluralize }} on the map{% if board_ready %} &middot; {{ board_ready|length }} ready to take horses{% endif %}</span>
+                    {% if kinds.filter %}
+                    <span data-kind-meta="barn" hidden>{{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {% if kinds.stables_total %}{{ kinds.stables_filled }} of {{ kinds.stables_total }} stables in use{% else %}{{ kinds.barn_horses }} horse{{ kinds.barn_horses|pluralize }}{% endif %}</span>
+                    <span data-kind-meta="all">{{ kinds.field }} field{{ kinds.field|pluralize }} &middot; {{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {{ board_payload.located }} on the map</span>
+                    {% endif %}
                 </p>
             </div>
 
             <div class="loc-rail-controls">
-                <label class="sr-only" for="loc-rail-filter">Filter this site's locations</label>
+                <label class="sr-only" for="loc-rail-filter">Filter the list by name</label>
                 <input type="search" id="loc-rail-filter" data-rail-filter class="loc-rail-search"
-                       placeholder="Filter locations&hellip;" autocomplete="off" spellcheck="false">
+                       placeholder="{% if kinds.filter %}Filter by name{% else %}Filter fields{% endif %}&hellip;" autocomplete="off" spellcheck="false"
+                       data-placeholder-field="Filter fields&hellip;" data-placeholder-barn="Filter barns&hellip;" data-placeholder-all="Filter by name&hellip;">
                 <button type="button" class="loc-sort is-active" data-loc-sort="horses">Most horses</button>
+                {# A barn does not rest: no "Longest rested" for Barns (plan 3.2). #}
                 <button type="button" class="loc-sort" data-loc-sort="rest">Longest rested</button>
             </div>
+            {% endwith %}
 
+            {% comment %}One part for each site: one for a single site, and
+            for All sites one under each site's heading (plan 4.1). In a
+            part, the fields come first, then the barns (plan 9, decision
+            3); on All, each kind has a small heading. The script filters and
+            sorts inside each box and keeps the order of the kinds.{% endcomment %}
             <div class="loc-rail-rows" data-loc-rows>
-                <div data-loc-mapped>
-                    {% for loc in board_mapped %}
-                    <button type="button" class="loc-card" data-loc-row data-pk="{{ loc.pk }}"
-                            data-count="{{ loc.count }}" data-rest="{{ loc.rest_days|default_if_none:"-1" }}"
-                            data-state="{{ loc.rest_state }}" data-name="{{ loc.name }}">
-                        <span class="min-w-0 flex-1 text-left">
-                            <span class="loc-card-name">{{ loc.name }}</span>
-                            <span class="loc-card-sub">
-                                <span style="color: {{ loc.rest_colour }}" class="font-semibold">{{ loc.rest_label }}</span>
-                                {% if loc.rest_days is not None %}<span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count and not loc.is_barn %}<span class="text-sage/50">&middot;</span> in use{% endif %}
-                                {% if loc.area_ha %}<span class="text-sage/50">&middot;</span> {{ loc.area_ha }} ha{% endif %}
+                {% for part in board_parts %}
+                <section data-site-part="{{ part.site }}">
+                    {% if board_parts|length > 1 %}
+                    <h3 class="loc-part-head">{{ part.label }} <span class="font-normal text-sage">&middot; {{ part.horses }} horse{{ part.horses|pluralize }}</span></h3>
+                    {% endif %}
+                    <div class="space-y-2" data-loc-mapped>
+                        {% if part.kinds %}
+                        <p class="loc-sheet-label pt-2 pb-1" data-kind-heading="field">Fields</p>
+                        <p class="loc-sheet-label pt-2 pb-1" data-kind-heading="barn">Barns</p>
+                        {% endif %}
+                        {% for loc in part.mapped %}
+                        <button type="button" class="loc-card" data-loc-row data-pk="{{ loc.pk }}"
+                                data-count="{{ loc.count }}" data-rest="{{ loc.rest_days|default_if_none:"-1" }}"
+                                data-state="{{ loc.rest_state }}" data-name="{{ loc.name }}"
+                                data-kind="{{ loc.is_barn|yesno:'barn,field' }}" data-site="{{ loc.site }}">
+                            <span class="min-w-0 flex-1 text-left">
+                                <span class="loc-card-name">{{ loc.name }}</span>
+                                <span class="loc-card-sub">
+                                    {% if loc.is_barn %}
+                                    {# A barn has stables, not grass (plan 3.3). #}
+                                    <span class="font-semibold text-forest">Barn</span>{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}
+                                    {% else %}
+                                    <span style="color: {{ loc.rest_colour }}" class="font-semibold">{{ loc.rest_label }}</span>
+                                    {% if loc.rest_days is not None %}<span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %}<span class="text-sage/50">&middot;</span> in use{% endif %}
+                                    {% if loc.area_ha %}<span class="text-sage/50">&middot;</span> {{ loc.area_ha }} ha{% endif %}
+                                    {% endif %}
+                                </span>
+                                {% if loc.capacity or loc.stables %}
+                                <span class="loc-card-fill" aria-hidden="true">
+                                    <span style="width: {{ loc.fill_pct }}%; background: {{ loc.rest_colour }}"></span>
+                                </span>
+                                {% endif %}
                             </span>
-                            {% if loc.capacity %}
-                            <span class="loc-card-fill" aria-hidden="true">
-                                <span style="width: {{ loc.fill_pct }}%; background: {{ loc.rest_colour }}"></span>
+                            <span class="shrink-0 text-right">
+                                <span class="loc-card-count{% if loc.capacity and loc.count > loc.capacity %} is-over{% elif not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
+                                <span class="loc-card-unit">horse{{ loc.count|pluralize }}</span>
                             </span>
+                        </button>
+                        {% endfor %}
+                    </div>
+
+                    {% if part.unmapped %}
+                    <div class="space-y-2" data-loc-unmapped>
+                        <div class="loc-rail-divider">
+                            <span class="loc-sheet-label">Not on the map (<span data-loc-unmapped-count>{{ part.unmapped|length }}</span>)</span>
+                            <span class="flex-1 border-b border-light-sage"></span>
+                            {% if feature_access.locations.full %}
+                            <a href="{% url 'boundary_import_upload' %}?site={{ part.site|urlencode }}" class="text-xs font-semibold text-saddle">Add boundary</a>
                             {% endif %}
-                        </span>
-                        <span class="shrink-0 text-right">
-                            <span class="loc-card-count{% if loc.capacity and loc.count > loc.capacity %} is-over{% elif not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
-                            <span class="loc-card-unit">horse{{ loc.count|pluralize }}</span>
-                        </span>
-                    </button>
-                    {% endfor %}
-                </div>
+                        </div>
+                        {% for loc in part.unmapped %}
+                        <button type="button" class="loc-card is-unmapped" data-loc-row data-pk="{{ loc.pk }}"
+                                data-count="{{ loc.count }}" data-rest="{{ loc.rest_days|default_if_none:"-1" }}"
+                                data-state="{{ loc.rest_state }}" data-name="{{ loc.name }}"
+                                data-kind="{{ loc.is_barn|yesno:'barn,field' }}" data-site="{{ loc.site }}" data-unmapped>
+                            <span class="min-w-0 flex-1 text-left">
+                                <span class="loc-card-name">{{ loc.name }}</span>
+                                {# The days, as a mapped card has: "Longest rested" sorts by them. #}
+                                <span class="loc-card-sub">{% if loc.is_barn %}Barn{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} <span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} <span class="text-sage/50">&middot;</span> in use{% endif %}{% endif %}</span>
+                            </span>
+                            <span class="loc-card-count{% if not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
+                        </button>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </section>
+                {% endfor %}
 
                 <p class="loc-empty" data-loc-empty hidden>Nothing matches that filter.</p>
-
-                {% if board_unmapped %}
-                <div data-loc-unmapped>
-                    <div class="loc-rail-divider">
-                        <span class="loc-sheet-label">Not on the map (<span data-loc-unmapped-count>{{ board_unmapped|length }}</span>)</span>
-                        <span class="flex-1 border-b border-light-sage"></span>
-                        {% if feature_access.locations.full %}
-                        <a href="{% url 'boundary_import_upload' %}?site={{ board_site|urlencode }}" class="text-xs font-semibold text-saddle">Add boundary</a>
-                        {% endif %}
-                    </div>
-                    {% for loc in board_unmapped %}
-                    <button type="button" class="loc-card is-unmapped" data-loc-row data-pk="{{ loc.pk }}"
-                            data-count="{{ loc.count }}" data-rest="{{ loc.rest_days|default_if_none:"-1" }}"
-                            data-state="{{ loc.rest_state }}" data-name="{{ loc.name }}" data-unmapped>
-                        <span class="min-w-0 flex-1 text-left">
-                            <span class="loc-card-name">{{ loc.name }}</span>
-                            {# The days, as a mapped card has: "Longest rested" sorts by them. #}
-                            <span class="loc-card-sub">{{ loc.rest_label }}{% if loc.rest_days is not None %} <span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count and not loc.is_barn %} <span class="text-sage/50">&middot;</span> in use{% endif %}</span>
-                        </span>
-                        <span class="loc-card-count{% if not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
-                    </button>
-                    {% endfor %}
-                </div>
-                {% endif %}
             </div>
         </div>
     </section>

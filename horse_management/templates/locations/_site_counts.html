@@ -1,0 +1,2 @@
+{# What a site holds, in its menu row (docs/LOCATIONS_FILTERS_PLAN.md 2.3). Context: site, a row of LocationListView._site_rows. #}
+{% if site.fields or not site.barns %}{{ site.fields }} field{{ site.fields|pluralize }}{% endif %}{% if site.fields and site.barns %} &middot; {% endif %}{% if site.barns %}{{ site.barns }} barn{{ site.barns|pluralize }}{% endif %}{% if location_maps_enabled %} &middot; {{ site.located }} on the map{% endif %}

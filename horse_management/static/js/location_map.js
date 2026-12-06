@@ -86,6 +86,9 @@
                 layers: {},       // pk → Leaflet layer
                 locs: {},         // pk → the payload row it was drawn from
                 hoverPk: null,    // the location the pointer is on, as a string
+                // The board's Fields | Barns | All filter: the other kind
+                // dims and its names hide (docs/LOCATIONS_FILTERS_PLAN.md 3.2).
+                kind: 'all',
                 // The white edge under the lit shape. Declared here, not
                 // just set later: Alpine writes a property no scope has
                 // onto the outermost scope, which both maps of the page
@@ -134,6 +137,13 @@
                         self.openLocation(e.detail.pk);
                     };
                     window.addEventListener('yardway:map-select', this._onSelect);
+                    this._onKind = function (e) {
+                        if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
+                        self.kind = e.detail.kind || 'all';
+                        self.paintShapes();
+                        self.paintKind();
+                    };
+                    window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };
                     window.addEventListener('resize', this._onResize);
                 },
@@ -143,6 +153,7 @@
                     window.removeEventListener('yardway:map-focus', this._onFocus);
                     window.removeEventListener('yardway:map-hover', this._onHover);
                     window.removeEventListener('yardway:map-select', this._onSelect);
+                    window.removeEventListener('yardway:map-kind', this._onKind);
                     window.removeEventListener('resize', this._onResize);
                     this.unmount();
                 },
@@ -548,13 +559,32 @@
                         var colour = self.locs[key] ? self.locs[key].drawn : undefined;
                         if (key === active) {
                             layer.setStyle({ color: HILITE_INK, weight: HILITE_WEIGHT, opacity: 1, fillOpacity: fill + HILITE_FILL_LIFT });
-                        } else if (pointing) {
+                        } else if (pointing || !self.kindShows(key)) {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: FADE_OPACITY, fillOpacity: fill * FADE_FILL });
                         } else {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 1, fillOpacity: fill });
                         }
                     });
                     this.paintHalo(active);
+                },
+
+                // Is this location of the kind the board shows?
+                kindShows: function (pk) {
+                    var loc = this.locs[pk];
+                    if (this.kind === 'all' || !loc) return true;
+                    return (loc.is_barn ? 'barn' : 'field') === this.kind;
+                },
+
+                // The badges and names of the other kind: faint, and no name.
+                // Inline, so the filter costs the stylesheet nothing. A
+                // faint shape still answers a click.
+                paintKind: function () {
+                    var self = this;
+                    Object.keys(this.badges).forEach(function (pk) {
+                        var shows = self.kindShows(pk);
+                        self.badges[pk].style.opacity = shows ? '' : '0.35';
+                        if (self.labels[pk]) self.labels[pk].style.visibility = shows ? '' : 'hidden';
+                    });
                 },
 
                 // A white line under the active shape's dark one, so it

@@ -2688,6 +2688,9 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .loc-seg-item:not(.is-active):hover { @apply bg-forest/[0.04] text-charcoal; }
 .loc-seg-item.is-active { @apply bg-forest/[0.1] text-forest ring-2 ring-inset ring-forest; }
+/* The phone sheet's view switch: icons, as wide as they need. */
+.loc-seg.is-icons { @apply flex-none; }
+.loc-seg.is-icons .loc-seg-item { @apply px-2.5; }
 
 .loc-sort {
     @apply min-h-[38px] px-3 flex items-center rounded-btn bg-parchment text-sm font-bold
@@ -2767,8 +2770,11 @@ a.pane-item-title:hover { @apply text-forest; }
    by static/js/locations_board.js). Below `lg` the same site is the
    phone map with its sheet, above. */
 
-/* Section switch and layout switch on one line where there is room. */
-.loc-chrome { @apply flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3; }
+/* The top bar: the title and the site choice at the left, the view
+   switch at the right, on one line where there is room
+   (docs/LOCATIONS_FILTERS_PLAN.md 2.1). */
+.loc-top, .loc-tools { @apply flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3; }
+.loc-top-where { @apply flex items-center gap-3 min-w-0; }
 
 .loc-board {
     /* Tall enough to be a working surface, never taller than the window:
@@ -2796,31 +2802,23 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .loc-rail-list { @apply flex flex-col min-h-0 flex-1; }
 
-/* The site name doubles as the way to another site, so it has to read as
-   a control without shouting louder than the heading it already is. The
-   same 20 px as a location's name, so the rail does not change size when
-   a location opens. */
-.loc-board-site {
-    @apply inline-flex items-center gap-1.5 max-w-full -ml-1.5 px-1.5 py-0.5 rounded-btn
-           text-xl font-bold font-heading text-charcoal leading-tight text-left
-           transition-colors duration-100 hover:bg-sage-50;
+/* The site choice: a small button as tall as the view switch. */
+.loc-site-btn {
+    @apply inline-flex items-center gap-1.5 max-w-[16rem] min-h-[38px] px-2.5 rounded-btn border border-light-sage
+           bg-white text-sm font-semibold text-charcoal transition-colors duration-100 hover:border-sage;
 }
-.loc-board-site[aria-expanded="true"] { background: --theme(--color-sage-50); }
+.loc-site-btn[aria-expanded="true"] { @apply border-sage bg-sage-50; }
+.loc-site-btn.is-static { @apply border-transparent bg-transparent px-0; }
 .loc-rail-detail { @apply flex-1 min-h-0 overflow-y-auto overscroll-contain; }
 .loc-rail-head { @apply px-4 pt-4 pb-3 border-b border-light-sage shrink-0; }
 
-/* One header shape for the site and for a location: a 28 px top row
-   ("Site", or the back link), the 20 px title, then the facts. The rail
-   gives the detail the same 16 px above it as the list; the phone's sheet
-   has its handle there instead. */
+/* The rail gives the detail the same 16 px above it as the list; the
+   phone's sheet has its handle there instead. */
 .loc-rail-detail .loc-sheet-head { @apply pt-4; }
-.loc-head-eyebrow { @apply flex items-center min-h-[28px]; }
-.loc-head-title { @apply text-xl font-bold font-heading text-charcoal leading-tight truncate; }
 .loc-head-meta { @apply mt-1.5 text-[13px] text-sage; }
 
-/* The site dropdown (templates/locations/_site_menu.html). It drops from
-   the name and lies over what is under it; the rail clips its corners, so
-   it is no wider than a rail at its narrowest. */
+/* The site menu (templates/locations/_site_menu.html). It drops from
+   the button and lies over what is under it. */
 .loc-site-dd { @apply relative; }
 .loc-site-dd-menu {
     @apply absolute left-0 top-full mt-2 z-40 w-[18rem] max-w-[calc(100vw-2rem)]
