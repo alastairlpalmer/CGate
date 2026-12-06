@@ -271,11 +271,11 @@
             {% elif feature_access.health.view %}
             {% comment %}With no Training tab the bar has a free place, and
             health records are a daily job on a phone: Health takes it and
-            leaves the More sheet (item C2). Farrier and Breeding stay in
+            leaves the More sheet (item C2). Farrier, Vet and Breeding stay in
             More and their addresses start with /health/ too, so
             data-nav-skip keeps this tab from marking itself for them.{% endcomment %}
-            <a href="{% url 'health_dashboard' %}" id="tab-health" data-nav-skip="/health/farrier /health/breeding/"
-               class="tab-bar-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path %}active{% endif %}">
+            <a href="{% url 'health_dashboard' %}" id="tab-health" data-nav-skip="/health/farrier /health/breeding/ /health/vet-visits/"
+               class="tab-bar-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path and '/health/vet-visits/' not in request.path %}active{% endif %}">
                 <span class="tab-bar-icon">
                     <svg class="w-6 h-6" aria-hidden="true"><use href="#i-stethoscope"/></svg>
                 </span>
@@ -321,13 +321,16 @@
             </div>
 
             <div class="px-4 pb-2">
-                <!-- Manage -->
-                {% if feature_access.health.view or feature_access.charges.view or feature_access.breeding.view or feature_access.feed.view %}
-                <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-3 pb-2">Manage</p>
+                {% comment %}The same groups as the desktop sidebar (includes/_sidebar.html):
+                Yard, Manage and Office. Pages that have a tab on the bar
+                (Horses, Locations, and Training or Health) are not repeated here.{% endcomment %}
+                <!-- Yard -->
+                {% if feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
+                <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-3 pb-2">Yard</p>
                 {% endif %}
                 {# Health is here only when Training has its place on the tab bar (see the bar). #}
                 {% if feature_access.health.view and training_enabled and feature_access.training.view %}
-                <a href="{% url 'health_dashboard' %}" class="sheet-nav-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path %}sheet-nav-item-active{% endif %}">
+                <a href="{% url 'health_dashboard' %}" class="sheet-nav-item {% if '/health/' in request.path and '/health/breeding/' not in request.path and '/health/farrier' not in request.path and '/health/vet-visits/' not in request.path %}sheet-nav-item-active{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-stethoscope"/></svg>
                     Health
                 </a>
@@ -338,24 +341,31 @@
                     Farrier
                 </a>
                 {% endif %}
-                {# Training has its own tab on the bar from phase 2b (TRAINING_MODULE_PLAN 8.0). #}
-                {% if feature_access.breeding.view %}
-                <a href="{% url 'breeding_list' %}" class="sheet-nav-item {% if '/health/breeding/' in request.path %}sheet-nav-item-active{% endif %}">
-                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-foal"/></svg>
-                    Breeding
-                </a>
-                {% endif %}
                 {% if feature_access.feed.view %}
                 <a href="{% url 'feed_dashboard' %}" class="sheet-nav-item {% if '/billing/feed' in request.path %}sheet-nav-item-active{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-hay"/></svg>
                     Feed
                 </a>
-
+                {% endif %}
+                {% if feature_access.health.view %}
+                <a href="{% url 'vet_visit_list' %}" class="sheet-nav-item {% if '/health/vet-visits/' in request.path %}sheet-nav-item-active{% endif %}">
+                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-syringe"/></svg>
+                    Vet
+                </a>
                 {% endif %}
 
-                <!-- Finance. Owners lives here — see the desktop nav. -->
+                <!-- Manage. Training has its own tab on the bar (TRAINING_MODULE_PLAN 8.0). -->
+                {% if feature_access.breeding.view %}
+                <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-4 pb-2">Manage</p>
+                <a href="{% url 'breeding_list' %}" class="sheet-nav-item {% if '/health/breeding/' in request.path %}sheet-nav-item-active{% endif %}">
+                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-foal"/></svg>
+                    Breeding
+                </a>
+                {% endif %}
+
+                <!-- Office: Owners and Finances, as in the desktop nav. -->
                 {% if feature_access.owners.view or feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view %}
-                <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-4 pb-2">Finance</p>
+                <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-4 pb-2">Office</p>
                 {% endif %}
                 {% if feature_access.owners.view %}
                 <a href="{% url 'owner_list' %}" class="sheet-nav-item {% if '/owners/' in request.path %}sheet-nav-item-active{% endif %}">
