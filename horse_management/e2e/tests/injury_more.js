@@ -21,7 +21,8 @@ async function roles(kind) {
   await s.page.goto(`${BASE}/horses/${injuryHorse}/`);
   await s.page.waitForLoadState('networkidle');
   check(t('View on Health: no "Record an injury"'), (await s.page.getByText('Record an injury', { exact: true }).count()) === 0);
-  const link = s.page.locator('#notes-conditions [data-testid="injury-open"]').first();
+  // Every condition is a link now (docs/INJURY_CARE_PLAN.md, 2.1): the horse has Sweet itch also.
+  const link = s.page.locator(`#notes-conditions #condition-${injuryPk} [data-testid="injury-open"]`);
   check(t('View on Health: the name of the injury is a link'), (await link.count()) === 1);
   await link.click();
   await s.page.waitForSelector('#popup-body [data-injury]');
