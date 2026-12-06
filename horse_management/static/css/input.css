@@ -1205,17 +1205,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     /* Coat-colour dot: the 6px cue the UI audit asked for in compact lists */
     .coat-dot { @apply inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-black/10; }
 
-    /* Next 14 days strip */
-    .strip-wrap { container-type: inline-size; }
-    .strip { @apply grid gap-1 px-4 pt-4 pb-2 lg:px-5; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-    .strip-day { @apply flex flex-col items-center rounded-lg py-1.5 text-sage; }
-    .strip-day-name { @apply font-mono text-[10px] uppercase tracking-wide; }
-    .strip-day-num { @apply font-mono text-sm font-medium text-charcoal tabular-nums; }
-    .strip-day.is-weekend { @apply bg-sand-50; }
-    .strip-day.has-items { @apply bg-white ring-1 ring-light-sage; }
-    .strip-day.is-today { @apply bg-forest text-sage-100 ring-0; }
-    .strip-day.is-today .strip-day-num { @apply text-white; }
-    .strip-dots { @apply mt-1 flex h-1.5 items-center justify-center gap-0.5; }
+    /* The dots and the key of the dashboard's calendar */
     .strip-dot { @apply inline-block h-1.5 w-1.5 rounded-full bg-sage; }
     .strip-legend { @apply flex flex-wrap gap-x-3 gap-y-1 px-4 pb-3 text-[11px] text-sage lg:px-5; }
     .strip-legend .strip-dot { @apply mr-1 align-middle; }
@@ -1394,6 +1384,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .location-map-leader circle { fill: #6A8990; stroke: #fff; stroke-width: 1.5; }
     .location-map-hint { @apply absolute inset-x-0 top-1/2 z-[510] mx-auto w-max max-w-[80%] -translate-y-1/2 rounded-full bg-charcoal/80 px-4 py-2 text-center text-sm text-white pointer-events-none; }
     .location-map-hint[hidden] { display: none; }
+    .location-map-site { @apply absolute left-1/2 top-2.5 z-[510] -translate-x-1/2 rounded-full border border-light-sage bg-white/95 px-3 py-1 text-xs font-semibold text-charcoal shadow-xs pointer-events-none; }
     /* Fit (under Leaflet's +/-) and, on the dashboard card, Full map. A
        touch screen has no +/- on the card and opens the Map tab with a tap. */
     .location-map-fit { @apply absolute left-2.5 top-[84px] z-[510] rounded-md border border-light-sage bg-white/95 px-2 py-1 text-xs font-medium text-charcoal shadow-xs transition-colors hover:bg-sage-50; }
@@ -2821,7 +2812,7 @@ a.pane-item-title:hover { @apply text-forest; }
    the button and lies over what is under it. */
 .loc-site-dd { @apply relative; }
 .loc-site-dd-menu {
-    @apply absolute left-0 top-full mt-2 z-40 w-[18rem] max-w-[calc(100vw-2rem)]
+    @apply absolute left-0 top-full mt-2 z-40 w-[20rem] max-w-[calc(100vw-2rem)]
            bg-white border border-light-sage rounded-card shadow-float
            max-h-80 overflow-y-auto overscroll-contain;
 }
@@ -2851,6 +2842,9 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .loc-rail-rows { @apply flex-1 min-h-0 overflow-y-auto overscroll-contain p-3 space-y-2; }
 .loc-rail-divider { @apply flex items-center gap-2.5 pt-3 pb-2; }
+/* All sites: the heading of each site's part stays in sight while its
+   rows scroll (docs/LOCATIONS_FILTERS_PLAN.md 4.1). */
+.loc-part-head { @apply sticky -top-3 z-[1] -mx-3 px-3 py-2 bg-white text-[13px] font-semibold text-charcoal; }
 
 /* One location in the rail. */
 .loc-card {
@@ -3520,7 +3514,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 @media (max-width: 639px) {
     .text-\[9px\], .text-\[10px\], .text-\[11px\],
     .tab-bar-label, .quick-find-group-label, .more-menu-label, .settings-subhead-title, .quick-view-label,
-    .strip-day-name, .strip-legend, .cal-dow, .cal-label, .visit-date-name, .log-day,
+    .strip-legend, .cal-dow, .cal-label, .visit-date-name, .log-day,
     .loc-sheet-label, .loc-row-pin, .loc-sheet-count-label, .loc-card-unit,
     .barn-cell-state, .stable-chip, .turnout-chip, .segmented-count, .show-chip-count,
     .data-table-cards :is(tbody, tfoot) td[data-label]::before {

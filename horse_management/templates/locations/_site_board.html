@@ -176,13 +176,13 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
         <div class="loc-board-nomap">
             <div class="max-w-sm">
                 <p class="loc-sheet-label">No boundaries</p>
-                <h2 class="mt-1 text-xl font-bold font-heading text-charcoal leading-snug">{{ board_site|default:"This site" }} has none drawn yet</h2>
+                <h2 class="mt-1 text-xl font-bold font-heading text-charcoal leading-snug">{% if site_choice == '_all' %}No site has any{% else %}{{ site_label }} has none{% endif %} drawn yet</h2>
                 <p class="mt-2 text-sm text-sage leading-relaxed">
                     {{ board_payload.total }} location{{ board_payload.total|pluralize }} here {{ board_payload.total|pluralize:"is,are" }} tracked by name only. Occupancy and rest still work in the list beside this.
                 </p>
                 {% if feature_access.locations.full %}
                 <div class="mt-4 flex flex-wrap gap-2">
-                    <a href="{% url 'boundary_import_upload' %}?site={{ board_site|urlencode }}" class="btn-primary">Import field map</a>
+                    <a href="{% url 'boundary_import_upload' %}{% if site_choice != '_all' %}?site={{ board_site|urlencode }}{% endif %}" class="btn-primary">Import field map</a>
                     <a href="{% url 'location_create' %}" hx-get="{% url 'location_create' %}"
                        hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                        data-popup-title="Add location" class="btn-secondary">Add a location</a>

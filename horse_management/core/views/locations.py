@@ -507,13 +507,25 @@ class LocationListView(FeatureAccessMixin, ListView):
         one (core.dashboard.board.all_sites_payload)."""
         from ..dashboard import board
 
-        bands, _names, _choices, chosen = self._site_choice()
+        bands, names, _choices, chosen = self._site_choice()
         keys = self._chosen_bands()
         if not keys:
             return None
-        if chosen == self.SITE_ALL:
-            return board.all_sites_payload(bands, keys)
-        return bands[keys[0]]
+        if chosen != self.SITE_ALL:
+            return bands[keys[0]]
+        payload = board.all_sites_payload(bands, keys)
+        # The map of All sites opens on a close view of one site: the
+        # last single site the person looked at, else the yard's default
+        # (docs/LOCATIONS_FILTERS_PLAN.md 4.1). A site with no shape has
+        # nothing to look at, so a mapped site comes first.
+        mapped_names = [name for name in names if bands[name]['located']]
+        start = self.request.session.get(self.SESSION_LAST_SITE)
+        if start not in names:
+            start = self._default_site(names, mapped_names)
+        if start not in mapped_names and mapped_names:
+            start = mapped_names[0]
+        payload['start_site'] = start
+        return payload
 
     def _open_pk(self, payload):
         """``?open=<pk>``: a location of this site to open in the rail."""
