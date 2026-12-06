@@ -13,7 +13,7 @@ Now Injury is one of the Record tiles, and a new vet visit for a horse
 says where the injury form is.
 """
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from core.models import Horse
@@ -59,15 +59,22 @@ class RecordTileTests(Base):
         self.assertNotContains(response, TILE)
 
 
+@override_settings(TRAINING_ENABLED=True)
 class VetVisitHintTests(Base):
+    """The vet visit form makes a new injury itself now
+    (docs/INJURY_CARE_PLAN.md, 2.3). The line sends a person to the injury
+    form only for what the injury form adds: the training status."""
+
     def setUp(self):
         super().setUp()
         self.add_url = reverse('vet_visit_create')
+        self.client.force_login(make_user_with_access('trainer', health='full', horses='view', training='full'))
 
     def test_a_new_vet_visit_in_the_sheet_says_where_the_injury_form_is(self):
         response = self.client.get(f'{self.add_url}?horse={self.horse.pk}', **POPUP)
         self.assertContains(response, HINT)
-        self.assertContains(response, 'For an injury, use')
+        self.assertContains(response, 'Box rest or rest from work?')
+        self.assertContains(response, 'It also sets the training status.')
         # The link puts the injury form in the same sheet, with its title.
         self.assertContains(response, f'hx-get="{self.form_url}"')
         self.assertContains(response, 'data-popup-title="Injury for Thunder"')
@@ -93,6 +100,14 @@ class VetVisitHintTests(Base):
         url = reverse('vet_visit_update', args=[visit.pk])
         for headers in ({}, POPUP):
             self.assertNotContains(self.client.get(url, **headers), HINT)
+
+    def test_no_hint_for_a_person_who_cannot_set_the_training_status(self):
+        self.client.force_login(make_user_with_access('watcher', health='full', horses='view', training='view'))
+        self.assertNotContains(self.client.get(f'{self.add_url}?horse={self.horse.pk}', **POPUP), HINT)
+
+    @override_settings(TRAINING_ENABLED=False)
+    def test_no_hint_with_training_off(self):
+        self.assertNotContains(self.client.get(f'{self.add_url}?horse={self.horse.pk}', **POPUP), HINT)
 
     def test_the_form_comes_back_with_the_hint_after_a_fault(self):
         response = self.client.post(f'{self.add_url}?horse={self.horse.pk}', {'horse': self.horse.pk}, **POPUP)

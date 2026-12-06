@@ -1,17 +1,19 @@
 {% comment %}
-On a new vet visit for one horse: where the injury form is. A person who
-starts from Vet visit looks here for the injury; the vet visit form
-records no injury. The injury form records the vet visit also
-(health/injury.py), so the person does not type it two times.
+On a new vet visit for one horse: where to set the training status for an
+injury. The vet visit form makes a new injury itself (the box "For an
+injury or condition", docs/INJURY_CARE_PLAN.md, 2.3). The injury form does
+that too, and it also sets Box rest or Resting and takes the horse off the
+lot boards (health/injury.py). So the line shows only to a person who can
+set the training status.
 
-Context: injury_horse (empty with no horse in the address, and on Edit),
-in_popup.
+Context: injury_horse (empty with no horse in the address, on Edit, and
+for a person who cannot set the training status), in_popup.
 {% endcomment %}
 {% if injury_horse %}
 <p class="text-sm text-charcoal-light" data-testid="injury-hint">
-    For an injury, use
-    <a href="{% url 'injury_create' injury_horse.pk %}" class="link font-medium tap-pad"
+    Box rest or rest from work?
+    Use <a href="{% url 'injury_create' injury_horse.pk %}" class="link font-medium tap-pad"
        {% if in_popup %}hx-get="{% url 'injury_create' injury_horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ injury_horse.name }}"{% endif %}>Record an injury</a>.
-    That form records the vet visit also.
+    It also sets the training status.
 </p>
 {% endif %}

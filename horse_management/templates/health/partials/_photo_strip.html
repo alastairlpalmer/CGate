@@ -1,0 +1,23 @@
+{% comment %}
+Photos as small pictures in a row, on a Timeline row of an injury: its
+first day, a later day with photos, a treatment (docs/INJURY_CARE_PLAN.md,
+2.1). A tap opens the full-screen viewer (static/js/lightbox.js), which
+goes through the photos of the row. The photos of a vet visit have their
+own strip (_visit_photo_strip.html).
+
+Context: photos (each with `viewer_caption`), title (the heading in the
+viewer), group and key (together one name for each row, so that each row
+is its own set in the viewer), of (what the photos show, for a screen
+reader: "Cut front leg"), day (optional: "Day 2").
+{% endcomment %}
+<div class="flex flex-wrap gap-1.5 mt-1.5" data-testid="photo-strip">
+    {% for photo in photos %}
+    <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
+       data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ title }}"
+       data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="{{ group }}-{{ key }}">
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+             alt="Photo {{ forloop.counter }} of {{ of }}{% if day %}, {{ day|lower }}{% endif %}"
+             class="w-12 h-12 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+    </a>
+    {% endfor %}
+</div>

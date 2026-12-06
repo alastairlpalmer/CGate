@@ -209,12 +209,18 @@ class VetVisitFormTests(Base):
         self.assertEqual(field.empty_label, 'Not for an injury or condition')
         self.assertEqual(field.label, 'For an injury or condition')
 
-    def test_no_box_with_no_condition_or_no_horse(self):
-        self.assertNotIn('condition', VetVisitForm(initial={'horse': self.otis.pk}).fields)
-        self.injury()
-        self.assertNotIn('condition', VetVisitForm().fields)
-        self.assertNotIn('condition', VetVisitForm(initial={'horse': self.wren.pk}).fields)
-        self.assertIn('condition', VetVisitForm(initial={'horse': self.otis.pk}).fields)
+    def test_the_box_is_always_there_with_a_new_choice(self):
+        """With no condition, or no horse yet, the box still offers a new
+        injury (docs/INJURY_CARE_PLAN.md, 2.3). Only the horse's own
+        conditions are listed."""
+        def values(form):
+            return [str(value) for value, _ in form.fields['condition'].choices]
+
+        self.assertEqual(values(VetVisitForm(initial={'horse': self.otis.pk})), ['', 'new'])
+        cut = self.injury()
+        self.assertEqual(values(VetVisitForm()), ['', 'new'])
+        self.assertEqual(values(VetVisitForm(initial={'horse': self.wren.pk})), ['', 'new'])
+        self.assertEqual(values(VetVisitForm(initial={'horse': self.otis.pk})), ['', str(cut.pk), 'new'])
 
     def test_in_the_sheet_the_box_is_with_the_first_boxes(self):
         self.injury()
@@ -253,12 +259,16 @@ class VetVisitFormTests(Base):
         visit.refresh_from_db()
         self.assertIsNone(visit.condition)
 
-    def test_a_visit_that_goes_to_another_horse_loses_the_injury_of_the_first_horse(self):
+    def test_a_visit_that_goes_to_another_horse_cannot_keep_the_injury_of_the_first_horse(self):
         cut = self.injury()
         visit = self.visit(condition=cut)
         url = reverse('vet_visit_update', args=[visit.pk])
-        # Wren has no condition: the box is not in the form that comes back.
+        # Wren has no condition. The box is always there now, so the form
+        # refuses the injury of Otis, as it does when Wren has conditions.
         response = self.client.post(url, self.visit_data(horse=self.wren, condition=cut.pk))
+        self.assertContains(response, 'Choose an injury or condition of this horse.')
+        # With "Not for an injury or condition" it saves, with no condition.
+        response = self.client.post(url, self.visit_data(horse=self.wren, condition=''))
         self.assertEqual(response.status_code, 302)
         visit.refresh_from_db()
         self.assertEqual((visit.horse, visit.condition), (self.wren, None))

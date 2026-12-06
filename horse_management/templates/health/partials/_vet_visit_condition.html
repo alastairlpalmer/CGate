@@ -1,0 +1,37 @@
+{% comment %}
+"For an injury or condition" on the vet visit form, in the pop-up sheet
+(after Reason, PopupFormMixin.popup_main_extra_at) and on
+the full page (docs/INJURY_CARE_PLAN.md, 2.3). The choices: none, the conditions of
+the horse, and "New injury or condition…", which opens three boxes. One
+save makes the condition and the visit joined to it
+(health.forms.VetVisitForm.save).
+
+Context: form (VetVisitForm).
+{% endcomment %}
+{% with cond=form.condition.value|default_if_none:'' %}
+<fieldset class="space-y-3{% if form.condition.errors %} field-invalid{% endif %}" data-testid="visit-condition-part" aria-label="Injury or condition"
+          x-data="{ cond: '{{ cond|stringformat:'s'|escapejs }}' }">
+    <div>
+        <label for="{{ form.condition.id_for_label }}" class="block text-sm font-medium text-charcoal">{{ form.condition.label }}</label>
+        {{ form.condition }}
+        {% if form.condition.errors %}<p id="{{ form.condition.auto_id }}_error" class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.condition.errors.0 }}</p>{% endif %}
+        <p class="mt-1 text-xs text-sage" x-show="cond !== 'new'">{{ form.condition.help_text }}</p>
+    </div>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" x-show="cond === 'new'"{% if cond|stringformat:'s' != 'new' %} x-cloak{% endif %} data-testid="visit-new-condition">
+        {% include "includes/form_field.html" with field=form.new_condition_name span="2" required=True %}
+        <div class="sm:col-span-2">
+            <p class="block text-sm font-medium text-charcoal" id="new-condition-kind-label">{{ form.new_condition_kind.label }}</p>
+            <div class="choice-seg mt-1" role="radiogroup" aria-labelledby="new-condition-kind-label">
+                {% for choice in form.new_condition_kind %}
+                <label class="choice-seg-item">
+                    <input type="radio" name="{{ form.new_condition_kind.html_name }}" value="{{ choice.data.value }}" class="sr-only"{% if choice.data.selected %} checked{% endif %}>
+                    <span>{{ choice.choice_label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </div>
+        {% include "includes/form_field.html" with field=form.new_condition_body_part span="2" %}
+        <p class="sm:col-span-2 text-xs text-sage">This records the injury or condition, Active from the date of the visit, with this visit joined to it. Add photos below, or later from the injury.</p>
+    </div>
+</fieldset>
+{% endwith %}

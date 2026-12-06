@@ -37,7 +37,10 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
 
         <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
             {% for field in form.visible_fields %}
-                {% if field.name in popup_deferred_fields %}
+                {% if popup_main_extra_at and field.name == popup_main_extra_at %}
+                    {# The part takes the place of this field (PopupFormMixin.popup_main_extra_at) #}
+                    <div class="sm:col-span-2">{% include popup_main_extra_template %}</div>
+                {% elif field.name in popup_deferred_fields %}
                     {# Rendered by popup_extra_template below, not in the grid #}
                 {% elif field.name in popup_empty_fields %}
                     {# A box with nothing to choose (PopupFormMixin._popup_empty_fields): not in the sheet #}
@@ -48,6 +51,11 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
                 {% endif %}
             {% endfor %}
         </div>
+
+        {% if popup_main_extra_template and not popup_main_extra_at %}
+        {# A part that a usual record needs, which the grid cannot draw (PopupFormMixin.popup_main_extra_template) #}
+        {% include popup_main_extra_template %}
+        {% endif %}
 
         {% if popup_more_fields %}
         {% comment %}What a usual record does not need

@@ -78,7 +78,8 @@ class PopupGenericFormTestCase(TestCase):
             }, {'name': ''}),
             ('vet_visit_create', q, VetVisit, {
                 'horse': self.horse.pk, 'date': today, 'reason': 'Lameness check', 'cost': '40',
-            }, {'reason': ''}),
+            # A visit for an injury can have no reason (docs/INJURY_CARE_PLAN.md, 2.3): the date is needed.
+            }, {'date': ''}),
             ('charge_create', q, ExtraCharge, {
                 'horse': self.horse.pk, 'owner': self.owner.pk,
                 'charge_type': _first_choice(ExtraChargeForm, 'charge_type'),

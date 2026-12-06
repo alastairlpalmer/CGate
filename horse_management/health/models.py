@@ -916,6 +916,70 @@ class VisitPhoto(models.Model):
         return f"Photo {self.photo_id} of vet visit {self.visit_id}"
 
 
+class Treatment(models.Model):
+    """Care that the yard gives a horse itself, not the vet: walking in
+    hand, stretches, a new bandage, cold hosing (docs/INJURY_CARE_PLAN.md,
+    2.2). Most often it is for an injury, and the injury shows it.
+
+    A treatment has no cost and makes no charge: the vet's work and its
+    cost are a ``VetVisit``.
+    """
+
+    horse = models.ForeignKey(
+        'core.Horse', on_delete=models.CASCADE, related_name='treatments'
+    )
+    # The injury or condition that the treatment is for, of the same horse
+    # (health.treatments.TreatmentForm). Empty for care that is for no
+    # condition. A condition that is deleted leaves its treatments.
+    condition = models.ForeignKey(
+        MedicalCondition, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='treatments', verbose_name='For an injury or condition',
+    )
+    date = models.DateField()
+    what = models.CharField('What did you do?', max_length=200)
+    minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-date', '-pk']
+        indexes = [
+            models.Index(fields=['horse', 'date'], name='treatment_horse_date'),
+        ]
+
+    def __str__(self):
+        return f"{self.horse.name} - {self.what} ({self.date})"
+
+
+class TreatmentPhoto(models.Model):
+    """A photo of a horse that belongs to one treatment: the bandage that
+    was put on, the leg after cold hosing.
+
+    The same shape as ``VisitPhoto``: the photo itself is a
+    ``core.HorsePhoto`` (with the Injury category), so it is also in the
+    horse's Photos card. A treatment that is for an injury shows its
+    photos in that injury also (``health.injury_photos.condition_photos``).
+    """
+
+    treatment = models.ForeignKey(
+        Treatment, on_delete=models.CASCADE, related_name='photo_links'
+    )
+    photo = models.OneToOneField(
+        'core.HorsePhoto', on_delete=models.CASCADE, related_name='treatment_link'
+    )
+
+    class Meta:
+        ordering = ['pk']
+
+    def __str__(self):
+        return f"Photo {self.photo_id} of treatment {self.treatment_id}"
+
+
 class BreedingRecord(models.Model):
     """Breeding and foaling record for a mare."""
 

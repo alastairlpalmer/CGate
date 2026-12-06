@@ -13,11 +13,16 @@ button for a visit of the horse that is recorded and joined to nothing,
 and "Add a vet visit" (plan 9.9, health/injury_visits.py).
 
 The photos of a vet visit that is for the injury are here also, with the
-mark "Vet" (plan 9.13, health/visit_photos.py).
+mark "Vet" (plan 9.13, health/visit_photos.py). So are the photos of a
+treatment, with the mark "Treatment".
+
+After the vet visits: the treatments, the care that the yard gave
+(docs/INJURY_CARE_PLAN.md, 2.2, health/treatments.py), each with Edit, and
+"Add treatment" in the footer.
 
 Context (health.injury_photos.detail_context): condition, horse, groups,
 pair, photo_count, day_now, can_change, in_popup; visits (each with its
-photos), loose_visits, visit_reason; saved_note and skipped after a save.
+photos), loose_visits, visit_reason, treatments (each with its photos); saved_note and skipped after a save.
 {% endcomment %}
 {# x-init: after "Add photos" the sheet still has the title of that form. #}
 <div data-injury="{{ condition.pk }}"{% if in_popup %} x-data x-init="if ($store.popup.open) { $store.popup.title = '{{ condition.name|escapejs }}' }"{% endif %}>
@@ -98,6 +103,26 @@ photos), loose_visits, visit_reason; saved_note and skipped after a save.
             {% endif %}
         </section>
 
+        {# The care that the yard gave, newest first (docs/INJURY_CARE_PLAN.md, 2.2). #}
+        <section aria-labelledby="injury-treatments-title" data-testid="injury-treatments">
+            <h3 id="injury-treatments-title" class="injury-heading">Treatments{% if treatments %} <span class="font-normal normal-case tracking-normal">{{ treatments|length }}</span>{% endif %}</h3>
+            {% for treatment in treatments %}
+            <div class="flex items-start justify-between gap-3 py-1.5{% if not forloop.first %} border-t border-light-sage{% endif %}" data-testid="injury-treatment">
+                <div class="min-w-0">
+                    <p class="text-sm text-charcoal"><span class="font-semibold">{{ treatment.date|date:"D j M Y" }}</span> &middot; {{ treatment.what }}{% if treatment.minutes %} <span class="text-charcoal-light">&middot; {{ treatment.minutes }} min</span>{% endif %}</p>
+                    {% if treatment.notes %}<p class="text-sm text-charcoal-light whitespace-pre-line">{{ treatment.notes }}</p>{% endif %}
+                    {% if treatment.photos %}<p class="text-xs text-sage mt-0.5" data-testid="injury-treatment-photos">{{ treatment.photos|length }} photo{{ treatment.photos|length|pluralize }}, in Photos below</p>{% endif %}
+                </div>
+                {% if can_change %}
+                <a href="{% url 'treatment_update' treatment.pk %}?injury={{ condition.pk }}" class="link text-xs tap-pad inline-flex justify-center min-w-[44px] shrink-0" aria-label="Edit the treatment of {{ treatment.date|date:'j M Y' }}"
+                   {% if in_popup %}hx-get="{% url 'treatment_update' treatment.pk %}?injury={{ condition.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit treatment"{% endif %}>Edit</a>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="text-sm text-sage">No treatment yet. A treatment is care that you give: a bandage, walking in hand, stretches.</p>
+            {% endfor %}
+        </section>
+
         {% if pair %}
         <section aria-labelledby="injury-pair-title" data-testid="injury-pair">
             <h3 id="injury-pair-title" class="injury-heading">First and latest</h3>
@@ -132,10 +157,11 @@ photos), loose_visits, visit_reason; saved_note and skipped after a save.
                            data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
                            data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="injury-{{ condition.pk }}">
                             <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
-                                 alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}{% if photo.from_visit %}, from a vet visit{% endif %}"
+                                 alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}{% if photo.from_visit %}, from a vet visit{% elif photo.from_treatment %}, from a treatment{% endif %}"
                                  class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
                             {# Added on a vet visit of the injury (plan 9.13). #}
-                            {% if photo.from_visit %}<span class="injury-photo-tag" data-testid="photo-from-visit">Vet</span>{% endif %}
+                            {% if photo.from_visit %}<span class="injury-photo-tag" data-testid="photo-from-visit">Vet</span>
+                            {% elif photo.from_treatment %}<span class="injury-photo-tag" data-testid="photo-from-treatment">Treatment</span>{% endif %}
                         </a>
                         {% endfor %}
                     </div>
@@ -149,16 +175,20 @@ photos), loose_visits, visit_reason; saved_note and skipped after a save.
 
     <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
         {% if in_popup %}
-        <button type="button" class="btn-secondary" @click="$store.popup.close()">Close</button>
+        {# On a phone the sheet has room for two buttons only; its X closes it. #}
+        <button type="button" class="btn-secondary{% if can_change %} hidden sm:inline-flex{% endif %}" @click="$store.popup.close()">Close</button>
         {% else %}
         <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary">Back to {{ horse.name }}</a>
         {% endif %}
         {% if can_change %}
-        <a href="{% url 'injury_photos_add' condition.pk %}" class="btn-primary"
+        {# A treatment takes photos too; "Add photos" is for photos with no care given. #}
+        <a href="{% url 'injury_photos_add' condition.pk %}" class="btn-secondary whitespace-nowrap" data-testid="injury-add-photos"
            {% if in_popup %}hx-get="{% url 'injury_photos_add' condition.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Photos for {{ condition.name }}"{% endif %}>
             <svg class="w-4 h-4" aria-hidden="true"><use href="#i-camera"/></svg>
             Add photos
         </a>
+        <a href="{% url 'treatment_create' horse.pk %}?injury={{ condition.pk }}" class="btn-primary whitespace-nowrap" data-testid="injury-add-treatment"
+           {% if in_popup %}hx-get="{% url 'treatment_create' horse.pk %}?injury={{ condition.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Treatment for {{ horse.name }}"{% endif %}>Add treatment</a>
         {% endif %}
     </div>
 </div>

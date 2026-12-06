@@ -193,10 +193,13 @@ class NewVisitTests(Base):
         self.assertNotIn('images', response.context['popup_more_fields'])
         self.assertNotContains(response, 'Add the photos again')
 
-    def test_the_hint_does_not_send_a_person_to_the_injury_form_for_photos(self):
+    def test_the_form_does_not_send_a_person_to_the_injury_form_for_photos(self):
+        # With Training off the line is not there: the box "For an injury
+        # or condition" makes a new injury (docs/INJURY_CARE_PLAN.md, 2.3).
         response = self.client.get(self.add_url, **POPUP)
-        self.assertContains(response, 'data-testid="injury-hint"')
+        self.assertNotContains(response, 'data-testid="injury-hint"')
         self.assertNotContains(response, 'That form takes photos')
+        self.assertContains(response, 'New injury or condition…')
 
     def test_the_full_page_has_the_photos_part_and_sends_files(self):
         response = self.client.get(self.add_url)
