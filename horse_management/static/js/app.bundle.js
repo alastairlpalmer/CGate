@@ -5148,6 +5148,8 @@
     var FIT_PADDING = [36, 36];
     // The least height of map above the phone's sheet worth fitting to.
     var FIT_BAND_MIN = 80;
+    // The space between the kind filter on the map and the top of a fit.
+    var FIT_CHIP_GAP = 8;
     // All sites (docs/LOCATIONS_FILTERS_PLAN.md 4.1): the pointer stays on
     // a row this long before the map moves to a site out of view, so a
     // quick run down the list does not swing the map; then the move.
@@ -5185,6 +5187,15 @@
 
     function haversine(a, b) {
         return window.YardwayGeo ? YardwayGeo.haversineMetres(a[0], a[1], b[0], b[1]) : Infinity;
+    }
+
+    // Each drawn path of a layer: a boundary is a group of polygons, a
+    // point is one circle or square. A path not on the map yet has none.
+    function eachPath(layer, fn) {
+        if (!layer) return;
+        if (layer.eachLayer) { layer.eachLayer(function (part) { eachPath(part, fn); }); return; }
+        var el = layer.getElement && layer.getElement();
+        if (el) fn(el);
     }
 
     document.addEventListener('alpine:init', function () {
@@ -5277,9 +5288,16 @@
                     window.addEventListener('yardway:map-select', this._onSelect);
                     this._onKind = function (e) {
                         if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
-                        self.kind = e.detail.kind || 'all';
+                        var kind = e.detail.kind || 'all';
+                        var changed = kind !== self.kind;
+                        self.kind = kind;
                         self.paintShapes();
                         self.paintKind();
+                        // The other kind's badges leave the layout, so
+                        // the badges that stay have more room.
+                        self._decided = null;
+                        self.place();
+                        if (changed) self.showKind();
                     };
                     window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };
@@ -5665,7 +5683,7 @@
                         ));
                         this.fitZoom = this.map.getZoom();
                     }
-                    if (this.picks) this.paintShapes();
+                    if (this.picks) { this.paintShapes(); this.paintKind(); }
                     this.place();
                 },
 
@@ -5833,16 +5851,40 @@
                     return (loc.is_barn ? 'barn' : 'field') === this.kind;
                 },
 
-                // The badges and names of the other kind: faint, and no name.
-                // Inline, so the filter costs the stylesheet nothing. A
-                // faint shape still answers a click.
+                // The other kind (docs/LOCATIONS_COMPACT_PLAN.md 3): its
+                // shapes are faint (paintShapes), its badges and names
+                // are not placed (place), and a pointer goes through its
+                // shapes to the map, as if they were not there.
                 paintKind: function () {
                     var self = this;
-                    Object.keys(this.badges).forEach(function (pk) {
-                        var shows = self.kindShows(pk);
-                        self.badges[pk].style.opacity = shows ? '' : '0.35';
-                        if (self.labels[pk]) self.labels[pk].style.visibility = shows ? '' : 'hidden';
+                    Object.keys(this.layers).forEach(function (pk) {
+                        var through = self.kindShows(pk) ? '' : 'none';
+                        eachPath(self.layers[pk], function (el) { el.style.pointerEvents = through; });
                     });
+                },
+
+                // The kind just chosen has nothing in view (the map was
+                // moved away, or All sites shows a site with none of it):
+                // go to where it is. When some of it is in view, the map
+                // stays where it is.
+                showKind: function () {
+                    if (!this.map || this.fitZoom == null || this.kind === 'all') return;
+                    var self = this;
+                    var view = this.map.getBounds();
+                    var seen = false;
+                    var sites = [];
+                    Object.keys(this.locs).forEach(function (pk) {
+                        var b = self.bounds[pk];
+                        if (!b || !self.kindShows(pk)) return;
+                        if (view.intersects(b)) seen = true;
+                        if (sites.indexOf(self.locs[pk].site) < 0) sites.push(self.locs[pk].site);
+                    });
+                    if (seen || !sites.length) return;
+                    if (this.isAllSites()) {
+                        this.flyToSite(sites.indexOf(this.viewSite) >= 0 ? this.viewSite : sites[0]);
+                    } else {
+                        this.focus(this.highlight);
+                    }
                 },
 
                 // A white line under the active shape's dark one, so it
@@ -5900,11 +5942,25 @@
                 // can see. The sheet's real edge is measured rather than
                 // repeated as a number here.
                 fitPadding: function (el) {
-                    if (this.variant !== 'phone' || !el) { return { padding: FIT_PADDING }; }
+                    if (!el) { return { padding: FIT_PADDING }; }
                     var box = el.getBoundingClientRect();
+                    var top = FIT_PADDING[1];
+                    // The kind filter in the corner of the map: fit under it,
+                    // so no shape starts behind it.
+                    var host = this.$el.parentElement;
+                    var chip = host && host.querySelector('.loc-map-kind');
+                    if (chip && chip.offsetParent !== null) {
+                        top = Math.max(top, chip.getBoundingClientRect().bottom - box.top + FIT_CHIP_GAP);
+                    }
+                    if (this.variant !== 'phone') {
+                        if (top === FIT_PADDING[1]) { return { padding: FIT_PADDING }; }
+                        return {
+                            paddingTopLeft: [FIT_PADDING[0], Math.round(top)],
+                            paddingBottomRight: [FIT_PADDING[0], FIT_PADDING[1]]
+                        };
+                    }
                     var sheet = document.querySelector('[data-loc-sheet]');
                     var bottom = sheet ? box.bottom - sheet.getBoundingClientRect().top : 0;
-                    var top = FIT_PADDING[1];
                     bottom = Math.max(FIT_PADDING[1], bottom + 12);
                     // A sheet pulled up to full leaves too thin a band to
                     // fit to. Half leaves enough, even on a small phone.
@@ -5957,6 +6013,8 @@
                     if (!light || !this._decided) {
                         var inView = Object.keys(this.badges).filter(function (pk) {
                             if (self.visible && !self.visible[pk]) return false;
+                            // The other kind has no badge; the open one keeps its own.
+                            if (!self.kindShows(pk) && !isHighlight(pk)) return false;
                             if (!near) return true;
                             var parts = self.badges[pk].dataset.anchor.split(',');
                             return near.contains([Number(parts[0]), Number(parts[1])]);
@@ -7025,8 +7083,9 @@
     }
 
     /** The head and the tools follow the kind: the filter, the line
-     *  under it, the horses, the words in the search box, and the sort
-     *  buttons (docs/LOCATIONS_FILTERS_PLAN.md 3.2). */
+     *  under it, the horses, the words in the search box, the sort
+     *  buttons (docs/LOCATIONS_FILTERS_PLAN.md 3.2) and the map's key
+     *  (docs/LOCATIONS_COMPACT_PLAN.md 3). */
     function applyHead(b, kind, sort) {
         var filter = b.querySelector('[data-kind-filter]');
         if (filter) {
@@ -7037,6 +7096,9 @@
             var input = b.querySelector('[data-rail-filter]');
             var words = input && input.getAttribute('data-placeholder-' + kind);
             if (words) { input.placeholder = words; }
+            // The key names the colours of grass. Barns show none of them.
+            var key = b.querySelector('[data-map-key]');
+            if (key) { key.hidden = kind === 'barn'; }
         }
         var horses = 0;
         rowsIn(b).forEach(function (r) { if (kindPasses(kind, r.kind)) { horses += r.count; } });

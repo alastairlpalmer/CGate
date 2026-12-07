@@ -22,7 +22,7 @@ Context:
     <button type="button" class="loc-site-btn" data-site-dd-button data-testid="site-button"
             aria-haspopup="true" aria-expanded="false" aria-controls="{{ menu_id }}"
             title="Change site">
-        <svg class="w-4 h-4 shrink-0 text-sage" aria-hidden="true"><use href="#i-pin"/></svg>
+        <svg class="w-4 h-4 shrink-0 text-sage max-sm:hidden" aria-hidden="true"><use href="#i-pin"/></svg>
         <span class="sr-only">Site:</span>
         <span class="truncate">{{ site_label }}</span>
         <svg class="w-4 h-4 shrink-0 text-sage transition-transform duration-150" data-site-dd-chevron
@@ -56,7 +56,7 @@ Context:
 </div>
 {% elif site_rows %}
 <p class="loc-site-btn is-static" data-testid="site-name">
-    <svg class="w-4 h-4 shrink-0 text-sage" aria-hidden="true"><use href="#i-pin"/></svg>
+    <svg class="w-4 h-4 shrink-0 text-sage max-sm:hidden" aria-hidden="true"><use href="#i-pin"/></svg>
     <span class="sr-only">Site:</span>
     <span class="truncate">{{ site_label }}</span>
 </p>

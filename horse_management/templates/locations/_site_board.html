@@ -43,27 +43,27 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
         <div id="loc-rail-detail" class="loc-rail-detail" hidden></div>
 
         <div class="loc-rail-list" data-rail-list>
-            {% comment %}The head of the list: the kind filter (Fields | Barns | All)
-            where the site has barns (docs/LOCATIONS_FILTERS_PLAN.md 3.1),
-            and the horses in the rows that show. The site is the choice in
-            the page's top bar, so it is not here.{% endcomment %}
+            {% comment %}The head of the list: one line that says what the list
+            holds, and the horses in the rows that show. The kind filter
+            (Fields | Barns | All, where the site has barns) is on the map
+            when there is one (docs/LOCATIONS_COMPACT_PLAN.md 2), and here
+            when there is not. The site is the choice in the page's top bar,
+            so it is not here.{% endcomment %}
             {% with kinds=board_kinds %}
             <div class="loc-rail-head">
-                <div class="flex items-center gap-2.5">
-                    {% if kinds.filter %}
-                    {% include 'locations/_kind_filter.html' %}
-                    {% else %}
-                    <p class="min-w-0 flex-1 text-sm font-semibold text-charcoal">{{ kinds.field }} field{{ kinds.field|pluralize }}</p>
-                    {% endif %}
+                {% if kinds.filter and not board_mapped %}
+                <div class="mb-2">{% include 'locations/_kind_filter.html' %}</div>
+                {% endif %}
+                <div class="flex items-center gap-2">
+                    <p class="loc-head-meta">
+                        <span data-kind-meta="field"{% if kinds.filter %} hidden{% endif %}>{{ kinds.field }} field{{ kinds.field|pluralize }} &middot; {{ kinds.fields_mapped }} on the map{% if board_ready %} &middot; {{ board_ready|length }} ready{% endif %}</span>
+                        {% if kinds.filter %}
+                        <span data-kind-meta="barn" hidden>{{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {% if kinds.stables_total %}{{ kinds.stables_filled }} of {{ kinds.stables_total }} stables in use{% else %}{{ kinds.barn_horses }} horse{{ kinds.barn_horses|pluralize }}{% endif %}</span>
+                        <span data-kind-meta="all">{{ kinds.field }} field{{ kinds.field|pluralize }} &middot; {{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {{ board_payload.located }} on the map</span>
+                        {% endif %}
+                    </p>
                     <span class="loc-chip shrink-0"><span data-loc-horses>{{ board_payload.horses }}</span> horse<span data-loc-horses-s>{{ board_payload.horses|pluralize }}</span></span>
                 </div>
-                <p class="loc-head-meta">
-                    <span data-kind-meta="field"{% if kinds.filter %} hidden{% endif %}>{{ kinds.fields_mapped }} of {{ kinds.field }} field{{ kinds.field|pluralize }} on the map{% if board_ready %} &middot; {{ board_ready|length }} ready to take horses{% endif %}</span>
-                    {% if kinds.filter %}
-                    <span data-kind-meta="barn" hidden>{{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {% if kinds.stables_total %}{{ kinds.stables_filled }} of {{ kinds.stables_total }} stables in use{% else %}{{ kinds.barn_horses }} horse{{ kinds.barn_horses|pluralize }}{% endif %}</span>
-                    <span data-kind-meta="all">{{ kinds.field }} field{{ kinds.field|pluralize }} &middot; {{ kinds.barn }} barn{{ kinds.barn|pluralize }} &middot; {{ board_payload.located }} on the map</span>
-                    {% endif %}
-                </p>
             </div>
 
             <div class="loc-rail-controls">
@@ -88,7 +88,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
                     {% if board_parts|length > 1 %}
                     <h3 class="loc-part-head">{{ part.label }} <span class="font-normal text-sage">&middot; {{ part.horses }} horse{{ part.horses|pluralize }}</span></h3>
                     {% endif %}
-                    <div class="space-y-2" data-loc-mapped>
+                    <div class="space-y-1.5" data-loc-mapped>
                         {% if part.kinds %}
                         <p class="loc-sheet-label pt-2 pb-1" data-kind-heading="field">Fields</p>
                         <p class="loc-sheet-label pt-2 pb-1" data-kind-heading="barn">Barns</p>
@@ -125,7 +125,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
                     </div>
 
                     {% if part.unmapped %}
-                    <div class="space-y-2" data-loc-unmapped>
+                    <div class="space-y-1.5" data-loc-unmapped>
                         <div class="loc-rail-divider">
                             <span class="loc-sheet-label">Not on the map (<span data-loc-unmapped-count>{{ part.unmapped|length }}</span>)</span>
                             <span class="flex-1 border-b border-light-sage"></span>
@@ -166,7 +166,8 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
     <section class="loc-board-map">
         {% if board_mapped %}
         {% include 'partials/location_map.html' with payload=board_payload variant='full' picks='1' pinned=board_pinned %}
-        <div class="loc-map-key">
+        {% if board_kinds.filter %}{% include 'locations/_kind_filter.html' with kinds=board_kinds on_map=True %}{% endif %}
+        <div class="loc-map-key" data-map-key>
             <span><i style="background: {{ rest_key.grazing }}"></i>Grazing</span>
             <span><i style="background: {{ rest_key.rested }}"></i>Rested</span>
             <span><i style="background: {{ rest_key.recovering }}"></i>Recovering</span>

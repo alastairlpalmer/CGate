@@ -56,6 +56,18 @@ class HeaderTests(BoardFixture):
         self.assertIn('data-testid="site-button"', two)
         self.assertIn('<span class="truncate">Somerford</span>', two)
 
+    def test_on_a_phone_the_bar_is_one_row_and_keeps_its_title(self):
+        """docs/LOCATIONS_COMPACT_PLAN.md 5: the view switch shows its
+        icons, with the names for a screen reader, and the site button
+        has no pin. The title stays: a phone has no section bar."""
+        Location.objects.create(name='Long Acre', site='Bicknoller')
+        body = self.client.get(self.url, {'site': 'Somerford', 'view': 'cards'}).content.decode()
+        bar = body.split('class="loc-top"', 1)[1].split('class="loc-tools"', 1)[0]
+        self.assertIn('<h1 class="page-title page-title-list">Locations</h1>', bar)
+        for name in ('Map', 'Cards', 'Usage'):
+            self.assertIn(f'<span class="max-sm:sr-only">{name}</span>', bar)
+        self.assertIn('text-sage max-sm:hidden" aria-hidden="true"><use href="#i-pin"/>', bar)
+
     def test_the_detail_says_grazing_once(self):
         url = reverse('location_preview', args=[self.grazing.pk])
         body = self.client.get(url, **RAIL).content.decode()

@@ -14,6 +14,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from shapely.geometry import Point, shape
 
+from core.boundary_import import clear_geometry_caches
 from core.dashboard import board
 from core.dashboard_widgets import WIDGETS_BY_KEY, widget_available
 from core.models import DashboardPreference, Horse, Location, Owner, Placement, RateType
@@ -37,6 +38,9 @@ def place(location, n):
 class MapLocationsTests(TestCase):
 
     def setUp(self):
+        # Another test's location can have the same pk and the same
+        # empty boundary time: start with no cached polygon.
+        clear_geometry_caches()
         self.polygon = Location.objects.create(
             name='L field', site='Somerford', capacity=4, boundary=concave_l(),
             latitude=Decimal('51.5'), longitude=Decimal('-2.1'),
@@ -159,6 +163,7 @@ class SiteBoardTests(TestCase):
     links redirect onto it."""
 
     def setUp(self):
+        clear_geometry_caches()
         self.user = make_admin()
         self.client.force_login(self.user)
         self.a = Location.objects.create(
@@ -246,6 +251,7 @@ class SiteBoardTests(TestCase):
 class NearYouCardTests(TestCase):
 
     def setUp(self):
+        clear_geometry_caches()
         self.user = make_admin()
         self.client.force_login(self.user)
         self.a = Location.objects.create(

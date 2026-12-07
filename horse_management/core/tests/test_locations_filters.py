@@ -261,11 +261,34 @@ class KindFilterTests(FiltersFixture):
 
     def test_the_filter_starts_on_all(self):
         body = self.get(view='map', site='Somerford').content.decode()
-        rail = body.split('class="loc-rail-head"', 1)[1].split('loc-rail-controls', 1)[0]
-        self.assertIn('data-loc-kind="all" aria-pressed="true"', rail)
-        self.assertIn('data-loc-kind="field" aria-pressed="false"', rail)
-        self.assertIn('Fields <span class="ml-1 font-medium tabular-nums opacity-70">2</span>', rail)
+        # The phone's part comes first in the page, then the board.
+        board = body.split('data-site-board', 1)[1]
+        on_map = board.split('class="loc-board-map"', 1)[1]
+        self.assertIn('data-loc-kind="all" aria-pressed="true"', on_map)
+        self.assertIn('data-loc-kind="field" aria-pressed="false"', on_map)
+        self.assertIn('Fields <span class="font-medium tabular-nums opacity-70">2</span>', on_map)
+        rail = board.split('class="loc-rail-head"', 1)[1].split('loc-rail-controls', 1)[0]
         self.assertIn('1 barn &middot; 1 of 2 stables in use', rail)
+
+    def test_the_filter_is_on_the_map_when_there_is_one(self):
+        """docs/LOCATIONS_COMPACT_PLAN.md 2: on the map of the board and
+        of the phone, and not in the rail or the sheet as well."""
+        body = self.get(view='map', site='Somerford').content.decode()
+        self.assertEqual(body.count('data-kind-filter'), 2)
+        self.assertEqual(body.count('class="loc-map-kind"'), 2)
+        rail = body.split('class="loc-rail-head"', 1)[1].split('loc-rail-controls', 1)[0]
+        self.assertNotIn('data-kind-filter', rail)
+        sheet = body.split('data-loc-sheet', 1)[1].split('data-site-board', 1)[0]
+        self.assertNotIn('data-kind-filter', sheet)
+
+    def test_with_no_map_the_filter_is_in_the_rail_and_the_sheet(self):
+        Location.objects.filter(site='Somerford').update(boundary=None, latitude=None, longitude=None)
+        body = self.get(view='map', site='Somerford').content.decode()
+        self.assertNotIn('class="loc-map-kind"', body)
+        rail = body.split('class="loc-rail-head"', 1)[1].split('loc-rail-controls', 1)[0]
+        self.assertIn('data-kind-filter', rail)
+        sheet = body.split('data-loc-sheet', 1)[1].split('data-site-board', 1)[0]
+        self.assertIn('data-kind-filter', sheet)
 
     def test_the_cards_have_the_filter_too(self):
         response = self.get(view='cards', site='Somerford')
@@ -273,14 +296,16 @@ class KindFilterTests(FiltersFixture):
         body = response.content.decode()
         tools = body.split('data-cards-kind', 1)[1].split('</form>', 1)[0]
         self.assertIn('data-kind-filter', tools)
-        self.assertIn('Barns <span class="segmented-count">1</span>', tools)
+        # The count is for a wide screen: on a phone the filter and the
+        # sort share one row (docs/LOCATIONS_COMPACT_PLAN.md 5).
+        self.assertIn('Barns <span class="segmented-count max-sm:hidden">1</span>', tools)
 
     def test_a_site_with_no_barn_has_no_filter(self):
         response = self.get(view='map', site='Colgate')
         self.assertFalse(response.context['board_kinds']['filter'])
         body = response.content.decode()
         self.assertNotIn('data-kind-filter', body)
-        self.assertIn('1 field</p>', body)
+        self.assertIn('1 field &middot; 1 on the map</span>', body)
 
     def test_fields_come_before_barns_in_the_rail(self):
         response = self.get(view='map', site='Somerford')

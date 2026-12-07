@@ -466,6 +466,20 @@ def display_geometry(geometry: dict, key=None) -> dict:
     return result
 
 
+def clear_geometry_caches():
+    """Empty the caches of ``display_geometry`` and ``area_hectares``.
+
+    For tests. A test database gives a new location the pk of a location
+    from an earlier test, and a test boundary has no
+    ``boundary_updated_at``, so the cache key cannot tell the two apart:
+    one test read the other's polygon. The app writes every boundary
+    through ``apply_boundary``, which sets the time, so it does not need
+    this.
+    """
+    _DISPLAY_CACHE.clear()
+    _AREA_CACHE.clear()
+
+
 def anchor_for(geometry: dict) -> tuple[float, float] | None:
     """``(lat, lng)`` guaranteed inside a stored GeoJSON geometry."""
     try:

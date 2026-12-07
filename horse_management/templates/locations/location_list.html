@@ -33,7 +33,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
     <div class="loc-tools" data-cards-kind>
         {% if card_kinds.filter %}
         {# Fields | Barns | All, as in the rail (docs/LOCATIONS_FILTERS_PLAN.md 3.2). #}
-        <div class="segmented-scroll">{% include 'locations/_kind_filter.html' with kinds=card_kinds switch=True %}</div>
+        {% include 'locations/_kind_filter.html' with kinds=card_kinds switch=True %}
         {% endif %}
         <form method="get" class="flex items-center gap-2 sm:gap-3 min-w-0">
             <!-- Preserve the non-default sort across live searches -->
@@ -42,7 +42,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
             <!-- Sort toggle: fullest locations first (default) or plain site/name order -->
             <div class="flex items-center gap-2 text-sm text-sage min-w-0" data-testid="location-sort">
                 <span class="text-xs uppercase tracking-wider font-semibold hidden sm:inline shrink-0">Sort</span>
-                <div class="segmented-scroll">
+                <div>
                     <div class="segmented" x-data="segmented" role="group" aria-label="Sort locations">
                         <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
                         <a href="{% url 'location_list' %}?view=cards{% if request.GET.search %}&amp;search={{ request.GET.search|urlencode }}{% endif %}"
@@ -53,7 +53,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
                             <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21L21 17.25"/>
                             </svg>
-                            Most horses first
+                            <span class="max-sm:sr-only">Most horses first</span>
                         </a>
                         <a href="{% url 'location_list' %}?view=cards&amp;sort=default{% if request.GET.search %}&amp;search={{ request.GET.search|urlencode }}{% endif %}"
                            @click="pick($el)"
@@ -63,7 +63,7 @@ with a sheet over it on a phone (locations/_phone_map.html).
                             <svg class="segmented-icon" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/>
                             </svg>
-                            Default
+                            <span class="max-sm:sr-only">Default</span>
                         </a>
                     </div>
                 </div>
