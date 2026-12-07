@@ -62,23 +62,8 @@
                 </div>
                 <div class="flex flex-1 flex-col px-6 pb-6 pt-1">
                     {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups tag="plan" %}{% endif %}
-                    {% for addon in area.addons %}
-                    <div id="{{ addon.key }}" class="mt-5 scroll-mt-24">
-                        <p class="flex items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-saddle/10 text-saddle">{% include "marketing/_icon.html" with name=addon.icon cls="h-4 w-4" %}</span>{{ addon.name }} <span class="text-sm font-normal text-sage">+{{ addon.price_label }} · {{ addon.status }}</span></p>
-                        <ul class="mt-2 flex flex-wrap gap-1.5 pl-9">{% for point in addon.points %}<li class="rounded-full bg-saddle/5 px-2.5 py-1 text-xs text-charcoal ring-1 ring-saddle/20">{{ point }}</li>{% endfor %}</ul>
-                    </div>
-                    {% endfor %}
-                    {% if area.addons %}
-                    <div class="mt-6 rounded-2xl bg-saddle/5 p-5 ring-1 ring-saddle/15">
-                        <p class="font-heading font-semibold text-saddle">Become a build partner</p>
-                        <ul class="mt-3 space-y-2 text-sm text-charcoal">
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Free until it is out, and for {{ partner_free_months }} months after</li>
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Tell us what your yard needs from it</li>
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Use each part as soon as it is ready</li>
-                        </ul>
-                        <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group -mb-3 mt-1 inline-flex items-center gap-2 py-3 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
-                    </div>
-                    {% endif %}
+                    {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
+                    <a href="{% url 'marketing:feature' area.key %}" class="group -mb-3 mt-auto inline-flex items-center gap-2 pt-6 pb-3 font-semibold {% if area.addons %}text-saddle{% else %}text-forest{% endif %}">See {{ area.name }} in the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
                 </div>
             </div>
             {% endfor %}

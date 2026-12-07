@@ -2,7 +2,7 @@
 
 Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
 
-**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), and the features grouped by the app's areas, Yard, Manage and Office (D12, D13). **Next:** M2 (in progress), M6 (a feature page for each area, with its videos).
+**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), the features grouped by the app's areas, Yard, Manage and Office (D12, D13, #428), and M6's pages: `/features/yard/`, `/features/manage/` and `/features/office/`, each with its videos, its steps and a `VideoObject` for Google. **Next:** M2 (in progress); a host for the videos (`MARKETING_VIDEO_URL`, decision D14); the M6 listings.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
@@ -269,6 +269,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | D11 | "Sent with Cgate" link in owner emails | Yes or no. | Your call. Ask a few yards first. |
 | D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |
 | D13 | Which plan has Staff and charge requests | Core, Pro, or not on the site. | **Decided: Staff in Core; charge approvals in Pro**, with invoicing (7 December 2026). |
+| D14 | Where the video files are | (a) A storage bucket with a CDN, for example Cloudflare R2 (no charge to send files out). (b) The app's own static files (about 20 MB more in git each time the videos change). (c) A video host such as Vimeo or YouTube (its player, its cookies). | Recommend (a). Set `MARKETING_VIDEO_URL` to the folder. Until then, each page shows posters. |
 
 ---
 

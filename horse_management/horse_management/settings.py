@@ -5,6 +5,7 @@ Django settings for horse_management project.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 from celery.schedules import crontab
@@ -887,6 +888,10 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
+# Where the films of the feature pages are (marketing/videos.py): a folder
+# on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:
+# the pages show each film's poster only.
+MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
 
 # Where the Django admin is mounted.
 # ----------------------------------
@@ -1156,6 +1161,11 @@ CSP_POLICY = {
 if POSTHOG_API_KEY and not POSTHOG_PROXY:
     CSP_POLICY['DIRECTIVES']['connect-src'] += [POSTHOG_HOST, POSTHOG_ASSET_HOST]
     CSP_POLICY['DIRECTIVES']['script-src'] += [POSTHOG_ASSET_HOST]
+
+# The films of the feature pages, when they are on another host.
+if MARKETING_VIDEO_URL.startswith(('https://', 'http://')):
+    _video_host = urlsplit(MARKETING_VIDEO_URL)
+    CSP_POLICY['DIRECTIVES']['media-src'] = ["'self'", f'{_video_host.scheme}://{_video_host.netloc}']
 
 # The "Sign in with Google" button posts a form to this site, which answers
 # with a redirect to Google. Chrome applies form-action to that redirect

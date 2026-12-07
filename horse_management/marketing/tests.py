@@ -496,3 +496,101 @@ class TrialAndNoticeTests(TestCase):
         pricing = self.client.get('/pricing/').content.decode()
         self.assertIn('a free 30-day trial', pricing)
         self.assertIn('1 month&#x27;s notice', pricing)
+
+
+FILMS = override_settings(MARKETING_VIDEO_URL='https://videos.example.com/cgate/')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class FeaturePageTests(TestCase):
+    """A page for each area of the app, with its films (decision D10)."""
+
+    def html(self, area):
+        response = self.client.get(reverse('marketing:feature', args=[area]))
+        self.assertEqual(response.status_code, 200, area)
+        return response.content.decode()
+
+    def test_each_area_has_a_page_with_its_groups(self):
+        from .content import AREA_PAGES, area_page
+
+        for key in ('yard', 'manage', 'office'):
+            html = self.html(key)
+            self.assertIn('<h1 id="page-title"', html)
+            self.assertIn(AREA_PAGES[key]['heading'], html)
+            # The tabs mark this area only.
+            for other in AREA_PAGES:
+                marked = rf'href="/features/{other}/"[^>]*aria-current="page"'
+                (self.assertRegex if other == key else self.assertNotRegex)(html, marked)
+            for group in area_page(key)['groups']:
+                self.assertIn(f'id="{group["key"]}"', html)
+        self.assertIn('Become a build partner', self.html('manage'))
+
+    def test_an_unknown_area_is_not_found(self):
+        self.assertEqual(self.client.get('/features/stud/').status_code, 404)
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_the_pages_are_not_found(self):
+        self.assertEqual(self.client.get('/features/yard/').status_code, 404)
+
+    def test_every_film_has_a_poster_and_its_steps(self):
+        from django.contrib.staticfiles import finders
+
+        from .content import AREAS, VIDEOS
+        from .videos import chapters
+
+        self.assertEqual({video['area'] for video in VIDEOS}, {area['key'] for area in AREAS})
+        for video in VIDEOS:
+            self.assertTrue(finders.find(f'marketing/videos/{video["key"]}.jpg'), video['key'])
+            steps, length = chapters(video['key'])
+            self.assertGreaterEqual(len(steps), 3, video['key'])
+            self.assertGreater(length, steps[-1][0], video['key'])
+            self.assertEqual([start for start, _ in steps], sorted(start for start, _ in steps), video['key'])
+
+    def test_without_the_films_on_line_each_shows_its_poster(self):
+        html = self.html('yard')
+        self.assertNotIn('<video', html)
+        self.assertIn('/static/marketing/videos/horses.jpg', html)
+        self.assertIn('Record a vaccination in two taps', html)
+        self.assertNotIn('data-start', html)
+        self.assertNotIn('VideoObject', html)
+
+    @FILMS
+    def test_with_the_films_on_line_each_plays_with_its_steps(self):
+        html = self.html('office')
+        self.assertIn('<source src="https://videos.example.com/cgate/office.mp4" type="video/mp4">', html)
+        self.assertIn('<source src="https://videos.example.com/cgate/office.webm" type="video/webm">', html)
+        self.assertRegex(html, r'<video [^>]*muted[^>]*playsinline[^>]*preload="none"[^>]*poster="/static/marketing/videos/office.jpg"')
+        self.assertRegex(html, r'data-start="0\.7"')
+        self.assertNotIn('horses.jpg', html)  # Yard's films are on the Yard page only.
+
+    @FILMS
+    def test_with_the_films_on_line_search_engines_see_each_film(self):
+        import json
+
+        found = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html('yard'), re.S)
+        films = json.loads(found.group(1))
+        self.assertEqual([film['name'] for film in films],
+                         ['Horses in Cgate', 'Fields and feed in Cgate', 'A horse comes back in Cgate', 'Health in Cgate'])
+        self.assertEqual(films[0]['@type'], 'VideoObject')
+        self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/horses.mp4')
+        self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/horses.jpg'))
+        self.assertRegex(films[0]['duration'], r'^PT\d+S$')
+
+    def test_a_film_links_to_the_features_it_shows(self):
+        html = self.html('yard')
+        # On this page, and on the page of another area.
+        self.assertIn('href="#maps"', html)
+        self.assertIn('href="/features/office/#invoicing"', html)
+        self.assertRegex(html, r'Maps, stables and fields · Pro')
+
+    def test_home_links_to_each_page(self):
+        html = self.client.get('/').content.decode()
+        for key in ('yard', 'manage', 'office'):
+            self.assertIn(f'href="/features/{key}/"', html)
+
+    def test_the_length_of_a_film_for_search_engines(self):
+        from .videos import iso_length
+
+        self.assertEqual(iso_length(46.9), 'PT47S')
+        self.assertEqual(iso_length(75), 'PT1M15S')
+        self.assertEqual(iso_length(0.2), 'PT1S')

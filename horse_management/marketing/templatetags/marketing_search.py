@@ -37,6 +37,31 @@ def organization_json_ld(context):
         'url': search.absolute_url(request, '/'),
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
     }
+    return _json_ld(data)
+
+
+@register.simple_tag(takes_context=True)
+def videos_json_ld(context, films):
+    """A ``VideoObject`` for each film on the page that can be played, so
+    Google can show it in video results. Nothing while the films are not
+    on line (marketing/videos.py)."""
+    from .. import content
+
+    request = context['request']
+    data = [{
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        'name': f'{film["title"]} in Cgate',
+        'description': film['line'],
+        'thumbnailUrl': search.absolute_url(request, film['poster']),
+        'uploadDate': content.VIDEOS_MADE,
+        'duration': film['iso_length'],
+        'contentUrl': search.absolute_url(request, film['sources'][-1]['src']),
+    } for film in films if film['sources']]
+    return _json_ld(data) if data else ''
+
+
+def _json_ld(data):
     text = json.dumps(data, indent=2).translate(_JSON_SCRIPT_ESCAPES)
     # json_script cannot give type="application/ld+json", which Google needs.
     # The JSON is escaped as json_script does it (< > & become \u escapes),

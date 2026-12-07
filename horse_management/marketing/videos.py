@@ -1,0 +1,78 @@
+"""The short films of the app on the feature pages (content.VIDEOS).
+
+tools/demo_videos/ makes each film. These files of each go in
+static/marketing/videos/:
+
+    <key>.jpg   the poster: the picture before the film plays
+    <key>.vtt   the captions: the words at the foot of the film, with times
+
+The films themselves (<key>.mp4 and <key>.webm) are big, so they are not
+in the repository. They are at MARKETING_VIDEO_URL (a storage bucket or a
+CDN). While it is not set, each page shows the poster only.
+
+The steps beside each film come from its captions file, so the words and
+times are always those of the film.
+"""
+
+import functools
+import re
+from pathlib import Path
+
+from django.conf import settings
+from django.templatetags.static import static
+
+FOLDER = 'marketing/videos'
+_CUE_TIME = re.compile(r'^(\d+):(\d\d):(\d\d)\.(\d{3}) --> (\d+):(\d\d):(\d\d)\.(\d{3})$')
+
+
+def base_url():
+    """Where the films are, without a trailing slash, or '' when they are not on line."""
+    return (getattr(settings, 'MARKETING_VIDEO_URL', '') or '').strip().rstrip('/')
+
+
+def _seconds(hours, minutes, seconds, thousandths):
+    return int(hours) * 3600 + int(minutes) * 60 + int(seconds) + int(thousandths) / 1000
+
+
+@functools.lru_cache(maxsize=None)
+def chapters(key):
+    """The captions of a film: ([(start in seconds, words)], length in seconds).
+
+    A film with no captions file has no steps and no length.
+    """
+    path = Path(settings.BASE_DIR) / 'static' / FOLDER / f'{key}.vtt'
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except FileNotFoundError:
+        return [], 0
+    steps, end = [], 0
+    for number, line in enumerate(lines):
+        times = _CUE_TIME.match(line.strip())
+        if times and number + 1 < len(lines):
+            steps.append((_seconds(*times.groups()[:4]), lines[number + 1].strip()))
+            end = _seconds(*times.groups()[4:])
+    return steps, end
+
+
+def iso_length(seconds):
+    """A length as ISO 8601 (PT47S), as search engines read it."""
+    whole = max(1, round(seconds))
+    minutes, rest = divmod(whole, 60)
+    return f'PT{minutes}M{rest}S' if minutes else f'PT{rest}S'
+
+
+def film(video):
+    """A film of content.VIDEOS with its poster, steps and sources."""
+    steps, length = chapters(video['key'])
+    url = base_url()
+    return {
+        **video,
+        'poster': static(f'{FOLDER}/{video["key"]}.jpg'),
+        'steps': [{'start': round(start, 2), 'text': text} for start, text in steps],
+        'length': length,
+        'iso_length': iso_length(length) if length else '',
+        'sources': [
+            {'src': f'{url}/{video["key"]}.webm', 'type': 'video/webm'},
+            {'src': f'{url}/{video["key"]}.mp4', 'type': 'video/mp4'},
+        ] if url else [],
+    }

@@ -512,6 +512,10 @@ nofollow`. The sign-in page, password reset and the app pages send
 - [ ] Set `SITE_URL=https://c-gate.app` on the **web** service
 - [ ] Set `MARKETING_SITE_ENABLED=True` on the **web** service
 - [ ] Set the same `SITE_URL` on the **worker**. Links in emails use it.
+- [ ] When the feature page videos are in their storage folder
+      (`horse_management/tools/demo_videos/README.md`), set
+      `MARKETING_VIDEO_URL` to that folder on the **web** service. Until
+      then, the feature pages show a picture of each video.
 - [ ] Redeploy
 
 ### 8.2 Check the site
@@ -519,9 +523,9 @@ nofollow`. The sign-in page, password reset and the app pages send
 - [ ] Open `https://c-gate.app/` in a private window. You see the Home
       page, not the sign-in page.
 - [ ] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
-      `/pricing/`, `/contact/` and `/privacy/`. Its last line is
+      `/features/`, `/pricing/`, `/contact/` and `/privacy/`. Its last line is
       `Sitemap: https://c-gate.app/sitemap.xml`.
-- [ ] Open `https://c-gate.app/sitemap.xml`. It names 4 pages. Each address
+- [ ] Open `https://c-gate.app/sitemap.xml`. It names 7 pages. Each address
       starts with `https://c-gate.app/`.
 - [ ] Look at the header of the sign-in page:
 
@@ -550,12 +554,13 @@ off, or the address in the browser is not the host in `SITE_URL`.
       **Submit**.
 - [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
       **Request indexing**.
-- [ ] Do the same for `https://c-gate.app/pricing/`.
+- [ ] Do the same for `https://c-gate.app/pricing/`, and for each feature
+      page: `/features/yard/`, `/features/manage/` and `/features/office/`.
 - [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates
       in your calendar now.
 
-In the **Pages** report, Home, Pricing, Contact and Privacy must move to
-**Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
+In the **Pages** report, Home, the 3 feature pages, Pricing, Contact and
+Privacy must move to **Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
 'noindex' tag". That is correct.
 
 ### 8.4 Bing Webmaster Tools

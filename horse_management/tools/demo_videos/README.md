@@ -31,6 +31,24 @@ It needs:
 
 Make the videos again when a screen in them changes.
 
+## Put the videos on the site
+
+The feature pages (`/features/yard/`, `/features/manage/`,
+`/features/office/`) show the videos. `marketing/content.py` (`VIDEOS`)
+says which page shows which video, with its title and words.
+
+1. Look at frames from all of each video for real data (see the rules below).
+2. Write the posters and captions into `static/marketing/videos/`, and commit them:
+
+   ```bash
+   python tools/demo_videos/publish.py tools/demo_videos/out
+   ```
+
+   The page's steps, and their times, come from each `<name>.vtt`.
+3. Copy each `<name>.mp4` and `<name>.webm` to the storage folder that
+   `MARKETING_VIDEO_URL` names. The videos are too big for git. While
+   `MARKETING_VIDEO_URL` is not set, each page shows the poster only.
+
 ## The files
 
 | File | What it does |
@@ -42,6 +60,7 @@ Make the videos again when a screen in them changes.
 | `record.js` | The browser does one scene. ffmpeg records the screen at 2880 × 1800 with no loss. A drawn pointer shows each move and click. |
 | `art.js` | Draws the background, the window and one picture for each step label, in the site's fonts. |
 | `finish.py` | Puts the recording in the window, zooms where the scene says, shows the labels, and writes the files. |
+| `publish.py` | Writes the posters (1280 × 800) and captions into `static/marketing/videos/`. |
 | `tile.png` | A plain map tile in place of the real map, so no real place shows. |
 
 ## What each video is

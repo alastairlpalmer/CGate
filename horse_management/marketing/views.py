@@ -17,7 +17,7 @@ from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
 from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
-from . import content, demo, search
+from . import content, demo, search, videos
 from .forms import ContactForm
 from .models import ContactMessage
 
@@ -77,6 +77,19 @@ def _home_section(anchor):
 
 
 features = _home_section('features')
+
+
+@require_GET
+def feature(request, area):
+    """A feature page for one area of the app (Yard, Manage, Office), with its films."""
+    page = content.area_page(area) if site_enabled() else None
+    if page is None:
+        raise Http404
+    page['videos'] = [videos.film(video) for video in page['videos']]
+    response = render(request, 'marketing/feature.html', {
+        'page': 'features', 'area': page, 'partner_free_months': content.PARTNER_FREE_MONTHS,
+    })
+    return response
 
 
 @require_GET
@@ -192,6 +205,7 @@ def robots_txt(request):
         lines = [
             'User-agent: *',
             'Allow: /$',  # Home only: "/" alone would allow every path.
+            'Allow: /features/',
             'Allow: /pricing/',
             'Allow: /contact/',
             'Allow: /privacy/',

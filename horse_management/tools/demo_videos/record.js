@@ -124,11 +124,18 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   // A CSS selector means the first match that a person can see: some pages
   // keep a hidden copy of a part for the phone layout.
   const visible = (target) => (typeof target === 'string' ? page.locator(target).filter({ visible: true }).first() : target);
+  // A page can put in a new copy of a part (htmx) while the pointer goes
+  // to it: then look for it again, for up to 10 seconds.
   const box = async (target) => {
     const loc = visible(target);
-    await loc.waitFor({ state: 'visible', timeout: 10000 });
-    await reveal(loc);
-    return loc.boundingBox();
+    for (let tries = 0; tries < 20; tries++) {
+      await loc.waitFor({ state: 'visible', timeout: 10000 });
+      await reveal(loc);
+      const b = await loc.boundingBox();
+      if (b) return b;
+      await sleep(500);
+    }
+    throw new Error(`No box for ${target}`);
   };
   // Scroll smoothly until the target is on the screen.
   const reveal = async (loc) => {

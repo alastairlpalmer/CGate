@@ -17,7 +17,7 @@ from .middleware import SearchIndexMiddleware
 MAIN = 'c-gate.app'
 PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
-PUBLIC = ('/', '/pricing/', '/contact/', '/privacy/')
+PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/pricing/', '/contact/', '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
@@ -39,7 +39,8 @@ class RobotsTxtTests(TestCase):
         self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
         lines = response.content.decode().splitlines()
         self.assertEqual(lines[0], 'User-agent: *')
-        for rule in ('Allow: /$', 'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/', 'Allow: /static/', 'Allow: /accounts/login/'):
+        for rule in ('Allow: /$', 'Allow: /features/', 'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/',
+                     'Allow: /static/', 'Allow: /accounts/login/'):
             self.assertIn(rule, lines)
         self.assertIn('Disallow: /', lines)
         self.assertIn('Sitemap: https://c-gate.app/sitemap.xml', lines)
@@ -174,6 +175,9 @@ class PageHeadTests(TestCase):
             '/': 'Livery yard management software | Cgate',
             '/pricing/': 'Pricing: livery yard software from £5 per horse | Cgate',
             '/contact/': 'Book a demo | Cgate',
+            '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
+            '/features/manage/': 'Training and breeding records for a yard | Cgate',
+            '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
         }
         for path, title in titles.items():
             html = self.html(path)
