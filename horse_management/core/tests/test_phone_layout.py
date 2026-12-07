@@ -709,6 +709,20 @@ class PhoneDashboardTests(TestCase):
         self.assertNotIn('is-many', html)
         self.assertNotIn('data-testid="timeline-names"', html)
 
+    def test_timeline_names_and_record_links_are_44px_targets_on_a_phone(self):
+        # Phone check, 7 December 2026: a name is 32px and a record link
+        # 20px tall. An empty box takes the tap across 44px (32 + 2 x 6,
+        # 20 + 2 x 12), and the rows of names are 12px apart, so no box
+        # covers the name above or below it. A browser check measured it.
+        css = (Path(settings.BASE_DIR) / 'static' / 'css' / 'input.css').read_text()
+        phone = css[css.index('.log-more { @apply hidden; }'):css.index('.log-amount {')]
+        self.assertIn('@media (max-width: 639px)', phone)
+        self.assertIn('.log-name { @apply relative min-h-[2rem] px-2.5 text-sm; }', phone)
+        self.assertIn('.log-name::before, a.log-what::before { content: ""; @apply absolute inset-x-0; }', phone)
+        self.assertIn('.log-name::before { @apply -inset-y-1.5; }', phone)
+        self.assertIn('a.log-what::before { @apply -inset-y-3; }', phone)
+        self.assertIn('.log-body { @apply gap-y-3; }', phone)
+
 
 class ShortRecordSheetTests(TestCase):
     """C8: a Record sheet opens with the answers a usual record needs."""
