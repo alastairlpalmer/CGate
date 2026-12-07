@@ -78,12 +78,17 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 (async () => {
-  const browser = await chromium.launch(DRY ? {} : {
+  // British English: a date box shows 07/12/2026 and dd/mm/yyyy, not the
+  // American order. The browser takes this from --lang and LANG.
+  const british = { args: ['--lang=en-GB'], env: { ...process.env, LANG: 'en_GB.UTF-8', LANGUAGE: 'en_GB' } };
+  const browser = await chromium.launch(DRY ? british : {
+    ...british,
     headless: false,
-    args: [`--force-device-scale-factor=${SCALE}`, '--window-position=0,0', `--window-size=${W},${H + 100}`,
+    args: [...british.args, `--force-device-scale-factor=${SCALE}`, '--window-position=0,0', `--window-size=${W},${H + 100}`,
       '--hide-scrollbars', '--disable-features=Translate,DownloadBubble'],
   });
-  const context = await browser.newContext(DRY ? { viewport: { width: W, height: H }, deviceScaleFactor: 1 } : { viewport: null });
+  const where = { locale: 'en-GB', timezoneId: 'Europe/London' };
+  const context = await browser.newContext(DRY ? { ...where, viewport: { width: W, height: H }, deviceScaleFactor: 1 } : { ...where, viewport: null });
   await context.route('**/tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: TILE }));
   await context.addInitScript(POINTER);
   const page = await context.newPage();
