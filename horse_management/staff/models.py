@@ -11,7 +11,9 @@ health data here: no sickness reasons, no medical notes.
 
 from __future__ import annotations
 
+import calendar
 from datetime import timedelta
+from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
@@ -66,6 +68,34 @@ class StaffMember(models.Model):
         related_name='staff_member', verbose_name='Login',
     )
     notes = models.TextField(blank=True)
+
+    # Hours (phase S2; feature staff_hours). The usual week: hours for
+    # Monday to Sunday, as text ("8", "7.5", or "" for no work). The week
+    # sheet starts from it.
+    usual_hours = models.JSONField(default=list, blank=True)
+    irregular_hours = models.BooleanField(
+        'Irregular hours', default=False,
+        help_text='Hours that change from week to week (for example, weekend or casual work). '
+                  'Holiday then builds up at 12.07% of the hours worked.',
+    )
+    holiday_allowance = models.DecimalField(
+        'Holiday allowance (days a year)', max_digits=5, decimal_places=1, null=True, blank=True,
+        help_text='For regular hours. Include bank holidays if the person gets them as holiday.',
+    )
+    leave_year_start = models.PositiveSmallIntegerField(
+        'Leave year starts in', default=1, choices=[(n, calendar.month_name[n]) for n in range(1, 13)],
+    )
+    opted_out_48h = models.BooleanField('Opted out of the 48-hour week', default=False)
+    opt_out_date = models.DateField('Opt-out signed on', null=True, blank=True)
+    opt_out_file = models.FileField(
+        'Signed opt-out form', upload_to='staff/opt-outs/%Y/', blank=True, null=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=['pdf', *IMAGE_EXTENSIONS]),
+            validate_file_size,
+            validate_file_content,
+        ],
+    )
+
     # Encrypted (core.fields): needed on the day of an accident, and
     # nowhere else.
     emergency_name = EncryptedTextField('Emergency contact', blank=True)
@@ -95,6 +125,30 @@ class StaffMember(models.Model):
     @property
     def has_emergency_contact(self):
         return any(getattr(self, name) for name in EMERGENCY_FIELDS)
+
+    def usual_for(self, weekday):
+        """The usual hours on a weekday (0 = Monday), or None."""
+        values = self.usual_hours or []
+        if weekday >= len(values) or values[weekday] in (None, ''):
+            return None
+        try:
+            hours = Decimal(str(values[weekday]))
+        except InvalidOperation:
+            return None
+        return hours if hours > 0 else None
+
+    @property
+    def has_usual_week(self):
+        return any(self.usual_for(day) for day in range(7))
+
+    def works_on(self, day):
+        """True when the person worked at the yard on ``day``: on or after
+        the start date, and not after the day they left."""
+        if self.start_date and day < self.start_date:
+            return False
+        if self.end_date and day > self.end_date:
+            return False
+        return True
 
     def clear_emergency_contact(self):
         """Delete the emergency contact, from the row and from its history."""
@@ -162,3 +216,104 @@ class Certificate(models.Model):
         if self.expiry_date <= today + timedelta(days=DUE_DAYS):
             return 'due'
         return 'valid'
+
+
+# ── Hours, day marks and the month lock (phase S2) ──────────────────────────
+#
+# The Office types the hours: no clock-in. These are working time and
+# minimum wage records (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 3.5): every
+# change stays in the record history, with a reason when the month is
+# locked. Kept for STAFF_RECORDS_YEARS (staff/gdpr.py).
+
+
+class WorkDay(models.Model):
+    """The hours a person worked on one day. A split day is one total."""
+
+    staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='work_days')
+    date = models.DateField()
+    hours = models.DecimalField(max_digits=4, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords(excluded_fields=['updated_at'])
+
+    class Meta:
+        ordering = ['date']
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'date'], name='staff_workday_one_a_day'),
+            models.CheckConstraint(
+                condition=models.Q(hours__gt=0) & models.Q(hours__lte=24), name='staff_workday_hours_in_a_day',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.staff} {self.date}: {self.hours}'
+
+
+class DayMark(models.Model):
+    """Holiday, a day off or an absence, for all or half of a day.
+
+    No reason for an absence: a reason can be health data."""
+
+    class Kind(models.TextChoices):
+        HOLIDAY = 'holiday', 'Holiday'
+        DAY_OFF = 'day_off', 'Day off'
+        ABSENT = 'absent', 'Absent'
+
+    LETTER = {Kind.HOLIDAY: 'H', Kind.DAY_OFF: 'O', Kind.ABSENT: 'A'}
+
+    staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='day_marks')
+    date = models.DateField()
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    half_day = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['date']
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'date'], name='staff_daymark_one_a_day'),
+        ]
+
+    def __str__(self):
+        return f'{self.staff} {self.date}: {self.get_kind_display()}'
+
+    @property
+    def days(self):
+        """How much of a day: 1 or 0.5."""
+        return Decimal('0.5') if self.half_day else Decimal('1')
+
+
+class EnteredWeek(models.Model):
+    """The Office saved this person's week (Monday to Sunday). A week that
+    nobody saved shows as "not entered", even when the person usually
+    works no hours."""
+
+    staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='entered_weeks')
+    week_start = models.DateField()
+    saved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    saved_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'week_start'], name='staff_enteredweek_once'),
+        ]
+
+
+class MonthLock(models.Model):
+    """A month sent to payroll. A later change to its hours needs a reason."""
+
+    month = models.DateField(unique=True, help_text='The first day of the month.')
+    locked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    locked_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-month']
+
+    def __str__(self):
+        return f'{self.month:%B %Y}'

@@ -1,4 +1,4 @@
-<p class="help-lead">The Staff page lists the people who work at the yard: their phone, their emergency contact and their certificates. Cgate tells you 30 days before a certificate expires.</p>
+<p class="help-lead">The Staff page lists the people who work at the yard: their phone, their emergency contact and their certificates. Cgate tells you 30 days before a certificate expires. The Office can also record the hours each person worked, their holiday and what they were paid.</p>
 
 <h2 id="add-person">Add a person</h2>
 <ol class="help-steps">
@@ -30,9 +30,42 @@
 <p>The emergency contact is deleted at once. The rest of the record is kept for 6 years after the day they left, then Cgate deletes it. To see the people who left, select <strong>leavers</strong> at the bottom of the Staff page.</p>
 <p>Also deactivate the person's login, in <strong>Settings</strong>, <strong>Users</strong>.</p>
 
+<h2 id="hours">Record the hours</h2>
+<p>Each week, the Office types the hours from the timesheets. Open <strong>Staff</strong>, then <strong>Hours</strong>. There is one line for each person and one box for each day.</p>
+<ol class="help-steps">
+    <li>Before the first week, open each person and select <strong>Settings</strong> in <strong>Hours and pay</strong>. Enter their usual week, for example 8 hours Monday to Friday and 4 on Saturday, and their holiday allowance.</li>
+    <li>Open <strong>Hours</strong>. A week that nobody saved starts from each person's usual week. It shows <strong>Not entered</strong>.</li>
+    <li>Change only what was different. A box that is not the usual week is marked, so a typing error is easy to see.</li>
+    <li>Select <strong>Save the week</strong>.</li>
+</ol>
+<p>In a box, type the hours (for example 7.5 or 7:30), or a letter:</p>
+<ul>
+    <li><strong>H</strong>: holiday. <strong>H/2</strong>: half a day of holiday.</li>
+    <li><strong>O</strong>: a day off.</li>
+    <li><strong>A</strong>: absent. <strong>A/2</strong>: half a day. Do not write the reason: it can be health information.</li>
+    <li><strong>4 H/2</strong>: 4 hours of work and half a day of holiday.</li>
+</ul>
+<p>For a person with no usual week, select <strong>Copy last week</strong>. On a phone, select a person to enter one week at a time.</p>
+
+<h2 id="payroll">The month for payroll</h2>
+<p>Select <strong>Month</strong> to see each person's hours on each day, with the totals, the holiday and the absences. <strong>Download CSV</strong> gives the hours for the payroll software or the accountant. The CSV has hours only, no pay.</p>
+<p>When you send the month to payroll, select <strong>Mark as sent to payroll</strong>. After that, a change to that month needs a reason. Cgate keeps each change and its reason.</p>
+<p>To record a payment, add a yard cost in <strong>Staff/Wages</strong> and choose the person in <strong>Paid to</strong>. Or select <strong>Add a payment</strong> on the person's page. The person's page shows each month: the hours, the holiday and what was paid. Cgate does not calculate pay, tax or National Insurance.</p>
+
+<h2 id="warnings">Warnings and holiday</h2>
+<p>Cgate shows a warning, and does not stop you, when:</p>
+<ul>
+    <li>a person worked more than 48 hours a week on average over 17 weeks, and did not sign an opt-out;</li>
+    <li>a person had fewer than 2 days with no work in 14 days.</li>
+</ul>
+<p>Cgate does not check the breaks in a day or the rest between 2 days: it has no start and finish times. The yard decides what to do. The warnings are not legal advice.</p>
+<p><strong>Holiday.</strong> For regular hours, the person's page shows the days used and the days left in the leave year. For irregular hours (set in <strong>Settings</strong>), it shows the holiday built up at 12.07% of the hours worked, with a link to the GOV.UK guidance.</p>
+<p>Tell staff what Cgate records about them and why before you start to record hours.</p>
+
 <h2 id="personal-data">Personal data</h2>
 <p>Do not write health information about staff in Cgate, for example the reason for a sick day.</p>
-<p>To send a person all the data that Cgate holds about them, open the person and select <strong>Download all data</strong>. To delete a person at once, select <strong>Delete</strong>.</p>
+<p>To send a person all the data that Cgate holds about them, open the person and select <strong>Download all data</strong>. It includes their hours, holiday and payments. To delete a person at once, select <strong>Delete</strong>.</p>
+<p>Hours, holiday and absences are kept for 6 years, then Cgate deletes them. The law asks for minimum wage records to be kept for at least 6 years.</p>
 
 <h2 id="problems">Common problems</h2>
 <dl class="help-faq">
@@ -40,6 +73,10 @@
     <dd>Cgate looks at the newest certificate of the same type and name. Add the new certificate with the same type and name, or change the date on the old one.</dd>
     <dt>A person is not in the <strong>Login</strong> list. Why?</dt>
     <dd>The login is linked to another person on the Staff page, or it is deactivated. A login can belong to one person only.</dd>
+    <dt>A week shows <strong>Not entered</strong>, but the person worked their usual hours. Why?</dt>
+    <dd>Nothing is saved until the Office selects <strong>Save the week</strong>. Open the week and save it: the usual hours are already in the boxes.</dd>
+    <dt>Cgate asks for a reason when I save a week. Why?</dt>
+    <dd>The week is in a month that was sent to payroll. Give a short reason, for example "Timesheet corrected". To change the month without a reason, select <strong>Open again</strong> on the Month page.</dd>
     <dt>I cannot see the emergency contact. Why?</dt>
     <dd>Your role has View on Staff. Only Full on Staff shows the emergency contacts. Ask an administrator to change your role.</dd>
 </dl>
@@ -49,4 +86,9 @@
 <ul>
     <li><strong>View</strong>: names, jobs, phone numbers, email addresses and the state of the certificates.</li>
     <li><strong>Full</strong>: also the emergency contacts, the notes, the certificate numbers and copies. Can add, change and delete staff.</li>
+</ul>
+<p>The hours and the pay have their own access, <strong>Staff hours and pay</strong>, so a yard manager can see the phone list without the pay:</p>
+<ul>
+    <li><strong>View</strong>: the hours, the holiday, the payments and the month, and the CSV.</li>
+    <li><strong>Full</strong>: also type and change the hours, change a person's hours settings, link a payment to a person, and mark a month as sent to payroll.</li>
 </ul>

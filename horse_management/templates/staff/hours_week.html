@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+{% load staff_tags %}
+
+{% block title %}Hours: week of {{ first|date:"j M" }} - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The week sheet (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2; staff/hours.py).
+People down the side, days across the top. A cell holds the hours, or H
+(holiday), O (day off) or A (absent); H/2 and A/2 are half a day. A week
+that nobody saved starts from the usual week and shows "Not entered".
+A cell that differs from the usual week is marked. On a phone: one
+person at a time (?person=).
+{% endcomment %}
+<style>
+    .week-sheet td, .week-sheet th { padding: 0.375rem 0.25rem; }
+    .week-sheet th.who, .week-sheet td.who { position: sticky; left: 0; z-index: 1; background: #fff; padding-left: 0.75rem; min-width: 9rem; }
+    .week-cell { width: 4.25rem; text-align: center; padding-left: 0.25rem; padding-right: 0.25rem; text-transform: uppercase; }
+    .week-cell[data-differs] { background: #faf8f3; border-color: sienna; }
+    .week-cell[aria-invalid="true"] { border-color: #b3261e; }
+    .week-day-off { color: #9cb2b8; text-align: center; }
+    .week-today { box-shadow: inset 0 -2px 0 #3D5A63; }
+    .week-person .week-cell { width: 6rem; }
+    .week-warning { max-width: 14rem; white-space: normal; }
+    @media (min-width: 768px) { .week-save { display: flex; } }
+</style>
+<div class="space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Hours</h1>
+            <p class="page-subtitle">{% if single %}{{ single.name }}: {% endif %}week of {{ first|date:"j M" }} to {{ last|date:"j M Y" }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ prev_url }}" class="btn-secondary" aria-label="The week before">&larr;</a>
+            <a href="{{ this_week_url }}" class="btn-secondary">This week</a>
+            <a href="{{ next_url }}" class="btn-secondary" aria-label="The week after">&rarr;</a>
+        </div>
+    </div>
+
+    {% include 'staff/partials/_tabs.html' with staff_tab='hours' %}
+
+    {% if single %}
+    <p class="text-sm"><a href="{{ all_url }}" class="link tap-pad">&larr; Everyone</a></p>
+    {% endif %}
+
+    {% for lock in locked %}
+    <div class="alert-warning" role="status" data-testid="month-locked">
+        <p>{{ lock.month|date:"F Y" }} was sent to payroll on {{ lock.locked_at|date:"j M" }}. A change to it needs a reason, which is kept with the change.</p>
+    </div>
+    {% endfor %}
+
+    {% if not rows %}
+    <div class="card">
+        <p class="px-4 py-6 text-sm text-sage">Nobody worked at the yard in this week. {% if feature_access.staff.full %}<a href="{% url 'staff_list' %}" class="link">Add the staff</a> first.{% endif %}</p>
+    </div>
+    {% else %}
+
+    {% if can_edit %}
+    <p class="text-sm text-sage">{{ help_text }} Tab moves to the next day. {% if any_not_entered and fill == 'usual' %}A week that nobody saved starts from the usual week: change what was different, then save.{% endif %}
+        {% if fill != 'last' %}<a href="{{ copy_url }}" class="link tap-pad" data-testid="copy-last-week">Copy last week</a>{% else %}<span class="font-semibold">Copied from last week.</span> <a href="{{ usual_url }}" class="link tap-pad">Start from the usual week</a>{% endif %}
+    </p>
+    {% endif %}
+
+    <form method="post" {% if not can_edit %}inert{% endif %} data-testid="week-form">
+        {% csrf_token %}
+
+        {% if single %}
+        {# One person: a day on each line (the phone view). #}
+        {% with row=rows.0 %}
+        <div class="card week-person" data-testid="week-person">
+            <input type="hidden" name="row-{{ row.person.pk }}" value="1">
+            <ul class="divide-y divide-light-sage">
+                {% for cell in row.cells %}
+                <li class="flex items-center justify-between gap-3 px-4 py-2{% if cell.date == today %} week-today{% endif %}">
+                    <label for="id_{{ cell.name }}" class="text-sm">{{ cell.date|date:"l j M" }}{% if cell.usual and row.person.has_usual_week %} <span class="text-xs text-sage">usual {{ cell.usual }}</span>{% endif %}</label>
+                    {% if cell.disabled %}
+                    <span class="week-day-off text-sm">Not at the yard</span>
+                    {% else %}
+                    <div class="text-right">
+                        <input type="text" id="id_{{ cell.name }}" name="{{ cell.name }}" value="{{ cell.value }}" class="form-input week-cell" autocomplete="off" autocapitalize="characters" spellcheck="false"{% if cell.differs %} data-differs{% endif %}{% if cell.error %} aria-invalid="true" aria-describedby="err_{{ cell.name }}"{% endif %}{% if not can_edit %} readonly{% endif %}>
+                        {% if cell.error %}<p id="err_{{ cell.name }}" class="mt-1 text-xs text-error-red" role="alert">{{ cell.error }}</p>{% endif %}
+                    </div>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            <p class="px-4 py-3 border-t border-light-sage text-sm">Total: <span class="font-semibold tabular-nums">{{ row.total|hours }}</span> hours{% if not row.entered %} &middot; <span class="badge-warning">Not entered</span>{% endif %}</p>
+            {% for warning in row.warnings %}
+            <p class="px-4 pb-3 text-sm text-saddle" data-testid="hours-warning">{{ warning.text }}</p>
+            {% endfor %}
+        </div>
+        {% endwith %}
+        {% else %}
+
+        {# A phone: a line for each person, to open their week. #}
+        <ul class="card divide-y divide-light-sage md:hidden" data-testid="week-cards">
+            {% for row in rows %}
+            <li class="list-card">
+                <div class="flex-1 min-w-0">
+                    <a href="?week={{ first|date:'Y-m-d' }}&person={{ row.person.pk }}" class="list-card-link"><span class="list-card-title">{{ row.person.name }}</span></a>
+                    <div class="list-card-meta">{% if row.entered %}{{ row.total|hours }} hours{% elif can_edit %}Select to enter the week{% endif %}</div>
+                    {% for warning in row.warnings %}<p class="mt-1 text-xs text-saddle">{{ warning.text }}</p>{% endfor %}
+                </div>
+                {% if not row.entered %}<span class="badge-warning shrink-0">Not entered</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+
+        {# A computer: the sheet. #}
+        <div class="card overflow-hidden hidden md:block">
+            <div class="overflow-x-auto">
+                <table class="data-table week-sheet" data-testid="week-sheet">
+                    <thead>
+                        <tr>
+                            <th class="who" scope="col">Name</th>
+                            {% for day in days %}
+                            <th scope="col" class="text-center{% if day == today %} week-today{% endif %}">{{ day|date:"D" }}<br><span class="font-normal">{{ day|date:"j M" }}</span></th>
+                            {% endfor %}
+                            <th scope="col" class="text-right">Total</th>
+                            <th scope="col"><span class="sr-only">State</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr data-testid="week-row">
+                            <td class="who">
+                                <input type="hidden" name="row-{{ row.person.pk }}" value="1">
+                                <a href="{{ row.url }}" class="link">{{ row.person.name }}</a>
+                                {% for warning in row.warnings %}<p class="text-xs text-saddle week-warning" data-testid="hours-warning">{{ warning.text }}</p>{% endfor %}
+                            </td>
+                            {% for cell in row.cells %}
+                            <td class="text-center">
+                                {% if cell.disabled %}
+                                <span class="week-day-off" title="Not at the yard on this day">&ndash;</span>
+                                {% else %}
+                                <input type="text" name="{{ cell.name }}" value="{{ cell.value }}" class="form-input week-cell" autocomplete="off" spellcheck="false"
+                                       aria-label="{{ row.person.name }}, {{ cell.date|date:'l j M' }}"{% if cell.differs %} data-differs title="Usual: {{ cell.usual|default:'no work' }}"{% endif %}{% if cell.error %} aria-invalid="true" aria-describedby="err_{{ cell.name }}"{% endif %}{% if not can_edit %} readonly{% endif %}>
+                                {% if cell.error %}<p id="err_{{ cell.name }}" class="mt-1 text-xs text-error-red" role="alert">{{ cell.error }}</p>{% endif %}
+                                {% endif %}
+                            </td>
+                            {% endfor %}
+                            <td class="text-right tabular-nums font-semibold">{{ row.total|hours }}</td>
+                            <td>{% if not row.entered %}<span class="badge-warning whitespace-nowrap">Not entered</span>{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th class="who" scope="row">Total</th>
+                            {% for day in days %}<td></td>{% endfor %}
+                            <td class="text-right tabular-nums font-semibold">{{ week_total|hours }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if can_edit %}
+        {% if result.errors %}
+        <div class="alert-warning mt-4" role="alert"><p>Nothing was saved. Correct the days marked in red, then save again.</p></div>
+        {% endif %}
+        {% if locked %}
+        <div class="card mt-4 px-4 py-3{% if result.needs_reason %} field-invalid{% endif %}" data-testid="reason-box">
+            <label for="id_reason" class="block text-sm font-medium text-charcoal">Reason for a change to {% for lock in locked %}{{ lock.month|date:"F" }}{% if not forloop.last %} and {% endif %}{% endfor %}</label>
+            <input type="text" id="id_reason" name="reason" value="{{ reason }}" maxlength="100" class="form-input" placeholder="For example: timesheet corrected by the employee">
+            {% if result.needs_reason %}<p class="form-error mt-1 text-xs text-error-red" role="alert">This week changes a month that was sent to payroll. Give a reason.</p>{% endif %}
+        </div>
+        {% endif %}
+        <div class="mt-4 justify-end {% if single %}flex{% else %}hidden week-save{% endif %}">
+            <button type="submit" class="btn-primary" data-testid="save-week">Save the week</button>
+        </div>
+        {% endif %}
+    </form>
+    {% endif %}
+
+    <p class="text-sm"><a href="{{ month_url }}" class="link tap-pad">The month for payroll &rarr;</a></p>
+</div>
+{% endblock %}

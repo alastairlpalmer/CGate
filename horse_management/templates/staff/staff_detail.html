@@ -145,6 +145,10 @@ with Full on Staff only.
         {% endif %}
     </div>
 
+    {% if show_hours %}
+    {% include 'staff/partials/_person_hours.html' %}
+    {% endif %}
+
     {% if can_edit %}
     {% if person.notes %}
     <div class="card">

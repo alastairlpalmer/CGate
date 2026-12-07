@@ -980,6 +980,10 @@ OWNER_RETENTION_YEARS = env.int('OWNER_RETENTION_YEARS', default=6)
 # A member of staff who left is deleted this many years after the day they
 # left (staff/gdpr.py). Their emergency contact goes on the day they leave.
 STAFF_RETENTION_YEARS = env.int('STAFF_RETENTION_YEARS', default=6)
+# Hours, holiday and absence days, and the saved weeks of current staff are
+# deleted this many years after the day (staff/gdpr.py): minimum wage
+# records are kept for at least 6 years (staff/rules.py).
+STAFF_RECORDS_YEARS = env.int('STAFF_RECORDS_YEARS', default=6)
 # Sign-in and account events (core.models.AuditEvent) are kept this long.
 AUDIT_EVENT_RETENTION_DAYS = env.int('AUDIT_EVENT_RETENTION_DAYS', default=2 * 365)
 # Background task records (core/jobs.py), removed by the nightly purge:
