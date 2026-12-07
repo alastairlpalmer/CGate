@@ -7,36 +7,61 @@ market model (docs/market/vet-app-market-model.xlsx) uses £10 per horse.
 
 from decimal import ROUND_HALF_UP, Decimal
 
-# The plans, their features in groups, and the add-ons. One price per horse,
-# per month, excluding VAT. Pro = Core + maps and fields (+£1) + invoicing
-# and Xero (+£1). Each group has an anchor on the Features page (#key).
-CORE_GROUPS = [
-    {'key': 'horses', 'icon': 'horses', 'title': 'Horses and owners',
-     'line': 'Every horse, owner and co-owner in one record.',
+# The app's three areas (the side bar of templates/base.html). The Home page
+# and the feature pages group the features by area, in the app's words, so
+# a visitor finds the same names in the app. Pricing groups them by plan.
+AREAS = [
+    {'key': 'yard', 'name': 'Yard', 'icon': 'horses',
+     'line': 'The horses, where they are and their health, recorded where the work is done.'},
+    {'key': 'manage', 'name': 'Manage', 'icon': 'training',
+     'line': 'Training and breeding, for yards that do more than livery.'},
+    {'key': 'office', 'name': 'Office', 'icon': 'invoicing',
+     'line': 'Owners, invoices, charges and staff.'},
+]
+_AREA_NAMES = {area['key']: area['name'] for area in AREAS}
+
+# The features, in groups. Each group is in one area and one plan. Pro is
+# Core and its own groups, for one price per horse (PLANS). Training and
+# Breeding (the Manage area) are add-ons, below. Each group has an anchor
+# (#key) on the pages that show it.
+GROUPS = [
+    {'key': 'horses', 'area': 'yard', 'plan': 'core', 'icon': 'horses', 'title': 'Horses',
+     'line': 'Every horse in one record.',
      'points': ['Horse records and passports', 'Photos and documents', 'Age, colour, breeding and weight',
-                'A timeline of every event', 'Owners and co-owner shares', 'Arrivals and departures']},
-    {'key': 'health', 'icon': 'health', 'title': 'Health, farrier and vet',
+                'A timeline of every event', 'Arrivals and departures']},
+    {'key': 'health', 'area': 'yard', 'plan': 'core', 'icon': 'health', 'title': 'Health, farrier and vet',
      'line': 'Every health job, visit and due date for each horse.',
      'points': ['Vaccinations and worming', 'Farrier tracking', 'Vet tracking', 'Dentist and worm egg counts',
                 'A due list for the whole yard', 'Email reminders to owners']},
-    {'key': 'yard', 'icon': 'phone', 'title': 'Built for the yard',
-     'line': 'Record a job on a phone, where it happens.',
-     'points': ['Phone, tablet and computer', 'Quick find for any horse or owner', 'Feed stock and feeding',
-                'A login for each member of staff, with set access']},
-]
-PRO_GROUPS = [
-    {'key': 'maps', 'icon': 'locations', 'title': 'Maps, stables and fields',
+    {'key': 'feed', 'area': 'yard', 'plan': 'core', 'icon': 'feed', 'title': 'Feed',
+     'line': 'What goes out to each field, and what is in stock.',
+     'points': ['Feed out by the field', 'Feed stock', 'Feed charged to owners']},
+    {'key': 'maps', 'area': 'yard', 'plan': 'pro', 'icon': 'locations', 'title': 'Maps, stables and fields',
      'line': 'See where every horse is, on an interactive map.',
      'points': ['Interactive map tracking of horses', 'Stables, barns and fields', 'Turnout and field rest',
                 'Every move recorded, with history']},
-    {'key': 'invoicing', 'icon': 'invoicing', 'title': 'Invoicing and payments',
+    {'key': 'owners', 'area': 'office', 'plan': 'core', 'icon': 'owners', 'title': 'Owners',
+     'line': 'Every owner and co-owner, and their horses.',
+     'points': ['Owners and co-owner shares', 'Each owner\'s horses in one place', 'Contact details and notes']},
+    {'key': 'staff', 'area': 'office', 'plan': 'core', 'icon': 'staff', 'title': 'Staff',
+     'line': 'Who works at the yard, and when.',
+     'points': ['People, emergency contacts and certificates', 'The week\'s rota', 'Hours and holiday',
+                'A login for each member of staff, with set access']},
+    {'key': 'invoicing', 'area': 'office', 'plan': 'pro', 'icon': 'invoicing', 'title': 'Invoicing and payments',
      'line': 'Monthly livery invoices in one click, from what you record.',
      'points': ['Livery invoices in one click', 'Extra charges and co-owner splits',
                 'Payments, credit notes and statements', 'Aged debtors and a finance overview']},
-    {'key': 'xero', 'icon': 'xero', 'title': 'Xero accounting',
+    {'key': 'charges', 'area': 'office', 'plan': 'pro', 'icon': 'check', 'title': 'Charges, approved by the office',
+     'line': 'Yard staff add an extra. The office checks it before it is billed.',
+     'points': ['Yard staff add a charge', 'The office approves it', 'It goes on the next invoice']},
+    {'key': 'xero', 'area': 'office', 'plan': 'pro', 'icon': 'xero', 'title': 'Xero accounting',
      'line': 'Invoices go to Xero. Payments come back and are matched.',
      'points': ['Invoices sent to Xero', 'Payments matched back', 'No typing an invoice twice']},
 ]
+for _group in GROUPS:
+    _group['area_name'] = _AREA_NAMES[_group['area']]
+CORE_GROUPS = [group for group in GROUPS if group['plan'] == 'core']
+PRO_GROUPS = [group for group in GROUPS if group['plan'] == 'pro']
 
 PLANS = [
     {'key': 'core', 'name': 'Core', 'price': Decimal('5'), 'for': 'Run the yard day to day',
@@ -52,10 +77,12 @@ TRIAL_DAYS = 30
 NOTICE = '1 month'
 EVERY_PLAN = {'key': 'support', 'icon': 'security', 'title': 'Included in every plan',
               'points': ['Set-up fully supported', 'Data transfer done for you', 'Support throughout',
-                         f'Free {TRIAL_DAYS}-day trial', f'{NOTICE} notice', 'Two-step sign-in', 'Daily backups',
+                         f'Free {TRIAL_DAYS}-day trial', f'{NOTICE} notice', 'Phone, tablet and computer',
+                         'Quick find for any horse or owner', 'Two-step sign-in', 'Daily backups',
                          'Export your data at any time']}
 
-# Modules that are not out yet. A yard that adds one helps us build it.
+# Modules that are not out yet: the Manage area. A yard that adds one helps
+# us build it.
 ADDONS = [
     {'key': 'training', 'icon': 'training', 'name': 'Training', 'price': Decimal('1.50'),
      'status': 'Coming next', 'call': 'Help develop it',
@@ -69,7 +96,13 @@ ADDONS = [
 _ADDONS = {addon['key']: addon for addon in ADDONS}
 
 # Every feature group, for checks (tests).
-FEATURES = CORE_GROUPS + PRO_GROUPS + [EVERY_PLAN]
+FEATURES = GROUPS + [EVERY_PLAN]
+
+
+def areas():
+    """The three areas, each with its feature groups (Manage: the add-ons)."""
+    return [{**area, 'groups': [group for group in GROUPS if group['area'] == area['key']],
+             'addons': ADDONS if area['key'] == 'manage' else []} for area in AREAS]
 
 EXAMPLE_HORSES = 20
 # No upper limit on yard size: the price is per horse at any size. The

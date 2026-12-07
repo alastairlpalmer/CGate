@@ -455,6 +455,38 @@ class DemoDatesTests(TestCase):
         self.assertNotIn('Dentist', [row[0] for row in otis['timeline_full']])
 
 
+@override_settings(MARKETING_SITE_ENABLED=True)
+class AreaTests(TestCase):
+    """The features are grouped as the app is: Yard, Manage and Office (decision of 7 December 2026)."""
+
+    def test_the_areas_follow_the_app_side_bar(self):
+        from .content import AREAS, CORE_GROUPS, PRO_GROUPS, areas
+
+        self.assertEqual([area['name'] for area in AREAS], ['Yard', 'Manage', 'Office'])
+        by_key = {area['key']: area for area in areas()}
+        self.assertEqual([g['key'] for g in by_key['yard']['groups']], ['horses', 'health', 'feed', 'maps'])
+        self.assertEqual([a['key'] for a in by_key['manage']['addons']], ['training', 'breeding'])
+        self.assertEqual([g['key'] for g in by_key['office']['groups']], ['owners', 'staff', 'invoicing', 'charges', 'xero'])
+        # Staff is in Core; charge approvals go with invoicing in Pro.
+        self.assertIn('staff', [g['key'] for g in CORE_GROUPS])
+        self.assertIn('charges', [g['key'] for g in PRO_GROUPS])
+
+    def test_home_shows_the_three_areas_with_plan_tags(self):
+        html = self.client.get('/').content.decode()
+        for key in ('yard', 'manage', 'office', 'staff', 'charges', 'feed'):
+            self.assertIn(f'id="{key}"', html)
+        from django.utils.html import escape
+        self.assertIn(escape("The week's rota"), html)
+        self.assertIn('The office approves it', html)
+        self.assertRegex(html, r'Staff\s*<span[^>]*>Core</span>')
+        self.assertRegex(html, r'Charges, approved by the office\s*<span[^>]*>Pro</span>')
+
+    def test_pricing_keeps_the_plans_and_names_the_area(self):
+        html = self.client.get(reverse('marketing:pricing')).content.decode()
+        self.assertRegex(html, r'Staff\s*<span[^>]*>Office</span>')
+        self.assertRegex(html, r'Maps, stables and fields\s*<span[^>]*>Yard</span>')
+
+
 class TrialAndNoticeTests(TestCase):
     @override_settings(MARKETING_SITE_ENABLED=True)
     def test_home_and_faq_state_trial_and_notice(self):
