@@ -21,6 +21,9 @@ deployment can change them without a code change.
 | Record history (invoices, payments, charges, owners, roles, business settings) | As the record | Audit trail | Owner history is cleared with the owner (rows above). A charge's history is deleted with the charge when Recently Deleted purges it. |
 | Sign-in and account events | 2 years (`AUDIT_EVENT_RETENTION_DAYS`) | Security investigation | Weekly retention job. |
 | Staff accounts | While employed | Access | Deactivate on leaving; delete when no longer needed. |
+| Staff page: a person's name, job, phone, email, sites, dates, photo, notes, login link, and the history of these (`staff.StaffMember`) | Until 6 years after the day they left (`STAFF_RETENTION_YEARS`) | Common UK guidance for employment records; a claim can come up to 6 years later | The weekly retention job deletes the person, their certificates and files, and the record history. **Delete** on the person's page does the same at once. |
+| A member of staff's emergency contact (name, phone, relationship) | While the person works at the yard | Needed on the day of an accident | Encrypted in the database. Deleted, with its copies in the record history, when the Office enters the day the person left. |
+| Staff certificates and their copies (first aid, trailer licence, BHS stages) | As the person's record | Insurers ask for them | Deleted with the person. **Delete** next to a certificate deletes it and its copy at once. |
 | Linked Google account (Google's account ID, Google email, Workspace domain, date last used) | While the link exists | Sign in with Google | The user disconnects it on Account Security, or an administrator does on Settings → Users. Deleted with the staff account. No Google token is kept. |
 | Farrier login (Farrier role) | While the farrier works for the yard | The farrier page | Remove the login from the provider (Settings → Service providers), then deactivate the user. The farrier's visits, prices and records stay, as the yard's farrier records. |
 | Farrier notes and the yard's list for the farrier | As the horse record | Advice on the horse; the list is the yard's request | Kept with the horse. Deleted with the horse. |
@@ -41,6 +44,13 @@ deployment can change them without a code change.
    their earlier contact details and their documents.
 3. Send it to them by a secure route. The download is recorded in the
    audit log (without their name).
+
+### A member of staff
+
+1. Open **Office → Staff**, then the person.
+2. Select **Download all data about …** at the bottom of the page (Full
+   on Staff). The ZIP holds their details, the earlier versions, their
+   certificates with the copies, and the photo.
 
 ## A request to be forgotten
 

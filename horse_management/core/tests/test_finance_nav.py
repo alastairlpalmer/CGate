@@ -40,8 +40,9 @@ class OfficeSidebarTests(TestCase):
         self.assertRegex(sidebar, rf'<a href="{OFFICE}" data-nav="office"\s+class="nav-link" title="Office"')
 
     def test_the_group_holds_owners_invoices_and_charges(self):
+        # And Staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1).
         office = _office(self.sidebar('horse_list'))
-        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['owners', 'invoices', 'charges'])
+        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['owners', 'invoices', 'charges', 'staff'])
         self.assertEqual(_link(office, 'invoices').group(1), reverse('invoice_list'))
         self.assertEqual(_link(office, 'charges').group(1), reverse('charge_list'))
         self.assertNotIn('title="Finances"', office)
@@ -66,7 +67,7 @@ class OfficeSidebarTests(TestCase):
         html = self.client.get(reverse('horse_list')).content.decode()
         sheet = html[html.index('id="more-sheet"'):html.index('<!-- Account -->')]
         office = sheet[sheet.index('data-nav="office"'):]
-        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['office', 'owners', 'invoices', 'charges'])
+        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['office', 'owners', 'invoices', 'charges', 'staff'])
 
 
 class OfficeAccessTests(TestCase):

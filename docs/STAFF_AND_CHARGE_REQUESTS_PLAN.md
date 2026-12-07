@@ -377,6 +377,20 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - **Help:** Charges and invoices (request, approve, the invoice run), Users and roles (Request charges).
 - Tests: `billing/test_charge_requests_c2.py`.
 
+**S1 built (7 December 2026):**
+- **New app `staff`.** `StaffMember`: name, job, phone, email, sites (the site names of the yard's locations; no box for a yard with one site), start date, the day they left, photo, login (one-to-one; logins and access stay in Settings), notes, and the emergency contact (name, phone, relationship), encrypted with `core.fields.EncryptedTextField`. The record history is kept (`HistoricalRecords`).
+- **`Certificate`:** type (first aid, trailer licence, BHS stage, other), name, number, expiry date (empty: it does not expire), a copy (PDF or photo). A newer certificate of the same person, type and name replaces the old one (`staff/certificates.py`).
+- **Pages:** `/staff/` (a table on a computer, a card for each person on a phone, with tap to call and the certificate state), the person's page, Add and Edit in the pop-up (the emergency contact is in the first part), certificates in the pop-up, the leavers list, and **Certificates to renew** (`?certificates=due`).
+- **Feature `staff`** (group Manage, View or Full). View: names, jobs, phones, emails, certificate state. Full: also the emergency contact, the notes, the certificate numbers and copies; add, change, delete, download.
+- **A leaver:** Edit, **Left on**. The person leaves the list, and the emergency contact is deleted from the row and from its history. **Left on** cannot be after today, and there is no box when you add a person.
+- **Reminders:** attention kind `certificate`, 30 days before the expiry date (overdue after it), for current staff, for View on Staff. It is on the Office page, in Notifications (topic **Staff certificates**, on the phone by default), and can be switched off in Settings, Reminders. Full gets an **Update** button.
+- **Office:** a **Staff** link in the sidebar's Office group and the phone's More sheet (`core/nav.py`: `('staff', 'office', ('/staff/',))`), `staff` in the Office section's features, and a **Staff certificates** figure that shows only when a certificate expired or is due. It counts the page's attention items: no extra query.
+- **Riders (6.5):** `Rider.staff` (optional, one-to-one). **Add a person** offers **Also a rider** (Training on, Full on Training). **Add rider** offers the current staff who are not riders yet (only for View on Staff); an empty name takes the person's name, and the person's login when it is free.
+- **Personal data (6.6):** `staff/gdpr.py`. **Download all data** (a ZIP: details, history, certificates with the copies, the photo), **Delete** (the person, the certificates and files, the history), and the weekly retention job deletes a leaver `STAFF_RETENTION_YEARS` (6) after the day they left. `docs/DATA_RETENTION.md` has the rows and the subject access steps.
+- **Help:** a new **Staff** guide.
+- Tests: `staff/tests.py`.
+- **Not in S1:** "Recorded by" on the person's page (6.4), and a staff figure for hours (S2).
+
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 
 ---

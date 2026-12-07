@@ -26,6 +26,7 @@ REMINDERS = (
     ('document', 'Documents', 'A passport, insurance or other document is about to expire.', 'horses'),
     ('departure', 'Departures', 'A horse is due to leave, or has left and needs confirming.', 'horses'),
     ('invoice', 'Invoices', 'An invoice is overdue or waiting to be sent.', 'invoices'),
+    ('certificate', 'Staff certificates', "A member of staff's first aid certificate, trailer licence or other certificate is about to expire.", 'staff'),
     ('feed', 'Feed stock', 'Feed is running low.', 'feed'),
     ('capacity', 'Over capacity', 'A field or barn has more horses on it than its capacity.', 'locations'),
     ('training', 'Training', "The lot board is not started, a lot is not confirmed, a horse in work has had no work, or a horse on rest is due for review.", 'training'),

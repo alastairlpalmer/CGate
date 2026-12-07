@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The people who work at the yard (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+S1). View: names, jobs, phones and certificates. Logins and access are in
+Settings, Users.
+{% endcomment %}
+<div class="space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Staff</h1>
+            <p class="page-subtitle">{% if showing_leavers %}People who left. Their records are kept for 6 years.{% elif certificates_due %}People with a certificate that expired or expires within 30 days.{% else %}The people who work at the yard, with their phone and certificates.{% endif %}</p>
+        </div>
+        {% if feature_access.staff.full and not showing_leavers %}
+        <a href="{% url 'staff_create' %}" hx-get="{% url 'staff_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add a person" class="btn-primary" data-testid="add-staff">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Add a person
+        </a>
+        {% endif %}
+    </div>
+
+    {% if certificates_due %}
+    <p class="text-sm"><a href="{% url 'staff_list' %}" class="link tap-pad">&larr; All staff</a></p>
+    {% endif %}
+
+    {% if people %}
+    <div class="card overflow-hidden">
+        <!-- Phone: a card for each person -->
+        <ul class="divide-y divide-light-sage md:hidden" data-testid="staff-cards">
+            {% for person in people %}
+            <li class="list-card">
+                <div class="flex-1 min-w-0">
+                    <a href="{% url 'staff_detail' person.pk %}" class="list-card-link">
+                        <span class="list-card-title text-base">{{ person.name }}</span>
+                    </a>
+                    <div class="list-card-meta">{{ person.job_title|default:"No job given" }}{% if person.sites %} &middot; {{ person.sites|join:", " }}{% endif %}</div>
+                    <div class="mt-1">{% include 'staff/partials/_certificate_state.html' %}</div>
+                </div>
+                {% if person.phone %}
+                <div class="list-card-actions">
+                    <a href="tel:{{ person.phone }}" class="btn-icon relative z-10" aria-label="Call {{ person.name }}" title="{{ person.phone }}">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
+                    </a>
+                </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+
+        <!-- Computer: a table -->
+        <div class="hidden md:block overflow-x-auto">
+            <table class="data-table" data-testid="staff-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Job</th>
+                        {% if any_sites %}<th>Works at</th>{% endif %}
+                        <th>Phone</th>
+                        <th>Certificates</th>
+                        <th>Login</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for person in people %}
+                    <tr data-testid="staff-row">
+                        <td><a href="{% url 'staff_detail' person.pk %}" class="link font-medium tap-pad">{{ person.name }}</a></td>
+                        <td class="text-charcoal-light">{{ person.job_title }}</td>
+                        {% if any_sites %}<td class="text-charcoal-light">{{ person.sites|join:", " }}</td>{% endif %}
+                        <td>{% if person.phone %}<a href="tel:{{ person.phone }}" class="hover:text-forest">{{ person.phone }}</a>{% endif %}</td>
+                        <td>{% include 'staff/partials/_certificate_state.html' %}</td>
+                        <td class="text-charcoal-light">{% if person.user_id %}Yes{% else %}No{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% elif showing_leavers %}
+    {% url 'staff_list' as staff_list_url %}
+    {% include 'includes/empty_state.html' with variant='filtered' title='No leavers' body='When a person leaves, enter the day they left on their page. They are then listed here.' clear_url=staff_list_url clear_label='Back to staff' %}
+    {% elif certificates_due %}
+    {% url 'staff_list' as staff_list_url %}
+    {% include 'includes/empty_state.html' with variant='filtered' title='No certificates to renew' body='No certificate of a member of staff expired or expires within 30 days.' clear_url=staff_list_url clear_label='All staff' %}
+    {% elif feature_access.staff.full %}
+    {% url 'staff_create' as staff_create_url %}
+    {% include 'includes/empty_state.html' with icon='horse' title='No staff yet' body='Add the people who work at the yard: their phone, their emergency contact and their certificates.' add_url=staff_create_url add_label='Add a person' add_popup_title='Add a person' %}
+    {% else %}
+    {% include 'includes/empty_state.html' with icon='horse' title='No staff yet' %}
+    {% endif %}
+
+    {% if showing_leavers %}
+    <p class="text-sm"><a href="{% url 'staff_list' %}" class="link tap-pad">&larr; Back to staff</a></p>
+    {% elif leaver_count and not certificates_due %}
+    <p class="text-sm text-sage"><a href="{% url 'staff_list' %}?left=1" class="link tap-pad">{{ leaver_count }} leaver{{ leaver_count|pluralize }}</a></p>
+    {% endif %}
+</div>
+{% endblock %}

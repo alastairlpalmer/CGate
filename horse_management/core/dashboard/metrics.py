@@ -45,7 +45,7 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=No
     if section is not None and section.key == 'yard':
         return _yard(user, site, today, needs_action, items or [], can)
     if section is not None and section.key == 'office':
-        return _office(user, site, today, needs_action, can)
+        return _office(user, site, today, needs_action, items or [], can)
 
     tiles = []
     if can('horses') or can('owners'):
@@ -99,11 +99,12 @@ def _yard(user, site, today, needs_action, items, can):
     return tiles
 
 
-def _office(user, site, today, needs_action, can):
+def _office(user, site, today, needs_action, items, can):
     """The Office page's figures (docs/SECTION_DASHBOARDS_PLAN.md 6): the
     Finances overview's four (Outstanding, Unbilled, Revenue and Costs this
     month), Owners, Notifications, and Xero only when it has a problem.
-    To approve shows when a charge request or a farrier visit waits.
+    To approve shows when a charge request or a farrier visit waits, and
+    Staff when a staff certificate is due (from ``items``: no query).
     The Money card's numbers come from the same place
     (core.dashboard.money.snapshot), so the page shows each number once,
     as figures; Outstanding keeps the card's age bar. Drafts to send are in
@@ -135,6 +136,10 @@ def _office(user, site, today, needs_action, can):
         tile = _to_approve(today)
         if tile['value']:
             tiles.append(tile)
+    if can('staff'):
+        tile = _staff_certificates(items)
+        if tile['value']:
+            tiles.append(tile)
     if can('finances'):
         from ..views.finances import month_totals
         revenue, costs = month_totals(today)
@@ -156,6 +161,25 @@ def _office(user, site, today, needs_action, can):
             'tone': 'alert',
         })
     return tiles
+
+
+def _staff_certificates(items):
+    """Staff certificates that expired or expire within 30 days
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1), counted from the page's
+    attention items."""
+    certificates = [item for item in items if item.kind == 'certificate']
+    expired = sum(1 for item in certificates if item.is_overdue)
+    due = len(certificates) - expired
+    parts = []
+    if expired:
+        parts.append(f'{expired} expired')
+    if due:
+        parts.append(f'{due} due soon')
+    return {
+        'key': 'staff', 'label': 'Staff certificates', 'value': len(certificates),
+        'meta': ' · '.join(parts) if parts else 'All in date',
+        'url': reverse('staff_list') + '?certificates=due', 'tone': 'alert' if expired else '',
+    }
 
 
 def _to_approve(today):

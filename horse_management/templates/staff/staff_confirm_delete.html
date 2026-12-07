@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete {{ person.name }} - Staff - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto space-y-4">
+    <div class="page-header">
+        <h1 class="page-title">Delete {{ person.name }}?</h1>
+    </div>
+    <div class="card">
+        <div class="px-4 py-3 space-y-2 text-sm">
+            <p>This deletes the person, their certificates and the copies, and the history of their details. You cannot undo it.</p>
+            {% if person.is_active %}
+            <p>If the person left, do not delete them. Select Edit and enter the day they left: the record is then kept for 6 years, as the law asks for staff records.</p>
+            {% endif %}
+        </div>
+        <form method="post" class="form-footer">
+            {% csrf_token %}
+            <a href="{% url 'staff_detail' person.pk %}" class="btn-secondary">Cancel</a>
+            <button type="submit" class="btn-danger" data-testid="confirm-delete">Delete</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
