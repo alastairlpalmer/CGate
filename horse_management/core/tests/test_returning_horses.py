@@ -104,6 +104,16 @@ class CheckPanelTests(Base):
         self.assertLess(body.index('id="id_microchip"'), body.index('id="id_name"'))
         self.assertIn(f'hx-get="{reverse("horse_new_arrival_check")}"', body)
 
+    def test_a_horse_link_in_the_panel_opens_the_horses_page(self):
+        # The panel loads into itself (hx-target="this"). Without
+        # hx-boost="false", a tap on the horse's name took that setting and
+        # loaded the horse's page inside the panel.
+        body = self.client.get(reverse('horse_new_arrival')).content.decode()
+        start = body.index('id="returning-panel"')
+        tag = body[body.rindex('<', 0, start):body.index('>', start)]
+        self.assertIn('hx-target="this"', tag)
+        self.assertIn('hx-boost="false"', tag)
+
 
 class BringBackTests(Base):
 
