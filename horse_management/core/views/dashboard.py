@@ -188,7 +188,13 @@ def _empty_context(request):
 
 @feature_required('dashboard')
 def dashboard(request):
-    """Main dashboard view."""
+    """Main dashboard view. A role that can open only one section opens on
+    that section's page instead (core.sections.home_section, plan
+    section 8); a site choice in the address goes with it."""
+    home = sections.home_section(request.user)
+    if home is not None:
+        target = reverse(home.url_name)
+        return redirect(f'{target}?{request.GET.urlencode()}' if request.GET else target)
     try:
         return _dashboard_inner(request)
     except Exception:
@@ -243,6 +249,7 @@ def _manage_page(request, section):
         'sites': sites,
         'section': section.key,
         'section_label': section.label,
+        'is_home': _is_home(request.user, section),
         # The figures' phone line (partials/dashboard/_yard_counts.html).
         'visible': {'metrics'},
         'metrics_quiet': not any(m['tone'] for m in data['metrics']),
@@ -356,8 +363,19 @@ def _dashboard_inner(request, section=None):
         # that load later ask for the same section.
         'section': section.key if section else '',
         'section_label': section.label if section else '',
+        # The person's home page: the main dashboard, or the one section
+        # page a one-section role opens on. The install card shows there.
+        'is_home': _is_home(request.user, section),
     }
     return render(request, 'dashboard.html', context)
+
+
+def _is_home(user, section):
+    """True when the page is the person's home page (core.sections.home_section)."""
+    if section is None:
+        return True
+    home = sections.home_section(user)
+    return home is not None and home.key == section.key
 
 
 @login_required
@@ -376,6 +394,10 @@ def attention_dismiss(request):
             if made == 1 else
             f"Dismissed {made} items. They no longer show on the dashboard for anyone.",
         )
+    # Back to the page the button was on: a section page, or the main dashboard.
+    section = sections.get(request.POST.get('section'))
+    if section is not None and sections.visible_to(request.user, section):
+        return redirect(section.url_name)
     return redirect('dashboard')
 
 

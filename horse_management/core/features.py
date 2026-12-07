@@ -110,7 +110,8 @@ FEATURES = [
         "label": "Finances overview",
         "group": "Finance",
         "supports_view": False,
-        "description": "Revenue, costs and capacity on the Office page: the figures and the charts.",
+        "description": "Revenue, costs and capacity on the Office page: the figures and the charts. "
+                       "The Office page also needs Dashboard.",
     },
     {
         "key": "invoices",

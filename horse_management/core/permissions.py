@@ -112,7 +112,10 @@ def deny(request):
         return redirect('farrier:today')
     messages.error(request, DENIED_MESSAGE)
     if has_feature_access(request.user, 'dashboard', LEVEL_VIEW):
-        return redirect('dashboard')
+        # The person's home page: their one section's page, or the main
+        # dashboard (core.sections.home_url, docs/SECTION_DASHBOARDS_PLAN.md 8).
+        from .sections import home_url
+        return redirect(home_url(request.user))
     # The settings page always renders at least the Account section.
     return redirect('app_settings')
 

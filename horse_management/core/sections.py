@@ -124,3 +124,30 @@ def holds(section, item):
         # A horse's document is Yard; an owner's (no horse) is Office.
         return (item.horse_id is not None) == (section.key == 'yard')
     return item.kind in section.kinds
+
+
+# ── Phase 4: the home page (docs/SECTION_DASHBOARDS_PLAN.md 8) ──
+
+def home_section(user):
+    """The one section a role can open, or None.
+
+    A role that can see exactly one section (a bookkeeper: Office only; a
+    groom: Yard only) opens on that section's page: ``/``, signing in and
+    "access denied" all go there. Every other role keeps the main
+    dashboard. A role without the dashboard has no section page either.
+    """
+    if not getattr(user, 'is_authenticated', False):
+        return None
+    if not has_feature_access(user, 'dashboard', LEVEL_VIEW):
+        return None
+    shown = [section for section in SECTIONS.values() if visible_to(user, section)]
+    return shown[0] if len(shown) == 1 else None
+
+
+def home_url(user):
+    """The address of the person's home page: their one section's page, or
+    the main dashboard."""
+    from django.urls import reverse
+
+    section = home_section(user)
+    return reverse(section.url_name) if section else reverse('dashboard')
