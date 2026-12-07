@@ -719,6 +719,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'core.tasks.apply_data_retention',
         'schedule': crontab(hour=BACKUP_HOUR, minute=45, day_of_week='sun'),
     },
+    # Delete messages from the public Contact page that are older than
+    # MARKETING_ENQUIRY_RETENTION_DAYS. Weekly, after the retention job
+    # above: the rule is counted in years.
+    'delete-old-enquiries': {
+        'task': 'marketing.tasks.delete_old_enquiries',
+        'schedule': crontab(hour=BACKUP_HOUR, minute=50, day_of_week='sun'),
+    },
     # Poll Xero for payments on pushed invoices. Runs daily before the
     # invoice-status promotion and reminder windows, so freshly-paid
     # invoices are marked paid before any overdue email could go out.
@@ -892,6 +899,10 @@ MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', d
 # on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:
 # the pages show each film's poster only.
 MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
+# Messages from the Contact page are deleted this many days after they
+# arrive (marketing.tasks.delete_old_enquiries, docs/DATA_RETENTION.md).
+# The privacy policy (templates/core/privacy.html) gives the same period.
+MARKETING_ENQUIRY_RETENTION_DAYS = env.int('MARKETING_ENQUIRY_RETENTION_DAYS', default=2 * 365)
 
 # Where the Django admin is mounted.
 # ----------------------------------

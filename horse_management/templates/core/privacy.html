@@ -56,6 +56,14 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
             <ul>
                 <li>Name and contact details, your sign-in, the visits you record, your prices and your notes about horses.</li>
             </ul>
+            <p><strong>People who send a message with the Contact form on the Cgate website</strong></p>
+            <ul>
+                <li>The details in the message (see section 7).</li>
+            </ul>
+            <p><strong>Visitors to the public pages of the Cgate website</strong></p>
+            <ul>
+                <li>Counts of the pages opened and of clicks on the main buttons (see section 6).</li>
+            </ul>
         </section>
 
         <section>
@@ -66,6 +74,8 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
                 <li><strong>To send reminders</strong>, for example when a vaccination or farrier visit is due. This is in our legitimate interest, and yours, to keep your horse well cared for. You can unsubscribe with the link in each reminder email.</li>
                 <li><strong>To keep the app secure</strong>, stop misuse and find faults. This is in our legitimate interest.</li>
                 <li><strong>To make the app better</strong>, by measuring how staff use it. This is in our legitimate interest.</li>
+                <li><strong>To answer a message that you send with the Contact form</strong> on the Cgate website, and to follow up your question. This is in our legitimate interest, and yours.</li>
+                <li><strong>To make the Cgate website better</strong>, by counting visits to its public pages. This is in our legitimate interest. You can stop it at any time (section 6).</li>
             </ul>
             <p>We do not sell your data. We do not use it for advertising. We do not make automated decisions about you that have legal or similar effects.</p>
         </section>
@@ -77,12 +87,12 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
                 <li><strong>Supabase</strong>: database hosting.</li>
                 <li><strong>Railway</strong>: application hosting.</li>
                 <li><strong>Cloudflare (R2)</strong>: storage of uploaded documents and photographs, and backups.</li>
-                <li><strong>Our email delivery provider (Postmark or Resend)</strong>: sends invoices, reminders and sign-in emails.</li>
+                <li><strong>Our email delivery provider (Postmark or Resend)</strong>: sends invoices, reminders and sign-in emails, and sends the messages from the website's Contact form to the Cgate team.</li>
                 <li><strong>Xero</strong>: our accounting system. Owner names, contact details and invoices go to Xero when we use it for accounts.</li>
                 <li><strong>Google</strong>: only if you choose "Sign in with Google".</li>
                 <li><strong>Apple, Google, Mozilla or Microsoft</strong> (the maker of your phone or browser): only if you turn on notifications on a device. Their service delivers the notification to the device. The text is encrypted, so they cannot read it.</li>
                 <li><strong>Sentry</strong>: error reports. It is set up not to send personal data.</li>
-                <li><strong>PostHog (EU servers)</strong>: usage measurement for signed-in staff only (see section 6).</li>
+                <li><strong>PostHog (EU servers)</strong>: usage measurement in the app for signed-in staff, and visit counts on the public pages of the website (see section 6).</li>
             </ul>
             <p><strong>Farriers</strong> who work for the yard can see horse names, photographs, field names, farrier due dates and their own visits and prices. They cannot see owners' names, contact details, invoices, or vet and health records.</p>
             <p>We may also share data when the law requires it, for example with HMRC, or with professional advisers such as our accountant.</p>
@@ -98,23 +108,149 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
                 <li><strong>Sign-in and security records:</strong> 2 years.</li>
                 <li><strong>Staff and farrier sign-ins:</strong> while you work with the yard.</li>
                 <li><strong>Backups:</strong> up to 12 months. Deleted data is gone from all backups within 12 months.</li>
+                <li><strong>Messages sent with the website's Contact form:</strong> 2 years after you send them. Then we delete them automatically (see section 7).</li>
             </ul>
         </section>
 
-        <section>
-            <h2>6. Cookies and usage measurement</h2>
-            <p>Cgate uses cookies that are strictly necessary to sign you in and to protect forms from attack. The app does not work without them.</p>
-            <p>After staff sign in, we measure how the app is used with PostHog. This can include session recordings. These recordings hide all typed text and all text on the page, and web addresses are recorded without search terms. The sign-in page and this page do not load any tracking.</p>
-            <p>The app also stores some display settings in your browser, for example map preferences.</p>
+        {% comment %}
+        Section 6 lists every cookie and every item of browser storage. Each
+        item must be true in the code: core/mfa.py (two_step_remembered),
+        settings.py (session and CSRF cookies), static/js/site_measure.js and
+        marketing/measurement.py (cgate_no_measure and the public pages),
+        templates/includes/posthog.html (PostHog in the app), and the keys in
+        static/js and static/cvet. Change this list when one of them changes.
+        The footer of the public pages links to #cookies.
+        {% endcomment %}
+        <section id="cookies">
+            <h2>6. Cookies, browser storage and measurement</h2>
+            <p>A cookie is a small file that a website puts in your browser. A website can also keep data in your browser in other ways, for example in "local storage". The list below shows all that Cgate keeps in your browser: its name, who sets it, what it is for and how long it stays.</p>
+            <p>Most items are strictly necessary: Cgate cannot work without them, or they keep a choice that you made. Most are only in your browser after you sign in. The list says which items a visitor can get without signing in.</p>
+
+            <h3 class="text-lg font-semibold mt-6 mb-2">Measurement on the public pages</h3>
+            <p>On the public pages of the Cgate website (Home, Pricing and Contact), we count visits to make the website better. We use PostHog (EU servers) for this. We count:</p>
+            <ul>
+                <li>each page that you open;</li>
+                <li>clicks on these buttons: "Book a demo", "Claim this offer", "Work out my price" and "Sign in";</li>
+                <li>each message sent with the Contact form. The words of the message do not go to PostHog.</li>
+            </ul>
+            <p>With each count, PostHog gets the address and title of the page (without the part after "?"), the address of the page that sent you to it, the type of your browser and device, the language and time zone of your browser, the size of your screen and the IP address of your device.</p>
+            <p>This measurement keeps nothing in your browser: no cookie and no local storage. PostHog gives each page a new random number. It keeps no number that connects one page to the next. It does not record your screen or what you type. We use the counts only to make the website better. We do not use them for advertising. Only the Cgate team and PostHog see them.</p>
+            <p><strong>To stop it,</strong> select "Do not measure me" at the bottom of a public page. Your browser then keeps one cookie, <code>cgate_no_measure</code>, so that the website remembers your choice. To start again, select "Measure my visits again". If your browser sends Global Privacy Control, we do not measure your visits. This choice is for the public pages only. It does not change the measurement in the app after staff sign in.</p>
+            <p>The sign-in page and this page do not load any measurement.</p>
+
+            <h3 class="text-lg font-semibold mt-6 mb-2">Measurement in the app</h3>
+            <p>After staff sign in, we measure how the app is used with PostHog. This can include session recordings. These recordings hide all typed text and all text on the page, and web addresses are recorded without search terms. PostHog keeps a cookie and some data in your browser for this (see the list below).</p>
+
+            <h3 class="text-lg font-semibold mt-6 mb-2">The list</h3>
+            <dl class="divide-y divide-light-sage border-y border-sand mb-3">
+                <div class="py-3">
+                    <dt class="font-semibold"><code>csrftoken</code></dt>
+                    <dd class="text-sage">Cookie. Set by Cgate.</dd>
+                    <dd class="mt-1">Protects forms from attacks by other websites. A visitor gets it on a page with a form, for example the Contact page and the sign-in page.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> 1 year</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>sessionid</code></dt>
+                    <dd class="text-sage">Cookie. Set by Cgate.</dd>
+                    <dd class="mt-1">Keeps you signed in. Set when you sign in.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> 7 days after you last use Cgate (30 days for a farrier login, 90 days for a vet login). A sign-in always ends 30 days after it starts (90 days for a vet login).</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>two_step_remembered</code></dt>
+                    <dd class="text-sage">Cookie. Set by Cgate.</dd>
+                    <dd class="mt-1">Lets you sign in on this device without a two-step code, after you select "Remember this device". You still need your password.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> 14 days</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>messages</code></dt>
+                    <dd class="text-sage">Cookie. Set by Cgate.</dd>
+                    <dd class="mt-1">Holds a short message, for example "Saved", until the next page shows it.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until the next page shows the message, or until you close the browser</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>cgate_no_measure</code></dt>
+                    <dd class="text-sage">Cookie. Set by Cgate.</dd>
+                    <dd class="mt-1">Remembers that you selected "Do not measure me" on the public pages. A visitor gets it only when they select it.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> 1 year, or until you select "Measure my visits again"</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold">Measurement on the public pages</dt>
+                    <dd class="text-sage">Page memory only. Set by PostHog, for Cgate.</dd>
+                    <dd class="mt-1">Counts pages and clicks (see above). Keeps nothing in your browser.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until you leave the page</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>ph_…_posthog</code> and other names that start with <code>ph_</code></dt>
+                    <dd class="text-sage">Cookie, local storage and session storage. Set by PostHog, for Cgate.</dd>
+                    <dd class="mt-1">Signed-in staff only. Connects the usage measurement and the session recordings of one person and one visit (see above).</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> The cookie: 1 year. Local storage: until you clear your browser's data. Session storage: until you close the tab.</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>yardway:sidebar</code>, <code>yardway:panel-width:…</code>, <code>yardway.mapTiles.…</code>, <code>yardway.locKind</code>, <code>yardway:install-card</code></dt>
+                    <dd class="text-sage">Local storage. Set by Cgate.</dd>
+                    <dd class="mt-1">Your display choices in the app: the side menu open or closed, the width of panels, the map layer, which kind of location the Locations board shows (Fields, Barns or All), and that you closed the card about installing the app.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until you clear your browser's data</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>yardway.lastLocation</code>, <code>yardway.geoGranted</code></dt>
+                    <dd class="text-sage">Local storage. Set by Cgate.</dd>
+                    <dd class="mt-1">The last location (field or barn) that you opened, for the "Back to" link and the "Near you" card. That you let the app use your position. Your position is not kept.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until you clear your browser's data</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>yardway:split:…</code>, <code>yardway:split-tab:…</code>, <code>yardway.locBoard.…</code>, <code>cgate:settings-section</code>, <code>cgate:settings-folds</code>, <code>yardway.geoDenied</code></dt>
+                    <dd class="text-sage">Session storage. Set by Cgate.</dd>
+                    <dd class="mt-1">Where you are in a page: the record open next to a list and its tab, the Locations board, and the open part of Settings. That you said no to sharing your position.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until you close the tab</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>cgate-form-draft</code></dt>
+                    <dd class="text-sage">Session storage. Set by Cgate.</dd>
+                    <dd class="mt-1">A copy of what you typed in a form, made when you save it. If your sign-in ends during the save, the app can put the text back. Never a password or a file.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until the save works or you open another page. After a sign-in that ended, the app offers the text back for 2 hours. It always goes when you close the tab.</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>app-shell-…</code></dt>
+                    <dd class="text-sage">Cache storage. Set by Cgate.</dd>
+                    <dd class="mt-1">The app's styles, scripts, fonts and icons, and its "No signal" page, so that the app opens quickly and works with a weak signal. It holds no records about horses, owners or money.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until a new version of the app replaces it</dd>
+                </div>
+                <div class="py-3">
+                    <dt class="font-semibold"><code>cvet</code> (IndexedDB), <code>cvet-…</code> (cache storage), <code>cvet-group</code> (local storage)</dt>
+                    <dd class="text-sage">Set by Cgate, for the vet practice.</dd>
+                    <dd class="mt-1">Vets who use C-vet only. The practice's clients, horses and prices, and the vet's notes, kept on the phone so that C-vet works with no signal. The group of horses last shown on the desk page.</dd>
+                    <dd class="mt-1"><span class="font-semibold">How long it stays:</span> Until the vet signs out or selects "Clear this phone". A note stays until the server has it.</dd>
+                </div>
+            </dl>
+        </section>
+
+        <section id="enquiries">
+            <h2>7. Website enquiries</h2>
+            <p>This section is about a message that you send with the Contact form on the Cgate website, for example to book a demo or to ask about prices.</p>
+            <p><strong>What we collect</strong></p>
+            <ul>
+                <li>What your message is about (the topic that you choose).</li>
+                <li>Your name and email address.</li>
+                <li>If you give them: your phone number, the name of your yard, the number of horses and your message.</li>
+                <li>If you came from the Pricing page: the price that you worked out (the number of horses, the plan, the add-ons and the price).</li>
+                <li>The date and time that you sent the message.</li>
+            </ul>
+            <p>To stop misuse, we count the messages from each IP address for one hour. We keep the count with a hash of the address (a code made from it), not with the address. The count is deleted after one hour. We do not keep your IP address with your message.</p>
+            <p><strong>Why we use it</strong></p>
+            <p>To answer your message and to follow up your question, for example to arrange a demo. This is in our legitimate interest, and yours. We do not put you on a mailing list.</p>
+            <p><strong>Who sees it</strong></p>
+            <p>The Cgate team. We keep the message in our database (see section 4). We also send a copy to the Cgate team by email, through our email delivery provider, so that the team can reply to you.</p>
+            <p><strong>How long we keep it</strong></p>
+            <p>2 years after you send it. Then we delete it automatically. This does not delete the copy in the Cgate team's mailbox.</p>
         </section>
 
         <section>
-            <h2>7. How we keep data secure</h2>
+            <h2>8. How we keep data secure</h2>
             <p>All connections use encryption (HTTPS). Passwords are hashed. Staff can use two-step sign-in. Each person sees only the parts of the app their role allows. Important actions are recorded in an audit log.</p>
         </section>
 
         <section>
-            <h2>8. Your rights</h2>
+            <h2>9. Your rights</h2>
             <p>Under UK data protection law (the UK GDPR and the Data Protection Act 2018), you have the right to:</p>
             <ul>
                 <li>get a copy of the personal data we hold about you;</li>
@@ -129,17 +265,17 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
         </section>
 
         <section>
-            <h2>9. Google user data</h2>
+            <h2>10. Google user data</h2>
             <p>If you use "Sign in with Google", we use only your Google account ID, email address, name and organisation domain, and only to sign you in to Cgate. We do not share this data, sell it, or use it for advertising. Cgate's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. You can disconnect your Google account at any time on the Account Security page.</p>
         </section>
 
         <section>
-            <h2>10. Children</h2>
+            <h2>11. Children</h2>
             <p>Cgate is for adults who run or use a livery yard. It is not for children.</p>
         </section>
 
         <section>
-            <h2>11. Changes to this policy</h2>
+            <h2>12. Changes to this policy</h2>
             <p>We will update this page when we change how we use personal data. The date at the top shows the last change.</p>
         </section>
     </div>

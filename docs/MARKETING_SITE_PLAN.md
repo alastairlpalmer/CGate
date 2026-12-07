@@ -2,7 +2,11 @@
 
 Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
 
-**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), the features grouped by the app's areas, Yard, Manage and Office (D12, D13, #428), and M6's pages: `/features/yard/`, `/features/manage/` and `/features/office/`, each with its videos, its steps and a `VideoObject` for Google. **Next:** M2 (in progress); a host for the videos (`MARKETING_VIDEO_URL`, decision D14); the M6 listings.
+**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), the features grouped by the app's areas, Yard, Manage and Office (D12, D13, #428), M6's pages: `/features/yard/`, `/features/manage/` and `/features/office/`, each with its videos, its steps and a `VideoObject` for Google, and S9 (a "not found" page in the site's style).
+
+**M2 built (7 December 2026): C1, C3, C4 and C5.** The public pages count visits with PostHog in memory, with a "Do not measure me" control. The privacy policy has a cookie list and a "Website enquiries" section. Enquiries are deleted after 2 years. A legal adviser checks the wording before launch. The `/ingest/` relay sends PostHog no IP address for a visitor who is not signed in; also set PostHog to discard IP addresses (section 4.3). C6 and C7 are not changed.
+
+**Next:** a host for the videos (`MARKETING_VIDEO_URL`, decision D14); the adviser's check (section 4.3); the M6 listings.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
@@ -132,6 +136,7 @@ Checked on a local copy on 7 December 2026.
 | Home, Pricing, Privacy | Nothing | None |
 | Contact, Sign in | `csrftoken`, 1 year | Strictly necessary |
 | Signed-in users (the app) | `sessionid` (7 days idle); two-step "remember this device" (14 days); PostHog (`localStorage+cookie`, session recording when on); browser storage for display settings and drafts | Necessary, and analytics |
+| After M2: Home, Pricing, Contact | No cookie from the measurement (PostHog in memory). `cgate_no_measure`, 1 year, only after "Do not measure me" | Strictly necessary (keeps a refusal) |
 
 ### 4.2 The UK rule
 
@@ -147,13 +152,13 @@ The ICO published its final guidance at the end of April 2026. **Read the ICO gu
 
 | ID | Work | Who |
 |---|---|---|
-| C1 | **Measure the public pages** with PostHog (the EU host is already set). Statistics only: page views, button clicks, forms sent. No session recording, no text capture. Prefer a mode that stores nothing in the browser. If the analytics exception applies, no banner is needed. Add a "Do not measure me" link in the footer that stops it. | Claude; you make the PostHog project |
+| C1 | **Built (7 December 2026).** **Measure the public pages** with PostHog (the EU host is already set). Statistics only: page views, button clicks, forms sent. No session recording, no text capture. Prefer a mode that stores nothing in the browser. If the analytics exception applies, no banner is needed. Add a "Do not measure me" link in the footer that stops it. Built as `marketing/measurement.py` and `static/js/site_measure.js`: `persistence: 'memory'`, no autocapture, no recording, no settings from PostHog's servers, through the `/ingest/` proxy, the main address only. Nothing loads with Global Privacy Control or after "Do not measure me" (cookie `cgate_no_measure`). It uses the app's `POSTHOG_API_KEY`. The `/ingest/` relay sends a visitor's IP address to PostHog for a signed-in user only (`core/views/analytics_proxy.py`), so PostHog sees the server's address for a visitor. **You:** in PostHog, also turn on "Discard client IP data", in case the relay is ever off (`POSTHOG_PROXY=False`). | Claude; you make the PostHog project |
 | C2 | **No third-party embeds.** Host the demo videos yourself (M5), not on YouTube or Vimeo, so they set no cookies. Fonts are already self-hosted. | Claude |
-| C3 | **A cookie list** in the privacy policy: each cookie and storage item, its purpose and how long it stays. A "Cookies" link in the footer. | Claude drafts; adviser checks |
-| C4 | **A "Website enquiries" section** in the privacy policy: what the form collects, why (to answer you), who sees it, how long it is kept. | Claude drafts; adviser checks |
-| C5 | **A retention rule for enquiries** (decision D6). A scheduled task deletes them after that time. Add the rule to `DATA_RETENTION.md`. | Claude |
+| C3 | **Built (7 December 2026).** **A cookie list** in the privacy policy: each cookie and storage item, its purpose and how long it stays. A "Cookies" link in the footer. Section 6 of `templates/core/privacy.html` (`/privacy/#cookies`). | Claude drafts; adviser checks |
+| C4 | **Built (7 December 2026).** **A "Website enquiries" section** in the privacy policy: what the form collects, why (to answer you), who sees it, how long it is kept. Section 7 of the policy. | Claude drafts; adviser checks |
+| C5 | **Built (7 December 2026).** **A retention rule for enquiries** (decision D6). A scheduled task deletes them after that time. Add the rule to `DATA_RETENTION.md`. 2 years for now (`MARKETING_ENQUIRY_RETENTION_DAYS`, 730), until the adviser answers D6. `marketing.tasks.delete_old_enquiries`, weekly. | Claude |
 | C6 | **The consent box.** Consent is not usually the lawful basis for answering a question that the visitor sent. If the adviser agrees, replace the box with one line of text and a link. This also makes the form shorter. | Adviser decides; Claude changes |
-| C7 | **The app's PostHog for staff** (outside the public site). Check if session recording fits the analytics exception. If it does not, ask staff for consent in the app. | Adviser decides; Claude changes |
+| C7 | **The app's PostHog for staff** (outside the public site). Check if session recording fits the analytics exception. If it does not, ask staff for consent in the app. **Checked (7 December 2026), not changed:** recording is on by default (`POSTHOG_SESSION_RECORDING=True`) and runs when the PostHog project also allows it, for every signed-in user on the app pages (`templates/base.html`; not the farrier or C-vet pages). It masks all text and all inputs. The app also uses autocapture, heatmaps, `identify` with a user id and role, and `localStorage+cookie` (a 1-year cookie). A replay of one person's actions is more than statistics, so it may not fit the exception. Without consent, the simple choice is `POSTHOG_SESSION_RECORDING=False`. | Adviser decides; Claude changes |
 
 ---
 
