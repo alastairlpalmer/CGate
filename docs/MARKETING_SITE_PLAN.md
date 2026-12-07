@@ -6,6 +6,8 @@ Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 a
 
 **M2 built (7 December 2026): C1, C3, C4 and C5.** The public pages count visits with PostHog in memory, with a "Do not measure me" control. The privacy policy has a cookie list and a "Website enquiries" section. Enquiries are deleted after 2 years. A legal adviser checks the wording before launch. The `/ingest/` relay sends PostHog no IP address for a visitor who is not signed in, and PostHog discards IP addresses too. C6 and C7 are not changed.
 
+**Hero, changed on 7 December 2026 (your feedback):** the yard plan drawing is replaced by one invoice in three steps: Cgate makes it from the yard's records, it goes to Xero, and the owner gets it by email and pays (matched in Xero). The words are shorter. The site does not name QuickBooks: the app has no QuickBooks link.
+
 **Checked on 7 December 2026:** backups are on (D3): every night at 02:00 an encrypted copy of the database and the media goes to the R2 bucket `yardway-backup`. PostHog discards IP addresses in the project that the site uses.
 
 **Next:** the videos on R2 (D14) with British dates; the adviser's check (section 4.3); the M6 listings.

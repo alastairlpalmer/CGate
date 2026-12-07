@@ -143,13 +143,28 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     throw new Error(`No box for ${target}`);
   };
   // Scroll smoothly until the target is on the screen.
+  // It scrolls the part of the page that holds the target, not the part
+  // under the pointer: a wheel turn over a map zooms the map instead.
   const reveal = async (loc) => {
     for (let i = 0; i < 40; i++) {
       const b = await loc.boundingBox();
       if (!b) return;
       if (b.y >= 80 && b.y + Math.min(b.height, 300) <= H - 40) return;
       const dy = b.y < 80 ? Math.max(-160, b.y - 120) : Math.min(160, b.y + Math.min(b.height, 300) - H + 80);
-      await page.mouse.wheel(0, dy);
+      const moved = await loc.evaluate((el, by) => {
+        for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+          const style = getComputedStyle(node);
+          if (/(auto|scroll)/.test(style.overflowY) && node.scrollHeight > node.clientHeight) {
+            const before = node.scrollTop;
+            node.scrollBy(0, by);
+            if (node.scrollTop !== before) return true;
+          }
+        }
+        const before = window.scrollY;
+        window.scrollBy(0, by);
+        return window.scrollY !== before;
+      }, dy);
+      if (!moved) return;  // At the top or the foot already: nothing more to show.
       await sleep(30);
     }
   };

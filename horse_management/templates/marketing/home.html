@@ -6,10 +6,10 @@
 {% block og_description %}Run a livery yard from one place: horses, owners, health records, fields and monthly invoices, with Xero. From £5 per horse a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
-{# ── Hero: words at left, the animated yard plan at right (marketing/_hero_art.html) ── #}
+{# ── Hero: words at left; at right, one invoice in three steps (marketing/_hero_flow.html) ── #}
 <section class="relative overflow-hidden bg-forest text-white" aria-labelledby="hero-title">
     <div class="absolute inset-0 bg-gradient-to-br from-forest-light via-forest to-charcoal" aria-hidden="true"></div>
-    <svg class="absolute inset-0 h-full w-full text-white opacity-[0.07]" aria-hidden="true" focusable="false">
+    <svg class="absolute inset-0 h-full w-full text-white opacity-[0.04]" aria-hidden="true" focusable="false">
         <defs><pattern id="hero-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs>
         <rect width="100%" height="100%" fill="url(#hero-grid)"/>
     </svg>
@@ -19,7 +19,7 @@
                 <span class="h-1.5 w-1.5 rounded-full bg-sand"></span>Livery yard management
             </p>
             <h1 id="hero-title" class="mk-fade-in mt-5 font-heading text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl" style="--d:.15s">Your yard,<br>in one place</h1>
-            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Every horse on record in the yard, and health reminders to every owner. On Pro, invoices in one click and payments matched in Xero.</p>
+            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Horses, fields and health records, with reminders sent to owners for you. On Pro, your records become invoices in one click, sent to each owner and to Xero.</p>
             <div class="mk-fade-in mt-8 flex flex-wrap gap-3" style="--d:.45s">
                 <a href="{% url 'marketing:contact' %}" class="group inline-flex h-12 items-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
                     Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
@@ -27,13 +27,12 @@
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white transition hover:border-white hover:bg-white/10">From &pound;5 per horse</a>
             </div>
             <ul class="mk-fade-in mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/90" style="--d:.6s">
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Set-up and data transfer done for you</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Works with Xero (Pro)</li>
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Free {{ trial_days }}-day trial</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}{{ notice }} notice</li>
+                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Set-up and data transfer done for you</li>
+                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Cancel with {{ notice }}'s notice</li>
             </ul>
         </div>
-        {% include "marketing/_hero_art.html" %}
+        {% include "marketing/_hero_flow.html" %}
     </div>
 </section>
 
