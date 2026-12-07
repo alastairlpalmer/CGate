@@ -1,0 +1,233 @@
+"""What search engines see: robots.txt, the sitemap, X-Robots-Tag, titles,
+the share card and the structured data (marketing/search.py)."""
+
+import json
+import re
+from xml.etree import ElementTree
+
+from django.contrib.staticfiles import finders
+from django.http import HttpResponse
+from django.test import RequestFactory, TestCase, override_settings
+from django.urls import reverse
+
+from core.roles_testutils import make_user_with_access
+
+from .middleware import SearchIndexMiddleware
+
+MAIN = 'c-gate.app'
+PREVIEW = 'c-gate-git-branch.vercel.app'
+HOSTS = [MAIN, PREVIEW, 'testserver']
+PUBLIC = ('/', '/pricing/', '/contact/', '/privacy/')
+SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
+JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
+
+ON_MAIN = override_settings(MARKETING_SITE_ENABLED=True, SITE_URL='https://c-gate.app/', ALLOWED_HOSTS=HOSTS)
+
+
+def meta(html, attribute, name):
+    """The content of <meta {attribute}="{name}" content="...">."""
+    found = re.search(rf'<meta {attribute}="{re.escape(name)}" content="([^"]*)"', html)
+    return found.group(1) if found else None
+
+
+@ON_MAIN
+class RobotsTxtTests(TestCase):
+
+    def test_the_main_host_allows_the_public_pages_only(self):
+        response = self.client.get('/robots.txt', HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        lines = response.content.decode().splitlines()
+        self.assertEqual(lines[0], 'User-agent: *')
+        for rule in ('Allow: /$', 'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/', 'Allow: /static/', 'Allow: /accounts/login/'):
+            self.assertIn(rule, lines)
+        self.assertIn('Disallow: /', lines)
+        self.assertIn('Sitemap: https://c-gate.app/sitemap.xml', lines)
+        # One group for every crawler: no search crawler is named or blocked.
+        self.assertEqual(response.content.decode().count('User-agent:'), 1)
+        self.assertNotIn('X-Robots-Tag', response)
+
+    def test_another_host_may_crawl_nothing(self):
+        response = self.client.get('/robots.txt', HTTP_HOST=PREVIEW)
+        self.assertEqual(response.content.decode(), 'User-agent: *\nDisallow: /\n')
+        self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow')
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_nothing_may_be_crawled(self):
+        response = self.client.get('/robots.txt', HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), 'User-agent: *\nDisallow: /\n')
+
+    @override_settings(SITE_URL='')
+    def test_with_no_site_url_the_sitemap_is_on_the_request_host(self):
+        body = self.client.get('/robots.txt').content.decode()
+        self.assertIn('Sitemap: http://testserver/sitemap.xml', body)
+        self.assertIn('Allow: /pricing/', body)
+
+
+@ON_MAIN
+class SitemapTests(TestCase):
+
+    def locations(self, response):
+        root = ElementTree.fromstring(response.content)
+        self.assertEqual(root.tag, f'{SITEMAP_NS}urlset')
+        return [loc.text for loc in root.iter(f'{SITEMAP_NS}loc')]
+
+    def test_it_names_the_public_pages_on_the_main_address(self):
+        response = self.client.get('/sitemap.xml', HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/xml')
+        self.assertEqual(self.locations(response), [f'https://c-gate.app{path}' for path in PUBLIC])
+        self.assertNotIn('X-Robots-Tag', response)
+
+    def test_a_preview_names_the_main_address_too(self):
+        response = self.client.get('/sitemap.xml', HTTP_HOST=PREVIEW)
+        self.assertEqual(self.locations(response), [f'https://c-gate.app{path}' for path in PUBLIC])
+
+    @override_settings(SITE_URL='')
+    def test_with_no_site_url_it_uses_the_request_host(self):
+        self.assertEqual(self.locations(self.client.get('/sitemap.xml')), [f'http://testserver{path}' for path in PUBLIC])
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_it_is_not_found(self):
+        self.assertEqual(self.client.get('/sitemap.xml', HTTP_HOST=MAIN).status_code, 404)
+
+
+@ON_MAIN
+class RobotsHeaderTests(TestCase):
+    """X-Robots-Tag: the public pages on the main host only."""
+
+    def test_the_public_pages_may_be_indexed(self):
+        for path in PUBLIC:
+            response = self.client.get(path, HTTP_HOST=MAIN)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertNotIn('X-Robots-Tag', response, path)
+
+    def test_sign_in_and_password_reset_are_not_indexed(self):
+        for path in (reverse('login'), reverse('password_reset')):
+            response = self.client.get(path, HTTP_HOST=MAIN)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertEqual(response['X-Robots-Tag'], 'noindex', path)
+
+    def test_app_pages_are_not_indexed(self):
+        # A visitor is sent to sign in; the redirect carries the header too.
+        self.assertEqual(self.client.get('/horses/', HTTP_HOST=MAIN)['X-Robots-Tag'], 'noindex')
+        self.client.force_login(make_user_with_access('yard', dashboard='full', horses='view'))
+        for path in ('/', '/horses/'):
+            response = self.client.get(path, HTTP_HOST=MAIN)
+            # "/" can send a role to its own section page: a redirect needs the header too.
+            self.assertIn(response.status_code, (200, 302), path)
+            self.assertEqual(response['X-Robots-Tag'], 'noindex', path)
+
+    def test_the_old_section_addresses_are_not_indexed(self):
+        response = self.client.get(reverse('marketing:features'), HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response['X-Robots-Tag'], 'noindex')
+
+    def test_another_host_is_never_indexed(self):
+        for path in PUBLIC + (reverse('login'),):
+            response = self.client.get(path, HTTP_HOST=PREVIEW)
+            self.assertEqual(response['X-Robots-Tag'], 'noindex, nofollow', path)
+
+    def test_the_host_is_compared_without_its_port_or_case(self):
+        self.assertNotIn('X-Robots-Tag', self.client.get('/pricing/', HTTP_HOST='C-Gate.app:443'))
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_nothing_is_indexed(self):
+        response = self.client.get('/privacy/', HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-Robots-Tag'], 'noindex')
+
+    @override_settings(SITE_URL='')
+    def test_with_no_site_url_every_host_counts_as_main(self):
+        self.assertNotIn('X-Robots-Tag', self.client.get('/pricing/', HTTP_HOST=PREVIEW))
+
+    def test_static_files_on_the_main_host_are_not_hidden(self):
+        middleware = SearchIndexMiddleware(lambda request: HttpResponse())
+        factory = RequestFactory(HTTP_HOST=MAIN)
+        self.assertNotIn('X-Robots-Tag', middleware(factory.get('/static/marketing/og-image.png')))
+        self.assertEqual(middleware(factory.get('/sw.js'))['X-Robots-Tag'], 'noindex')
+        preview = RequestFactory(HTTP_HOST=PREVIEW).get('/static/marketing/og-image.png')
+        self.assertEqual(middleware(preview)['X-Robots-Tag'], 'noindex, nofollow')
+
+
+@ON_MAIN
+class PageHeadTests(TestCase):
+    """Canonical address, titles, the share card and the Organization data."""
+
+    def html(self, path, host=MAIN):
+        return self.client.get(path, HTTP_HOST=host).content.decode()
+
+    def test_the_canonical_address_is_on_the_main_host(self):
+        for host in (MAIN, PREVIEW):
+            for path in ('/', '/pricing/', '/contact/'):
+                html = self.html(path, host)
+                self.assertIn(f'<link rel="canonical" href="https://c-gate.app{path}">', html, (host, path))
+                self.assertEqual(meta(html, 'property', 'og:url'), f'https://c-gate.app{path}', (host, path))
+
+    @override_settings(SITE_URL='')
+    def test_with_no_site_url_the_canonical_address_is_the_request_host(self):
+        self.assertIn('<link rel="canonical" href="http://testserver/pricing/">', self.html('/pricing/', 'testserver'))
+
+    def test_each_page_has_its_title_and_the_same_og_title(self):
+        titles = {
+            '/': 'Livery yard management software | Cgate',
+            '/pricing/': 'Pricing: livery yard software from £5 per horse | Cgate',
+            '/contact/': 'Book a demo | Cgate',
+        }
+        for path, title in titles.items():
+            html = self.html(path)
+            self.assertIn(f'<title>{title}</title>', html, path)
+            self.assertEqual(meta(html, 'property', 'og:title'), title, path)
+
+    def test_home_has_its_description(self):
+        description = ('Run a livery yard from one place: horses, owners, health records, fields and monthly '
+                       'invoices, with Xero. From £5 per horse a month.')
+        html = self.html('/')
+        self.assertEqual(meta(html, 'name', 'description'), description)
+        self.assertEqual(meta(html, 'property', 'og:description'), description)
+
+    def test_each_page_has_a_large_share_picture(self):
+        for path in ('/', '/pricing/', '/contact/'):
+            html = self.html(path, PREVIEW)
+            self.assertEqual(meta(html, 'property', 'og:image'), 'https://c-gate.app/static/marketing/og-image.png')
+            self.assertEqual(meta(html, 'property', 'og:image:width'), '1200')
+            self.assertEqual(meta(html, 'property', 'og:image:height'), '630')
+            self.assertTrue(meta(html, 'property', 'og:image:alt'))
+            self.assertEqual(meta(html, 'name', 'twitter:card'), 'summary_large_image')
+
+    def test_the_share_picture_is_1200_by_630_and_small(self):
+        from PIL import Image
+
+        path = finders.find('marketing/og-image.png')
+        self.assertIsNotNone(path)
+        with Image.open(path) as picture:
+            self.assertEqual(picture.size, (1200, 630))
+            self.assertEqual(picture.format, 'PNG')
+        with open(path, 'rb') as file:
+            self.assertLess(len(file.read()), 150 * 1024)
+
+    def test_home_has_the_organization_data(self):
+        blocks = JSON_LD.findall(self.html('/', PREVIEW))
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(json.loads(blocks[0]), {
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            'name': 'Cgate',
+            'url': 'https://c-gate.app/',
+            'logo': 'https://c-gate.app/static/icons/icon-512.png',
+        })
+
+    def test_only_home_has_structured_data(self):
+        for path in ('/pricing/', '/contact/'):
+            self.assertNotIn('application/ld+json', self.html(path), path)
+        html = self.html('/')
+        self.assertNotIn('FAQPage', html)
+        self.assertNotIn('SoftwareApplication', html)
+
+    @override_settings(SITE_URL='https://c-gate.app/</script><script>alert(1)</script>')
+    def test_a_site_url_cannot_add_a_script(self):
+        html = self.html('/')
+        self.assertNotIn('<script>alert(1)', html)
+        data = json.loads(JSON_LD.findall(html)[0])
+        self.assertEqual(data['url'], 'https://c-gate.app/</script><script>alert(1)</script>/')

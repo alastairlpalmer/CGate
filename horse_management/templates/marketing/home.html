@@ -1,5 +1,10 @@
 {% extends "marketing/base.html" %}
-{% block title %}Cgate: run your livery yard from one place{% endblock %}
+{% load marketing_search %}
+{% block title %}Livery yard management software | Cgate{% endblock %}
+{% block og_title %}Livery yard management software | Cgate{% endblock %}
+{% block description %}Run a livery yard from one place: horses, owners, health records, fields and monthly invoices, with Xero. From £5 per horse a month.{% endblock %}
+{% block og_description %}Run a livery yard from one place: horses, owners, health records, fields and monthly invoices, with Xero. From £5 per horse a month.{% endblock %}
+{% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
 {# ── Hero: words at left, the animated yard plan at right (marketing/_hero_art.html) ── #}
 <section class="relative overflow-hidden bg-forest text-white" aria-labelledby="hero-title">
