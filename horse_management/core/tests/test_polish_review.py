@@ -101,9 +101,10 @@ class FinancesFailureTests(TestCase):
         from core.roles_testutils import make_admin
 
         self.client.force_login(make_admin('finfail'))
-        with mock.patch('core.views.finances._finances_inner', side_effect=RuntimeError('boom')):
-            response = self.client.get(reverse('finances'))
-        self.assertContains(response, 'The figures did not load')
+        # The charts of the Office page (once the Finances page).
+        with mock.patch('core.views.finances.chart_context', side_effect=RuntimeError('boom')):
+            response = self.client.get(reverse('office_charts'))
+        self.assertContains(response, 'The charts did not load')
 
 
 class TrainingRemoveConfirmTests(TestCase):

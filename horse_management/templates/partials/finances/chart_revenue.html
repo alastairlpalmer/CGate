@@ -1,11 +1,12 @@
 <div class="card">
     <div class="section-header">
         <h2 class="section-title">Revenue vs Costs</h2>
-        <span class="text-xs text-sage text-right">Dashed: forecast. Revenue from current placements, costs from the last 3 months.</span>
+        <a href="{% url 'reconciliation' %}" class="text-xs link tap-pad">Reconciliation &rarr;</a>
     </div>
     <div class="p-4">
         <div style="height: 300px;">
             <canvas id="revenueChart"></canvas>
         </div>
+        <p class="mt-2 text-xs text-sage">Dashed: forecast. Revenue from current placements, costs from the last 3 months.</p>
     </div>
 </div>

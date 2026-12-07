@@ -119,7 +119,7 @@ class SidebarGroupTests(TestCase):
             'yard': ('horse_list', 'location_list', 'health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_hub',
                      'conditions_hub'),
             'manage': ('breeding_list',),
-            'office': ('owner_list', 'finances'),
+            'office': ('owner_list', 'invoice_list', 'charge_list'),
         }
         for key, names in groups.items():
             group = _group(nav, key)
