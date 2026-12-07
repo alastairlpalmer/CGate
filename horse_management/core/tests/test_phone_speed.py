@@ -122,7 +122,9 @@ class SizeBudgetTests(SimpleTestCase):
     Leaflet do), and raise the limit only when nothing can.
     """
 
-    STYLES_LIMIT = 45_000   # styles.css is 39 KB today
+    # Raised from 45,000 on 7 December 2026 (owner's decision): the app CSS
+    # was 44,869 bytes and every new screen had to remove CSS first.
+    STYLES_LIMIT = 48_000   # styles.css is about 45 KB today
     SCRIPTS_LIMIT = 120_000  # the scripts in <head> are 107 KB today
     MARKETING_STYLES_LIMIT = 20_000  # marketing.css is about 8 KB today
 

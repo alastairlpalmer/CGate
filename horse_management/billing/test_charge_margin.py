@@ -274,6 +274,25 @@ class AccessTests(MarginCase):
         self.assertEqual(charge.amount, Decimal('65.00'))
         self.assertNotContains(self.client.get(reverse('charge_list')), 'Add margin')
 
+    def test_view_only_access_sees_the_list_without_edit_controls(self):
+        # Add, Edit and Delete open pages that need full access: a role that
+        # can only view does not see them (phone check, 7 December 2026).
+        charge = self.charge()
+        self.client.force_login(make_user_with_access('viewer2', charges='view', dashboard='full'))
+        response = self.client.get(reverse('charge_list'))
+        self.assertContains(response, charge.description)
+        for url in (reverse('charge_create'), reverse('charge_update', args=[charge.pk]),
+                    reverse('charge_delete', args=[charge.pk])):
+            with self.subTest(url=url):
+                self.assertNotContains(response, f'href="{url}"')
+        # The administrator still has every control.
+        self.client.force_login(make_admin(username='margin-admin2'))
+        response = self.client.get(reverse('charge_list'))
+        for url in (reverse('charge_create'), reverse('charge_update', args=[charge.pk]),
+                    reverse('charge_delete', args=[charge.pk])):
+            with self.subTest(url=url, role='admin'):
+                self.assertContains(response, f'href="{url}"')
+
     def test_signed_out_goes_to_sign_in(self):
         self.client.logout()
         response = self.client.get(URL)
