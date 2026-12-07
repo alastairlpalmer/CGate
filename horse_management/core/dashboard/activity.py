@@ -202,16 +202,21 @@ def _stable_events(limit, site=''):
     return events
 
 
-def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS, sources=None):
+def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS, sources=None, kinds=None):
     """The newest events the user may see, grouped by day.
 
     ``sources`` (a set of access areas, from core.sections) limits the
     records read to a section page's: the Yard page reads horses, health
     and feed, and not money. None reads every area the user may see.
+
+    ``kinds`` (a set of event kinds, for example ``{'vet', 'vaccination'}``)
+    keeps only those kinds. The Health page's Vet timeline uses it, and the
+    health records of other kinds are not read.
     """
     today = today or timezone.localdate()
     allowed = lambda feature: has_feature_access(user, feature, LEVEL_VIEW)  # noqa: E731
     can = lambda feature: allowed(feature) and (sources is None or feature in sources)  # noqa: E731
+    want = lambda kind: kinds is None or kind in kinds  # noqa: E731
     # A record's cost is money, so only users who can see charges see it.
     # It is part of the record, so it shows on a section page without money.
     cost = _cost if allowed('charges') else (lambda record: None)  # noqa: E731
@@ -260,44 +265,49 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
         from health.models import (
             FarrierVisit, Vaccination, VetVisit, WormEggCount, WormingTreatment,
         )
-        for vax in on_site(Vaccination.objects).select_related('horse', 'vaccination_type').order_by(
-            '-date_given', '-pk',
-        )[:limit]:
-            events.append(Event(
-                date=vax.date_given, kind='vaccination',
-                what=f'Vaccinated · {vax.vaccination_type.name}',
-                names=[_horse(vax.horse)], amount=cost(vax),
-                site=where.get(vax.horse_id, ''), sort_ts=_ts(vax.created_at),
-            ))
-        for visit in on_site(FarrierVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
-            events.append(Event(
-                date=visit.date, kind='farrier',
-                what=f'Farrier · {visit.get_work_done_display()}',
-                names=[_horse(visit.horse)], amount=cost(visit),
-                site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
-            ))
-        for visit in on_site(VetVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
-            reason = (visit.reason or '').strip()
-            events.append(Event(
-                date=visit.date, kind='vet',
-                what='Vet visit' + (f' · {reason[:50]}' if reason else ''),
-                names=[_horse(visit.horse)], amount=cost(visit),
-                site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
-            ))
-        for treatment in on_site(WormingTreatment.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
-            events.append(Event(
-                date=treatment.date, kind='worming',
-                what='Wormed' + (f' · {treatment.product_name}' if treatment.product_name else ''),
-                names=[_horse(treatment.horse)], amount=cost(treatment),
-                site=where.get(treatment.horse_id, ''), sort_ts=_ts(treatment.created_at),
-            ))
-        for count in on_site(WormEggCount.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
-            events.append(Event(
-                date=count.date, kind='egg_count',
-                what=f'Egg count · {count.count} EPG',
-                names=[_horse(count.horse)], amount=cost(count),
-                site=where.get(count.horse_id, ''), sort_ts=_ts(count.created_at),
-            ))
+        if want('vaccination'):
+            for vax in on_site(Vaccination.objects).select_related('horse', 'vaccination_type').order_by(
+                '-date_given', '-pk',
+            )[:limit]:
+                events.append(Event(
+                    date=vax.date_given, kind='vaccination',
+                    what=f'Vaccinated · {vax.vaccination_type.name}',
+                    names=[_horse(vax.horse)], amount=cost(vax),
+                    site=where.get(vax.horse_id, ''), sort_ts=_ts(vax.created_at),
+                ))
+        if want('farrier'):
+            for visit in on_site(FarrierVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+                events.append(Event(
+                    date=visit.date, kind='farrier',
+                    what=f'Farrier · {visit.get_work_done_display()}',
+                    names=[_horse(visit.horse)], amount=cost(visit),
+                    site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
+                ))
+        if want('vet'):
+            for visit in on_site(VetVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+                reason = (visit.reason or '').strip()
+                events.append(Event(
+                    date=visit.date, kind='vet',
+                    what='Vet visit' + (f' · {reason[:50]}' if reason else ''),
+                    names=[_horse(visit.horse)], amount=cost(visit),
+                    site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
+                ))
+        if want('worming'):
+            for treatment in on_site(WormingTreatment.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+                events.append(Event(
+                    date=treatment.date, kind='worming',
+                    what='Wormed' + (f' · {treatment.product_name}' if treatment.product_name else ''),
+                    names=[_horse(treatment.horse)], amount=cost(treatment),
+                    site=where.get(treatment.horse_id, ''), sort_ts=_ts(treatment.created_at),
+                ))
+        if want('egg_count'):
+            for count in on_site(WormEggCount.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+                events.append(Event(
+                    date=count.date, kind='egg_count',
+                    what=f'Egg count · {count.count} EPG',
+                    names=[_horse(count.horse)], amount=cost(count),
+                    site=where.get(count.horse_id, ''), sort_ts=_ts(count.created_at),
+                ))
 
     if can('charges'):
         from billing.models import ExtraCharge
@@ -368,6 +378,8 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
         events = [event for event in events if not event.site or event.site == site]
     events = [event for event in events if event.date <= today]
     events = _fold_matching_charges(events)
+    # After the fold: a hand-entered vet bill still joins its vet visit.
+    events = [event for event in events if want(event.kind)]
     events = _group(events)
     events.sort(key=lambda event: event.sort_key, reverse=True)
     events = events[:max_rows]

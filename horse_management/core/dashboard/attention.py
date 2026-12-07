@@ -1277,17 +1277,23 @@ def summary(inbox_rows, upcoming_items, today):
     }
 
 
-def health_lists(user, *, today=None):
+HEALTH_LIST_KINDS = frozenset({'vaccination', 'vet'})
+
+
+def health_lists(user, *, today=None, items=None):
     """The Health overview's two lists, from the same collectors.
 
     Vaccinations and vet follow-ups, 30 days ahead. Farrier work is not
     here: it has its own page (``farrier_list``). Returns
     ``(action_required, coming_up)`` in the dict shape its template expects.
+
+    ``items`` saves the collect for a caller that has the items already
+    (30 days ahead or more): only the vaccination and vet items are used.
     """
     today = today or timezone.localdate()
-    items = collect(
-        user, today=today, horizon_days=30, kinds={'vaccination', 'vet'},
-    )
+    if items is None:
+        items = collect(user, today=today, horizon_days=30, kinds=HEALTH_LIST_KINDS)
+    items = [item for item in items if item.kind in HEALTH_LIST_KINDS]
     action_labels = {
         'vaccination': 'Record vaccination',
         'vet': 'Record vet visit',

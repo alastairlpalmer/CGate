@@ -143,6 +143,114 @@ def health_tab_url(tab):
     return url if tab == 'overview' else f'{url}?type={tab}'
 
 
+# The Health overview: the vet work comes first.
+# Egg counts are routine tracking, so they are one line under the
+# conditions, not a headline. Farrier work has its own page, so it is one
+# figure that opens that page.
+OVERVIEW_LIST_DAYS = 30
+OVERVIEW_DUE_DAYS = 14
+VET_TIMELINE_ROWS = 30
+OVERVIEW_CONDITIONS = 10
+
+
+def _overview_context(user, today):
+    from core.dashboard import activity
+    from core.views.dashboard import _fold_activity
+
+    # Overdue / Due in 30 days come from the dashboard's collectors, so the
+    # two pages can never disagree about what is overdue.
+    # One collect for every kind on the page (one read of the placements).
+    items = attention.collect(
+        user, today=today, horizon_days=OVERVIEW_LIST_DAYS,
+        kinds=attention.HEALTH_LIST_KINDS | {'farrier', 'worming', 'egg_count'},
+    )
+    action_required, coming_up = attention.health_lists(user, today=today, items=items)
+    # Farrier and worming: 14 days ahead, as on the Farrier page. A high egg
+    # count has no due date: it is due now.
+    soon = today + timedelta(days=OVERVIEW_DUE_DAYS)
+    routine = [item for item in items if item.due_date is None or item.due_date <= soon]
+    farrier = [item for item in routine if item.kind == 'farrier']
+    worming = [item for item in routine if item.kind in ('worming', 'egg_count')]
+    # A yard has few open conditions: one read gives the figure and the list.
+    conditions = list(MedicalCondition.objects.select_related('horse').filter(
+        horse__is_active=True, status='active',
+    ).order_by('-created_at'))
+    condition_rows = [c.horse_id for c in conditions]
+    vet_days = activity.recent(
+        user, today=today, limit=VET_TIMELINE_ROWS, max_rows=VET_TIMELINE_ROWS,
+        sources={'health'}, kinds={'vet', 'vaccination'},
+    )
+    figures = _overview_figures(action_required, coming_up, farrier, condition_rows)
+    return {
+        'action_required': action_required,
+        # The same entries, under one heading for each job.
+        'action_groups': attention.group_health_entries(
+            action_required, can_record=has_feature_access(user, 'health', LEVEL_FULL),
+        ),
+        'coming_up': coming_up,
+        'active_conditions': conditions[:OVERVIEW_CONDITIONS],
+        'worming_horses': len({item.horse.pk for item in worming}),
+        'worming_after_count': len({item.horse.pk for item in worming if item.kind == 'egg_count'}),
+        'metrics': figures,
+        'metrics_quiet': not any(m['tone'] for m in figures),
+        'visible': {'metrics'},
+        # The Vet timeline (partials/dashboard/activity.html).
+        'vet_link': {'url': reverse('vet_hub'), 'label': 'Vet'},
+        'days': vet_days,
+        'groups': activity.groups(vet_days),
+        'folded_count': _fold_activity(vet_days),
+    }
+
+
+def _plural(count, word):
+    return f'{count} {word}{"" if count == 1 else "s"}'
+
+
+def _overview_figures(action_required, coming_up, farrier, condition_rows):
+    """The figures across the top of the Health overview, in the shape of
+    core.dashboard.metrics (partials/dashboard/metrics.html)."""
+    vet_url = reverse('vet_hub')
+    overdue_vax = sum(1 for e in action_required if e['type'] == 'Vaccination')
+    overdue_vet = len(action_required) - overdue_vax
+    # Each number once (UX plan D2): the line under a figure splits it, and
+    # does not say the figure again.
+    if overdue_vax and overdue_vet:
+        overdue_meta = f"{_plural(overdue_vax, 'vaccination')}, {overdue_vet} vet"
+    elif overdue_vet:
+        overdue_meta = 'Vet follow-ups'
+    elif overdue_vax:
+        overdue_meta = 'Vaccinations'
+    else:
+        overdue_meta = 'Vaccinations and vet'
+    farrier_overdue = sum(1 for item in farrier if item.severity == 'overdue')
+    horses = len(set(condition_rows))
+    return [
+        {
+            'key': 'overdue', 'label': 'Overdue', 'value': len(action_required),
+            'meta': overdue_meta,
+            'url': '#overdue' if action_required else vet_url,
+            'tone': 'alert' if action_required else '',
+        },
+        {
+            'key': 'due_soon', 'label': 'Due in 30 days', 'value': len(coming_up),
+            'meta': 'Vaccinations and vet',
+            'url': '#coming-up' if coming_up else vet_url, 'tone': '',
+        },
+        {
+            'key': 'farrier', 'label': 'Farrier due', 'value': len(farrier),
+            'meta': (f'{farrier_overdue} overdue' if farrier_overdue
+                     else f'In the next {OVERVIEW_DUE_DAYS} days'),
+            'url': reverse('farrier_list'), 'tone': 'alert' if farrier_overdue else '',
+        },
+        {
+            'key': 'conditions', 'label': 'Active conditions', 'value': len(condition_rows),
+            'meta': (f'On {_plural(horses, "horse")}' if horses != len(condition_rows)
+                     else ('Not resolved' if horses else 'None open')),
+            'url': reverse('conditions_hub'), 'tone': '',
+        },
+    ]
+
+
 def farrier_records_context(request, today):
     """The farrier records table (any farrier, staff-entered or from the
     farrier page) with its Status and Horse filters, 50 a page."""
@@ -232,37 +340,7 @@ def _health_hub(request, hub):
     }
 
     if tab == 'overview':
-        # Action Required / Coming Up come from the dashboard's collectors, so
-        # the two pages can never disagree about what is overdue.
-        action_required, coming_up = attention.health_lists(request.user, today=today)
-
-        # High egg counts (last 90 days)
-        high_egg_counts = list(WormEggCount.objects.select_related('horse').prefetch_related('treatments').filter(
-            horse__is_active=True,
-            date__gte=today - timedelta(days=90),
-            count__gte=WormEggCount.TREATMENT_THRESHOLD,
-        ).order_by('-date'))
-
-        # Active conditions
-        active_conditions = MedicalCondition.objects.select_related('horse').filter(
-            horse__is_active=True,
-            status='active',
-        ).order_by('-created_at')[:10]
-
-
-        context.update({
-            'action_required': action_required,
-            # The same entries, under one heading for each job.
-            'action_groups': attention.group_health_entries(
-                action_required, can_record=has_feature_access(request.user, 'health', LEVEL_FULL),
-            ),
-            'coming_up': coming_up,
-            'high_egg_counts': high_egg_counts,
-            'active_conditions': active_conditions,
-            'stat_overdue_vax': sum(1 for e in action_required if e['type'] == 'Vaccination'),
-            'stat_vet_followups': sum(1 for e in action_required + coming_up if e['type'] == 'Vet Follow-up'),
-            'stat_high_eggs': len(high_egg_counts),
-        })
+        context.update(_overview_context(request.user, today))
 
     elif tab == 'vaccinations':
         queryset = Vaccination.objects.select_related(
