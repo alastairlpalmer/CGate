@@ -1,5 +1,7 @@
 """The public marketing pages and the choice at ``/``."""
 
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
@@ -98,11 +100,29 @@ class SiteOnTests(TestCase):
             self.assertIn('property="og:title"', html, url)
             self.assertIn(f'rel="canonical" href="http://testserver{url}"', html, url)
 
+    def test_book_a_demo_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
+        """A phone has room for one button beside the menu: "Book a demo"."""
+        html = self.client.get(reverse('marketing:pricing')).content.decode()
+        header = html.split('<header', 1)[1].split('</header>', 1)[0]
+        bar, menu = header.split('id="site-menu"', 1)
+        demo = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)">Book a demo</a>', bar)
+        self.assertEqual(len(demo), 1)
+        self.assertNotIn('hidden', demo[0].split())
+        self.assertIn('h-11', demo[0].split())                              # 44 px, for a finger
+        sign_in = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', bar).group(1).split()
+        self.assertIn('hidden', sign_in)                                    # not on a phone ...
+        self.assertIn('sm:inline-flex', sign_in)                            # ... from 640 px
+        in_menu = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', menu).group(1).split()
+        self.assertIn('sm:hidden', in_menu)                                 # the phone menu has it instead
+        self.assertNotIn('Book a demo', menu)
+
     def test_a_signed_in_user_on_a_marketing_page_is_offered_the_app(self):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('Open Cgate', html)
-        self.assertNotIn('>Sign in</a>', html.split('</header>', 1)[0])
+        header = html.split('</header>', 1)[0]
+        open_app = re.search(r'<a href="/" class="([^"]*)">Open Cgate</a>', header).group(1).split()
+        self.assertNotIn('hidden', open_app)                                # on a phone too
+        self.assertNotIn('>Sign in</a>', header)
 
     def test_the_sign_in_page_links_back_home(self):
         html = self.client.get(reverse('login')).content.decode()
@@ -112,8 +132,12 @@ class SiteOnTests(TestCase):
         self.assertEqual(self.client.post(reverse('marketing:pricing')).status_code, 405)
 
 
+@override_settings(MARKETING_SITE_ENABLED=False)
 class SiteOffTests(TestCase):
-    """Off (the default): everything is as it was before the site."""
+    """Off (the default): everything is as it was before the site.
+
+    The switch is set off here, so these pass when it is on in the environment.
+    """
 
     def test_a_visitor_at_the_root_goes_to_sign_in(self):
         response = self.client.get('/')
@@ -212,6 +236,58 @@ class ContactFormTests(TestCase):
         response = self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertEqual(response.status_code, 429)
         self.assertEqual(ContactMessage.objects.count(), 3)
+        self.assertNotIn('data-error-summary', response.content.decode())   # no field is wrong
+
+    def test_errors_are_listed_at_the_top_with_a_link_to_each_field(self):
+        html = self.client.post(reverse('marketing:contact'), {'topic': 'demo', 'email': 'nope'}).content.decode()
+        opening = re.search(r'<div [^>]*data-error-summary[^>]*>', html).group(0)
+        self.assertIn('tabindex="-1"', opening)                             # js/marketing.js focuses it
+        summary = html.split(opening, 1)[1].split('</div>', 1)[0]
+        self.assertIn('Check these answers', summary)
+        self.assertEqual(re.findall(r'<a href="#([^"]+)"[^>]*>([^<]+)</a>', summary), [
+            ('id_name', 'Enter your name.'),
+            ('id_email', 'Enter an email address like name@example.com.'),
+            ('id_consent', 'Tick this box, so we can reply to you.'),
+        ])
+        # It comes first in the form, and the message by each field stays.
+        self.assertLess(html.index(opening), html.index('id="id_topic_0"'))
+        self.assertIn('id="id_name-error"', html)
+        self.assertIn('id="id_consent-error"', html)
+
+    def test_a_missing_topic_links_to_the_first_choice(self):
+        post = {key: value for key, value in GOOD_POST.items() if key != 'topic'}
+        html = self.client.post(reverse('marketing:contact'), post).content.decode()
+        self.assertIn('href="#id_topic_0"', html)
+        self.assertIn('id="id_topic-error"', html)
+        self.assertIn('aria-describedby="id_topic-error"', html)
+
+    def test_a_page_without_errors_has_no_summary(self):
+        self.assertNotIn('data-error-summary', self.client.get(reverse('marketing:contact')).content.decode())
+
+    def test_a_field_with_an_error_has_a_red_edge(self):
+        from .forms import INPUT, INPUT_INVALID
+
+        html = self.client.post(reverse('marketing:contact'), {'topic': 'demo', 'email': 'nope'}).content.decode()
+        name = re.search(r'<input [^>]*id="id_name"[^>]*>', html).group(0)
+        phone = re.search(r'<input [^>]*id="id_phone"[^>]*>', html).group(0)
+        self.assertIn('aria-invalid="true"', name)
+        self.assertIn(f'class="{INPUT_INVALID}"', name)
+        self.assertIn('border-error-red', INPUT_INVALID.split())
+        self.assertNotIn('aria-invalid', phone)
+        self.assertIn(f'class="{INPUT}"', phone)
+        # A field's edge is 3:1 or more on white: sage (5.1:1), not sand (1.3:1).
+        self.assertIn('border-sage', INPUT.split())
+        self.assertNotIn('border-sand', INPUT)
+
+    def test_the_stylesheet_has_the_field_classes(self):
+        """forms.py sets these classes; marketing.input.css reads it, or Tailwind would not build them."""
+        from pathlib import Path
+
+        from django.contrib.staticfiles import finders
+
+        css = Path(finders.find('css/marketing.css')).read_text()
+        for selector in ('.border-sage', '.border-error-red', '.focus\\:border-forest', '.focus\\:ring-forest'):
+            self.assertIn(selector, css)
 
     def test_a_link_can_choose_the_topic(self):
         html = self.client.get(reverse('marketing:contact') + '?topic=pricing').content.decode()

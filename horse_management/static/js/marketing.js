@@ -111,7 +111,8 @@
         put('percent', percent);
         form.querySelector('[data-offer="standard"]').hidden = building.length > 0;
         form.querySelector('[data-offer="partner"]').hidden = building.length === 0;
-        slider.style.background = 'linear-gradient(to right, #3D5A63 ' + ((Math.min(count, large) - 1) / (large - 1) * 100) + '%, #E6E1D1 0)';
+        // How much of the track is filled (marketing.input.css, .mk-range).
+        slider.style.setProperty('--fill', ((Math.min(count, large) - 1) / (large - 1) * 100) + '%');
         slider.setAttribute('aria-valuetext', count + ' horses');
     }
     number.addEventListener('input', function () { update('number'); });
@@ -443,4 +444,24 @@
         onScreen = entries[0].isIntersecting;
         if (onScreen) { start(); } else if (playing) { pause(); }
     }, { threshold: 0.4 }).observe(windowEl);
+})();
+
+// Contact form (marketing/contact.html): after a send with errors, focus
+// moves to the summary of them, so a screen reader reads it out and the
+// keyboard starts there. A link in it puts focus in its field. Both scroll
+// to the middle of the screen, where the fixed header cannot cover them.
+(function () {
+    'use strict';
+    var summary = document.querySelector('[data-error-summary]');
+    if (!summary) { return; }
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'center' });
+    summary.addEventListener('click', function (e) {
+        var link = e.target.closest('a[href^="#"]');
+        var field = link && document.getElementById(link.getAttribute('href').slice(1));
+        if (!field) { return; }
+        e.preventDefault();
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: 'center' });
+    });
 })();

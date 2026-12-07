@@ -2,8 +2,16 @@ from django import forms
 
 from .models import ContactMessage
 
-INPUT = ('block w-full rounded-lg border border-sand bg-white px-4 py-3 text-base text-charcoal '
-         'focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest/30')
+# A field's edge needs 3:1 against white: sage is 5.1:1 (sand was 1.3:1).
+# A field with an error has a red edge (error-red, 5.4:1), kept while it
+# has focus. marketing.input.css reads this file, so Tailwind builds these.
+_FIELD = ('block w-full rounded-lg border bg-white px-4 py-3 text-base text-charcoal '
+          'focus:outline-none focus:ring-2 focus:ring-forest')
+INPUT = f'{_FIELD} border-sage focus:border-forest'
+INPUT_INVALID = f'{_FIELD} border-error-red'
+
+# The fields in the order the page shows them (contact.html), for the error summary.
+PAGE_ORDER = ('topic', 'name', 'email', 'phone', 'horses', 'yard_name', 'message', 'consent')
 
 
 class ContactForm(forms.ModelForm):
@@ -53,6 +61,11 @@ class ContactForm(forms.ModelForm):
     def is_bot(self):
         return bool(self.data.get('website'))
 
+    def error_links(self):
+        """(id, message) for each field with an error, in page order: the summary at the top links to each."""
+        names = sorted((name for name in self.errors if name in PAGE_ORDER), key=PAGE_ORDER.index)
+        return [(_field_id(self[name]), ' '.join(self.errors[name])) for name in names]
+
 
 def _max_horses(value):
     from .content import MAX_HORSES
@@ -61,11 +74,18 @@ def _max_horses(value):
         raise forms.ValidationError(f'Enter a number of horses up to {MAX_HORSES:,}.')
 
 
+def _field_id(bound):
+    """The id of the field's input; for radio buttons, the first one."""
+    return bound.id_for_label or f'{bound.auto_id}_0'
+
+
 def _mark_invalid(form):
-    """Tie each error to its field for screen readers (the ids are in _field.html)."""
+    """Tie each error to its field for screen readers (the ids are in _field.html), and give it a red edge."""
     for name in form.errors:
         if name in form.fields:
             attrs = form.fields[name].widget.attrs
             attrs['aria-invalid'] = 'true'
-            attrs['aria-describedby'] = f'{form[name].id_for_label}-error'
+            attrs['aria-describedby'] = f'{form[name].auto_id}-error'
+            if attrs.get('class') == INPUT:
+                attrs['class'] = INPUT_INVALID
 

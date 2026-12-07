@@ -1,20 +1,21 @@
 {% now "Y" as year %}
+{# Each link is 44 px or more each way, so it is easy to tap on a phone. #}
 <footer class="bg-forest text-white">
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <div>
-            <a href="/" class="inline-flex items-center gap-2 font-heading text-xl font-bold">
+            <a href="/" class="inline-flex min-h-11 items-center gap-2 font-heading text-xl font-bold">
                 {% include "marketing/_logo.html" with cls="h-7 w-7" %}
                 <span>Cgate</span>
             </a>
             <p class="mt-2 text-sm text-white/70">Livery yard management. &copy; {{ year }} Cgate.</p>
         </div>
-        <nav aria-label="Footer" class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            <a href="/#features" class="hover:underline">Features</a>
-            <a href="{% url 'marketing:pricing' %}" class="hover:underline">Pricing</a>
-            <a href="/#about" class="hover:underline">About</a>
-            <a href="{% url 'marketing:contact' %}" class="hover:underline">Contact</a>
-            <a href="{% url 'privacy_policy' %}" class="hover:underline">Privacy</a>
-            <a href="{% url 'login' %}" class="hover:underline">Sign in</a>
+        <nav aria-label="Footer" class="flex flex-wrap gap-x-6 text-sm">
+            <a href="/#features" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Features</a>
+            <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Pricing</a>
+            <a href="/#about" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">About</a>
+            <a href="{% url 'marketing:contact' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Contact</a>
+            <a href="{% url 'privacy_policy' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Privacy</a>
+            <a href="{% url 'login' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Sign in</a>
         </nav>
     </div>
 </footer>
