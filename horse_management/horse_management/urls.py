@@ -39,6 +39,10 @@ from core.views import (
     user_update,
 )
 
+# A visitor who is not signed in gets the "not found" page in the
+# public site's style (marketing.views.not_found).
+handler404 = 'marketing.views.not_found'
+
 urlpatterns = [
     path('_health/', health_check, name='health_check'),
     path('_health/web/', web_health_check, name='web_health_check'),

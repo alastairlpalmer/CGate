@@ -66,6 +66,17 @@ def root(request):
     return response
 
 
+def not_found(request, exception):
+    """The "not found" page (handler404). A visitor who is not signed in
+    gets it in the site's style, with links to the public pages. Inside
+    the app, it is the app's page, as before."""
+    from django.views.defaults import page_not_found
+
+    if _wants_the_app(request):
+        return page_not_found(request, exception)
+    return render(request, 'marketing/404.html', {'areas': content.AREAS}, status=404)
+
+
 def _home_section(anchor):
     """The old Features and About pages are sections of Home now."""
     @require_GET

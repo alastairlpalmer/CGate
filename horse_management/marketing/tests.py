@@ -594,3 +594,29 @@ class FeaturePageTests(TestCase):
         self.assertEqual(iso_length(46.9), 'PT47S')
         self.assertEqual(iso_length(75), 'PT1M15S')
         self.assertEqual(iso_length(0.2), 'PT1S')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True)
+class NotFoundTests(TestCase):
+    """S9: "not found" in the site's style for a visitor, the app's page for a user."""
+
+    def test_a_visitor_gets_the_site_page(self):
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, 'marketing/404.html')
+        html = response.content.decode()
+        self.assertIn('This page is not here', html)
+        self.assertIn('href="/features/yard/"', html)
+        self.assertIn(f'href="{reverse("login")}"', html)
+
+    def test_a_signed_in_user_gets_the_app_page(self):
+        self.client.force_login(make_user_with_access('yard', dashboard='full'))
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateNotUsed(response, 'marketing/404.html')
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_it_is_the_app_page(self):
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateNotUsed(response, 'marketing/404.html')
