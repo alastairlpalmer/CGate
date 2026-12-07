@@ -317,3 +317,38 @@ class MonthLock(models.Model):
 
     def __str__(self):
         return f'{self.month:%B %Y}'
+
+
+class Shift(models.Model):
+    """One person on the rota on one day (phase S3): all day, the morning
+    or the afternoon, at a site when the yard has more than one.
+
+    A plan, not the hours worked (WorkDay). Holiday and days off are day
+    marks (DayMark), not shifts."""
+
+    class Part(models.TextChoices):
+        ALL_DAY = 'all', 'All day'
+        MORNING = 'am', 'Morning'
+        AFTERNOON = 'pm', 'Afternoon'
+
+    staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='shifts')
+    date = models.DateField()
+    part = models.CharField(max_length=3, choices=Part.choices, default=Part.ALL_DAY)
+    site = models.CharField(max_length=100, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['date']
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'date'], name='staff_shift_one_a_day'),
+        ]
+        indexes = [models.Index(fields=['date'], name='staff_shift_date')]
+
+    def __str__(self):
+        return f'{self.staff} {self.date}: {self.get_part_display()}'
+
+    @property
+    def value(self):
+        """The rota cell's value (staff/rota.py)."""
+        return f'{self.part}|{self.site}' if self.site else self.part
+

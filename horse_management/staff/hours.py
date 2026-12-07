@@ -184,10 +184,11 @@ def week_rows(first, people, *, fill='usual', data=None, errors=None):
     """The rows of the week sheet that starts on Monday ``first``.
 
     ``data`` (a POST that did not save) wins over what is saved. A person
-    whose week is not entered starts from the usual week, or from last
-    week with ``fill='last'``. With ``fill=None`` (View only) it stays
-    empty: a week that nobody saved is not shown as usual hours."""
-    from . import rules
+    whose week is not entered starts from the usual week, from last week
+    with ``fill='last'``, or from the rota (S3) with ``fill='rota'``. With
+    ``fill=None`` (View only) it stays empty: a week that nobody saved is
+    not shown as usual hours."""
+    from . import rota, rules
 
     days = [first + timedelta(days=n) for n in range(7)]
     last = days[-1]
@@ -196,6 +197,7 @@ def week_rows(first, people, *, fill='usual', data=None, errors=None):
         week_start=first, staff__in=people,
     ).values_list('staff_id', flat=True))
     before = saved_cells(people, first - timedelta(days=7), first - timedelta(days=1)) if fill == 'last' else {}
+    shifts = rota.week_shifts(people, first, last) if fill == 'rota' else {}
     errors = errors or {}
     rows = []
     for person in people:
@@ -213,6 +215,9 @@ def week_rows(first, people, *, fill='usual', data=None, errors=None):
                 value = saved.get((person.pk, day), Cell()).text()
             elif fill == 'last':
                 value = before.get((person.pk, day - timedelta(days=7)), Cell()).text()
+            elif fill == 'rota':
+                shift = shifts.get((person.pk, day))
+                value = Cell(rota.hours_for(person, shift)).text() if shift else ''
             elif fill == 'usual':
                 value = usual.text()
             else:

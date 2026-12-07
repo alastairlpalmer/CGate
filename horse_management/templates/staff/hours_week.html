@@ -58,7 +58,7 @@ person at a time (?person=).
 
     {% if can_edit %}
     <p class="text-sm text-sage">{{ help_text }} Tab moves to the next day. {% if any_not_entered and fill == 'usual' %}A week that nobody saved starts from the usual week: change what was different, then save.{% endif %}
-        {% if fill != 'last' %}<a href="{{ copy_url }}" class="link tap-pad" data-testid="copy-last-week">Copy last week</a>{% else %}<span class="font-semibold">Copied from last week.</span> <a href="{{ usual_url }}" class="link tap-pad">Start from the usual week</a>{% endif %}
+        {% if fill == 'last' %}<span class="font-semibold">Copied from last week.</span> <a href="{{ usual_url }}" class="link tap-pad">Start from the usual week</a>{% elif fill == 'rota' %}<span class="font-semibold">From the rota.</span> <a href="{{ usual_url }}" class="link tap-pad">Start from the usual week</a>{% else %}<a href="{{ copy_url }}" class="link tap-pad" data-testid="copy-last-week">Copy last week</a>{% if has_rota %} &middot; <a href="{{ rota_url }}" class="link tap-pad" data-testid="fill-from-rota">Start from the rota</a>{% endif %}{% endif %}
     </p>
     {% endif %}
 

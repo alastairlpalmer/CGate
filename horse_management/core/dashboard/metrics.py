@@ -86,7 +86,8 @@ HEALTH_KINDS = frozenset({'vaccination', 'farrier', 'worming', 'vet', 'egg_count
 
 def _yard(user, site, today, needs_action, items, can):
     """The Yard page's figures (docs/SECTION_DASHBOARDS_PLAN.md 5):
-    Horses, Capacity, Health due, Notifications and Feed."""
+    Horses, Capacity, Health due, Notifications and Feed, and On today
+    when the yard uses the rota (Staff, S3)."""
     tiles = []
     if can('horses'):
         tiles.append(_horses(site, _open_stays(site)))
@@ -97,7 +98,27 @@ def _yard(user, site, today, needs_action, items, can):
     tiles.append(_notifications(needs_action))
     if can('feed'):
         tiles.append(_feed(items))
+    if can('staff'):
+        tile = _on_today(today, site)
+        if tile:
+            tiles.append(tile)
     return tiles
+
+
+def _on_today(today, site):
+    """The staff on the rota today, at the chosen site
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S3). One query; None when the
+    rota is not in use this week."""
+    from staff.rota import figure
+
+    value = figure(today, site)
+    if value is None:
+        return None
+    return {
+        'key': 'on_today', 'label': 'On today', 'value': value,
+        'meta': f'On the rota at {site}' if site else 'On the rota',
+        'url': reverse('staff_rota') + f'?day={today.isoformat()}', 'tone': '',
+    }
 
 
 def _office(user, site, today, needs_action, items, can):
