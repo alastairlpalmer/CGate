@@ -1,6 +1,6 @@
 # Section dashboards: a dashboard page for Yard and for Office
 
-Status: planned. Phase 0 is in progress.
+Status: Phase 0 is built (pull request on `claude/bold-cerf-dwgpkl`). Phases 1 to 3 are planned.
 
 **The request (7 December 2026):** "create distinct 'dashboard' pages for each of the grouping headers Yard, Manage, Office. These should sit on the main grouping header page, not a new line. The purpose of these would be to show the relevant summary info - calendar, timeline, map / lot data, and summary stats for THAT relevant section (rather than the whole app)."
 
@@ -58,7 +58,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 - **Python** reads the table: the filters `nav_active` (new), `nav_section` and `health_area` (kept, so their callers do not change).
 - **Templates** read the table: every nav link gets `data-nav="<key>"`. The sidebar, the tab bar and the More sheet compare the key. No more `in request.path` checks.
 - **The browser** reads the same table: `base.html` puts it in the page once (`json_script`). `syncNav` finds the active key with the same rule, and marks each link whose `data-nav` is that key. `data-nav-match` and `data-nav-skip` are no longer needed.
-- **`syncNav` also runs once when the page first loads**, so a direct link is marked correctly.
+- **The server marks the links from the same table on the first load,** so a direct link to a help page marks Support only.
 - **The behaviour does not change**, except the 2 faults in R1.
 
 ### 0.2 One site choice (R2)
@@ -72,6 +72,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 - **The dashboard's "All sites" saves `'_all'`.** Before, it saved `''`. Old saved values stay correct.
 - **Locations stops keeping the site in the session.** It keeps the last single site, because that tells the map of All sites where to open.
 - **Change for the user:** the choice now follows the person to every device, as the dashboard's choice did before.
+- **The Near you map's "Full map" link adds `save=0`.** The card can show a site that the person did not choose (from GPS, or the busiest site), so this link opens that site without changing the choice.
 
 ### 0.3 Feed is a Yard link (R3)
 
