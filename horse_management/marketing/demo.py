@@ -122,12 +122,17 @@ TABS = [
     ('owners', 'Owners', 'owners'),
     ('invoicing', 'Invoices', 'invoicing'),
 ]
-# The app's side bar (templates/base.html), and which item each tab lights.
+# The app's side bar (templates/base.html): its three areas, Yard, Manage
+# and Office, in its order and words. The first key of an item is the tab
+# that lights it. An icon is from the app's set (includes/_icons.html), or
+# "mk-" and a name from marketing/_icon.html where the app draws its own.
 NAV = [
-    ('Overview', [('dashboard', 'Dashboard', 'calendar')]),
-    ('Manage', [('horses', 'Horses', 'horse'), ('maps', 'Locations', 'fence'), ('health', 'Health', 'stethoscope'),
-                ('farrier', 'Farrier', 'horseshoe'), ('breeding', 'Breeding', 'foal'), ('feed', 'Feed', 'hay')]),
-    ('Finance', [('owners', 'Owners', 'pound'), ('invoicing', 'Finances', 'document')]),
+    ('', [('dashboard', 'Dashboard', 'calendar')]),
+    ('Yard', [('horses', 'Horses', 'horse'), ('maps', 'Locations', 'fence'), ('health', 'Health', 'stethoscope'),
+              ('feed', 'Feed', 'hay')]),
+    ('Manage', [('training', 'Training', 'stopwatch'), ('breeding', 'Breeding', 'foal')]),
+    ('Office', [('owners', 'Owners', 'mk-owners'), ('invoicing', 'Invoices', 'document'), ('charges', 'Charges', 'pound'),
+                ('staff', 'Staff', 'mk-staff')]),
 ]
 # A horse page's own tabs in the demo.
 HORSE_TABS = [('overview', 'Overview'), ('timeline', 'Timeline'), ('breeding', 'Breeding')]
