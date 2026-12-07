@@ -30,6 +30,7 @@ nothing.
     <div class="loc-phone-map">
         {% if board_mapped %}
         {% include 'partials/location_map.html' with payload=board_payload variant='phone' picks='1' pinned=board_pinned %}
+        {% if board_kinds.filter %}{% include 'locations/_kind_filter.html' with kinds=board_kinds on_map=True %}{% endif %}
         {% else %}
         <div class="loc-phone-nomap">
             <p class="loc-sheet-label">No boundaries</p>
@@ -105,8 +106,8 @@ nothing.
         <div id="loc-sheet-detail" class="loc-sheet-scroll" hidden></div>
 
         <div class="loc-sheet-list" data-loc-list>
-            {% if board_kinds.filter %}
-            {# Fields | Barns | All, as in the rail (docs/LOCATIONS_FILTERS_PLAN.md 5). Only where there are barns. #}
+            {% if board_kinds.filter and not board_mapped %}
+            {# Fields | Barns | All: on the map when there is one (docs/LOCATIONS_COMPACT_PLAN.md 2), else here. Only where there are barns. #}
             <div class="loc-sheet-controls">{% include 'locations/_kind_filter.html' with kinds=board_kinds %}</div>
             {% endif %}
             <div class="loc-sheet-controls">

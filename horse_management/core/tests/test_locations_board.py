@@ -162,13 +162,12 @@ class BoardPageTests(BoardFixture):
     def test_the_rail_counts_the_fields_and_says_how_much_is_drawn(self):
         """The site is named once, in the page's top bar
         (docs/LOCATIONS_FILTERS_PLAN.md 2.1). A site with no barn has no
-        filter: the rail counts its fields."""
+        filter: the rail's one line counts its fields
+        (docs/LOCATIONS_COMPACT_PLAN.md 4)."""
         body = self.body()
         self.assertIn('data-site-board', body)
         self.assertIn('Somerford', body)
-        self.assertIn('5 fields</p>', body)
-        self.assertIn('4 of 5 fields on the map', body)
-        self.assertIn('2 ready to take horses', body)
+        self.assertIn('5 fields &middot; 4 on the map &middot; 2 ready</span>', body)
         self.assertNotIn('data-kind-filter', body)
 
     def test_the_rest_strip_is_on_the_usage_tab_not_the_rail(self):

@@ -223,8 +223,9 @@
     }
 
     /** The head and the tools follow the kind: the filter, the line
-     *  under it, the horses, the words in the search box, and the sort
-     *  buttons (docs/LOCATIONS_FILTERS_PLAN.md 3.2). */
+     *  under it, the horses, the words in the search box, the sort
+     *  buttons (docs/LOCATIONS_FILTERS_PLAN.md 3.2) and the map's key
+     *  (docs/LOCATIONS_COMPACT_PLAN.md 3). */
     function applyHead(b, kind, sort) {
         var filter = b.querySelector('[data-kind-filter]');
         if (filter) {
@@ -235,6 +236,9 @@
             var input = b.querySelector('[data-rail-filter]');
             var words = input && input.getAttribute('data-placeholder-' + kind);
             if (words) { input.placeholder = words; }
+            // The key names the colours of grass. Barns show none of them.
+            var key = b.querySelector('[data-map-key]');
+            if (key) { key.hidden = kind === 'barn'; }
         }
         var horses = 0;
         rowsIn(b).forEach(function (r) { if (kindPasses(kind, r.kind)) { horses += r.count; } });

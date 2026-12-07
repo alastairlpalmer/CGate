@@ -1,5 +1,6 @@
 // The Locations page: the top bar, All sites and the Fields | Barns | All
-// filter (docs/LOCATIONS_FILTERS_PLAN.md), at phone size and at computer size.
+// filter (docs/LOCATIONS_FILTERS_PLAN.md), which sits on the map
+// (docs/LOCATIONS_COMPACT_PLAN.md), at phone size and at computer size.
 //   python e2e/run.py locations_filters
 // e2e/seed.py gives it two sites with a map, Brook Farm and Hilltop, and a
 // barn on Hilltop. It changes no record.
@@ -12,6 +13,14 @@ const MAPPED = ['Brook Farm', 'Hilltop'];
 
 // The kinds of the rows that show in a list.
 const kindsShown = (rows) => rows.evaluateAll((els) => els.filter((el) => el.offsetParent).map((el) => el.dataset.kind));
+// The badges on a map that a person can see, by the kind of their row.
+const badgeKinds = (page, scope) => page.evaluate((sel) => {
+  const kindOf = {};
+  document.querySelectorAll(`${sel} [data-loc-row]`).forEach((r) => { kindOf[r.dataset.pk] = r.dataset.kind; });
+  return [...document.querySelectorAll(`${sel} .location-map-badge`)]
+    .filter((b) => !b.hidden && b.offsetParent)
+    .map((b) => kindOf[b.dataset.mapBadge] || '?');
+}, scope);
 // The kinds of the cards that the filter keeps. With `open`, only the cards
 // a person can see: a closed fold keeps a layout box in Chromium, so
 // offsetParent does not tell.
@@ -50,16 +59,22 @@ async function run(kind) {
     check(t('pointing at a row of the other site moves the map there'), (await label('.loc-board')).trim() === other, await label('.loc-board'));
     await page.mouse.move(1400, 880);
 
-    // 3. The filter: Barns shows the barns only, and the page remembers it.
-    const rail = '.loc-board .loc-rail-head';
-    await page.locator(`${rail} [data-loc-kind="barn"]`).click();
+    // 3. The filter is on the map. Barns shows the barns only, in the list
+    // and on the map, and the page remembers it.
+    const kindBar = '.loc-board .loc-board-map .loc-map-kind';
+    check(t('the filter is on the map'), await page.locator(kindBar).isVisible());
+    check(t('the rail head has no filter'), (await page.locator('.loc-board .loc-rail-head [data-kind-filter]').count()) === 0);
+    check(t('All: the map has badges of fields'), (await badgeKinds(page, '.loc-board')).includes('field'));
+    await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
     await page.waitForTimeout(300);
     let shown = await kindsShown(page.locator('.loc-board [data-loc-row]'));
     check(t('Barns: the list shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
+    const badges = await badgeKinds(page, '.loc-board');
+    check(t('Barns: the map shows no badge of a field'), !badges.includes('field'), badges.join(','));
     await shot('2-barns');
     await page.reload();
     await page.waitForLoadState('networkidle');
-    check(t('after a reload the filter is still on Barns'), (await page.locator(`${rail} [data-loc-kind="barn"]`).getAttribute('aria-pressed')) === 'true');
+    check(t('after a reload the filter is still on Barns'), (await page.locator(`${kindBar} [data-loc-kind="barn"]`).getAttribute('aria-pressed')) === 'true');
 
     // 4. The cards use the same choice.
     await page.locator('[data-testid="view-switch"] a', { hasText: 'Cards' }).click();
@@ -121,13 +136,18 @@ async function run(kind) {
     check(t('the picked field shows above the sheet'), lit && !lit.hidden && lit.bottom < lit.sheet, JSON.stringify(lit));
     await shot('1-tap-other-site');
 
-    // 2. The filter in the sheet.
+    // 2. The filter is on the map, and the sheet has none.
     await page.goto(`${BASE}/locations/?view=map&site=_all`);
     await page.waitForLoadState('networkidle');
-    await page.locator('[data-loc-sheet] [data-loc-kind="barn"]').click();
+    check(t('the sheet has no filter of its own'), (await page.locator('[data-loc-sheet] [data-kind-filter]').count()) === 0);
+    const kindBar = '[data-phone-map] .loc-phone-map .loc-map-kind';
+    check(t('the filter is on the map'), await page.locator(kindBar).isVisible());
+    await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
     await page.waitForTimeout(300);
     const shown = await kindsShown(page.locator('[data-phone-map] [data-loc-row]'));
     check(t('Barns: the sheet shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
+    const badges = await badgeKinds(page, '[data-phone-map]');
+    check(t('Barns: the map shows no badge of a field'), !badges.includes('field'), badges.join(','));
     await shot('2-barns');
     const sheet = await page.evaluate(() => { const s = document.querySelector('[data-loc-sheet]'); return s.scrollWidth - s.clientWidth; });
     check(t('the sheet is not wider than the phone'), sheet <= 0, sheet);
