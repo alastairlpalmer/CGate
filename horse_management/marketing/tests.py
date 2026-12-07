@@ -579,7 +579,11 @@ class FeaturePageTests(TestCase):
         self.assertIn('<source src="https://videos.example.com/cgate/office.mp4" type="video/mp4">', html)
         self.assertIn('<source src="https://videos.example.com/cgate/office.webm" type="video/webm">', html)
         self.assertRegex(html, r'<video [^>]*muted[^>]*playsinline[^>]*preload="none"[^>]*poster="/static/marketing/videos/office.jpg"')
-        self.assertRegex(html, r'data-start="0\.7"')
+        from .videos import chapters
+
+        steps, _length = chapters('office')
+        first_step = round(steps[0][0], 2)  # From the captions file: it moves with each new render.
+        self.assertIn(f'data-start="{first_step:g}"', html)
         self.assertNotIn('horses.jpg', html)  # Yard's films are on the Yard page only.
 
     @FILMS

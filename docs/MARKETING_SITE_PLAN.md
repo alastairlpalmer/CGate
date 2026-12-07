@@ -10,7 +10,9 @@ Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 a
 
 **Checked on 7 December 2026:** backups are on (D3): every night at 02:00 an encrypted copy of the database and the media goes to the R2 bucket `yardway-backup`. PostHog discards IP addresses in the project that the site uses.
 
-**Next:** the videos on R2 (D14) with British dates; the adviser's check (section 4.3); the M6 listings.
+**Videos, 7 December 2026:** all 7 made again with British dates, checked frame by frame (invented data only), and in the R2 bucket `cgate-videos`, folder `v1`. Their posters and captions are in `static/marketing/videos/`. `MARKETING_VIDEO_URL` on the Railway Web service is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1`.
+
+**Next:** the adviser's check (section 4.3); the M6 listings.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
