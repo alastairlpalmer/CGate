@@ -246,8 +246,13 @@ class SaveTests(AddFixture):
         self.assertEqual(self.stay(self.ash).location, self.field)
 
     def test_going_over_the_limit_says_so(self):
-        self.barn.capacity = 1
-        self.barn.save()
+        # A barn's limit is its stables in use, never a typed number
+        # (core.stables.sync_barn_capacity): 3 of the 4 go out of use.
+        for stable in self.barn.stables.exclude(label='1'):
+            stable.in_use = False
+            stable.save()
+        self.barn.refresh_from_db()
+        self.assertEqual(self.barn.capacity, 1)
         response = self.client.post(self.url, self.data(self.ash), **POPUP)
         self.assertIn('Top Yard now has 2 horses. Its limit is 1.', self.said(response))
 

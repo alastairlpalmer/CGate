@@ -1,6 +1,7 @@
 // The Locations page: the top bar, All sites and the Fields | Barns | All
-// filter (docs/LOCATIONS_FILTERS_PLAN.md), which sits on the map
-// (docs/LOCATIONS_COMPACT_PLAN.md), at phone size and at computer size.
+// filter (docs/LOCATIONS_FILTERS_PLAN.md), which sits at the top of the
+// rail on a computer and on the map on a phone, and shows only its kind on
+// the map (docs/LOCATIONS_COMPACT_PLAN.md).
 //   python e2e/run.py locations_filters
 // e2e/seed.py gives it two sites with a map, Brook Farm and Hilltop, and a
 // barn on Hilltop. It changes no record.
@@ -21,6 +22,9 @@ const badgeKinds = (page, scope) => page.evaluate((sel) => {
     .filter((b) => !b.hidden && b.offsetParent)
     .map((b) => kindOf[b.dataset.mapBadge] || '?');
 }, scope);
+// The shapes on a map that a person can see: the other kind's are clear.
+const shapesSeen = (page, scope) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .leaflet-overlay-pane path`)]
+  .filter((x) => Number(x.getAttribute('stroke-opacity') || 1) > 0 || Number(x.getAttribute('fill-opacity') || 0) > 0).length, scope);
 // The kinds of the cards that the filter keeps. With `open`, only the cards
 // a person can see: a closed fold keeps a layout box in Chromium, so
 // offsetParent does not tell.
@@ -59,18 +63,23 @@ async function run(kind) {
     check(t('pointing at a row of the other site moves the map there'), (await label('.loc-board')).trim() === other, await label('.loc-board'));
     await page.mouse.move(1400, 880);
 
-    // 3. The filter is on the map. Barns shows the barns only, in the list
-    // and on the map, and the page remembers it.
-    const kindBar = '.loc-board .loc-board-map .loc-map-kind';
-    check(t('the filter is on the map'), await page.locator(kindBar).isVisible());
-    check(t('the rail head has no filter'), (await page.locator('.loc-board .loc-rail-head [data-kind-filter]').count()) === 0);
+    // 3. The filter is at the top of the rail. Barns shows the barns only,
+    // in the list and on the map, and the page remembers it. The seed's
+    // barn is not on the map: no shape shows, and a line says so.
+    const kindBar = '.loc-board .loc-rail-head .loc-kind';
+    check(t('the filter is at the top of the rail'), await page.locator(kindBar).isVisible());
+    check(t('the map has no filter'), (await page.locator('.loc-board .loc-board-map [data-kind-filter]').count()) === 0);
     check(t('All: the map has badges of fields'), (await badgeKinds(page, '.loc-board')).includes('field'));
+    check(t('All: the map shows shapes'), (await shapesSeen(page, '.loc-board')) > 0);
     await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
     await page.waitForTimeout(300);
     let shown = await kindsShown(page.locator('.loc-board [data-loc-row]'));
     check(t('Barns: the list shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '.loc-board');
     check(t('Barns: the map shows no badge of a field'), !badges.includes('field'), badges.join(','));
+    const seen = await shapesSeen(page, '.loc-board');
+    check(t('Barns: the map shows no shape of a field'), seen === 0, seen);
+    check(t('Barns: the map says no barn is on it'), await page.locator('.loc-board [data-map-none="barn"]').isVisible());
     await shot('2-barns');
     await page.reload();
     await page.waitForLoadState('networkidle');
@@ -148,6 +157,8 @@ async function run(kind) {
     check(t('Barns: the sheet shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '[data-phone-map]');
     check(t('Barns: the map shows no badge of a field'), !badges.includes('field'), badges.join(','));
+    const seen = await shapesSeen(page, '[data-phone-map]');
+    check(t('Barns: the map shows no shape of a field'), seen === 0, seen);
     await shot('2-barns');
     const sheet = await page.evaluate(() => { const s = document.querySelector('[data-loc-sheet]'); return s.scrollWidth - s.clientWidth; });
     check(t('the sheet is not wider than the phone'), sheet <= 0, sheet);

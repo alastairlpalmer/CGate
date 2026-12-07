@@ -110,6 +110,54 @@ class BarnCapacityTests(BarnTestCase):
         self.assertEqual(sync_barn_capacity(barn), 12)
         barn.refresh_from_db()
         self.assertEqual(barn.capacity, 12)
+        barn.capacity = 14
+        barn.save()
+        barn.refresh_from_db()
+        self.assertEqual(barn.capacity, 14)
+
+    def test_the_capacity_follows_a_stable_saved_from_anywhere(self):
+        """The admin and a script save a stable with no call to the sync:
+        the barn showed "0/8" beside "0 of 7 stables"."""
+        barn = make_barn(stables=8)
+        stable = barn.stables.get(label='8')
+        stable.in_use = False
+        stable.save()
+        barn.refresh_from_db()
+        self.assertEqual(barn.capacity, 7)
+
+        stable.in_use = True
+        stable.save()
+        barn.refresh_from_db()
+        self.assertEqual(barn.capacity, 8)
+
+    def test_the_capacity_follows_a_stable_deleted_from_anywhere(self):
+        barn = make_barn(stables=8)
+        barn.stables.get(label='8').delete()
+        barn.refresh_from_db()
+        self.assertEqual(barn.capacity, 7)
+
+    def test_a_typed_capacity_gives_way_to_the_stables(self):
+        barn = make_barn(stables=8)
+        barn.capacity = 12
+        barn.save()
+        barn.refresh_from_db()
+        self.assertEqual(barn.capacity, 8)
+
+    def test_the_migration_puts_right_a_barn_saved_before(self):
+        from importlib import import_module
+
+        from django.apps import apps
+
+        barn = make_barn(stables=8)
+        Stable.objects.filter(location=barn, label='8').update(in_use=False)
+        Location.objects.filter(pk=barn.pk).update(capacity=8)
+        empty = make_barn(name='New Barn', capacity=6)
+
+        import_module('core.migrations.0078_sync_barn_capacity').sync_capacity(apps, None)
+        barn.refresh_from_db()
+        empty.refresh_from_db()
+        self.assertEqual(barn.capacity, 7)
+        self.assertEqual(empty.capacity, 6)
 
     def test_add_stables_numbers_on_from_the_highest(self):
         barn = make_barn(stables=3)
