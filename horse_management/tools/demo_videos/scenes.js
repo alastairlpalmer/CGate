@@ -328,7 +328,8 @@ module.exports = {
       await sidebar(s, 'office', '/staff/');
       await s.click(anyButton(s, 'Rota', 'main'));
       await s.settle(1300);
-      await s.zoom(s.page.locator('main table').first(), 1.3);
+      // The rota is as wide as the page: a small zoom keeps the names in view.
+      await s.zoom(s.page.locator('main table').first(), 1.12);
       await s.choose(s.page.locator('main tr', { hasText: 'Sam Carter' }).locator('select').first(), 'All day, Hill Farm');
       await s.click(anyButton(s, /Save the rota/i, 'main'));
       await s.settle(1300);

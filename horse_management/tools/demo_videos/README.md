@@ -49,6 +49,19 @@ says which page shows which video, with its title and words.
    `MARKETING_VIDEO_URL` names. The videos are too big for git. While
    `MARKETING_VIDEO_URL` is not set, each page shows the poster only.
 
+   The videos are in the Cloudflare R2 bucket `cgate-videos` (decision D14
+   in `docs/MARKETING_SITE_PLAN.md`). Put each new set in a new folder
+   (`v1`, `v2` and so on), because the files are cached for a year:
+
+   ```bash
+   npx wrangler r2 object put cgate-videos/v2/horses.mp4 --file out/horses.mp4 --content-type video/mp4 --cache-control "public, max-age=31536000, immutable" --remote
+   ```
+
+   Do the same for each `.mp4` and `.webm` (`--content-type video/webm`).
+   Then set `MARKETING_VIDEO_URL` on the Railway **Web** service to
+   `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2`, in the same
+   deploy as the new posters and captions.
+
 ## The files
 
 | File | What it does |
