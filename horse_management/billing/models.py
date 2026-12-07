@@ -13,6 +13,8 @@ from core.uploads import validate_file_content
 from core.softdelete import SoftDeleteModel
 from django.db import models
 from django.db.models import F, Q
+from simple_history.models import HistoricalRecords
+
 from core.templatetags.ui_extras import gbp
 
 
@@ -163,8 +165,27 @@ class ExtraCharge(SoftDeleteModel):
                   "If unchecked, bill 100% to the specified owner."
     )
     notes = models.TextField(blank=True)
+    # Who put the charge in (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C0).
+    # ``save`` fills it from the signed-in person of the request, so every
+    # way a charge is made records it: the Charges form, a cost on a health
+    # record or a training session, a feed-out, the farrier's page. Empty
+    # for a charge a scheduled task made, and for charges made before the
+    # field existed.
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name='+',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Who changed what, and when (core/audit.py). The "invoiced" mark that
+    # an invoice puts on its charges is a QuerySet.update(), so it is not
+    # in this history; the invoice's own history shows the invoice.
+    history = HistoricalRecords(excluded_fields=['updated_at'])
 
     class Meta:
         constraints = [
@@ -178,6 +199,12 @@ class ExtraCharge(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.horse.name} - {self.get_charge_type_display()}: £{self.amount} ({self.date})"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.created_by_id is None:
+            from core.audit import request_user
+            self.created_by = request_user()
+        super().save(*args, **kwargs)
 
     # The records a charge is made from. Each has ``cost`` and
     # ``extra_charge``; a training activity (phase 5) follows the same rules.
@@ -204,13 +231,18 @@ class ExtraCharge(SoftDeleteModel):
         A charge made from a health record is rebuilt from record.cost on
         the record's next save once the charge is gone. Zero the cost first,
         so a purged charge stays gone.
+
+        Its history goes too: "deleted for good" must not leave copies of
+        the charge in the audit trail (docs/DATA_RETENTION.md).
         """
         record = self.linked_health_record()
         if record is not None:
             record.cost = Decimal('0.00')
             record.extra_charge = None
             record.save(update_fields=['cost', 'extra_charge'])
+        pk = self.pk
         self.delete()
+        type(self).history.filter(id=pk).delete()
 
     @property
     def margin_amount(self):

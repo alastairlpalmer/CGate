@@ -22,6 +22,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, ListView, UpdateView
 
+from core import audit
 from core.models import Horse, Owner
 from core.views._next import safe_next
 from core.views._undo import undo_tag
@@ -275,6 +276,13 @@ class ExtraChargeUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView):
             messages.error(request, "This charge has already been invoiced and cannot be edited.")
             return redirect('charge_list')
         return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if not self.in_popup:
+            # Who added the charge, and every change since (core/audit.py).
+            context['history_entries'] = audit.history_for(self.object)
+        return context
 
     def form_valid(self, form):
         messages.success(self.request, "Charge updated successfully.")

@@ -1,6 +1,6 @@
 # Staff page and charge requests: a plan
 
-Status: **Agreed (7 December 2026). Nothing is built.** Every decision in section 1 is made. Decisions 5, 6, 11 and 12 wait for later phases.
+Status: **Agreed (7 December 2026). Phase C0 is built** (section 8). Every decision in section 1 is made. Decisions 5, 6, 11 and 12 wait for later phases.
 
 **Revision 2 (7 December 2026):** the Office types the hours for the staff and records what they were paid. Staff do not clock in. Rules for staff under 18 are not needed for this. Night checks wait. The payroll software is not known yet. So:
 - **The Staff page moves to Office** (decision 1 changed). The Office is its main user.
@@ -326,6 +326,14 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
 | **S2** | Hours, work days and pay: the week sheet, the usual week, day marks, pay linked to Staff/Wages costs, the month lock, warnings, holiday, the CSV | M | S1; staff told (6.6) |
 | **S3** | Who is on: shifts, week view, the Yard figure, planned next to worked | M | S2; decisions 5 and 6 |
+
+**C0 built (7 December 2026):**
+- `ExtraCharge.created_by`. `save` fills it on the first save from the signed-in person of the request (`core.audit.request_user`, the same source as the audit trail's "who"). So every way a charge is made records it, with no change to the 6 places that make charges. A charge that a scheduled task makes has no one.
+- Charges are in the audit trail (`TRACKED_MODELS`, the **Charges** filter on the audit log). The "invoiced" mark that an invoice puts on its charges is a `QuerySet.update()`, so it is not in the history.
+- The charge's edit page says "Added 3 Dec 2026 by Sam Jones" and has the **History** panel. The pop-up sheet does not.
+- `start_audit_trail` now gives a starting copy to soft-deleted rows too (a charge in Recently Deleted).
+- **Found while building:** the nightly purge deletes a charge for good, but its history copies stayed. `ExtraCharge.purge` now deletes the charge's history too (`docs/DATA_RETENTION.md`).
+- Tests: `billing/test_charge_created_by.py`.
 
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 

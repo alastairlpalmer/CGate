@@ -22,7 +22,9 @@ class Command(BaseCommand):
             model = apps.get_model(path)
             if model.history.exists():
                 continue
-            rows = list(model._default_manager.all())
+            # The base manager: a soft-deleted row (a charge in Recently
+            # Deleted) needs a starting copy too, for when it is restored.
+            rows = list(model._base_manager.all())
             if rows:
                 model.history.bulk_history_create(
                     rows, batch_size=500, default_change_reason=BASELINE_REASON,

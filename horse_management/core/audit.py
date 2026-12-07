@@ -4,9 +4,9 @@ Two sources, read together:
 
 * **Record history.** django-simple-history keeps a copy of a row each
   time it is saved or deleted, with the user who did it. Tracked:
-  invoices, payments, owners, horses (with their extra numbers, links
-  and pedigree records), roles, role assignments and business settings
-  (``TRACKED_MODELS``).
+  invoices, payments, charges, owners, horses (with their extra numbers,
+  links and pedigree records), roles, role assignments and business
+  settings (``TRACKED_MODELS``).
 * **Account events.** ``AuditEvent`` rows for actions that are not a row
   changing: sign-in, two-step sign-in, lockouts, sessions, passwords.
 
@@ -14,8 +14,9 @@ Two sources, read together:
 sources for the audit log page and the history panels.
 
 Not tracked: changes made with ``QuerySet.update()`` (the overdue sweep,
-reminder flags), which bypass ``save()``. Those are system bookkeeping
-done by scheduled tasks, not by people.
+reminder flags, the "invoiced" mark an invoice puts on its charges),
+which bypass ``save()``. Those are system bookkeeping, not a person's
+change: the invoice's own history shows the invoice.
 """
 
 from __future__ import annotations
@@ -40,6 +41,21 @@ def _label(user) -> str:
     if user is None or not getattr(user, 'is_authenticated', False):
         return ''
     return user.email or user.get_username()
+
+
+def request_user():
+    """The signed-in person whose request is running now, or None.
+
+    The same source as the "who" of the record history: simple-history's
+    ``HistoryRequestMiddleware`` keeps the request while it runs. None in
+    a scheduled task, a management command, or a request from a person
+    who is not signed in.
+    """
+    from simple_history.models import HistoricalRecords
+
+    request = getattr(HistoricalRecords.context, 'request', None)
+    user = getattr(request, 'user', None)
+    return user if getattr(user, 'is_authenticated', False) else None
 
 
 def client_ip(request) -> str | None:
@@ -111,6 +127,7 @@ def record(action, *, request=None, actor=None, target=None, detail='') -> None:
 TRACKED_MODELS = [
     ('invoices', 'Invoice', 'invoicing.Invoice'),
     ('payments', 'Payment', 'invoicing.Payment'),
+    ('charges', 'Charge', 'billing.ExtraCharge'),
     ('owners', 'Owner', 'core.Owner'),
     ('horses', 'Horse', 'core.Horse'),
     ('horses', 'Horse number or link', 'core.HorseIdentifier'),
@@ -125,6 +142,7 @@ CATEGORIES = [
     ('account', 'Sign-in and accounts'),
     ('invoices', 'Invoices'),
     ('payments', 'Payments'),
+    ('charges', 'Charges'),
     ('owners', 'Owners'),
     ('horses', 'Horses'),
     ('access', 'Roles'),
