@@ -218,6 +218,16 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 
 R6 is fixed and R7 is kept as it is (decisions, 7 December 2026).
 
+### 8.2 Phone check (7 December 2026)
+
+A 390 × 844 touch screen, with the phone review seed (`tools/qa/phone_yard_seed.py`). Roles: the administrator, a groom (Yard only), a bookkeeper (Office only), a breeder (Manage only), and a role with Charges only.
+
+- **Good:** no page scrolls sideways. Each one-section role opens on its own page. The first tab and the More sheet name the right section. The Charges-only role has no Yard group, and the **Farrier visits** button fits on the Charges page.
+- **Fixed:**
+  - The Manage page had its site picker on the left. The other pages have it on the right. It now uses the same site tools (`site_tools.html`, D1).
+  - The Charges page showed **Add Charge**, **Edit** and **Delete** to a role that can only view Charges. Each one opened "access denied". They now show only with full access.
+- **Not changed (shared with the main dashboard, so not a fault of the section pages):** the site picker button is 36 px tall. In the Timeline, a horse's name is 32 px tall and the record link (for example "Veterinary charge") is 20 px tall. A phone target should be 44 px. This is a separate fix for every page that has the Timeline.
+
 ---
 
 ## 9. Tests
@@ -233,5 +243,5 @@ R6 is fixed and R7 is kept as it is (decisions, 7 December 2026).
 - **The pages repeat parts of the existing overview pages** (Health overview, Finances overview). To keep the work small, the pages share the dashboard's parts and link to the full pages.
 - **The rail changes:** a click on a group icon now also opens a page.
 - **Phase 2 moves pages.** Old links to `/finances/` must keep working, and the help guides that say "Finances" must change.
-- **The stylesheet is nearly at its size limit:** 44,992 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). Phase 1 reused existing classes to stay under it. Phases 2 and 3 will need the same care, or a decision to raise the limit.
+- **The stylesheet was nearly at its size limit:** 44,869 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). The phases reused existing classes to stay under it. **Decision (7 December 2026):** the limit is now 48,000 bytes.
 - **The Manage page can be almost empty** for a yard that has started neither Training nor Breeding. The Set up card is for that case.

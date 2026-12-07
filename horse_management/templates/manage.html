@@ -18,8 +18,9 @@ header (D3), the Training Overview's Today rows (D5) and its set-up card
             <h1 class="page-title">Manage</h1>
             <p class="page-subtitle">{% now "l j F Y" %}{% if site %} &middot; {{ site }}{% endif %}</p>
         </div>
+        {# The same site tools as the other section pages, so the picker sits in the same place (D1). #}
         <div class="shrink-0">
-            {% include 'partials/dashboard/site_picker.html' %}
+            {% include 'partials/dashboard/site_tools.html' %}
         </div>
     </div>
 
