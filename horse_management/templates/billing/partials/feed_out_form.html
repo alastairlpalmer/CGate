@@ -99,7 +99,7 @@ logic and the per-horse recharge_horses checkboxes in both shells.
                 <!-- Horse list -->
                 <div class="max-h-56 overflow-y-auto border border-light-sage rounded-lg divide-y divide-light-sage">
                     {% for item in horses_with_owners %}
-                    <label class="flex items-center gap-3 px-4 py-2.5 hover:bg-parchment cursor-pointer transition-colors">
+                    <label class="flex items-center gap-3 px-4 py-2.5 hover:bg-hover-tint cursor-pointer transition-colors">
                         <input type="checkbox" name="recharge_horses" value="{{ item.horse.pk }}"
                                {% if item.has_owner %}checked{% endif %}
                                @change="updateCount()"

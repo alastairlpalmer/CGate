@@ -46,7 +46,7 @@
                         <input type="search" class="form-input mt-1" placeholder="Filter horses…" aria-label="Filter horses" data-horse-filter>
                         <div class="mt-2 max-h-60 overflow-y-auto rounded border border-light-sage divide-y divide-light-sage" role="group" aria-labelledby="horses-label">
                             {% for cb in form.horses %}
-                            <label class="flex items-center gap-3 px-3 py-2 text-sm text-charcoal cursor-pointer hover:bg-light-sage/30" data-horse-row data-name="{{ cb.choice_label|lower }}">
+                            <label class="flex items-center gap-3 px-3 py-2 text-sm text-charcoal cursor-pointer hover:bg-hover-tint" data-horse-row data-name="{{ cb.choice_label|lower }}">
                                 {{ cb.tag }}
                                 <span>{{ cb.choice_label }}</span>
                             </label>

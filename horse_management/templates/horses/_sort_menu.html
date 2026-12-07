@@ -87,7 +87,7 @@ Context (from HorseListView):
     {% for opt in layout_options %}
     <a href="{% querystring layout=opt.key page=None %}" role="menuitemradio"
        aria-checked="{% if opt.active %}true{% else %}false{% endif %}"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if opt.active %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if opt.active %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>{{ opt.label }}</span>
         {% if opt.active %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -102,7 +102,7 @@ Context (from HorseListView):
     <p class="px-3 pt-2 pb-1 {% if layout_options %}mt-1 border-t border-light-sage{% endif %} text-[10px] font-semibold uppercase tracking-wider text-sage">Order groups by</p>
     {% for opt in group_sort_options %}
     <a href="{% querystring gsort=opt.key page=None %}" role="menuitem"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if opt.active %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if opt.active %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>{{ opt.label }}</span>
         {% if opt.active %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -118,7 +118,7 @@ Context (from HorseListView):
 
     {% for opt in sort_options %}
     <a href="{% querystring sort=opt.key page=None %}" role="menuitem"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if opt.active %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if opt.active %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>{{ opt.label }}</span>
         {% if opt.active %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -132,7 +132,7 @@ Context (from HorseListView):
     <p class="px-3 pt-2 pb-1 mt-1 border-t border-light-sage text-[10px] font-semibold uppercase tracking-wider text-sage">Show</p>
     <a href="{% querystring show_empty=show_empty|yesno:'0,1' page=None %}" role="menuitemcheckbox"
        :aria-checked="null" aria-checked="{% if show_empty %}true{% else %}false{% endif %}"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if show_empty %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if show_empty %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>Show empty</span>
         {% if show_empty %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -149,7 +149,7 @@ Context (from HorseListView):
     <p class="px-3 pt-2 pb-1 mt-1 border-t border-light-sage text-[10px] font-semibold uppercase tracking-wider text-sage">Use case</p>
     <a href="{% querystring use=None page=None %}" role="menuitemcheckbox"
        aria-checked="{% if use_filter %}false{% else %}true{% endif %}"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if not use_filter %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if not use_filter %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>All use cases</span>
         {% if not use_filter %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -160,7 +160,7 @@ Context (from HorseListView):
     {% for opt in use_filter_options %}
     <a href="{% querystring use=opt.values page=None %}" role="menuitemcheckbox"
        aria-checked="{% if opt.active %}true{% else %}false{% endif %}"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if opt.active %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if opt.active %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>{{ opt.label }}</span>
         {% if opt.active %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">
@@ -175,7 +175,7 @@ Context (from HorseListView):
     <p class="px-3 pt-2 pb-1 mt-1 border-t border-light-sage text-[10px] font-semibold uppercase tracking-wider text-sage">Land use over</p>
     {% for key, label in usage_ranges %}
     <a href="{% querystring range=key page=None %}" role="menuitem"
-       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-parchment {% if usage_range == key %}text-forest font-medium bg-light-sage/40{% else %}text-charcoal{% endif %}">
+       class="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors {% if usage_range == key %}chosen font-medium{% else %}text-charcoal hover:bg-hover-tint{% endif %}">
         <span>{{ label }}</span>
         {% if usage_range == key %}
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="3" stroke="currentColor">

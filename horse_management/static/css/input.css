@@ -55,6 +55,23 @@
     --text-4xl--line-height: 2.5rem;
     /* Tailwind 3's default sans stack, kept so unstyled text is unchanged */
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    /* One hover and one selected look for the whole app
+       (docs/HOVER_AND_SELECTED_PLAN.md). Hover is a light forest tint;
+       selected is a stronger tint with a 2px forest edge (`chosen`). */
+    --color-hover-tint: rgb(61 90 99 / 0.06);
+    --color-chosen-tint: rgb(61 90 99 / 0.1);
+}
+
+/* The selected look: a chip, pill, tab, menu item or card that is the one
+   in use. A 2px forest edge on every shape: a shape with a 1px border sets
+   --chosen-edge to 1px, so its border and the inset line make the 2px.
+   The components get the same look from the one rule at the end of this
+   file. */
+@utility chosen {
+    background-color: var(--color-chosen-tint);
+    border-color: --theme(--color-forest);
+    color: --theme(--color-forest);
+    box-shadow: inset 0 0 0 var(--chosen-edge, 2px) --theme(--color-forest);
 }
 
 /* Tailwind 3 spacing for space-y and divide-*. v4 puts the gap (or the
@@ -131,16 +148,16 @@
     .btn-success,
     .btn-ghost { @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm sm:px-3 sm:py-1.5 sm:text-[13px] sm:leading-5 font-medium rounded-btn transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-offset-2 cursor-pointer active:scale-[0.97] touch-manipulation min-h-[44px] sm:min-h-0; }
     .btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark focus:ring-saddle shadow-xs; }
-    .btn-secondary { @apply bg-white text-charcoal border border-sage/30 hover:bg-light-sage focus:ring-sage; }
+    .btn-secondary { @apply bg-white text-charcoal border border-sage/30 hover:bg-hover-tint focus:ring-sage; --chosen-edge: 1px; }
     .btn-danger { @apply bg-error-red text-white hover:bg-error-red/90 focus:ring-error-red shadow-xs; }
     .btn-success { @apply bg-forest text-white hover:bg-forest-light focus:ring-sage shadow-xs; }
     .btn-record { @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm sm:px-3 sm:py-1.5 sm:text-[13px] sm:leading-5 font-medium rounded-btn bg-meadow text-white hover:bg-meadow-dark focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-meadow shadow-xs cursor-pointer active:scale-[0.97] touch-manipulation min-h-[44px] sm:min-h-0 transition-all duration-150; }
-    .btn-ghost { @apply text-sage hover:text-charcoal hover:bg-light-sage focus:ring-sage; }
+    .btn-ghost { @apply text-sage hover:text-charcoal hover:bg-hover-tint focus:ring-sage; }
     /* A button inside a card header or a row. */
     .btn-sm { @apply px-2.5 py-1 text-xs sm:px-2.5 sm:py-1 sm:text-xs sm:leading-4 gap-1 min-h-[36px] sm:min-h-0; }
     .btn-xs { @apply px-2 py-1 text-xs sm:px-2 sm:py-0.5 sm:text-xs sm:leading-5 rounded-sm; }
     /* Icon-only action button — 44px touch target on mobile, compact on desktop */
-    .btn-icon, .btn-icon-danger { @apply inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 shrink-0 rounded-btn text-sage hover:text-charcoal hover:bg-light-sage active:bg-light-sage/70 transition-colors duration-100 touch-manipulation; }
+    .btn-icon, .btn-icon-danger { @apply inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 shrink-0 rounded-btn text-sage hover:text-charcoal hover:bg-hover-tint active:bg-chosen-tint transition-colors duration-100 touch-manipulation; }
     .btn-icon-danger { @apply text-error-red/70 hover:text-error-red hover:bg-error-red-50 active:bg-error-red-50; }
     /* A tablet is wider than a phone but is still used with a finger: the
        small buttons go back to a 44px target where the pointer is coarse
@@ -155,8 +172,8 @@
        search + filter + add read as one control strip. */
     .btn-icon-base, .btn-icon-primary, .btn-icon-outline { @apply relative inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 shrink-0 rounded-btn transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-sage focus:ring-offset-2 active:scale-95 cursor-pointer touch-manipulation; }
     .btn-icon-primary { @apply bg-saddle text-white shadow-xs hover:bg-saddle-dark focus:ring-saddle/40; }
-    .btn-icon-outline { @apply bg-white text-sage border border-sage/30 hover:text-charcoal hover:bg-light-sage; }
-    .btn-icon-outline.is-on { @apply bg-light-sage text-forest border-forest/40; }
+    .btn-icon-outline { @apply bg-white text-sage border border-sage/30 hover:text-charcoal hover:bg-hover-tint; }
+    .btn-icon-outline.is-on { --chosen-edge: 1px; }
     /* Count of applied filters, pinned to the button corner */
     .btn-icon-badge { @apply absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold leading-none rounded-full bg-forest text-white ring-2 ring-parchment; }
 
@@ -181,7 +198,7 @@
     .data-table thead { @apply bg-light-sage/60; }
     .data-table th { @apply px-4 py-2 text-left text-[11px] font-semibold text-forest uppercase tracking-wider; }
     .data-table td { @apply px-4 py-2 text-sm; }
-    .data-table tbody tr { @apply border-b border-light-sage transition-colors duration-150 hover:bg-sage-50/80; }
+    .data-table tbody tr { @apply border-b border-light-sage transition-colors duration-150 hover:bg-hover-tint; }
     /* A table with many columns: less side padding, so it fits its card. */
     .data-table.is-dense th, .data-table.is-dense td { @apply px-3; }
 
@@ -195,7 +212,7 @@
     /* A select and its "+" button joined into one control. */
     .input-group { @apply mt-1 flex items-stretch; }
     .input-group > .form-select { @apply mt-0 rounded-r-none; }
-    .input-group > .input-group-button { @apply -ml-px inline-flex items-center justify-center min-w-[44px] px-3 rounded-r-btn border border-sage/30 bg-white text-charcoal hover:bg-light-sage focus:outline-hidden focus:ring-2 focus:ring-sage/20; }
+    .input-group > .input-group-button { @apply -ml-px inline-flex items-center justify-center min-w-[44px] px-3 rounded-r-btn border border-sage/30 bg-white text-charcoal hover:bg-hover-tint focus:outline-hidden focus:ring-2 focus:ring-sage/20; }
     .form-textarea { @apply mt-1 block w-full rounded-btn border-sage/30 shadow-xs focus:outline-hidden focus:border-sage focus:ring-sage focus:ring-2 focus:ring-sage/20 text-sm px-3 py-2 border transition-all duration-150; }
     .form-checkbox { @apply h-5 w-5 rounded-sm border-sage/30 text-forest focus:ring-sage; }
 
@@ -271,17 +288,17 @@
 
     /* Results inside the panel */
     .quick-find-group-label { @apply px-4 pt-2.5 pb-1 text-[11px] font-semibold text-sage uppercase tracking-widest; }
-    .quick-find-item { @apply flex items-center gap-3 mx-1.5 px-2.5 py-2 rounded-btn text-sm text-charcoal hover:bg-light-sage focus:bg-light-sage focus:outline-hidden focus-visible:ring-2 focus-visible:ring-forest transition-colors duration-100; }
+    .quick-find-item { @apply flex items-center gap-3 mx-1.5 px-2.5 py-2 rounded-btn text-sm text-charcoal hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden focus-visible:ring-2 focus-visible:ring-forest transition-colors duration-100; }
     .quick-find-icon { @apply inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sage-50 text-forest shrink-0; }
     .quick-find-tag { @apply text-xs text-sage shrink-0; }
-    .quick-find-more { @apply flex items-center gap-1.5 mx-1.5 px-2.5 py-1.5 rounded-btn text-xs font-medium text-forest hover:bg-light-sage focus:bg-light-sage focus:outline-hidden transition-colors duration-100; }
+    .quick-find-more { @apply flex items-center gap-1.5 mx-1.5 px-2.5 py-1.5 rounded-btn text-xs font-medium text-forest hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden transition-colors duration-100; }
     /* A horse row: the wide link opens the quick view, the arrow goes straight to the profile */
-    .quick-find-row { @apply flex items-center mx-1.5 rounded-btn hover:bg-light-sage focus-within:bg-light-sage transition-colors duration-100; }
+    .quick-find-row { @apply flex items-center mx-1.5 rounded-btn hover:bg-hover-tint focus-within:bg-hover-tint transition-colors duration-100; }
     .quick-find-row > .quick-find-item { @apply mx-0 flex-1 min-w-0 hover:bg-transparent focus:bg-transparent; }
     .quick-find-open { @apply inline-flex items-center justify-center w-8 h-8 mr-1 rounded-btn text-sage shrink-0 hover:bg-white hover:text-forest hover:shadow-xs focus:outline-hidden focus:bg-white focus:text-forest transition-colors duration-100; }
     /* Previous / next horse on the horse page. */
-    .horse-step { @apply inline-flex items-center gap-1 min-w-0 max-w-[9.5rem] rounded-btn px-2 text-sage no-underline transition-colors hover:text-forest hover:bg-sage-50 min-h-[44px]; }
-    .app-bar-add-item { @apply flex items-center gap-2.5 px-4 py-2.5 text-sm text-charcoal hover:bg-parchment focus:bg-parchment focus:outline-hidden transition-colors duration-100; }
+    .horse-step { @apply inline-flex items-center gap-1 min-w-0 max-w-[9.5rem] rounded-btn px-2 text-sage no-underline transition-colors hover:text-forest hover:bg-hover-tint min-h-[44px]; }
+    .app-bar-add-item { @apply flex items-center gap-2.5 px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden transition-colors duration-100; }
 
     /* Horse page record shortcuts (templates/horses/_quick_actions.html):
        one quiet style for every tile, so no record looks more urgent than
@@ -310,9 +327,8 @@
     .needs-item .health-dot { @apply ml-0 mt-1.5 shrink-0; }
     .needs-body { @apply flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1; }
     .needs-text { @apply flex flex-wrap items-baseline gap-x-2 min-w-0; }
-    .needs-chip { @apply inline-flex items-center gap-1.5 shrink-0 rounded-full border border-light-sage bg-white px-3 py-1.5 text-xs font-medium text-charcoal hover:border-sage/40 min-h-[36px]; }
+    .needs-chip { @apply inline-flex items-center gap-1.5 shrink-0 rounded-full border border-light-sage bg-white px-3 py-1.5 text-xs font-medium text-charcoal hover:bg-hover-tint min-h-[36px]; --chosen-edge: 1px; }
     .needs-chip b { @apply font-semibold tabular-nums; }
-    .needs-chip.is-active { @apply border-forest bg-forest/[0.06] text-forest; }
     .needs-chip .health-dot { @apply ml-0; }
 
     /* More menu (static/js/more_menu.js): the actions a page does not lead
@@ -323,7 +339,7 @@
     .more-menu-panel { @apply absolute right-0 top-full mt-2 z-40 w-max min-w-[13rem] max-w-[calc(100vw-2rem)] py-1 bg-white rounded-lg shadow-lg border border-light-sage text-left; }
     .more-menu-panel.is-left { @apply left-0 right-auto; }
     .more-menu-panel form { @apply contents; }
-    .more-menu-item { @apply flex w-full items-center gap-2.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-sm text-charcoal text-left whitespace-nowrap cursor-pointer hover:bg-parchment focus:bg-parchment focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest transition-colors duration-100; }
+    .more-menu-item { @apply flex w-full items-center gap-2.5 px-3.5 py-2 min-h-[44px] sm:min-h-[38px] text-sm text-charcoal text-left whitespace-nowrap cursor-pointer hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-forest transition-colors duration-100; }
     .more-menu-item svg { @apply w-4 h-4 shrink-0 text-sage; }
     .more-menu-item.is-danger, .more-menu-item.is-danger svg { @apply text-error-red; }
     .more-menu-item.is-danger:hover, .more-menu-item.is-danger:focus { @apply bg-error-red-50; }
@@ -400,7 +416,7 @@
     .segmented-thumb {
         /* Same selected style as the tables and cards: a clear forest tint
            with a solid 2px forest outline, rather than a solid fill. */
-        @apply absolute left-0 top-1 bottom-1 rounded-lg bg-forest/[0.1] ring-2 ring-inset ring-forest pointer-events-none;
+        @apply absolute left-0 top-1 bottom-1 rounded-lg pointer-events-none;
         width: 0;
         opacity: 0;
         transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
@@ -415,11 +431,8 @@
     /* Hover on another option is a light preview of the selected tint.
        The active label stays font-medium so its width (and the thumb
        measured from it) does not jump. */
-    .segmented-item:not(.is-active):hover { @apply bg-forest/[0.04]; }
+    .segmented-item:not(.is-active):hover { @apply bg-hover-tint; }
     .segmented-item.is-active { @apply text-forest; }
-    /* Fallback fill for the moment before the thumb is measured, and for
-       anyone with JavaScript off. The thumb covers it once it is placed. */
-    .segmented:not(.is-ready) .segmented-item.is-active { @apply bg-forest/[0.1] ring-2 ring-inset ring-forest; }
     .segmented-icon { @apply w-4 h-4 shrink-0; }
     .segmented-count { @apply inline-flex items-center justify-center min-w-[20px] px-1.5 h-5 text-[11px] font-semibold tabular-nums rounded-full bg-light-sage text-sage transition-colors duration-200; }
     .segmented-item.is-active .segmented-count { @apply bg-forest/15 text-forest; }
@@ -437,31 +450,30 @@
     /* ── "Show" chips in the horse-list Sort pop-out ──
        Active / Departed / Movements sit at the top of the menu, and they
        change which list you are on rather than how it sorts, so they are
-       set apart from the sort rows: bold blue chips, the current one filled
-       and the others outlined. */
+       set apart from the sort rows as chips. The current one has the
+       selected look. */
     .show-chip {
         @apply flex items-center gap-2 px-3 py-2 text-sm font-semibold rounded-lg border no-underline transition-colors duration-150;
-        @apply bg-white border-info-blue text-info-blue hover:bg-info-blue-50;
+        @apply bg-white border-light-sage text-charcoal-light hover:bg-hover-tint; --chosen-edge: 1px;
     }
-    .show-chip.is-active { @apply bg-info-blue border-info-blue text-white hover:bg-info-blue; }
-    .show-chip-count { @apply inline-flex items-center justify-center min-w-[20px] px-1.5 h-5 text-[11px] font-semibold tabular-nums rounded-full bg-info-blue-50 text-info-blue; }
-    .show-chip.is-active .show-chip-count { @apply bg-white/20 text-white; }
+    .show-chip-count { @apply inline-flex items-center justify-center min-w-[20px] px-1.5 h-5 text-[11px] font-semibold tabular-nums rounded-full bg-light-sage text-sage; }
+    .show-chip.is-active .show-chip-count { @apply bg-forest/15 text-forest; }
 
     /* Mobile Bottom Tab Bar — same language as the desktop sidebar: the
        active tab's icon sits in a soft tile (light fill + hairline ring). */
     .tab-bar-item {
-        @apply relative flex flex-col items-center justify-center flex-1 gap-1 px-1 text-sage transition-colors duration-100 active:bg-light-sage/50 no-underline;
+        @apply relative flex flex-col items-center justify-center flex-1 gap-1 px-1 text-sage transition-colors duration-100 active:bg-chosen-tint no-underline;
         min-width: 0;
     }
     .tab-bar-item.active { @apply text-forest; }
-    /* Active tab: the icon sits in a soft tile that matches the desktop
-       sidebar's active item. The tile fades in so the change is visible. */
+    /* Active tab: the icon sits in the selected tile (tint and 2px forest
+       edge) used everywhere else. The tile fades in so the change is visible. */
     .tab-bar-icon {
         @apply relative inline-flex items-center justify-center w-14 h-8 rounded-btn ring-1 ring-inset ring-transparent;
         transition: background-color 0.22s ease-out, color 0.22s ease-out, box-shadow 0.22s ease-out, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .tab-bar-item:active .tab-bar-icon { transform: scale(0.9); }
-    .tab-bar-item.active .tab-bar-icon { @apply bg-forest/[0.08] ring-forest/[0.15] text-forest; }
+    .tab-bar-item.active .tab-bar-icon { @apply bg-chosen-tint ring-2 ring-forest text-forest; }
     .tab-bar-item.active .tab-bar-label { @apply font-semibold; }
     .tab-bar-label {
         @apply text-[11px] font-medium leading-none text-center;
@@ -472,19 +484,17 @@
     }
 
     /* More Bottom Sheet nav items */
-    /* Same tile language as the desktop sidebar: hover is a lighter
-       preview of the active tile. */
-    .sheet-nav-item { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-charcoal rounded-btn ring-1 ring-inset ring-transparent hover:bg-forest/[0.04] hover:ring-forest/[0.08] active:bg-forest/[0.06] transition-all duration-100; }
-    .sheet-nav-item-active { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-semibold text-forest bg-forest/[0.08] ring-1 ring-inset ring-forest/[0.15] hover:bg-forest/[0.08] hover:ring-forest/[0.15] rounded-btn transition-all duration-100; }
+    /* Hover is the light tint; the open page has the selected look. */
+    .sheet-nav-item { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-charcoal rounded-btn hover:bg-hover-tint active:bg-chosen-tint transition-all duration-100; }
+    .sheet-nav-item-active { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-btn transition-all duration-100; }
     /* The name of a group with a page of its own (the Yard page) in the More
        sheet (docs/SECTION_DASHBOARDS_PLAN.md D10): the group's heading as a
        link row (utility classes in base.html). syncNav adds is-active on the
-       page itself. */
-    .sheet-group-link.is-active { @apply text-forest bg-forest/[0.08]; }
+       page itself; it gets the selected look (the rule at the end of this file). */
 
     /* Mobile list cards (cards < md, table at md+) — zebra to mirror the
        desktop table striping, so long lists stay scannable on phones */
-    .list-card { @apply relative flex items-start gap-3 px-4 py-2.5 active:bg-sand-50/60 transition-colors duration-100; }
+    .list-card { @apply relative flex items-start gap-3 px-4 py-2.5 active:bg-chosen-tint transition-colors duration-100; }
     .list-card-title { @apply font-medium text-charcoal text-sm leading-snug; }
     .list-card-meta { @apply text-xs text-sage mt-0.5; }
     /* Stretched link: makes the whole card tappable; sibling actions stack above via relative z-10 */
@@ -510,8 +520,7 @@
     .settings-layout { @apply flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-6; }
     .settings-nav { @apply flex gap-1.5 overflow-x-auto -mx-4 px-4 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:px-0 lg:w-44 lg:shrink-0 lg:flex-col lg:gap-px lg:overflow-visible; scrollbar-width: none; }
     .settings-nav::-webkit-scrollbar { display: none; }
-    .settings-nav-link { @apply inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-sage/30 bg-white px-3 text-[13px] font-medium text-charcoal-light no-underline min-h-[36px] hover:bg-light-sage lg:rounded-btn lg:border-transparent lg:bg-transparent lg:px-2.5 lg:min-h-[30px]; }
-    .settings-nav-link.is-active { @apply border-forest bg-forest/[0.06] text-forest lg:border-transparent lg:bg-forest/[0.08]; }
+    .settings-nav-link { @apply inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-sage/30 bg-white px-3 text-[13px] font-medium text-charcoal-light no-underline min-h-[36px] hover:bg-hover-tint lg:rounded-btn lg:border-transparent lg:bg-transparent lg:px-2.5 lg:min-h-[30px]; --chosen-edge: 1px; }
     .settings-nav-sub { @apply hidden lg:flex lg:flex-col lg:mb-1.5 lg:ml-2.5 lg:border-l lg:border-light-sage; }
     .settings-nav-sublink { @apply block px-2.5 py-1 text-xs text-sage no-underline hover:text-forest; }
     /* gap, not space-y: a hidden group before the open one must add no
@@ -545,7 +554,7 @@
     /* A group of rows that opens and closes: a site and its locations.
        static/js/settings_nav.js keeps the open ones open in this tab. */
     .settings-fold { @apply border-b border-light-sage last:border-b-0; }
-    .settings-fold > summary { @apply flex items-center gap-2 px-4 py-1.5 min-h-[40px] cursor-pointer list-none select-none hover:bg-parchment/60; }
+    .settings-fold > summary { @apply flex items-center gap-2 px-4 py-1.5 min-h-[40px] cursor-pointer list-none select-none hover:bg-hover-tint; }
     .settings-fold > summary::-webkit-details-marker { display: none; }
     .settings-fold > summary:focus-visible { @apply outline-2 -outline-offset-2 outline-forest; }
     .settings-fold[open] > summary { @apply bg-parchment/60 border-b border-light-sage; }
@@ -600,7 +609,7 @@
 
     /* Row actions: plain words with a hover ground. Tall enough to tap on
        a phone, the height of the text line on a desktop. */
-    .settings-action, .settings-action-danger { @apply inline-flex items-center justify-center min-h-[36px] sm:min-h-[26px] px-2 rounded-btn text-xs font-medium text-forest no-underline bg-transparent hover:bg-light-sage focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sage transition-colors duration-100 cursor-pointer touch-manipulation; }
+    .settings-action, .settings-action-danger { @apply inline-flex items-center justify-center min-h-[36px] sm:min-h-[26px] px-2 rounded-btn text-xs font-medium text-forest no-underline bg-transparent hover:bg-hover-tint focus:outline-hidden focus-visible:ring-2 focus-visible:ring-sage transition-colors duration-100 cursor-pointer touch-manipulation; }
     .settings-action-danger { @apply text-error-red hover:bg-error-red-50 focus-visible:ring-error-red; }
     .settings-actions { @apply flex items-center justify-end gap-0.5 shrink-0 -mr-2; }
     .settings-row-state { @apply text-xs text-sage whitespace-nowrap; }
@@ -711,7 +720,7 @@ input[type="checkbox"]:not(.switch-input) { @apply h-5 w-5 rounded-sm border-sag
    .hidden utility (0,1,0) — the quick-add photo form hides its camera and
    gallery inputs behind real buttons, and `block` here used to force all
    three raw file pickers back on screen. */
-input[type="file"]:not(.hidden):not(.sr-only) { @apply block w-full text-sm text-sage file:mr-3 file:rounded-btn file:border file:border-solid file:border-sage/30 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-charcoal hover:file:bg-light-sage cursor-pointer; }
+input[type="file"]:not(.hidden):not(.sr-only) { @apply block w-full text-sm text-sage file:mr-3 file:rounded-btn file:border file:border-solid file:border-sage/30 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-charcoal hover:file:bg-hover-tint cursor-pointer; }
 @media (max-width: 639px) {
     input[type="file"] { font-size: 16px; } /* match text inputs: no iOS zoom */
 }
@@ -982,10 +991,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    date: Today / Pick a date). Pair with aria-pressed; add .chip-on to the
    selected one. 44px tall on touch layouts. */
 .chip {
-    @apply inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-4 rounded-full border border-light-sage bg-white text-sm font-medium text-charcoal-light transition-colors duration-100 hover:border-sage/50 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-forest/40 touch-manipulation;
-}
-.chip-on {
-    @apply bg-forest border-forest text-white hover:border-forest;
+    @apply inline-flex items-center justify-center min-h-[44px] sm:min-h-[36px] px-4 rounded-full border border-light-sage bg-white text-sm font-medium text-charcoal-light transition-colors duration-100 hover:bg-hover-tint focus:outline-hidden focus-visible:ring-2 focus-visible:ring-forest/40 touch-manipulation;
+    --chosen-edge: 1px;
 }
 
 /* Responsive record tables — add `data-table-cards` to a `.data-table` so that
@@ -1098,9 +1105,10 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    the sm width they are one line with a line below the open one. */
 @layer components {
     .hub-tabs { @apply grid grid-cols-3 gap-1.5 sm:-mb-px sm:flex sm:gap-4; }
-    .hub-tab { @apply min-h-[44px] rounded-btn border border-light-sage bg-white px-1 text-center text-sm font-medium text-charcoal-light whitespace-nowrap transition-colors duration-150
+    .hub-tab { @apply min-h-[44px] rounded-btn border border-light-sage bg-white px-1 text-center text-sm font-medium text-charcoal-light whitespace-nowrap transition-colors duration-150 max-sm:hover:bg-hover-tint
         sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:border-transparent sm:bg-transparent sm:px-4 sm:py-2.5 sm:text-sage sm:hover:border-sage/30 sm:hover:text-charcoal; }
-    .hub-tab.is-active { @apply border-forest bg-sage-50 text-forest sm:border-forest sm:bg-transparent sm:text-forest sm:hover:border-forest sm:hover:text-forest; }
+    .hub-tab.is-active { @apply border-forest text-forest sm:hover:border-forest sm:hover:text-forest; }
+    @media (width < 40rem) { .hub-tab { --chosen-edge: 1px; } .hub-tab.is-active { @apply chosen; } }
 }
 
 /* Scrollable tab strips: fade the right edge on phones so it's obvious
@@ -1155,16 +1163,14 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 
 @layer components {
     /* Header chips: filter the inbox; the hot one carries the rust accent */
-    .chip-count { @apply inline-flex items-center gap-1.5 rounded-full border border-light-sage bg-white px-3 py-1 text-xs text-charcoal transition-colors hover:border-sage min-h-[32px]; }
+    .chip-count { @apply inline-flex items-center gap-1.5 rounded-full border border-light-sage bg-white px-3 py-1 text-xs text-charcoal transition-colors hover:bg-hover-tint min-h-[32px]; --chosen-edge: 1px; }
     .chip-count b { @apply font-semibold tabular-nums; }
-    .chip-count.is-active { @apply border-forest bg-sage-50 text-forest; }
     .chip-count-hot { @apply border-saddle/50 bg-saddle-50 text-saddle; }
-    .chip-count-hot.is-active { @apply border-saddle bg-saddle-100 text-saddle-dark; }
-
+    
     /* Site switch */
     .site-switch { @apply inline-flex shrink-0 rounded-lg bg-sage-50 p-1 text-xs; }
-    .site-switch-item { @apply rounded-md px-3 py-1.5 text-sage no-underline transition-colors hover:text-forest min-h-[32px] inline-flex items-center; }
-    .site-switch-item.is-active { @apply bg-white font-semibold text-forest shadow-xs; }
+    .site-switch-item { @apply rounded-md px-3 py-1.5 text-sage no-underline transition-colors hover:text-charcoal hover:bg-hover-tint min-h-[32px] inline-flex items-center; }
+    .site-switch-item.is-active { @apply font-semibold; }
     /* Fingers need more than 32px: the filter chips and the site switch
        grow on a touch screen and stay compact under a mouse. */
     @media (pointer: coarse) {
@@ -1172,10 +1178,10 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     }
     /* Three sites or more: the choice folds into one button and a list
        (templates/partials/dashboard/site_picker.html). */
-    .site-menu-button { @apply inline-flex items-center gap-1.5 max-w-[14rem] rounded-full border border-light-sage bg-white px-3 py-1.5 text-xs font-semibold text-forest transition-colors hover:border-sage min-h-[36px]; }
+    .site-menu-button { @apply inline-flex items-center gap-1.5 max-w-[14rem] rounded-full border border-light-sage bg-white px-3 py-1.5 text-xs font-semibold text-forest transition-colors hover:bg-hover-tint min-h-[36px]; }
     .site-menu-list { @apply absolute right-0 top-full z-30 mt-1.5 w-56 max-h-[60vh] overflow-y-auto rounded-lg border border-light-sage bg-white py-1 shadow-lg; }
-    .site-menu-item { @apply flex items-center px-4 py-2.5 text-sm text-charcoal no-underline transition-colors hover:bg-parchment focus:bg-parchment focus:outline-hidden min-h-[44px]; }
-    .site-menu-item.is-active { @apply font-semibold text-forest bg-sage-50; }
+    .site-menu-item { @apply flex items-center px-4 py-2.5 text-sm text-charcoal no-underline transition-colors hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden min-h-[44px]; }
+    .site-menu-item.is-active { @apply font-semibold; }
 
     /* Needs action rows */
     /* Needs action: one line per thing to do. The list is a size container
@@ -1226,7 +1232,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .cal-dow abbr { text-decoration: none; }
     .cal-day {
         @apply relative flex flex-col items-center justify-start gap-1 min-h-[3.25rem] rounded-lg px-1 pt-1.5 pb-1
-               text-charcoal ring-1 ring-inset ring-transparent hover:bg-sand-50 hover:ring-light-sage
+               text-charcoal ring-1 ring-inset ring-transparent hover:bg-hover-tint
                transition-colors duration-100 cursor-pointer;
     }
     .cal-day.is-weekend { @apply bg-sand-50/60; }
@@ -1234,7 +1240,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .cal-day.is-past .cal-num { @apply text-sage; }
     .cal-day.is-overdue { @apply ring-error-red/30 bg-error-red-50/50; }
     .cal-day.is-today .cal-num { @apply bg-forest text-white; }
-    .cal-day.is-selected { @apply ring-2 ring-forest bg-white; }
     .cal-num { @apply inline-flex items-center justify-center min-w-[1.75rem] h-7 px-1 rounded-full font-mono text-sm font-medium tabular-nums; }
     .cal-dots { @apply flex h-1.5 items-center justify-center gap-0.5; }
     .cal-labels { @apply hidden w-full space-y-0.5; }
@@ -1246,7 +1251,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         .cal-labels { @apply block; }
     }
     .cal-nav {
-        @apply inline-flex items-center justify-center w-8 h-8 rounded-btn text-sage hover:text-forest hover:bg-light-sage
+        @apply inline-flex items-center justify-center w-8 h-8 rounded-btn text-sage hover:text-forest hover:bg-hover-tint
                disabled:opacity-40 disabled:pointer-events-none transition-colors;
     }
     /* A phone opens the card as a list of today and the next 7 days
@@ -1335,7 +1340,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .horse-chip {
         @apply inline-flex items-center rounded-full bg-white px-2.5 py-1 text-sm font-medium
                text-charcoal no-underline ring-1 ring-light-sage transition-colors duration-100
-               hover:ring-sage hover:text-forest;
+               hover:bg-hover-tint hover:text-forest;
     }
     .horse-chip.is-more { @apply bg-parchment text-sage ring-0; }
     /* Visits to book together, folded to one line under the calendar. */
@@ -1393,7 +1398,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
        touch screen has no +/- on the card and opens the Map tab with a tap. */
     .location-map-fit, .location-map-tiles { @apply absolute left-2.5 top-[84px] z-[510] rounded-md border border-light-sage bg-white/95 px-2 py-1 text-xs font-medium text-charcoal shadow-xs transition-colors hover:bg-sage-50; }
     .location-map-tiles { @apply top-[114px]; }
-    .location-map-tiles[aria-pressed="true"] { @apply border-forest bg-sage-50 text-forest; }
+    .location-map-tiles[aria-pressed="true"] { @apply chosen; --chosen-edge: 1px; background: linear-gradient(var(--color-chosen-tint), var(--color-chosen-tint)) #fff; }
     .location-map-open { @apply absolute right-2.5 top-2.5 z-[510] rounded-md border border-light-sage bg-white/95 px-2.5 py-1 text-xs font-medium text-forest no-underline shadow-xs transition-colors hover:bg-sage-50; }
     /* An animated zoom: the script sends badges and names to where they
        will end and CSS carries them there on Leaflet's own curve; leader
@@ -1422,7 +1427,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .foal-cal-month.is-current { @apply bg-sand-50 text-forest; }
     .foal-cal-month-count { @apply block text-[10px] font-normal normal-case tracking-normal text-charcoal-light; }
     .foal-cal-row { @apply relative h-14 border-b border-light-sage/70; }
-    .foal-cal-row:hover { @apply bg-sand-50/60; }
+    .foal-cal-row:hover { @apply bg-hover-tint; }
     /* Label on the top line, bar and markers on the bottom line, so the
        name never covers the covering marker at the start of the bar. */
     .foal-cal-bar { @apply absolute top-[68%] h-3 -translate-y-1/2 rounded-full bg-light-sage overflow-hidden; }
@@ -1493,7 +1498,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 
     .money-grid { @apply grid grid-cols-2 gap-3 p-4 lg:grid-cols-4 lg:p-5; }
     .money-fig { @apply flex flex-col rounded-lg bg-sand-50 px-4 py-3 no-underline transition-colors; }
-    a.money-fig:hover { @apply bg-sand-100; }
+    a.money-fig:hover { @apply bg-hover-tint; }
     .money-fig.is-action { @apply bg-saddle-50 ring-1 ring-saddle/30; }
     .money-fig-label { @apply text-xs text-charcoal-light; }
     .money-fig-value { @apply mt-1 font-heading text-2xl font-semibold tracking-[-0.01em] leading-none text-forest tabular-nums; }
@@ -1604,7 +1609,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .log-icon-documents { @apply bg-sand-50 text-charcoal-light; }
     .log-icon-training { @apply bg-sage-50 text-sage; }
     .log-body { @apply flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 pt-0.5; }
-    .log-name { @apply inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-charcoal no-underline ring-1 ring-light-sage transition-colors hover:ring-sage hover:text-forest; }
+    .log-name { @apply inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-medium text-charcoal no-underline ring-1 ring-light-sage transition-colors hover:bg-hover-tint hover:text-forest; }
     .log-what { @apply text-sm text-charcoal-light; }
     .log-count { @apply text-xs text-sage; }
     /* A row for many horses (a farrier's morning for 18): on a phone it is
@@ -1679,7 +1684,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .list-card[data-split-row].is-selected,
 .data-table tbody tr[data-split-row].is-selected,
 .data-table tbody tr[data-split-row].is-selected:hover {
-    @apply bg-forest/[0.1] ring-2 ring-inset ring-forest;
+    @apply bg-chosen-tint ring-2 ring-inset ring-forest;
 }
 /* Ticked rows in any table (and ticked phone list cards) use the same
    selected style, so a bulk selection is as obvious as the previewed
@@ -1688,7 +1693,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .data-table tbody tr:has(> td:not([data-select-cell]) > input[type="checkbox"]:checked),
 .split-view.is-selecting .data-table tbody tr:has(> td[data-select-cell] > input[type="checkbox"]:checked),
 .list-card:has(input[type="checkbox"]:checked) {
-    @apply bg-forest/[0.1] ring-2 ring-inset ring-forest;
+    @apply bg-chosen-tint ring-2 ring-inset ring-forest;
 }
 [data-horse-row].is-selected [data-horse-link] .font-medium { @apply text-forest font-semibold; }
 [data-split-row].is-selected [data-split-link],
@@ -1971,7 +1976,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .split-view-step {
     @apply inline-flex items-center justify-center w-8 h-8 rounded-btn text-sage transition-colors duration-100;
 }
-.split-view-step:hover:not(:disabled) { @apply bg-light-sage text-charcoal; }
+.split-view-step:hover:not(:disabled) { @apply bg-hover-tint text-charcoal; }
 .split-view-step:disabled { @apply opacity-30 cursor-not-allowed; }
 
 /* ── Preview body (horses/partials/preview.html) ── */
@@ -2041,9 +2046,9 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .pane-chips { @apply mt-2 flex flex-wrap gap-1.5; }
 .pane-chip {
     @apply px-2.5 py-1 rounded-btn border border-light-sage text-xs font-medium text-charcoal-light
-           hover:bg-parchment transition-colors duration-100;
+           hover:bg-hover-tint transition-colors duration-100;
+    --chosen-edge: 1px;
 }
-.pane-chip.is-active { @apply bg-forest border-forest text-white hover:bg-forest; }
 
 .pane-event { @apply flex items-start gap-2.5; }
 .pane-event-dot { @apply w-2 h-2 rounded-full shrink-0 mt-1.5; }
@@ -2060,8 +2065,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .pane-tab {
     @apply flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-btn text-sm font-medium text-sage transition-colors duration-100;
 }
-.pane-tab:hover { @apply bg-light-sage text-charcoal; }
-.pane-tab.is-active { @apply bg-forest text-white hover:bg-forest hover:text-white; }
+.pane-tab:hover { @apply bg-hover-tint text-charcoal; }
 
 /* Label and value on one line, value to the right; long values wrap. */
 .pane-list { @apply mt-2 space-y-2; }
@@ -2087,7 +2091,7 @@ a.pane-item-title:hover { @apply text-forest; }
 .pane-section.is-boxed .pane-item { @apply px-3; }
 /* A light tint on every other row, and on hover, so the eye keeps its line. */
 .pane-items.is-striped > li:nth-child(even of :not([style*="display: none"])) { @apply bg-parchment/40; }
-.pane-items.is-striped > li:hover { @apply bg-light-sage/40; }
+.pane-items.is-striped > li:hover { @apply bg-hover-tint; }
 
 /* The owner's horses: one row each, with short columns.
    Wide pane:   Name | Age | Colour | Sex | Location
@@ -2340,7 +2344,7 @@ a.pane-item-title:hover { @apply text-forest; }
    name bar that is gone). */
 .phone-bell {
     @apply relative shrink-0 inline-flex items-center justify-center w-11 h-11 -ml-1 rounded-btn
-           text-forest hover:bg-light-sage transition-colors;
+           text-forest hover:bg-hover-tint transition-colors;
 }
 .nav-link-open { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
 .notif-layer { @apply fixed inset-0 z-[55]; }
@@ -2411,11 +2415,11 @@ a.pane-item-title:hover { @apply text-forest; }
     @apply flex flex-col gap-1 p-4 bg-white rounded-card border border-light-sage no-underline
            hover:border-sage/40 hover:shadow-card transition-[border-color,box-shadow] duration-150;
 }
-.help-row { @apply flex flex-col gap-0.5 px-4 py-3 no-underline hover:bg-parchment; }
+.help-row { @apply flex flex-col gap-0.5 px-4 py-3 no-underline hover:bg-hover-tint; }
 .help-row-title { @apply text-sm font-semibold text-forest; }
 .help-row-summary { @apply text-sm text-charcoal-light; }
-.help-nav-link { @apply block px-2.5 py-1.5 rounded-btn text-sm text-charcoal-light no-underline hover:bg-light-sage hover:text-charcoal; }
-.help-nav-link.is-active { @apply bg-light-sage text-forest font-semibold; }
+.help-nav-link { @apply block px-2.5 py-1.5 rounded-btn text-sm text-charcoal-light no-underline hover:bg-hover-tint hover:text-charcoal; }
+.help-nav-link.is-active { @apply font-semibold; }
 .help-article { @apply px-5 py-5 sm:px-7 sm:py-6 text-[15px] leading-relaxed text-charcoal; }
 .help-article .page-title { @apply mb-3; }
 .help-article .help-lead { @apply text-base text-charcoal-light; }
@@ -2642,9 +2646,8 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .loc-site-item {
     @apply flex items-center gap-3 px-3.5 py-2.5 min-h-[60px] border-b border-light-sage
-           transition-colors duration-100 active:bg-parchment;
+           transition-colors duration-100 hover:bg-hover-tint active:bg-chosen-tint;
 }
-.loc-site-item.is-current { @apply bg-sand-50; }
 .loc-site-add { @apply flex items-center min-h-[52px] px-3.5 text-[15px] font-semibold text-forest; }
 
 /* ── The sheet ── */
@@ -2704,29 +2707,28 @@ a.pane-item-title:hover { @apply text-forest; }
     @apply flex-1 min-h-9 grid place-items-center rounded-[6px] text-[13px] font-semibold
            text-sage whitespace-nowrap transition-colors duration-100;
 }
-.loc-seg-item:not(.is-active):hover { @apply bg-forest/[0.04] text-charcoal; }
+.loc-seg-item:not(.is-active):hover { @apply bg-hover-tint text-charcoal; }
 /* The phone sheet's view switch: icons, as wide as they need. */
 .loc-seg.is-icons { @apply flex-none; }
 .loc-seg.is-icons .loc-seg-item { @apply px-2.5; }
 
 .loc-sort {
-    @apply min-h-[32px] px-2.5 flex items-center rounded-btn bg-parchment text-[13px] font-semibold
+    @apply min-h-[32px] px-2.5 flex items-center rounded-btn bg-white ring-1 ring-inset ring-light-sage text-[13px] font-semibold
            text-charcoal-light whitespace-nowrap transition-colors duration-100;
 }
-.loc-sort:not(.is-active):hover { @apply text-charcoal ring-1 ring-inset ring-forest/[0.2]; }
-.loc-seg-item.is-active, .loc-sort.is-active { @apply bg-forest/[0.1] text-forest ring-2 ring-inset ring-forest; }
+.loc-sort:not(.is-active):hover { @apply bg-hover-tint text-charcoal; }
 
 /* ── One location in the list ── */
 .loc-row {
     @apply w-full flex items-center gap-3 px-3 py-2.5 min-h-[54px] border-b border-light-sage
-           text-left transition-colors duration-100 active:bg-sand-50/60;
+           text-left transition-colors duration-100 active:bg-chosen-tint;
 }
 .loc-row.is-unmapped {
     @apply border border-dashed border-sand rounded-card mb-1.5 bg-parchment/60 min-h-[50px];
 }
 /* Selected: the same soft forest tint as the horse list's selected row,
    with the name in forest. After .is-unmapped so it wins there too. */
-.loc-row.is-selected { @apply bg-forest/[0.1] ring-2 ring-inset ring-forest; }
+.loc-row.is-selected { @apply bg-chosen-tint ring-2 ring-inset ring-forest; }
 .loc-row.is-selected .loc-row-name { @apply text-forest; }
 .loc-row-bar { @apply w-1.5 h-8 rounded shrink-0; }
 .loc-row-name { @apply block text-[15px] font-semibold text-charcoal leading-tight truncate; }
@@ -2756,7 +2758,7 @@ a.pane-item-title:hover { @apply text-forest; }
 .loc-action {
     @apply min-h-[40px] flex items-center justify-center px-3 rounded-btn bg-white
            border border-sand text-[14px] font-semibold text-charcoal text-center
-           transition-colors duration-100 active:bg-parchment hover:border-sage;
+           transition-colors duration-100 hover:bg-hover-tint active:bg-chosen-tint;
 }
 .loc-action.is-primary { @apply bg-forest border-forest text-white active:bg-forest-light; }
 
@@ -2785,8 +2787,7 @@ a.pane-item-title:hover { @apply text-forest; }
     @apply inline-flex items-center gap-1 h-[28px] px-2.5 rounded-full text-[12px] font-semibold
            text-charcoal-light whitespace-nowrap transition-colors duration-100;
 }
-.loc-kind-item:hover { @apply bg-forest/[0.06] text-charcoal; }
-.loc-kind-item.is-active { @apply bg-forest/[0.12] text-forest ring-[1.5px] ring-inset ring-forest; }
+.loc-kind-item:hover { @apply bg-hover-tint text-charcoal; }
 /* The site name of All sites sits in the middle of the top edge. Where
    the map is narrow, the kind filter takes that edge: the name goes
    under it. */
@@ -2852,7 +2853,7 @@ a.pane-item-title:hover { @apply text-forest; }
 /* The site choice: a small button as tall as the view switch. */
 .loc-site-btn {
     @apply inline-flex items-center gap-1.5 max-w-[16rem] min-h-[38px] px-2.5 rounded-btn border border-light-sage
-           bg-white text-sm font-semibold text-charcoal transition-colors duration-100 hover:border-sage;
+           bg-white text-sm font-semibold text-charcoal transition-colors duration-100 hover:bg-hover-tint;
 }
 .loc-site-btn[aria-expanded="true"] { @apply border-sage bg-sage-50; }
 .loc-site-btn.is-static { @apply border-transparent bg-transparent px-0; }
@@ -2874,7 +2875,7 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .loc-site-dd-menu > a { min-height: 3.25rem; }
 .loc-site-dd-menu > a:hover,
-.loc-site-dd-menu > a:focus { background: --theme(--color-parchment); outline: none; }
+.loc-site-dd-menu > a:focus { background: var(--color-hover-tint); outline: none; }
 .loc-site-dd-menu > a:focus-visible { box-shadow: inset 0 0 0 2px --theme(--color-forest); }
 
 /* Rest and rotation: the whole site's recovery in one row of bars, on
@@ -2908,21 +2909,15 @@ a.pane-item-title:hover { @apply text-forest; }
            bg-white text-left transition-colors duration-100;
 }
 .loc-card.is-unmapped { @apply border-dashed border-sand bg-parchment/60; }
-/* Same tile language as the sidebar and the horse list: hover (from the
-   mouse, or from the map via .is-hover) is a lighter preview of the
-   selected tile. Selected is obvious at a glance: a clear forest tint,
-   a solid 2px forest edge and the name in forest. After .is-unmapped so they win there
-   too; an unmapped card keeps its dashed edge. */
-/* Hover is strong enough to find from across the screen: the rail scrolls
-   to the row when its shape on the map is pointed at, and the eye must
-   land on it (docs/LOCATIONS_PAGE_UI_PLAN.md 2.3). */
+/* The app's one hover and one selected look (docs/HOVER_AND_SELECTED_PLAN.md).
+   Hover, from the mouse or from the map via .is-hover, is the light tint;
+   the rail scrolls the card into view when its shape is pointed at.
+   Selected is the tint with a 2px forest edge (the rule at the end of
+   this file) and the name in forest. */
 .loc-card:hover,
-.loc-card.is-hover {
-    @apply bg-forest/[0.07] border-forest/50;
-    box-shadow: inset 4px 0 0 --theme(--color-forest);
-}
+.loc-card.is-hover { @apply bg-hover-tint; }
 .loc-card.is-selected,
-.loc-card.is-selected:hover { @apply bg-forest/[0.1] border-solid border-forest ring-1 ring-inset ring-forest; }
+.loc-card.is-selected:hover { @apply border-solid; --chosen-edge: 1px; }
 .loc-card.is-selected .loc-card-name { @apply text-forest; }
 .loc-card-name { @apply block text-[14px] font-semibold text-charcoal leading-tight truncate; }
 .loc-card-sub { @apply block mt-0.5 text-[12px] text-sage truncate; }
@@ -3066,7 +3061,7 @@ a.pane-item-title:hover { @apply text-forest; }
            transition-colors duration-100;
     min-height: 44px;
 }
-a.barn-cell:hover { @apply bg-parchment; }
+a.barn-cell:hover { @apply bg-hover-tint; }
 a.barn-cell:focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
 .barn-cell-label { @apply text-[13px] font-bold tabular-nums leading-none truncate; }
 .barn-cell-state { @apply text-[11px] leading-tight text-sage truncate; }
@@ -3098,7 +3093,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 }
 
 /* Below `lg` the same cells as rows, in order. */
-.barn-list-row { @apply flex items-center gap-3 px-5 py-2.5 min-h-[52px] transition-colors duration-100 active:bg-parchment; }
+.barn-list-row { @apply flex items-center gap-3 px-5 py-2.5 min-h-[52px] transition-colors duration-100 hover:bg-hover-tint active:bg-chosen-tint; }
 .barn-list-label { @apply w-12 shrink-0 text-base font-bold tabular-nums text-charcoal truncate; }
 .barn-list-gap { @apply px-5 py-1.5 bg-sand-50 text-[10px] font-semibold uppercase tracking-wider text-sage; }
 
@@ -3154,7 +3149,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     }
     .lot-row { @apply flex items-center gap-2 px-3 min-h-[48px]; }
     .row-menu { @apply absolute right-0 top-full mt-1 z-20 min-w-[13rem] bg-white rounded-card border border-light-sage shadow-float py-1; }
-    .row-menu-item { @apply block w-full text-left px-3 py-2 min-h-[44px] text-sm text-charcoal hover:bg-sage-50; }
+    .row-menu-item { @apply block w-full text-left px-3 py-2 min-h-[44px] text-sm text-charcoal hover:bg-hover-tint; }
 }
 
 /* Training: the 28-day strip on the horse card (plan 9.5, 5.13). Each day
@@ -3174,8 +3169,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
    filter for a large yard, and the progress bar of each lot today. */
 @layer components {
     .training-lot-chips { @apply flex gap-1.5 overflow-x-auto pb-0.5; }
-    .training-lot-chip { @apply shrink-0 inline-flex items-center min-h-[36px] px-3 rounded-full border border-light-sage bg-white text-sm text-charcoal hover:bg-sage-50; }
-    .training-lot-chip.is-on { @apply bg-forest text-white border-forest; }
+    .training-lot-chip { @apply shrink-0 inline-flex items-center min-h-[36px] px-3 rounded-full border border-light-sage bg-white text-sm text-charcoal hover:bg-hover-tint; --chosen-edge: 1px; }
     .training-progress { @apply h-1.5 my-1 rounded-full bg-light-sage overflow-hidden; }
     .training-progress > span { @apply block h-full bg-forest; }
 }
@@ -3224,12 +3218,12 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .choice-seg-item { @apply relative cursor-pointer; }
     .choice-seg-item + .choice-seg-item { @apply border-l border-light-sage; }
     .choice-seg-item > span { @apply flex items-center justify-center min-h-[44px] px-2 text-sm font-semibold text-sage text-center; }
-    .choice-seg-item > input:checked + span { @apply bg-forest text-white; }
+    .choice-seg-item > span:hover { @apply bg-hover-tint; }
     .choice-seg-item > input:focus-visible + span { outline: 2px solid currentColor; outline-offset: -5px; }
     .choice-chips { @apply flex flex-wrap gap-1.5; }
     .choice-chip { @apply cursor-pointer; }
-    .choice-chip > span, .choice-chip-btn { @apply inline-flex items-center min-h-[44px] px-3.5 rounded-full border border-sage-200 bg-white text-sm text-charcoal cursor-pointer; }
-    .choice-chip > input:checked + span, .choice-chip-btn.is-on { @apply bg-forest border-forest text-white font-medium; }
+    .choice-chip > span, .choice-chip-btn { @apply inline-flex items-center min-h-[44px] px-3.5 rounded-full border border-sage-200 bg-white text-sm text-charcoal cursor-pointer hover:bg-hover-tint; --chosen-edge: 1px; }
+    .choice-chip > input:checked + span, .choice-chip-btn.is-on { @apply font-medium; }
     .choice-chip > input:focus-visible + span, .choice-chip-btn:focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
     .record-more { @apply border-t border-light-sage; }
     .record-more > summary { @apply flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-medium text-charcoal list-none; }
@@ -3294,11 +3288,11 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .plan-state-done { @apply text-forest; }
     .plan-note { @apply text-xs text-charcoal-light truncate; }
     .plan-cell { @apply relative flex flex-col justify-center min-h-[52px] px-2.5 py-1.5 rounded-lg border border-light-sage bg-white text-sm min-w-0; }
-    .plan-cell.is-live:hover { @apply bg-sage-50; }
+    .plan-cell.is-live:hover { @apply bg-hover-tint; }
     /* The whole cell is the link to the board; the pencil sits on top of it. */
     .plan-cell-link { @apply flex flex-col justify-center min-w-0; }
     .plan-cell-link::after { content: ""; @apply absolute inset-0 rounded-lg; }
-    .plan-cell-change { @apply absolute right-1 top-1/2 -translate-y-1/2 z-[1] inline-flex items-center justify-center w-11 h-11 rounded-md text-sage hover:text-charcoal hover:bg-sage-100; }
+    .plan-cell-change { @apply absolute right-1 top-1/2 -translate-y-1/2 z-[1] inline-flex items-center justify-center w-11 h-11 rounded-md text-sage hover:text-charcoal hover:bg-hover-tint; }
     .plan-cell.has-action .plan-cell-link { @apply pr-11; }
     .plan-cell.is-usual { @apply border-dashed border-sage-300 bg-transparent; }
     .plan-cell.is-off { @apply border-transparent bg-transparent; }
@@ -3464,11 +3458,12 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .date-quick { @apply flex flex-wrap gap-1.5 mt-1.5; }
     .date-quick-btn {
         @apply text-xs leading-5 px-2 rounded-full border border-light-sage bg-white text-charcoal-light
-               hover:border-forest hover:text-forest transition-colors cursor-pointer
+               hover:bg-hover-tint hover:text-charcoal transition-colors cursor-pointer
                focus-visible:outline-2 focus-visible:outline-forest focus-visible:outline-offset-1
-               disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:border-light-sage disabled:hover:text-charcoal-light;
+               disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white disabled:hover:text-charcoal-light;
+        --chosen-edge: 1px;
     }
-    .date-quick-btn[aria-pressed="true"] { @apply border-forest text-forest bg-forest/5 font-medium; }
+    .date-quick-btn[aria-pressed="true"] { @apply font-medium; }
 }
 @media (pointer: coarse) {
     .date-quick-btn { min-height: 2.25rem; padding-inline: 0.75rem; }
@@ -3587,3 +3582,45 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     }
 }
 
+/* ── Selected ─────────────────────────────────────────────────────────
+   Every component's selected state, in one place and last in the file,
+   so it wins over each component's own hover (unlayered and last, with the
+   same or higher specificity; the two named :hover rules beat a hover of
+   higher specificity) (docs/HOVER_AND_SELECTED_PLAN.md).
+   Same look as the `chosen` utility. The segmented thumb is the moving
+   selected tile; the .is-ready rule gives the same look before the thumb
+   is placed, and with JavaScript off. */
+.btn-icon-outline.is-on,
+.needs-chip.is-active,
+.segmented:not(.is-ready) .segmented-item.is-active,
+.show-chip.is-active,
+.settings-nav-link.is-active,
+.chip-count.is-active,
+.chip-count-hot.is-active,
+.site-switch-item.is-active,
+.site-menu-item.is-active,
+.cal-day.is-selected,
+.pane-chip.is-active,
+.pane-tab.is-active,
+.help-nav-link.is-active,
+.loc-site-item.is-current,
+.loc-seg-item.is-active,
+.loc-sort.is-active,
+.loc-kind-item.is-active,
+.loc-card.is-selected,
+.training-lot-chip.is-on,
+.choice-seg-item > input:checked + span,
+.choice-chip > input:checked + span,
+.choice-chip-btn.is-on,
+.date-quick-btn[aria-pressed="true"],
+.chip-on,
+.sheet-nav-item-active,
+.sheet-group-link.is-active,
+.segmented-thumb,
+.chip-on:hover,
+.choice-chip-btn.is-on:hover {
+    background-color: var(--color-chosen-tint);
+    border-color: --theme(--color-forest);
+    color: --theme(--color-forest);
+    box-shadow: inset 0 0 0 var(--chosen-edge, 2px) --theme(--color-forest);
+}
