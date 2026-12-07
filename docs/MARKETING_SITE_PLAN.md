@@ -2,7 +2,7 @@
 
 Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
 
-**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Next:** F9 (dates that move with today, in review), M2 (in progress), M5 (videos made, to place), M6.
+**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), and the features grouped by the app's areas, Yard, Manage and Office (D12, D13). **Next:** M2 (in progress), M6 (a feature page for each area, with its videos).
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
@@ -257,7 +257,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
 | D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). |
-| D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | Your call. The code exists. |
+| D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | **Decided: keep "coming" for now** (7 December 2026). |
 | D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Decided: turn them on first** (7 December 2026). You do this: `GO_LIVE_CHECKLIST.md` Phase 2. |
 | D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
 | D5 | "Book a demo" (F10) | Add a calendar booking, or rename it "Ask for a demo". | Rename now. A calendar can come later. |
@@ -265,8 +265,10 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | **Decided: (B)** (7 December 2026). |
 | D8 | AI training crawlers | Allow, or block in `robots.txt`. | Your call. Allow the search crawlers in any case. |
 | D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | Keep the form until onboarding is quick enough to do without you. |
-| D10 | Separate feature pages again | Yes or no. | Yes, for search (3.4). |
+| D10 | Separate feature pages again | Yes or no. | **Decided: yes, one page for each of the app's areas** (7 December 2026; see D12). |
 | D11 | "Sent with Cgate" link in owner emails | Yes or no. | Your call. Ask a few yards first. |
+| D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |
+| D13 | Which plan has Staff and charge requests | Core, Pro, or not on the site. | **Decided: Staff in Core; charge approvals in Pro**, with invoicing (7 December 2026). |
 
 ---
 

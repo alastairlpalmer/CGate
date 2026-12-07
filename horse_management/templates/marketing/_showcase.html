@@ -52,10 +52,10 @@ and clicks (data-cursor). Without the script the Dashboard shows.
                         <div class="flex items-center gap-2 px-1 font-heading text-base font-bold"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">{% include "marketing/_logo.html" with cls="h-5 w-5" %}</span>Cgate</div>
                         <div class="mt-3 flex gap-1.5"><div class="flex h-8 flex-1 items-center gap-2 rounded-lg bg-white/10 px-2 text-[11px] text-white/85"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</div><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-saddle text-lg leading-none">+</span></div>
                         {% for group, items in showcase_nav %}
-                        <p class="mt-4 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">{{ group }}</p>
+                        {% if group %}<p class="mt-4 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">{{ group }}</p>{% endif %}
                         <ul class="mt-1 space-y-0.5">
                             {% for key, label, sprite in items %}
-                            <li data-nav="{{ key }}" class="flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-[12.5px] text-white/85 transition [&.is-on]:border-white/15 [&.is-on]:bg-white/15 [&.is-on]:font-semibold [&.is-on]:text-white {% if key == 'dashboard' %}is-on{% endif %}"><svg class="h-4 w-4 opacity-80"><use href="#i-{{ sprite }}"/></svg>{{ label }}</li>
+                            <li data-nav="{{ key }}" class="flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-[12.5px] text-white/85 transition [&.is-on]:border-white/15 [&.is-on]:bg-white/15 [&.is-on]:font-semibold [&.is-on]:text-white {% if key == 'dashboard' %}is-on{% endif %}">{% if sprite|slice:":3" == "mk-" %}{% include "marketing/_icon.html" with name=sprite|slice:"3:" cls="h-4 w-4 opacity-80" %}{% else %}<svg class="h-4 w-4 opacity-80"><use href="#i-{{ sprite }}"/></svg>{% endif %}{{ label }}</li>
                             {% endfor %}
                         </ul>
                         {% endfor %}

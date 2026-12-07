@@ -55,7 +55,7 @@ def root(request):
     else:
         # The example yard's dates move with today (marketing/demo.py).
         response = render(request, 'marketing/home.html', {
-            'page': 'home', **demo.home(timezone.localdate()),
+            'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'steps': content.STEPS,
             'beliefs': content.BELIEFS, 'partner_free_months': content.PARTNER_FREE_MONTHS,
             'offer_months': content.OFFER_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,

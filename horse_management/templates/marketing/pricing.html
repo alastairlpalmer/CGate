@@ -24,7 +24,7 @@
 
             <div class="mt-6 border-t border-sand pt-5">
                 {% if plan.includes %}<p class="text-xs font-semibold uppercase tracking-wider text-sage">{{ plan.includes }}</p>{% endif %}
-                {% include "marketing/_groups.html" with groups=plan.groups %}
+                {% include "marketing/_groups.html" with groups=plan.groups tag="area" %}
             </div>
         </article>
         {% endfor %}

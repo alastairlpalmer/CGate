@@ -351,10 +351,17 @@ for weekday in range(7):
                                work_type=None if weekday == 6 else hack)
 for name in ('Ella Hughes', 'Josh Reed'):
     Rider.objects.get_or_create(name=name)
+# Two weeks of lot boards, done: the yard has used Training for a while, so
+# its first-run checklist does not show.
+from training.models import LotDay, TrainingSettings  # noqa: E402
+
+TrainingSettings.objects.get_or_create(pk=1)
 for days in range(1, 15):
     day = ago(days)
     if day.weekday() == 6:
         continue
+    LotDay.objects.create(lot=first, date=day, work_type=canter, status='done', created_by=sam)
+    LotDay.objects.create(lot=second, date=day, work_type=hack, status='done', created_by=sam)
     for lot_horses, work in ((('Archie', 'Captain', 'Ember', 'Duke'), canter), (('Domino', 'Flint', 'Kestrel', 'Otis'), hack)):
         for name in lot_horses:
             Activity.objects.create(horse=horses[name], date=day, work_type=work, minutes=random.choice([30, 40, 45]),
