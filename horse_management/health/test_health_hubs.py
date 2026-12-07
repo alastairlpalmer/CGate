@@ -119,7 +119,7 @@ class HealthBranchTests(TestCase):
         self.assertIn('id="nav-sub-health" class="nav-tree" x-show="open" x-collapse style="display: none"', branch)
 
     def test_open_on_each_page_below_it(self):
-        for name in ('vet_hub', 'conditions_hub', 'farrier_list', 'feed_dashboard',
+        for name in ('vet_hub', 'conditions_hub', 'farrier_list',
                      'vet_visit_list', 'vaccination_list', 'worming_list', 'egg_count_list'):
             with self.subTest(page=name):
                 branch = self.branch(reverse(name))
@@ -128,9 +128,11 @@ class HealthBranchTests(TestCase):
                 self.assertIn('aria-expanded="true"', branch)
                 self.assertNotIn('style="display: none"', branch)
 
-    def test_it_has_four_links_and_a_toggle(self):
+    def test_it_has_three_links_and_a_toggle(self):
+        # Feed is a Yard link of its own (docs/SECTION_DASHBOARDS_PLAN.md 0.3).
         branch = self.branch(HEALTH)
-        for url in (reverse('farrier_list'), reverse('feed_dashboard'), VET, CONDITIONS):
+        self.assertNotIn(f'href="{reverse("feed_dashboard")}"', branch)
+        for url in (reverse('farrier_list'), VET, CONDITIONS):
             with self.subTest(url=url):
                 self.assertIn(f'href="{url}"', branch)
         self.assertIn('aria-controls="nav-sub-health"', branch)
