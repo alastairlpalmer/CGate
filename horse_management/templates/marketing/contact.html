@@ -34,6 +34,7 @@
                 <p class="mt-2 font-heading text-2xl">{{ quote.monthly_label }} <span class="text-base text-white/75">a month + VAT</span></p>
                 <p class="mt-1 text-sm text-white/80">{{ quote.horses }} horses &middot; {{ quote.names|join:" + " }}</p>
                 <p class="mt-3 inline-flex rounded-full bg-saddle px-3 py-1 text-sm font-semibold">{{ quote.percent }}% off your first {{ offer_months }} months: {{ quote.offer_label }} a month</p>
+                {% if quote.partner %}<p class="mt-2 text-sm text-white/90">{{ quote.partner|join:" and " }}: free until it is out, and for {{ partner_free_months }} months after.</p>{% endif %}
                 <p class="-mb-3 text-sm"><a href="{% url 'marketing:pricing' %}?{{ form.quote_spec.value }}" class="inline-flex min-h-11 items-center text-white/80 underline hover:text-white">Change your quote</a></p>
             </div>
             {% endif %}

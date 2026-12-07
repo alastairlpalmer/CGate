@@ -2,6 +2,8 @@
 
 Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
 
+**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Next:** F9 (dates that move with today, in review), M2 (in progress), M5 (videos made, to place), M6.
+
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
 **The request (7 December 2026):** review the public marketing site. Add work for Google indexing, cookies and making the site easy to find. Make the demo videos for the site from screen recordings of the real app in use. Render them, remove all real data from them, and make them look professional. The real actions are the base.
@@ -167,6 +169,15 @@ Why:
 - **Sharp and the same every time.** One window size, one pointer, one pace.
 - **Easy to change.** When the app changes, one command makes all the videos again.
 - **The data agrees with the site.** The demo yard uses the horses, owners and fields from `marketing/content.py` (Bramble, Duke, Pip, Maple, Otis). This also fixes F8.
+
+### 5.1a What is built (7 December 2026)
+
+`horse_management/tools/demo_videos/` holds the tools, and its `README.md` says how to use them. `make.py` makes all 7 videos with one command. Each video is 1920 × 1200, 20 to 50 seconds, under 3 MB as MP4 and as WebM, with a poster and captions. The real recordings were used for the shot lists (`SHOTS.md`) only.
+
+What differs from the recordings:
+
+- Where a recording opened a form and closed it, the video fills it in and saves it, so the result shows.
+- On the invoice's own page, Send sends at once, with no confirmation. So the Office video has no "Email" step.
 
 ### 5.2 Steps
 

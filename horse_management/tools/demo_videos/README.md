@@ -1,0 +1,72 @@
+# Demo videos
+
+The demo videos of the app, for the marketing site's feature pages
+(`docs/MARKETING_SITE_PLAN.md`, section 5 and decision D7).
+
+Each video does again the actions of a screen recording of the real app in
+use. A browser does the steps in an invented demo yard, and the video is
+made from that. **No real data is in any video:** every horse, owner,
+field, amount and address comes from `seed_demo.py`.
+
+## Make the videos
+
+From the folder of `manage.py`, with the Python that has the app's
+packages:
+
+```bash
+python tools/demo_videos/make.py                 # all 7, about 6 minutes each
+python tools/demo_videos/make.py horses office   # some of them
+python tools/demo_videos/make.py --dry locations # a quick check: a picture at each step, no video
+```
+
+The videos go to `tools/demo_videos/out/` (not in git). Use `--out` to
+choose another folder, and `--work` to keep the work files.
+
+It needs:
+
+- ffmpeg, with libx264 and libvpx-vp9
+- Xvfb (a screen that only this run uses)
+- Node with Playwright and its Chromium (`e2e/package.json`)
+- Pillow (in `requirements.txt`)
+
+Make the videos again when a screen in them changes.
+
+## The files
+
+| File | What it does |
+|---|---|
+| `SHOTS.md` | The 7 shot lists, in words. Each comes from one recording. |
+| `scenes.js` | The same shot lists, as steps for the browser. |
+| `seed_demo.py` | The invented demo yard. It runs only on a new SQLite database with `DEMO_YARD=1`. |
+| `make.py` | Makes the database, starts the screen and the app, and runs the next three files for each video. |
+| `record.js` | The browser does one scene. ffmpeg records the screen at 2880 × 1800 with no loss. A drawn pointer shows each move and click. |
+| `art.js` | Draws the background, the window and one picture for each step label, in the site's fonts. |
+| `finish.py` | Puts the recording in the window, zooms where the scene says, shows the labels, and writes the files. |
+| `tile.png` | A plain map tile in place of the real map, so no real place shows. |
+
+## What each video is
+
+- 1920 × 1200, 30 frames a second, no sound, 20 to 50 seconds
+- `<name>.mp4` (H.264, for every browser) and `<name>.webm` (VP9)
+- `<name>.jpg`: the poster, the picture before the video plays
+- `<name>.vtt`: the step labels as captions
+
+Each file is under 3 MB.
+
+## Change a video
+
+1. Change the steps in `scenes.js`, and the same words in `SHOTS.md`.
+2. Run `make.py --dry <name>` and look at the pictures in the work folder.
+3. Run `make.py <name>`.
+
+A scene can use `s.label(words)`, `s.click(target)`, `s.point(target)`,
+`s.type(target, words)`, `s.choose(select, value)`, `s.scroll(pixels)`,
+`s.zoom(target, scale)` and `s.settle()`. The top of `scenes.js` says what each does.
+
+## Rules for real data
+
+- Never record the real app for a video. Do the steps again in the demo yard.
+- A screen recording of the real app is for the shot list only. Keep it out
+  of git and out of shared links. Delete it when the shot list is done.
+- Before a video goes on the site, look at frames from all of it for any
+  real name, amount, address or place.

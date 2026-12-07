@@ -53,7 +53,8 @@
 
 // Pricing calculator (templates/marketing/pricing.html). The same sum as
 // marketing.content.quote(): (plan price + ticked add-ons) per horse,
-// times the horses; an add-on that is not out yet gives the larger offer.
+// times the horses. The offer is off the plan only: an add-on that is not
+// out yet costs nothing during it, so an add-on never lowers the bill.
 (function () {
     'use strict';
     var form = document.querySelector('[data-calculator]');
@@ -64,7 +65,6 @@
     var addons = form.querySelectorAll('[data-addon]');
     var months = Number(form.getAttribute('data-months'));
     var standard = Number(form.getAttribute('data-offer'));
-    var partner = Number(form.getAttribute('data-partner'));
     var large = Number(slider.max);
     var most = Number(number.max) || 100000;
 
@@ -87,11 +87,12 @@
         if (from !== 'number') { number.value = count; }
         if (from !== 'slider') { slider.value = Math.min(count, large); }
         var pence = 0;
+        var planPence = 0;
         var planName = '';
         var building = [];
         var i;
         for (i = 0; i < plans.length; i++) {
-            if (plans[i].checked) { pence += Math.round(Number(plans[i].getAttribute('data-price')) * 100); planName = plans[i].getAttribute('data-name'); }
+            if (plans[i].checked) { planPence = Math.round(Number(plans[i].getAttribute('data-price')) * 100); pence += planPence; planName = plans[i].getAttribute('data-name'); }
         }
         for (i = 0; i < addons.length; i++) {
             if (!addons[i].checked) { continue; }
@@ -99,8 +100,8 @@
             building.push(addons[i].getAttribute('data-name'));
         }
         var monthly = pence * count / 100;
-        var percent = building.length ? partner : standard;
-        var offer = Math.round(monthly * (100 - percent)) / 100;
+        var percent = standard;
+        var offer = Math.round(planPence * count * (100 - percent) / 100) / 100;
         put('plan', planName);
         put('monthly', money(monthly));
         put('per-horse', money(pence / 100));
