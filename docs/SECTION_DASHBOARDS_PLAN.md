@@ -46,8 +46,8 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 | R3 | **Feed is under Health.** Feed is yard stock, not health. | 0 |
 | R4 | Health has a third level (Yard › Health › Farrier, Vet, Conditions). R3 makes it smaller. | — |
 | R5 | Manage holds only Breeding when Training is off. | 3 (the Manage page shows only what the yard uses) |
-| R6 | A role that can see only Charges gets a Yard group with only Farrier in it. | Later |
-| R7 | "Vet" is the yard's vet visits and also the vet's app (C-vet). "Vet visits" is clearer. | Later |
+| R6 | A role that can see only Charges gets a Yard group with only Farrier in it. | Fixed: the Yard group needs a Yard area (Horses, Locations, Health or Feed). A role without one opens the farrier visits from the Charges page (**Farrier visits**). |
+| R7 | "Vet" is the yard's vet visits and also the vet's app (C-vet). "Vet visits" is clearer. | Kept as "Vet" (decision, 7 December 2026). |
 
 ---
 
@@ -216,7 +216,7 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 | B2 | The "Use Cgate as an app" card showed on the main dashboard only. A one-section role (Phase 4) never opens the main dashboard, so it never saw the card. | The card shows on the person's home page: the main dashboard, or the one section page (Manage too). |
 | B3 | Since Phase 2 the Finances overview is the Office page, which needs **Dashboard**. A custom role with Finances and no Dashboard does not get the charts. No built-in role has this mix. | The role editor's text for Finances says that the Office page also needs Dashboard. |
 
-R6 and R7 are still open. They are choices about words and groups, not faults.
+R6 is fixed and R7 is kept as it is (decisions, 7 December 2026).
 
 ---
 

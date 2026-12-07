@@ -81,7 +81,11 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
             <div class="nav-divider" role="presentation"></div>
             {% endif %}
 
-            {% if feature_access.horses.view or feature_access.locations.view or feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
+            {% comment %}The Yard group needs a Yard area: Horses, Locations, Health or
+            Feed. Charges alone gives the farrier visits, but no Yard group: the
+            Charges page links to them (docs/SECTION_DASHBOARDS_PLAN.md R6).{% endcomment %}
+            {% section_visible 'yard' as has_yard %}
+            {% if has_yard %}
             <div class="nav-group{% if section == 'yard' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'yard' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
                 {% comment %}The Yard page (docs/SECTION_DASHBOARDS_PLAN.md D9): the icon and
                 the name open it, and the chevron opens or closes the list. The
