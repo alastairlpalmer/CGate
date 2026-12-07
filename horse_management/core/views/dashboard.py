@@ -352,13 +352,17 @@ def dashboard_activity(request):
     if 'activity' not in pref.visible_keys():
         return HttpResponse('')
     today = timezone.localdate()
+    # The saved choice can be All sites ('_all'), No site ('_none') or a
+    # site that has gone: only a site that exists narrows the Timeline,
+    # as it does the rest of the dashboard (core.site_choice).
+    site = pref.site if pref.site in board.site_names() else ''
     days = activity_data.recent(
-        request.user, site=pref.site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS)
+        request.user, site=site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS)
     return render(request, 'partials/dashboard/activity.html', {
         'days': days,
         'groups': activity_data.groups(days),
         'folded_count': _fold_activity(days),
-        'site': pref.site,
+        'site': site,
     })
 
 

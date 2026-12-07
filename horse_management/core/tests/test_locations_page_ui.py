@@ -140,6 +140,24 @@ class RememberTests(BoardFixture):
         self.assertEqual(self.saved_site(), site_choice.ALL)
         self.assertEqual(self.get().context['site_choice'], site_choice.ALL)
 
+    def test_the_timeline_shows_every_site_for_all_sites_and_no_site(self):
+        # The saved choice is '_all' or '_none' here, which is no site name:
+        # the Timeline must not look for a site called that.
+        from datetime import date
+
+        from core.models import Horse, Owner, Placement, RateType
+        horse = Horse.objects.create(name='Timeline Tess')
+        Placement.objects.create(
+            horse=horse, owner=Owner.objects.create(name='Tim Owner'),
+            location=Location.objects.get(name='Long Acre'),
+            rate_type=RateType.objects.create(name='Grass', daily_rate=5), start_date=date.today(),
+        )
+        for value in (site_choice.ALL, site_choice.NONE, 'Gone Farm'):
+            with self.subTest(saved=value):
+                site_choice.save(self.user, value)
+                body = self.client.get(reverse('dashboard_activity')).content.decode()
+                self.assertIn('Timeline Tess', body)
+
     def test_no_site_here_is_every_site_on_the_dashboard(self):
         Location.objects.create(name='Spare', site='')
         self.get(site=site_choice.NONE)
