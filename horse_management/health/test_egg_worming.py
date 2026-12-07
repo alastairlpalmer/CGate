@@ -330,10 +330,13 @@ class WhereItShowsTests(Base):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'Wormed ')
 
-    def test_the_overview_says_that_a_high_count_has_its_dose(self):
+    def test_the_overview_leaves_egg_counts_to_their_list(self):
+        # Egg counts are routine tracking: the Health overview gives them
+        # one line under Active conditions (health/test_health_overview.py),
+        # and this count has its dose, so there is no line.
         response = self.client.get(reverse('health_dashboard'))
-        self.assertContains(response, 'data-testid="count-dose"', count=1)
-        self.assertContains(response, f'wormed {self.treatment.date.day} {self.treatment.date:%b}')
+        self.assertNotContains(response, 'data-testid="count-dose"')
+        self.assertNotContains(response, '450 EPG')
 
     def test_more_records_do_not_make_more_queries(self):
         for url in (reverse('worming_list'), reverse('egg_count_list')):

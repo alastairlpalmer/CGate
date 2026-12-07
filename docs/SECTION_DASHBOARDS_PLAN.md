@@ -229,6 +229,18 @@ A 390 × 844 touch screen, with the phone review seed (`tools/qa/phone_yard_seed
 - **Fixed after the check (Timeline, shared with the main dashboard):** a horse's name was a 32 px target and a record link (for example "Veterinary charge") was a 20 px target. A phone target is 44 px. An empty box around each one now takes the tap across 44 px, so the rows look the same. The rows of names are 12 px apart (were 8 px), so no box covers a name above or below it. A browser check found every link reachable at ±21 px from its centre, and no link covered.
 - **Not changed:** the site picker button is 36 px tall.
 
+### 8.3 The Health overview (7 December 2026)
+
+The request: egg counts were a headline part of `/health/`, but they are routine tracking. Vet work is the important part. Keep Active conditions. Farrier: our decision.
+
+- **Figures at the top** (the dashboard's figure strip, D2): **Overdue**, **Due in 30 days**, **Farrier due** and **Active conditions**. No egg count figure. On a phone, only the alert figures show; the others are one line of links under them.
+- **Overdue** and **Due in the next 30 days:** the vaccination and vet lists, as before. The count badges are gone: the figures give the counts.
+- **Vet timeline** (new): the vet visits and vaccinations, newest first. It is the dashboard's Timeline with `kinds={'vet', 'vaccination'}` (`core/dashboard/activity.recent`).
+- **Active conditions:** kept. Under the list, one line shows the horses with worming due ("Worming due for 3 horses · 1 after a high egg count"). It opens the worming list. The **High Egg Counts** card is gone.
+- **Farrier (decision):** one figure that opens the Farrier page. Farrier work has its own page with its own Due list, so a second list here would repeat it.
+- **Layout:** on a wide screen (xl) the lists are on the left and the Vet timeline and conditions are on the right. On a laptop the timeline and conditions are side by side under the lists.
+- **Queries:** one `collect` for all the kinds on the page, and one read of the conditions. The page stays at its limit of 15 queries.
+
 ---
 
 ## 9. Tests
