@@ -15,18 +15,18 @@
     </svg>
     <div class="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-24 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-8 lg:px-8 lg:pb-16 lg:pt-28">
         <div>
-            <p class="mk-fade-in inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-sm font-medium text-white/85" style="--d:.05s">
+            <p class="mk-fade-in inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-sm font-medium text-white" style="--d:.05s">
                 <span class="h-1.5 w-1.5 rounded-full bg-sand"></span>Livery yard management
             </p>
             <h1 id="hero-title" class="mk-fade-in mt-5 font-heading text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl" style="--d:.15s">Your yard,<br>in one place</h1>
-            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/80" style="--d:.3s">Every horse on record in the yard. Invoices and health reminders to every owner, and their payments matched in Xero.</p>
+            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Every horse on record in the yard. Invoices and health reminders to every owner, and their payments matched in Xero.</p>
             <div class="mk-fade-in mt-8 flex flex-wrap gap-3" style="--d:.45s">
                 <a href="{% url 'marketing:contact' %}" class="group inline-flex h-12 items-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
                     Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
                 </a>
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white transition hover:border-white hover:bg-white/10">From &pound;5 per horse</a>
             </div>
-            <ul class="mk-fade-in mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70" style="--d:.6s">
+            <ul class="mk-fade-in mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/90" style="--d:.6s">
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Set-up and data transfer done for you</li>
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Works with Xero</li>
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Free {{ trial_days }}-day trial</li>
@@ -47,7 +47,7 @@
                 <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">Features</p>
                 <h2 id="features-title" class="mt-2 font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Everything a livery yard needs</h2>
             </div>
-            <a href="{% url 'marketing:pricing' %}" class="group inline-flex shrink-0 items-center gap-2 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+            <a href="{% url 'marketing:pricing' %}" class="group -my-2.5 inline-flex shrink-0 items-center gap-2 py-2.5 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
         </div>
         <div class="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
             {% for plan in plans %}
@@ -81,7 +81,7 @@
                             <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Tell us what your yard needs from it</li>
                             <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Use each part as soon as it is ready</li>
                         </ul>
-                        <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+                        <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group -mb-3 mt-1 inline-flex items-center gap-2 py-3 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
                     </div>
                 </div>
             </div>
@@ -125,7 +125,7 @@
             {% for icon, title, text in beliefs %}
             <div class="mk-reveal rounded-2xl border border-white/10 bg-white/5 p-5" style="--d:{{ forloop.counter0 }}00ms">
                 <p class="flex items-center gap-3 font-heading text-lg font-semibold"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>{{ title }}</p>
-                <p class="mt-2 text-sm leading-relaxed text-white/75">{{ text }}</p>
+                <p class="mt-2 text-sm leading-relaxed text-white/90">{{ text }}</p>
             </div>
             {% endfor %}
         </div>

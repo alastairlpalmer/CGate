@@ -13,19 +13,28 @@
         <div class="rounded-2xl bg-parchment p-8" role="status"><span class="flex h-12 w-12 items-center justify-center rounded-full bg-meadow text-white">{% include "marketing/_icon.html" with name="check" %}</span>
             <h2 class="mt-6 font-heading text-2xl font-semibold text-forest">Thank you, we have your message</h2>
             <p class="mt-2 text-lg text-sage">We reply by email.</p>
-            <a href="/" class="mt-6 inline-flex font-semibold text-forest hover:underline">Back to the home page</a>
+            <a href="/" class="-mb-2.5 mt-3.5 inline-flex min-h-11 items-center font-semibold text-forest hover:underline">Back to the home page</a>
         </div>
         {% else %}
         <form method="post" novalidate class="space-y-6 accent-forest">
             {% csrf_token %}
             {{ form.quote_spec }}
+            {% with links=form.error_links %}{% if links %}
+            {# After a send with errors: a link to each wrong answer. js/marketing.js moves focus here on load. #}
+            <div class="rounded-2xl border-2 border-error-red bg-white p-5 outline-none focus-visible:ring-4 focus-visible:ring-error-red/30" tabindex="-1" aria-labelledby="error-summary-title" data-error-summary>
+                <h2 id="error-summary-title" class="font-heading text-lg font-semibold text-charcoal">Check these answers</h2>
+                <ul class="mt-1">
+                    {% for id, message in links %}<li><a href="#{{ id }}" class="inline-flex min-h-11 items-center font-semibold text-error-red underline underline-offset-2">{{ message }}</a></li>{% endfor %}
+                </ul>
+            </div>
+            {% endif %}{% endwith %}
             {% if quote %}
             <div class="rounded-2xl bg-forest p-5 text-white">
                 <p class="text-sm font-semibold uppercase tracking-[0.14em] text-sand">Your quote</p>
                 <p class="mt-2 font-heading text-2xl">{{ quote.monthly_label }} <span class="text-base text-white/75">a month + VAT</span></p>
                 <p class="mt-1 text-sm text-white/80">{{ quote.horses }} horses &middot; {{ quote.names|join:" + " }}</p>
                 <p class="mt-3 inline-flex rounded-full bg-saddle px-3 py-1 text-sm font-semibold">{{ quote.percent }}% off your first {{ offer_months }} months: {{ quote.offer_label }} a month</p>
-                <p class="mt-3 text-sm"><a href="{% url 'marketing:pricing' %}?{{ form.quote_spec.value }}" class="text-white/80 underline hover:text-white">Change your quote</a></p>
+                <p class="-mb-3 text-sm"><a href="{% url 'marketing:pricing' %}?{{ form.quote_spec.value }}" class="inline-flex min-h-11 items-center text-white/80 underline hover:text-white">Change your quote</a></p>
             </div>
             {% endif %}
             {% if form.non_field_errors %}
@@ -41,6 +50,7 @@
                     </label>
                     {% endfor %}
                 </div>
+                {% if form.topic.errors %}<p class="mt-2 text-sm text-error-red" id="{{ form.topic.auto_id }}-error">{{ form.topic.errors|join:" " }}</p>{% endif %}
             </fieldset>
 
             <div class="grid gap-6 sm:grid-cols-2">
@@ -81,7 +91,7 @@
         <div class="mt-10 rounded-2xl bg-forest p-6 text-white">
             <p class="font-heading text-lg font-semibold">Already use Cgate?</p>
             <p class="mt-1 text-white/80">Sign in to your yard.</p>
-            <a href="{% url 'login' %}" class="mt-4 inline-flex h-10 items-center rounded-full border border-white/60 px-5 text-sm font-semibold transition hover:bg-white hover:text-forest">Sign in</a>
+            <a href="{% url 'login' %}" class="mt-4 inline-flex h-11 items-center rounded-full border border-white/60 px-5 text-sm font-semibold transition hover:bg-white hover:text-forest">Sign in</a>
         </div>
     </aside>
     </div>

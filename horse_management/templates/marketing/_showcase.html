@@ -22,7 +22,7 @@ and clicks (data-cursor). Without the script the Dashboard shows.
             <div role="tablist" aria-label="Parts of Cgate" class="grid w-full grid-cols-3 gap-1 rounded-2xl border border-sand bg-white p-1 sm:inline-flex sm:w-auto sm:rounded-full">
                 {% for key, label, icon in showcase_tabs %}
                 <button type="button" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" {% if not forloop.first %}tabindex="-1"{% endif %} data-tab="{{ key }}"
-                        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-sage transition hover:text-forest aria-selected:bg-forest aria-selected:text-white">
+                        class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold text-sage transition hover:text-forest aria-selected:bg-forest aria-selected:text-white sm:min-h-0">
                     {% include "marketing/_icon.html" with name=icon cls="h-4 w-4" %}{{ label }}
                 </button>
                 {% endfor %}
@@ -35,7 +35,8 @@ and clicks (data-cursor). Without the script the Dashboard shows.
                 <div class="flex items-center gap-2 border-b border-sand bg-white px-4 py-2.5">
                     <span class="h-2.5 w-2.5 rounded-full bg-sand" aria-hidden="true"></span><span class="h-2.5 w-2.5 rounded-full bg-sand" aria-hidden="true"></span><span class="h-2.5 w-2.5 rounded-full bg-sand" aria-hidden="true"></span>
                     <span class="ml-3 hidden rounded-md bg-parchment px-3 py-0.5 text-[11px] text-sage sm:block" aria-hidden="true">Cgate · Example yard</span>
-                    <button type="button" data-autoplay-toggle hidden aria-pressed="false" class="ml-auto inline-flex items-center gap-1.5 rounded-full border border-sand px-2.5 py-0.5 text-[11px] font-semibold text-sage hover:text-forest"><span data-autoplay-label>Pause</span></button>
+                    {# The ::before is a taller tap area (44 px); the button looks the same. #}
+                    <button type="button" data-autoplay-toggle hidden aria-pressed="false" class="relative ml-auto inline-flex items-center gap-1.5 rounded-full border border-sand px-2.5 py-0.5 text-[11px] font-semibold text-sage hover:text-forest before:absolute before:inset-x-0 before:-inset-y-3"><span data-autoplay-label>Pause</span></button>
                 </div>
                 <div class="h-0.5 bg-sand/60" aria-hidden="true"><div class="h-full w-0 bg-saddle" data-demo-progress></div></div>
 
@@ -46,12 +47,12 @@ and clicks (data-cursor). Without the script the Dashboard shows.
                 </div>
 
                 <div class="grid md:grid-cols-[176px_1fr]">
-                    {# The app's side bar #}
+                    {# The app's side bar. Faded white in it is 4.5:1 or more: 75% on the teal, 85% on the lighter search box. #}
                     <nav class="hidden flex-col bg-forest p-3 text-white md:flex" aria-hidden="true">
                         <div class="flex items-center gap-2 px-1 font-heading text-base font-bold"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">{% include "marketing/_logo.html" with cls="h-5 w-5" %}</span>Cgate</div>
-                        <div class="mt-3 flex gap-1.5"><div class="flex h-8 flex-1 items-center gap-2 rounded-lg bg-white/10 px-2 text-[11px] text-white/60"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</div><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-saddle text-lg leading-none">+</span></div>
+                        <div class="mt-3 flex gap-1.5"><div class="flex h-8 flex-1 items-center gap-2 rounded-lg bg-white/10 px-2 text-[11px] text-white/85"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</div><span class="flex h-8 w-8 items-center justify-center rounded-lg bg-saddle text-lg leading-none">+</span></div>
                         {% for group, items in showcase_nav %}
-                        <p class="mt-4 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/55">{{ group }}</p>
+                        <p class="mt-4 px-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/75">{{ group }}</p>
                         <ul class="mt-1 space-y-0.5">
                             {% for key, label, sprite in items %}
                             <li data-nav="{{ key }}" class="flex items-center gap-2.5 rounded-lg border border-transparent px-2 py-1.5 text-[12.5px] text-white/85 transition [&.is-on]:border-white/15 [&.is-on]:bg-white/15 [&.is-on]:font-semibold [&.is-on]:text-white {% if key == 'dashboard' %}is-on{% endif %}"><svg class="h-4 w-4 opacity-80"><use href="#i-{{ sprite }}"/></svg>{{ label }}</li>
