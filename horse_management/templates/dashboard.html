@@ -111,8 +111,13 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
         {% endif %}
         {% if 'activity' in visible %}
         <section class="zone-enter relative min-h-0 {% if 'upcoming' in visible or near_you_card or 'charts' in visible %}lg:col-span-1{% else %}lg:col-span-3{% endif %}" style="--i:4" aria-labelledby="timeline-title" data-testid="timeline-zone">
-            <div class="h-full {% if 'upcoming' in visible or near_you_card or 'charts' in visible %}lg:absolute lg:inset-0{% endif %}"
-                 data-lazy-load hx-get="{% url 'dashboard_activity' %}{% if section %}?section={{ section }}{% endif %}" hx-trigger="load" hx-swap="innerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
+            <div class="h-full {% if 'upcoming' in visible or near_you_card or 'charts' in visible %}lg:absolute lg:inset-0{% endif %}">
+                {% comment %}The loader replaces itself with the Timeline (outerHTML).
+                It was the Timeline's parent (innerHTML), and the links in the
+                Timeline took its hx-target="this": a tap on a horse or on
+                Movements loaded that page inside the Timeline box.{% endcomment %}
+                <div class="h-full" data-testid="timeline-loader"
+                     data-lazy-load hx-get="{% url 'dashboard_activity' %}{% if section %}?section={{ section }}{% endif %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
                 <div class="card overflow-hidden h-full" aria-busy="true">
                     <div class="section-header"><h2 class="section-title" id="timeline-title">Timeline</h2></div>
                     <div class="p-4 space-y-3">
@@ -122,6 +127,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
                         <div class="skeleton-text-sm w-1/4"></div>
                         <div class="skeleton-text w-1/2"></div>
                     </div>
+                </div>
                 </div>
             </div>
         </section>

@@ -51,7 +51,7 @@ SEEDS = ('tools/qa/seed_qa.py', 'tools/qa/mobile_seed.py', 'tools/qa/phone_yard_
 # time, so a test must not need a test of another lane.
 # The three lanes take about the same time (160 to 200 seconds each).
 LANES = (
-    ('injury', ('injury_flow', 'injury_more', 'injury_tile', 'worming_egg_count')),
+    ('injury', ('injury_flow', 'injury_more', 'injury_tile', 'worming_egg_count', 'timeline_links')),
     ('visits', ('injury_edge', 'visit_injury_link', 'visit_vaccinations', 'push_settings')),
     ('photos', ('visit_photos', 'record_tiles', 'phone_screens', 'locations_filters')),
 )
