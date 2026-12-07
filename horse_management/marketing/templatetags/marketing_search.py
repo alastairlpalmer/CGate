@@ -38,4 +38,7 @@ def organization_json_ld(context):
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
     }
     text = json.dumps(data, indent=2).translate(_JSON_SCRIPT_ESCAPES)
-    return format_html('<script type="application/ld+json">{}</script>', mark_safe(text))
+    # json_script cannot give type="application/ld+json", which Google needs.
+    # The JSON is escaped as json_script does it (< > & become \u escapes),
+    # so no value can end the element; test_search.py checks a hostile SITE_URL.
+    return format_html('<script type="application/ld+json">{}</script>', mark_safe(text))  # nosec B308 B703

@@ -69,7 +69,7 @@ class RobotsTxtTests(TestCase):
 class SitemapTests(TestCase):
 
     def locations(self, response):
-        root = ElementTree.fromstring(response.content)
+        root = ElementTree.fromstring(response.content)  # nosec B314 - the app's own sitemap, made in this test
         self.assertEqual(root.tag, f'{SITEMAP_NS}urlset')
         return [loc.text for loc in root.iter(f'{SITEMAP_NS}loc')]
 
