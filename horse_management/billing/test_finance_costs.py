@@ -26,5 +26,6 @@ class FinanceCostTests(TestCase):
             horse=horse, owner=owner, charge_type='farrier', date=today, description='Trim',
             amount=Decimal('30.00'),
         )
-        response = self.client.get(reverse('finances'))
-        self.assertAlmostEqual(response.context['costs_this_month'], 130.0)
+        # The Office page holds the old Finances overview's figures.
+        response = self.client.get(reverse('office_dashboard'))
+        self.assertEqual({m['key']: m['value'] for m in response.context['metrics']}['costs'], '£130.00')

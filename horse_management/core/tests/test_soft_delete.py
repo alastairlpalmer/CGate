@@ -120,9 +120,12 @@ class RecentlyDeletedPageTests(TestCase):
         user = make_user_with_access('costsonly', costs='full')
         self.client.force_login(user)
         response = self.client.get(reverse('recently_deleted'))
-        self.assertContains(response, 'Yard costs')
-        self.assertNotContains(response, 'Charges')
-        self.assertNotContains(response, 'Documents')
+        # The page's own sections; the sidebar has a Charges link of its own.
+        body = response.content.decode()
+        page = body[body.index('id="main-content"'):body.index('</main>')]
+        self.assertIn('Yard costs', page)
+        self.assertNotIn('Charges', page)
+        self.assertNotIn('Documents', page)
 
 
 @override_settings(SOFT_DELETE_RETENTION_DAYS=30, MEDIA_ROOT=tempfile.mkdtemp())

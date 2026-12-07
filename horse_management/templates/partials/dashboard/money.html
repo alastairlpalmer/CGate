@@ -8,7 +8,7 @@ role cannot see that area.
 <div class="card overflow-hidden">
     <div class="section-header">
         <h2 class="section-title">Money</h2>
-        {% if feature_access.finances.view %}<a href="{% url 'finances' %}" class="text-xs link tap-pad">Finances overview &rarr;</a>{% endif %}
+        {% section_url 'office' as office_url %}{% if office_url %}<a href="{{ office_url }}" class="text-xs link tap-pad">Office &rarr;</a>{% endif %}
     </div>
     <div class="money-grid">
         {% if money.invoices %}

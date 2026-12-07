@@ -52,7 +52,23 @@ SECTIONS = {
         timeline=frozenset({'horses', 'health', 'feed'}),
         widgets=('metrics', 'upcoming', 'near_you', 'activity'),
     ),
+    # Phase 2: Office holds Owners, Invoices and Charges (with Costs), and
+    # its page is the Finances overview (docs/SECTION_DASHBOARDS_PLAN.md 6).
+    'office': Section(
+        key='office',
+        label='Office',
+        url_name='office_dashboard',
+        features=('owners', 'invoices', 'charges', 'costs', 'finances'),
+        collectors=frozenset({'invoice', 'rate', 'document', 'calendar'}),
+        kinds=frozenset({'invoice', 'rate', 'document', 'calendar'}),
+        timeline=frozenset({'charges', 'invoices'}),
+        widgets=('metrics', 'upcoming', 'activity', 'charts'),
+    ),
 }
+
+# Parts of a section page that are not dashboard widgets, with the access
+# area each needs: the Office page's revenue and capacity charts.
+PAGE_PARTS = {'charts': 'finances'}
 
 # The choices of CalendarEntry.section: where a general calendar item shows.
 # Blank: on the main dashboard and every section page.

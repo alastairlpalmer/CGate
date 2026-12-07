@@ -223,11 +223,15 @@ def _section_widgets(user, section):
     per-person switches in Settings are for the main dashboard only."""
     from ..dashboard_widgets import WIDGETS_BY_KEY, widget_available
     from ..permissions import LEVEL_VIEW
-    return {
-        key for key in section.widgets
-        if has_feature_access(user, WIDGETS_BY_KEY[key]['feature'], LEVEL_VIEW)
-        and widget_available(WIDGETS_BY_KEY[key])
-    }
+    shown = set()
+    for key in section.widgets:
+        if key in sections.PAGE_PARTS:
+            if has_feature_access(user, sections.PAGE_PARTS[key], LEVEL_VIEW):
+                shown.add(key)
+        elif (has_feature_access(user, WIDGETS_BY_KEY[key]['feature'], LEVEL_VIEW)
+              and widget_available(WIDGETS_BY_KEY[key])):
+            shown.add(key)
+    return shown
 
 
 def _scope(request):

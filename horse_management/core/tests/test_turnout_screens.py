@@ -261,7 +261,7 @@ class TurnoutOnlyGroundTests(TurnoutScreenTestCase):
         self.assertEqual((band['horses'], band['capacity']), (2, 20))
 
     def test_the_finance_chart_counts_the_barn_alone(self):
-        response = self.client.get(reverse('finances'))
+        response = self.client.get(reverse('office_charts'))
         data = response.context['capacity_data']
         index = data['labels'].index('Manor Farm')
         self.assertEqual((data['horses'][index], data['capacity'][index]), (2, 20))

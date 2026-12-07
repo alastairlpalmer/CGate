@@ -175,24 +175,44 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
 
             {% if feature_access.owners.view or feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view %}
             <div class="nav-group{% if section == 'office' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'office' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
+                {% comment %}The Office page (docs/SECTION_DASHBOARDS_PLAN.md 6, D9): the
+                Finances overview, with Owners, Invoices and Charges under it.{% endcomment %}
+                {% section_url 'office' as office_url %}
+                {% if office_url %}
+                <div class="nav-branch-row flex items-center gap-1">
+                    <a href="{{ office_url }}" data-nav="office"
+                       class="{% if nav == 'office' %}nav-link-active{% else %}nav-link{% endif %}" title="Office" @click="fromRail()">
+                        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                        <span class="sidebar-label">Office</span>
+                    </a>
+                    <button type="button" class="nav-group-toggle sidebar-toggle mr-1" @click="toggle()"
+                            aria-controls="nav-group-office" aria-label="Show or hide the Office pages"
+                            aria-expanded="{% if section == 'office' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
+                        <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                </div>
+                {% else %}
                 <button type="button" class="nav-link nav-group-btn" title="Office" @click="toggle()"
                         aria-controls="nav-group-office" aria-expanded="{% if section == 'office' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
                     <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
                     <span class="sidebar-label flex-1 text-left">Office</span>
                     <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                 </button>
+                {% endif %}
                 <div id="nav-group-office" class="nav-tree" x-show="open" x-collapse{% if section != 'office' %} style="display: none"{% endif %}>
                     {% if feature_access.owners.view %}
                     <a href="{% url 'owner_list' %}" data-nav="owners"
                        class="{% if nav == 'owners' %}nav-link-active{% else %}nav-link{% endif %}" title="Owners"><span class="sidebar-label">Owners</span></a>
                     {% endif %}
-                    {% comment %}One link for the four money pages. They share a tab bar
-                    (includes/_finance_tabs.html); the link opens the first tab this
-                    role can see, and the nav table (core/nav.py) marks it on every tab.{% endcomment %}
-                    {% if feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view %}
-                    <a href="{% if feature_access.finances.view %}{% url 'finances' %}{% elif feature_access.invoices.view %}{% url 'invoice_list' %}{% elif feature_access.charges.view %}{% url 'charge_list' %}{% else %}{% url 'costs_list' %}{% endif %}"
-                       data-nav="finances"
-                       class="{% if nav == 'finances' %}nav-link-active{% else %}nav-link{% endif %}" title="Finances"><span class="sidebar-label">Finances</span></a>
+                    {% if feature_access.invoices.view %}
+                    <a href="{% url 'invoice_list' %}" data-nav="invoices"
+                       class="{% if nav == 'invoices' %}nav-link-active{% else %}nav-link{% endif %}" title="Invoices"><span class="sidebar-label">Invoices</span></a>
+                    {% endif %}
+                    {% comment %}Charges holds Costs (a Charges | Costs switch on both pages,
+                    includes/_charges_tabs.html). A role with Costs only opens on Costs.{% endcomment %}
+                    {% if feature_access.charges.view or feature_access.costs.view %}
+                    <a href="{% if feature_access.charges.view %}{% url 'charge_list' %}{% else %}{% url 'costs_list' %}{% endif %}" data-nav="charges"
+                       class="{% if nav == 'charges' %}nav-link-active{% else %}nav-link{% endif %}" title="Charges"><span class="sidebar-label">Charges</span></a>
                     {% endif %}
                 </div>
             </div>

@@ -244,8 +244,9 @@ class OutstandingKpiTests(TestCase):
             invoice=invoice, date=date(2026, 7, 1), amount=Decimal("50.00")
         )
         self.client.force_login(staff)
-        response = self.client.get(reverse("finances"))
-        self.assertEqual(response.context["outstanding_total"], Decimal("100.00"))
+        # The Office page holds the old Finances overview's figures.
+        response = self.client.get(reverse("office_dashboard"))
+        self.assertEqual({m['key']: m['value'] for m in response.context['metrics']}["outstanding"], "£100.00")
 
     def test_dashboard_outstanding_shows_balance(self):
         staff = make_admin()

@@ -44,6 +44,8 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=No
 
     if section is not None and section.key == 'yard':
         return _yard(user, site, today, needs_action, items or [], can)
+    if section is not None and section.key == 'office':
+        return _office(user, site, today, needs_action, can)
 
     tiles = []
     if can('horses') or can('owners'):
@@ -94,6 +96,58 @@ def _yard(user, site, today, needs_action, items, can):
     tiles.append(_notifications(needs_action))
     if can('feed'):
         tiles.append(_feed(items))
+    return tiles
+
+
+def _office(user, site, today, needs_action, can):
+    """The Office page's figures (docs/SECTION_DASHBOARDS_PLAN.md 6): the
+    Finances overview's four (Outstanding, Unbilled, Revenue and Costs this
+    month), Owners, Notifications, and Xero only when it has a problem.
+    The Money card's numbers come from the same place
+    (core.dashboard.money.snapshot), so the page shows each number once,
+    as figures; Outstanding keeps the card's age bar. Drafts to send are in
+    Notifications."""
+    from . import money
+
+    tiles = []
+    if can('owners'):
+        tiles.append(_owners(_open_stays(site)))
+    snap = money.snapshot(user, today=today)
+    inv = snap['invoices']
+    if inv is not None:
+        tiles.append({
+            'key': 'outstanding', 'label': 'Outstanding', 'value': gbp(inv['outstanding']),
+            'meta': (f"{inv['overdue_count']} overdue · {gbp(inv['overdue_total'])}"
+                     if inv['overdue_count'] else 'Nothing overdue'),
+            'url': reverse('aged_debtors'), 'tone': 'alert' if inv['overdue_count'] else '',
+            # The age of what is owed, as the Money card drew it.
+            'bar': [b for b in inv['aged'] if b['pct']] if inv['outstanding'] else [],
+        })
+    if snap['unbilled'] is not None:
+        tiles.append({
+            'key': 'unbilled', 'label': 'Unbilled', 'value': gbp(snap['unbilled']),
+            'meta': 'Not yet on an invoice', 'url': reverse('charge_list'), 'tone': '',
+        })
+    if can('finances'):
+        from ..views.finances import month_totals
+        revenue, costs = month_totals(today)
+        tiles.append({
+            'key': 'revenue', 'label': 'Revenue this month', 'value': gbp(revenue),
+            'meta': 'Invoiced (paid and sent)', 'url': reverse('invoice_list'), 'tone': '',
+        })
+        tiles.append({
+            'key': 'costs', 'label': 'Costs this month', 'value': gbp(costs),
+            'meta': 'Charges and yard costs', 'url': reverse('costs_list'), 'tone': '',
+        })
+    tiles.append(_notifications(needs_action))
+    xero = snap['xero']
+    if xero and xero['configured'] and (not xero['connected'] or xero['errors']):
+        tiles.append({
+            'key': 'xero', 'label': 'Xero', 'value': xero['errors'] or 'Off',
+            'meta': 'Disconnected' if not xero['connected'] else f"sync error{'s' if xero['errors'] != 1 else ''}",
+            'url': reverse('xero_settings') if not xero['connected'] else reverse('invoice_list'),
+            'tone': 'alert',
+        })
     return tiles
 
 

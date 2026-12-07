@@ -1,7 +1,8 @@
 """
-Finances overview: revenue/cost trend, forecast and site capacity charts,
-plus headline financial KPIs. Moved here from the dashboard so the dashboard
-stays operational and this page can grow into a fuller financial view.
+The money of the Office page (docs/SECTION_DASHBOARDS_PLAN.md 6): the
+revenue/cost trend with its forecast, the site capacity chart, and the
+month's revenue and costs for its figures. The Finances overview page was
+here; /finances/ now sends people to the Office page.
 """
 
 import calendar
@@ -10,9 +11,10 @@ from datetime import date, timedelta
 from decimal import Decimal
 
 from core.permissions import feature_required
+from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce, TruncMonth
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from billing.models import ExtraCharge, YardCost
@@ -23,42 +25,20 @@ from ..models import Location, Placement
 logger = logging.getLogger(__name__)
 
 
-def _empty_context():
-    """Safe zero-context used when the finances view errors out."""
-    return {
-        'chart_data': {'monthly': {'labels': [], 'revenue': [], 'costs': [], 'forecastStart': 0}},
-        'capacity_data': {'labels': [], 'horses': [], 'capacity': []},
-        'outstanding_total': 0,
-        'outstanding_count': 0,
-        'unbilled_total': 0,
-        'revenue_this_month': 0,
-        'costs_this_month': 0,
-    }
+def _to_date(val):
+    return val.date() if hasattr(val, 'date') and callable(val.date) else val
 
 
-@feature_required('finances')
-def finances(request):
-    """Finances overview page."""
-    try:
-        return _finances_inner(request)
-    except Exception:
-        logger.exception("Finances page error")
-        # Say so: a page of zeros read as "no money moved" (pre-launch review).
-        return render(request, 'finances.html', {**_empty_context(), 'load_failed': True})
-
-
-def _finances_inner(request):
-    today = timezone.localdate()
-
-    # ── Revenue vs Cost Chart Data ──────────────────────────────
-    twelve_months_ago = today.replace(day=1) - timedelta(days=365)
-
+def revenue_by_month(since):
+    """``{first of month: revenue}`` from ``since``: invoices paid, sent or
+    overdue, by the month their period ends, net of VAT and of credit notes.
+    The Office page's revenue chart and its "Revenue this month" figure."""
     revenue_qs = (
         Invoice.objects.filter(
             # Overdue is invoiced revenue that is not yet paid, the same as
             # sent. Leaving it out made the chart disagree with Xero.
             status__in=['paid', 'sent', 'overdue'],
-            period_end__gte=twelve_months_ago,
+            period_end__gte=since,
         )
         .annotate(month=TruncMonth('period_end'))
         .values('month')
@@ -67,29 +47,30 @@ def _finances_inner(request):
         .annotate(total=Sum('subtotal'))
         .order_by('month')
     )
-
-    def _to_date(val):
-        return val.date() if hasattr(val, 'date') and callable(val.date) else val
-
     revenue_map = {_to_date(r['month']): float(r['total']) for r in revenue_qs}
     # A credit note takes revenue back: net of its VAT share, in the month
     # of the invoice it credits.
     credits = Payment.objects.filter(
         method=Payment.Method.CREDIT_NOTE,
         invoice__status__in=['paid', 'sent', 'overdue'],
-        invoice__period_end__gte=twelve_months_ago,
+        invoice__period_end__gte=since,
     ).values_list('amount', 'invoice__period_end', 'invoice__subtotal', 'invoice__total')
     for amount, period_end, subtotal, total in credits:
         net = amount * subtotal / total if total else amount
         month = period_end.replace(day=1)
         revenue_map[month] = revenue_map.get(month, 0) - float(net)
+    return revenue_map
 
+
+def costs_by_month(since):
+    """``{first of month: costs}`` from ``since``: charges (what the yard
+    paid) and yard costs. The cost chart and "Costs this month"."""
     # .order_by() clears the models' Meta.ordering ('-date'): an ORDER BY
     # inside a UNION arm is a DatabaseError on SQLite and breaks the
     # month grouping everywhere else.
     charge_qs = (
         # Feed recharges pass on a cost already in YardCost: leave them out.
-        ExtraCharge.objects.filter(date__gte=twelve_months_ago, feed_out__isnull=True)
+        ExtraCharge.objects.filter(date__gte=since, feed_out__isnull=True)
         .annotate(month=TruncMonth('date'))
         .values('month')
         # What the yard paid: cost_amount when a margin was added (the
@@ -98,7 +79,7 @@ def _finances_inner(request):
         .order_by()
     )
     yard_qs = (
-        YardCost.objects.filter(date__gte=twelve_months_ago)
+        YardCost.objects.filter(date__gte=since)
         .annotate(month=TruncMonth('date'))
         .values('month')
         .annotate(total=Sum('amount'))
@@ -110,6 +91,41 @@ def _finances_inner(request):
     for c in charge_qs.union(yard_qs, all=True):
         d = _to_date(c['month'])
         cost_map[d] = cost_map.get(d, 0) + float(c['total'])
+    return cost_map
+
+
+def month_totals(today):
+    """``(revenue, costs)`` of the month of ``today``, by the charts' rules."""
+    month = today.replace(day=1)
+    return revenue_by_month(month).get(month, 0), costs_by_month(month).get(month, 0)
+
+
+@login_required
+def finances(request):
+    """The Finances overview is the Office page now (docs/SECTION_DASHBOARDS_PLAN.md 6).
+    Old links and bookmarks land there."""
+    return redirect('office_dashboard')
+
+
+@feature_required('finances')
+def office_charts(request):
+    """HTMX partial: the revenue and capacity charts of the Office page,
+    loaded after first paint. A fault says so: a chart of zeros read as
+    "no money moved" (pre-launch review)."""
+    try:
+        context = chart_context(timezone.localdate())
+    except Exception:
+        logger.exception("Office charts error")
+        context = {'load_failed': True}
+    return render(request, 'partials/finances/office_charts.html', context)
+
+
+def chart_context(today):
+    """The data of the revenue chart (12 months and a 6-month forecast) and
+    of the capacity chart (horses and places for each site)."""
+    twelve_months_ago = today.replace(day=1) - timedelta(days=365)
+    revenue_map = revenue_by_month(twelve_months_ago)
+    cost_map = costs_by_month(twelve_months_ago)
 
     month_labels = []
     revenue_data = []
@@ -189,30 +205,4 @@ def _finances_inner(request):
         'capacity': [site_capacity.get(s, 0) for s in sites],
     }
 
-    # ── Headline KPIs ───────────────────────────────────────────
-    # Outstanding = invoice totals minus recorded part-payments, so the KPI
-    # stays honest the moment anyone pays half an invoice.
-    outstanding = Invoice.objects.filter(
-        status__in=[Invoice.Status.SENT, Invoice.Status.OVERDUE]
-    ).aggregate(total=Sum('total'), count=Count('id'))
-    paid_against_open = Payment.objects.filter(
-        invoice__status__in=[Invoice.Status.SENT, Invoice.Status.OVERDUE]
-    ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
-    outstanding['total'] = (outstanding['total'] or Decimal('0.00')) - paid_against_open
-
-    unbilled_total = ExtraCharge.unbilled_total()
-
-    # This month's actuals come straight out of the chart maps — no extra queries.
-    this_month = today.replace(day=1)
-
-    context = {
-        'chart_data': chart_data,
-        'capacity_data': capacity_data,
-        'outstanding_total': outstanding['total'] or 0,
-        'outstanding_count': outstanding['count'] or 0,
-        'unbilled_total': unbilled_total,
-        'revenue_this_month': revenue_map.get(this_month, 0),
-        'costs_this_month': cost_map.get(this_month, 0),
-    }
-
-    return render(request, 'finances.html', context)
+    return {'chart_data': chart_data, 'capacity_data': capacity_data}

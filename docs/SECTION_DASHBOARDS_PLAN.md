@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409). Phases 2 to 4 are planned.
+Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409, merged). Phase 2 is built. Phases 3 and 4 are planned.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -169,6 +169,13 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 | **Main block** | The Money card, then the revenue and capacity charts of the Finances overview |
 
 - **Access:** a role with Owners, Invoices, Charges, Costs or Finances. Each part shows only with its own access: for example, the charts need Finances.
+
+**Built (7 December 2026), with 3 changes found while building:**
+
+1. **No Money card on the Office page.** It showed the same numbers as the figures (rule D2: a number shows once). The Office figures are the Finances overview's 4 (Outstanding, Unbilled, Revenue this month, Costs this month), Owners and Notifications. **Outstanding** keeps the Money card's age bar. "Drafts to review" is counted in Notifications. A **Xero** figure shows only when Xero is disconnected or has sync errors.
+2. **The charts load after first paint** (`core.views.finances.office_charts`), as the Timeline does. The Finances view is split: `revenue_by_month` and `costs_by_month` are the one place for the money rules; the charts and the "this month" figures both use them. A fault says "The charts did not load".
+3. **The Charges page is named "Charges"** (it was "Extra Charges"), as its link (rule D11). The Charges | Costs switch shows only to a role that can open both. The invoice pages have no tab bar now. The Revenue chart's header links to **Reconciliation**, which was a button on the Finances page.
+
 
 ## 7. Phase 3: the Manage page (light)
 

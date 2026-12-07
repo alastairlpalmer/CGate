@@ -251,3 +251,117 @@ class QueryTests(YardFixture):
             self.client.get(reverse('dashboard'))
         self.assertLessEqual(len(yard), len(main))
         self.assertLessEqual(len(yard), 34)
+
+
+# ── Phase 2: the Office page (docs/SECTION_DASHBOARDS_PLAN.md 6) ──
+
+OFFICE = reverse('office_dashboard')
+
+
+class OfficePageTests(YardFixture):
+
+    def setUp(self):
+        super().setUp()
+        self.office = sections.get('office')
+
+    def get(self, user, url=OFFICE):
+        self.client.force_login(user)
+        return self.client.get(url)
+
+    def test_who_opens_it(self):
+        self.assertEqual(self.get(self.admin).status_code, 200)
+        bookkeeper = make_user_with_access('books3', dashboard='full', invoices='full', charges='full')
+        self.assertEqual(self.get(bookkeeper).status_code, 200)
+        groom = make_user_with_access('groom3', dashboard='full', horses='view', health='full')
+        self.assertEqual(self.get(groom).status_code, 302)
+
+    def test_the_page_is_named_office(self):
+        response = self.get(self.admin)
+        self.assertContains(response, '<title>Office - Cgate</title>', html=False)
+        self.assertContains(response, '<h1 class="page-title">Office</h1>', html=False)
+
+    def test_an_administrator_sees_the_finances_figures(self):
+        keys = [m['key'] for m in self.get(self.admin).context['metrics']]
+        self.assertEqual(keys, ['owners', 'outstanding', 'unbilled', 'revenue', 'costs', 'action'])
+
+    def test_a_bookkeeper_sees_only_their_areas(self):
+        bookkeeper = make_user_with_access('books4', dashboard='full', invoices='full')
+        response = self.get(bookkeeper)
+        self.assertEqual([m['key'] for m in response.context['metrics']], ['outstanding', 'action'])
+        # No Finances access: no charts.
+        self.assertNotIn('charts', response.context['visible'])
+        self.assertNotContains(response, reverse('office_charts'))
+
+    def test_outstanding_carries_its_age_bar(self):
+        tile = next(m for m in self.get(self.admin).context['metrics'] if m['key'] == 'outstanding')
+        self.assertEqual(tile['value'], '£90.00')
+        self.assertTrue(tile['bar'])
+        self.assertEqual(tile['tone'], 'alert')
+
+    def test_the_charts_load_after_the_page(self):
+        response = self.get(self.admin)
+        self.assertIn('charts', response.context['visible'])
+        self.assertContains(response, reverse('office_charts'))
+        self.assertContains(self.client.get(reverse('office_charts')), 'id="revenueChart"')
+
+    def test_no_map_and_no_money_card(self):
+        response = self.get(self.admin)
+        self.assertNotIn('near_you', response.context['visible'])
+        self.assertNotContains(response, reverse('dashboard_money'))
+
+    def test_the_calendar_holds_office_items_only(self):
+        items = attention.collect(self.admin, today=self.today, section=self.office)
+        self.assertIn('invoice', self.kinds(items))
+        self.assertNotIn('vaccination', self.kinds(items))
+
+    def test_an_owners_document_is_office_and_a_horses_is_yard(self):
+        from core.models import Document
+        expiry = self.today + timedelta(days=5)
+        Document.objects.create(owner=self.owner, title='Loan agreement', doc_type='other', expiry_date=expiry)
+        Document.objects.create(horse=self.horse, title='Passport', doc_type='passport', expiry_date=expiry)
+        office = {i.title for i in attention.collect(self.admin, today=self.today, section=self.office)
+                  if i.kind == 'document'}
+        yard = {i.title for i in attention.collect(self.admin, today=self.today, section=self.yard)
+                if i.kind == 'document'}
+        self.assertEqual(office, {self.owner.name})
+        self.assertEqual(yard, {self.horse.name})
+
+    def test_the_timeline_reads_money_only(self):
+        days = activity.recent(self.admin, today=self.today, sources=self.office.timeline)
+        kinds = {event.kind for day in days for event in day['events']}
+        self.assertIn('payment', kinds)
+        self.assertFalse(kinds & {'arrival', 'vaccination'})
+
+    def test_xero_shows_only_when_it_has_a_problem(self):
+        from unittest import mock
+
+        from core.dashboard import money
+        real = money.snapshot
+
+        def with_xero(xero):
+            def snap(user, today=None):
+                data = real(user, today=today)
+                data['xero'] = xero
+                return data
+            return snap
+
+        self.client.force_login(self.admin)
+        with mock.patch.object(money, 'snapshot', with_xero({'configured': True, 'connected': True, 'errors': 0})):
+            keys = [m['key'] for m in self.client.get(OFFICE).context['metrics']]
+        self.assertNotIn('xero', keys)
+        with mock.patch.object(money, 'snapshot', with_xero({'configured': True, 'connected': True, 'errors': 2})):
+            tile = next(m for m in self.client.get(OFFICE).context['metrics'] if m['key'] == 'xero')
+        self.assertEqual((tile['value'], tile['meta'], tile['tone']), (2, 'sync errors', 'alert'))
+
+    def test_the_office_page_costs_no_more_than_the_dashboard(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        self.client.force_login(self.admin)
+        self.client.get(OFFICE)
+        with CaptureQueriesContext(connection) as office:
+            self.client.get(OFFICE)
+        with CaptureQueriesContext(connection) as main:
+            self.client.get(reverse('dashboard'))
+        self.assertLessEqual(len(office), len(main))
+        self.assertLessEqual(len(office), 34)

@@ -1,0 +1,13 @@
+{% comment %}
+The Charges | Costs switch at the top of the Charges and Costs pages. The
+sidebar's Charges link holds both (docs/SECTION_DASHBOARDS_PLAN.md 6). It
+shows only to a role that can open both pages: one choice is no switch.
+Usage: {% include 'includes/_charges_tabs.html' with charges_tab='costs' %}
+charges_tab: 'charges' or 'costs'.
+{% endcomment %}
+{% if feature_access.charges.view and feature_access.costs.view %}
+<nav class="finance-tabs" aria-label="Charges and costs">
+    <a href="{% url 'charge_list' %}" class="{% if charges_tab == 'charges' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if charges_tab == 'charges' %} aria-current="page"{% endif %}>Charges</a>
+    <a href="{% url 'costs_list' %}" class="{% if charges_tab == 'costs' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if charges_tab == 'costs' %} aria-current="page"{% endif %}>Costs</a>
+</nav>
+{% endif %}

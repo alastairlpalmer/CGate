@@ -31,9 +31,12 @@ NAV_LINKS = (
     ('feed', 'yard', ('/billing/feed',)),
     ('training', 'manage', ('/training/',)),
     ('breeding', 'manage', ('/health/breeding/',)),
+    # Office (docs/SECTION_DASHBOARDS_PLAN.md 6): /finances/ is the old
+    # address of the Office page; Charges holds Costs and the providers.
+    ('office', 'office', ('/office/', '/finances/')),
     ('owners', 'office', ('/owners/',)),
-    ('finances', 'office', ('/finances/', '/invoicing/', '/billing/charges/',
-                            '/billing/costs/', '/billing/providers/')),
+    ('invoices', 'office', ('/invoicing/',)),
+    ('charges', 'office', ('/billing/charges/', '/billing/costs/', '/billing/providers/')),
     ('settings', '', ('/settings/',)),
     ('support', '', ('/help/',)),
     ('account', '', ('/accounts/',)),

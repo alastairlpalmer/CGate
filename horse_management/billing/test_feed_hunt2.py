@@ -119,5 +119,6 @@ class FinancesRevenueTests(Base):
             invoice=invoice, date=self.today, amount=Decimal('60.00'),
             method=Payment.Method.CREDIT_NOTE,
         )
-        response = self.client.get(reverse('finances'))
-        self.assertAlmostEqual(response.context['revenue_this_month'], 50.0)
+        # The Office page holds the old Finances overview's figures.
+        response = self.client.get(reverse('office_dashboard'))
+        self.assertEqual({m['key']: m['value'] for m in response.context['metrics']}['revenue'], '£50.00')
