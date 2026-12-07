@@ -1,6 +1,6 @@
 # Staff page and charge requests: a plan
 
-Status: **Proposal. Nothing is built.** Section 1 shows which decisions are made and which are open.
+Status: **Agreed (7 December 2026). Nothing is built.** Every decision in section 1 is made. Decisions 5, 6, 11 and 12 wait for later phases.
 
 **Revision 2 (7 December 2026):** the Office types the hours for the staff and records what they were paid. Staff do not clock in. Rules for staff under 18 are not needed for this. Night checks wait. The payroll software is not known yet. So:
 - **The Staff page moves to Office** (decision 1 changed). The Office is its main user.
@@ -37,18 +37,18 @@ Office gets 4 links and Manage keeps 2. Yard has 4 already, so the groups do not
 
 | # | Question | Answer or recommendation | State |
 |---|---|---|---|
-| 1 | Where does Staff go: Manage or Office? | **Office.** The Office types the hours and records the pay (revision 2). See 3.4. | Changed 7 Dec; to confirm |
+| 1 | Where does Staff go: Manage or Office? | **Office.** The Office types the hours and records the pay (revision 2). See 3.4. | Answered 7 Dec |
 | 2 | Charges: keep in Office, or move to Manage? | **Keep in Office.** See 3.1. | Answered 7 Dec |
 | 3 | Who can approve a charge request? | **A role with Full on Charges.** This is the Office, and any yard manager that the yard trusts with money. | Answered 7 Dec |
-| 4 | Must every charge be approved? | **No.** Only charges from a role without Full on Charges. A person with Full on Charges puts charges in directly, as today. | Open |
-| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. | Open |
-| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. | Open |
-| 7 | Training's **Riders** list: join it to Staff? | **Yes, in phase S1.** One list of people, not two. See 6.5. | Open |
+| 4 | Must every charge be approved? | **No.** Only charges from a role without Full on Charges. A person with Full on Charges puts charges in directly, as today. | Answered 7 Dec |
+| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. | Answered 7 Dec: only for the rota. Ask again before S3. |
+| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. | Answered 7 Dec: only for the rota, later. Ask again before S3. |
+| 7 | Training's **Riders** list: join it to Staff? | **Yes, in phase S1.** One list of people, not two. See 6.5. | Answered 7 Dec |
 | 8 | Hours: clock in on a phone, or typed? | **The Office types the hours** for the staff. No clock-in. | Answered 7 Dec |
 | 9 | Does any member of staff have an age under 18? | **Not for this.** No rules for young workers in the app. | Answered 7 Dec |
 | 10 | Night checks or foaling watch? | **Not now.** No kind of entry for them. A later change can add one. | Answered 7 Dec |
 | 11 | Which payroll software does the yard use? | **Not known.** It can vary, so it needs discovery. Until then, the hours download is a plain CSV. | Answered 7 Dec; discovery to do |
-| 12 | Show pay for each hour (paid ÷ hours) next to the minimum wage? | **Later, as an estimate only.** The real rules have offsets (for example, accommodation) and different rates by age. | Open |
+| 12 | Show pay for each hour (paid ÷ hours) next to the minimum wage? | **Later, as an estimate only.** The real rules have offsets (for example, accommodation) and different rates by age. | Answered 7 Dec: later. |
 
 ---
 
