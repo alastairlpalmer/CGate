@@ -160,7 +160,10 @@ class NavigationVisibilityTests(TestCase):
         role.name = "Bookkeeper"
         role.save()
         self.client.force_login(user)
-        html = self.client.get(reverse("dashboard")).content.decode()
+        # Office only: the home page is the Office page (docs/SECTION_DASHBOARDS_PLAN.md 8).
+        response = self.client.get(reverse("dashboard"), follow=True)
+        self.assertEqual(response.request["PATH_INFO"], reverse("office_dashboard"))
+        html = response.content.decode()
         self.assertIn("Invoices", html)
         self.assertIn("Bookkeeper", html)
         self.assertNotIn(reverse("horse_list"), html.replace(reverse("dashboard"), ""))

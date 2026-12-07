@@ -23,6 +23,9 @@ header (D3), the Training Overview's Today rows (D5) and its set-up card
         </div>
     </div>
 
+    {# A breeding or training role whose home is this page gets the install help here. #}
+    {% if is_home %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
+
     {% if metrics %}
     <section class="zone-enter" style="--i:1" aria-label="Training and breeding at a glance" data-testid="metrics-zone">
         {% include 'partials/dashboard/metrics.html' %}

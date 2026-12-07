@@ -501,3 +501,92 @@ class SitePickerTests(YardFixture):
                 self.assertIn(f'href="{url}?site=Somerford"', body)
         response = self.client.get(YARD + '?site=Somerford')
         self.assertEqual(response.context['site'], 'Somerford')
+
+
+# ── Phase 4: the home page of a one-section role (plan section 8) ──
+
+class HomePageTests(TestCase):
+
+    def login(self, user):
+        self.client.force_login(user)
+        return user
+
+    def test_where_each_role_lands(self):
+        cases = (
+            (make_admin(username='home-admin'), None),
+            (make_user_with_access('home-books', dashboard='full', invoices='full', owners='view'), 'office_dashboard'),
+            (make_user_with_access('home-groom', dashboard='full', horses='view', health='full'), 'yard_dashboard'),
+            (make_user_with_access('home-breeder', dashboard='full', breeding='full'), 'manage_dashboard'),
+            (make_user_with_access('home-two', dashboard='full', horses='view', invoices='view'), None),
+        )
+        for user, home in cases:
+            with self.subTest(user=user.username):
+                self.login(user)
+                response = self.client.get(reverse('dashboard'))
+                if home is None:
+                    self.assertEqual(response.status_code, 200)
+                else:
+                    self.assertRedirects(response, reverse(home), fetch_redirect_response=False)
+                    self.assertEqual(sections.home_url(user), reverse(home))
+
+    def test_a_site_choice_goes_with_the_redirect(self):
+        self.login(make_user_with_access('home-books2', dashboard='full', invoices='full'))
+        response = self.client.get(reverse('dashboard') + '?site=Colgate')
+        self.assertRedirects(response, reverse('office_dashboard') + '?site=Colgate',
+                             fetch_redirect_response=False)
+
+    def test_access_denied_goes_home(self):
+        self.login(make_user_with_access('home-books3', dashboard='full', invoices='full'))
+        response = self.client.get(reverse('horse_list'))
+        self.assertRedirects(response, reverse('office_dashboard'), fetch_redirect_response=False)
+
+    def test_signing_in_lands_on_the_section_page(self):
+        user = make_user_with_access('home-books4', password='pw', dashboard='full', invoices='full')
+        response = self.client.post(reverse('login'), {'username': user.username, 'password': 'pw'}, follow=True)
+        self.assertEqual(response.request['PATH_INFO'], reverse('office_dashboard'))
+
+    def test_the_nav_names_the_section_as_home(self):
+        self.login(make_user_with_access('home-books5', dashboard='full', invoices='full', owners='view'))
+        html = self.client.get(reverse('office_dashboard')).content.decode()
+        sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
+        self.assertNotIn('data-nav="dashboard"', sidebar)
+        bar = html[html.index('id="mobile-tab-bar"'):html.index('id="more-sheet"')]
+        self.assertIn(f'<a href="{reverse("office_dashboard")}" data-nav="office"', bar)
+        self.assertIn('<span class="tab-bar-label">Office</span>', bar)
+        self.assertRegex(bar, r'data-nav="office"\s+class="tab-bar-item active"')
+        # The More sheet does not link the same page twice: Office is a label.
+        sheet = html[html.index('id="more-sheet"'):]
+        self.assertNotIn('data-nav="office"', sheet)
+        self.assertIn('pb-2">Office</p>', sheet)
+
+    def test_an_administrator_keeps_the_dashboard(self):
+        self.login(make_admin(username='home-admin2'))
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertIn('data-nav="dashboard"', html[html.index('<aside class="app-sidebar'):html.index('</aside>')])
+        bar = html[html.index('id="mobile-tab-bar"'):html.index('id="more-sheet"')]
+        self.assertIn('<span class="tab-bar-label">Dashboard</span>', bar)
+
+    def test_no_dashboard_no_section_home(self):
+        user = make_user_with_access('home-nodash', invoices='full')
+        self.assertIsNone(sections.home_section(user))
+        self.assertEqual(sections.home_url(user), reverse('dashboard'))
+
+    def test_the_install_help_is_on_the_home_page(self):
+        # The "Use Cgate as an app" card was on the main dashboard only, which
+        # a one-section role never sees now: it goes on the person's home page.
+        card = 'data-testid="install-card"'
+        cases = (
+            (make_admin(username='home-admin3'), reverse('dashboard'), True),
+            (make_admin(username='home-admin4'), YARD, False),
+            (make_user_with_access('home-groom2', dashboard='full', horses='view'), YARD, True),
+            (make_user_with_access('home-books6', dashboard='full', invoices='full'), reverse('office_dashboard'), True),
+            (make_user_with_access('home-breeder2', dashboard='full', breeding='full'), reverse('manage_dashboard'), True),
+            (make_user_with_access('home-two2', dashboard='full', horses='view', breeding='full'),
+             reverse('manage_dashboard'), False),
+        )
+        for user, url, shown in cases:
+            with self.subTest(user=user.username, page=url):
+                self.login(user)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(card in response.content.decode(), shown)

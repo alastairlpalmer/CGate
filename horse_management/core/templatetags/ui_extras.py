@@ -347,6 +347,17 @@ def section_url(context, key):
     return reverse(section.url_name)
 
 
+@register.simple_tag(takes_context=True)
+def home_section(context):
+    """The one section a role can open (core.sections.home_section), or
+    None: ``{% home_section as home %}``. Such a role opens on that page,
+    so the sidebar hides Dashboard and the phone's Dashboard tab is the
+    section's (docs/SECTION_DASHBOARDS_PLAN.md 8)."""
+    from core import sections
+    request = context.get('request')
+    return sections.home_section(getattr(request, 'user', None))
+
+
 @register.simple_tag
 def nav_table_script():
     """The nav table for the browser's syncNav: a ``json_script`` element

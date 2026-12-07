@@ -57,7 +57,7 @@ class MenuItemTests(TestCase):
 
     def test_no_item_without_health_or_charges(self):
         self.client.force_login(make_user_with_access('feeder', feed='full', dashboard='full'))
-        self.assertNotContains(self.client.get('/'), NAV_ITEM)
+        self.assertNotContains(self.client.get('/', follow=True), NAV_ITEM)
 
     def test_farrier_is_active_on_every_tab_and_health_is_not(self):
         self.client.force_login(make_admin('boss'))

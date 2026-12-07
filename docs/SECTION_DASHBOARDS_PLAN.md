@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phases 0 and 1 (alastairlpalmer/CGate#409) and Phase 2 (alastairlpalmer/CGate#411) are merged. Phase 3 is built. Phase 4 is planned.
+Status: Phases 0 and 1 (alastairlpalmer/CGate#409), Phase 2 (alastairlpalmer/CGate#411) and Phase 3 (alastairlpalmer/CGate#412) are merged. Phase 4 and the bug review (8.1) are built.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -205,6 +205,18 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 - A role that can see one section only (for example a bookkeeper: Office only) opens on that section's page. `/` sends it there.
 - Every other role opens on the main dashboard, as today.
 - The "access denied" redirect goes to the same home page.
+
+**Built (7 December 2026):** `core.sections.home_section(user)` is the one rule: the role can view the dashboard, and exactly one section is visible to it. `/` sends such a role to its section's page (a `?site=` choice goes with it), and so do signing in (`LOGIN_REDIRECT_URL` is `/`) and `deny()`. For such a role the sidebar has no Dashboard link (its home is under its group's header), the phone's first tab is the section's page with the section's name, and the More sheet shows that section's name as a label, so the same page is not linked twice. A role that can open two or more sections, or none, is not changed.
+
+### 8.1 Bug review of Phases 0 to 4 (7 December 2026)
+
+| # | Fault | Fix |
+|---|---|---|
+| B1 | **Dismiss** in the calendar's day list on the Yard or Office page sent the reader to the main dashboard. | The button sends the page's section. After a dismiss, the reader goes back to that section page. |
+| B2 | The "Use Cgate as an app" card showed on the main dashboard only. A one-section role (Phase 4) never opens the main dashboard, so it never saw the card. | The card shows on the person's home page: the main dashboard, or the one section page (Manage too). |
+| B3 | Since Phase 2 the Finances overview is the Office page, which needs **Dashboard**. A custom role with Finances and no Dashboard does not get the charts. No built-in role has this mix. | The role editor's text for Finances says that the Office page also needs Dashboard. |
+
+R6 and R7 are still open. They are choices about words and groups, not faults.
 
 ---
 
