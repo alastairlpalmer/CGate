@@ -25,6 +25,12 @@ const badgeKinds = (page, scope) => page.evaluate((sel) => {
 // The shapes on a map that a person can see: the other kind's are clear.
 const shapesSeen = (page, scope) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .leaflet-overlay-pane path`)]
   .filter((x) => Number(x.getAttribute('stroke-opacity') || 1) > 0 || Number(x.getAttribute('fill-opacity') || 0) > 0).length, scope);
+// Where the map looks: its pan and its zoom. A change of kind keeps both.
+const mapView = (page, scope) => page.evaluate((sel) => {
+  const pane = document.querySelector(`${sel} .leaflet-map-pane`);
+  const zoom = document.querySelector(`${sel} .leaflet-proxy`);
+  return `${pane ? pane.style.transform : ''}|${zoom ? zoom.style.transform : ''}`;
+}, scope);
 // The kinds of the cards that the filter keeps. With `open`, only the cards
 // a person can see: a closed fold keeps a layout box in Chromium, so
 // offsetParent does not tell.
@@ -71,8 +77,11 @@ async function run(kind) {
     check(t('the map has no filter'), (await page.locator('.loc-board .loc-board-map [data-kind-filter]').count()) === 0);
     check(t('All: the map has badges of fields'), (await badgeKinds(page, '.loc-board')).includes('field'));
     check(t('All: the map shows shapes'), (await shapesSeen(page, '.loc-board')) > 0);
+    const before = await mapView(page, '.loc-board');
     await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(1200);
+    const after = await mapView(page, '.loc-board');
+    check(t('Barns: the map does not move'), before === after, `${before} -> ${after}`);
     let shown = await kindsShown(page.locator('.loc-board [data-loc-row]'));
     check(t('Barns: the list shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '.loc-board');
@@ -151,8 +160,11 @@ async function run(kind) {
     check(t('the sheet has no filter of its own'), (await page.locator('[data-loc-sheet] [data-kind-filter]').count()) === 0);
     const kindBar = '[data-phone-map] .loc-phone-map .loc-map-kind';
     check(t('the filter is on the map'), await page.locator(kindBar).isVisible());
+    const before = await mapView(page, '[data-phone-map]');
     await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(1200);
+    const after = await mapView(page, '[data-phone-map]');
+    check(t('Barns: the map does not move'), before === after, `${before} -> ${after}`);
     const shown = await kindsShown(page.locator('[data-phone-map] [data-loc-row]'));
     check(t('Barns: the sheet shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '[data-phone-map]');

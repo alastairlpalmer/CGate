@@ -1,6 +1,6 @@
 # Locations page: a compact layout, and a Fields | Barns | All filter that sets what the map shows
 
-Date: 6 December 2026. Status: built (6 December 2026). Changed after review on 7 December 2026: section 9.
+Date: 6 December 2026. Status: built (6 December 2026). Changed after review on 7 December 2026: sections 9 and 10.
 
 This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes and where one control is. It does not change the data or the views.
 
@@ -13,7 +13,7 @@ This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes a
 **What changes:**
 
 1. **A small kind filter.** [Fields | Barns | All] is a small pill: at the top of the rail on a computer, and on the map on a phone (section 9 moved it off the computer's map).
-2. **The map shows the chosen kind only.** Fields shows fields only, Barns shows barns only, and the map frames them (section 9).
+2. **The map shows the chosen kind only.** Fields shows fields only and Barns shows barns only (section 9). The map does not move when the filter changes; **Fit** frames the chosen kind (section 10).
 3. **A compact rail.** The head, the search row and each location in the list are smaller. The board fills the window.
 4. **A compact phone.** In **Cards** and **Usage**, the top bar is one row and the tools are one row. In the map's sheet, the rows and buttons are smaller.
 
@@ -60,7 +60,7 @@ When **Fields** or **Barns** is chosen, the other kind is not on the map:
 
 - Its shapes are clear, and a click and a hover go through them (`paintShapes`, `paintKind`). They stay in the map's group, so the open location always shows.
 - It has no badge and no name (`place`).
-- The map frames the chosen kind (`frameKind`, `inFrame`, `siteBounds`). **All** frames the whole site again. A frame of one kind stops at zoom 18, so one small barn does not fill the map. **Fit** frames the chosen kind too. On **All sites**, the map stays on the site in view if that site has the kind, or else goes to the first site that has it.
+- The map does not move when the filter changes (section 10). **Fit** frames the chosen kind (`inFrame`, `siteBounds`), and **All** with **Fit** frames the whole site. A frame of one kind stops at zoom 18, so one small barn does not fill the map.
 - The map's key shows the colours of grass. With **Barns** the key is hidden. If no barn of the site is on the map, a line takes the key's place: "No barn is on the map. To put a barn on the map, open it and select Edit." (`data-map-none`, the view's `barns_mapped`). A phone does not show this line: its sheet lists the barn under "Not on the map".
 
 ---
@@ -131,6 +131,17 @@ When **Fields** or **Barns** is chosen, the other kind is not on the map:
 |---|---|---|
 | 1 | **Barn capacity = stables in use, from every path.** A stable saved or deleted anywhere (the barn's page, the admin, a script) now sets the barn's capacity. A barn with stables ignores a typed capacity. A barn with no stables keeps the number it was given. Migration `0078_sync_barn_capacity` puts right the barns saved before. | `Stable.save`, `Stable.delete`, `Location.save` (`core/models.py`), `stables_in_use` (`core/stables.py`) |
 | 2 | **The pill is at the top of the rail** on a computer, at the size it had on the map. The computer's map has no filter. The phone keeps the pill on its map, because a phone has no rail. | Section 2 |
-| 3 | **The map shows the chosen kind only, and frames it.** It was pale before. | Section 3 |
+| 3 | **The map shows the chosen kind only.** It was pale before. This change also moved the map to frame the kind; section 10 took that out. | Section 3 |
 
 **Why the barn showed 0/8 beside "0 of 7 stables":** the barn's page sets the capacity when a stable changes (`core.stables.sync_barn_capacity`). The admin's stable list and a script did not call it. The dev data had a stable taken out of use in that way.
+
+---
+
+## 10. The map stays still (7 December 2026)
+
+**The request:** "keep the map still when changing the filter".
+
+- A change of Fields, Barns or All does not move the map, on a computer or on a phone. `frameKind` is gone.
+- **Fit** still frames the chosen kind, so a person who wants the barns in view selects **Barns**, then **Fit**.
+- If nothing of the chosen kind is in view, the map stays where it is. With **Barns** and no barn on the site's map, the line at the bottom of the map says so.
+- `e2e/tests/locations_filters.js` checks that the map's pan and zoom are the same before and after a change, on a computer and on a phone.
