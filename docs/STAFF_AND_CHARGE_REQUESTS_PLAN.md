@@ -38,8 +38,8 @@ Office gets 4 links and Manage keeps 2. Yard has 4 already, so the groups do not
 | # | Question | Answer or recommendation | State |
 |---|---|---|---|
 | 1 | Where does Staff go: Manage or Office? | **Office.** The Office types the hours and records the pay (revision 2). See 3.4. | Changed 7 Dec; to confirm |
-| 2 | Charges: keep in Office, or move to Manage? | **Keep in Office.** See 3.1. | Open |
-| 3 | Who can approve a charge request? | **A role with Full on Charges.** This is the Office, and any yard manager that the yard trusts with money. | Open |
+| 2 | Charges: keep in Office, or move to Manage? | **Keep in Office.** See 3.1. | Answered 7 Dec |
+| 3 | Who can approve a charge request? | **A role with Full on Charges.** This is the Office, and any yard manager that the yard trusts with money. | Answered 7 Dec |
 | 4 | Must every charge be approved? | **No.** Only charges from a role without Full on Charges. A person with Full on Charges puts charges in directly, as today. | Open |
 | 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. | Open |
 | 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. | Open |
