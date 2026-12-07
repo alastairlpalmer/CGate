@@ -82,7 +82,7 @@ async function run(kind) {
   check(t('the device part says that notifications are off, with one button'), (await page.locator('[data-testid="push-turn-on"]').isVisible()) && (await page.locator('[data-testid="push-test"]').isHidden()));
   const jobs = page.locator('[data-testid="notif-choices-jobs"]');
   const events = page.locator('[data-testid="notif-choices-events"]');
-  check(t('the table of work has 13 topics and the table of events has 6'), (await jobs.locator('tbody tr').count()) === 13 && (await events.locator('tbody tr').count()) === 6, `${await jobs.locator('tbody tr').count()} ${await events.locator('tbody tr').count()}`);
+  check(t('the table of work has 14 topics and the table of events has 6'), (await jobs.locator('tbody tr').count()) === 14 && (await events.locator('tbody tr').count()) === 6, `${await jobs.locator('tbody tr').count()} ${await events.locator('tbody tr').count()}`);
   // The first heading also has "Topic" for a screen reader.
   const heads = (await jobs.locator('thead th').allInnerTexts()).map((x) => x.trim().split('\n').pop().trim());
   check(t('each table has the columns App, Email, Phone'), heads.join(',') === 'All,App,Email,Phone', heads.join(','));

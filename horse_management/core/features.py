@@ -106,6 +106,15 @@ FEATURES = [
                        "practice. Yard staff do not need it and it shows them no clinical notes.",
     },
     {
+        "key": "staff",
+        "label": "Staff",
+        "group": "Manage",
+        "supports_view": True,
+        "description": "The people who work at the yard. View shows names, jobs, phones and "
+                       "certificates. Full also shows emergency contacts and notes, and can "
+                       "add and change staff.",
+    },
+    {
         "key": "finances",
         "label": "Finances overview",
         "group": "Finance",

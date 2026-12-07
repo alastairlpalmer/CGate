@@ -1,0 +1,15 @@
+{% comment %}
+A person's certificate state on the Staff list. Context: person (with
+certificate_state and certificates_to_renew from StaffListView).
+{% endcomment %}
+{% if person.certificates_to_renew %}
+<span class="flex flex-wrap gap-1" data-testid="certificate-state">
+    {% for cert in person.certificates_to_renew %}
+    <span class="{% if cert.current_state == 'expired' %}badge-danger{% else %}badge-warning{% endif %}">{{ cert.label }} {% if cert.current_state == 'expired' %}expired{% else %}due {{ cert.expiry_date|date:"j M" }}{% endif %}</span>
+    {% endfor %}
+</span>
+{% elif person.certificate_state %}
+<span class="badge-success" data-testid="certificate-state">In date</span>
+{% else %}
+<span class="text-xs text-sage" data-testid="certificate-state">No certificates</span>
+{% endif %}

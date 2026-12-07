@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Edit {{ object.label }}{% else %}Add a certificate{% endif %} - {{ person.name }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}The full page of Add and Edit a certificate. The pop-up sheet uses includes/popup_form.html.{% endcomment %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{% if object %}Edit {{ object.label }}{% else %}Add a certificate{% endif %}</h1>
+            <p class="page-subtitle">{{ person.name }}</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'includes/form_errors.html' %}
+            <div class="px-4 py-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                {% for field in form.visible_fields %}
+                {% include "includes/form_field.html" with field=field %}
+                {% endfor %}
+            </div>
+            <div class="form-footer">
+                <a href="{% url 'staff_detail' person.pk %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{% if object %}Save{% else %}Add{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -104,6 +104,7 @@ INSTALLED_APPS = [
     'billing.apps.BillingConfig',
     'cvet.apps.CvetConfig',
     'training.apps.TrainingConfig',
+    'staff.apps.StaffConfig',
     'pedigree.apps.PedigreeConfig',
     'notifications.apps.NotificationsConfig',
     'xero_integration.apps.XeroIntegrationConfig',
@@ -976,6 +977,9 @@ SOFT_DELETE_RETENTION_DAYS = env.int('SOFT_DELETE_RETENTION_DAYS', default=30)
 # owner is anonymised this many years after their newest invoice: HMRC
 # needs invoices, with the name and address on them, kept for six years.
 OWNER_RETENTION_YEARS = env.int('OWNER_RETENTION_YEARS', default=6)
+# A member of staff who left is deleted this many years after the day they
+# left (staff/gdpr.py). Their emergency contact goes on the day they leave.
+STAFF_RETENTION_YEARS = env.int('STAFF_RETENTION_YEARS', default=6)
 # Sign-in and account events (core.models.AuditEvent) are kept this long.
 AUDIT_EVENT_RETENTION_DAYS = env.int('AUDIT_EVENT_RETENTION_DAYS', default=2 * 365)
 # Background task records (core/jobs.py), removed by the nightly purge:

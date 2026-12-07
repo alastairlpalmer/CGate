@@ -38,6 +38,7 @@ NAV_LINKS = (
     ('owners', 'office', ('/owners/',)),
     ('invoices', 'office', ('/invoicing/',)),
     ('charges', 'office', ('/billing/charges/', '/billing/costs/', '/billing/providers/')),
+    ('staff', 'office', ('/staff/',)),
     ('settings', '', ('/settings/',)),
     ('support', '', ('/help/',)),
     ('account', '', ('/accounts/',)),

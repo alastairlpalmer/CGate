@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Add a person{% endif %} - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}The full page of Add and Edit a person. The pop-up sheet uses includes/popup_form.html.{% endcomment %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <h1 class="page-title">{% if object %}Edit {{ object.name }}{% else %}Add a person{% endif %}</h1>
+    </div>
+
+    <div class="card">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'includes/form_errors.html' %}
+            <fieldset class="px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">The person</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.name %}
+                    {% include "includes/form_field.html" with field=form.job_title %}
+                    {% include "includes/form_field.html" with field=form.phone %}
+                    {% include "includes/form_field.html" with field=form.email %}
+                    {% if form.sites %}{% include "includes/form_field.html" with field=form.sites span="2" %}{% endif %}
+                    {% include "includes/form_field.html" with field=form.start_date %}
+                    {% if form.end_date %}{% include "includes/form_field.html" with field=form.end_date %}{% endif %}
+                    {% include "includes/form_field.html" with field=form.user %}
+                    {% include "includes/form_field.html" with field=form.photo %}
+                    {% if form.also_rider %}{% include "includes/form_field.html" with field=form.also_rider span="2" %}{% endif %}
+                </div>
+            </fieldset>
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Emergency contact</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.emergency_name %}
+                    {% include "includes/form_field.html" with field=form.emergency_phone %}
+                    {% include "includes/form_field.html" with field=form.emergency_relationship %}
+                </div>
+            </fieldset>
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Notes</legend>
+                {% include "includes/form_field.html" with field=form.notes %}
+            </fieldset>
+            <div class="form-footer">
+                <a href="{% if object %}{% url 'staff_detail' object.pk %}{% else %}{% url 'staff_list' %}{% endif %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{% if object %}Save{% else %}Add{% endif %}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

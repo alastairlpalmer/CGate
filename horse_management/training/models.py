@@ -477,6 +477,12 @@ class Rider(models.Model):
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='rider',
     )
+    # A rider can be a member of staff, an owner or another person, so the
+    # link is optional (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.5).
+    staff = models.OneToOneField(
+        'staff.StaffMember', null=True, blank=True, on_delete=models.SET_NULL, related_name='rider',
+        verbose_name='Member of staff',
+    )
     position = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
