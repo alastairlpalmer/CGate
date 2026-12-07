@@ -1,6 +1,8 @@
 # Marketing site: review and plan
 
-Status: **Draft (7 December 2026). Nothing is built.** Section 7 lists the open decisions.
+Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
+
+**The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
 **The request (7 December 2026):** review the public marketing site. Add work for Google indexing, cookies and making the site easy to find. Make the demo videos for the site from screen recordings of the real app in use. Render them, remove all real data from them, and make them look professional. The real actions are the base.
 
@@ -17,7 +19,7 @@ Status: **Draft (7 December 2026). Nothing is built.** Section 7 lists the open 
 | Measurement | None on the public pages. | M2. |
 | Demo videos | Not started. | M5: do your recorded actions again in an invented demo yard. |
 
-The site stays off in production until `MARKETING_SITE_ENABLED` is on (M0).
+`MARKETING_SITE_ENABLED` is already on in production (checked live on 7 December 2026).
 
 ---
 
@@ -71,7 +73,7 @@ Checked on a local copy on 7 December 2026: every file read, the tests run, each
 
 ### 3.1 What Google sees today
 
-- **The site is off by default.** Unless `MARKETING_SITE_ENABLED` is on in production, Google finds the sign-in page at `/`.
+- **The site is on in production** (checked on 7 December 2026): `/` is Home for a visitor, so Google can index it now.
 - `/robots.txt` and `/sitemap.xml` give "not found".
 - The canonical address and `og:url` come from the request host (`base.html:12`, `base.html:17`). On `c-gate-ten.vercel.app`, a preview or a Railway address, they name that host. Google can index the same page on more than one host.
 - There are 3 public pages and the privacy page. Features and About are `#` sections of Home. Google does not index the part of an address after `#`, so Home must rank for every search.
@@ -183,6 +185,7 @@ Why:
 - The recordings. Any format (MP4, MOV, WebM), from a phone or a computer. One task in each recording is best.
 - One line for each recording: what it shows, and if it is a phone or a computer.
 - **Send them as attachments in the session chat.** Do not put them in GitHub or behind a shared link: they show real people's data.
+- **Received (7 December 2026):** 7 recordings from a computer, 1920 × 1200: Horses, Locations, Arrival, Health, Training and breeding, Office, Charges and staff. `tools/demo_videos/SHOTS.md` has the shot list of each.
 
 ### 5.4 Rules for real data
 
@@ -242,13 +245,13 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | (b). Nobody pays for a module that does not exist, and adding one never lowers the bill. |
+| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). |
 | D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | Your call. The code exists. |
-| D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | Turn them on first. |
-| D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | One domain is simpler. Keep it unless you want to split. |
+| D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Decided: turn them on first** (7 December 2026). You do this: `GO_LIVE_CHECKLIST.md` Phase 2. |
+| D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
 | D5 | "Book a demo" (F10) | Add a calendar booking, or rename it "Ask for a demo". | Rename now. A calendar can come later. |
 | D6 | How long to keep enquiries | For example 24 months after the last contact. | Ask the adviser. |
-| D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | (B). The HTML demo is small, sharp and quick to change. Feature pages give each video a page where Google can show it. |
+| D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | **Decided: (B)** (7 December 2026). |
 | D8 | AI training crawlers | Allow, or block in `robots.txt`. | Your call. Allow the search crawlers in any case. |
 | D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | Keep the form until onboarding is quick enough to do without you. |
 | D10 | Separate feature pages again | Yes or no. | Yes, for search (3.4). |
