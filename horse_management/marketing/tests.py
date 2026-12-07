@@ -20,6 +20,11 @@ class SiteOnTests(TestCase):
         self.assertTemplateUsed(response, 'marketing/home.html')
         self.assertIn('Cookie', response['Vary'])
 
+    def test_the_privacy_page_links_a_visitor_back_to_home(self):
+        # The footer of every public page links to it (Privacy, Cookies).
+        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to Cgate home</a>',
+                      self.client.get(reverse('privacy_policy')).content.decode())
+
     def test_a_signed_in_user_at_the_root_gets_the_dashboard(self):
         user = make_user_with_access('yard', dashboard='full')
         self.client.force_login(user)
@@ -154,6 +159,7 @@ class SiteOffTests(TestCase):
 
     def test_the_sign_in_page_has_no_home_link(self):
         self.assertNotIn('Back to Cgate home', self.client.get(reverse('login')).content.decode())
+        self.assertNotIn('Back to Cgate home', self.client.get(reverse('privacy_policy')).content.decode())
 
 
 GOOD_POST = {
