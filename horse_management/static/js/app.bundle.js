@@ -5184,6 +5184,10 @@
     var HILITE_FILL_LIFT = 0.24;
     var FADE_OPACITY = 0.45;
     var FADE_FILL = 0.4;           // share of the plain fill a faded shape keeps
+    // Fields or Barns frames that kind only (docs/LOCATIONS_COMPACT_PLAN.md
+    // 3). One small barn would fill the map at the tiles' last zoom: stop
+    // where the yard round it still shows.
+    var KIND_FIT_MAX_ZOOM = 18;
 
     function haversine(a, b) {
         return window.YardwayGeo ? YardwayGeo.haversineMetres(a[0], a[1], b[0], b[1]) : Infinity;
@@ -5297,7 +5301,7 @@
                         // the badges that stay have more room.
                         self._decided = null;
                         self.place();
-                        if (changed) self.showKind();
+                        if (changed) self.frameKind();
                     };
                     window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };
@@ -5649,16 +5653,20 @@
                         }
                     }
                     var bounds = L.latLngBounds([]);
+                    var every = L.latLngBounds([]);
                     Object.keys(this.layers).forEach(function (pk) {
                         var show = !self.visible || self.visible[pk];
                         var layer = self.layers[pk];
                         if (show) {
                             if (!self.group.hasLayer(layer)) self.group.addLayer(layer);
-                            bounds.extend(self.bounds[pk]);
+                            every.extend(self.bounds[pk]);
+                            if (self.inFrame(pk)) bounds.extend(self.bounds[pk]);
                         } else if (self.group.hasLayer(layer)) {
                             self.group.removeLayer(layer);
                         }
                     });
+                    // Barns, and no barn is on the map: the whole site.
+                    if (!bounds.isValid()) bounds = every;
                     // All sites: a close view of one site, never all of them
                     // (sites can be miles apart). The site in view, else the
                     // open location's, else the one the server chose.
@@ -5679,7 +5687,7 @@
                     if (bounds.isValid() && !this._needsFit) {
                         this.map.invalidateSize();
                         this.map.fitBounds(bounds, Object.assign(
-                            { animate: false }, this.fitPadding(el)
+                            { animate: false }, this.fitPadding(el), this.kindZoom()
                         ));
                         this.fitZoom = this.map.getZoom();
                     }
@@ -5723,26 +5731,49 @@
                     return !!(this.payload && this.payload.sites);
                 },
 
-                // The bounds of every shape of one site.
+                // The bounds of one site's shapes of the kind shown, or of
+                // every shape of the site when it has none of that kind.
                 siteBounds: function (site) {
                     var self = this;
                     var bounds = L.latLngBounds([]);
+                    var every = L.latLngBounds([]);
                     Object.keys(this.locs).forEach(function (pk) {
-                        if (self.locs[pk].site === site && self.bounds[pk]) bounds.extend(self.bounds[pk]);
+                        if (self.locs[pk].site !== site || !self.bounds[pk]) return;
+                        every.extend(self.bounds[pk]);
+                        if (self.inFrame(pk)) bounds.extend(self.bounds[pk]);
                     });
-                    return bounds;
+                    return bounds.isValid() ? bounds : every;
+                },
+
+                // A shape the frame of the map holds: one of the kind shown,
+                // or the open location.
+                inFrame: function (pk) {
+                    return this.kindShows(pk) || String(pk) === String(this.highlight);
+                },
+
+                // A frame of one kind stops short of the last zoom.
+                kindZoom: function () {
+                    return this.kind === 'all' ? {} : { maxZoom: KIND_FIT_MAX_ZOOM };
                 },
 
                 // Move to a close view of a site: smoothly, or at once where
                 // the device asks for less motion. False when the site has
                 // no shape to move to.
                 flyToSite: function (site) {
-                    var self = this;
                     var bounds = this.siteBounds(site);
                     if (!this.map || !bounds.isValid()) return false;
                     this.viewSite = site;
                     this.showSite();
-                    var options = this.fitPadding(this.$refs.map);
+                    this.flyTo(bounds);
+                    return true;
+                },
+
+                // Move to bounds: smoothly, or at once where the device asks
+                // for less motion. The names show by how far in the view is
+                // from a fit, so the new view is the fit after it.
+                flyTo: function (bounds) {
+                    var self = this;
+                    var options = Object.assign(this.fitPadding(this.$refs.map), this.kindZoom());
                     var still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
                     this._flying = true;
                     this.place(true);
@@ -5759,7 +5790,6 @@
                     } else {
                         this.map.flyToBounds(bounds, Object.assign({ duration: FLY_SECONDS }, options));
                     }
-                    return true;
                 },
 
                 // A row of the board is pointed at (pk), or no row is
@@ -5835,7 +5865,10 @@
                         var colour = self.locs[key] ? self.locs[key].drawn : undefined;
                         if (key === active) {
                             layer.setStyle({ color: HILITE_INK, weight: HILITE_WEIGHT, opacity: 1, fillOpacity: fill + HILITE_FILL_LIFT });
-                        } else if (pointing || !self.kindShows(key)) {
+                        } else if (!self.kindShows(key)) {
+                            // The other kind is not on the map (paintKind).
+                            layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 0, fillOpacity: 0 });
+                        } else if (pointing) {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: FADE_OPACITY, fillOpacity: fill * FADE_FILL });
                         } else {
                             layer.setStyle({ color: colour, weight: STROKE_WEIGHT, opacity: 1, fillOpacity: fill });
@@ -5851,10 +5884,13 @@
                     return (loc.is_barn ? 'barn' : 'field') === this.kind;
                 },
 
-                // The other kind (docs/LOCATIONS_COMPACT_PLAN.md 3): its
-                // shapes are faint (paintShapes), its badges and names
-                // are not placed (place), and a pointer goes through its
-                // shapes to the map, as if they were not there.
+                // The other kind (docs/LOCATIONS_COMPACT_PLAN.md 3) is not
+                // on the map: Fields shows the fields only, Barns the barns
+                // only. Its shapes are clear (paintShapes), its badges and
+                // names are not placed (place), and a pointer goes through
+                // its shapes to the map. The shapes stay in the group, so
+                // Fit still frames the whole site and the open location
+                // still shows.
                 paintKind: function () {
                     var self = this;
                     Object.keys(this.layers).forEach(function (pk) {
@@ -5863,28 +5899,32 @@
                     });
                 },
 
-                // The kind just chosen has nothing in view (the map was
-                // moved away, or All sites shows a site with none of it):
-                // go to where it is. When some of it is in view, the map
-                // stays where it is.
-                showKind: function () {
-                    if (!this.map || this.fitZoom == null || this.kind === 'all') return;
+                // A kind was chosen: the map frames it (Fields the fields,
+                // Barns the barns, All the whole site). On All sites it
+                // stays on the site in view when that site has some of the
+                // kind, else it goes to the first site that has.
+                frameKind: function () {
+                    if (!this.map || this.fitZoom == null) return;
                     var self = this;
-                    var view = this.map.getBounds();
-                    var seen = false;
-                    var sites = [];
-                    Object.keys(this.locs).forEach(function (pk) {
-                        var b = self.bounds[pk];
-                        if (!b || !self.kindShows(pk)) return;
-                        if (view.intersects(b)) seen = true;
-                        if (sites.indexOf(self.locs[pk].site) < 0) sites.push(self.locs[pk].site);
-                    });
-                    if (seen || !sites.length) return;
                     if (this.isAllSites()) {
-                        this.flyToSite(sites.indexOf(this.viewSite) >= 0 ? this.viewSite : sites[0]);
-                    } else {
-                        this.focus(this.highlight);
+                        var sites = [];
+                        Object.keys(this.locs).forEach(function (pk) {
+                            var site = self.locs[pk].site;
+                            if (self.bounds[pk] && self.kindShows(pk) && sites.indexOf(site) < 0) sites.push(site);
+                        });
+                        var site = !sites.length || sites.indexOf(this.viewSite) >= 0 ? this.viewSite : sites[0];
+                        if (site != null) this.flyToSite(site);
+                        return;
                     }
+                    var bounds = L.latLngBounds([]);
+                    var every = L.latLngBounds([]);
+                    Object.keys(this.layers).forEach(function (pk) {
+                        if (!self.group.hasLayer(self.layers[pk])) return;
+                        every.extend(self.bounds[pk]);
+                        if (self.inFrame(pk)) bounds.extend(self.bounds[pk]);
+                    });
+                    if (!bounds.isValid()) bounds = every;
+                    if (bounds.isValid()) this.flyTo(bounds);
                 },
 
                 // A white line under the active shape's dark one, so it
@@ -7099,6 +7139,9 @@
             // The key names the colours of grass. Barns show none of them.
             var key = b.querySelector('[data-map-key]');
             if (key) { key.hidden = kind === 'barn'; }
+            // Barns, and no barn is on the map: say so where the key was.
+            var none = b.querySelector('[data-map-none]');
+            if (none) { none.hidden = none.getAttribute('data-map-none') !== kind; }
         }
         var horses = 0;
         rowsIn(b).forEach(function (r) { if (kindPasses(kind, r.kind)) { horses += r.count; } });

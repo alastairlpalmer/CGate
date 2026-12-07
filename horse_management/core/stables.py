@@ -106,6 +106,15 @@ def next_labels(existing, count, first_number=None):
     return labels
 
 
+def stables_in_use(barn):
+    """How many of a barn's stables are in use, or None when it has no
+    stables (a gap is not a stable). One query."""
+    counts = barn.stables.filter(is_gap=False).aggregate(
+        total=Count('pk'), in_use=Count('pk', filter=Q(in_use=True)),
+    )
+    return counts['in_use'] if counts['total'] else None
+
+
 def sync_barn_capacity(barn):
     """Set a barn's capacity to its number of stables in use.
 
@@ -114,10 +123,9 @@ def sync_barn_capacity(barn):
     else. A barn with no stables keeps whatever was typed — a yard can
     start with a barn and add its stables later.
     """
-    stables = barn.stables.filter(is_gap=False)
-    if not stables.exists():
+    capacity = stables_in_use(barn)
+    if capacity is None:
         return barn.capacity
-    capacity = stables.filter(in_use=True).count()
     if barn.capacity != capacity:
         Location.objects.filter(pk=barn.pk).update(capacity=capacity)
         barn.capacity = capacity

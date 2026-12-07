@@ -43,16 +43,15 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
         <div id="loc-rail-detail" class="loc-rail-detail" hidden></div>
 
         <div class="loc-rail-list" data-rail-list>
-            {% comment %}The head of the list: one line that says what the list
-            holds, and the horses in the rows that show. The kind filter
-            (Fields | Barns | All, where the site has barns) is on the map
-            when there is one (docs/LOCATIONS_COMPACT_PLAN.md 2), and here
-            when there is not. The site is the choice in the page's top bar,
-            so it is not here.{% endcomment %}
+            {% comment %}The head of the list: the kind filter (Fields | Barns |
+            All, where the site has barns) as a small pill at the top
+            (docs/LOCATIONS_COMPACT_PLAN.md 2), then one line that says what
+            the list holds, and the horses in the rows that show. The site
+            is the choice in the page's top bar, so it is not here.{% endcomment %}
             {% with kinds=board_kinds %}
             <div class="loc-rail-head">
-                {% if kinds.filter and not board_mapped %}
-                <div class="mb-2">{% include 'locations/_kind_filter.html' %}</div>
+                {% if kinds.filter %}
+                <div class="mb-1.5">{% include 'locations/_kind_filter.html' with small=True %}</div>
                 {% endif %}
                 <div class="flex items-center gap-2">
                     <p class="loc-head-meta">
@@ -166,13 +165,16 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
     <section class="loc-board-map">
         {% if board_mapped %}
         {% include 'partials/location_map.html' with payload=board_payload variant='full' picks='1' pinned=board_pinned %}
-        {% if board_kinds.filter %}{% include 'locations/_kind_filter.html' with kinds=board_kinds on_map=True %}{% endif %}
         <div class="loc-map-key" data-map-key>
             <span><i style="background: {{ rest_key.grazing }}"></i>Grazing</span>
             <span><i style="background: {{ rest_key.rested }}"></i>Rested</span>
             <span><i style="background: {{ rest_key.recovering }}"></i>Recovering</span>
             <span><i style="background: {{ rest_key.over }}"></i>Over capacity</span>
         </div>
+        {% if board_kinds.filter and not board_kinds.barns_mapped %}
+        {# Barns: the map shows the barns only, and none is on it (docs/LOCATIONS_COMPACT_PLAN.md 3). #}
+        <p class="loc-map-key" data-map-none="barn" hidden>No barn is on the map. To put a barn on the map, open it and select Edit.</p>
+        {% endif %}
         {% else %}
         <div class="loc-board-nomap">
             <div class="max-w-sm">

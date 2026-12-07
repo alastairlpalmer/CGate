@@ -239,6 +239,9 @@
             // The key names the colours of grass. Barns show none of them.
             var key = b.querySelector('[data-map-key]');
             if (key) { key.hidden = kind === 'barn'; }
+            // Barns, and no barn is on the map: say so where the key was.
+            var none = b.querySelector('[data-map-none]');
+            if (none) { none.hidden = none.getAttribute('data-map-none') !== kind; }
         }
         var horses = 0;
         rowsIn(b).forEach(function (r) { if (kindPasses(kind, r.kind)) { horses += r.count; } });

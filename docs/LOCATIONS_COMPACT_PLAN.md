@@ -1,6 +1,6 @@
-# Locations page: a compact layout, and the Fields | Barns | All filter on the map
+# Locations page: a compact layout, and a Fields | Barns | All filter that sets what the map shows
 
-Date: 6 December 2026. Status: built (6 December 2026).
+Date: 6 December 2026. Status: built (6 December 2026). Changed after review on 7 December 2026: section 9.
 
 This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes and where one control is. It does not change the data or the views.
 
@@ -12,8 +12,8 @@ This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes a
 
 **What changes:**
 
-1. **The kind filter goes on the map.** [Fields | Barns | All] is a small control in a corner of the map, on a computer and on a phone. The list beside the map, and the sheet on a phone, lose a row.
-2. **The map follows the filter.** The other kind is pale, its names go away, and a click goes through it. When nothing of the chosen kind is in view, the map moves to it.
+1. **A small kind filter.** [Fields | Barns | All] is a small pill: at the top of the rail on a computer, and on the map on a phone (section 9 moved it off the computer's map).
+2. **The map shows the chosen kind only.** Fields shows fields only, Barns shows barns only, and the map frames them (section 9).
 3. **A compact rail.** The head, the search row and each location in the list are smaller. The board fills the window.
 4. **A compact phone.** In **Cards** and **Usage**, the top bar is one row and the tools are one row. In the map's sheet, the rows and buttons are smaller.
 
@@ -36,33 +36,32 @@ The text of the rail uses px, as the rail did before, so that the medium text si
 
 ---
 
-## 2. The kind filter on the map
+## 2. The kind filter: a small pill
 
-`templates/locations/_kind_filter.html` has a third form, `on_map`. It is a group of 3 buttons, with `aria-pressed`, in a white pill.
+`templates/locations/_kind_filter.html` draws the pill for 2 contexts: `small` and `on_map`. It is a group of 3 buttons, with `aria-pressed`, in a white pill (`.loc-kind`, `.loc-kind-item`).
 
-- **On a computer** it is at the top right of the map (`_site_board.html`).
-- **On a phone** it is at the top left (`_phone_map.html`). **Fit** and **Map** are at the top right there.
-- **A site with no map** keeps the filter in the rail or the sheet, as before.
+- **On a computer** it is at the top of the rail, above the line that counts the locations (`_site_board.html`, `small`). The same pill is there when the site has no map.
+- **On a phone** it is at the top left of the map (`_phone_map.html`, `on_map`, `.loc-map-kind`). **Fit** and **Map** are at the top right there. A phone site with no map keeps the filter in the sheet.
 - **Cards** keeps its filter in the tools row.
 
 One choice applies to the map, the list and **Cards**. The page keeps it in `localStorage`, as before (`static/js/locations_board.js`, `static/js/locations_mobile.js`).
 
 On a touch screen each part is 34 px high, not 28 px.
 
-**All sites:** the name of the site in view is at the middle of the top edge of the map. When the map is narrower than 44 rem, the name goes under the filter (a container query on `.loc-board-map` and `.loc-phone-map`).
+**All sites on a phone:** the name of the site in view is at the middle of the top edge of the map. When the map is narrower than 44 rem, the name goes under the filter (a container query on `.loc-phone-map`).
 
-**Fit:** when the map fits a site, it keeps the shapes clear of the filter (`fitPadding` in `static/js/location_map.js`).
+**Fit on a phone:** when the map fits a site, it keeps the shapes clear of the filter (`fitPadding` in `static/js/location_map.js`).
 
 ---
 
 ## 3. What the map does with the other kind
 
-When **Fields** or **Barns** is chosen:
+When **Fields** or **Barns** is chosen, the other kind is not on the map:
 
-- The shapes of the other kind are pale. A click and a hover go through them (`paintKind`).
-- The other kind has no badge and no name on the map (`place`). A location that is open stays on the map.
-- The map's key shows the colours of grass. With **Barns** the key is hidden.
-- When no shape of the chosen kind is in view, the map moves to it (`showKind`). On **All sites** it goes to the site in view if that site has the kind, or else to the first site that has it. On one site it goes back to the whole site.
+- Its shapes are clear, and a click and a hover go through them (`paintShapes`, `paintKind`). They stay in the map's group, so the open location always shows.
+- It has no badge and no name (`place`).
+- The map frames the chosen kind (`frameKind`, `inFrame`, `siteBounds`). **All** frames the whole site again. A frame of one kind stops at zoom 18, so one small barn does not fill the map. **Fit** frames the chosen kind too. On **All sites**, the map stays on the site in view if that site has the kind, or else goes to the first site that has it.
+- The map's key shows the colours of grass. With **Barns** the key is hidden. If no barn of the site is on the map, a line takes the key's place: "No barn is on the map. To put a barn on the map, open it and select Edit." (`data-map-none`, the view's `barns_mapped`). A phone does not show this line: its sheet lists the barn under "Not on the map".
 
 ---
 
@@ -109,14 +108,29 @@ When **Fields** or **Barns** is chosen:
 
 ## 7. Not changed
 
-- **"0/8 horses" and "0 of 7 stables" on the same barn.** The first is the barn's capacity. The second counts the stables in use, and one stable is out of use. To make them agree would change what capacity means in all the app. That is a separate decision.
-- **The stylesheet budget.** `static/css/styles.css` is 44,876 bytes after gzip. The limit is 45,000 (`core/tests/test_phone_speed.py`). To fit, this work joined some rules that were the same. The next change to the stylesheet must make space, or move CSS that can load later.
+- **"0/8 horses" and "0 of 7 stables" on the same barn.** This was not a separate decision, as first written here. A barn's capacity was always meant to be its number of stables in use. The two did not agree because one path did not keep them in step. Section 9 fixes it.
+- **The stylesheet budget.** `static/css/styles.css` is 44,866 bytes after gzip (after section 9). The limit is 45,000 (`core/tests/test_phone_speed.py`). To fit, this work joined some rules that were the same. The next change to the stylesheet must make space, or move CSS that can load later.
 
 ---
 
 ## 8. Tests
 
-- `core/tests/test_locations_filters.py`: the filter is on the map, and not in the rail or the sheet, when the site has a map. With no map it stays in the rail.
+- `core/tests/test_locations_filters.py`: the pill is at the top of the rail and on the phone's map, and not on the computer's map or in the sheet. With no map, it is in the rail and the sheet. The map's line for "no barn on the map".
 - `core/tests/test_locations_board.py`: the rail head counts the fields on one line ("5 fields · 4 on the map · 2 ready").
 - `core/tests/test_locations_page_ui.py`: on a phone the top bar keeps its title, the view switch shows icons, and the site button has no pin.
-- `e2e/tests/locations_filters.js`: in a browser, the filter on the map hides the badges of the other kind, on a computer and on a phone.
+- `core/tests/test_barns.py`: the barn's capacity follows a stable saved or deleted from anywhere, a typed capacity gives way to the stables, and the migration puts right a barn saved before.
+- `e2e/tests/locations_filters.js`: in a browser, the pill at the top of the rail, and Barns shows no shape and no badge of a field, on a computer and on a phone.
+
+---
+
+## 9. Changes after review (7 December 2026)
+
+**The request:** "make the barn capacity match the stables count", "I like the new size of the Fields/Barn/All filter and still think it should be on the left hand side panel, at the top of the section", and "could it filter out the fields from the map, or the other way round?"
+
+| # | Change | Where |
+|---|---|---|
+| 1 | **Barn capacity = stables in use, from every path.** A stable saved or deleted anywhere (the barn's page, the admin, a script) now sets the barn's capacity. A barn with stables ignores a typed capacity. A barn with no stables keeps the number it was given. Migration `0078_sync_barn_capacity` puts right the barns saved before. | `Stable.save`, `Stable.delete`, `Location.save` (`core/models.py`), `stables_in_use` (`core/stables.py`) |
+| 2 | **The pill is at the top of the rail** on a computer, at the size it had on the map. The computer's map has no filter. The phone keeps the pill on its map, because a phone has no rail. | Section 2 |
+| 3 | **The map shows the chosen kind only, and frames it.** It was pale before. | Section 3 |
+
+**Why the barn showed 0/8 beside "0 of 7 stables":** the barn's page sets the capacity when a stable changes (`core.stables.sync_barn_capacity`). The admin's stable list and a script did not call it. The dev data had a stable taken out of use in that way.

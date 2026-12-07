@@ -2756,26 +2756,26 @@ a.pane-item-title:hover { @apply text-forest; }
    controls only need to stay out of the corners a thumb reaches for. */
 .loc-phone-map .location-map-fit { top: 0.625rem; left: auto; right: 0.625rem; }
 .loc-phone-map .location-map-tiles { top: 3.125rem; left: auto; right: 0.625rem; }
-/* The kind filter on the map (templates/locations/_kind_filter.html,
-   docs/LOCATIONS_COMPACT_PLAN.md 2): a small control in the top right
-   corner of the board's map, the top left of the phone's (Fit and Map are
-   at the right there). The chosen part has the app's selected look, a
-   forest tint and a forest edge, at the size of a map control. */
-.loc-map-kind {
-    @apply absolute right-2.5 top-2.5 z-[510] inline-flex items-center gap-0.5 p-0.5 rounded-full
-           border border-light-sage bg-white/95 shadow-xs;
+/* The kind filter, Fields | Barns | All, as a small pill
+   (templates/locations/_kind_filter.html, docs/LOCATIONS_COMPACT_PLAN.md
+   2): at the top of the rail on a computer, and on the phone's map at
+   the top left (Fit and Map are at the right there). The chosen part has
+   the app's selected look, a forest tint and a forest edge, at the size
+   of a map control. */
+.loc-kind {
+    @apply inline-flex items-center gap-0.5 p-0.5 rounded-full border border-light-sage bg-white/95 shadow-xs;
 }
-.loc-map-kind-item {
+.loc-map-kind { @apply absolute left-2.5 top-2.5 z-[510]; }
+.loc-kind-item {
     @apply inline-flex items-center gap-1 h-[28px] px-2.5 rounded-full text-[12px] font-semibold
            text-charcoal-light whitespace-nowrap transition-colors duration-100;
 }
-.loc-map-kind-item:hover { @apply bg-forest/[0.06] text-charcoal; }
-.loc-map-kind-item.is-active { @apply bg-forest/[0.12] text-forest ring-[1.5px] ring-inset ring-forest; }
-.loc-phone-map .loc-map-kind { right: auto; left: 0.625rem; }
+.loc-kind-item:hover { @apply bg-forest/[0.06] text-charcoal; }
+.loc-kind-item.is-active { @apply bg-forest/[0.12] text-forest ring-[1.5px] ring-inset ring-forest; }
 /* The site name of All sites sits in the middle of the top edge. Where
    the map is narrow, the kind filter takes that edge: the name goes
    under it. */
-.loc-board-map, .loc-phone-map { container-type: inline-size; }
+.loc-phone-map { container-type: inline-size; }
 @container (width < 44rem) {
     :has(> .loc-map-kind) > .location-map .location-map-site { top: 3.25rem; }
 }
@@ -2786,7 +2786,7 @@ a.pane-item-title:hover { @apply text-forest; }
    a taller part of the kind filter: 34 px. */
 @media (pointer: coarse) {
     .loc-phone-map .location-map-tiles { top: 3.875rem; }
-    .loc-map-kind-item { @apply h-[34px] px-3 text-[13px]; }
+    .loc-kind-item { @apply h-[34px] px-3 text-[13px]; }
 }
 
 @media (prefers-reduced-motion: reduce) {

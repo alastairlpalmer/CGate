@@ -423,6 +423,19 @@ class Location(models.Model):
     def is_barn(self):
         return self.location_type == self.LocationType.BARN
 
+    def save(self, *args, **kwargs):
+        # A barn with stables holds as many horses as it has stables in
+        # use. The barn's own forms do not offer the number, but the admin
+        # and a script can type one: the stables' count wins, so the ring
+        # ("0/7") and the stables ("0 of 7 stables") never disagree.
+        update_fields = kwargs.get('update_fields')
+        if self.pk and self.is_barn and (update_fields is None or 'capacity' in update_fields):
+            from .stables import stables_in_use
+            in_use = stables_in_use(self)
+            if in_use is not None:
+                self.capacity = in_use
+        super().save(*args, **kwargs)
+
     def clean(self):
         super().clean()
         validate_coordinate_pair(self.latitude, self.longitude)
@@ -577,6 +590,21 @@ class Stable(models.Model):
     @property
     def counts_towards_capacity(self):
         return self.in_use and not self.is_gap
+
+    # The barn's capacity is its number of stables in use
+    # (core.stables.sync_barn_capacity). It follows every save and delete of
+    # a stable, whatever made it: the barn's page, the admin or a script.
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from .stables import sync_barn_capacity
+        sync_barn_capacity(self.location)
+
+    def delete(self, *args, **kwargs):
+        barn = self.location
+        result = super().delete(*args, **kwargs)
+        from .stables import sync_barn_capacity
+        sync_barn_capacity(barn)
+        return result
 
 
 class SiteSettings(models.Model):

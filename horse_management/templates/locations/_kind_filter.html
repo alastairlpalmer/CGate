@@ -1,24 +1,25 @@
 {% comment %}
-The kind filter, Fields | Barns | All (docs/LOCATIONS_FILTERS_PLAN.md 3): on
-the map where there is one, else in the rail and in the phone sheet, and in
-the toolbar of the cards. Each part shows its count. The page starts on All and then remembers the last
-choice in this browser; the script that owns the list does the filtering
-(static/js/locations_board.js, static/js/locations_mobile.js).
+The kind filter, Fields | Barns | All (docs/LOCATIONS_FILTERS_PLAN.md 3).
+Each part shows its count. The page starts on All and then remembers the
+last choice in this browser; the script that owns the list does the
+filtering (static/js/locations_board.js, static/js/locations_mobile.js).
 
 Context:
   kinds   {'field': n, 'barn': n, 'all': n}
+  small   truthy for the small pill at the top of the rail, on a computer
+          (docs/LOCATIONS_COMPACT_PLAN.md 2).
+  on_map  truthy for the same pill on the phone's map, at the top left.
+          A phone has no rail, and on the map the sheet under it loses a
+          row.
   switch  truthy for the switch of the page's toolbars (the cards): on the
           page colour the rail's button group would have no edge.
-  on_map  truthy for the small control in the corner of the map, where the
-          rail and the phone sheet put it when the site has a map. The
-          filter acts on the map first, so it sits on the map, and the
-          list under it loses a row (docs/LOCATIONS_COMPACT_PLAN.md 2).
+  none    the phone sheet's buttons, where the site has no map.
 {% endcomment %}
-{% if on_map %}
-<div class="loc-map-kind" role="group" aria-label="Show fields, barns or both" data-kind-filter data-testid="map-kind-filter">
-    <button type="button" class="loc-map-kind-item" data-loc-kind="field" aria-pressed="false">Fields <span class="font-medium tabular-nums opacity-70">{{ kinds.field }}</span></button>
-    <button type="button" class="loc-map-kind-item" data-loc-kind="barn" aria-pressed="false">Barns <span class="font-medium tabular-nums opacity-70">{{ kinds.barn }}</span></button>
-    <button type="button" class="loc-map-kind-item is-active" data-loc-kind="all" aria-pressed="true">All <span class="font-medium tabular-nums opacity-70">{{ kinds.all }}</span></button>
+{% if small or on_map %}
+<div class="loc-kind{% if on_map %} loc-map-kind{% endif %}" role="group" aria-label="Show fields, barns or both" data-kind-filter data-testid="{% if on_map %}map-kind-filter{% else %}rail-kind-filter{% endif %}">
+    <button type="button" class="loc-kind-item" data-loc-kind="field" aria-pressed="false">Fields <span class="font-medium tabular-nums opacity-70">{{ kinds.field }}</span></button>
+    <button type="button" class="loc-kind-item" data-loc-kind="barn" aria-pressed="false">Barns <span class="font-medium tabular-nums opacity-70">{{ kinds.barn }}</span></button>
+    <button type="button" class="loc-kind-item is-active" data-loc-kind="all" aria-pressed="true">All <span class="font-medium tabular-nums opacity-70">{{ kinds.all }}</span></button>
 </div>
 {% elif switch %}
 <div class="segmented" role="group" aria-label="Show fields, barns or both" data-kind-filter>

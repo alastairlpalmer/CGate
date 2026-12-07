@@ -585,6 +585,7 @@ class LocationListView(FeatureAccessMixin, ListView):
             'all': len(payload['locations']),
             'filter': bool(barns),
             'fields_mapped': sum(1 for loc in fields if loc['kind']),
+            'barns_mapped': sum(1 for loc in barns if loc['kind']),
             'stables_filled': sum(filled for filled, _total in used),
             'stables_total': sum(total for _filled, total in used),
             'barn_horses': sum(loc['count'] for loc in barns),
