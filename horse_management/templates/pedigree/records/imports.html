@@ -78,7 +78,7 @@ screen; nothing changes a horse before Apply.
                 <ul class="divide-y divide-light-sage">
                     {% for batch in batches %}
                     <li>
-                        <a href="{% url 'records_import_review' batch.pk %}" class="flex items-start justify-between gap-3 px-4 py-2.5 no-underline hover:bg-forest/[0.04]">
+                        <a href="{% url 'records_import_review' batch.pk %}" class="flex items-start justify-between gap-3 px-4 py-2.5 no-underline hover:bg-hover-tint">
                             <span class="min-w-0">
                                 <span class="block truncate text-sm font-medium text-charcoal">{{ batch.title }}</span>
                                 <span class="block text-xs text-sage">{{ batch.created_at|date:"j M Y, H:i" }}{% if batch.created_by %} · {{ batch.created_by.get_full_name|default:batch.created_by.username }}{% endif %}{% if batch.summary %} · {{ batch.summary }}{% endif %}</span>

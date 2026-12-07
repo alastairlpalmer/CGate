@@ -31,7 +31,7 @@ group_kind ('owner'), feature_access.
         {% for group in grouped_horses %}
         <tbody x-data="{ collapsed: {{ groups_collapsed|yesno:'true,false' }} }"
                @groups-toggle.window="collapsed = !$event.detail">
-            <tr class="group-header bg-sand-50 hover:bg-sand-100 cursor-pointer select-none" @click="collapsed = !collapsed">
+            <tr class="group-header bg-sand-50 hover:bg-hover-tint cursor-pointer select-none" @click="collapsed = !collapsed">
                 <td class="!py-2" data-select-cell>
                     {% if group.horses %}
                     <input type="checkbox" data-select-all @change="toggleAll($event)" class="form-checkbox rounded" @click.stop

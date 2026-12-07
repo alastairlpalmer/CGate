@@ -49,7 +49,7 @@ When you point at a row, a rest bar or a badge, **or at a shape on the map**:
 | The other shapes | Fade (lighter fill and outline) while you point. |
 | The badge | Comes to the front. A dark ring. |
 | The name | Shows under the badge, white on dark, also when the map hides names because there is no room. |
-| The row in the rail | A strong edge on its left side and a tint. The rail scrolls to the row when you point at its shape. |
+| The row in the rail | The app's hover tint (docs/HOVER_AND_SELECTED_PLAN.md). The rail scrolls to the row when you point at its shape. Until December 2026 it also had a strong edge on its left side; no other part of the app had that edge, so it was removed. |
 
 When you stop, the open location stays lit.
 

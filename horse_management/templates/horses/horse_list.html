@@ -168,7 +168,7 @@
             <div class="relative" x-data="{ sortOpen: false }">
                 <button type="button" @click="sortOpen = !sortOpen"
                         :aria-expanded="sortOpen ? 'true' : 'false'" aria-haspopup="true"
-                        class="btn-secondary" :class="sortOpen && 'ring-2 ring-forest/20 bg-light-sage'"
+                        class="btn-secondary" :class="sortOpen && 'chosen'"
                         title="Showing {% if status == 'departed' %}Departed{% else %}search results{% endif %}, sorted by {{ active_sort_label }} — click to change">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h13.5M3 9h9m-9 4.5h9m4.5-9v13.5m0 0l-3.75-3.75M16.5 18l3.75-3.75"/>
@@ -204,7 +204,7 @@
             <button type="button" @click="toggleSelectMode()"
                     :aria-pressed="selectMode ? 'true' : 'false'"
                     class="btn-ghost btn-xs shrink-0 whitespace-nowrap"
-                    :class="selectMode && 'bg-light-sage text-charcoal'"
+                    :class="selectMode && 'chosen'"
                     x-text="selectMode ? 'Done' : 'Select'">Select</button>
             {% endif %}
             {# The Filters button lands here on a computer (includes/_filter_toggle.html). #}
@@ -326,7 +326,7 @@
         through a window event.{% endcomment %}
         <div class="card overflow-hidden" x-data="{ collapsed: {{ groups_collapsed|yesno:'true,false' }} }"
              @groups-toggle.window="collapsed = !$event.detail">
-            <div class="section-header cursor-pointer select-none hover:bg-sand-100 transition-colors" @click="collapsed = !collapsed">
+            <div class="section-header cursor-pointer select-none hover:bg-hover-tint transition-colors" @click="collapsed = !collapsed">
                 <div class="flex items-center gap-2.5 min-w-0">
                     <button type="button" class="inline-flex items-center justify-center w-11 h-11 -m-3 sm:w-6 sm:h-6 sm:m-0 text-sage hover:text-charcoal transition-transform duration-150" :class="collapsed && '-rotate-90'"
                             :aria-expanded="collapsed ? 'false' : 'true'" aria-label="Show or hide {{ group.name|default:'this group' }}">

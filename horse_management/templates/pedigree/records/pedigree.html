@@ -55,7 +55,7 @@ record on the yard is changed from the Horses tab, not here.
                 {% for rec in rows %}
                 <li>
                     <a href="?{% if query %}{{ query }}&amp;{% endif %}record={{ rec.pk }}"
-                       class="block px-4 py-2.5 no-underline hover:bg-forest/[0.04]{% if record and rec.pk == record.pk %} bg-forest/[0.08]{% endif %}"
+                       class="block px-4 py-2.5 no-underline {% if record and rec.pk == record.pk %}chosen{% else %}hover:bg-hover-tint{% endif %}"
                        {% if record and rec.pk == record.pk %}aria-current="true"{% endif %}>
                         <span class="block truncate text-sm font-medium text-charcoal">{{ rec.label }}{% if rec.horse_id %} <span class="text-xs font-normal text-forest">on this yard</span>{% endif %}</span>
                         <span class="block truncate text-xs text-sage">{% if rec.sire or rec.dam %}by {{ rec.sire.short_label|default:"?" }} out of {{ rec.dam.short_label|default:"?" }}{% else %}{{ rec.get_sex_display|default:"Parents not entered" }}{% endif %}</span>
