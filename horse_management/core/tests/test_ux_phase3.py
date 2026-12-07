@@ -43,7 +43,8 @@ class ListTitleTests(PhaseThreeTestCase):
         # The horse list is not here: see test_phone_layout.FirstScreenTests.
         for name, title in (
             ('invoice_list', 'Invoices'),
-            ('charge_list', 'Extra Charges'), ('location_list', 'Locations'),
+            # The page has the name of its sidebar link (docs/SECTION_DASHBOARDS_PLAN.md D11).
+            ('charge_list', 'Charges'), ('location_list', 'Locations'),
             ('health_dashboard', 'Health'),
         ):
             with self.subTest(page=name):

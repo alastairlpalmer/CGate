@@ -88,7 +88,8 @@ class EnforcementMatrixTests(TestCase):
         full_map = {
             "settings": _url("rate_type_create"),
             "users": _url("user_create"),
-            "finances": _url("finances"),
+            # The Finances overview is the Office page's charts now.
+            "finances": _url("office_charts"),
             "dashboard": _url("dashboard"),
         }
         for feature, url in full_map.items():

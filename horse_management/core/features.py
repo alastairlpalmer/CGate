@@ -110,7 +110,7 @@ FEATURES = [
         "label": "Finances overview",
         "group": "Finance",
         "supports_view": False,
-        "description": "The read-only revenue and capacity overview page.",
+        "description": "Revenue, costs and capacity on the Office page: the figures and the charts.",
     },
     {
         "key": "invoices",

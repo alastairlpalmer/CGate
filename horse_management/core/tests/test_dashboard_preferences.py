@@ -319,14 +319,15 @@ class DashboardZoneGatingTests(TestCase):
 
 
 class FinancesPageTests(TestCase):
-    """The revenue/capacity charts live on the Finances page, not the
-    dashboard."""
+    """The revenue/capacity charts were the Finances page; they are the
+    Office page's now, loaded after first paint
+    (docs/SECTION_DASHBOARDS_PLAN.md 6)."""
 
-    def test_finances_renders_chart_canvases_and_data(self):
+    def test_the_office_charts_render_canvases_and_data(self):
         user = make_user('chartuser')
         self.client.force_login(user)
-
-        resp = self.client.get(reverse('finances'))
+        self.assertContains(self.client.get(reverse('office_dashboard')), reverse('office_charts'))
+        resp = self.client.get(reverse('office_charts'))
         self.assertEqual(resp.status_code, 200)
         body = resp.content.decode()
         self.assertIn('id="revenueChart"', body)
@@ -337,18 +338,19 @@ class FinancesPageTests(TestCase):
     def test_finances_requires_login(self):
         resp = self.client.get(reverse('finances'))
         self.assertEqual(resp.status_code, 302)
+        self.assertIn('/accounts/login/', resp['Location'])
 
-    def test_finances_renders_for_non_staff(self):
+    def test_the_old_address_goes_to_the_office_page(self):
         user = make_user('viewerfin')
         self.client.force_login(user)
         resp = self.client.get(reverse('finances'))
-        self.assertEqual(resp.status_code, 200)
+        self.assertRedirects(resp, reverse('office_dashboard'))
 
-    def test_finances_nav_link_on_dashboard(self):
+    def test_the_office_link_is_on_the_dashboard(self):
         user = make_user('navuser')
         self.client.force_login(user)
         body = self.client.get(reverse('dashboard')).content.decode()
-        self.assertIn('href="/finances/"', body)
+        self.assertIn(f'href="{reverse("office_dashboard")}"', body)
 
 
 class DashboardPageTests(TestCase):
@@ -776,5 +778,5 @@ class FinancesRevenueStatusTests(TestCase):
             )
 
         self.client.force_login(make_user('revenueuser'))
-        resp = self.client.get(reverse('finances'))
-        self.assertEqual(resp.context['revenue_this_month'], 175.0)
+        resp = self.client.get(reverse('office_dashboard'))
+        self.assertEqual({m['key']: m['value'] for m in resp.context['metrics']}['revenue'], '£175.00')
