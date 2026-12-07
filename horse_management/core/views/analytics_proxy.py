@@ -14,6 +14,7 @@ Security notes:
 
 * The browser's cookies are never forwarded. The Django session cookie must
   not leave this origin.
+* The client's IP address is forwarded for a signed-in user only.
 * Only GET, HEAD, POST and OPTIONS are accepted. Paths containing ``..`` are
   refused. The upstream host is fixed by settings, so this cannot be turned
   into an open proxy.
@@ -91,7 +92,11 @@ def posthog_proxy(request, upstream_path: str = ''):
         value = request.headers.get(name)
         if value:
             headers[name] = value
-    headers['X-Forwarded-For'] = _client_ip(request)
+    # The IP address goes to PostHog for a signed-in user only. A visitor
+    # to the public pages (marketing/measurement.py) is counted with
+    # nothing that names their device: PostHog sees this server's address.
+    if request.user.is_authenticated:
+        headers['X-Forwarded-For'] = _client_ip(request)
 
     try:
         upstream = requests.request(

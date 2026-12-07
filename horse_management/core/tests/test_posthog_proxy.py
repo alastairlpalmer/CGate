@@ -74,10 +74,21 @@ class ProxyForwardingTests(TestCase):
         self.assertNotIn('Cookie', headers)
         self.assertNotIn('secret', str(headers))
 
-    def test_client_ip_forwarded(self):
+    def test_client_ip_forwarded_for_a_signed_in_user(self):
+        from core.roles_testutils import make_user_with_access
+
+        self.client.force_login(make_user_with_access('yard', dashboard='full'))
         with patch('requests.request', return_value=upstream_response()) as req:
             self.client.get('/ingest/flags/', HTTP_X_FORWARDED_FOR='203.0.113.9, 10.0.0.1')
         self.assertEqual(req.call_args[1]['headers']['X-Forwarded-For'], '203.0.113.9')
+
+    def test_a_visitors_ip_is_not_forwarded(self):
+        # The public pages' measurement (marketing/measurement.py) sends no IP.
+        with patch('requests.request', return_value=upstream_response()) as req:
+            self.client.post('/ingest/i/v0/e/', data=b'{}', content_type='text/plain',
+                             HTTP_X_FORWARDED_FOR='203.0.113.9, 10.0.0.1')
+        self.assertNotIn('X-Forwarded-For', req.call_args[1]['headers'])
+        self.assertNotIn('203.0.113.9', str(req.call_args))
 
     def test_post_without_csrf_token_is_accepted(self):
         # posthog-js cannot carry a Django CSRF token. The test client only
