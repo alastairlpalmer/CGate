@@ -391,6 +391,13 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - Tests: `staff/tests.py`.
 - **Not in S1:** "Recorded by" on the person's page (6.4), and a staff figure for hours (S2).
 
+**R built (7 December 2026):**
+- `staff/migrations/0002_starter_roles.py` adds **Yard staff**, **Yard manager** and **Office** with the access of section 7, each with a description. A role is added only when no role of that name exists (any letter case): the yard's own roles do not change. The access maps are literal, so the migration stays frozen when features are added later.
+- **Staff hours and pay** is not in the Office role yet: the feature `staff_hours` comes with S2.
+- The reverse removes only a starter role that is unchanged and that nobody holds.
+- **Help:** Users and roles, **The starter roles**.
+- Tests: `staff/test_starter_roles.py` (each role opens on its page: Yard, the main dashboard, Office; a role that exists is not changed; a second run adds nothing).
+
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 
 ---
