@@ -68,6 +68,7 @@ class ActiveKeyTests(SimpleTestCase):
         self.assertEqual(nav.section_of('/health/farrier/'), 'yard')
         self.assertEqual(nav.section_of('/billing/feed/'), 'yard')
         self.assertEqual(nav.section_of('/health/breeding/'), 'manage')
+        self.assertEqual(nav.active_key('/manage/'), 'manage')
         self.assertEqual(nav.section_of('/billing/charges/'), 'office')
         self.assertEqual(nav.section_of('/help/horses/'), '')
 
@@ -106,7 +107,7 @@ class PageTests(TestCase):
         keys = set(re.findall(r'data-nav="(\w+)"', sidebar))
         self.assertEqual(
             keys, {'dashboard', 'yard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
-                   'feed', 'breeding', 'office', 'owners', 'invoices', 'charges', 'settings', 'support'}
+                   'feed', 'manage', 'breeding', 'office', 'owners', 'invoices', 'charges', 'settings', 'support'}
             | ({'training'} if 'data-nav="training"' in sidebar else set()))
         self.assertNotIn('data-nav-match', html)
         self.assertNotIn('data-nav-skip', html)

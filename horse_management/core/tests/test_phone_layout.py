@@ -101,10 +101,9 @@ class MoreSheetGroupTests(TestCase):
         return more_sheet(self.client.get(reverse(url)).content.decode())
 
     def heading(self, sheet, name):
-        # The Yard and Office headings are links to their pages for a role
-        # that can open them (docs/SECTION_DASHBOARDS_PLAN.md D10); Manage
-        # is a label.
-        for key in ('yard', 'office'):
+        # The Yard, Manage and Office headings are links to their pages for
+        # a role that can open them (docs/SECTION_DASHBOARDS_PLAN.md D10).
+        for key in ('yard', 'manage', 'office'):
             if name == key.title() and f'data-nav="{key}"' in sheet:
                 return sheet.index(f'data-nav="{key}"')
         return sheet.index(f'tracking-widest px-3 pt-{3 if name == "Yard" else 4} pb-2">{name}</p>')

@@ -84,27 +84,7 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
             </div>
             {% if day_note %}<p class="px-4 py-2 text-sm border-b border-light-sage" role="note"><span class="dt-label">Note for the day</span> <span class="text-charcoal">{{ day_note.text }}</span></p>{% endif %}
             {% if today_data.lot_days %}
-            <ul class="divide-y divide-light-sage">
-                {% for lot_day in today_data.lot_days %}
-                <li>
-                    <a href="{% url 'training_board' %}#lot-day-{{ lot_day.pk }}" class="flex items-center gap-3 px-4 py-2.5 min-h-[56px] hover:bg-cream/60">
-                        <div class="flex-1 min-w-0">
-                            <p class="text-sm text-charcoal truncate">
-                                <span class="font-semibold">{{ lot_day.lot.name }}</span>
-                                <span class="text-sage">{% if lot_day.start_time %}&middot; {{ lot_day.start_time|time:"H:i" }} {% endif %}&middot; {{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %}</span>
-                            </p>
-                            <div class="training-progress" role="img" aria-label="{{ lot_day.percent }}% of the lot confirmed"><span style="width: {{ lot_day.percent }}%"></span></div>
-                            <p class="text-xs text-sage truncate">
-                                {% if lot_day.status == 'done' or lot_day.status == 'cancelled' %}{{ lot_day.done }} done{% if lot_day.not_done %} &middot; {{ lot_day.not_done }} did not work{% endif %}{% else %}{{ lot_day.planned }} planned{% if lot_day.done %} &middot; {{ lot_day.done }} done{% endif %}{% if lot_day.rider_names %} &middot; {{ lot_day.rider_names|join:", " }}{% if lot_day.more_riders %} +{{ lot_day.more_riders }}{% endif %}{% endif %}{% endif %}
-                            </p>
-                        </div>
-                        {% if lot_day.status == 'done' %}<span class="badge-success shrink-0">Done{% if lot_day.confirmed_at %} {{ lot_day.confirmed_at|time:"H:i" }}{% endif %}</span>
-                        {% elif lot_day.status == 'cancelled' %}<span class="badge-info shrink-0">Cancelled</span>
-                        {% else %}<span class="badge-neutral shrink-0">Planned &middot; {{ lot_day.total }}</span>{% endif %}
-                    </a>
-                </li>
-                {% endfor %}
-            </ul>
+            {% include 'training/partials/_today_lots.html' %}
             {% if today_data.not_going %}
             <div class="border-t border-light-sage px-4 py-2.5">
                 <h3 class="text-xs font-semibold text-sage">Not going out today</h3>

@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Manage - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The light Manage page (core.dashboard.manage, docs/SECTION_DASHBOARDS_PLAN.md 7).
+It follows the design rules of every section page (plan section 4): the
+page header (D1), one strip of figures (D2), cards with one link in the
+header (D3), the Training Overview's Today rows (D5) and its set-up card
+(D6). Training and Breeding each show only when the yard uses them.
+{% endcomment %}
+<div class="space-y-4">
+
+    <div class="page-header zone-enter relative z-30" style="--i:0">
+        <div class="min-w-0">
+            <h1 class="page-title">Manage</h1>
+            <p class="page-subtitle">{% now "l j F Y" %}{% if site %} &middot; {{ site }}{% endif %}</p>
+        </div>
+        <div class="shrink-0">
+            {% include 'partials/dashboard/site_picker.html' %}
+        </div>
+    </div>
+
+    {% if metrics %}
+    <section class="zone-enter" style="--i:1" aria-label="Training and breeding at a glance" data-testid="metrics-zone">
+        {% include 'partials/dashboard/metrics.html' %}
+    </section>
+    {% include 'partials/dashboard/_yard_counts.html' %}
+    {% endif %}
+
+    {% if training %}
+    <section class="card overflow-hidden zone-enter" style="--i:2" aria-labelledby="training-title" data-testid="manage-training">
+        <div class="section-header">
+            <h2 class="section-title" id="training-title">Training today</h2>
+            <a href="{% url 'training_home' %}" class="text-xs link tap-pad">Training &rarr;</a>
+        </div>
+        {% with today_data=training.today_data %}
+        {% if today_data.lot_days %}
+        {% include 'training/partials/_today_lots.html' %}
+        {% else %}
+        <p class="px-4 py-4 text-sm text-sage">Today's board is not started. <a href="{% url 'training_board' %}" class="link">Open the board</a>.</p>
+        {% endif %}
+        {% endwith %}
+    </section>
+    {% endif %}
+
+    {% if breeding %}
+    <section class="zone-enter" style="--i:3" aria-labelledby="in-foal-title" data-testid="manage-breeding">
+        {% if breeding.in_foal %}
+        {% include 'partials/dashboard/in_foal.html' with in_foal=breeding.in_foal %}
+        {% else %}
+        <div class="card overflow-hidden">
+            <div class="section-header">
+                <h2 class="section-title" id="in-foal-title">In foal</h2>
+                <a href="{% url 'breeding_list' %}" class="text-xs link tap-pad">Breeding &rarr;</a>
+            </div>
+            <p class="px-4 py-4 text-sm text-sage">No mare is in foal now.</p>
+        </div>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if setup %}
+    {# Neither area is in use yet: the Training Overview's set-up card (D6). #}
+    <section class="card overflow-hidden zone-enter" style="--i:2" aria-labelledby="setup-title" data-testid="manage-setup">
+        <div class="section-header">
+            <h2 id="setup-title" class="section-title">Nothing to manage yet</h2>
+        </div>
+        <p class="px-4 pb-2 text-sm text-sage">This page shows training and breeding when the yard uses them.</p>
+        <ul class="divide-y divide-light-sage border-t border-light-sage">
+            {% for step in setup %}
+            <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+                <span class="flex-1 min-w-0 text-sm"><span class="font-medium text-charcoal">{{ step.label }}</span> <span class="text-sage">&middot; {{ step.text }}</span></span>
+                <a href="{{ step.url }}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0 inline-flex items-center">{{ step.action }}</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}
