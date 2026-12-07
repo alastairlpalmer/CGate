@@ -18,7 +18,7 @@ deployment can change them without a code change.
 | Invoices, payments, charges | 6 years | HMRC | Kept. After 6 years they no longer name the owner (see first row). |
 | Deleted charges, yard costs, documents | 30 days in Recently Deleted (`SOFT_DELETE_RETENTION_DAYS`) | Recover mistakes | Nightly purge, files included. |
 | Voided payments | As invoices | Accounting record | Kept. |
-| Record history (invoices, payments, owners, roles, business settings) | As the record | Audit trail | Owner history is cleared with the owner (rows above). |
+| Record history (invoices, payments, charges, owners, roles, business settings) | As the record | Audit trail | Owner history is cleared with the owner (rows above). A charge's history is deleted with the charge when Recently Deleted purges it. |
 | Sign-in and account events | 2 years (`AUDIT_EVENT_RETENTION_DAYS`) | Security investigation | Weekly retention job. |
 | Staff accounts | While employed | Access | Deactivate on leaving; delete when no longer needed. |
 | Linked Google account (Google's account ID, Google email, Workspace domain, date last used) | While the link exists | Sign in with Google | The user disconnects it on Account Security, or an administrator does on Settings → Users. Deleted with the staff account. No Google token is kept. |

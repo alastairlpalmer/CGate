@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ decide_title }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}The full page of Approve and Refuse. The pop-up sheet uses includes/popup_form.html.{% endcomment %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <h1 class="page-title">{{ decide_title }}</h1>
+    </div>
+
+    <div class="card">
+        <form method="post" class="divide-y divide-light-sage">
+            {% csrf_token %}
+            <div class="px-4 py-3 space-y-3">
+                {% include 'billing/partials/_charge_request_summary.html' %}
+
+                {% if form.non_field_errors %}
+                <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert">
+                    {% for error in form.non_field_errors %}<p class="text-sm text-error-red">{{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
+
+                {% for field in form.visible_fields %}
+                    {% include "includes/form_field.html" with field=field %}
+                {% endfor %}
+            </div>
+            <div class="form-footer">
+                <a href="{% url 'charge_approvals' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{{ popup_submit_label }}</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

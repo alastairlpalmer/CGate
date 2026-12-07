@@ -22,7 +22,7 @@ from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
-from ..permissions import LEVEL_VIEW, has_feature_access
+from ..permissions import LEVEL_FULL, LEVEL_VIEW, has_feature_access
 from core.templatetags.ui_extras import gbp
 
 ZERO = Decimal('0')
@@ -103,6 +103,7 @@ def _office(user, site, today, needs_action, can):
     """The Office page's figures (docs/SECTION_DASHBOARDS_PLAN.md 6): the
     Finances overview's four (Outstanding, Unbilled, Revenue and Costs this
     month), Owners, Notifications, and Xero only when it has a problem.
+    To approve shows when a charge request or a farrier visit waits.
     The Money card's numbers come from the same place
     (core.dashboard.money.snapshot), so the page shows each number once,
     as figures; Outstanding keeps the card's age bar. Drafts to send are in
@@ -128,6 +129,12 @@ def _office(user, site, today, needs_action, can):
             'key': 'unbilled', 'label': 'Unbilled', 'value': gbp(snap['unbilled']),
             'meta': 'Not yet on an invoice', 'url': reverse('charge_list'), 'tone': '',
         })
+    if has_feature_access(user, 'charges', LEVEL_FULL):
+        # Only when something waits, as Xero shows only with a problem:
+        # an eighth figure squeezes the others on a laptop screen.
+        tile = _to_approve(today)
+        if tile['value']:
+            tiles.append(tile)
     if can('finances'):
         from ..views.finances import month_totals
         revenue, costs = month_totals(today)
@@ -149,6 +156,36 @@ def _office(user, site, today, needs_action, can):
             'tone': 'alert',
         })
     return tiles
+
+
+def _to_approve(today):
+    """Charge requests and farrier visits that wait for the Office
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2). Marked when a request has
+    waited more than a week."""
+    from django.db.models import Count, Min
+
+    from billing.charge_requests import OLD_DAYS
+    from billing.models import ChargeRequest
+    from health.farrier_yard import visits_needing_attention
+
+    waiting = ChargeRequest.objects.filter(status=ChargeRequest.Status.WAITING).aggregate(
+        n=Count('pk'), oldest=Min('requested_at'),
+    )
+    requests, oldest = waiting['n'], waiting['oldest']
+    visits = visits_needing_attention().count()
+    old = oldest is not None and (today - timezone.localtime(oldest).date()).days > OLD_DAYS
+    parts = []
+    if requests:
+        parts.append(f"{requests} request{'s' if requests != 1 else ''}")
+    if visits:
+        parts.append(f"{visits} farrier visit{'s' if visits != 1 else ''}")
+    meta = ' · '.join(parts) if parts else 'Nothing waits'
+    if old:
+        meta = f'Waiting over {OLD_DAYS} days · ' + meta
+    return {
+        'key': 'to_approve', 'label': 'To approve', 'value': requests + visits,
+        'meta': meta, 'url': reverse('charge_approvals'), 'tone': 'alert' if old else '',
+    }
 
 
 def _health_due(items, today):

@@ -11,8 +11,11 @@ from django.conf import settings
 from core.models import validate_file_size
 from core.uploads import validate_file_content
 from core.softdelete import SoftDeleteModel
+from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
 from django.db.models import F, Q
+from simple_history.models import HistoricalRecords
+
 from core.templatetags.ui_extras import gbp
 
 
@@ -163,8 +166,27 @@ class ExtraCharge(SoftDeleteModel):
                   "If unchecked, bill 100% to the specified owner."
     )
     notes = models.TextField(blank=True)
+    # Who put the charge in (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C0).
+    # ``save`` fills it from the signed-in person of the request, so every
+    # way a charge is made records it: the Charges form, a cost on a health
+    # record or a training session, a feed-out, the farrier's page. Empty
+    # for a charge a scheduled task made, and for charges made before the
+    # field existed.
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        editable=False,
+        related_name='+',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Who changed what, and when (core/audit.py). The "invoiced" mark that
+    # an invoice puts on its charges is a QuerySet.update(), so it is not
+    # in this history; the invoice's own history shows the invoice.
+    history = HistoricalRecords(excluded_fields=['updated_at'])
 
     class Meta:
         constraints = [
@@ -178,6 +200,12 @@ class ExtraCharge(SoftDeleteModel):
 
     def __str__(self):
         return f"{self.horse.name} - {self.get_charge_type_display()}: £{self.amount} ({self.date})"
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.created_by_id is None:
+            from core.audit import request_user
+            self.created_by = request_user()
+        super().save(*args, **kwargs)
 
     # The records a charge is made from. Each has ``cost`` and
     # ``extra_charge``; a training activity (phase 5) follows the same rules.
@@ -204,13 +232,18 @@ class ExtraCharge(SoftDeleteModel):
         A charge made from a health record is rebuilt from record.cost on
         the record's next save once the charge is gone. Zero the cost first,
         so a purged charge stays gone.
+
+        Its history goes too: "deleted for good" must not leave copies of
+        the charge in the audit trail (docs/DATA_RETENTION.md).
         """
         record = self.linked_health_record()
         if record is not None:
             record.cost = Decimal('0.00')
             record.extra_charge = None
             record.save(update_fields=['cost', 'extra_charge'])
+        pk = self.pk
         self.delete()
+        type(self).history.filter(id=pk).delete()
 
     @property
     def margin_amount(self):
@@ -417,6 +450,120 @@ class YardCost(SoftDeleteModel):
     @property
     def total_with_vat(self):
         return self.amount + self.vat_amount
+
+
+class ChargeRequest(models.Model):
+    """A charge that waits for a person with Full on Charges to approve it.
+
+    docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, phase C1. A person with
+    "Request charges" (and not Full on Charges) puts one in from a health
+    record's cost, a feed-out, or the horse page. Invoicing never reads
+    this table: a request is not a charge. On approval (phase C2) the app
+    makes the charge with the code it uses today, so the queries that read
+    unbilled charges do not change.
+
+    The record a request is for (a farrier visit, a vet visit…) keeps a
+    cost of 0 while the request waits. Its cost is set only on approval,
+    so a later save of the record by anyone cannot bill it first.
+    """
+
+    class Status(models.TextChoices):
+        WAITING = 'waiting', 'Waiting'
+        APPROVED = 'approved', 'Approved'
+        # Approved, and the yard pays: no charge to the owner.
+        ABSORBED = 'absorbed', 'Approved: the yard pays'
+        REFUSED = 'refused', 'Refused'
+
+    horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='charge_requests')
+    # Who would pay: the horse's current owner when the request was made.
+    # The approver can change it.
+    owner = models.ForeignKey(
+        'core.Owner', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    charge_type = models.CharField(
+        max_length=20, choices=ExtraCharge.ChargeType.choices, default=ExtraCharge.ChargeType.OTHER,
+    )
+    date = models.DateField()
+    description = models.CharField(max_length=500)
+    amount = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    service_provider = models.ForeignKey(
+        ServiceProvider, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    # The price list entry the person chose, and its price at that time, so
+    # the approver sees whether the amount is the list price.
+    service_item = models.ForeignKey(
+        'ServiceItem', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    list_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    receipt_image = models.ImageField(
+        upload_to='receipts/%Y/%m/',
+        blank=True, null=True,
+        validators=[
+            FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'pdf', 'heic', 'heif']),
+            validate_file_size,
+            validate_file_content,
+        ],
+    )
+    notes = models.TextField(blank=True)
+    # The health record the cost is for (a farrier visit, a vet visit…).
+    record_type = models.ForeignKey(
+        'contenttypes.ContentType', on_delete=models.CASCADE, null=True, blank=True, related_name='+',
+    )
+    record_id = models.PositiveBigIntegerField(null=True, blank=True)
+    record = GenericForeignKey('record_type', 'record_id')
+    # The feed-out a recharge is for.
+    feed_out = models.ForeignKey(
+        'FeedOut', on_delete=models.SET_NULL, null=True, blank=True, related_name='charge_requests',
+    )
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.WAITING)
+    decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    decided_at = models.DateTimeField(null=True, blank=True)
+    reason = models.TextField(
+        blank=True, help_text="Why the request was refused, or a note when the yard pays.",
+    )
+    # The charge made on approval.
+    charge = models.ForeignKey(
+        ExtraCharge, on_delete=models.SET_NULL, null=True, blank=True, related_name='requests',
+    )
+    # The yard cost made when the yard pays and the approver adds it to
+    # the yard's costs.
+    yard_cost = models.ForeignKey(
+        'YardCost', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        ordering = ['-requested_at', '-pk']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='chargerequest_amount_positive'),
+            # One waiting request for a record: a second cost on the same
+            # record changes the request that waits.
+            models.UniqueConstraint(
+                fields=['record_type', 'record_id'],
+                condition=Q(status='waiting', record_id__isnull=False),
+                name='chargerequest_one_waiting_per_record',
+            ),
+        ]
+        indexes = [models.Index(fields=['status', 'requested_at'], name='chargerequest_status')]
+
+    def __str__(self):
+        return f"{self.horse.name} - {self.description}: £{self.amount} ({self.get_status_display()})"
+
+    @property
+    def is_waiting(self):
+        return self.status == self.Status.WAITING
+
+    @property
+    def from_price_list(self):
+        """True when the amount is the price of the chosen price list entry."""
+        return self.list_price is not None and self.amount == self.list_price
 
 
 class FeedType(models.TextChoices):

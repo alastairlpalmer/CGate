@@ -1,13 +1,22 @@
 {% comment %}
-The Charges | Costs switch at the top of the Charges and Costs pages. The
-sidebar's Charges link holds both (docs/SECTION_DASHBOARDS_PLAN.md 6). It
-shows only to a role that can open both pages: one choice is no switch.
+The Charges | To approve | Costs switch at the top of the Charges, To
+approve and Costs pages. The sidebar's Charges link holds them all
+(docs/SECTION_DASHBOARDS_PLAN.md 6). To approve needs full access to
+Charges (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2). The switch shows only
+when there are at least two tabs: one choice is no switch.
 Usage: {% include 'includes/_charges_tabs.html' with charges_tab='costs' %}
-charges_tab: 'charges' or 'costs'.
+charges_tab: 'charges', 'approve' or 'costs'.
 {% endcomment %}
-{% if feature_access.charges.view and feature_access.costs.view %}
+{% load charge_request_tags %}
+{% if feature_access.charges.full or feature_access.charges.view and feature_access.costs.view %}
 <nav class="finance-tabs" aria-label="Charges and costs">
     <a href="{% url 'charge_list' %}" class="{% if charges_tab == 'charges' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if charges_tab == 'charges' %} aria-current="page"{% endif %}>Charges</a>
+    {% if feature_access.charges.full %}
+    {% to_approve_count as approve_count %}
+    <a href="{% url 'charge_approvals' %}" data-testid="to-approve-tab" class="{% if charges_tab == 'approve' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if charges_tab == 'approve' %} aria-current="page"{% endif %}>To approve{% if approve_count %} <span class="badge-warning ml-1">{{ approve_count }}</span>{% endif %}</a>
+    {% endif %}
+    {% if feature_access.costs.view %}
     <a href="{% url 'costs_list' %}" class="{% if charges_tab == 'costs' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if charges_tab == 'costs' %} aria-current="page"{% endif %}>Costs</a>
+    {% endif %}
 </nav>
 {% endif %}

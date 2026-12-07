@@ -13,7 +13,7 @@ from core.images import heic_to_jpeg
 from core.models import Horse, prime_current_owners
 from core.widgets import MoneyInput
 
-from .models import ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
 
 # ─── Services directory picker ────────────────────────────────────────
 #
@@ -254,6 +254,49 @@ class ExtraChargeForm(ServicePickerMixin, forms.ModelForm):
             "count or vet visit, use that record's own button: it keeps the "
             "health record and the next due date, and bills the owner too."
         )
+
+    def clean_receipt_image(self):
+        return heic_to_jpeg(self.cleaned_data.get('receipt_image'))
+
+
+class ChargeRequestForm(ServicePickerMixin, forms.ModelForm):
+    """Request a charge for one horse (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C1).
+
+    For a person with "Request charges" and not Full on Charges. The price
+    list comes first, so the amount is the Office's price unless the person
+    types another. The owner is the horse's current owner; the approver can
+    change it.
+    """
+
+    service_fill = (('description', 'name'), ('charge_type', 'charge_type'))
+    service_cost_field = 'amount'
+
+    class Meta:
+        model = ChargeRequest
+        fields = ['horse', 'charge_type', 'date', 'description', 'amount', 'receipt_image', 'notes']
+        labels = {'charge_type': 'Type', 'receipt_image': 'Receipt image'}
+        widgets = {
+            'horse': forms.Select(attrs={'class': 'form-select'}),
+            'charge_type': forms.Select(attrs={'class': 'form-select'}),
+            'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
+            'description': forms.TextInput(attrs={'class': 'form-input'}),
+            'amount': MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01'}),
+            'receipt_image': forms.FileInput(attrs={'class': 'form-input'}),
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['horse'].queryset = Horse.objects.filter(is_active=True).order_by('name')
+        self.fields['service_item'].help_text = (
+            "Pick a service from the price list to fill in the type, description and amount."
+        )
+
+    def clean_horse(self):
+        horse = self.cleaned_data.get('horse')
+        if horse is not None and horse.current_owner is None:
+            raise forms.ValidationError("This horse has no current owner to bill.")
+        return horse
 
     def clean_receipt_image(self):
         return heic_to_jpeg(self.cleaned_data.get('receipt_image'))
@@ -521,3 +564,66 @@ class ServiceProviderForm(forms.ModelForm):
         self.fields['user'].queryset = get_user_model().objects.filter(pk__in=allowed).order_by('username')
         self.fields['user'].required = False
         self.fields['user'].empty_label = 'No login (the yard records this provider\'s work)'
+
+
+class ChargeRequestApproveForm(forms.Form):
+    """Approve a charge request (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
+
+    The approver chooses who pays: the owner (a charge is made) or the yard
+    (no charge; optionally a yard cost). The approver can change the amount
+    and the owner first. Both start as the request has them.
+    """
+
+    BILL = 'bill'
+    ABSORB = 'absorb'
+
+    outcome = forms.ChoiceField(
+        label='Who pays',
+        choices=[(BILL, 'Bill the owner'), (ABSORB, 'The yard pays (no charge to the owner)')],
+        initial=BILL, widget=forms.RadioSelect,
+    )
+    amount = forms.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
+        widget=MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01'}),
+    )
+    owner = forms.ModelChoiceField(
+        queryset=None, label='Bill to (owner)', required=False,
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    add_yard_cost = forms.BooleanField(
+        required=False, label="Add it to the yard's costs",
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+        help_text="Tick it when the yard paid someone for it, for example the vet.",
+    )
+    note = forms.CharField(
+        required=False, max_length=500,
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        help_text="Optional. The person who asked sees it.",
+    )
+
+    def __init__(self, *args, charge_request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['owner'].queryset = owners_for_picker(charge_request.owner_id if charge_request else None)
+        self.fields['owner'].help_text = (
+            "Keep the owner to bill the horse's owners by their shares. "
+            "Choose another owner to bill all of it to that owner."
+        )
+        if charge_request is not None and charge_request.feed_out_id is not None:
+            # The feed-out is a yard cost already: a second one counts it twice.
+            del self.fields['add_yard_cost']
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('outcome') == self.BILL and not cleaned.get('owner'):
+            self.add_error('owner', "Choose the owner to bill.")
+        return cleaned
+
+
+class ChargeRequestRefuseForm(forms.Form):
+    """Refuse a charge request, with the reason the requester sees."""
+
+    reason = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
+        help_text="The person who asked sees this in My charge requests.",
+    )
