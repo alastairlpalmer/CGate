@@ -284,17 +284,35 @@ Do this only after decisions 5 and 6.
 
 - "Recorded by" on the person's page: the health records, feed-outs and charge requests they put in.
 
-### 6.7 Phase S4 (proposed): their horses
+### 6.7 Phase S4 (on hold: discovery): their horses
 
 Asked by the yard on 7 December: on many yards, each member of staff has the horses they look after and ride every day. Not every yard works this way.
 
-- **Link:** a person and a horse, with a kind: **Looks after** or **Rides**. A horse can have more than one person; a person can have many horses.
+**The yard's answers (7 December):**
+
+1. **One link only.** No separate "Looks after" and "Rides".
+2. **A groom's login does not change.** It opens on the same page as now. No "My horses" home page.
+3. **No "Cover needed" yet.**
+
+**On hold.** The yard will do more discovery first. Do not build S4 until the discovery is done and the scope below is agreed again.
+
+**What S4 can be, from these answers:**
+
+- **Link:** a person and a horse. A horse can have more than one person. A person can have many horses.
 - **Nothing shows until the yard links a horse.** A yard that does not work this way sees no change.
-- **Horse page:** "Looked after by Pat · Ridden by Jo". **Person's page:** their horses.
-- **Yard page:** a **My horses** filter for a groom whose login is linked to their Staff record (S1).
-- **With the rota (S3):** when a person is on holiday or off, their horses show as **Cover needed** on the Yard page.
+- **Horse page:** the people for this horse. **Person's page:** their horses.
 - **Who changes it:** Full on Horses (normally the yard manager).
-- **Questions for the yard:** two kinds or one? Should a groom's login open on My horses? Cover needed when a person is off?
+
+**Later, only if the discovery asks for it:** two kinds of link; a "My horses" filter or home page; "Cover needed" with the rota (S3).
+
+**Questions for the discovery:**
+
+- Who decides which person has which horse? How often does it change?
+- Does a horse have one person, or a team?
+- Do part-time staff and working pupils have horses too?
+- What does a person need to see for their horses each day (feed, turnout, exercise, health)?
+- When a person is off, who does their horses? How do they find out today?
+- Do owners need to know who looks after their horse?
 
 ### 6.5 Riders (training)
 
@@ -340,7 +358,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
 | **S2** | Hours, work days and pay: the week sheet, the usual week, day marks, pay linked to Staff/Wages costs, the month lock, warnings, holiday, the CSV | M | S1; staff told (6.6) |
 | **S3** | Who is on: shifts, week view, the Yard figure, planned next to worked | M | S2; decisions 5 and 6 |
-| **S4** | Their horses (proposed, 6.7): a person's horses, My horses, cover needed | M | S1, S3; the yard's answers in 6.7 |
+| **S4** | Their horses (on hold for discovery, 6.7): one link between a person and a horse, on the horse page and the person's page | S | S1; the discovery in 6.7 |
 
 **C0 built (7 December 2026):**
 - `ExtraCharge.created_by`. `save` fills it on the first save from the signed-in person of the request (`core.audit.request_user`, the same source as the audit trail's "who"). So every way a charge is made records it, with no change to the 6 places that make charges. A charge that a scheduled task makes has no one.
