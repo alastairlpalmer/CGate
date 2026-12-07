@@ -100,7 +100,7 @@ class PageTests(TestCase):
         sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
         keys = set(re.findall(r'data-nav="(\w+)"', sidebar))
         self.assertEqual(
-            keys, {'dashboard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
+            keys, {'dashboard', 'yard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
                    'feed', 'breeding', 'owners', 'finances', 'settings', 'support'}
             | ({'training'} if 'data-nav="training"' in sidebar else set()))
         self.assertNotIn('data-nav-match', html)

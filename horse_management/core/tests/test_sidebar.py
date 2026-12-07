@@ -83,9 +83,13 @@ def _nav(html):
 
 
 def _group(nav, key):
-    start = nav.rindex('<div class="nav-group', 0, nav.index(f'id="nav-group-{key}"'))
-    end = nav.find('<div class="nav-group', nav.index(f'id="nav-group-{key}"'))
-    return nav[start:end if end != -1 else len(nav)]
+    # A group starts with '<div class="nav-group"' or '<div class="nav-group is-open…"';
+    # '<div class="nav-group-row"' (a header with a page) is inside it.
+    marks = ('<div class="nav-group"', '<div class="nav-group ')
+    here = nav.index(f'id="nav-group-{key}"')
+    start = max(nav.rfind(m, 0, here) for m in marks)
+    ends = [i for i in (nav.find(m, here) for m in marks) if i != -1]
+    return nav[start:min(ends) if ends else len(nav)]
 
 
 class SidebarGroupTests(TestCase):

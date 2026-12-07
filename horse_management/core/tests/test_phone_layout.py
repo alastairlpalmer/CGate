@@ -101,6 +101,10 @@ class MoreSheetGroupTests(TestCase):
         return more_sheet(self.client.get(reverse(url)).content.decode())
 
     def heading(self, sheet, name):
+        # Yard's heading is a link to the Yard page for a role that can open
+        # it (docs/SECTION_DASHBOARDS_PLAN.md D10); the others are labels.
+        if name == 'Yard' and 'data-nav="yard"' in sheet:
+            return sheet.index('data-nav="yard"')
         return sheet.index(f'tracking-widest px-3 pt-{3 if name == "Yard" else 4} pb-2">{name}</p>')
 
     @override_settings(TRAINING_ENABLED=True)

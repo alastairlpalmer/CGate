@@ -329,7 +329,16 @@
                 Yard, Manage and Office. Pages that have a tab on the bar
                 (Horses, Locations, and Training or Health) are not repeated here.{% endcomment %}
                 <!-- Yard -->
-                {% if feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
+                {% comment %}The group's name opens the Yard page when the person can
+                open it (docs/SECTION_DASHBOARDS_PLAN.md D10). syncNav marks
+                it with is-active; data-label is the More tab's word for it.{% endcomment %}
+                {% section_url 'yard' as yard_url %}
+                {% if yard_url %}
+                <a href="{{ yard_url }}" data-nav="yard" data-label="Yard" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-1 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-forest/[0.04]{% if nav == 'yard' %} is-active{% endif %}">
+                    <span>Yard</span>
+                    <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                </a>
+                {% elif feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
                 <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-3 pb-2">Yard</p>
                 {% endif %}
                 {# Health is here only when Training has its place on the tab bar (see the bar). #}
@@ -543,9 +552,10 @@
         var tab = document.getElementById('more-tab');
         if (!tab) return;
         var label = tab.querySelector('[data-more-label]');
-        var active = document.querySelector('.sheet-nav-item-active');
+        var active = document.querySelector('.sheet-nav-item-active') ||
+            document.querySelector('#more-sheet .sheet-group-link.is-active');
         if (active && label) {
-            label.textContent = active.textContent.trim();
+            label.textContent = active.getAttribute('data-label') || active.textContent.trim();
             tab.classList.add('active');
         } else {
             if (label) label.textContent = 'More';
@@ -612,7 +622,10 @@
         });
         // More sheet items
         document.querySelectorAll('#more-sheet a[data-nav]').forEach(function (a) {
-            a.className = a.getAttribute('data-nav') === key ? 'sheet-nav-item-active' : 'sheet-nav-item';
+            var on = a.getAttribute('data-nav') === key;
+            // A group's name (the Yard page) keeps its own class.
+            if (a.classList.contains('sheet-group-link')) { a.classList.toggle('is-active', on); return; }
+            a.className = on ? 'sheet-nav-item-active' : 'sheet-nav-item';
         });
         window.Yardway.syncMoreTab();
     };
@@ -836,6 +849,15 @@ document.addEventListener('alpine:init', function() {
     Alpine.data('navGroup', function (startOpen) {
         return {
             open: !!startOpen,
+            // A click on a group's page link (the Yard header): the page
+            // opens as any link does. On the rail it also widens the
+            // sidebar and opens the group (docs/SECTION_DASHBOARDS_PLAN.md D9).
+            fromRail: function () {
+                if (!document.documentElement.classList.contains('sidebar-collapsed')) return;
+                var widen = document.querySelector('[data-sidebar-toggle]');
+                if (widen) widen.click();
+                this.open = true;
+            },
             toggle: function () {
                 var root = document.documentElement;
                 if (root.classList.contains('sidebar-collapsed')) {

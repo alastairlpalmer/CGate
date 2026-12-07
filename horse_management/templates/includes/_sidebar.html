@@ -79,12 +79,33 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
 
             {% if feature_access.horses.view or feature_access.locations.view or feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
             <div class="nav-group{% if section == 'yard' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'yard' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
+                {% comment %}The Yard page (docs/SECTION_DASHBOARDS_PLAN.md D9): the icon and
+                the name open it, and the chevron opens or closes the list. The
+                link carries only nav-link or nav-link-active (syncNav sets it).
+                On the rail, fromRail() also widens the sidebar and opens the
+                group. A role that cannot open the page keeps the plain button.{% endcomment %}
+                {% section_url 'yard' as yard_url %}
+                {% if yard_url %}
+                <div class="nav-branch-row flex items-center gap-1">
+                    <a href="{{ yard_url }}" data-nav="yard"
+                       class="{% if nav == 'yard' %}nav-link-active{% else %}nav-link{% endif %}" title="Yard" @click="fromRail()">
+                        <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-barn"/></svg>
+                        <span class="sidebar-label">Yard</span>
+                    </a>
+                    <button type="button" class="nav-group-toggle sidebar-toggle mr-1" @click="toggle()"
+                            aria-controls="nav-group-yard" aria-label="Show or hide the Yard pages"
+                            aria-expanded="{% if section == 'yard' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
+                        <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                </div>
+                {% else %}
                 <button type="button" class="nav-link nav-group-btn" title="Yard" @click="toggle()"
                         aria-controls="nav-group-yard" aria-expanded="{% if section == 'yard' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-barn"/></svg>
                     <span class="sidebar-label flex-1 text-left">Yard</span>
                     <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                 </button>
+                {% endif %}
                 <div id="nav-group-yard" class="nav-tree" x-show="open" x-collapse{% if section != 'yard' %} style="display: none"{% endif %}>
                     {% if feature_access.horses.view %}
                     <a href="{% url 'horse_list' %}" data-nav="horses"

@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phase 0 is built (alastairlpalmer/CGate#409). Phases 1 to 4 are planned.
+Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409). Phases 2 to 4 are planned.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -85,7 +85,39 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 
 ---
 
-## 4. Phase 1: the Yard page
+## 4. Design rules for every section page (UI/UX review, 7 December 2026)
+
+The section pages and the main dashboard use **one set of parts**, so a person who knows one page knows them all. The review compared the dashboard, the Training Overview, the Health overview, the Finances overview and Locations.
+
+**What the review found:**
+
+| # | Finding | Action |
+|---|---|---|
+| U1 | **Figures:** the dashboard and the Training Overview use the figure tile `.metric`. The Finances overview uses another tile, `.kpi-card`, with an icon and a lift on hover. | The Office page uses `.metric` (Phase 2). |
+| U2 | **Card header links** use different words: "View all →", "Movements →", "Finances overview →", "See all records" (no arrow). | Rule D3 on the section pages. The other pages later. |
+| U3 | **2 site pickers:** the dashboard has a switch (2 sites) or a short menu (3 or more). Locations has its own menu, with counts and "No site". Since Phase 0 they change the same choice, but they do not look the same. | The section pages use the dashboard's picker. Make one picker later. |
+| U4 | **Card padding:** the Training Overview's card headers add `px-4 pt-3` to `.section-header`. | The Manage page uses the plain `.section-header`. |
+| U5 | **The sidebar group header** is a button, and the Health row is a link and a chevron. | Rule D9: the group header becomes the same link-and-chevron row. |
+
+**The rules:**
+
+| # | Part | Rule |
+|---|---|---|
+| D1 | **Page header** | `.page-header`. Title (`.page-title`): the section name, for example "Yard". Under it (`.page-subtitle`): the date, then the site. At the right: the dashboard's site picker. The main dashboard keeps its greeting. |
+| D2 | **Figures** | One `.metric-strip` of `.metric` tiles, full width, 4 to 6 tiles. Each tile opens its page. The tone `is-alert` is only for a figure that needs a look. A figure shows only with its access. |
+| D3 | **Cards** | `.card` with a `.section-header`: a `.section-title` (h2) at the left, and at most one link at the right (`text-xs link tap-pad`), which names the page it opens and ends with "→". |
+| D4 | **Layout** | The dashboard's grid: figures; then the calendar and the main block in the left two thirds, and the Timeline in the right third, as tall as the left. On a phone: one column in the same order. The light Manage page: figures, then one full-width card for each area. |
+| D5 | **Lists** | The existing rows only: the calendar's day rows, the Timeline's rows, the In foal rows, and the Training Overview's "Today" rows (moved to a shared partial for Manage). |
+| D6 | **Empty and set-up states** | An empty card says so in one line of `text-sage` text. An area that is not set up shows the Training Overview's set-up card (steps with a button each). |
+| D7 | **Loading** | The parts that load later use the dashboard's skeletons and its "did not load" message. |
+| D8 | **Motion** | `zone-enter`, in the dashboard's order. |
+| D9 | **Sidebar** | The group header is one row: the icon and the name are a link to the section page, and the chevron is a separate button that opens or closes the list. The link has only `nav-link` or `nav-link-active` (syncNav sets it). On the section page the header is `nav-link-active`, as the Dashboard link is; on a page under it, the group is marked as today (white text, cream icon). On the rail, a click on the icon opens the page, widens the sidebar and opens the group. |
+| D10 | **Phone** | In the More sheet, the group name becomes a link row to the section page, marked like the other items. The More tab then says the section name. |
+| D11 | **Words** | The page title is the section name. The browser tab says "Yard - Cgate". The word "dashboard" is not used on a section page. |
+
+---
+
+## 5. Phase 1: the Yard page
 
 - **Address:** `/yard/`. The sidebar header **Yard** is a link to it.
 - **The header row:** a link (class `nav-link` or `nav-link-active` only, because `syncNav` sets the class) and a separate chevron button that opens and closes the list.
@@ -107,7 +139,9 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 - **Access:** the page shows when the role can see at least one Yard area (horses, locations, health, feed). Otherwise the normal "access denied" applies.
 - **Phone:** the group name **Yard** in the More sheet becomes a link to the page.
 
-## 5. Phase 2: the Office page and the Office links
+**Built (7 December 2026):** `core/sections.py` holds the section table. `attention.collect(section=…)`, `activity.recent(sources=…)` and `metrics.build(section=…)` filter by it. The view is `section_dashboard`, at `/yard/`. `CalendarEntry.section` has a database default (migration `0079`), and the calendar form has **Show on**. The Yard page costs fewer queries than the main dashboard (a test checks this). Tests: `core/tests/test_section_dashboards.py`.
+
+## 6. Phase 2: the Office page and the Office links
 
 **The sidebar's Office group (decision 2):**
 
@@ -136,7 +170,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 
 - **Access:** a role with Owners, Invoices, Charges, Costs or Finances. Each part shows only with its own access: for example, the charts need Finances.
 
-## 6. Phase 3: the Manage page (light)
+## 7. Phase 3: the Manage page (light)
 
 - **Address:** `/manage/`. The sidebar header **Manage** is a link to it.
 - **It shows only what the yard uses** (revision 2):
@@ -155,7 +189,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 - **Access:** a role with Training or Breeding.
 - **Later, if yards ask:** a calendar of training reviews and foal dates, and breeding events on the Timeline (there are none today).
 
-## 7. Phase 4: the home page for a one-section role (decision 5)
+## 8. Phase 4: the home page for a one-section role (decision 5)
 
 - A role that can see one section only (for example a bookkeeper: Office only) opens on that section's page. `/` sends it there.
 - Every other role opens on the main dashboard, as today.
@@ -163,7 +197,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 
 ---
 
-## 8. Tests
+## 9. Tests
 
 - **Phase 0:** the nav table (every link, the longest prefix, `/` exact, the help pages); the sidebar, tab bar and More sheet for each role; the site choice on the dashboard and on Locations, both ways; Feed under Yard.
 - **Phases 1 and 2:** each page for an administrator, a groom (Yard only) and a bookkeeper (Office only); turned-off reminder types stay hidden; the section stays on the calendar's day clicks; the header link is marked; each page stays within the dashboard's query limit (34); browser screenshots on a computer and on a phone.
@@ -171,9 +205,10 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 - **Phase 3:** a yard with Training only, Breeding only, both, and neither; Training turned off in Settings.
 - **Phase 4:** where each role lands, and where "access denied" sends it.
 
-## 9. Risks
+## 10. Risks
 
 - **The pages repeat parts of the existing overview pages** (Health overview, Finances overview). To keep the work small, the pages share the dashboard's parts and link to the full pages.
 - **The rail changes:** a click on a group icon now also opens a page.
 - **Phase 2 moves pages.** Old links to `/finances/` must keep working, and the help guides that say "Finances" must change.
+- **The stylesheet is nearly at its size limit:** 44,992 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). Phase 1 reused existing classes to stay under it. Phases 2 and 3 will need the same care, or a decision to raise the limit.
 - **The Manage page can be almost empty** for a yard that has started neither Training nor Breeding. The Set up card is for that case.

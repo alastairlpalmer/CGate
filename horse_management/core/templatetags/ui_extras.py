@@ -327,6 +327,26 @@ def health_area(path):
     return key if key in nav.HEALTH_KEYS else ''
 
 
+@register.simple_tag(takes_context=True)
+def section_url(context, key):
+    """The address of a section page (core.sections) that the person can
+    open, or ''. The sidebar and the More sheet link a group's name to it
+    only when there is one: ``{% section_url 'yard' as yard_url %}``."""
+    from django.urls import reverse
+
+    from core import sections
+    from core.permissions import LEVEL_VIEW, has_feature_access
+
+    request = context.get('request')
+    user = getattr(request, 'user', None)
+    section = sections.get(key)
+    if section is None or user is None or not user.is_authenticated:
+        return ''
+    if not has_feature_access(user, 'dashboard', LEVEL_VIEW) or not sections.visible_to(user, section):
+        return ''
+    return reverse(section.url_name)
+
+
 @register.simple_tag
 def nav_table_script():
     """The nav table for the browser's syncNav: a ``json_script`` element

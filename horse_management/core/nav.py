@@ -19,6 +19,7 @@ from __future__ import annotations
 # the order of the sidebar, for reading.
 NAV_LINKS = (
     ('dashboard', '', ('/',)),
+    ('yard', 'yard', ('/yard/',)),
     ('horses', 'yard', ('/horses/',)),
     ('locations', 'yard', ('/locations/', '/placements/')),
     ('health', 'yard', ('/health/',)),

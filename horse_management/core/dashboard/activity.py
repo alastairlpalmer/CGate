@@ -202,12 +202,19 @@ def _stable_events(limit, site=''):
     return events
 
 
-def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS):
-    """The newest events the user may see, grouped by day."""
+def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS, sources=None):
+    """The newest events the user may see, grouped by day.
+
+    ``sources`` (a set of access areas, from core.sections) limits the
+    records read to a section page's: the Yard page reads horses, health
+    and feed, and not money. None reads every area the user may see.
+    """
     today = today or timezone.localdate()
-    can = lambda feature: has_feature_access(user, feature, LEVEL_VIEW)  # noqa: E731
+    allowed = lambda feature: has_feature_access(user, feature, LEVEL_VIEW)  # noqa: E731
+    can = lambda feature: allowed(feature) and (sources is None or feature in sources)  # noqa: E731
     # A record's cost is money, so only users who can see charges see it.
-    cost = _cost if can('charges') else (lambda record: None)  # noqa: E731
+    # It is part of the record, so it shows on a section page without money.
+    cost = _cost if allowed('charges') else (lambda record: None)  # noqa: E731
 
     where = {}
     if site:
