@@ -185,7 +185,7 @@ This keeps the 4 September decision ("one tier, keep it simple") true for yards 
 | Role has | On a health record, feed-out or training session | On the Charges page |
 |---|---|---|
 | **Full on Charges** | Types a cost. The charge goes in. (Today.) | Sees all charges and **To approve**. Approves or refuses. |
-| **Request charges** (new) | Types a cost, or picks a priced service. A **request** goes in. | Has no Charges page. Sees **My requests** on their section page. |
+| **Request charges** (new) | Types a cost, or picks a priced service. A **request** goes in. | Has no Charges page. Sees **My charge requests** in the account menu. |
 | Neither | No cost field. (Today.) | No Charges page. |
 
 ### 5.2 The model
@@ -320,7 +320,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 | Phase | What | Size | Needs |
 |---|---|---|---|
 | **C0** | `created_by` on charges; charges in the audit trail | S | — |
-| **C1** | Charge requests: model, Request a charge on health records, feed-outs, training and the horse page, **My requests** | M | C0 |
+| **C1** | Charge requests: model, Request a charge on health records, feed-outs and the horse page, **My requests** (training: no, D11) | M | C0 |
 | **C2** | The Office side: To approve tab (with farrier checks), figure, Notifications, warning in the invoice run | M | C1 |
 | **S1** | Staff: people, emergency contacts, certificates, reminders, the Office link and figure | M | Decisions 1 and 7 |
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
@@ -334,6 +334,25 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - `start_audit_trail` now gives a starting copy to soft-deleted rows too (a charge in Recently Deleted).
 - **Found while building:** the nightly purge deletes a charge for good, but its history copies stayed. `ExtraCharge.purge` now deletes the charge's history too (`docs/DATA_RETENTION.md`).
 - Tests: `billing/test_charge_created_by.py`.
+
+**C1 built (7 December 2026):**
+- **Access:** the new feature **Request charges** (`charge_requests`, Hidden or Full, group Finance). It is Hidden for every role until someone gives it. It is not one of the Office section's features, so it does not change a person's home page.
+- **Do not give Request charges to a role before C2 is built.** Until then, nobody can approve or refuse a request.
+- **The model:** `billing.ChargeRequest` (migration `billing/0027`). A database rule allows only one waiting request for each health record.
+- **Health records** (vaccination, farrier, worming, worm egg count, vet visit). A requester sees the cost field, with the note "The Office checks this cost before it is billed."
+  - The cost goes into a request. The record keeps a cost of 0, so no later save bills it.
+  - An edit changes the waiting request. A cost of 0 withdraws it.
+  - A record that already has a cost or a charge shows no cost field, as before.
+- **Feed-outs:** when a requester recharges feed, each horse's share becomes a request, not a charge.
+- **Request a charge:** a tile and a **Record** menu item on the horse page (in the pop-up), and a full page. The price list comes first.
+- **My charge requests:** in the account menu (sidebar and phone), not on a section page, because a requester can work in any section. Each row shows the status, who decided, and the reason for a refusal.
+- **Not in C1:**
+  - Training. The price comes from the work type (D11).
+  - The bulk health sheet. A requester gets no cost field there, as before.
+  - The Office does not yet see a waiting request on the record. **C2 must close the request** when the Office types a cost on a record that has a waiting request.
+  - The help articles. They come with C2, when the full flow works.
+- **Found while building:** a person with Full on Feed and no access to Charges can recharge a feed-out, and that makes charges directly. C1 does not change this. It is a question for the yard.
+- Tests: `billing/test_charge_requests.py`.
 
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 

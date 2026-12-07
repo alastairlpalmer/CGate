@@ -135,6 +135,15 @@ FEATURES = [
         "description": "Billable extra charges (vet, farrier, feed…).",
     },
     {
+        "key": "charge_requests",
+        "label": "Request charges",
+        "group": "Finance",
+        "supports_view": False,
+        "description": "Put in a charge, or a cost on a health record or a feed-out, for a person "
+                       "with full access to Charges to approve. Shows only the person's own "
+                       "requests and the price list. Not needed with full access to Charges.",
+    },
+    {
         "key": "xero",
         "label": "Xero integration",
         "group": "Finance",

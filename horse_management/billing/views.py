@@ -28,9 +28,11 @@ from core.views._next import safe_next
 from core.views._undo import undo_tag
 
 from .forms import (
-    ExtraChargeForm, FeedOutForm, FeedStockForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
+    ChargeRequestForm, ExtraChargeForm, FeedOutForm, FeedStockForm, MultiHorseChargeForm,
+    ServiceProviderForm, YardCostForm,
 )
-from .models import ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
+from . import charge_requests
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
 from core.templatetags.ui_extras import gbp
 
 
@@ -157,6 +159,68 @@ def charge_margin(request):
         charge_types=ExtraCharge.ChargeType.choices,
         providers=ServiceProvider.objects.filter(is_active=True).only('pk', 'name'),
     ))
+
+
+# ── Charge requests (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, phase C1) ──
+
+class ChargeRequestCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
+    """Request a charge for one horse, for the Office to approve.
+
+    A person with Full on Charges adds the charge itself, so this page
+    sends them to Add Charge.
+    """
+
+    feature = 'charge_requests'
+    model = ChargeRequest
+    form_class = ChargeRequestForm
+    template_name = 'billing/charge_request_form.html'
+    success_url = reverse_lazy('my_charge_requests')
+    popup_intro = 'The Office checks the charge before it is billed.'
+    popup_main_fields = ('horse', 'service_item', 'date', 'description', 'amount')
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and charge_requests.can_bill(request.user):
+            url = reverse('charge_create')
+            horse_id = request.GET.get('horse', '')
+            return redirect(f'{url}?horse={horse_id}' if horse_id.isdigit() else url)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_popup_submit_label(self):
+        return 'Send to the Office'
+
+    def get_initial(self):
+        initial = super().get_initial()
+        initial['date'] = timezone.localdate()
+        horse_id = self.request.GET.get('horse', '')
+        if horse_id.isdigit():
+            initial['horse'] = horse_id
+        return initial
+
+    def form_valid(self, form):
+        item = form.cleaned_data.get('service_item')
+        request_row = form.instance
+        request_row.requested_by = self.request.user
+        request_row.owner = request_row.horse.current_owner
+        request_row.service_item = item
+        request_row.list_price = item.price if item is not None else None
+        messages.info(
+            self.request,
+            f"Charge of {gbp(request_row.amount)} for {request_row.horse.name} sent to the "
+            "Office to approve. See it in My charge requests.",
+        )
+        return super().form_valid(form)
+
+
+@feature_required('charge_requests')
+def my_charge_requests(request):
+    """The person's own charge requests, with what the Office decided."""
+    page = Paginator(charge_requests.mine(request.user), 50).get_page(request.GET.get('page'))
+    return render(request, 'billing/my_charge_requests.html', {
+        'page_obj': page,
+        'charge_requests': page.object_list,
+        'is_paginated': page.has_other_pages(),
+        'can_bill': charge_requests.can_bill(request.user),
+    })
 
 
 # The most charges the Add margin page shows, and so changes, at one time.
@@ -911,6 +975,10 @@ def feed_out_create(request, location_pk):
                 # remainder) with the yard eating the difference.
                 skipped_ownerless = []
                 zero_cost_recharge = False
+                # "Request charges" without Full on Charges: the recharge
+                # goes in as requests (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md).
+                request_only = charge_requests.can_request(request.user)
+                requested = 0
                 if feed_out.is_recharged and feed_out.total_cost <= 0:
                     # No cost and no priced stock to derive one from: every
                     # selected horse used to get a permanent £0.00 charge
@@ -944,21 +1012,43 @@ def feed_out_create(request, location_pk):
                         leftover_pennies = int(
                             (feed_out.total_cost - per_horse * count) / Decimal('0.01')
                         )
+                        description = (
+                            f"{feed_out.get_feed_type_display()} - {location.name}"
+                            + (f" ({feed_out.quantity})" if feed_out.quantity else "")
+                        )
                         for i, (horse, owner) in enumerate(billable):
                             amount = per_horse + (Decimal('0.01') if i < leftover_pennies else 0)
+                            if request_only:
+                                # Phase C1: the Office approves each share.
+                                # A share of £0.00 bills nothing, so it is
+                                # not a request.
+                                if amount > 0:
+                                    ChargeRequest.objects.create(
+                                        horse=horse, owner=owner, charge_type='feed',
+                                        date=feed_out.date, description=description,
+                                        amount=amount, feed_out=feed_out,
+                                        requested_by=request.user,
+                                    )
+                                    requested += 1
+                                continue
                             ExtraCharge.objects.create(
                                 horse=horse,
                                 owner=owner,
                                 charge_type='feed',
                                 date=feed_out.date,
-                                description=f"{feed_out.get_feed_type_display()} - {location.name}"
-                                            + (f" ({feed_out.quantity})" if feed_out.quantity else ""),
+                                description=description,
                                 amount=amount,
                                 split_by_ownership=True,
                                 feed_out=feed_out,
                             )
 
             messages.success(request, f"Feed out recorded for {location.name}.")
+            if requested:
+                messages.info(
+                    request,
+                    f"Recharge sent to the Office to approve: {requested} "
+                    f"request{'s' if requested != 1 else ''}. See them in My charge requests.",
+                )
             if zero_cost_recharge:
                 messages.warning(
                     request,

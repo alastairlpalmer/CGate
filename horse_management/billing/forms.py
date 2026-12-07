@@ -13,7 +13,7 @@ from core.images import heic_to_jpeg
 from core.models import Horse, prime_current_owners
 from core.widgets import MoneyInput
 
-from .models import ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
 
 # ─── Services directory picker ────────────────────────────────────────
 #
@@ -254,6 +254,49 @@ class ExtraChargeForm(ServicePickerMixin, forms.ModelForm):
             "count or vet visit, use that record's own button: it keeps the "
             "health record and the next due date, and bills the owner too."
         )
+
+    def clean_receipt_image(self):
+        return heic_to_jpeg(self.cleaned_data.get('receipt_image'))
+
+
+class ChargeRequestForm(ServicePickerMixin, forms.ModelForm):
+    """Request a charge for one horse (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C1).
+
+    For a person with "Request charges" and not Full on Charges. The price
+    list comes first, so the amount is the Office's price unless the person
+    types another. The owner is the horse's current owner; the approver can
+    change it.
+    """
+
+    service_fill = (('description', 'name'), ('charge_type', 'charge_type'))
+    service_cost_field = 'amount'
+
+    class Meta:
+        model = ChargeRequest
+        fields = ['horse', 'charge_type', 'date', 'description', 'amount', 'receipt_image', 'notes']
+        labels = {'charge_type': 'Type', 'receipt_image': 'Receipt image'}
+        widgets = {
+            'horse': forms.Select(attrs={'class': 'form-select'}),
+            'charge_type': forms.Select(attrs={'class': 'form-select'}),
+            'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
+            'description': forms.TextInput(attrs={'class': 'form-input'}),
+            'amount': MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01'}),
+            'receipt_image': forms.FileInput(attrs={'class': 'form-input'}),
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['horse'].queryset = Horse.objects.filter(is_active=True).order_by('name')
+        self.fields['service_item'].help_text = (
+            "Pick a service from the price list to fill in the type, description and amount."
+        )
+
+    def clean_horse(self):
+        horse = self.cleaned_data.get('horse')
+        if horse is not None and horse.current_owner is None:
+            raise forms.ValidationError("This horse has no current owner to bill.")
+        return horse
 
     def clean_receipt_image(self):
         return heic_to_jpeg(self.cleaned_data.get('receipt_image'))

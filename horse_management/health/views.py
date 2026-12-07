@@ -32,6 +32,7 @@ from django.utils.dateformat import format as date_format
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
+from billing import charge_requests
 from billing.forms import BulkChargeForm
 from billing.models import ExtraCharge
 from core.models import Horse, Placement
@@ -536,18 +537,64 @@ def can_set_cost(user):
     return has_feature_access(user, 'charges', LEVEL_FULL)
 
 
-class CostNeedsChargesMixin:
-    """Health record forms: no cost field for a user who may not add charges.
+REQUEST_COST_HELP = "The Office checks this cost before it is billed."
 
-    Without it, Full access to Health alone could create, change or delete
-    billable charges by typing a cost on a record.
+CHARGE_REQUEST_MESSAGES = {
+    'requested': "Cost of {amount} sent to the Office to approve. See it in My charge requests.",
+    'updated': "Your request for {horse} is now {amount}. The Office has not approved it yet.",
+    'withdrawn': "Your cost request for {horse} is withdrawn.",
+    'no_owner': "No cost request was sent: {horse} has no current owner to bill.",
+}
+
+
+class CostNeedsChargesMixin:
+    """Health record forms: the cost field follows the person's access.
+
+    * Full on Charges: the cost bills the owner (``sync_record_charge``).
+    * Request charges: the cost goes in as a request for the Office to
+      approve (``billing.charge_requests``). The record keeps the cost it
+      had (0), so no later save of the record can bill it first. The
+      service picker keeps its prices: they are the Office's price list.
+    * Neither: no cost field. Without this, Full access to Health alone
+      could create, change or delete billable charges by typing a cost.
     """
+
+    cost_request = False
 
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
-        if not can_set_cost(self.request.user):
-            hide_cost(form)
+        user = self.request.user
+        if can_set_cost(user):
+            return form
+        record = getattr(self, 'object', None)
+        if 'cost' in form.fields and charge_requests.can_request(user) and charge_requests.may_request_cost(record):
+            self.cost_request = True
+            # Read now: validation writes the typed cost onto the record.
+            self.kept_cost = record.cost if record is not None else Decimal('0.00')
+            form.fields['cost'].help_text = REQUEST_COST_HELP
+            waiting = charge_requests.waiting_for(record)
+            if waiting is not None and not form.is_bound:
+                form.initial['cost'] = waiting.amount
+            return form
+        hide_cost(form)
         return form
+
+    def form_valid(self, form):
+        if not self.cost_request:
+            return super().form_valid(form)
+        amount = form.cleaned_data.get('cost') or Decimal('0.00')
+        form.instance.cost = self.kept_cost
+        response = super().form_valid(form)
+        record = form.instance
+        status = charge_requests.request_for_record(
+            record, amount, self.request.user, _charge_details(record),
+            service_item=form.cleaned_data.get('service_item'),
+        )
+        template = CHARGE_REQUEST_MESSAGES.get(status)
+        if template:
+            level = messages.warning if status == 'no_owner' else messages.info
+            level(self.request, template.format(horse=record.horse.name, amount=gbp(amount)))
+        return response
 
     def post(self, request, *args, **kwargs):
         # An edit saves the record and then syncs its charge. Lock the
