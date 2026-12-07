@@ -413,7 +413,8 @@ class VetFenceTests(TestCase):
         # practice's (docs/TRAINING_MODULE_PLAN.md, 4.3). Request charges:
         # yard staff ask the yard's Office to bill a cost; a visiting vet
         # bills through the practice (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md).
-        added_after_the_vet_role = {'training', 'charge_requests', 'staff'}
+        # Staff and Staff hours and pay: the yard's own employees.
+        added_after_the_vet_role = {'training', 'charge_requests', 'staff', 'staff_hours'}
         self.assertEqual(set(VET_ACCESS) | added_after_the_vet_role, {feature['key'] for feature in FEATURES})
 
     def test_sign_in_lands_on_cvet(self):

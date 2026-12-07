@@ -1,0 +1,108 @@
+{% load staff_tags ui_extras %}
+{% comment %}
+"Hours and pay" on a person's page (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+S2): the last 6 months, the holiday, the warnings, the usual week and the
+48-hour opt-out. Only with Staff hours and pay (staff/hours_views.py,
+person_hours_context). The app records what was paid; it does not
+calculate pay.
+{% endcomment %}
+<div class="card" id="hours" data-testid="person-hours">
+    <div class="section-header">
+        <h2 class="section-title">Hours and pay</h2>
+        {% if hours_can_edit %}
+        <div class="flex flex-wrap items-center gap-2">
+            {% if person.is_active %}
+            <a href="{{ hours_week_url }}" class="btn-ghost btn-xs" data-testid="enter-week">Enter this week</a>
+            {% endif %}
+            <a href="{% url 'staff_hours_settings' person.pk %}" hx-get="{% url 'staff_hours_settings' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Hours settings: {{ person.name }}" class="btn-ghost btn-xs" data-testid="hours-settings">
+                <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#i-pencil"/></svg>
+                Settings
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% for warning in hours_warnings %}
+    <div class="alert-warning mx-4 mt-3" role="status" data-testid="hours-warning"><p>{{ warning.text }} This is a warning only: the yard decides.</p></div>
+    {% endfor %}
+
+    <dl class="divide-y divide-light-sage text-sm">
+        <div class="flex justify-between gap-4 px-4 py-3">
+            <dt class="text-sage">Usual week</dt>
+            <dd class="text-right" data-testid="usual-week">{% if hours_usual %}{{ hours_usual }}{% else %}<span class="text-sage">None. The week sheet starts empty.</span>{% endif %}</dd>
+        </div>
+        <div class="flex justify-between gap-4 px-4 py-3">
+            <dt class="text-sage">Holiday</dt>
+            <dd class="text-right" data-testid="holiday">
+                {% with h=hours_holiday %}
+                {% if h.kind == 'hours' %}
+                {% if h.rate_applies %}
+                Built up: <span class="font-semibold">{{ h.built_up|hours }} hours</span> ({{ hours_rate }} of {{ h.worked|hours }} hours worked) &middot; used {{ h.used|hours }} day{{ h.used|pluralize }}
+                {% else %}
+                {{ h.worked|hours }} hours worked &middot; used {{ h.used|hours }} day{{ h.used|pluralize }}. The {{ hours_rate }} rule is for leave years from 1 April 2024.
+                {% endif %}
+                <br><a href="{{ hours_guidance }}" class="link text-xs" target="_blank" rel="noopener">GOV.UK: holiday for irregular hours</a>
+                {% elif h.allowance is not None %}
+                <span class="font-semibold">{{ h.left|hours }} day{{ h.left|pluralize }} left</span> &middot; {{ h.used|hours }} of {{ h.allowance|hours }} used
+                {% else %}
+                Used {{ h.used|hours }} day{{ h.used|pluralize }}{% if hours_can_edit %}. <span class="text-sage">No allowance: add it in Settings.</span>{% endif %}
+                {% endif %}
+                <br><span class="text-xs text-sage">Leave year {{ h.first|date:"j M Y" }} to {{ h.last|date:"j M Y" }}</span>
+                {% endwith %}
+            </dd>
+        </div>
+        <div class="flex justify-between gap-4 px-4 py-3">
+            <dt class="text-sage">48-hour week</dt>
+            <dd class="text-right" data-testid="opt-out">{% if person.opted_out_48h %}Opted out{% if person.opt_out_date %} on {{ person.opt_out_date|date:"j M Y" }}{% endif %}{% if hours_can_edit and person.opt_out_file %} &middot; <a href="{% url 'staff_opt_out_open' person.pk %}" hx-boost="false" target="_blank" rel="noopener" class="link">Open the form</a>{% endif %}{% else %}No opt-out{% endif %}</dd>
+        </div>
+    </dl>
+
+    <div class="overflow-x-auto border-t border-light-sage">
+        <table class="data-table" data-testid="hours-months">
+            <thead>
+                <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col" class="text-right">Hours</th>
+                    <th scope="col" class="text-right">Holiday</th>
+                    <th scope="col" class="text-right">Absent</th>
+                    <th scope="col" class="text-right">Paid</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in hours_months %}
+                <tr>
+                    <td><a href="{{ m.url }}" class="link">{{ m.month|date:"F Y" }}</a></td>
+                    <td class="text-right tabular-nums">{{ m.hours|hours }}</td>
+                    <td class="text-right tabular-nums">{% if m.holiday %}{{ m.holiday|hours }} d{% else %}<span class="text-sage">0</span>{% endif %}</td>
+                    <td class="text-right tabular-nums">{% if m.absent %}{{ m.absent|hours }} d{% else %}<span class="text-sage">0</span>{% endif %}</td>
+                    <td class="text-right tabular-nums">{% if m.paid is not None %}{{ m.paid|gbp }}{% else %}<span class="text-sage">None</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="px-4 py-3 border-t border-light-sage space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-charcoal">Payments</h3>
+            {% if hours_can_add_payment %}
+            <a href="{% url 'yard_cost_create' %}?staff={{ person.pk }}&next={{ request.get_full_path|urlencode }}%23hours" class="btn-ghost btn-xs" data-testid="add-payment">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                Add a payment
+            </a>
+            {% endif %}
+        </div>
+        {% if hours_payments %}
+        <ul class="divide-y divide-light-sage text-sm" data-testid="payments">
+            {% for cost in hours_payments %}
+            <li class="flex justify-between gap-4 py-2">
+                <span class="min-w-0">{{ cost.date|date:"j M Y" }} &middot; {% if hours_can_open_costs %}<a href="{% url 'yard_cost_update' cost.pk %}" class="link">{{ cost.description }}</a>{% else %}{{ cost.description }}{% endif %}</span>
+                <span class="tabular-nums">{{ cost.amount|gbp }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-sm text-sage">No payments in the last 6 months. A payment is a yard cost in Staff/Wages, with this person under "Paid to".</p>
+        {% endif %}
+    </div>
+</div>

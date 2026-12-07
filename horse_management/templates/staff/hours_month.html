@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load staff_tags %}
+
+{% block title %}Hours: {{ first|date:"F Y" }} - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The month for payroll (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2): the
+hours of each person on each day, the totals, and a CSV. Full can mark
+the month as sent to payroll; a change after that needs a reason.
+{% endcomment %}
+<style>
+    .month-sheet td, .month-sheet th { padding: 0.375rem 0.3rem; }
+    .month-sheet th.who, .month-sheet td.who { position: sticky; left: 0; z-index: 1; background: #fff; padding-left: 0.75rem; min-width: 8rem; }
+    .month-sheet .day { min-width: 2.25rem; text-align: center; font-size: 0.75rem; }
+    .month-sheet .weekend { background: #faf8f3; }
+    .month-sheet .off { color: #9cb2b8; }
+</style>
+<div class="space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{{ first|date:"F Y" }}</h1>
+            <p class="page-subtitle">Hours for payroll. The app records the hours; it does not calculate pay.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ prev_url }}" class="btn-secondary" aria-label="The month before">&larr;</a>
+            <a href="{{ next_url }}" class="btn-secondary" aria-label="The month after">&rarr;</a>
+            <a href="{{ csv_url }}" hx-boost="false" class="btn-secondary" data-testid="month-csv">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                Download CSV
+            </a>
+        </div>
+    </div>
+
+    {% include 'staff/partials/_tabs.html' with staff_tab='month' %}
+
+    <div class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="month-state">
+        {% if lock %}
+        <p class="text-sm"><span class="badge-success">Sent to payroll</span> on {{ lock.locked_at|date:"j M Y" }}{% if lock.locked_by %} by {{ lock.locked_by.get_full_name|default:lock.locked_by.get_username }}{% endif %}. A change now needs a reason.</p>
+        {% if can_edit %}
+        <form method="post" action="{% url 'staff_month_lock' %}" hx-confirm="Open {{ first|date:'F Y' }} again? Changes will need no reason.">
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
+            <input type="hidden" name="action" value="unlock">
+            <button type="submit" class="btn-ghost btn-sm">Open again</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p class="text-sm">{% if weeks_missing %}<span class="badge-warning">Not entered</span> {{ weeks_missing }} week{{ weeks_missing|pluralize }}, for {{ people_missing }} {{ people_missing|pluralize:"person,people" }}. Enter {{ weeks_missing|pluralize:"it,them" }} before you send the month to payroll.{% elif rows %}Every week is entered.{% else %}No hours in this month.{% endif %}</p>
+        {% if can_edit and rows and is_over %}
+        <form method="post" action="{% url 'staff_month_lock' %}"{% if weeks_missing %} hx-confirm="{{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered. Mark {{ first|date:'F Y' }} as sent to payroll all the same?"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
+            <button type="submit" class="btn-primary btn-sm" data-testid="lock-month">Mark as sent to payroll</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    {% if rows %}
+    <div class="card overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="data-table month-sheet" data-testid="month-sheet">
+                <thead>
+                    <tr>
+                        <th class="who" scope="col">Name</th>
+                        <th scope="col" class="text-right">Hours</th>
+                        <th scope="col" class="text-right">Holiday</th>
+                        <th scope="col" class="text-right">Absent</th>
+                        <th scope="col">Weeks</th>
+                        {% for day in days %}
+                        <th scope="col" class="day{% if day.weekday >= 5 %} weekend{% endif %}"><span class="font-normal">{{ day|date:"D"|slice:":2" }}</span><br>{{ day.day }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr data-testid="month-row">
+                        <td class="who"><a href="{{ row.url }}" class="link">{{ row.person.name }}</a></td>
+                        <td class="text-right tabular-nums font-semibold">{{ row.hours|hours }}</td>
+                        <td class="text-right tabular-nums">{{ row.holiday_days|hours }}{% if row.holiday_days %} d{% endif %}</td>
+                        <td class="text-right tabular-nums">{{ row.absent_days|hours }}{% if row.absent_days %} d{% endif %}</td>
+                        <td>{% if row.weeks_not_entered %}<span class="badge-warning whitespace-nowrap">{{ row.weeks_not_entered }} not entered</span>{% else %}<span class="text-sage text-xs">All entered</span>{% endif %}</td>
+                        {% for day, text, off in row.cells %}
+                        <td class="day tabular-nums{% if day.weekday >= 5 %} weekend{% endif %}{% if off %} off{% endif %}">{% if off %}&ndash;{% else %}{{ text }}{% endif %}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th class="who" scope="row">Total</th>
+                        <td class="text-right tabular-nums font-semibold">{{ total_hours|hours }}</td>
+                        <td colspan="{{ days|length|add:3 }}"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    <p class="text-xs text-sage">H: holiday. O: day off. A: absent. /2: half a day. d: days. The CSV has one line for each person and day, with hours only: no pay.</p>
+    {% endif %}
+
+    <p class="text-sm"><a href="{{ week_url }}" class="link tap-pad">&larr; The week sheet</a></p>
+</div>
+{% endblock %}

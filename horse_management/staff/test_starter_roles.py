@@ -15,6 +15,8 @@ from core.features import FEATURES
 from core.models import Role, UserRole
 
 starter = import_module('staff.migrations.0002_starter_roles')
+# S2: Staff hours and pay in the starter roles.
+with_hours = import_module('staff.migrations.0004_starter_roles_staff_hours')
 
 
 def _user_with(role, username):
@@ -26,17 +28,20 @@ def _user_with(role, username):
 class StarterRoleTests(TestCase):
     def setUp(self):
         starter.add_starter_roles(apps, None)
+        with_hours.add_staff_hours(apps, None)
 
     def test_the_three_roles_are_added(self):
         names = set(Role.objects.values_list('name', flat=True))
         self.assertTrue({'Yard staff', 'Yard manager', 'Office'} <= names)
 
     def test_each_role_names_every_feature(self):
-        # Frozen maps: a new feature after this migration is Hidden for them.
+        # The maps are frozen in the migrations: a new feature needs a
+        # migration that adds it to the starter roles (as 0004 does).
         keys = {feature['key'] for feature in FEATURES}
-        for _name, _description, access in starter.STARTER_ROLES:
-            self.assertEqual(set(access) - keys, set())
-            self.assertEqual(keys - set(access), set())
+        for name, _description, _access in starter.STARTER_ROLES:
+            access = Role.objects.get(name=name).access
+            self.assertEqual(set(access) - keys, set(), name)
+            self.assertEqual(keys - set(access), set(), name)
 
     def test_yard_staff_opens_on_the_yard_page(self):
         groom = _user_with(Role.objects.get(name='Yard staff'), 'groom')
@@ -62,7 +67,7 @@ class StarterRoleTests(TestCase):
         office = _user_with(Role.objects.get(name='Office'), 'office')
         self.assertEqual(sections.home_section(office).key, 'office')
         levels = Role.objects.get(name='Office').resolved_access()
-        for key in ('owners', 'invoices', 'charges', 'costs', 'finances', 'xero', 'staff'):
+        for key in ('owners', 'invoices', 'charges', 'costs', 'finances', 'xero', 'staff', 'staff_hours'):
             self.assertEqual(levels[key], 'full', key)
         self.assertEqual(levels['charge_requests'], 'hidden')
 
@@ -81,7 +86,19 @@ class StarterRoleTests(TestCase):
         starter.add_starter_roles(apps, None)
         self.assertEqual(Role.objects.count(), count)
 
+    def test_staff_hours_only_for_an_unchanged_starter_role(self):
+        changed = Role.objects.get(name='Office')
+        changed.access = {key: level for key, level in changed.access.items() if key != 'staff_hours'}
+        changed.access['xero'] = 'view'
+        changed.save()
+        with_hours.add_staff_hours(apps, None)
+        changed.refresh_from_db()
+        self.assertNotIn('staff_hours', changed.access)
+        self.assertEqual(Role.objects.get(name='Yard manager').access['staff_hours'], 'hidden')
+
     def test_reverse_removes_only_unused_unchanged_roles(self):
+        with_hours.remove_staff_hours(apps, None)
+        self.assertNotIn('staff_hours', Role.objects.get(name='Office').access)
         _user_with(Role.objects.get(name='Office'), 'office')
         changed = Role.objects.get(name='Yard manager')
         changed.access = {**changed.access, 'charges': 'full'}

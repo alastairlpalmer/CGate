@@ -115,6 +115,17 @@ FEATURES = [
                        "add and change staff.",
     },
     {
+        # Kept apart from Staff, so a yard manager can see the phone list
+        # without the pay (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.2).
+        "key": "staff_hours",
+        "label": "Staff hours and pay",
+        "group": "Manage",
+        "supports_view": True,
+        "description": "The hours each person worked, their holiday and days off, and what "
+                       "they were paid. View shows them and the month for payroll. Full can "
+                       "type hours, link payments to a person, and lock a month.",
+    },
+    {
         "key": "finances",
         "label": "Finances overview",
         "group": "Finance",

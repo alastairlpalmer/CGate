@@ -104,6 +104,11 @@ class StaffDetailView(FeatureAccessMixin, DetailView):
             from core.models import UserRole
             assignment = UserRole.objects.filter(user_id=person.user_id).select_related('role').first()
             context['login_role'] = assignment.role.name if assignment else 'No role'
+        # Hours and pay (S2): only with Staff hours and pay.
+        context['show_hours'] = has_feature_access(self.request.user, 'staff_hours', LEVEL_VIEW)
+        if context['show_hours']:
+            from .hours_views import person_hours_context
+            context.update(person_hours_context(self.request.user, person))
         return context
 
 

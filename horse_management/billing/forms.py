@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from django import forms
 from django.db import transaction
+from django.db.models import Q
 
 from core.forms import owners_for_picker
 from core.images import heic_to_jpeg
@@ -404,10 +405,11 @@ class YardCostForm(forms.ModelForm):
         fields = [
             'category', 'date', 'supplier', 'description',
             'amount', 'vat_amount', 'is_recurring', 'recurrence_interval', 'recurrence_end_date',
-            'receipt_image', 'notes',
+            'receipt_image', 'notes', 'staff',
         ]
         widgets = {
             'category': forms.Select(attrs={'class': 'form-select'}),
+            'staff': forms.Select(attrs={'class': 'form-select'}),
             'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'supplier': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Local Hay Merchant'}),
             'description': forms.TextInput(attrs={'class': 'form-input'}),
@@ -422,11 +424,30 @@ class YardCostForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    def __init__(self, *args, show_staff=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        # "Paid to": only for Full on Staff hours and pay. Without it the
+        # link is not in the form, so a save keeps it as it is.
+        if not show_staff:
+            del self.fields['staff']
+            return
+        from staff.models import StaffMember
+        current = self.instance.staff_id if self.instance.pk else None
+        people = StaffMember.objects.filter(Q(is_active=True) | Q(pk=current)).order_by('name')
+        if not people.exists():
+            del self.fields['staff']
+            return
+        self.fields['staff'].queryset = people
+        self.fields['staff'].empty_label = 'Nobody'
+        self.fields['staff'].help_text = 'For a Staff/Wages cost: the person paid. It shows on their page.'
+
     def clean_receipt_image(self):
         return heic_to_jpeg(self.cleaned_data.get('receipt_image'))
 
     def clean(self):
         data = super().clean()
+        if data.get('staff') and data.get('category') != YardCost.CostCategory.STAFF:
+            self.add_error('staff', 'Only a Staff/Wages cost can have a person. Change the category, or choose Nobody.')
         if data.get('is_recurring'):
             if not data.get('recurrence_interval'):
                 self.add_error('recurrence_interval', 'Choose how often the cost repeats.')

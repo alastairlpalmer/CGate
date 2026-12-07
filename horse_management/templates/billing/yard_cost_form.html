@@ -35,6 +35,16 @@
                           <p id="{{ form.category.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.category.errors.0 }}</p>
                         {% endif %}
                     </div>
+                    {% if form.staff %}
+                    <div>
+                        <label for="id_staff" class="block text-sm font-medium text-charcoal">Paid to</label>
+                        {{ form.staff }}
+                        <p class="mt-1 text-xs text-sage">{{ form.staff.help_text }}</p>
+                        {% if form.staff.errors %}
+                          <p id="{{ form.staff.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.staff.errors.0 }}</p>
+                        {% endif %}
+                    </div>
+                    {% endif %}
                     <div>
                         <label for="id_date" class="block text-sm font-medium text-charcoal">Date *</label>
                         {{ form.date }}

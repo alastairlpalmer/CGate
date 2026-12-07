@@ -15,6 +15,7 @@ overdue). ``tone`` is '' or 'alert', for a figure that needs a look.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import DecimalField, ExpressionWrapper, F, Sum, Value
@@ -104,7 +105,8 @@ def _office(user, site, today, needs_action, items, can):
     Finances overview's four (Outstanding, Unbilled, Revenue and Costs this
     month), Owners, Notifications, and Xero only when it has a problem.
     To approve shows when a charge request or a farrier visit waits, and
-    Staff when a staff certificate is due (from ``items``: no query).
+    Staff when a staff certificate is due (from ``items``: no query), and
+    Staff hours while last month is not sent to payroll (one query).
     The Money card's numbers come from the same place
     (core.dashboard.money.snapshot), so the page shows each number once,
     as figures; Outstanding keeps the card's age bar. Drafts to send are in
@@ -139,6 +141,10 @@ def _office(user, site, today, needs_action, items, can):
     if can('staff'):
         tile = _staff_certificates(items)
         if tile['value']:
+            tiles.append(tile)
+    if can('staff_hours'):
+        tile = _staff_hours(today)
+        if tile:
             tiles.append(tile)
     if can('finances'):
         from ..views.finances import month_totals
@@ -179,6 +185,29 @@ def _staff_certificates(items):
         'key': 'staff', 'label': 'Staff certificates', 'value': len(certificates),
         'meta': ' · '.join(parts) if parts else 'All in date',
         'url': reverse('staff_list') + '?certificates=due', 'tone': 'alert' if expired else '',
+    }
+
+
+def _staff_hours(today):
+    """Last month's staff hours, while the month is not sent to payroll
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2). One query; None when
+    the month has no hours or is locked."""
+    from django.db.models import Exists
+
+    from staff.hours import format_hours, month_start
+    from staff.models import MonthLock, WorkDay
+
+    first = month_start(month_start(today) - timedelta(days=1))
+    last = month_start(today) - timedelta(days=1)
+    total = WorkDay.objects.filter(date__gte=first, date__lte=last).exclude(
+        Exists(MonthLock.objects.filter(month=first)),
+    ).aggregate(total=Sum('hours'))['total']
+    if not total:
+        return None
+    return {
+        'key': 'staff_hours', 'label': 'Staff hours', 'value': format_hours(total),
+        'meta': f'{first:%B}: not sent to payroll',
+        'url': reverse('staff_month') + f'?month={first:%Y-%m}', 'tone': '',
     }
 
 

@@ -10,6 +10,8 @@ docs/DATA_RETENTION.md, Staff).
 * The emergency contact is deleted on the day the person leaves
   (StaffMemberForm.save). ``apply_retention`` deletes a leaver
   ``STAFF_RETENTION_YEARS`` after the day they left.
+* ``apply_hours_retention`` deletes hours, holiday and absence days, and
+  saved weeks ``STAFF_RECORDS_YEARS`` after the day (phase S2).
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from __future__ import annotations
 import io
 import logging
 import zipfile
+from datetime import timedelta
 
 from django.conf import settings
 from django.db import transaction
@@ -58,10 +61,26 @@ def export_staff_member(member) -> bytes:
               f'certificates/{c.pk}-{_basename(c.file.name)}' if c.file else '']
              for c in certificates],
         ),
+        'hours.csv': csv_bytes(['Date', 'Hours', 'Day'], _hours_rows(member)),
+        'hours_settings.csv': csv_bytes(
+            ['Usual week (Monday to Sunday)', 'Irregular hours', 'Holiday allowance (days)',
+             'Leave year starts in', 'Opted out of the 48-hour week', 'Opt-out signed on'],
+            [[' / '.join(str(member.usual_for(day) or '-') for day in range(7)),
+              'Yes' if member.irregular_hours else 'No', member.holiday_allowance,
+              member.get_leave_year_start_display(), 'Yes' if member.opted_out_48h else 'No',
+              member.opt_out_date]],
+        ),
+        'payments.csv': csv_bytes(
+            ['Date', 'Description', 'Amount'],
+            [[cost.date, cost.description, cost.amount]
+             for cost in member.payments.order_by('date')],
+        ),
     }
     stored = [(f'certificates/{c.pk}-{_basename(c.file.name)}', c.file) for c in certificates if c.file]
     if member.photo:
         stored.append((f'photo/{_basename(member.photo.name)}', member.photo))
+    if member.opt_out_file:
+        stored.append((f'opt-out/{_basename(member.opt_out_file.name)}', member.opt_out_file))
 
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
@@ -70,7 +89,11 @@ def export_staff_member(member) -> bytes:
             'person.csv          Details as they are now.\n'
             'person_history.csv  Earlier versions of those details.\n'
             'certificates.csv    Certificates. The copies are in certificates/.\n'
+            'hours.csv           Hours worked, holiday, days off and absences, day by day.\n'
+            'hours_settings.csv  The usual week, the holiday allowance and the 48-hour opt-out.\n'
+            'payments.csv        Payments to the person that the yard recorded.\n'
             'photo/              The photo, if there is one.\n'
+            'opt-out/            The signed 48-hour opt-out form, if there is one.\n'
         ))
         for name, data in files.items():
             archive.writestr(name, data)
@@ -81,6 +104,23 @@ def export_staff_member(member) -> bytes:
             except (FileNotFoundError, OSError):
                 logger.warning('Staff export: a file of staff member %s is missing from storage.', member.pk)
     return buffer.getvalue()
+
+
+def _hours_rows(member):
+    from .hours import Cell, format_hours
+    from .models import DayMark
+
+    days = {}
+    for work in member.work_days.all():
+        days[work.date] = Cell(work.hours)
+    labels = dict(DayMark.Kind.choices)
+    rows = {}
+    for day, cell in days.items():
+        rows[day] = [day, format_hours(cell.hours), '']
+    for mark in member.day_marks.all():
+        row = rows.setdefault(mark.date, [mark.date, '', ''])
+        row[2] = labels[mark.kind] + (' (half day)' if mark.half_day else '')
+    return [rows[day] for day in sorted(rows)]
 
 
 def _delete_file(field) -> None:
@@ -104,17 +144,22 @@ def delete_staff_member(member) -> None:
     for cert in member.certificates.all():
         delete_certificate(cert)
     _delete_file(member.photo)
+    _delete_file(member.opt_out_file)
     pk = member.pk
     history = member.history.model
     member.delete()
-    # The deletion adds a history row too: it holds the same details.
+    # The deletion adds a history row too: it holds the same details. The
+    # hours and day marks go with the person (CASCADE); their history too.
     history.objects.filter(id=pk).delete()
+    from .models import DayMark, WorkDay
+    WorkDay.history.model.objects.filter(staff_id=pk).delete()
+    DayMark.history.model.objects.filter(staff_id=pk).delete()
 
 
 # ── Retention ────────────────────────────────────────────────────────────────
 
-def retention_cutoff():
-    years = settings.STAFF_RETENTION_YEARS
+def retention_cutoff(years=None):
+    years = settings.STAFF_RETENTION_YEARS if years is None else years
     today = timezone.localdate()
     try:
         return today.replace(year=today.year - years)
@@ -134,4 +179,20 @@ def apply_retention() -> int:
     for member in leavers_past_retention():
         delete_staff_member(member)
         deleted += 1
+    return deleted
+
+
+@transaction.atomic
+def apply_hours_retention() -> int:
+    """Delete hours, day marks and saved weeks older than
+    STAFF_RECORDS_YEARS, with their history. Returns how many rows."""
+    from .models import DayMark, EnteredWeek, WorkDay
+
+    cutoff = retention_cutoff(settings.STAFF_RECORDS_YEARS)
+    deleted = 0
+    for model in (WorkDay, DayMark):
+        deleted += model.objects.filter(date__lt=cutoff).delete()[0]
+        model.history.model.objects.filter(date__lt=cutoff).delete()
+    # A week is kept while one of its days is in the period.
+    EnteredWeek.objects.filter(week_start__lt=cutoff - timedelta(days=6)).delete()
     return deleted

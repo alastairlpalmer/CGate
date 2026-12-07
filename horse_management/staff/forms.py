@@ -123,3 +123,59 @@ class CertificateForm(forms.ModelForm):
         if cleaned.get('kind') == Certificate.Kind.OTHER and not (cleaned.get('title') or '').strip():
             self.add_error('title', 'Enter the name of the certificate.')
         return cleaned
+
+
+DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+USUAL_FIELDS = tuple(f'usual_{day}' for day in range(7))
+
+
+class StaffHoursForm(forms.ModelForm):
+    """The usual week, holiday and the 48-hour opt-out of one person
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2; Full on Staff hours)."""
+
+    class Meta:
+        model = StaffMember
+        fields = [
+            'irregular_hours', 'holiday_allowance', 'leave_year_start',
+            'opted_out_48h', 'opt_out_date', 'opt_out_file',
+        ]
+        widgets = {
+            'irregular_hours': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+            'holiday_allowance': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.5', 'inputmode': 'decimal'}),
+            'leave_year_start': forms.Select(attrs={'class': 'form-select'}),
+            'opted_out_48h': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+            'opt_out_date': DATE_WIDGET,
+            'opt_out_file': forms.FileInput(attrs={'class': 'form-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # The usual week first: the week sheet starts from it.
+        usual = {}
+        for day, name in enumerate(DAY_NAMES):
+            value = self.instance.usual_for(day)
+            usual[f'usual_{day}'] = forms.DecimalField(
+                label=name, required=False, min_value=0, max_value=24, decimal_places=2,
+                initial=value.normalize() if value is not None else None,
+                widget=forms.NumberInput(attrs={
+                    'class': 'form-input', 'step': '0.25', 'inputmode': 'decimal', 'placeholder': '0',
+                }),
+            )
+        usual['usual_0'].help_text = 'Hours on a usual week. Empty: no work that day.'
+        self.fields = {**usual, **self.fields}
+
+    def clean(self):
+        data = super().clean()
+        if data.get('opted_out_48h') and not data.get('opt_out_date'):
+            self.add_error('opt_out_date', 'Give the date the person signed the opt-out.')
+        if data.get('opt_out_date') and data['opt_out_date'] > timezone.localdate():
+            self.add_error('opt_out_date', 'The date cannot be in the future.')
+        return data
+
+    def save(self, commit=True):
+        values = []
+        for day in range(7):
+            hours = self.cleaned_data.get(f'usual_{day}')
+            values.append(f'{hours.normalize():f}' if hours else '')
+        self.instance.usual_hours = values if any(values) else []
+        return super().save(commit)

@@ -424,6 +424,13 @@ class YardCost(SoftDeleteModel):
         ],
     )
     notes = models.TextField(blank=True)
+    # A Staff/Wages cost: the person paid (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+    # S2). The app records what was paid; it does not calculate pay. The
+    # cost stays when the person is deleted: it is the yard's own record.
+    staff = models.ForeignKey(
+        'staff.StaffMember', null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='payments', verbose_name='Paid to',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

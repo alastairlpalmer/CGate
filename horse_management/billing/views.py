@@ -10,7 +10,7 @@ from operator import attrgetter
 from django.contrib import messages
 
 from core.permissions import (
-    LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, deny, feature_required, has_feature_access,
+    LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, deny, feature_required, has_feature_access,
 )
 from core.views._popup import PopupFormMixin, is_popup_request, popup_saved_response
 from django.core.paginator import Paginator
@@ -792,7 +792,15 @@ class CostsListView(FeatureAccessMixin, ListView):
 
 # ── YardCost CRUD ────────────────────────────────────────────────
 
-class YardCostCreateView(FeatureAccessMixin, CreateView):
+class _YardCostFormMixin:
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        # "Paid to" (a person on the Staff page): Full on Staff hours and pay.
+        kwargs['show_staff'] = has_feature_access(self.request.user, 'staff_hours', LEVEL_FULL)
+        return kwargs
+
+
+class YardCostCreateView(FeatureAccessMixin, _YardCostFormMixin, CreateView):
     feature = 'costs'
     model = YardCost
     form_class = YardCostForm
@@ -802,7 +810,15 @@ class YardCostCreateView(FeatureAccessMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         initial['date'] = timezone.localdate()
+        # From a person's page: "Add a payment" (staff/views.py).
+        staff = self.request.GET.get('staff', '')
+        if staff.isdigit():
+            initial['staff'] = int(staff)
+            initial['category'] = YardCost.CostCategory.STAFF
         return initial
+
+    def get_success_url(self):
+        return safe_next(self.request) or super().get_success_url()
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -810,7 +826,7 @@ class YardCostCreateView(FeatureAccessMixin, CreateView):
         return response
 
 
-class YardCostUpdateView(FeatureAccessMixin, UpdateView):
+class YardCostUpdateView(FeatureAccessMixin, _YardCostFormMixin, UpdateView):
     feature = 'costs'
     model = YardCost
     form_class = YardCostForm

@@ -398,6 +398,21 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - **Help:** Users and roles, **The starter roles**.
 - Tests: `staff/test_starter_roles.py` (each role opens on its page: Yard, the main dashboard, Office; a role that exists is not changed; a second run adds nothing).
 
+**S2 built (7 December 2026):**
+- **Models** (`staff/models.py`, migration `staff/0003_hours`): `WorkDay` (person, date, hours; one a day; 0 to 24 hours), `DayMark` (holiday, day off, absent; all or half a day; no reason), `EnteredWeek` (the Office saved this person's week) and `MonthLock` (a month sent to payroll). On the person: the usual week, irregular hours, the holiday allowance, the leave year start, and the 48-hour opt-out with its date and an optional signed form. Hours and day marks keep their record history.
+- **Not built:** the site and the notes on a `WorkDay` (6.2). The yard can ask for them later.
+- **The week sheet** (`/staff/hours/`, `staff/hours.py`): a box for each person and day. Hours (7.5, 7,5 or 7:30), H, O, A, H/2, A/2, or hours with a half day ("4 H/2"). A week that nobody saved starts from the usual week and shows **Not entered**; nothing is saved before **Save the week**. A box that differs from the usual week is marked. **Copy last week**. On a phone, one person at a time (`?person=`). A wrong box saves nothing.
+- **The month** (`/staff/hours/month/`): each person's hours on each day, the totals, holiday and absent days, and the weeks not entered. **Download CSV**: one line for each person and day (Name, Date, Hours, Day), no pay. **Mark as sent to payroll** (Full) locks the month; a change to it then needs a reason, kept in the record history (`history_change_reason`). **Open again** removes the lock.
+- **Pay:** `YardCost.staff` (**Paid to**, migration `billing/0029_yard_cost_staff`), only for a Staff/Wages cost, and only in the form for Full on Staff hours and pay. Without it, a save keeps the link. The cost stays when the person is deleted. **Add a payment** on the person's page opens a new Staff/Wages cost for them.
+- **The person's page:** **Hours and pay** (the last 6 months: hours, holiday, absent days, paid), the usual week, holiday (days left; or for irregular hours, 12.07% of the hours worked with the GOV.UK link), the 48-hour opt-out, the warnings, the payments, and **Settings** (pop-up). With Staff hours and no Staff: `/staff/<pk>/hours/`.
+- **Warnings** (`staff/rules.py`, show only): more than 48 hours a week on average over 17 weeks without an opt-out; fewer than 2 days with no work in 14. Each number has its source and the date it was checked.
+- **Access:** feature `staff_hours` ("Staff hours and pay", group Manage, View or Full), in the Office section. The **Staff** link shows for Staff or Staff hours; a People | Hours | Month switch on the pages. Migration `staff/0004_starter_roles_staff_hours` gives the starter **Office** role Full, and the other starter roles Hidden, only where the role is unchanged.
+- **Office:** a **Staff hours** figure with last month's hours while that month is not sent to payroll (one query).
+- **Personal data:** the ZIP export holds the hours, the hours settings, the opt-out form and the payments. **Delete** removes the hours and their history. The retention job deletes hours, day marks and saved weeks `STAFF_RECORDS_YEARS` (6) after the day. `docs/DATA_RETENTION.md` has the rows.
+- **Help:** the **Staff** guide: Record the hours, The month for payroll, Warnings and holiday.
+- Tests: `staff/test_hours.py`.
+- **Before the yard uses it:** tell staff what the app records and why (6.6). The payroll format waits for discovery (decision 11); the CSV is plain.
+
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 
 ---

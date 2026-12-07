@@ -23,6 +23,8 @@ Settings, Users.
         {% endif %}
     </div>
 
+    {% include 'staff/partials/_tabs.html' with staff_tab='people' %}
+
     {% if certificates_due %}
     <p class="text-sm"><a href="{% url 'staff_list' %}" class="link tap-pad">&larr; All staff</a></p>
     {% endif %}

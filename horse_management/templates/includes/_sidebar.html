@@ -198,7 +198,7 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
             </div>
             {% endif %}
 
-            {% if feature_access.owners.view or feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view or feature_access.staff.view %}
+            {% if feature_access.owners.view or feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view or feature_access.staff.view or feature_access.staff_hours.view %}
             <div class="nav-group{% if section == 'office' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'office' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
                 {% comment %}The Office page (docs/SECTION_DASHBOARDS_PLAN.md 6, D9): the
                 Finances overview, with Owners, Invoices and Charges under it.{% endcomment %}
@@ -239,8 +239,8 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                     <a href="{% if feature_access.charges.view %}{% url 'charge_list' %}{% else %}{% url 'costs_list' %}{% endif %}" data-nav="charges"
                        class="{% if nav == 'charges' %}nav-link-active{% else %}nav-link{% endif %}" title="Charges"><span class="sidebar-label">Charges</span></a>
                     {% endif %}
-                    {% if feature_access.staff.view %}
-                    <a href="{% url 'staff_list' %}" data-nav="staff"
+                    {% if feature_access.staff.view or feature_access.staff_hours.view %}
+                    <a href="{% if feature_access.staff.view %}{% url 'staff_list' %}{% else %}{% url 'staff_hours' %}{% endif %}" data-nav="staff"
                        class="{% if nav == 'staff' %}nav-link-active{% else %}nav-link{% endif %}" title="Staff"><span class="sidebar-label">Staff</span></a>
                     {% endif %}
                 </div>
