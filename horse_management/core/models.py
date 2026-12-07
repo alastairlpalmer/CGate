@@ -2275,7 +2275,8 @@ class DashboardPreference(models.Model):
     )
     # {"attention": {"visible": True, "order": 0}, ...}
     layout = models.JSONField(default=dict, blank=True)
-    # The site the dashboard's site switch was last set to; blank = all sites.
+    # The person's one site choice, shared by the dashboard and Locations
+    # (core.site_choice): a site name, '_all', '_none', or blank for none yet.
     site = models.CharField(max_length=100, blank=True, default='')
     # The location the Near you card highlights when GPS has no answer.
     pinned_location = models.ForeignKey(

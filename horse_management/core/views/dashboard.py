@@ -21,6 +21,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..dashboard import activity as activity_data
+from .. import site_choice
 from ..dashboard import attention, board, breeding, dismissals, metrics
 from ..dashboard import calendar as calendar_data
 from ..dashboard import money as money_data
@@ -56,18 +57,16 @@ def _headline(things, site, sites):
 def _site_context(request, pref):
     """Resolve the site switch.
 
-    ``?site=<name>`` saves the choice on the user's preference (blank means
-    all sites); a name that no longer exists falls back to all. Returns
-    ``(site, site_names)``.
+    ``?site=<name>`` saves the choice on the user's preference; blank, or
+    a name that no longer exists, saves All sites. It is the one site
+    choice that Locations reads too (core.site_choice). A choice that is
+    not a site here (All sites, Locations' No site, none yet) shows every
+    site. Returns ``(site, site_names)``.
     """
     names = board.site_names()
     if 'site' in request.GET:
         chosen = request.GET.get('site', '').strip()
-        if chosen not in names:
-            chosen = ''
-        if chosen != pref.site:
-            pref.site = chosen
-            pref.save(update_fields=['site', 'updated_at'])
+        site_choice.save(request.user, chosen if chosen in names else site_choice.ALL, pref=pref)
     site = pref.site if pref.site in names else ''
     return site, names
 
