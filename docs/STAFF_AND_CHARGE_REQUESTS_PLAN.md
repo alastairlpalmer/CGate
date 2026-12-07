@@ -11,6 +11,7 @@ Status: **Proposal. Nothing is built.** The decisions in section 1 are open.
 | Idea | Verdict | Why, in one line |
 |---|---|---|
 | A **Staff** page | **Yes. Start small.** Put it in **Manage**, not Office. | It is about who works on the yard and when. That is yard management. It also fills the Manage group, which is nearly empty today (fault R5). |
+| **Hours and work days** on the Staff page (added 7 December 2026) | **Yes.** Phase S2, before the rota. | The law tells an employer to keep records of hours. Grooms often work long days, and live-in grooms are a known risk for the minimum wage. The app records time. It does not calculate pay. |
 | Move **Charges** to Manage | **No.** Keep it in Office. | The Charges page is a money page: amounts, the yard's margin, invoiced or not, and Costs. Yard staff must not see the margin. |
 | The Office **approves** charges from yard staff | **Yes**, as **charge requests**. | Today a person without Full on Charges cannot type a cost at all, so extras are not billed. A request lets them put the charge in, and the Office checks it. |
 | **3 tiers** of user | **No new tier system.** Add 3 starter roles. | The role matrix already does this. The sidebar shows areas of work, not seniority. On a small yard, one person does all 3 jobs. |
@@ -33,9 +34,13 @@ Status: **Proposal. Nothing is built.** The decisions in section 1 are open.
 | 2 | Charges: keep in Office, or move to Manage? | **Keep in Office.** See 3.1. |
 | 3 | Who can approve a charge request? | **A role with Full on Charges.** This is the Office, and any yard manager that the yard trusts with money. |
 | 4 | Must every charge be approved? | **No.** Only charges from a role without Full on Charges. A person with Full on Charges puts charges in directly, as today. |
-| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S2). With fewer than 4 people, the rota can wait. |
-| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S2. |
-| 7 | Training's **Riders** list: join it to Staff? | **Yes, in phase S1.** One list of people, not two. See 6.4. |
+| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. |
+| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. |
+| 7 | Training's **Riders** list: join it to Staff? | **Yes, in phase S1.** One list of people, not two. See 6.5. |
+| 8 | Hours: clock in and out on a phone, typed timesheets, or both? | **Both.** Staff with a login clock in. The manager types hours for staff without a login, and for a missed day. |
+| 9 | Does any member of staff have an age under 18? | Needed for S2. The rules for young workers are stricter (6.2). |
+| 10 | Do staff live on the yard, or do night checks or foaling watch? | Needed for S2. Time on call at the yard can count as working time. Night checks get their own kind of entry. |
+| 11 | Which payroll software does the yard use? Xero Payroll? | Needed for the hours download (6.2). The app already connects to Xero for invoices. |
 
 ---
 
@@ -117,9 +122,9 @@ This keeps the 4 September decision ("one tier, keep it simple") true for yards 
 | **People list:** name, job, phone, sites, login or not | High. One place for every number. | S | **Phase S1** |
 | **Emergency contacts** | High. Needed on the day of an accident. | S | **Phase S1** |
 | **Certificates and expiry:** first aid, trailer licence, BHS stages | High. Insurers ask for them. They feed the existing reminders. | S–M | **Phase S1** |
-| **Who is on today, at which site** | High with 4 or more staff, or with part-time staff. Low with 2 or 3. | M | **Phase S2**, after decision 5 |
-| **Days off and holiday** | Medium. | M | **Phase S2.** Record the days only. Do not calculate the legal holiday allowance: the rules for part-time and irregular hours are complex. |
-| **Hours for payroll** | Medium. Payroll software does this. | M | **Later**, as a download for the payroll software only |
+| **Hours and work days:** clock in and out, typed hours, days worked, holiday and days off | High. See 3.5. | M–L | **Phase S2** |
+| **Who is on, planned (the rota)** | High with 4 or more staff, or with part-time staff. Low with 2 or 3. | M | **Phase S3**, after decision 5 |
+| **Hours for payroll** | Medium. | S | **Phase S2**, as a download. A push to Xero Payroll is later. |
 | **Daily jobs** (feed, muck out, turn out) | — | L | **Not Staff.** This is Yard work. Turnout and Feed already exist. |
 | **Pay, contracts, reviews, sickness reasons** | — | — | **Never.** An HR system does this. A sickness reason is health data (special category under UK GDPR). |
 
@@ -132,6 +137,20 @@ This keeps the 4 September decision ("one tier, keep it simple") true for yards 
 - Some staff have no login (a weekend helper).
 - Some logins are not staff (the farrier, the vet, the accountant).
 - So a Staff record can link to a login, and the Staff page shows "Login: Office role". **Logins and access stay in Settings** (F8), with their security rules.
+
+### 3.5 Hours and work days: why they fit
+
+**The line:** the app records **time** (when, where, how long). It does not record **pay** (rates, wages, contracts). The payroll software calculates the pay from the hours.
+
+**Why it is worth it:**
+- **The law asks for these records.** An employer must keep records that show the working time limits are met (Working Time Regulations 1998, regulation 9: kept for 2 years). Minimum wage records must be kept for at least 6 years if made on or after 1 April 2021 (HMRC).
+- **Grooms are a known risk.** Long days, early starts, and live-in staff on a salary can go below the minimum wage for each hour. The hours are the evidence that the yard paid correctly.
+- **Holiday for irregular hours.** For leave years that start on or after 1 April 2024, a worker with irregular hours builds up holiday at 12.07% of the hours worked in each pay period (GOV.UK). With the hours in the app, this is one sum.
+- **It replaces paper.** Many yards keep hours on paper or in a WhatsApp chat.
+
+**What it must not become:**
+- **Not tracking.** No GPS, no photos at clock-in, no fingerprints. The ICO's guidance on monitoring workers (October 2023) asks employers to tell staff what is recorded and why, and to do an impact assessment (DPIA) for high-risk monitoring. A clock-in button with a site is low risk. Location tracking is not.
+- **Not legal advice.** The app shows warnings (6.2). The yard decides. The numbers live in one table, so a change in the law is a change in one place.
 
 ---
 
@@ -195,32 +214,75 @@ This keeps the 4 September decision ("one tier, keep it simple") true for yards 
 - **Reminders:** a certificate that expires in 30 days shows in Notifications, as a vaccination does.
 - **Feature key `staff`:** Hidden, View, Full. View shows names, jobs, phones and certificate state. Full also shows emergency contacts and can edit.
 
-### 6.2 Phase S2: who is on
+### 6.2 Phase S2: hours and work days
+
+**What a person records:**
+- **`WorkSession`:** staff member, site, start, finish, break minutes, kind (**work**, **night check**), how it was made (**clocked** or **typed**), who typed it, notes. A night check or foaling watch is its own kind, because time on call at the yard can count as working time.
+- **`DayMark`:** staff member, date, kind (**holiday**, **day off**, **absent**), all day or half day. No reason for an absence: a reason can be health data.
+- **A work day** is a day with at least one session. The person's month shows each day as worked, holiday, day off or absent.
+
+**How it gets in:**
+- **Clock in on a phone.** A person whose login is linked to a staff record sees a **Start work** bar at the top of their home page (the Yard page for a groom). **Finish** asks for the break minutes, with the yard's usual break filled in. The site is the chosen site, and the person can change it.
+- **Typed hours.** A person with Full on Staff types hours for staff without a login. Any person can type a day they forgot to clock. A typed entry is marked "typed".
+- **No GPS, no photo, no fingerprint** (3.5).
+- **Later, if wanted:** start work from the yard's QR code, as the farrier page does. It shows that the person was at the yard, without location tracking.
+
+**The weekly check:**
+- A person with Full on Staff checks each person's week and marks it **checked**, as the yard checks a farrier visit (F5).
+- After the check, the week is locked. A change needs a reason. Every change stays in the audit trail: these records can be evidence.
+- **Notifications:** "Hours to check: 3 weeks" and "Did Sam forget to finish? Started 06:30 yesterday."
+
+**Warnings (show only, never block).** The numbers live in one table, `staff/rules.py`:
+
+| Check | Age 18 or more | Age under 18 |
+|---|---|---|
+| Break in a day | 20 minutes when the day is more than 6 hours | 30 minutes when the day is more than 4.5 hours |
+| Rest between 2 work days | 11 hours | 12 hours |
+| Rest in each week | 24 hours in 7 days (or 48 hours in 14 days) | 48 hours in 7 days |
+| Most hours | 48 a week, as an average over 17 weeks, unless the person opted out | 8 a day and 40 a week |
+
+- **The staff record gets:** date of birth (optional, Full only; the app needs it only to know "under 18"), and the 48-hour opt-out (yes or no, with a date and an optional file of the signed form).
+
+**Holiday:**
+- **Regular hours:** the Office types the allowance for the year. The page counts the days used and the days left.
+- **Irregular hours** (a box on the staff record): the page shows the holiday built up, at 12.07% of the hours worked in each pay period (leave years from 1 April 2024), with a link to the GOV.UK guidance. The Office decides. The app does not give legal advice.
+
+**For payroll:**
+- **Month view:** hours for each person, each day, with night checks apart, and a total.
+- **Download:** a CSV for the payroll software or the accountant. No pay, no rates.
+- **Later:** send the hours to Xero Payroll as timesheets, if the yard uses it (decision 11). The app connects to Xero today for invoices only, so this needs its own check of the Xero API and its permissions.
+
+**Access:**
+- **A person's own hours:** every person with a login linked to a staff record. No feature key is needed.
+- **Feature key `staff_hours`** (Hidden, View, Full). View: see everyone's hours and download the month. Full: type, change and check hours. **It is not in a section's `features`,** so it does not change a role's home page (section 7). The Office gets an **Hours for payroll** link on its page with View.
+
+### 6.3 Phase S3: who is on (the rota)
 
 Do this only after decisions 5 and 6.
 
-- **`Shift`:** staff member, date, site, part of day (all day, morning, afternoon), kind (**working**, **holiday**, **off**). No reason for an absence.
+- **`Shift`:** staff member, date, site, part of day (all day, morning, afternoon). Holiday and days off come from S2's day marks.
 - **Week view:** people down the side, days across the top. On a phone: one day at a time, as a list.
 - **Copy last week**, so the rota is quick to make.
 - **Yard page:** a figure "On today: 3" for the chosen site.
-- **Holiday:** the Office types a person's allowance for the year. The page counts the days used. It does not calculate the legal allowance.
+- **Planned and worked:** the week view shows the rota next to the hours from S2.
 
-### 6.3 Later, if the yard asks
+### 6.4 Later, if the yard asks
 
-- Hours for each person in a month, as a CSV for the payroll software.
 - "Recorded by" on the person's page: the health records, feed-outs and charge requests they put in.
 
-### 6.4 Riders (training)
+### 6.5 Riders (training)
 
 - A rider can be a member of staff, an owner or another person. So **Rider stays**, and gets an optional link to a `StaffMember`.
 - **Add staff** offers "Also a rider". **Add rider** offers to pick a member of staff.
 - A later change can join the two lists, if the yard finds two lists confusing.
 
-### 6.5 Personal data
+### 6.6 Personal data
 
 - **Staff are a new group of people whose data the app holds.** Add them to `docs/DATA_RETENTION.md`: how long to keep a leaver's record (the yard decides; common UK guidance is 6 years after the person leaves), and what to delete sooner (emergency contacts on the day they leave).
 - **The data export and erase tools** (`core/gdpr.py`) cover staff.
+- **Hours, day marks and the opt-out** are minimum wage and working time records. Keep them for at least 6 years (the longest rule, 3.5), then delete them.
 - **No health data.** No sickness reasons, no medical notes.
+- **Tell staff** what the app records and why, before S2 goes live. Write down the decision on an impact assessment (DPIA), as the ICO asks.
 
 ---
 
@@ -251,9 +313,10 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 | **C2** | The Office side: To approve tab (with farrier checks), figure, Notifications, warning in the invoice run | M | C1 |
 | **S1** | Staff: people, emergency contacts, certificates, reminders, the Manage link and card | M | Decisions 1 and 7 |
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
-| **S2** | Who is on: shifts, week view, holiday days, the Yard figure | M–L | Decisions 5 and 6 |
+| **S2** | Hours and work days: clock in and out, typed hours, day marks, the weekly check, warnings, holiday, the month download | M–L | S1; decisions 8 to 11; staff told (6.6) |
+| **S3** | Who is on: shifts, week view, the Yard figure, planned next to worked | M | S2; decisions 5 and 6 |
 
-**Recommended order:** C0, C1, C2, then S1, R, and S2 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe.
+**Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota.
 
 ---
 
@@ -263,7 +326,11 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - **The stylesheet limit** is 48,000 bytes (`core/tests/test_phone_speed.py`). The new pages reuse the existing classes: `.metric`, `.card`, `.section-header`, the list cards.
 - **The week view on a phone** is hard at 390 px. The phone gets one day at a time.
 - **Scope.** A rota grows into an HR product fast. Section 3.4 says what the Staff page never does.
-- **Two lists of people** (Staff and Riders) can confuse. Section 6.4 links them first, and leaves a join for later.
+- **Two lists of people** (Staff and Riders) can confuse. Section 6.5 links them first, and leaves a join for later.
+- **Hours are evidence.** A wrong or lost record can count against the yard in a dispute. So: the weekly check, the lock after it, a reason for each later change, and the audit trail. A deleted session goes to Recently Deleted, and the history keeps it.
+- **A forgotten Finish** gives a 20-hour day. The Notifications item asks the next morning, and the weekly check catches the rest.
+- **The law changes.** The working time numbers and the 12.07% rate live in `staff/rules.py`, with the source and the date checked next to each one.
+- **Staff can feel watched.** Clock-in with a site only, no location tracking, and staff told first (6.6).
 
 ---
 
@@ -274,3 +341,5 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - **C2:** approve (with and without a change of amount), refuse (with a reason); approve with a linked record calls `sync_record_charge` once; the To approve count; the 7-day mark; the invoice-run warning.
 - **S1:** each access level on the Staff page; emergency contacts are encrypted and hidden at View; a certificate due in 30 days shows in Notifications; the Manage page shows the Staff card; the nav marks Staff.
 - **R:** the starter roles open on the right page; the migration does not change a role that exists.
+- **S2:** clock in and finish; a typed day is marked "typed"; a person sees only their own hours without `staff_hours`; each warning in the table, for an adult and for a person under 18, at the limit and one minute over; the 17-week average with and without the opt-out; a checked week is locked and a change needs a reason; the 12.07% sum for an irregular-hours person; the month CSV has no pay; `staff_hours` does not change a role's home page.
+- **S3:** the week view on a computer and one day at a time on a phone; copy last week; the Yard figure for the chosen site.
