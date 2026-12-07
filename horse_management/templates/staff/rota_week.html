@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% load staff_tags %}
+
+{% block title %}Rota: {% if single_day %}{{ single_day|date:"j M" }}{% else %}week of {{ first|date:"j M" }}{% endif %} - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The rota (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S3; staff/rota.py): who
+is on each day, all day, in the morning or in the afternoon, at a site
+when the yard has more than one. Holiday, days off and absences come from
+the hours (S2) and show under the day. With Staff hours and pay, the
+hours worked show next to the plan. On a phone: one day at a time (?day=).
+{% endcomment %}
+<style>
+    .rota-sheet td, .rota-sheet th { padding: 0.375rem 0.25rem; vertical-align: top; }
+    .rota-sheet th.who, .rota-sheet td.who { position: sticky; left: 0; z-index: 1; background: #fff; padding-left: 0.75rem; min-width: 9rem; }
+    .rota-cell { min-width: 6.5rem; font-size: 0.8125rem; padding-left: 0.375rem; padding-right: 1.5rem; }
+    .rota-cell[data-on] { background: #f1f5f6; }
+    .rota-note { display: block; font-size: 0.75rem; color: #56737A; margin-top: 0.125rem; }
+    .rota-note.mark { color: sienna; }
+    .rota-today { box-shadow: inset 0 -2px 0 #3D5A63; }
+    .rota-off { color: #9cb2b8; }
+    @media (min-width: 768px) { .rota-save { display: flex; } }
+</style>
+<div class="space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Rota</h1>
+            <p class="page-subtitle">{% if single_day %}{{ single_day|date:"l j F Y" }}{% else %}Who is on, week of {{ first|date:"j M" }} to {{ last|date:"j M Y" }}{% endif %}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            {% if single_day %}
+            <a href="{{ prev_day_url }}" class="btn-secondary" aria-label="The day before">&larr;</a>
+            <a href="{{ today_url }}" class="btn-secondary">Today</a>
+            <a href="{{ next_day_url }}" class="btn-secondary" aria-label="The day after">&rarr;</a>
+            {% else %}
+            <a href="{{ prev_url }}" class="btn-secondary" aria-label="The week before">&larr;</a>
+            <a href="{{ this_week_url }}" class="btn-secondary">This week</a>
+            <a href="{{ next_url }}" class="btn-secondary" aria-label="The week after">&rarr;</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'staff/partials/_tabs.html' with staff_tab='rota' %}
+
+    {% if single_day %}
+    <p class="text-sm"><a href="{{ week_url }}" class="link tap-pad">&larr; The week</a></p>
+    {% endif %}
+
+    {% if not rows %}
+    <div class="card">
+        <p class="px-4 py-6 text-sm text-sage">Nobody works at the yard in this week. {% if feature_access.staff.full %}<a href="{% url 'staff_list' %}" class="link">Add the staff</a> first.{% endif %}</p>
+    </div>
+    {% else %}
+
+    {% if can_edit and not single_day %}
+    <p class="text-sm text-sage">Choose who is on each day. Holiday and days off come from the hours.
+        {% if fill != 'last' %}<a href="{{ copy_url }}" class="link tap-pad" data-testid="copy-last-week">Copy last week</a>{% else %}<span class="font-semibold">Copied from last week for the people with no shift this week. Save to keep it.</span>{% endif %}
+    </p>
+    {% endif %}
+
+    <form method="post" {% if not can_edit %}inert{% endif %} data-testid="rota-form">
+        {% csrf_token %}
+
+        {% if single_day %}
+        {# One day: a line for each person (the phone view). #}
+        <ul class="card divide-y divide-light-sage" data-testid="rota-day">
+            {% for row in rows %}
+            {% with cell=row.cells|index:day_index %}
+            <li class="flex items-center justify-between gap-3 px-4 py-2">
+                <div class="min-w-0">
+                    <label for="id_{{ cell.name }}" class="text-sm">{{ row.person.name }}</label>
+                    {% if cell.mark %}<span class="rota-note mark">{{ cell.mark }}</span>{% endif %}
+                    {% if cell.worked %}<span class="rota-note">Worked {{ cell.worked|hours }} h</span>{% endif %}
+                </div>
+                {% if cell.disabled %}
+                <span class="rota-off text-sm">Not at the yard</span>
+                {% elif can_edit %}
+                <div class="text-right">
+                    <select id="id_{{ cell.name }}" name="{{ cell.name }}" class="form-select rota-cell"{% if cell.value %} data-on{% endif %}{% if cell.error %} aria-invalid="true"{% endif %}>
+                        {% if cell.extra %}<option value="{{ cell.value }}" selected>{{ cell.label }}</option>{% endif %}{% for value, label in options %}<option value="{{ value }}"{% if value == cell.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                    </select>
+                    {% if cell.error %}<p class="mt-1 text-xs text-error-red" role="alert">{{ cell.error }}</p>{% endif %}
+                </div>
+                {% else %}
+                <span class="text-sm">{{ cell.label|default:"–" }}</span>
+                {% endif %}
+            </li>
+            {% endwith %}
+            {% endfor %}
+        </ul>
+        {% else %}
+
+        {# A phone: a line for each day, to open it. #}
+        <ul class="card divide-y divide-light-sage md:hidden" data-testid="rota-days">
+            {% for day, on in days %}
+            <li class="list-card">
+                <div class="flex-1 min-w-0">
+                    <a href="?day={{ day|date:'Y-m-d' }}" class="list-card-link"><span class="list-card-title">{{ day|date:"l j M" }}</span></a>
+                    <div class="list-card-meta">{% if on %}{{ on }} on{% else %}Nobody on the rota{% endif %}</div>
+                </div>
+                {% if day == today %}<span class="badge-info shrink-0">Today</span>{% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+
+        {# A computer: the week. #}
+        <div class="card overflow-hidden hidden md:block">
+            <div class="overflow-x-auto">
+                <table class="data-table rota-sheet" data-testid="rota-sheet">
+                    <thead>
+                        <tr>
+                            <th class="who" scope="col">Name</th>
+                            {% for day, on in days %}
+                            <th scope="col"{% if day == today %} class="rota-today"{% endif %}><a href="?day={{ day|date:'Y-m-d' }}" class="link">{{ day|date:"D j M" }}</a><br><span class="font-normal">{{ on }} on</span></th>
+                            {% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr data-testid="rota-row">
+                            <td class="who">{{ row.person.name }}{% if row.person.job_title %}<span class="rota-note">{{ row.person.job_title }}</span>{% endif %}</td>
+                            {% for cell in row.cells %}
+                            <td>
+                                {% if cell.disabled %}
+                                <span class="rota-off" title="Not at the yard on this day">&ndash;</span>
+                                {% elif can_edit %}
+                                <select name="{{ cell.name }}" class="form-select rota-cell" aria-label="{{ row.person.name }}, {{ cell.date|date:'l j M' }}"{% if cell.value %} data-on{% endif %}{% if cell.error %} aria-invalid="true"{% endif %}>
+                                    {% if cell.extra %}<option value="{{ cell.value }}" selected>{{ cell.label }}</option>{% endif %}{% for value, label in options %}<option value="{{ value }}"{% if value == cell.value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                                </select>
+                                {% if cell.error %}<span class="rota-note text-error-red" role="alert">{{ cell.error }}</span>{% endif %}
+                                {% else %}
+                                <span class="text-sm">{{ cell.label|default:"–" }}</span>
+                                {% endif %}
+                                {% if cell.mark %}<span class="rota-note mark">{{ cell.mark }}</span>{% endif %}
+                                {% if cell.worked %}<span class="rota-note">Worked {{ cell.worked|hours }} h</span>{% endif %}
+                            </td>
+                            {% endfor %}
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        {% if can_edit %}
+        {% if has_errors %}
+        <div class="alert-warning mt-4" role="alert"><p>Nothing was saved. Correct the days marked in red, then save again.</p></div>
+        {% endif %}
+        <div class="mt-4 justify-end {% if single_day %}flex{% else %}hidden rota-save{% endif %}">
+            <button type="submit" class="btn-primary" data-testid="save-rota">Save the rota</button>
+        </div>
+        {% endif %}
+    </form>
+    {% endif %}
+
+    {% if feature_access.staff_hours.full and not single_day %}
+    <p class="text-sm"><a href="{{ hours_url }}" class="link tap-pad" data-testid="hours-from-rota">Enter the hours for this week, from the rota &rarr;</a></p>
+    {% endif %}
+</div>
+{% endblock %}

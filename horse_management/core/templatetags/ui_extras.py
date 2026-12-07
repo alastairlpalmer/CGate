@@ -163,6 +163,8 @@ KIND_ICONS = {
     'departure': 'gate',
     'departure_expected': 'gate',
     'invoice': 'pound',
+    'charge_request': 'pound',
+    'certificate': 'document',
     'feed': 'hay',
     'capacity': 'fence',
     'calendar': 'calendar',

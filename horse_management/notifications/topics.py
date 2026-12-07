@@ -85,6 +85,10 @@ TOPICS = (
           ('training',), push=True),
     Topic('invoices_due', 'Invoices to chase', 'An invoice is not paid and is past its due date.',
           JOBS, Category.ACTION, ('invoice',), ('invoices',), push=True),
+    Topic('charge_requests', 'Charge requests', 'Yard staff asked for a charge, and it waits for you to approve it.',
+          JOBS, Category.ACTION, ('charge_request',), ('charges',), push=True),
+    Topic('staff_certificates', 'Staff certificates', 'A certificate of a member of staff runs out within 30 days.',
+          JOBS, Category.ACTION, ('certificate',), ('staff',), push=True),
 
     # ── When something happens ──
     Topic('arrivals', 'A horse arrives', 'Somebody logged an arrival.',

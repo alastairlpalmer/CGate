@@ -317,7 +317,9 @@ def owners_past_retention():
 
 
 def apply_retention() -> dict:
-    """Anonymise owners past retention, and drop old account events."""
+    """Anonymise owners past retention, drop old account events, and
+    delete staff who left more than STAFF_RETENTION_YEARS ago and hours
+    older than STAFF_RECORDS_YEARS (staff/gdpr.py)."""
     from .models import AuditEvent
 
     anonymised = 0
@@ -326,6 +328,12 @@ def apply_retention() -> dict:
         anonymised += 1
     event_cutoff = timezone.now() - timedelta(days=settings.AUDIT_EVENT_RETENTION_DAYS)
     events, _ = AuditEvent.objects.filter(created_at__lt=event_cutoff).delete()
-    result = {'owners_anonymised': anonymised, 'audit_events_deleted': events}
+    from staff.gdpr import apply_hours_retention
+    from staff.gdpr import apply_retention as apply_staff_retention
+    result = {
+        'owners_anonymised': anonymised, 'audit_events_deleted': events,
+        'staff_deleted': apply_staff_retention(),
+        'staff_hours_deleted': apply_hours_retention(),
+    }
     logger.info('Retention: %s', result)
     return result

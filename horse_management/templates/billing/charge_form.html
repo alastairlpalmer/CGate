@@ -9,6 +9,7 @@
     <div class="page-header">
         <div>
             <h1 class="page-title">{% if object %}Edit Charge{% else %}Add Charge{% endif %}</h1>
+            {% if object %}<p class="page-subtitle" data-testid="charge-added-by">Added {{ object.created_at|date:"j M Y" }}{% if object.created_by %} by {{ object.created_by.get_full_name|default:object.created_by.get_username }}{% endif %}</p>{% endif %}
         </div>
     </div>
 
@@ -163,6 +164,8 @@
             </div>
         </form>
     </div>
+
+    {% if object %}{% include "includes/history_panel.html" %}{% endif %}
 
 </div>
 

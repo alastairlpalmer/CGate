@@ -94,5 +94,11 @@ bandage, walking in hand (docs/INJURY_CARE_PLAN.md, 2.2).{% endcomment %}
     <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-pound"/></svg></span>
     <span class="qa-tile-label">Other charge</span>
 </a>
+{% elif feature_access.charge_requests.full %}
+{# Request charges, without Full on Charges: the Office approves it (C1). #}
+<a href="{% url 'charge_request_create' %}?horse={{ horse.pk }}" hx-get="{% url 'charge_request_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Request charge for {{ horse.name }}" class="{{ tile }}" data-testid="qa-request-charge">
+    <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-pound"/></svg></span>
+    <span class="qa-tile-label">Request charge</span>
+</a>
 {% endif %}
 {% endwith %}

@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 
+from billing import charge_requests
 from core.downloads import attachment_header
 from core.views._popup import is_popup_request, popup_saved_response
 from core.permissions import (
@@ -1125,12 +1126,25 @@ def invoice_generate_monthly(request):
                 names = ', '.join(o.name for o in skipped)
                 msg += f" Skipped {len(skipped)} (already invoiced): {names}."
             messages.success(request, msg)
+            # Charge requests are not charges until someone approves them,
+            # so these invoices do not have them
+            # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
+            still_waiting = charge_requests.waiting_in_month(year, month)
+            if still_waiting:
+                messages.warning(
+                    request,
+                    f"{still_waiting} charge request{'s' if still_waiting != 1 else ''} for this month "
+                    f"still wait{'s' if still_waiting == 1 else ''} for approval, so "
+                    f"{'they are' if still_waiting != 1 else 'it is'} not on these invoices. "
+                    "Approve them on Charges, To approve. They go on the next invoice.",
+                )
             return redirect('invoice_list')
     else:
         form = MonthlyInvoiceForm()
 
     return render(request, 'invoicing/invoice_generate.html', {
         'form': form,
+        'waiting_requests': charge_requests.waiting_by_month(),
     })
 
 

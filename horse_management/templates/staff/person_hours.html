@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ person.name }}: hours and pay - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+One person's hours and pay, for a user with Staff hours and pay and no
+Staff (staff/hours_views.py, person_hours). With Staff, the person's page
+holds the same part.
+{% endcomment %}
+<div class="max-w-3xl mx-auto space-y-4">
+    <p class="text-sm"><a href="{% url 'staff_hours' %}" class="link tap-pad">&larr; Hours</a></p>
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{{ person.name }}</h1>
+            <p class="page-subtitle">{{ person.job_title|default:"No job given" }}{% if not person.is_active %} &middot; Left on {{ person.end_date|date:"j M Y" }}{% endif %}</p>
+        </div>
+    </div>
+    {% include 'staff/partials/_person_hours.html' %}
+</div>
+{% endblock %}

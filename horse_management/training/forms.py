@@ -388,24 +388,57 @@ class VenueForm(forms.ModelForm):
 class RiderForm(forms.ModelForm):
     class Meta:
         model = Rider
-        fields = ['name', 'user', 'position']
+        fields = ['staff', 'name', 'user', 'position']
         widgets = {
+            'staff': forms.Select(attrs={'class': 'form-select'}),
             'name': forms.TextInput(attrs={'class': 'form-input'}),
             'user': forms.Select(attrs={'class': 'form-select'}),
             'position': forms.NumberInput(attrs={'class': 'form-input', 'min': 0}),
         }
         labels = {'user': 'Login'}
-        help_texts = {'user': 'Optional. A rider with a login sees their own horses at the top of the board.'}
+        help_texts = {
+            'user': 'Optional. A rider with a login sees their own horses at the top of the board.',
+            'staff': 'Optional. Pick the person if they are on the Staff page. Leave the name empty to use theirs.',
+        }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, show_staff=False, **kwargs):
         super().__init__(*args, **kwargs)
         from django.contrib.auth import get_user_model
+
+        from staff.models import StaffMember
         users = Q(is_active=True, rider__isnull=True)
         if self.instance.user_id:
             users |= Q(pk=self.instance.user_id)
         self.fields['user'].queryset = get_user_model().objects.filter(users).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
         self.fields['user'].required = False
+        # Staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.5): current staff
+        # who are not a rider yet. No box when there are none.
+        people = Q(is_active=True, rider__isnull=True)
+        if self.instance.staff_id:
+            people |= Q(pk=self.instance.staff_id)
+        staff = StaffMember.objects.filter(people).order_by('name')
+        if show_staff and staff.exists():
+            self.fields['staff'].queryset = staff
+            self.fields['staff'].empty_label = 'Not on the Staff page'
+            self.fields['name'].required = False
+        else:
+            del self.fields['staff']
+
+    def clean(self):
+        cleaned = super().clean()
+        person = cleaned.get('staff')
+        if not (cleaned.get('name') or '').strip():
+            if person is not None:
+                cleaned['name'] = person.name
+                self.instance.name = person.name
+            else:
+                self.add_error('name', 'Enter the name of the rider.')
+        if person is not None and not cleaned.get('user') and person.user_id:
+            # The person's login, unless another rider has it already.
+            if not Rider.objects.filter(user_id=person.user_id).exclude(pk=self.instance.pk).exists():
+                cleaned['user'] = person.user
+        return cleaned
 
 
 class WeekPlanForm(forms.Form):

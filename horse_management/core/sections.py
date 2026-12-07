@@ -58,9 +58,12 @@ SECTIONS = {
         key='office',
         label='Office',
         url_name='office_dashboard',
-        features=('owners', 'invoices', 'charges', 'costs', 'finances'),
-        collectors=frozenset({'invoice', 'rate', 'document', 'calendar'}),
-        kinds=frozenset({'invoice', 'rate', 'document', 'calendar'}),
+        # Staff and Staff hours (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1
+        # and S2). Never
+        # charge_requests: a groom with Request charges would see Office.
+        features=('owners', 'invoices', 'charges', 'costs', 'finances', 'staff', 'staff_hours'),
+        collectors=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar'}),
+        kinds=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar'}),
         timeline=frozenset({'charges', 'invoices'}),
         widgets=('metrics', 'upcoming', 'activity', 'charts'),
     ),

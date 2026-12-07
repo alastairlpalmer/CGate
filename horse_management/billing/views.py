@@ -10,7 +10,7 @@ from operator import attrgetter
 from django.contrib import messages
 
 from core.permissions import (
-    LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, deny, feature_required, has_feature_access,
+    LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, deny, feature_required, has_feature_access,
 )
 from core.views._popup import PopupFormMixin, is_popup_request, popup_saved_response
 from django.core.paginator import Paginator
@@ -20,16 +20,20 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.utils.functional import cached_property
+from django.views.generic import CreateView, DeleteView, FormView, ListView, UpdateView
 
+from core import audit
 from core.models import Horse, Owner
 from core.views._next import safe_next
 from core.views._undo import undo_tag
 
 from .forms import (
-    ExtraChargeForm, FeedOutForm, FeedStockForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
+    ChargeRequestApproveForm, ChargeRequestForm, ChargeRequestRefuseForm, ExtraChargeForm, FeedOutForm,
+    FeedStockForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
 )
-from .models import ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
+from . import charge_requests
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
 from core.templatetags.ui_extras import gbp
 
 
@@ -158,6 +162,221 @@ def charge_margin(request):
     ))
 
 
+# ── Charge requests (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, phase C1) ──
+
+class ChargeRequestCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
+    """Request a charge for one horse, for the Office to approve.
+
+    A person with Full on Charges adds the charge itself, so this page
+    sends them to Add Charge.
+    """
+
+    feature = 'charge_requests'
+    model = ChargeRequest
+    form_class = ChargeRequestForm
+    template_name = 'billing/charge_request_form.html'
+    success_url = reverse_lazy('my_charge_requests')
+    popup_intro = 'The Office checks the charge before it is billed.'
+    popup_main_fields = ('horse', 'service_item', 'date', 'description', 'amount')
+
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and charge_requests.can_bill(request.user):
+            url = reverse('charge_create')
+            horse_id = request.GET.get('horse', '')
+            return redirect(f'{url}?horse={horse_id}' if horse_id.isdigit() else url)
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_popup_submit_label(self):
+        return 'Send to the Office'
+
+    def get_initial(self):
+        initial = super().get_initial()
+        initial['date'] = timezone.localdate()
+        horse_id = self.request.GET.get('horse', '')
+        if horse_id.isdigit():
+            initial['horse'] = horse_id
+        return initial
+
+    def form_valid(self, form):
+        item = form.cleaned_data.get('service_item')
+        request_row = form.instance
+        request_row.requested_by = self.request.user
+        request_row.owner = request_row.horse.current_owner
+        request_row.service_item = item
+        request_row.list_price = item.price if item is not None else None
+        messages.info(
+            self.request,
+            f"Charge of {gbp(request_row.amount)} for {request_row.horse.name} sent to the "
+            "Office to approve. See it in My charge requests.",
+        )
+        return super().form_valid(form)
+
+
+@feature_required('charge_requests')
+def my_charge_requests(request):
+    """The person's own charge requests, with what the Office decided."""
+    page = Paginator(charge_requests.mine(request.user), 50).get_page(request.GET.get('page'))
+    return render(request, 'billing/my_charge_requests.html', {
+        'page_obj': page,
+        'charge_requests': page.object_list,
+        'is_paginated': page.has_other_pages(),
+        'can_bill': charge_requests.can_bill(request.user),
+    })
+
+
+# ── To approve (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2) ──────────
+
+# The edit page of each kind of health record a request can be for.
+RECORD_EDIT_URLS = {
+    'vaccination': 'vaccination_update',
+    'farriervisit': 'farrier_update',
+    'wormingtreatment': 'worming_update',
+    'wormeggcount': 'egg_count_update',
+    'vetvisit': 'vet_visit_update',
+}
+
+
+def _record_url(req):
+    url_name = RECORD_EDIT_URLS.get(req.record_type.model) if req.record_type_id else None
+    return reverse(url_name, args=[req.record_id]) if url_name else ''
+
+
+@feature_required('charges')
+def charge_approvals(request):
+    """The Charges page's To approve tab: charge requests, and farrier
+    visits to check (the other check the Office makes, F5)."""
+    from health import farrier_yard
+
+    today = timezone.localdate()
+    reqs = list(charge_requests.waiting()[:200])
+    for req in reqs:
+        req.days_waiting = (today - timezone.localtime(req.requested_at).date()).days
+        req.is_old = req.days_waiting > charge_requests.OLD_DAYS
+        req.record_url = _record_url(req)
+    visits = list(
+        farrier_yard.visits_needing_attention()
+        .select_related('provider').prefetch_related('farrier_visits').order_by('date', 'pk')[:100]
+    )
+    for visit in visits:
+        visit.line_count = len(visit.farrier_visits.all())
+        visit.line_total = sum((r.cost for r in visit.farrier_visits.all()), Decimal('0'))
+    return render(request, 'billing/charge_approvals.html', {
+        'charge_requests': reqs,
+        'farrier_visits': visits,
+        'old_days': charge_requests.OLD_DAYS,
+    })
+
+
+class _DecideRequestView(PopupFormMixin, FeatureAccessMixin, FormView):
+    """Approve or refuse one waiting request, in the pop-up sheet or a page."""
+
+    feature = 'charges'
+    template_name = 'billing/charge_request_decide.html'
+    popup_add_another = False
+    popup_intro_template = 'billing/partials/_charge_request_summary.html'
+
+    @cached_property
+    def charge_request(self):
+        return get_object_or_404(
+            ChargeRequest.objects.select_related('horse', 'owner', 'requested_by', 'service_item', 'record_type'),
+            pk=self.kwargs['pk'],
+        )
+
+    def _decided(self):
+        messages.info(self.request, "Someone decided this request already.")
+        if self.in_popup:
+            return popup_saved_response()
+        return redirect('charge_approvals')
+
+    def get(self, request, *args, **kwargs):
+        if not self.charge_request.is_waiting:
+            return self._decided()
+        return super().get(request, *args, **kwargs)
+
+    def post(self, request, *args, **kwargs):
+        if not self.charge_request.is_waiting:
+            return self._decided()
+        return super().post(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        req = self.charge_request
+        req.record_url = _record_url(req)
+        context['charge_request'] = req
+        context['decide_title'] = self.decide_title
+        return context
+
+    def done(self, level, text):
+        level(self.request, text)
+        if self.in_popup:
+            return popup_saved_response()
+        return redirect('charge_approvals')
+
+
+class ChargeRequestApproveView(_DecideRequestView):
+    form_class = ChargeRequestApproveForm
+    decide_title = 'Approve charge request'
+
+    def get_popup_submit_label(self):
+        return 'Approve'
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['charge_request'] = self.charge_request
+        return kwargs
+
+    def get_initial(self):
+        req = self.charge_request
+        return {'amount': req.amount, 'owner': req.owner or req.horse.current_owner}
+
+    def form_valid(self, form):
+        req = self.charge_request
+        if form.cleaned_data['outcome'] == ChargeRequestApproveForm.ABSORB:
+            status, req = charge_requests.absorb(
+                req.pk, self.request.user, amount=form.cleaned_data['amount'],
+                note=form.cleaned_data.get('note', ''), yard_cost=form.cleaned_data.get('add_yard_cost', False),
+            )
+            if status == 'decided':
+                return self._decided()
+            cost = ' Added to the yard\'s costs.' if req.yard_cost_id else ''
+            return self.done(
+                messages.success,
+                f"Approved: the yard pays {gbp(form.cleaned_data['amount'])} for {req.horse.name}. "
+                f"Nothing is billed to the owner.{cost}",
+            )
+        status, req = charge_requests.approve(
+            req.pk, self.request.user,
+            amount=form.cleaned_data['amount'], owner=form.cleaned_data['owner'],
+        )
+        name = req.horse.name
+        if status == 'approved':
+            return self.done(messages.success, f"Approved: {gbp(req.charge.amount)} for {name} is on the next invoice.")
+        if status == 'record_billed':
+            return self.done(messages.info, f"The record for {name} has a cost already, so it is billed. The request is closed.")
+        if status == 'decided':
+            return self._decided()
+        if status == 'record_gone':
+            form.add_error(None, "Its health record was deleted. Refuse the request, or add the charge on the Charges page.")
+        else:
+            form.add_error(None, f"{name} has no current owner to bill. Give the horse an owner, then approve.")
+        return self.form_invalid(form)
+
+
+class ChargeRequestRefuseView(_DecideRequestView):
+    form_class = ChargeRequestRefuseForm
+    decide_title = 'Refuse charge request'
+
+    def get_popup_submit_label(self):
+        return 'Refuse'
+
+    def form_valid(self, form):
+        status, req = charge_requests.refuse(self.charge_request.pk, self.request.user, form.cleaned_data['reason'])
+        if status == 'decided':
+            return self._decided()
+        who = req.requested_by.get_full_name() or req.requested_by.get_username() if req.requested_by else 'The person who asked'
+        return self.done(messages.success, f"Refused. {who} sees the reason in My charge requests.")
+
+
 # The most charges the Add margin page shows, and so changes, at one time.
 MARGIN_PAGE_ROWS = 300
 
@@ -275,6 +494,13 @@ class ExtraChargeUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView):
             messages.error(request, "This charge has already been invoiced and cannot be edited.")
             return redirect('charge_list')
         return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if not self.in_popup:
+            # Who added the charge, and every change since (core/audit.py).
+            context['history_entries'] = audit.history_for(self.object)
+        return context
 
     def form_valid(self, form):
         messages.success(self.request, "Charge updated successfully.")
@@ -566,7 +792,15 @@ class CostsListView(FeatureAccessMixin, ListView):
 
 # ── YardCost CRUD ────────────────────────────────────────────────
 
-class YardCostCreateView(FeatureAccessMixin, CreateView):
+class _YardCostFormMixin:
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        # "Paid to" (a person on the Staff page): Full on Staff hours and pay.
+        kwargs['show_staff'] = has_feature_access(self.request.user, 'staff_hours', LEVEL_FULL)
+        return kwargs
+
+
+class YardCostCreateView(FeatureAccessMixin, _YardCostFormMixin, CreateView):
     feature = 'costs'
     model = YardCost
     form_class = YardCostForm
@@ -576,7 +810,15 @@ class YardCostCreateView(FeatureAccessMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         initial['date'] = timezone.localdate()
+        # From a person's page: "Add a payment" (staff/views.py).
+        staff = self.request.GET.get('staff', '')
+        if staff.isdigit():
+            initial['staff'] = int(staff)
+            initial['category'] = YardCost.CostCategory.STAFF
         return initial
+
+    def get_success_url(self):
+        return safe_next(self.request) or super().get_success_url()
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -584,7 +826,7 @@ class YardCostCreateView(FeatureAccessMixin, CreateView):
         return response
 
 
-class YardCostUpdateView(FeatureAccessMixin, UpdateView):
+class YardCostUpdateView(FeatureAccessMixin, _YardCostFormMixin, UpdateView):
     feature = 'costs'
     model = YardCost
     form_class = YardCostForm
@@ -845,8 +1087,17 @@ def feed_out_create(request, location_pk):
             'has_owner': owner is not None,
         })
 
+    # Recharging bills owners, so it follows the cost rule of a health
+    # record: Full on Charges bills, Request charges sends requests, and a
+    # person with neither gets no recharge option
+    # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, the feed gap).
+    request_only = charge_requests.can_request(request.user)
+    can_recharge = request_only or charge_requests.can_bill(request.user)
+
     if request.method == 'POST':
         form = FeedOutForm(request.POST)
+        if not can_recharge:
+            form.fields.pop('is_recharged', None)
         if form.is_valid():
             with transaction.atomic():
                 feed_out = form.save(commit=False)
@@ -903,6 +1154,9 @@ def feed_out_create(request, location_pk):
                 # remainder) with the yard eating the difference.
                 skipped_ownerless = []
                 zero_cost_recharge = False
+                # "Request charges" without Full on Charges: the recharge
+                # goes in as requests (request_only, above).
+                requested = 0
                 if feed_out.is_recharged and feed_out.total_cost <= 0:
                     # No cost and no priced stock to derive one from: every
                     # selected horse used to get a permanent £0.00 charge
@@ -936,21 +1190,43 @@ def feed_out_create(request, location_pk):
                         leftover_pennies = int(
                             (feed_out.total_cost - per_horse * count) / Decimal('0.01')
                         )
+                        description = (
+                            f"{feed_out.get_feed_type_display()} - {location.name}"
+                            + (f" ({feed_out.quantity})" if feed_out.quantity else "")
+                        )
                         for i, (horse, owner) in enumerate(billable):
                             amount = per_horse + (Decimal('0.01') if i < leftover_pennies else 0)
+                            if request_only:
+                                # Phase C1: the Office approves each share.
+                                # A share of £0.00 bills nothing, so it is
+                                # not a request.
+                                if amount > 0:
+                                    ChargeRequest.objects.create(
+                                        horse=horse, owner=owner, charge_type='feed',
+                                        date=feed_out.date, description=description,
+                                        amount=amount, feed_out=feed_out,
+                                        requested_by=request.user,
+                                    )
+                                    requested += 1
+                                continue
                             ExtraCharge.objects.create(
                                 horse=horse,
                                 owner=owner,
                                 charge_type='feed',
                                 date=feed_out.date,
-                                description=f"{feed_out.get_feed_type_display()} - {location.name}"
-                                            + (f" ({feed_out.quantity})" if feed_out.quantity else ""),
+                                description=description,
                                 amount=amount,
                                 split_by_ownership=True,
                                 feed_out=feed_out,
                             )
 
             messages.success(request, f"Feed out recorded for {location.name}.")
+            if requested:
+                messages.info(
+                    request,
+                    f"Recharge sent to the Office to approve: {requested} "
+                    f"request{'s' if requested != 1 else ''}. See them in My charge requests.",
+                )
             if zero_cost_recharge:
                 messages.warning(
                     request,
@@ -970,11 +1246,14 @@ def feed_out_create(request, location_pk):
             return redirect('location_detail', pk=location.pk)
     else:
         form = FeedOutForm(initial={'date': timezone.localdate()})
+        if not can_recharge:
+            form.fields.pop('is_recharged', None)
 
     template = 'billing/partials/feed_out_form.html' if in_popup else 'billing/feed_out_form.html'
     return render(request, template, {
         'in_popup': in_popup,
         'form': form,
+        'recharge_is_request': request_only,
         'location': location,
         'horses_with_owners': horses_with_owners,
     })

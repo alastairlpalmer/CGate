@@ -21,7 +21,7 @@ from urllib.parse import urlencode
 from decimal import Decimal
 
 from django.db.models import (
-    DecimalField, Exists, ExpressionWrapper, F, OuterRef, Q, Sum, Value,
+    Count, DecimalField, Exists, ExpressionWrapper, F, Min, OuterRef, Q, Sum, Value,
 )
 from django.db.models.functions import Coalesce
 from django.urls import reverse
@@ -38,7 +38,10 @@ SEVERITY_ORDER = {'overdue': 0, 'due': 1, 'info': 2}
 
 # Kinds that belong in the inbox whatever their date: they have no natural
 # "day" and would otherwise never surface.
-INBOX_ALWAYS = frozenset({'egg_count', 'document', 'departure', 'feed', 'rate', 'capacity', 'training_no_work'})
+INBOX_ALWAYS = frozenset({
+    'egg_count', 'document', 'departure', 'feed', 'rate', 'capacity', 'training_no_work', 'charge_request',
+    'certificate',
+})
 
 # Kinds the health bulk form can record for several horses at once.
 BULK_ACTION_TYPES = {
@@ -86,6 +89,8 @@ KIND_LABELS = {
     'departure': 'Departure to confirm',
     'departure_expected': 'Expected departure',
     'invoice': 'Invoice',
+    'charge_request': 'Charge requests',
+    'certificate': 'Staff certificate',
     'feed': 'Feed stock',
     'capacity': 'Over capacity',
     'calendar': 'Calendar item',
@@ -110,6 +115,8 @@ CATEGORY_OF_KIND = {
     'rate': 'money',
     'document': 'documents',
     'invoice': 'money',
+    'charge_request': 'money',
+    'certificate': 'documents',
 }
 
 
@@ -870,6 +877,75 @@ def _invoices(ctx):
     return items
 
 
+def _charge_requests(ctx):
+    """Charge requests that wait for the Office, as one row
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2). Only a person who can
+    approve them (Full on Charges) sees it. Overdue when the oldest has
+    waited more than a week, so it does not sit unseen.
+    """
+    from billing.charge_requests import OLD_DAYS
+    from billing.models import ChargeRequest
+
+    if not ctx.can('charges', LEVEL_FULL):
+        return []
+    waiting = ChargeRequest.objects.filter(status=ChargeRequest.Status.WAITING)
+    total = waiting.aggregate(n=Count('pk'), amount=Sum('amount'), oldest=Min('requested_at'))
+    count = total['n']
+    if not count:
+        return []
+    days = (ctx.today - timezone.localtime(total['oldest']).date()).days
+    old = days > OLD_DAYS
+    url = reverse('charge_approvals')
+    return [AttentionItem(
+        kind='charge_request',
+        severity='overdue' if old else 'info',
+        title=f"{count} charge request{'s' if count != 1 else ''} to approve",
+        detail=f"{gbp(total['amount'])} in all · the oldest waits {days} day{'s' if days != 1 else ''}",
+        url=url,
+        amount=total['amount'],
+        actions=[Action(label='Review', url=url, style='primary' if old else 'ghost')],
+        key='charge-requests',
+    )]
+
+
+def _staff_certificates(ctx):
+    """Staff certificates that expired, or expire within 30 days
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1). Only the newest of each
+    certificate counts: a renewed one hides the old one."""
+    from staff.certificates import needing_renewal
+
+    full = ctx.can('staff', LEVEL_FULL)
+    items = []
+    for cert in needing_renewal(ctx.today):
+        due = cert.expiry_date
+        days = (due - ctx.today).days
+        if days < 0:
+            when = f'expired {-days} day{"s" if days != -1 else ""} ago'
+        elif days == 0:
+            when = 'expires today'
+        else:
+            when = f'expires in {days} day{"s" if days != 1 else ""}'
+        url = reverse('staff_detail', args=[cert.staff_id])
+        actions = []
+        if full:
+            actions.append(Action(
+                label='Update', url=reverse('certificate_update', args=[cert.pk]),
+                popup_title=f'{cert.label}: {cert.staff.name}',
+            ))
+        items.append(AttentionItem(
+            kind='certificate',
+            severity=ctx.severity_for(due),
+            title=cert.staff.name,
+            detail=f'{cert.label} {when}',
+            url=url,
+            due_date=due,
+            delta=days,
+            actions=actions,
+            key=f'certificate-{cert.pk}',
+        ))
+    return items
+
+
 LOW_STOCK_THRESHOLD = 10
 
 
@@ -1045,6 +1121,8 @@ COLLECTORS = (
     ('departure_expected', 'horses', _expected_departures),
     ('rate', 'horses', _rates),
     ('invoice', 'invoices', _invoices),
+    ('charge_request', 'charges', _charge_requests),
+    ('certificate', 'staff', _staff_certificates),
     ('feed', 'feed', _feed),
     ('capacity', 'locations', _capacity),
     ('calendar', 'dashboard', _calendar_entries),

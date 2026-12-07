@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+
+{% block title %}Request a Charge - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+Request a charge for the Office to approve (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+phase C1). Only for a person with "Request charges" and not Full on Charges.
+The pop-up sheet uses includes/popup_form.html; this is the full page.
+{% endcomment %}
+<div class="max-w-2xl mx-auto space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Request a Charge</h1>
+            <p class="page-subtitle">The Office checks the charge before it is billed.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <form id="charge-request-form" method="post" enctype="multipart/form-data" class="divide-y divide-light-sage">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="mb-4 p-3 bg-error-red-50 border border-error-red/20 rounded text-sm text-error-red" role="alert">
+                {% for error in form.non_field_errors %}
+                  <p>{{ error }}</p>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+
+            <fieldset class="px-4 py-3 space-y-3">
+                <legend class="section-title">Charge</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 mt-3">
+                    {% for field in form.visible_fields %}
+                    <div class="{% if field.name == 'service_item' or field.name == 'description' or field.name == 'notes' or field.name == 'receipt_image' %}sm:col-span-2{% endif %}{% if field.errors %} field-invalid{% endif %}">
+                        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-charcoal">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                        {{ field }}
+                        {% if field.errors %}
+                          <p id="{{ field.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ field.errors.0 }}</p>
+                        {% endif %}
+                        {% if field.help_text %}<p class="text-xs text-sage mt-1">{{ field.help_text }}</p>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="form-footer">
+                <a href="{% url 'my_charge_requests' %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Send to the Office</button>
+            </div>
+        </form>
+    </div>
+
+</div>
+{% endblock %}
