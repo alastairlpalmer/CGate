@@ -298,46 +298,60 @@ def turnout_line(context, horse, compact=False, placement=None):
 
 
 
-# The sidebar's drop-down groups (templates/includes/_sidebar.html), each
-# with the addresses of its pages. Breeding is under /health/ but in Manage,
-# so it is tested before Yard. The longest-prefix rule in base.html's
-# syncNav marks the link; this only says which group to open and mark.
-NAV_SECTIONS = (
-    ('manage', ('/training/', '/health/breeding/')),
-    ('office', ('/owners/', '/finances/', '/invoicing/', '/billing/charges/',
-                '/billing/costs/', '/billing/providers/')),
-    ('yard', ('/horses/', '/locations/', '/placements/', '/health/', '/billing/feed')),
-)
+# Which nav link and which sidebar group an address belongs to. The one
+# table is core/nav.py; the sidebar, the phone's tab bar and More sheet,
+# and the browser's syncNav all read it (docs/SECTION_DASHBOARDS_PLAN.md 0.1).
+
+@register.filter
+def nav_active(path):
+    """'/health/worming/' -> 'conditions': the key of the nav link that
+    holds a page (the ``data-nav`` value of its link), or ''."""
+    from core import nav
+    return nav.active_key(path)
 
 
 @register.filter
 def nav_section(path):
     """'/health/farrier/' -> 'yard': the sidebar group that holds a page."""
-    path = path or ''
-    for section, prefixes in NAV_SECTIONS:
-        if any(path.startswith(p) for p in prefixes):
-            return section
-    return ''
-
-
-# The pages under Health in the sidebar, each with its addresses
-# (health.views.HEALTH_HUBS). Anything else under /health/ is Health.
-HEALTH_AREAS = (
-    ('breeding', ('/health/breeding/',)),
-    ('farrier', ('/health/farrier',)),
-    ('feed', ('/billing/feed',)),
-    ('vet', ('/health/vet/', '/health/vet-visits/', '/health/vaccinations/', '/health/vaccination-types/')),
-    ('conditions', ('/health/conditions-and-worming/', '/health/conditions/', '/health/worming/',
-                    '/health/egg-counts/')),
-    ('health', ('/health/',)),
-)
+    from core import nav
+    return nav.section_of(path)
 
 
 @register.filter
 def health_area(path):
-    """'/health/worming/' -> 'conditions': which Health page a path is on."""
-    path = path or ''
-    for area, prefixes in HEALTH_AREAS:
-        if any(path.startswith(p) for p in prefixes):
-            return area
-    return ''
+    """'/health/worming/' -> 'conditions': which Health page a path is on,
+    or '' for a page outside Health, Farrier, Vet, Conditions, Feed and
+    Breeding."""
+    from core import nav
+    key = nav.active_key(path)
+    return key if key in nav.HEALTH_KEYS else ''
+
+
+@register.simple_tag(takes_context=True)
+def section_url(context, key):
+    """The address of a section page (core.sections) that the person can
+    open, or ''. The sidebar and the More sheet link a group's name to it
+    only when there is one: ``{% section_url 'yard' as yard_url %}``."""
+    from django.urls import reverse
+
+    from core import sections
+    from core.permissions import LEVEL_VIEW, has_feature_access
+
+    request = context.get('request')
+    user = getattr(request, 'user', None)
+    section = sections.get(key)
+    if section is None or user is None or not user.is_authenticated:
+        return ''
+    if not has_feature_access(user, 'dashboard', LEVEL_VIEW) or not sections.visible_to(user, section):
+        return ''
+    return reverse(section.url_name)
+
+
+@register.simple_tag
+def nav_table_script():
+    """The nav table for the browser's syncNav: a ``json_script`` element
+    with the id ``nav-table`` (base.html)."""
+    from django.utils.html import json_script
+
+    from core import nav
+    return json_script(nav.table(), 'nav-table')

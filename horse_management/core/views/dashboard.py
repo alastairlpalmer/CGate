@@ -14,19 +14,20 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..dashboard import activity as activity_data
+from .. import sections, site_choice
 from ..dashboard import attention, board, breeding, dismissals, metrics
 from ..dashboard import calendar as calendar_data
 from ..dashboard import money as money_data
 from ..dashboard import upcoming as upcoming_data
 from ..models import DashboardPreference, Horse, Location, Owner, SiteSettings
-from ..permissions import feature_required, has_feature_access
+from ..permissions import deny, feature_required, has_feature_access
 from ..search import is_fuzzy_match
 
 logger = logging.getLogger(__name__)
@@ -56,18 +57,16 @@ def _headline(things, site, sites):
 def _site_context(request, pref):
     """Resolve the site switch.
 
-    ``?site=<name>`` saves the choice on the user's preference (blank means
-    all sites); a name that no longer exists falls back to all. Returns
-    ``(site, site_names)``.
+    ``?site=<name>`` saves the choice on the user's preference; blank, or
+    a name that no longer exists, saves All sites. It is the one site
+    choice that Locations reads too (core.site_choice). A choice that is
+    not a site here (All sites, Locations' No site, none yet) shows every
+    site. Returns ``(site, site_names)``.
     """
     names = board.site_names()
     if 'site' in request.GET:
         chosen = request.GET.get('site', '').strip()
-        if chosen not in names:
-            chosen = ''
-        if chosen != pref.site:
-            pref.site = chosen
-            pref.save(update_fields=['site', 'updated_at'])
+        site_choice.save(request.user, chosen if chosen in names else site_choice.ALL, pref=pref)
     site = pref.site if pref.site in names else ''
     return site, names
 
@@ -197,10 +196,53 @@ def dashboard(request):
         return render(request, 'dashboard.html', _empty_context(request))
 
 
-def _dashboard_inner(request):
+@feature_required('dashboard')
+def section_dashboard(request, section):
+    """A section page: the dashboard filtered to one sidebar group
+    (core.sections, docs/SECTION_DASHBOARDS_PLAN.md). The role needs the
+    dashboard and at least one area of the section."""
+    chosen = sections.get(section)
+    if chosen is None:
+        raise Http404
+    if not sections.visible_to(request.user, chosen):
+        return deny(request)
+    try:
+        return _dashboard_inner(request, chosen)
+    except Exception:
+        if settings.DEBUG:
+            raise
+        logger.exception("Section page error: %s", section)
+        context = _empty_context(request)
+        context.update(section=chosen.key, section_label=chosen.label)
+        return render(request, 'dashboard.html', context)
+
+
+def _section_widgets(user, section):
+    """The parts a section page shows: its own list, less the parts the
+    role's access or the yard's settings leave out. The dashboard's
+    per-person switches in Settings are for the main dashboard only."""
+    from ..dashboard_widgets import WIDGETS_BY_KEY, widget_available
+    from ..permissions import LEVEL_VIEW
+    return {
+        key for key in section.widgets
+        if has_feature_access(user, WIDGETS_BY_KEY[key]['feature'], LEVEL_VIEW)
+        and widget_available(WIDGETS_BY_KEY[key])
+    }
+
+
+def _scope(request):
+    """The section a partial is for (``?section=yard``), or None for the
+    main dashboard. A section the role cannot see is a denial."""
+    section = sections.get(request.GET.get('section'))
+    if section is not None and not sections.visible_to(request.user, section):
+        raise PermissionDenied
+    return section
+
+
+def _dashboard_inner(request, section=None):
     today = timezone.localdate()
     pref = DashboardPreference.get_for(request.user)
-    visible = pref.visible_keys()
+    visible = pref.visible_keys() if section is None else _section_widgets(request.user, section)
     site, sites = _site_context(request, pref)
 
     # The headline counts what needs doing, so the list is always read.
@@ -209,6 +251,7 @@ def _dashboard_inner(request):
     items = attention.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
+        section=section,
     )
     # What an Administrator dismissed leaves the dashboard, for everyone.
     items, dismissed_count = dismissals.without_dismissed(items)
@@ -232,6 +275,7 @@ def _dashboard_inner(request):
         yard_metrics = metrics.build(
             request.user, site=site, today=today, needs_action=summary['things'],
             in_foal=in_foal if 'in_foal' in visible else None,
+            section=section, items=items,
         )
 
     departure_ids = [
@@ -271,6 +315,11 @@ def _dashboard_inner(request):
         'near_you': near_you,
         'near_you_card': near_you_card_data,
         'near_you_maps': near_you_maps,
+        # A section page (core.sections): its key and name, '' on the
+        # main dashboard. The template names the page by it, and the parts
+        # that load later ask for the same section.
+        'section': section.key if section else '',
+        'section_label': section.label if section else '',
     }
     return render(request, 'dashboard.html', context)
 
@@ -309,9 +358,11 @@ def attention_restore(request):
 
 @feature_required('dashboard')
 def dashboard_calendar(request):
-    """HTMX partial: the calendar card for another month, or another day."""
+    """HTMX partial: the calendar card for another month, or another day.
+    ``?section=yard`` is the calendar of a section page."""
     pref = DashboardPreference.get_for(request.user)
-    if 'upcoming' not in pref.visible_keys():
+    section = _scope(request)
+    if section is None and 'upcoming' not in pref.visible_keys():
         return HttpResponse('')
     today = timezone.localdate()
     month = calendar_data.parse_month(request.GET.get('month'), today)
@@ -320,9 +371,11 @@ def dashboard_calendar(request):
     items = attention.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
+        section=section,
     )
     items, _ = dismissals.without_dismissed(items)
     return render(request, 'partials/dashboard/calendar.html', {
+        'section': section.key if section else '',
         'calendar': calendar_data.build(items, today, month, selected),
         'upcoming': upcoming_data.build(items, request.user, today),
         'can_dismiss': dismissals.can_dismiss(request.user),
@@ -348,18 +401,25 @@ def dashboard_money(request):
 
 @feature_required('dashboard')
 def dashboard_activity(request):
-    """HTMX partial: the Timeline, loaded after first paint."""
+    """HTMX partial: the Timeline, loaded after first paint.
+    ``?section=yard`` reads only that section's records."""
     pref = DashboardPreference.get_for(request.user)
-    if 'activity' not in pref.visible_keys():
+    section = _scope(request)
+    if section is None and 'activity' not in pref.visible_keys():
         return HttpResponse('')
     today = timezone.localdate()
+    # The saved choice can be All sites ('_all'), No site ('_none') or a
+    # site that has gone: only a site that exists narrows the Timeline,
+    # as it does the rest of the dashboard (core.site_choice).
+    site = pref.site if pref.site in board.site_names() else ''
     days = activity_data.recent(
-        request.user, site=pref.site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS)
+        request.user, site=site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS,
+        sources=section.timeline if section else None)
     return render(request, 'partials/dashboard/activity.html', {
         'days': days,
         'groups': activity_data.groups(days),
         'folded_count': _fold_activity(days),
-        'site': pref.site,
+        'site': site,
     })
 
 

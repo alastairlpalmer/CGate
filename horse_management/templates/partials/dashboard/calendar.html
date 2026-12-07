@@ -1,7 +1,10 @@
 {% load ui_extras %}
 {% comment %}
 The month calendar (core.dashboard.calendar), beside the map. Context:
-calendar, upcoming (for the visits list), can_dismiss.
+calendar, upcoming (for the visits list), can_dismiss, and section: the
+section page it is on (core.sections), or '' on the main dashboard. Every
+address the card asks for carries the section, so a day or a month keeps
+the page's filter, and an item added here shows on this page.
 
 A day is a button: it asks for this card again with that day chosen
 (dashboard_calendar), and the list under the grid shows what is due that
@@ -37,14 +40,14 @@ wider screen always shows the month.
             <span class="cal-in-month contents">
             {% if not calendar.is_this_month %}
             <button type="button" class="btn-ghost btn-xs"
-                    hx-get="{{ cal_url }}?month={{ calendar.this_month|date:'Y-m' }}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">Today</button>
+                    hx-get="{{ cal_url }}?month={{ calendar.this_month|date:'Y-m' }}{% if section %}&amp;section={{ section }}{% endif %}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">Today</button>
             {% endif %}
             <button type="button" class="cal-nav" aria-label="Previous month" title="Previous month"{% if not calendar.previous %} disabled{% endif %}
-                    hx-get="{{ cal_url }}?month={{ calendar.previous|date:'Y-m' }}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+                    hx-get="{{ cal_url }}?month={{ calendar.previous|date:'Y-m' }}{% if section %}&amp;section={{ section }}{% endif %}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
             </button>
             <button type="button" class="cal-nav" aria-label="Next month" title="Next month"{% if not calendar.next %} disabled{% endif %}
-                    hx-get="{{ cal_url }}?month={{ calendar.next|date:'Y-m' }}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+                    hx-get="{{ cal_url }}?month={{ calendar.next|date:'Y-m' }}{% if section %}&amp;section={{ section }}{% endif %}" hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
             </button>
             </span>
@@ -59,8 +62,8 @@ wider screen always shows the month.
                 <h3>{{ day.label }} <span>{{ day.date|date:"D j M" }}</span></h3>
                 {% if day.is_today and feature_access.dashboard.full %}
                 {% url 'calendar_entry_add' as week_add_url %}
-                <a href="{{ week_add_url }}?date={{ day.date|date:'Y-m-d' }}"
-                   hx-get="{{ week_add_url }}?date={{ day.date|date:'Y-m-d' }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                <a href="{{ week_add_url }}?date={{ day.date|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}"
+                   hx-get="{{ week_add_url }}?date={{ day.date|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                    data-popup-title="Add to {{ day.date|date:'l j F' }}" class="btn-ghost btn-xs">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                     Add
@@ -123,7 +126,7 @@ wider screen always shows the month.
                         {% if day.is_today %}aria-current="date"{% endif %}
                         aria-label="{{ day.date|date:'l j F' }}{% if day.titles %}: {{ day.titles }}{% else %}: nothing due{% endif %}{% if day.overdue %}, overdue{% endif %}"
                         title="{{ day.date|date:'l j F' }}{% if day.titles %} · {{ day.titles }}{% endif %}"
-                        {% if day.in_month %}hx-get="{{ cal_url }}?month={{ calendar.month|date:'Y-m' }}&amp;day={{ day.date|date:'Y-m-d' }}"{% else %}hx-get="{{ cal_url }}?month={{ day.date|date:'Y-m' }}&amp;day={{ day.date|date:'Y-m-d' }}"{% endif %}
+                        {% if day.in_month %}hx-get="{{ cal_url }}?month={{ calendar.month|date:'Y-m' }}&amp;day={{ day.date|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}"{% else %}hx-get="{{ cal_url }}?month={{ day.date|date:'Y-m' }}&amp;day={{ day.date|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}"{% endif %}
                         hx-target="#dash-calendar" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
                     <span class="cal-num">{{ day.date|date:"j" }}</span>
                     {% if day.count %}
@@ -154,8 +157,8 @@ wider screen always shows the month.
             shows on the grid at once.{% endcomment %}
             {% if feature_access.dashboard.full %}
             {% url 'calendar_entry_add' as add_url %}
-            <a href="{{ add_url }}?date={{ calendar.selected|date:'Y-m-d' }}"
-               hx-get="{{ add_url }}?date={{ calendar.selected|date:'Y-m-d' }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+            <a href="{{ add_url }}?date={{ calendar.selected|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}"
+               hx-get="{{ add_url }}?date={{ calendar.selected|date:'Y-m-d' }}{% if section %}&amp;section={{ section }}{% endif %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                data-popup-title="Add to {{ calendar.selected|date:'l j F' }}"
                class="btn-ghost btn-xs" data-testid="calendar-add">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>

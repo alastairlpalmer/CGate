@@ -28,17 +28,22 @@ from core.templatetags.ui_extras import gbp
 ZERO = Decimal('0')
 
 
-def build(user, *, site='', today=None, needs_action=0, in_foal=None):
+def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=None, items=None):
     """The tiles this user may see, in reading order.
 
     ``needs_action`` is the headline count the dashboard has already
     worked out; ``in_foal`` is the In foal list when the dashboard has
-    loaded it (None: count it here).
+    loaded it (None: count it here). ``section`` (core.sections) is a
+    section page, which has its own figures; ``items`` are the attention
+    items that page has read, which its figures count without a query.
     """
     today = today or timezone.localdate()
 
     def can(feature):
         return has_feature_access(user, feature, LEVEL_VIEW)
+
+    if section is not None and section.key == 'yard':
+        return _yard(user, site, today, needs_action, items or [], can)
 
     tiles = []
     if can('horses') or can('owners'):
@@ -49,14 +54,7 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None):
             tiles.append(_owners(stays))
     if can('locations'):
         tiles.append(_ground(site))
-    tiles.append({
-        'key': 'action',
-        'label': 'Notifications',
-        'value': needs_action,
-        'meta': 'Need action' if needs_action else 'All clear',
-        'url': '',
-        'tone': 'alert' if needs_action else '',
-    })
+    tiles.append(_notifications(needs_action))
     if can('breeding'):
         tile = _in_foal(user, site, today, in_foal)
         # Like the In foal zone, the figure shows only in the season.
@@ -65,6 +63,63 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None):
     if can('invoices'):
         tiles.append(_outstanding(today))
     return tiles
+
+
+def _notifications(needs_action):
+    return {
+        'key': 'action',
+        'label': 'Notifications',
+        'value': needs_action,
+        'meta': 'Need action' if needs_action else 'All clear',
+        'url': '',
+        'tone': 'alert' if needs_action else '',
+    }
+
+
+# How far ahead the Yard page's "Health due" figure looks.
+HEALTH_DUE_DAYS = 7
+HEALTH_KINDS = frozenset({'vaccination', 'farrier', 'worming', 'vet', 'egg_count'})
+
+
+def _yard(user, site, today, needs_action, items, can):
+    """The Yard page's figures (docs/SECTION_DASHBOARDS_PLAN.md 5):
+    Horses, Capacity, Health due, Notifications and Feed."""
+    tiles = []
+    if can('horses'):
+        tiles.append(_horses(site, _open_stays(site)))
+    if can('locations'):
+        tiles.append(_ground(site))
+    if can('health'):
+        tiles.append(_health_due(items, today))
+    tiles.append(_notifications(needs_action))
+    if can('feed'):
+        tiles.append(_feed(items))
+    return tiles
+
+
+def _health_due(items, today):
+    """Health jobs overdue or due in the next week, from the page's items."""
+    from datetime import timedelta
+
+    end = today + timedelta(days=HEALTH_DUE_DAYS)
+    due = [i for i in items if i.kind in HEALTH_KINDS and i.due_date is not None and i.due_date <= end]
+    overdue = sum(1 for i in due if i.due_date < today)
+    return {
+        'key': 'health_due', 'label': 'Health due', 'value': len(due),
+        'meta': f'{overdue} overdue' if overdue else ('In the next 7 days' if due else 'Nothing this week'),
+        'url': reverse('health_dashboard'), 'tone': 'alert' if overdue else '',
+    }
+
+
+def _feed(items):
+    """Feed stock that is low or gone, from the page's items."""
+    low = [i for i in items if i.kind == 'feed']
+    out = sum(1 for i in low if i.severity == 'overdue')
+    return {
+        'key': 'feed', 'label': 'Feed low', 'value': len(low),
+        'meta': f'{out} out of stock' if out else ('Running low' if low else 'Stock is fine'),
+        'url': reverse('feed_dashboard'), 'tone': 'alert' if low else '',
+    }
 
 
 def _open_stays(site):

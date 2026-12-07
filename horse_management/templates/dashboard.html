@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load ui_extras %}
 
-{% block title %}Dashboard - Cgate{% endblock %}
+{% block title %}{{ section_label|default:'Dashboard' }} - Cgate{% endblock %}
 
 {% block content %}
 {% comment %}placeSiteTools: the location chip and site choice live in the
@@ -21,7 +21,9 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {# menu, which opens downwards from this header, opened behind the cards. #}
     <div class="page-header zone-enter relative z-30" style="--i:0">
         <div class="min-w-0">
-            <h1 class="page-title">{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
+            {% comment %}A section page (core.sections) is named by its section;
+            the main dashboard greets (docs/SECTION_DASHBOARDS_PLAN.md D1, D11).{% endcomment %}
+            <h1 class="page-title">{% if section_label %}{{ section_label }}{% else %}{{ greeting }}, {{ user.first_name|default:user.username }}{% endif %}</h1>
             {% comment %}What needs doing lives in the notification centre now
             (notifications/centre.py). The count here opens it on its
             Needs action tab.{% endcomment %}
@@ -56,7 +58,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {% endif %}
 
     {# ── Help to install the app: a phone's browser only (js/app_install.js) ── #}
-    {% include 'partials/dashboard/_install_card.html' %}
+    {% if not section %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
 
     {# ── The yard's figures, across the whole width ── #}
     {% if 'metrics' in visible and metrics %}
@@ -97,7 +99,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
         {% if 'activity' in visible %}
         <section class="zone-enter relative min-h-0 {% if 'upcoming' in visible or near_you_card %}lg:col-span-1{% else %}lg:col-span-3{% endif %}" style="--i:4" aria-labelledby="timeline-title" data-testid="timeline-zone">
             <div class="h-full {% if 'upcoming' in visible or near_you_card %}lg:absolute lg:inset-0{% endif %}"
-                 data-lazy-load hx-get="{% url 'dashboard_activity' %}" hx-trigger="load" hx-swap="innerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
+                 data-lazy-load hx-get="{% url 'dashboard_activity' %}{% if section %}?section={{ section }}{% endif %}" hx-trigger="load" hx-swap="innerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
                 <div class="card overflow-hidden h-full" aria-busy="true">
                     <div class="section-header"><h2 class="section-title" id="timeline-title">Timeline</h2></div>
                     <div class="p-4 space-y-3">
@@ -136,7 +138,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     </section>
     {% endif %}
 
-    {% if not visible %}
+    {% if not visible and not section %}
     <div class="card p-6 text-center">
         <p class="text-sm text-sage mb-3">Your dashboard is empty.</p>
         <a href="{% url 'app_settings' %}" class="btn-primary btn-xs">Customize Dashboard</a>

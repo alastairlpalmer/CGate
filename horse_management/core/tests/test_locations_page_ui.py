@@ -17,14 +17,14 @@ from django.test import SimpleTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Location
+from core import site_choice
+from core.models import DashboardPreference, Location
 from core.roles_testutils import make_admin
 from core.views import _usage_board
 from core.views.locations import LocationListView
 
 from .test_locations_board import RAIL, BoardFixture
 
-SITE = LocationListView.SESSION_SITE
 VIEW = LocationListView.SESSION_VIEW
 USAGE = LocationListView.SESSION_USAGE
 
@@ -91,7 +91,8 @@ class HeaderTests(BoardFixture):
 @override_settings(LOCATION_MAPS_ENABLED=True)
 class RememberTests(BoardFixture):
     def setUp(self):
-        self.client.force_login(make_admin())
+        self.user = make_admin()
+        self.client.force_login(self.user)
         Location.objects.create(
             name='Long Acre', site='Bicknoller', capacity=8,
             usage=Location.Usage.HORSES,
@@ -100,26 +101,81 @@ class RememberTests(BoardFixture):
     def get(self, **params):
         return self.client.get(self.url, params)
 
+    def saved_site(self):
+        return site_choice.saved(self.user)
+
     def test_a_chosen_site_is_where_the_page_opens_next_time(self):
         self.get(site='Bicknoller')
-        self.assertEqual(self.client.session[SITE], 'Bicknoller')
+        self.assertEqual(self.saved_site(), 'Bicknoller')
         self.assertEqual(self.get().context['board_site'], 'Bicknoller')
 
     def test_the_address_wins_over_the_saved_site(self):
         self.get(site='Bicknoller')
         self.assertEqual(self.get(site='Somerford').context['board_site'], 'Somerford')
-        self.assertEqual(self.client.session[SITE], 'Somerford')
+        self.assertEqual(self.saved_site(), 'Somerford')
 
     def test_a_saved_site_that_has_gone_falls_back(self):
-        session = self.client.session
-        session[SITE] = 'Nowhere Farm'
-        session.save()
+        site_choice.save(self.user, 'Nowhere Farm')
         # Somerford is the site with boundaries drawn.
         self.assertEqual(self.get().context['board_site'], 'Somerford')
 
     def test_an_unknown_site_in_the_address_is_not_saved(self):
         self.get(site='Nowhere Farm')
-        self.assertNotIn(SITE, self.client.session)
+        self.assertEqual(self.saved_site(), '')
+
+    # One site choice with the dashboard (docs/SECTION_DASHBOARDS_PLAN.md 0.2).
+
+    def test_a_site_chosen_here_is_the_dashboards_site(self):
+        self.get(site='Bicknoller')
+        self.assertEqual(self.client.get(reverse('dashboard')).context['site'], 'Bicknoller')
+
+    def test_a_site_chosen_on_the_dashboard_is_where_this_page_opens(self):
+        self.get(site='Bicknoller')
+        self.client.get(reverse('dashboard'), {'site': 'Somerford'})
+        self.assertEqual(self.get().context['board_site'], 'Somerford')
+
+    def test_all_sites_on_the_dashboard_is_all_sites_here(self):
+        self.get(site='Bicknoller')
+        self.client.get(reverse('dashboard'), {'site': ''})
+        self.assertEqual(self.saved_site(), site_choice.ALL)
+        self.assertEqual(self.get().context['site_choice'], site_choice.ALL)
+
+    def test_the_timeline_shows_every_site_for_all_sites_and_no_site(self):
+        # The saved choice is '_all' or '_none' here, which is no site name:
+        # the Timeline must not look for a site called that.
+        from datetime import date
+
+        from core.models import Horse, Owner, Placement, RateType
+        horse = Horse.objects.create(name='Timeline Tess')
+        Placement.objects.create(
+            horse=horse, owner=Owner.objects.create(name='Tim Owner'),
+            location=Location.objects.get(name='Long Acre'),
+            rate_type=RateType.objects.create(name='Grass', daily_rate=5), start_date=date.today(),
+        )
+        for value in (site_choice.ALL, site_choice.NONE, 'Gone Farm'):
+            with self.subTest(saved=value):
+                site_choice.save(self.user, value)
+                body = self.client.get(reverse('dashboard_activity')).content.decode()
+                self.assertIn('Timeline Tess', body)
+
+    def test_no_site_here_is_every_site_on_the_dashboard(self):
+        Location.objects.create(name='Spare', site='')
+        self.get(site=site_choice.NONE)
+        self.assertEqual(self.saved_site(), site_choice.NONE)
+        self.assertEqual(self.client.get(reverse('dashboard')).context['site'], '')
+
+    def test_a_link_with_save_0_shows_a_site_and_keeps_the_choice(self):
+        # The dashboard's Near you map may show a site the person did not
+        # choose (GPS, or the busiest site); its Full map link says save=0.
+        self.get(site='Bicknoller')
+        self.assertEqual(self.get(site='Somerford', save='0').context['board_site'], 'Somerford')
+        self.assertEqual(self.saved_site(), 'Bicknoller')
+
+    def test_with_no_choice_yet_this_page_opens_on_the_default_site(self):
+        DashboardPreference.get_for(self.user)
+        self.assertEqual(self.saved_site(), '')
+        # Somerford is the site with boundaries drawn.
+        self.assertEqual(self.get().context['board_site'], 'Somerford')
 
     def test_cards_are_remembered(self):
         self.get(view='cards')

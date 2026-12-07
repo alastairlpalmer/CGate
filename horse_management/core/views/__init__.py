@@ -6,6 +6,7 @@ All views are re-exported here so that urls.py imports remain unchanged.
 
 from .dashboard import (  # noqa: F401
     attention_dismiss, attention_restore, dashboard, dashboard_activity, dashboard_calendar, dashboard_money, quick_find,
+    section_dashboard,
 )
 from .analytics_proxy import posthog_proxy  # noqa: F401
 from .calendar_entries import calendar_entry_add, calendar_entry_edit  # noqa: F401

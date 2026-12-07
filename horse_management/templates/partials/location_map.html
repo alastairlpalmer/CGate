@@ -46,7 +46,7 @@ map button opens the Map tab.
     <button type="button" class="location-map-fit" @click.stop="focus(highlight)" title="Show the whole site again">Fit</button>
     <button type="button" class="location-map-tiles" @click.stop="toggleTiles()" :aria-pressed="tiles ? 'true' : 'false'"
             :title="tiles ? 'Hide the map behind the shapes' : 'Show the map behind the shapes'">Map</button>
-    {% if variant == 'compact' %}<a href="{% url 'location_list' %}?view=map&site={{ payload.site|urlencode }}" class="location-map-open" @click.stop>Full map &rarr;</a>{% endif %}
+    {% if variant == 'compact' %}<a href="{% url 'location_list' %}?view=map&site={{ payload.site|urlencode }}&save=0" class="location-map-open" @click.stop>Full map &rarr;</a>{% endif %}
     {% for loc in payload.locations %}{% if loc.kind %}
     <a href="{{ loc.urls.detail }}" class="location-map-badge"
        data-map-badge="{{ loc.pk }}" data-anchor="{{ loc.anchor.0 }},{{ loc.anchor.1 }}" data-count="{{ loc.count }}" data-holds="{{ loc.holds_horses|yesno:'1,0' }}" data-colour="{{ loc.colour }}"

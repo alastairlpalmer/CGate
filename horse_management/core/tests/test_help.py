@@ -107,5 +107,5 @@ class HelpPageTests(TestCase):
     def test_sidebar_support_and_phone_menu_open_help(self):
         self.client.force_login(self.groom)
         html = self.client.get(reverse('horse_list')).content.decode()
-        self.assertIn(f'href="{reverse("help_index")}" class="nav-link" title="Support"', html)
+        self.assertIn(f'href="{reverse("help_index")}" data-nav="support" class="nav-link" title="Support"', html)
         self.assertIn('Help and support', html)

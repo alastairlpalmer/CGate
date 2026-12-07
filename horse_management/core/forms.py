@@ -2292,10 +2292,10 @@ class CalendarEntryForm(forms.ModelForm):
 
     class Meta:
         model = CalendarEntry
-        fields = ['title', 'date', 'time', 'repeat', 'repeat_until', 'location', 'horse', 'notes']
+        fields = ['title', 'date', 'time', 'repeat', 'repeat_until', 'location', 'horse', 'section', 'notes']
         labels = {
             'title': 'What', 'date': 'Date', 'time': 'Time', 'repeat': 'Repeat',
-            'repeat_until': 'Until', 'location': 'Where', 'horse': 'Horse',
+            'repeat_until': 'Until', 'location': 'Where', 'horse': 'Horse', 'section': 'Show on',
         }
         widgets = {
             'title': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Hay delivery', 'autofocus': True}),
@@ -2325,6 +2325,13 @@ class CalendarEntryForm(forms.ModelForm):
         self.fields['horse'].queryset = Horse.objects.filter(is_active=True).order_by('name')
         self.fields['location'].empty_label = 'Anywhere'
         self.fields['horse'].empty_label = 'No horse'
+        # The section pages (core.sections): blank is every page.
+        from .sections import CALENDAR_CHOICES
+        self.fields['section'] = forms.ChoiceField(
+            choices=CALENDAR_CHOICES, required=False, label='Show on',
+            help_text='The dashboard shows every item.',
+            widget=forms.Select(attrs={'class': 'form-select'}),
+        )
 
     def clean_title(self):
         title = (self.cleaned_data.get('title') or '').strip()

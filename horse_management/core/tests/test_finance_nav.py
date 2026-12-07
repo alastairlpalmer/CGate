@@ -17,7 +17,7 @@ def _sidebar(html):
 
 
 def _finance_link(sidebar):
-    return re.search(r'<a href="([^"]+)"\s+data-nav-match="/finances/[^"]*"\s+class="([^"]+)" title="Finances">', sidebar)
+    return re.search(r'<a href="([^"]+)"\s+data-nav="finances"\s+class="([^"]+)" title="Finances">', sidebar)
 
 
 class FinanceSidebarTests(TestCase):

@@ -25,6 +25,7 @@ from ..forms import (
     LocationMoveForm, LocationUsageForm, SiteSettingsForm, StableForm, StableGapForm,
     name_list,
 )
+from .. import site_choice
 from ..boundary_import import area_hectares
 from ..geo import coords_from_link, site_distance_warning
 from ._next import safe_next
@@ -332,9 +333,11 @@ class LocationListView(FeatureAccessMixin, ListView):
     # The site choice is a site name or one of these two values
     # (docs/LOCATIONS_FILTERS_PLAN.md 2.3). No site name starts with "_":
     # the location form keeps a site name as the person types it, and a
-    # yard that did use one of these would only lose the menu item.
-    SITE_ALL = '_all'
-    SITE_NONE = '_none'
+    # yard that did use one of these would only lose the menu item. The
+    # choice is the person's one site choice, shared with the dashboard
+    # (core.site_choice, docs/SECTION_DASHBOARDS_PLAN.md 0.2).
+    SITE_ALL = site_choice.ALL
+    SITE_NONE = site_choice.NONE
 
     def get(self, request, *args, **kwargs):
         # The movement log lives on the horse list now. Old links and
@@ -368,9 +371,10 @@ class LocationListView(FeatureAccessMixin, ListView):
     # What the page remembers between visits (docs/LOCATIONS_PAGE_UI_PLAN.md
     # 2.4). The URL always wins and updates the saved choice; a visit with
     # no choice in the URL — the menu's "Locations" link — opens where the
-    # person was. The open location, the sort and the filters are kept by
+    # person was. The site is the person's one site choice
+    # (core.site_choice); the view and the usage period are kept for the
+    # session. The open location, the sort and the filters are kept by
     # the browser tab instead (static/js/locations_board.js).
-    SESSION_SITE = 'locations.site'
     SESSION_VIEW = 'locations.view'
     SESSION_USAGE = 'locations.usage'
     # The last single site: where the map of All sites opens
@@ -399,17 +403,19 @@ class LocationListView(FeatureAccessMixin, ListView):
 
     def _chosen_site(self, choices, names, mapped_names):
         """The site choice the page opens on: a site name, SITE_ALL or
-        SITE_NONE. The URL wins, then the choice last made on this page,
-        then ``_default_site``."""
-        session = self.request.session
+        SITE_NONE. The URL wins and is saved, then the person's saved
+        choice (made here or on the dashboard), then ``_default_site``."""
         chosen = (self.request.GET.get('site') or '').strip()
         if chosen in choices:
-            session[self.SESSION_SITE] = chosen
+            # save=0: a link that shows a site without choosing it (the
+            # dashboard's Near you map) leaves the person's choice alone.
+            if self.request.GET.get('save') != '0':
+                site_choice.save(self.request.user, chosen)
         else:
-            saved = session.get(self.SESSION_SITE)
+            saved = site_choice.saved(self.request.user)
             chosen = saved if saved in choices else self._default_site(names, mapped_names)
         if chosen in names:
-            session[self.SESSION_LAST_SITE] = chosen
+            self.request.session[self.SESSION_LAST_SITE] = chosen
         return chosen
 
     @property

@@ -83,9 +83,13 @@ def _nav(html):
 
 
 def _group(nav, key):
-    start = nav.rindex('<div class="nav-group', 0, nav.index(f'id="nav-group-{key}"'))
-    end = nav.find('<div class="nav-group', nav.index(f'id="nav-group-{key}"'))
-    return nav[start:end if end != -1 else len(nav)]
+    # A group starts with '<div class="nav-group"' or '<div class="nav-group is-open…"';
+    # '<div class="nav-group-row"' (a header with a page) is inside it.
+    marks = ('<div class="nav-group"', '<div class="nav-group ')
+    here = nav.index(f'id="nav-group-{key}"')
+    start = max(nav.rfind(m, 0, here) for m in marks)
+    ends = [i for i in (nav.find(m, here) for m in marks) if i != -1]
+    return nav[start:min(ends) if ends else len(nav)]
 
 
 class SidebarGroupTests(TestCase):
@@ -123,13 +127,25 @@ class SidebarGroupTests(TestCase):
                 with self.subTest(group=key, page=name):
                     self.assertIn(f'href="{reverse(name)}"', group)
 
-    def test_farrier_feed_vet_and_conditions_hang_under_health(self):
+    def test_farrier_vet_and_conditions_hang_under_health(self):
         yard = _group(self._nav(), 'yard')
-        branch = yard[yard.index('<div class="nav-branch nav-subgroup'):]
+        branch = yard[yard.index('<div class="nav-branch nav-subgroup'):yard.index('data-nav="feed"')]
         self.assertTrue(branch.split('<a href="')[1].startswith(reverse('health_dashboard')))
-        for name in ('farrier_list', 'feed_dashboard', 'vet_hub', 'conditions_hub'):
+        for name in ('farrier_list', 'vet_hub', 'conditions_hub'):
             with self.subTest(page=name):
                 self.assertIn(f'href="{reverse(name)}"', branch)
+
+    def test_feed_is_a_yard_link_after_health_not_under_it(self):
+        """Feed is yard stock, not health (docs/SECTION_DASHBOARDS_PLAN.md 0.3)."""
+        yard = _group(self._nav(), 'yard')
+        health_tree = yard[yard.index('id="nav-sub-health"'):]
+        health_tree = health_tree[:health_tree.index('</div>')]
+        self.assertNotIn(f'href="{reverse("feed_dashboard")}"', health_tree)
+        self.assertLess(yard.index('id="nav-sub-health"'), yard.index(f'href="{reverse("feed_dashboard")}"'))
+        # On a Feed page the Health branch stays closed, and Feed is marked.
+        nav = self._nav('feed_dashboard')
+        self.assertIn('class="nav-branch nav-subgroup"', nav)
+        self.assertRegex(nav, rf'href="{reverse("feed_dashboard")}" data-nav="feed"\s+class="nav-link-active"')
 
     def test_group_of_the_current_page_starts_open_and_marked(self):
         cases = {'horse_list': 'yard', 'farrier_list': 'yard', 'breeding_list': 'manage',
@@ -150,7 +166,7 @@ class SidebarGroupTests(TestCase):
     def test_vet_is_marked_on_vet_visits_and_health_is_not(self):
         nav = self._nav('vet_visit_list')
         self.assertRegex(nav, rf'href="{reverse("vet_hub")}"[^>]*\s+class="nav-link-active"')
-        self.assertRegex(nav, rf'href="{reverse("health_dashboard")}"\s+class="nav-link"')
+        self.assertRegex(nav, rf'href="{reverse("health_dashboard")}" data-nav="health"\s+class="nav-link"')
 
 
 class SidebarGroupAccessTests(TestCase):
