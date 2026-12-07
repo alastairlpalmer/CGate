@@ -10,14 +10,14 @@ import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
-from . import content
+from . import content, search
 from .forms import ContactForm
 from .models import ContactMessage
 
@@ -62,6 +62,7 @@ def root(request):
             'beliefs': content.BELIEFS, 'partner_percent': content.PARTNER_PERCENT, 'offer_months': content.OFFER_MONTHS,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
+        search.mark_indexable(response)
     # The same address gives two pages, chosen by the session cookie.
     patch_vary_headers(response, ('Cookie',))
     return response
@@ -178,3 +179,47 @@ def _email_team(request, message):
         return
     message.emailed_at = timezone.now()
     message.save(update_fields=['emailed_at'])
+
+
+@require_safe
+def robots_txt(request):
+    """``/robots.txt``: the public pages and the static files they use.
+
+    Search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot)
+    follow the ``*`` rules. While the site is off, or on a host that is
+    not the main address, nothing may be crawled.
+    """
+    if site_enabled() and search.on_main_host(request):
+        lines = [
+            'User-agent: *',
+            'Allow: /$',  # Home only: "/" alone would allow every path.
+            'Allow: /pricing/',
+            'Allow: /contact/',
+            'Allow: /privacy/',
+            'Allow: /sitemap.xml',  # A crawler may skip a sitemap that these rules block.
+            # The sign-in page is linked from every page. Google must read
+            # its noindex header, or it can list the bare address.
+            'Allow: /accounts/login/',
+            'Allow: /static/',
+            'Disallow: /',
+            '',
+            f'Sitemap: {search.base_url(request)}/sitemap.xml',
+        ]
+    else:
+        lines = ['User-agent: *', 'Disallow: /']
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+
+
+@require_safe
+def sitemap_xml(request):
+    """``/sitemap.xml``: the public pages, on the main address."""
+    if not site_enabled():
+        raise Http404
+    urls = ''.join(
+        f'  <url><loc>{escape(search.absolute_url(request, path))}</loc></url>\n' for path in search.PUBLIC_PATHS
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n'
+    )
+    return HttpResponse(body, content_type='application/xml')

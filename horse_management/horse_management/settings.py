@@ -123,6 +123,10 @@ MIDDLEWARE = [
     # First, so an oversized body is refused before anything reads it.
     'core.middleware.RequestSizeLimitMiddleware',
     'core.middleware.PermissionsPolicyMiddleware',
+    # X-Robots-Tag: only the public pages on SITE_URL's host may be in
+    # search results. Near the top, so it sees every answer, even one that
+    # a later middleware gives (a sign-in redirect, a static file).
+    'marketing.middleware.SearchIndexMiddleware',
     # Compress responses: the map pages carry field geometry as JSON and
     # gzip cuts them to a fifth. Django masks the CSRF token per request,
     # which is what makes compressing pages with forms safe (BREACH).

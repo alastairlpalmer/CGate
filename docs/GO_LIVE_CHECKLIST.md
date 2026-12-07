@@ -494,6 +494,87 @@ says otherwise. If a database without TLS refuses it, set
       check**. It lists livery that an invoice missed because a stay was
       recorded or changed after the invoice was made.
 
+---
+
+## Phase 8 — Marketing site goes live (1 hour + DNS wait, then 10 min a week)
+
+Do this phase when phases M1 to M4 of
+[`MARKETING_SITE_PLAN.md`](MARKETING_SITE_PLAN.md) are done. Until then, a
+visitor at `/` gets the sign-in page, and `robots.txt` blocks all crawlers.
+
+Only the main address can be in search results. Every other address of the
+app (a Vercel preview, a Railway address) sends `X-Robots-Tag: noindex,
+nofollow`. The sign-in page, password reset and the app pages send
+`X-Robots-Tag: noindex` on every address.
+
+### 8.1 Turn the site on
+
+- [ ] Set `SITE_URL=https://c-gate.app` on the **web** service
+- [ ] Set `MARKETING_SITE_ENABLED=True` on the **web** service
+- [ ] Set the same `SITE_URL` on the **worker**. Links in emails use it.
+- [ ] Redeploy
+
+### 8.2 Check the site
+
+- [ ] Open `https://c-gate.app/` in a private window. You see the Home
+      page, not the sign-in page.
+- [ ] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
+      `/pricing/`, `/contact/` and `/privacy/`. Its last line is
+      `Sitemap: https://c-gate.app/sitemap.xml`.
+- [ ] Open `https://c-gate.app/sitemap.xml`. It names 4 pages. Each address
+      starts with `https://c-gate.app/`.
+- [ ] Look at the header of the sign-in page:
+
+  ```bash
+  curl -s -D - -o /dev/null https://c-gate.app/accounts/login/ | grep -i x-robots-tag
+  ```
+
+  It shows `X-Robots-Tag: noindex`.
+- [ ] Do the same for `https://c-gate.app/pricing/`. It shows nothing.
+- [ ] Send the link `https://c-gate.app/` to yourself in a message app. The
+      link preview shows the share picture.
+
+**`robots.txt` shows only `Disallow: /`?** Then `MARKETING_SITE_ENABLED` is
+off, or the address in the browser is not the host in `SITE_URL`.
+
+### 8.3 Google Search Console
+
+- [ ] Go to `search.google.com/search-console`. Sign in with the business
+      Google account.
+- [ ] Select **Add property**, then **Domain**. Type `c-gate.app`.
+- [ ] Copy the TXT record that Google shows.
+- [ ] Add the TXT record to the DNS of `c-gate.app`.
+- [ ] Select **Verify**. If it fails, wait 1 hour for DNS. Then select
+      **Verify** again.
+- [ ] Go to **Sitemaps**. Type `https://c-gate.app/sitemap.xml`. Select
+      **Submit**.
+- [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
+      **Request indexing**.
+- [ ] Do the same for `https://c-gate.app/pricing/`.
+- [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates
+      in your calendar now.
+
+In the **Pages** report, Home, Pricing, Contact and Privacy must move to
+**Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
+'noindex' tag". That is correct.
+
+### 8.4 Bing Webmaster Tools
+
+Some AI assistants use the Bing index. A site in Bing can show in their
+answers.
+
+- [ ] Go to `bing.com/webmasters`. Sign in.
+- [ ] Select **Import** under "Import your sites from GSC". Select
+      `c-gate.app`.
+- [ ] Go to **Sitemaps**. Make sure that `https://c-gate.app/sitemap.xml` is
+      in the list. If it is not, submit it.
+
+### 8.5 Watch the Home page
+
+- [ ] In Healthchecks.io (or Better Stack), add an HTTP check on
+      `https://c-gate.app/` every 5 minutes. Put it next to the `/_health/`
+      check from 1.4.
+
 ## When you are done
 
 Give your two reviewers:

@@ -1,4 +1,4 @@
-{% load static cache_bust %}<!DOCTYPE html>
+{% load static cache_bust marketing_search %}<!DOCTYPE html>
 <html lang="en-GB">
 <head>
     <meta charset="UTF-8">
@@ -9,13 +9,23 @@
     <link rel="stylesheet" href="{% static_v 'css/marketing.css' %}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/SourceSans3-Variable.woff2' %}">
-    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    {# One main address (SITE_URL) for every host: previews must not compete with it (marketing/search.py). #}
+    {% main_url request.path as page_url %}
+    <link rel="canonical" href="{{ page_url }}">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Cgate">
+    {# A page that sets its own title sets og_title to the same words. #}
     <meta property="og:title" content="{% block og_title %}Cgate: livery yard management{% endblock %}">
     <meta property="og:description" content="{% block og_description %}Cgate runs your livery yard from one place: horses, owners, invoices and health records.{% endblock %}">
-    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta name="twitter:card" content="summary">
+    <meta property="og:url" content="{{ page_url }}">
+    {# The share picture: made by tools/og_image/, 1200 x 630. #}
+    {% static 'marketing/og-image.png' as og_image %}
+    <meta property="og:image" content="{% main_url og_image %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Cgate. Your yard, in one place. Livery yard management: horses, health, fields and invoices.">
+    <meta name="twitter:card" content="summary_large_image">
+    {% block structured_data %}{% endblock %}
     <meta name="theme-color" content="#3D5A63">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'icons/favicon-16.png' %}">
