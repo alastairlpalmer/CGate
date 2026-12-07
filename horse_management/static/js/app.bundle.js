@@ -5292,16 +5292,16 @@
                     window.addEventListener('yardway:map-select', this._onSelect);
                     this._onKind = function (e) {
                         if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
-                        var kind = e.detail.kind || 'all';
-                        var changed = kind !== self.kind;
-                        self.kind = kind;
+                        self.kind = e.detail.kind || 'all';
                         self.paintShapes();
                         self.paintKind();
                         // The other kind's badges leave the layout, so
                         // the badges that stay have more room.
                         self._decided = null;
                         self.place();
-                        if (changed) self.frameKind();
+                        // The map stays where it is: a change of kind does
+                        // not move it (docs/LOCATIONS_COMPACT_PLAN.md 3).
+                        // Fit frames the kind shown (inFrame).
                     };
                     window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };
@@ -5889,42 +5889,13 @@
                 // only. Its shapes are clear (paintShapes), its badges and
                 // names are not placed (place), and a pointer goes through
                 // its shapes to the map. The shapes stay in the group, so
-                // Fit still frames the whole site and the open location
-                // still shows.
+                // the open location still shows.
                 paintKind: function () {
                     var self = this;
                     Object.keys(this.layers).forEach(function (pk) {
                         var through = self.kindShows(pk) ? '' : 'none';
                         eachPath(self.layers[pk], function (el) { el.style.pointerEvents = through; });
                     });
-                },
-
-                // A kind was chosen: the map frames it (Fields the fields,
-                // Barns the barns, All the whole site). On All sites it
-                // stays on the site in view when that site has some of the
-                // kind, else it goes to the first site that has.
-                frameKind: function () {
-                    if (!this.map || this.fitZoom == null) return;
-                    var self = this;
-                    if (this.isAllSites()) {
-                        var sites = [];
-                        Object.keys(this.locs).forEach(function (pk) {
-                            var site = self.locs[pk].site;
-                            if (self.bounds[pk] && self.kindShows(pk) && sites.indexOf(site) < 0) sites.push(site);
-                        });
-                        var site = !sites.length || sites.indexOf(this.viewSite) >= 0 ? this.viewSite : sites[0];
-                        if (site != null) this.flyToSite(site);
-                        return;
-                    }
-                    var bounds = L.latLngBounds([]);
-                    var every = L.latLngBounds([]);
-                    Object.keys(this.layers).forEach(function (pk) {
-                        if (!self.group.hasLayer(self.layers[pk])) return;
-                        every.extend(self.bounds[pk]);
-                        if (self.inFrame(pk)) bounds.extend(self.bounds[pk]);
-                    });
-                    if (!bounds.isValid()) bounds = every;
-                    if (bounds.isValid()) this.flyTo(bounds);
                 },
 
                 // A white line under the active shape's dark one, so it
