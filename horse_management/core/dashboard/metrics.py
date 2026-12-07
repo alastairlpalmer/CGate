@@ -162,16 +162,17 @@ def _to_approve(today):
     """Charge requests and farrier visits that wait for the Office
     (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2). Marked when a request has
     waited more than a week."""
-    from django.db.models import Min
+    from django.db.models import Count, Min
 
     from billing.charge_requests import OLD_DAYS
     from billing.models import ChargeRequest
     from health.farrier_yard import visits_needing_attention
 
-    waiting = ChargeRequest.objects.filter(status=ChargeRequest.Status.WAITING)
-    requests = waiting.count()
+    waiting = ChargeRequest.objects.filter(status=ChargeRequest.Status.WAITING).aggregate(
+        n=Count('pk'), oldest=Min('requested_at'),
+    )
+    requests, oldest = waiting['n'], waiting['oldest']
     visits = visits_needing_attention().count()
-    oldest = waiting.aggregate(oldest=Min('requested_at'))['oldest'] if requests else None
     old = oldest is not None and (today - timezone.localtime(oldest).date()).days > OLD_DAYS
     parts = []
     if requests:
