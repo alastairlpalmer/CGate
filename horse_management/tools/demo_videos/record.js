@@ -192,15 +192,15 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
       await page.keyboard.type(text, { delay: options.delay ?? 75 });
       await sleep(350);
     },
-    // A <select>: the pointer clicks it, and the choice is made without the
-    // browser's own list, which would draw outside the page.
+    // A <select>: the pointer goes to it and shows a click, and the choice
+    // is made without a real press. A real press opens the browser's own
+    // list, which the screen recording shows as an empty grey box.
     choose: async (target, value) => {
       await api.point(target);
       await sleep(180);
-      await page.mouse.down();
-      await page.mouse.up();
-      await page.keyboard.press('Escape');
+      await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })));
       const loc = visible(target);
+      await loc.focus();
       // By its value, or by the start of its words: "Flu and tetanus" picks
       // "Flu and tetanus (every 12 months)".
       const pick = await loc.evaluate((el, wanted) => {

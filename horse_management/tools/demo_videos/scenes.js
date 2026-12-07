@@ -184,7 +184,6 @@ module.exports = {
     title: 'Health',
     start: '/',
     async run(s) {
-      await s.label('What is due, and what is overdue');
       // Health has its own group inside Yard: open both, then Farrier.
       const yard = s.page.locator('button[aria-controls="nav-group-yard"]');
       if ((await yard.getAttribute('aria-expanded')) !== 'true') await s.click(yard, { dx: 10 });
@@ -192,6 +191,7 @@ module.exports = {
       if ((await health.getAttribute('aria-expanded')) !== 'true') await s.click(health, { dx: 10 });
       await s.click(s.page.locator('a[href="/health/farrier/"]:visible').first());
       await s.settle(1100);
+      await s.label('What is due, and what is overdue');
       const due = s.page.locator('main a[href^="/health/farrier/add/?horse="]:visible');
       await s.zoom(due.first().locator('xpath=..'), 1.3);
       await s.point(due.first());
