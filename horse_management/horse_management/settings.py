@@ -5,6 +5,7 @@ Django settings for horse_management project.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 from celery.schedules import crontab
@@ -718,6 +719,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'core.tasks.apply_data_retention',
         'schedule': crontab(hour=BACKUP_HOUR, minute=45, day_of_week='sun'),
     },
+    # Delete messages from the public Contact page that are older than
+    # MARKETING_ENQUIRY_RETENTION_DAYS. Weekly, after the retention job
+    # above: the rule is counted in years.
+    'delete-old-enquiries': {
+        'task': 'marketing.tasks.delete_old_enquiries',
+        'schedule': crontab(hour=BACKUP_HOUR, minute=50, day_of_week='sun'),
+    },
     # Poll Xero for payments on pushed invoices. Runs daily before the
     # invoice-status promotion and reminder windows, so freshly-paid
     # invoices are marked paid before any overdue email could go out.
@@ -887,6 +895,14 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
+# Where the films of the feature pages are (marketing/videos.py): a folder
+# on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:
+# the pages show each film's poster only.
+MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
+# Messages from the Contact page are deleted this many days after they
+# arrive (marketing.tasks.delete_old_enquiries, docs/DATA_RETENTION.md).
+# The privacy policy (templates/core/privacy.html) gives the same period.
+MARKETING_ENQUIRY_RETENTION_DAYS = env.int('MARKETING_ENQUIRY_RETENTION_DAYS', default=2 * 365)
 
 # Where the Django admin is mounted.
 # ----------------------------------
@@ -1156,6 +1172,11 @@ CSP_POLICY = {
 if POSTHOG_API_KEY and not POSTHOG_PROXY:
     CSP_POLICY['DIRECTIVES']['connect-src'] += [POSTHOG_HOST, POSTHOG_ASSET_HOST]
     CSP_POLICY['DIRECTIVES']['script-src'] += [POSTHOG_ASSET_HOST]
+
+# The films of the feature pages, when they are on another host.
+if MARKETING_VIDEO_URL.startswith(('https://', 'http://')):
+    _video_host = urlsplit(MARKETING_VIDEO_URL)
+    CSP_POLICY['DIRECTIVES']['media-src'] = ["'self'", f'{_video_host.scheme}://{_video_host.netloc}']
 
 # The "Sign in with Google" button posts a form to this site, which answers
 # with a redirect to Google. Chrome applies form-action to that redirect

@@ -33,6 +33,7 @@
     {# "js" turns on the scroll reveal (input.css .js .mk-reveal); without the script all shows at once. #}
     <script>document.documentElement.classList.add('js');</script>
     <script defer src="{% static_v 'js/marketing.js' %}"></script>
+    {% include "marketing/_measure.html" %}
 </head>
 <body class="font-body antialiased bg-white text-charcoal" data-marketing>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:text-forest focus:px-4 focus:py-2 focus:rounded-md">Skip to content</a>

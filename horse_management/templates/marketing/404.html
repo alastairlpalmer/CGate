@@ -1,0 +1,21 @@
+{% extends "marketing/base.html" %}
+{% comment %}
+"Not found" for a visitor who is not signed in (marketing.views.not_found).
+A signed-in user gets the app's own 404.html.
+{% endcomment %}
+{% block title %}Page not found | Cgate{% endblock %}
+{% block og_title %}Page not found | Cgate{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with eyebrow="Not found" title="This page is not here" intro="The address can be wrong, or the page has moved. These pages can help." %}
+<section class="bg-white" aria-label="Pages">
+    <ul class="mx-auto grid max-w-7xl gap-3 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+        <li><a href="/" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Home {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+        {% for area in areas %}
+        <li><a href="{% url 'marketing:feature' area.key %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">{{ area.name }} features {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+        {% endfor %}
+        <li><a href="{% url 'marketing:pricing' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+        <li><a href="{% url 'marketing:contact' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+        <li><a href="{% url 'login' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Sign in to the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

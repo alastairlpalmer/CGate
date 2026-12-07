@@ -1,0 +1,83 @@
+{% extends "marketing/base.html" %}
+{% load marketing_search %}
+{% comment %}
+A feature page for one area of the app: /features/yard/, /features/manage/
+and /features/office/ (marketing.views.feature). The films are made by
+tools/demo_videos/; marketing/videos.py says where each file is.
+{% endcomment %}
+{% block title %}{{ area.title }}{% endblock %}
+{% block og_title %}{{ area.title }}{% endblock %}
+{% block description %}{{ area.description }}{% endblock %}
+{% block og_description %}{{ area.description }}{% endblock %}
+{% block structured_data %}{% videos_json_ld area.videos %}{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with eyebrow=area.name title=area.heading intro=area.line %}
+
+<nav class="bg-parchment" aria-label="Areas of the app">
+    <ul class="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-10 sm:px-6 lg:px-8">
+        {% for tab in area.tabs %}
+        <li><a href="{% url 'marketing:feature' tab.key %}" class="inline-flex h-11 items-center gap-2 rounded-full px-5 font-semibold transition {% if tab.key == area.key %}bg-forest text-white{% else %}bg-white text-forest ring-1 ring-sand hover:ring-forest{% endif %}" {% if tab.key == area.key %}aria-current="page"{% endif %}>{% include "marketing/_icon.html" with name=tab.icon cls="h-4 w-4" %}{{ tab.name }}</a></li>
+        {% endfor %}
+    </ul>
+</nav>
+
+{# The films. Each plays, without sound, while it is in view (js/marketing.js). #}
+<section class="bg-white" aria-labelledby="films-title">
+    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        <h2 id="films-title" class="sr-only">See {{ area.name }} in the app</h2>
+        {% for film in area.videos %}
+        <article id="film-{{ film.key }}" class="mk-reveal grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-10 {% if not forloop.first %}mt-16 lg:mt-20{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-film>
+            <div class="lg:col-span-8 {% if forloop.counter|divisibleby:2 %}lg:order-2{% endif %}">
+                <div class="overflow-hidden rounded-2xl bg-parchment shadow-xl shadow-forest/10 ring-1 ring-sand">
+                    {% if film.sources %}
+                    <video class="block aspect-[8/5] w-full" width="1920" height="1200" controls muted loop playsinline preload="none" poster="{{ film.poster }}" aria-labelledby="film-{{ film.key }}-title" aria-describedby="film-{{ film.key }}-line">
+                        {% for source in film.sources %}<source src="{{ source.src }}" type="{{ source.type }}">{% endfor %}
+                    </video>
+                    {% else %}
+                    <img class="block aspect-[8/5] w-full" src="{{ film.poster }}" width="1280" height="800" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" alt="{{ film.title }} in Cgate, in an example yard">
+                    {% endif %}
+                </div>
+            </div>
+            <div class="lg:col-span-4">
+                <h3 id="film-{{ film.key }}-title" class="font-heading text-2xl font-semibold text-forest sm:text-3xl">{{ film.title }}</h3>
+                <p id="film-{{ film.key }}-line" class="mt-3 leading-relaxed text-charcoal">{{ film.line }}</p>
+                {% if film.steps %}
+                <ol class="mt-5 space-y-1">
+                    {% for step in film.steps %}
+                    <li>
+                        {% if film.sources %}
+                        <button type="button" data-start="{{ step.start }}" class="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-charcoal transition hover:bg-parchment aria-[current=step]:bg-parchment aria-[current=step]:font-semibold aria-[current=step]:text-forest">
+                            <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest/10 text-sm font-semibold text-forest" aria-hidden="true">{{ forloop.counter }}</span>{{ step.text }}
+                        </button>
+                        {% else %}
+                        <p class="flex min-h-11 items-center gap-3 px-2 py-1.5 text-charcoal"><span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest/10 text-sm font-semibold text-forest" aria-hidden="true">{{ forloop.counter }}</span>{{ step.text }}</p>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% endif %}
+                <p class="mt-5 flex flex-wrap items-center gap-1.5 text-xs text-sage">
+                    <span>Shows:</span>
+                    {% for shown in film.shows %}<a href="{% if shown.area == area.key %}#{{ shown.key }}{% else %}{% url 'marketing:feature' shown.area %}#{{ shown.key }}{% endif %}" class="rounded-full bg-parchment px-2.5 py-1 text-charcoal ring-1 ring-sand transition hover:ring-forest">{{ shown.title }} · {{ shown.plan_label }}</a>{% endfor %}
+                </p>
+            </div>
+        </article>
+        {% endfor %}
+        <p class="mt-14 text-sm text-sage">The horses, owners and amounts in these films are invented.</p>
+    </div>
+</section>
+
+{# What is in the area, in the same groups as Home. #}
+<section class="bg-sage-light/15" aria-labelledby="area-features-title">
+    <div class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+        <h2 id="area-features-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest">Everything in {{ area.name }}</h2>
+        <div class="mt-2 rounded-3xl bg-white px-6 pb-6 pt-1 shadow-sm ring-1 ring-sand">
+            {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups tag="plan" %}{% endif %}
+            {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
+        </div>
+        <a href="{% url 'marketing:pricing' %}" class="group -mb-3 mt-4 inline-flex items-center gap-2 py-3 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" %}
+{% endblock %}

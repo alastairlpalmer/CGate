@@ -466,3 +466,73 @@
         field.scrollIntoView({ block: 'center' });
     });
 })();
+
+// Films on the feature pages (templates/marketing/feature.html). A film
+// plays, without sound, while most of it is in view, and stops when it is
+// not. When the visitor plays or stops a film, or picks a step, the film is
+// theirs: it is not started or stopped for them again. A step button moves
+// the film to that step, and the step on the screen is marked. With less
+// motion asked for, a film plays only when the visitor starts it.
+(function () {
+    'use strict';
+    var films = document.querySelectorAll('[data-film]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var watch = ('IntersectionObserver' in window) && !still ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            var film = entry.target.mkFilm;
+            if (film) { film.inView(entry.isIntersecting); }
+        });
+    }, { threshold: 0.5 }) : null;
+
+    Array.prototype.forEach.call(films, function (article) {
+        var video = article.querySelector('video');
+        if (!video) { return; }
+        var buttons = article.querySelectorAll('[data-start]');
+        var theirs = false;
+        // play() and pause() send their events later: count the ones this
+        // script asked for, so only the visitor's own make the film theirs.
+        var asked = { play: 0, pause: 0 };
+        video.muted = true;
+
+        function run(action) {
+            if (action === 'play' && video.paused) {
+                asked.play += 1;
+                var started = video.play();
+                if (started && started.catch) { started.catch(function () { asked.play = 0; }); }
+            } else if (action === 'pause' && !video.paused) {
+                asked.pause += 1;
+                video.pause();
+            }
+        }
+        ['play', 'pause'].forEach(function (name) {
+            video.addEventListener(name, function () {
+                if (asked[name] > 0) { asked[name] -= 1; } else { theirs = true; }
+            });
+        });
+
+        function mark() {
+            var now = video.currentTime + 0.05;
+            var current = -1;
+            for (var i = 0; i < buttons.length; i++) {
+                if (parseFloat(buttons[i].getAttribute('data-start')) <= now) { current = i; }
+            }
+            for (var j = 0; j < buttons.length; j++) {
+                if (j === current) { buttons[j].setAttribute('aria-current', 'step'); } else { buttons[j].removeAttribute('aria-current'); }
+            }
+        }
+        video.addEventListener('timeupdate', mark);
+        Array.prototype.forEach.call(buttons, function (button) {
+            button.addEventListener('click', function () {
+                theirs = true;
+                video.currentTime = parseFloat(button.getAttribute('data-start'));
+                run('play');
+                mark();
+            });
+        });
+
+        if (watch) {
+            article.mkFilm = { inView: function (seen) { if (!theirs) { run(seen ? 'play' : 'pause'); } } };
+            watch.observe(article);
+        }
+    });
+})();

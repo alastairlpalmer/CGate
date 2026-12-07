@@ -1,4 +1,4 @@
-{% now "Y" as year %}
+{% load marketing_measure %}{% now "Y" as year %}{% site_measurement as measure %}
 {# Each link is 44 px or more each way, so it is easy to tap on a phone. #}
 <footer class="bg-forest text-white">
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
@@ -15,7 +15,30 @@
             <a href="/#about" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">About</a>
             <a href="{% url 'marketing:contact' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Contact</a>
             <a href="{% url 'privacy_policy' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Privacy</a>
+            <a href="{% url 'privacy_policy' %}#cookies" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Cookies</a>
             <a href="{% url 'login' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Sign in</a>
         </nav>
     </div>
+    {% if measure.available %}
+    {% comment %}
+    "Do not measure me" (static/js/site_measure.js, marketing/measurement.py).
+    The script shows the line that is true for this browser. Without the
+    script nothing is measured, so the control stays hidden.
+    {% endcomment %}
+    <div data-measure-control hidden aria-live="polite" class="border-t border-white/20">
+        <div class="mx-auto max-w-7xl px-4 py-3 text-sm sm:px-6 lg:px-8">
+            <p data-measure-state="on" class="flex flex-wrap items-center gap-x-4">
+                <span>We count visits to these pages to make the site better. We keep nothing in your browser for this.</span>
+                <button type="button" data-measure-off class="inline-flex min-h-11 items-center font-semibold underline hover:no-underline">Do not measure me</button>
+            </p>
+            <p data-measure-state="off" hidden class="flex flex-wrap items-center gap-x-4">
+                <span>We do not measure your visits in this browser.</span>
+                <button type="button" data-measure-on class="inline-flex min-h-11 items-center font-semibold underline hover:no-underline">Measure my visits again</button>
+            </p>
+            <p data-measure-state="gpc" hidden class="flex min-h-11 items-center">
+                Your browser asks websites not to track you (Global Privacy Control). We do not measure your visits.
+            </p>
+        </div>
+    </div>
+    {% endif %}
 </footer>

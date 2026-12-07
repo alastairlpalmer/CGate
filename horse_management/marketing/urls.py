@@ -12,6 +12,7 @@ app_name = 'marketing'
 
 urlpatterns = [
     path('features/', views.features, name='features'),
+    path('features/<slug:area>/', views.feature, name='feature'),
     path('pricing/', views.pricing, name='pricing'),
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),

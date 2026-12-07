@@ -104,6 +104,78 @@ def areas():
     return [{**area, 'groups': [group for group in GROUPS if group['area'] == area['key']],
              'addons': ADDONS if area['key'] == 'manage' else []} for area in AREAS]
 
+
+# A feature page for each area: /features/yard/ and so on (views.feature).
+# The title and description are what a search engine shows.
+AREA_PAGES = {
+    'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
+             'description': 'Every horse on record, where it grazes, what is due for health, and feed by the field. '
+                            'See the Yard area of Cgate working.',
+             'heading': 'Every horse, field and health job in one place'},
+    'manage': {'title': 'Training and breeding records for a yard | Cgate',
+               'description': 'Training lots, the week\'s work, mares and coverings. The Manage area of Cgate is in '
+                              'build: join as a build partner and use it free.',
+               'heading': 'Training and breeding, built with yards'},
+    'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
+               'description': 'Owners and what they owe, invoices in one click, extras charged to the right horse, '
+                              'and the staff rota. See the Office area of Cgate working.',
+               'heading': 'Owners, invoices and charges, without the paperwork'},
+}
+
+# The short films of the app (tools/demo_videos/), in an example yard with
+# invented horses and people. Each is in one area. The steps and their
+# times come from the film's captions file (marketing/videos.py). "shows"
+# names the feature groups (or add-ons) that the film shows.
+VIDEOS = [
+    {'key': 'horses', 'area': 'yard', 'title': 'Horses',
+     'line': 'Find a horse, open its record and add a vaccination. The new record is on the horse\'s timeline at once.',
+     'shows': ['horses', 'health']},
+    {'key': 'locations', 'area': 'yard', 'title': 'Fields and feed',
+     'line': 'See each field on the map and who is in it. Move a group of horses in one step, and record feed '
+             'by the field.',
+     'shows': ['maps', 'feed']},
+    {'key': 'arrival', 'area': 'yard', 'title': 'A horse comes back',
+     'line': 'A horse that left keeps its record. Log its arrival, and it is on the yard and on the owner\'s bill '
+             'again.',
+     'shows': ['horses', 'invoicing']},
+    {'key': 'health', 'area': 'yard', 'title': 'Health',
+     'line': 'See what is due and what is overdue. Each vet visit has its reason and its cost, and an injury gets '
+             'a follow-up.',
+     'shows': ['health']},
+    {'key': 'training', 'area': 'manage', 'title': 'A first look at Training and Breeding',
+     'line': 'Training and Breeding are in build. This is how they look now: horses in lots, the week\'s work, '
+             'and each mare and covering.',
+     'shows': ['training', 'breeding']},
+    {'key': 'office', 'area': 'office', 'title': 'Invoices',
+     'line': 'Open an owner to see their horses, charges and invoices. The invoice builds itself, and one click '
+             'sends it to the owner by email.',
+     'shows': ['owners', 'invoicing']},
+    {'key': 'charges', 'area': 'office', 'title': 'Charges and the rota',
+     'line': 'Add an extra to one horse or to many, and it goes on the next invoice. Then plan the week\'s rota.',
+     'shows': ['charges', 'staff']},
+]
+# The date the films were made, for search engines (views.feature).
+VIDEOS_MADE = '2026-12-07'
+
+
+def _shown(key):
+    """A feature group or add-on, as a tag under a film."""
+    if key in _ADDONS:
+        addon = _ADDONS[key]
+        return {'key': key, 'area': 'manage', 'title': addon['name'], 'plan_label': addon['status']}
+    group = next(group for group in GROUPS if group['key'] == key)
+    return {'key': key, 'area': group['area'], 'title': group['title'], 'plan_label': _PLANS[group['plan']]['name']}
+
+
+def area_page(key):
+    """The words for one feature page, or None for an area that does not exist."""
+    area = next((area for area in areas() if area['key'] == key), None)
+    if area is None:
+        return None
+    films = [{**video, 'shows': [_shown(shown) for shown in video['shows']]}
+             for video in VIDEOS if video['area'] == key]
+    return {**area, **AREA_PAGES[key], 'videos': films, 'tabs': AREAS}
+
 EXAMPLE_HORSES = 20
 # No upper limit on yard size: the price is per horse at any size. The
 # slider goes to SLIDER_MAX for quick picking; the box takes any number.

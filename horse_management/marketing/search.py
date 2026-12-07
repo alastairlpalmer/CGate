@@ -16,11 +16,13 @@ from django.conf import settings
 from django.core.exceptions import DisallowedHost
 from django.http.request import split_domain_port
 
+from . import content
+
 # The pages in the sitemap. robots.txt (views.robots_txt) allows the same
 # paths. Home is "/": the same address is the dashboard for a signed-in
 # user, so the root view marks the Home answer (mark_indexable) and the
 # path alone is not enough.
-PUBLIC_PATHS = ('/', '/pricing/', '/contact/', '/privacy/')
+PUBLIC_PATHS = ('/', *(f'/features/{area["key"]}/' for area in content.AREAS), '/pricing/', '/contact/', '/privacy/')
 INDEXABLE_PATHS = frozenset(PUBLIC_PATHS[1:] + ('/robots.txt', '/sitemap.xml'))
 
 

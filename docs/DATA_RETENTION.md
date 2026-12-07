@@ -4,8 +4,8 @@ What Yardway keeps, for how long, and how it is removed. Give this to the
 solicitor writing the privacy policy: the policy must say the same thing.
 
 The code that applies these rules is `horse_management/core/gdpr.py`,
-`core/tasks.py` and `core/softdelete.py`. The periods are settings, so a
-deployment can change them without a code change.
+`core/tasks.py`, `core/softdelete.py` and `marketing/tasks.py`. The periods
+are settings, so a deployment can change them without a code change.
 
 ## Retention schedule
 
@@ -20,6 +20,7 @@ deployment can change them without a code change.
 | Voided payments | As invoices | Accounting record | Kept. |
 | Record history (invoices, payments, charges, owners, roles, business settings) | As the record | Audit trail | Owner history is cleared with the owner (rows above). A charge's history is deleted with the charge when Recently Deleted purges it. |
 | Sign-in and account events | 2 years (`AUDIT_EVENT_RETENTION_DAYS`) | Security investigation | Weekly retention job. |
+| Messages from the public Contact page (`marketing.ContactMessage`: topic, name, email, phone, yard name, number of horses, message, the quote from the Pricing page, when it arrived, when it was emailed, handled or not) | 2 years after it arrives (`MARKETING_ENQUIRY_RETENTION_DAYS`, 730 days) | To answer the question and follow it up | A weekly job (`marketing.tasks.delete_old_enquiries`, Sunday) deletes it, handled or not. The copy emailed to `MARKETING_CONTACT_EMAIL`: by hand (see below). The IP address is not saved with the message: the rate limit keeps a count under a hash of it for one hour, in the cache. |
 | Staff accounts | While employed | Access | Deactivate on leaving; delete when no longer needed. |
 | Staff page: a person's name, job, phone, email, sites, dates, photo, notes, login link, and the history of these (`staff.StaffMember`) | Until 6 years after the day they left (`STAFF_RETENTION_YEARS`) | Common UK guidance for employment records; a claim can come up to 6 years later | The weekly retention job deletes the person, their certificates and files, and the record history. **Delete** on the person's page does the same at once. |
 | A member of staff's emergency contact (name, phone, relationship) | While the person works at the yard | Needed on the day of an accident | Encrypted in the database. Deleted, with its copies in the record history, when the Office enters the day the person left. |
@@ -95,6 +96,11 @@ at any time (docs/FARRIER_PAGE_PLAN.md, section 9).
 
 - **Xero.** A separate system with its own retention. Handle it by hand.
 - **Emails already sent**, in the yard's mailbox and in the email provider's logs.
+  This includes the copy of each Contact page message in the mailbox of
+  `MARKETING_CONTACT_EMAIL`.
 - **Backups**, until they age out (12 months at most).
 - **Sentry and PostHog.** Sentry is set not to send personal data
-  (`core/monitoring.py`). PostHog holds staff usage events, not owner data.
+  (`core/monitoring.py`). PostHog holds staff usage events, not owner data,
+  and counts of visits and clicks on the public pages
+  (`marketing/measurement.py`), with no id that lasts from page to page.
+  PostHog's own retention applies to both.
