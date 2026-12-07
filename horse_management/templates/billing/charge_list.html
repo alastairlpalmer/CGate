@@ -21,6 +21,16 @@
                 </svg>
                 Providers
             </a>
+            {% comment %}A role with no Yard area has no Yard group, so no Farrier
+            link in the menu (docs/SECTION_DASHBOARDS_PLAN.md R6). The farrier
+            visits are billing work, so this page links to them.{% endcomment %}
+            {% section_visible 'yard' as has_yard %}
+            {% if not has_yard %}
+            <a href="{% url 'farrier_list' %}" class="btn-secondary" data-testid="farrier-visits-link">
+                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-horseshoe"/></svg>
+                Farrier visits
+            </a>
+            {% endif %}
             {% if feature_access.charges.full %}
             <a href="{% url 'charge_margin' %}{% if request.GET.type %}?type={{ request.GET.type|urlencode }}{% endif %}" class="btn-secondary">Add margin</a>
             {% endif %}
