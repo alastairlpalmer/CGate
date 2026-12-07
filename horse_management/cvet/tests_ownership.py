@@ -410,8 +410,10 @@ class VetFenceTests(TestCase):
         # The seed map is frozen. A feature added after it resolves to hidden
         # (DEFAULT_LEVELS); list it here once someone has checked that a vet
         # should not see it. Training: the yard's exercise records, not the
-        # practice's (docs/TRAINING_MODULE_PLAN.md, 4.3).
-        added_after_the_vet_role = {'training'}
+        # practice's (docs/TRAINING_MODULE_PLAN.md, 4.3). Request charges:
+        # yard staff ask the yard's Office to bill a cost; a visiting vet
+        # bills through the practice (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md).
+        added_after_the_vet_role = {'training', 'charge_requests'}
         self.assertEqual(set(VET_ACCESS) | added_after_the_vet_role, {feature['key'] for feature in FEATURES})
 
     def test_sign_in_lands_on_cvet(self):
