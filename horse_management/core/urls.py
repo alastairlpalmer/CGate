@@ -19,6 +19,8 @@ urlpatterns = [
     path('_partials/dashboard/calendar/', views.dashboard_calendar, name='dashboard_calendar'),
     path('_partials/dashboard/activity/', views.dashboard_activity, name='dashboard_activity'),
     path('calendar/add/', views.calendar_entry_add, name='calendar_entry_add'),
+    # The section pages (core.sections, docs/SECTION_DASHBOARDS_PLAN.md)
+    path('yard/', views.section_dashboard, {'section': 'yard'}, name='yard_dashboard'),
     path('calendar/<int:pk>/', views.calendar_entry_edit, name='calendar_entry_edit'),
     path('dashboard/needs-action/dismiss/', views.attention_dismiss, name='attention_dismiss'),
     path('dashboard/needs-action/restore/', views.attention_restore, name='attention_restore'),

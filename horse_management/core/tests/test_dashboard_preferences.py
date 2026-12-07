@@ -581,7 +581,8 @@ class DashboardPageTests(TestCase):
         self.assertEqual(resp.context['site'], 'Colgate')
         resp = self.client.get(reverse('dashboard') + '?site=Nowhere')
         self.assertEqual(resp.context['site'], '')
-        self.assertEqual(DashboardPreference.get_for(user).site, '')
+        # Saved as All sites, which Locations reads too (core.site_choice).
+        self.assertEqual(DashboardPreference.get_for(user).site, '_all')
 
     def test_single_site_yard_has_no_site_switch(self):
         Location.objects.create(name='Sandhills', site='Main')

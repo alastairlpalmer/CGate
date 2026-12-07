@@ -1142,8 +1142,11 @@
                     });
                 },
 
+                // save=0: the card may show a site the person did not
+                // choose (GPS, or the busiest site), so opening its full map
+                // does not change their site choice (core.site_choice).
                 mapTabUrl: function () {
-                    return this.data.urls.map + '?view=map&site=' + encodeURIComponent(this.site);
+                    return this.data.urls.map + '?view=map&site=' + encodeURIComponent(this.site) + '&save=0';
                 },
 
                 count: function () {

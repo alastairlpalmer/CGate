@@ -487,6 +487,10 @@
     /* Hover is the light tint; the open page has the selected look. */
     .sheet-nav-item { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-charcoal rounded-btn hover:bg-hover-tint active:bg-chosen-tint transition-all duration-100; }
     .sheet-nav-item-active { @apply flex items-center gap-3 px-3 py-2.5 text-sm font-semibold rounded-btn transition-all duration-100; }
+    /* The name of a group with a page of its own (the Yard page) in the More
+       sheet (docs/SECTION_DASHBOARDS_PLAN.md D10): the group's heading as a
+       link row (utility classes in base.html). syncNav adds is-active on the
+       page itself; it gets the selected look (the rule at the end of this file). */
 
     /* Mobile list cards (cards < md, table at md+) — zebra to mirror the
        desktop table striping, so long lists stay scannable on phones */
@@ -2192,6 +2196,14 @@ a.pane-item-title:hover { @apply text-forest; }
 .nav-group.is-open .nav-group-chev { rotate: 90deg; }
 .nav-group.has-active > .nav-group-btn { @apply text-white font-semibold; }
 .nav-group.has-active > .nav-group-btn > svg:first-child { color: #E6E1D1; }
+/* A group with a page of its own (the Yard page, docs/SECTION_DASHBOARDS_PLAN.md
+   D9) uses Health's row (.nav-branch-row): the icon and the name are a link
+   to the page, and the chevron is a button of its own (.nav-group-toggle).
+   The link is a plain nav-link (syncNav sets its class): on the page it is
+   nav-link-active, as the Dashboard link is; on a page under it the group
+   marks it as the button above is marked. */
+.nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white font-semibold; }
+.nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #E6E1D1; }
 
 /* The tree. 1.375rem puts the line under the centre of the group's icon
    (0.75rem padding + half of the 1.25rem icon, less half the line). */
@@ -2442,6 +2454,8 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-collapsed .nav-group-chev { display: none; }
 .sidebar-collapsed .app-sidebar .nav-group > .nav-tree { display: none !important; }
 .sidebar-collapsed .nav-group.has-active > .nav-group-btn { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
+.sidebar-collapsed .nav-group-toggle { display: none; }
+.sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
 .sidebar-collapsed .nav-divider { @apply mx-1; }
 
 /* The logo and the expand button share one square: side by side they
@@ -3601,6 +3615,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .date-quick-btn[aria-pressed="true"],
 .chip-on,
 .sheet-nav-item-active,
+.sheet-group-link.is-active,
 .segmented-thumb,
 .chip-on:hover,
 .choice-chip-btn.is-on:hover {

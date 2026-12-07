@@ -2190,6 +2190,10 @@ class CalendarEntry(models.Model):
     # end). ``skip_dates`` holds the days taken off one at a time
     # ("Delete this day only"), as ISO strings.
     repeat = models.CharField(max_length=12, choices=Repeat.choices, blank=True, default='')
+    # The section page it shows on (core.sections), or blank for the main
+    # dashboard and every section page (docs/SECTION_DASHBOARDS_PLAN.md).
+    # The main dashboard shows every item, whatever this says.
+    section = models.CharField(max_length=12, blank=True, default='', db_default='')
     repeat_until = models.DateField(null=True, blank=True)
     skip_dates = models.JSONField(default=list, blank=True)
     created_by = models.ForeignKey(
@@ -2275,7 +2279,8 @@ class DashboardPreference(models.Model):
     )
     # {"attention": {"visible": True, "order": 0}, ...}
     layout = models.JSONField(default=dict, blank=True)
-    # The site the dashboard's site switch was last set to; blank = all sites.
+    # The person's one site choice, shared by the dashboard and Locations
+    # (core.site_choice): a site name, '_all', '_none', or blank for none yet.
     site = models.CharField(max_length=100, blank=True, default='')
     # The location the Near you card highlights when GPS has no answer.
     pinned_location = models.ForeignKey(

@@ -1,21 +1,18 @@
 {% comment %}
-Farrier, Feed, Vet and Conditions in the sidebar (includes/_sidebar.html).
+Farrier, Vet and Conditions in the sidebar (includes/_sidebar.html).
 They sit under Health in the Yard group; for a role that cannot see Health
-they are plain Yard links. The classes are swapped by syncNav in base.html,
-so an <a> here carries only nav-link or nav-link-active. data-nav-match
-lists every address of a page, so the longest-prefix rule marks it.
+they are plain Yard links. Feed is a Yard link of its own, after Health.
+The classes are swapped by syncNav in base.html, so an <a> here carries
+only nav-link or nav-link-active. ``data-nav`` names the link in the nav
+table (core/nav.py), which holds every address of the page.
 {% endcomment %}
 {% if feature_access.health.view or feature_access.charges.view %}
-<a href="{% url 'farrier_list' %}" data-nav="farrier" data-nav-match="/health/farrier"
-   class="{% if area == 'farrier' %}nav-link-active{% else %}nav-link{% endif %}" title="Farrier"><span class="sidebar-label">Farrier</span></a>
-{% endif %}
-{% if feature_access.feed.view %}
-<a href="{% url 'feed_dashboard' %}"
-   class="{% if area == 'feed' %}nav-link-active{% else %}nav-link{% endif %}" title="Feed"><span class="sidebar-label">Feed</span></a>
+<a href="{% url 'farrier_list' %}" data-nav="farrier"
+   class="{% if nav == 'farrier' %}nav-link-active{% else %}nav-link{% endif %}" title="Farrier"><span class="sidebar-label">Farrier</span></a>
 {% endif %}
 {% if feature_access.health.view %}
-<a href="{% url 'vet_hub' %}" data-nav-match="/health/vet/ /health/vet-visits/ /health/vaccinations/ /health/vaccination-types/"
-   class="{% if area == 'vet' %}nav-link-active{% else %}nav-link{% endif %}" title="Vet"><span class="sidebar-label">Vet</span></a>
-<a href="{% url 'conditions_hub' %}" data-nav-match="/health/conditions-and-worming/ /health/conditions/ /health/worming/ /health/egg-counts/"
-   class="{% if area == 'conditions' %}nav-link-active{% else %}nav-link{% endif %}" title="Conditions"><span class="sidebar-label">Conditions</span></a>
+<a href="{% url 'vet_hub' %}" data-nav="vet"
+   class="{% if nav == 'vet' %}nav-link-active{% else %}nav-link{% endif %}" title="Vet"><span class="sidebar-label">Vet</span></a>
+<a href="{% url 'conditions_hub' %}" data-nav="conditions"
+   class="{% if nav == 'conditions' %}nav-link-active{% else %}nav-link{% endif %}" title="Conditions"><span class="sidebar-label">Conditions</span></a>
 {% endif %}

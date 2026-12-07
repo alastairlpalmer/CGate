@@ -61,7 +61,7 @@ columns keep their colours).
 
 The selected look is one rule with a list of selectors, not a copy in
 each component. The app CSS is 44,826 bytes gzipped (limit 45,000), less
-than before (44,866).
+than before (44,866). After main added the Yard page, it is 44,894 (main alone: 44,992).
 
 ## 6. Tests
 

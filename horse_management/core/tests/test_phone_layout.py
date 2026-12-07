@@ -74,10 +74,11 @@ class HealthTabTests(TestCase):
         on_farrier = tab_bar(self.page('farrier_list'))
         tab = on_farrier[on_farrier.index('id="tab-health"'):]
         self.assertNotIn(marked, tab[:400])
-        # The script that marks tabs after a tap has the same rule.
-        self.assertIn(
-            'data-nav-skip="/health/farrier /health/breeding/ /health/vet /health/vaccination '
-            '/health/conditions /health/worming/ /health/egg-counts/"', on_farrier)
+        # The script that marks tabs after a tap reads the same table
+        # (core/nav.py): the tab is the "health" link, and the table puts
+        # /health/farrier under "farrier".
+        self.assertIn('id="tab-health" data-nav="health"', on_farrier)
+        self.assertIn('id="nav-table"', self.page('farrier_list'))
         # The Vet and Conditions pages are not the Health tab either.
         for name in ('vet_hub', 'conditions_hub'):
             with self.subTest(page=name):
@@ -100,6 +101,10 @@ class MoreSheetGroupTests(TestCase):
         return more_sheet(self.client.get(reverse(url)).content.decode())
 
     def heading(self, sheet, name):
+        # Yard's heading is a link to the Yard page for a role that can open
+        # it (docs/SECTION_DASHBOARDS_PLAN.md D10); the others are labels.
+        if name == 'Yard' and 'data-nav="yard"' in sheet:
+            return sheet.index('data-nav="yard"')
         return sheet.index(f'tracking-widest px-3 pt-{3 if name == "Yard" else 4} pb-2">{name}</p>')
 
     @override_settings(TRAINING_ENABLED=True)
@@ -129,7 +134,7 @@ class MoreSheetGroupTests(TestCase):
     def test_vet_is_marked_on_vet_visits(self):
         self.client.force_login(make_admin('boss'))
         sheet = self.sheet('vet_visit_list')
-        self.assertRegex(sheet, rf'href="{reverse("vet_hub")}"[^>]* class="sheet-nav-item sheet-nav-item-active"')
+        self.assertRegex(sheet, rf'href="{reverse("vet_hub")}"[^>]* class="sheet-nav-item-active"')
 
     def test_no_manage_heading_without_breeding(self):
         self.client.force_login(make_user_with_access('feeder', horses='view', feed='view'))

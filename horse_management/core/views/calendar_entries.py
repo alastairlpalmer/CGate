@@ -56,7 +56,12 @@ def calendar_entry_add(request):
             return popup_saved_response()
     else:
         day = _day(request.GET.get('date'))
-        form = CalendarEntryForm(initial={'date': day} if day else None)
+        initial = {'date': day} if day else {}
+        # Added from a section page (?section=yard): it shows there.
+        from ..sections import get as get_section
+        if get_section(request.GET.get('section')):
+            initial['section'] = request.GET['section']
+        form = CalendarEntryForm(initial=initial or None)
     return _render(request, form)
 
 

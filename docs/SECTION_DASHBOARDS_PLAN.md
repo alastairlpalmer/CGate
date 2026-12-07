@@ -1,0 +1,214 @@
+# Section dashboards: a page for Yard, Office and Manage
+
+Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409). Phases 2 to 4 are planned.
+
+**Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
+
+**The request (7 December 2026):** "create distinct 'dashboard' pages for each of the grouping headers Yard, Manage, Office. These should sit on the main grouping header page, not a new line. The purpose of these would be to show the relevant summary info - calendar, timeline, map / lot data, and summary stats for THAT relevant section (rather than the whole app)."
+
+---
+
+## 0. Summary
+
+- **The main dashboard stays at `/`** as the "All" view. We look at it again later.
+- **3 new pages:** **Yard** (`/yard/`), **Office** (`/office/`) and **Manage** (`/manage/`). The Manage page is light.
+- **The sidebar group header opens its page.** The header row is a link, with the chevron at the right. It stays on one line, as the Health row does today.
+- **Each page is the dashboard, filtered to its section.** It is the same code and the same template, with a `section` value. It is not a copy.
+- **Phase 0** first corrects 3 faults that the review found, because the section pages depend on them.
+
+---
+
+## 1. Decisions (7 December 2026)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | Keep "All" at `/`? | **Yes.** The main dashboard stays for now. |
+| 2 | Office page: replace the Finances "Overview" tab, or a separate page? | **The Finances overview becomes the Office page.** Under Office: **Owners**, **Invoices** and **Charges** (Costs is inside Charges). The single "Finances" link goes. (Confirmed 7 December 2026.) |
+| 3 | Manage page | **A light page** (revision 2). It shows only the parts that the yard uses: Training, Breeding, or both. Few yards do both. We can add more later. |
+| 4 | Narrow sidebar (rail): what does a click on a group icon do? | **It opens the section page and opens the group** at the same time. |
+| 5 | A role that sees only one section: where does it open? | **On its section page.** |
+| 6 | Feed under Health | **Move Feed to a direct Yard link.** |
+
+---
+
+## 2. Review of the recent changes (sidebar groups, Locations)
+
+All 5,087 tests pass on `main` at `c91b440` (1 skipped).
+
+**Good:** the groups match the lenses of `DASHBOARD_REDESIGN_PLAN.md` (Yard, Office). The group of the current page opens and is marked. Locations has one top bar, one site choice and a Fields | Barns | All filter. A barn's capacity follows its stables. The map stays still when the filter changes.
+
+**Faults found:**
+
+| # | Fault | Phase |
+|---|---|---|
+| R1 | **The rule "which page is active" is in 5 places:** `NAV_SECTIONS` and `HEALTH_AREAS` (Python), `data-nav-match` and `data-nav-skip` (templates), 8 checks such as `'/horses/' in request.path`, and `syncNav` (browser). They do not agree. Example: open `/help/horses/` directly, and the server marks **Horses** and **Support** as active. `syncNav` runs only after an in-app page change, so the wrong mark stays until the next click. The Feed link also has 2 different rules: `/billing/feed` in Python and `/billing/feed/` in the browser. | 0 |
+| R2 | **2 memories of "the current site".** The dashboard keeps it on the user's preference (database). Locations keeps it in the session, and uses the dashboard's choice only as a first default. After the first choice on Locations, a change on one page does not change the other. | 0 |
+| R3 | **Feed is under Health.** Feed is yard stock, not health. | 0 |
+| R4 | Health has a third level (Yard › Health › Farrier, Vet, Conditions). R3 makes it smaller. | — |
+| R5 | Manage holds only Breeding when Training is off. | 3 (the Manage page shows only what the yard uses) |
+| R6 | A role that can see only Charges gets a Yard group with only Farrier in it. | Later |
+| R7 | "Vet" is the yard's vet visits and also the vet's app (C-vet). "Vet visits" is clearer. | Later |
+
+---
+
+## 3. Phase 0: the faults the section pages depend on
+
+### 0.1 One table for the nav (R1)
+
+- **New file `core/nav.py`.** One table: each nav link has a **key**, a **section** (`yard`, `manage`, `office` or none) and its **address prefixes**.
+- **One rule:** the longest prefix that the address starts with wins. The Dashboard (`/`) is active only on `/` itself.
+- **Python** reads the table: the filters `nav_active` (new), `nav_section` and `health_area` (kept, so their callers do not change).
+- **Templates** read the table: every nav link gets `data-nav="<key>"`. The sidebar, the tab bar and the More sheet compare the key. No more `in request.path` checks.
+- **The browser** reads the same table: `base.html` puts it in the page once (`json_script`). `syncNav` finds the active key with the same rule, and marks each link whose `data-nav` is that key. `data-nav-match` and `data-nav-skip` are no longer needed.
+- **The server marks the links from the same table on the first load,** so a direct link to a help page marks Support only.
+- **The behaviour does not change**, except the 2 faults in R1.
+
+### 0.2 One site choice (R2)
+
+- **The user's preference (`DashboardPreference.site`) holds the one choice.** The dashboard and Locations read it and write it.
+- **Values:**
+  - `''`: no choice made yet. Each page uses its own default, as today. The dashboard shows all sites. Locations shows the yard's default site.
+  - `'_all'`: All sites.
+  - `'_none'`: No site. Only Locations offers it. The dashboard shows all sites for it.
+  - a site name: that site.
+- **The dashboard's "All sites" saves `'_all'`.** Before, it saved `''`. Old saved values stay correct.
+- **Locations stops keeping the site in the session.** It keeps the last single site, because that tells the map of All sites where to open.
+- **Change for the user:** the choice now follows the person to every device, as the dashboard's choice did before.
+- **The Near you map's "Full map" link adds `save=0`.** The card can show a site that the person did not choose (from GPS, or the busiest site), so this link opens that site without changing the choice.
+
+### 0.3 Feed is a Yard link (R3)
+
+- **Sidebar:** Feed leaves the Health branch and becomes a direct Yard link, after Health.
+- **Health branch:** it holds Farrier, Vet and Conditions.
+- **Phone:** no change. The More sheet already shows Feed as a Yard item.
+- **Help:** the guides say where Feed is.
+
+---
+
+## 4. Design rules for every section page (UI/UX review, 7 December 2026)
+
+The section pages and the main dashboard use **one set of parts**, so a person who knows one page knows them all. The review compared the dashboard, the Training Overview, the Health overview, the Finances overview and Locations.
+
+**What the review found:**
+
+| # | Finding | Action |
+|---|---|---|
+| U1 | **Figures:** the dashboard and the Training Overview use the figure tile `.metric`. The Finances overview uses another tile, `.kpi-card`, with an icon and a lift on hover. | The Office page uses `.metric` (Phase 2). |
+| U2 | **Card header links** use different words: "View all →", "Movements →", "Finances overview →", "See all records" (no arrow). | Rule D3 on the section pages. The other pages later. |
+| U3 | **2 site pickers:** the dashboard has a switch (2 sites) or a short menu (3 or more). Locations has its own menu, with counts and "No site". Since Phase 0 they change the same choice, but they do not look the same. | The section pages use the dashboard's picker. Make one picker later. |
+| U4 | **Card padding:** the Training Overview's card headers add `px-4 pt-3` to `.section-header`. | The Manage page uses the plain `.section-header`. |
+| U5 | **The sidebar group header** is a button, and the Health row is a link and a chevron. | Rule D9: the group header becomes the same link-and-chevron row. |
+
+**The rules:**
+
+| # | Part | Rule |
+|---|---|---|
+| D1 | **Page header** | `.page-header`. Title (`.page-title`): the section name, for example "Yard". Under it (`.page-subtitle`): the date, then the site. At the right: the dashboard's site picker. The main dashboard keeps its greeting. |
+| D2 | **Figures** | One `.metric-strip` of `.metric` tiles, full width, 4 to 6 tiles. Each tile opens its page. The tone `is-alert` is only for a figure that needs a look. A figure shows only with its access. |
+| D3 | **Cards** | `.card` with a `.section-header`: a `.section-title` (h2) at the left, and at most one link at the right (`text-xs link tap-pad`), which names the page it opens and ends with "→". |
+| D4 | **Layout** | The dashboard's grid: figures; then the calendar and the main block in the left two thirds, and the Timeline in the right third, as tall as the left. On a phone: one column in the same order. The light Manage page: figures, then one full-width card for each area. |
+| D5 | **Lists** | The existing rows only: the calendar's day rows, the Timeline's rows, the In foal rows, and the Training Overview's "Today" rows (moved to a shared partial for Manage). |
+| D6 | **Empty and set-up states** | An empty card says so in one line of `text-sage` text. An area that is not set up shows the Training Overview's set-up card (steps with a button each). |
+| D7 | **Loading** | The parts that load later use the dashboard's skeletons and its "did not load" message. |
+| D8 | **Motion** | `zone-enter`, in the dashboard's order. |
+| D9 | **Sidebar** | The group header is one row: the icon and the name are a link to the section page, and the chevron is a separate button that opens or closes the list. The link has only `nav-link` or `nav-link-active` (syncNav sets it). On the section page the header is `nav-link-active`, as the Dashboard link is; on a page under it, the group is marked as today (white text, cream icon). On the rail, a click on the icon opens the page, widens the sidebar and opens the group. |
+| D10 | **Phone** | In the More sheet, the group name becomes a link row to the section page, marked like the other items. The More tab then says the section name. |
+| D11 | **Words** | The page title is the section name. The browser tab says "Yard - Cgate". The word "dashboard" is not used on a section page. |
+
+---
+
+## 5. Phase 1: the Yard page
+
+- **Address:** `/yard/`. The sidebar header **Yard** is a link to it.
+- **The header row:** a link (class `nav-link` or `nav-link-active` only, because `syncNav` sets the class) and a separate chevron button that opens and closes the list.
+- **On the rail (decision 4):** a click on the Yard icon widens the sidebar, opens the group and opens the page.
+- **The page** is the dashboard with `section='yard'`:
+
+| Part | What it shows |
+|---|---|
+| **Figures** | Horses (by site), Capacity (fields and stables), Health due this week, Notifications (Yard items only), Feed low (with Feed access) |
+| **Calendar** | Vaccination, farrier, worming, vet, egg count, documents, departures, feed, capacity, and calendar items for Yard or for every page |
+| **Timeline** | Arrivals, moves, departures, health records, feed, documents |
+| **Main block** | The Near you map |
+
+- **Filters:** the calendar and the notifications filter the items **after** `attention.collect()`. They do not use its `kinds=` option, because that option shows the reminder types that the yard turned off in Settings.
+- **The Timeline** skips the sources that the section does not use. This also saves queries.
+- **The figures:** `metrics.build` gets a `section` option.
+- **The parts that load later** (calendar day, Timeline, Money) get `?section=`, and the calendar's day buttons keep it.
+- **Calendar items** get an optional `section` field (one migration). Blank means "every page". Old items do not change.
+- **Access:** the page shows when the role can see at least one Yard area (horses, locations, health, feed). Otherwise the normal "access denied" applies.
+- **Phone:** the group name **Yard** in the More sheet becomes a link to the page.
+
+**Built (7 December 2026):** `core/sections.py` holds the section table. `attention.collect(section=…)`, `activity.recent(sources=…)` and `metrics.build(section=…)` filter by it. The view is `section_dashboard`, at `/yard/`. `CalendarEntry.section` has a database default (migration `0079`), and the calendar form has **Show on**. The Yard page costs fewer queries than the main dashboard (a test checks this). Tests: `core/tests/test_section_dashboards.py`.
+
+## 6. Phase 2: the Office page and the Office links
+
+**The sidebar's Office group (decision 2):**
+
+| Before | After |
+|---|---|
+| **Office** (a header that only opens the list) | **Office**: a link to the Office page (`/office/`), which holds the Finances overview |
+| Owners | Owners |
+| Finances (one link for 4 tabs: Overview, Invoices, Charges, Costs) | **Invoices** |
+| | **Charges**, with Costs inside it |
+
+- **The Finances overview moves to `/office/`.** `/finances/` sends old links and bookmarks there.
+- **Invoices** (`/invoicing/`) is a link of its own. Aged debtors stays inside it.
+- **Charges** (`/billing/charges/`) is a link of its own. Its page has a **Charges | Costs** switch. Each part shows only to a role that can open it, because Charges and Costs are 2 access areas. A role with Costs only opens on Costs. Service providers stay with Costs.
+- **The Finances tab bar goes.** The Charges | Costs switch takes its place on those 2 pages.
+- **The nav table** (core/nav.py) gets the keys `office`, `invoices` and `charges`. The key `finances` goes.
+- **Phone:** the More sheet's Office part lists Owners, Invoices and Charges, and the group name **Office** is a link to the page.
+
+**The Office page:**
+
+| Part | What it shows |
+|---|---|
+| **Figures** | Owners with horses, Outstanding, Overdue, Unbilled, Drafts to review |
+| **Calendar** | Invoice due dates, rates to check, and calendar items for Office or for every page |
+| **Timeline** | Charges, payments, invoices sent, owner documents |
+| **Main block** | The Money card, then the revenue and capacity charts of the Finances overview |
+
+- **Access:** a role with Owners, Invoices, Charges, Costs or Finances. Each part shows only with its own access: for example, the charts need Finances.
+
+## 7. Phase 3: the Manage page (light)
+
+- **Address:** `/manage/`. The sidebar header **Manage** is a link to it.
+- **It shows only what the yard uses** (revision 2):
+  - **Training** shows when Training is on, the role can see it, and the yard has horses in work.
+  - **Breeding** shows when the role can see it, and the yard has a breeding record this season or a mare in foal.
+  - Few yards do both. When both show, Training comes first.
+  - When neither shows, the page has one card with a **Set up** link for each area that the role can open.
+- **No calendar, no Timeline and no map.** The page is light.
+
+| Part | Training | Breeding |
+|---|---|---|
+| **Figures** | Horses in work, Today's lots (done of planned), Needs attention | In foal, Next foal due, Scans and checks due in 14 days |
+| **List** | Today's lots: name, time, progress (from the Training Overview, `training.overview.today_block`) | In foal: mare, due date, progress (the dashboard's In foal list) |
+| **Link** | Open Training → | Open Breeding → |
+
+- **Access:** a role with Training or Breeding.
+- **Later, if yards ask:** a calendar of training reviews and foal dates, and breeding events on the Timeline (there are none today).
+
+## 8. Phase 4: the home page for a one-section role (decision 5)
+
+- A role that can see one section only (for example a bookkeeper: Office only) opens on that section's page. `/` sends it there.
+- Every other role opens on the main dashboard, as today.
+- The "access denied" redirect goes to the same home page.
+
+---
+
+## 9. Tests
+
+- **Phase 0:** the nav table (every link, the longest prefix, `/` exact, the help pages); the sidebar, tab bar and More sheet for each role; the site choice on the dashboard and on Locations, both ways; Feed under Yard.
+- **Phases 1 and 2:** each page for an administrator, a groom (Yard only) and a bookkeeper (Office only); turned-off reminder types stay hidden; the section stays on the calendar's day clicks; the header link is marked; each page stays within the dashboard's query limit (34); browser screenshots on a computer and on a phone.
+- **Phase 2 also:** `/finances/` goes to `/office/`; the Invoices and Charges links; the Charges | Costs switch for each role (Charges only, Costs only, both).
+- **Phase 3:** a yard with Training only, Breeding only, both, and neither; Training turned off in Settings.
+- **Phase 4:** where each role lands, and where "access denied" sends it.
+
+## 10. Risks
+
+- **The pages repeat parts of the existing overview pages** (Health overview, Finances overview). To keep the work small, the pages share the dashboard's parts and link to the full pages.
+- **The rail changes:** a click on a group icon now also opens a page.
+- **Phase 2 moves pages.** Old links to `/finances/` must keep working, and the help guides that say "Finances" must change.
+- **The stylesheet is nearly at its size limit:** 44,992 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). Phase 1 reused existing classes to stay under it. Phases 2 and 3 will need the same care, or a decision to raise the limit.
+- **The Manage page can be almost empty** for a yard that has started neither Training nor Breeding. The Set up card is for that case.
