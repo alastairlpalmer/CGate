@@ -74,9 +74,13 @@ class SiteOnTests(TestCase):
         self.assertIn('data-view="horse-duke"', html)
         self.assertIn('Owners · co-owned', html)                              # Duke
         self.assertIn('data-pick-field="winter"', html)
-        self.assertIn('Resting since 1 October', html)
+        self.assertIn('Resting since', html)
         self.assertIn('(50.00% share)', html)                                # an invoice line, as in the app
-        self.assertIn('£707.50', html)
+        from django.utils import timezone
+
+        from .demo import home
+        pip = home(timezone.localdate())['showcase_invoices'][0]             # livery, farrier and wormer
+        self.assertIn(pip['total'], html)
         self.assertIn('id="i-horse"', html)                                  # the app's own icons
 
     def test_each_page_opens_for_a_visitor(self):
@@ -405,6 +409,50 @@ class QuoteMessageTests(TestCase):
         self.assertIn('Pro · £154 a month + VAT', message.quote)
         self.assertIn('25% off for 6 months (£115.50 a month)', message.quote)
         self.assertIn('£154 a month + VAT', mail.outbox[0].alternatives[0][0])
+
+
+class DemoDatesTests(TestCase):
+    """The example yard's dates move with today (docs/MARKETING_SITE_PLAN.md, F9)."""
+
+    def test_the_invoices_are_for_last_month_with_its_real_days(self):
+        from datetime import date
+
+        from .demo import home
+
+        march = home(date(2027, 3, 10))                                      # last month: February, 28 days
+        self.assertEqual(march['period_label'], '1 Feb – 28 Feb 2027')
+        self.assertEqual(march['period_start_input'], '01/02/2027')
+        self.assertEqual(march['demo_today'], 'Wednesday 10 March')
+        pip = march['showcase_invoices'][0]
+        self.assertIn('28 days (1 Feb to 28 Feb 2027)', pip['lines'][0][2])
+        self.assertEqual(pip['total'], '£667.50')                            # 28 x 20 + 95 + 12.50
+        self.assertEqual(march['showcase_week'][0][1], 'Wed 10 Mar')
+        august = home(date(2027, 8, 3))                                      # last month: July, 31 days
+        self.assertEqual(august['showcase_invoices'][0]['total'], '£727.50')
+
+    def test_the_hero_cards_agree_with_the_invoices(self):
+        from datetime import date
+
+        from .demo import home
+
+        yard = home(date(2027, 3, 10))
+        cards = {horse['key']: horse for horse in yard['hero_horses']}
+        self.assertEqual(cards['pip']['invoice'], 'February £667.50 · Paid')
+        self.assertEqual(cards['duke']['invoice'], 'February £560, split 50:50 · Sent')   # 2 x 280
+        self.assertEqual(cards['otis']['invoice'], 'February £162 · Draft')               # 27 days x 6
+        self.assertEqual(cards['pip']['due'], 'Flu jab due today')
+        # The demo's open invoices make the dashboard's Outstanding.
+        self.assertEqual(yard['outstanding_label'], '£722.00')                            # 280 + 280 + 162
+
+    def test_a_horse_has_no_record_from_before_it_came(self):
+        from datetime import date
+
+        from .demo import home
+
+        otis = next(h for h in home(date(2027, 3, 10))['hero_horses'] if h['key'] == 'otis')
+        self.assertEqual(otis['arrived'], '2 Feb 2027')
+        self.assertEqual(otis['timeline_full'][-1][0], 'Arrived')
+        self.assertNotIn('Dentist', [row[0] for row in otis['timeline_full']])
 
 
 class TrialAndNoticeTests(TestCase):
