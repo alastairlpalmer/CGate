@@ -110,7 +110,9 @@ def near_you_payload(request):
         'sites': sites,
         'all_pks': all_pks,
         'near_radius_m': settings.LOCATION_NEAR_RADIUS_M,
-        'urls': {'horses': reverse('horse_list'), 'dashboard': reverse('dashboard')},
+        # 'dashboard': the page a site choice stays on (the dashboard, or a
+        # section page such as /yard/), for the GPS chip's site link.
+        'urls': {'horses': reverse('horse_list'), 'dashboard': request.path},
     }
 
 
@@ -207,6 +209,8 @@ def section_dashboard(request, section):
     if not sections.visible_to(request.user, chosen):
         return deny(request)
     try:
+        if chosen.key == 'manage':
+            return _manage_page(request, chosen)
         return _dashboard_inner(request, chosen)
     except Exception:
         if settings.DEBUG:
@@ -215,6 +219,34 @@ def section_dashboard(request, section):
         context = _empty_context(request)
         context.update(section=chosen.key, section_label=chosen.label)
         return render(request, 'dashboard.html', context)
+
+
+def _manage_page(request, section):
+    """The light Manage page (core.dashboard.manage, plan section 7): the
+    figures, then a card for Training and one for Breeding, each only when
+    the yard uses it."""
+    from ..dashboard import manage as manage_data
+
+    today = timezone.localdate()
+    pref = DashboardPreference.get_for(request.user)
+    site, sites = _site_context(request, pref)
+    items = attention.collect(request.user, site=site, today=today, section=section)
+    items, _ = dismissals.without_dismissed(items)
+    inbox_items, upcoming_items = attention.split(items, today)
+    summary = attention.summary(attention.rows(inbox_items, request.user), upcoming_items, today)
+    data = manage_data.build(
+        request.user, site=site, today=today, items=items, needs_action=summary['things'])
+    return render(request, 'manage.html', {
+        **data,
+        'today': today,
+        'site': site,
+        'sites': sites,
+        'section': section.key,
+        'section_label': section.label,
+        # The figures' phone line (partials/dashboard/_yard_counts.html).
+        'visible': {'metrics'},
+        'metrics_quiet': not any(m['tone'] for m in data['metrics']),
+    })
 
 
 def _section_widgets(user, section):

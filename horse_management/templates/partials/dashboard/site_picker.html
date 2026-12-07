@@ -5,8 +5,9 @@ one, '' for all).
 Two sites sit side by side as a switch. From three the row no longer
 fits beside anything, so the choice folds into one button that names the
 current site and opens the list. The choice is remembered per user
-(DashboardPreference.site), so the dashboard opens on the same site next
-time. dashboard.html moves this into the Near you card while that card
+(DashboardPreference.site, core.site_choice), so every page opens on the
+same site next time. Each link stays on the page it is on: the dashboard,
+or a section page such as Yard (docs/SECTION_DASHBOARDS_PLAN.md). dashboard.html moves this into the Near you card while that card
 shows, so the map and the site it draws are chosen in one place.
 {% endcomment %}
 {% if sites|length > 2 %}
@@ -19,17 +20,17 @@ shows, so the map and the site it draws are chosen in one place.
         <svg class="w-3.5 h-3.5 shrink-0 text-sage transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
     </button>
     <div x-show="open" x-cloak x-transition.opacity class="site-menu-list" role="menu" aria-label="Site">
-        <a href="{% url 'dashboard' %}?site=" role="menuitem" class="site-menu-item{% if not site %} is-active{% endif %}" {% if not site %}aria-current="true"{% endif %}>All sites</a>
+        <a href="{{ request.path }}?site=" role="menuitem" class="site-menu-item{% if not site %} is-active{% endif %}" {% if not site %}aria-current="true"{% endif %}>All sites</a>
         {% for name in sites %}
-        <a href="{% url 'dashboard' %}?site={{ name|urlencode }}" role="menuitem" class="site-menu-item{% if site == name %} is-active{% endif %}" {% if site == name %}aria-current="true"{% endif %}>{{ name }}</a>
+        <a href="{{ request.path }}?site={{ name|urlencode }}" role="menuitem" class="site-menu-item{% if site == name %} is-active{% endif %}" {% if site == name %}aria-current="true"{% endif %}>{{ name }}</a>
         {% endfor %}
     </div>
 </div>
 {% elif sites|length > 1 %}
 <nav class="site-switch" aria-label="Site">
-    <a href="{% url 'dashboard' %}?site=" class="site-switch-item{% if not site %} is-active{% endif %}" {% if not site %}aria-current="true"{% endif %}>All sites</a>
+    <a href="{{ request.path }}?site=" class="site-switch-item{% if not site %} is-active{% endif %}" {% if not site %}aria-current="true"{% endif %}>All sites</a>
     {% for name in sites %}
-    <a href="{% url 'dashboard' %}?site={{ name|urlencode }}" class="site-switch-item{% if site == name %} is-active{% endif %}" {% if site == name %}aria-current="true"{% endif %}>{{ name }}</a>
+    <a href="{{ request.path }}?site={{ name|urlencode }}" class="site-switch-item{% if site == name %} is-active{% endif %}" {% if site == name %}aria-current="true"{% endif %}>{{ name }}</a>
     {% endfor %}
 </nav>
 {% endif %}

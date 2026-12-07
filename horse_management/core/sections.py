@@ -64,6 +64,22 @@ SECTIONS = {
         timeline=frozenset({'charges', 'invoices'}),
         widgets=('metrics', 'upcoming', 'activity', 'charts'),
     ),
+    # Phase 3: a light page with only what the yard uses: Training,
+    # Breeding, or both (docs/SECTION_DASHBOARDS_PLAN.md 7). It has its own
+    # template (manage.html), not the dashboard's grid, so no widgets.
+    'manage': Section(
+        key='manage',
+        label='Manage',
+        url_name='manage_dashboard',
+        features=('training', 'breeding'),
+        collectors=frozenset({'training', 'breeding'}),
+        kinds=frozenset({
+            'training_board', 'training_unconfirmed', 'training_no_work', 'training_review',
+            'foal', 'scan', 'ehv', 'foal_check', 'foal_passport', 'calendar',
+        }),
+        timeline=frozenset({'training'}),
+        widgets=(),
+    ),
 }
 
 # Parts of a section page that are not dashboard widgets, with the access
@@ -72,7 +88,9 @@ PAGE_PARTS = {'charts': 'finances'}
 
 # The choices of CalendarEntry.section: where a general calendar item shows.
 # Blank: on the main dashboard and every section page.
-CALENDAR_CHOICES = (('', 'Every page'),) + tuple((key, s.label) for key, s in SECTIONS.items())
+# Only a page with a calendar can show an item (the light Manage page has none).
+CALENDAR_CHOICES = (('', 'Every page'),) + tuple(
+    (key, s.label) for key, s in SECTIONS.items() if 'upcoming' in s.widgets)
 
 
 def get(key):
@@ -80,9 +98,19 @@ def get(key):
     return SECTIONS.get(key or '')
 
 
+def feature_on(user, feature):
+    """The role can view the area, and the area is switched on: Training
+    has a yard-wide switch (TRAINING_ENABLED)."""
+    if feature == 'training':
+        from training.access import training_on
+        if not training_on():
+            return False
+    return has_feature_access(user, feature, LEVEL_VIEW)
+
+
 def visible_to(user, section):
     """True when the role can view at least one area of the section."""
-    return any(has_feature_access(user, feature, LEVEL_VIEW) for feature in section.features)
+    return any(feature_on(user, feature) for feature in section.features)
 
 
 def holds(section, item):

@@ -29,6 +29,7 @@ NAV_LINKS = (
     ('conditions', 'yard', ('/health/conditions-and-worming/', '/health/conditions/',
                             '/health/worming/', '/health/egg-counts/')),
     ('feed', 'yard', ('/billing/feed',)),
+    ('manage', 'manage', ('/manage/',)),
     ('training', 'manage', ('/training/',)),
     ('breeding', 'manage', ('/health/breeding/',)),
     # Office (docs/SECTION_DASHBOARDS_PLAN.md 6): /finances/ is the old

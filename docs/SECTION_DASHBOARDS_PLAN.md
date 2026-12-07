@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409, merged). Phase 2 is built. Phases 3 and 4 are planned.
+Status: Phases 0 and 1 (alastairlpalmer/CGate#409) and Phase 2 (alastairlpalmer/CGate#411) are merged. Phase 3 is built. Phase 4 is planned.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -195,6 +195,10 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 
 - **Access:** a role with Training or Breeding.
 - **Later, if yards ask:** a calendar of training reviews and foal dates, and breeding events on the Timeline (there are none today).
+
+**Built (7 December 2026):** `core/dashboard/manage.py` and `templates/manage.html`. The figures are one strip (D2): Horses in work and Today's lots for Training; In foal, Next foal due, and Scans and checks for Breeding; then Notifications. Training's "Needs attention" is not a figure of its own, because Notifications counts it (a number shows once). The Training Overview's Today rows are a shared partial (`training/partials/_today_lots.html`, D5). The "Show on" choice of a calendar item does not offer Manage, because the page has no calendar.
+
+**Fixed with Phase 3:** the site picker and the GPS chip linked to the main dashboard (`/?site=…`), so a site chosen on the Yard or Office page left that page. They now stay on the page they are on.
 
 ## 8. Phase 4: the home page for a one-section role (decision 5)
 
