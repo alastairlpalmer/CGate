@@ -28,7 +28,7 @@ from core.views._popup import PopupFormMixin
 
 from . import hours, rules
 from .forms import USUAL_FIELDS, StaffHoursForm
-from .models import DayMark, MonthLock, StaffMember, WorkDay
+from .models import DayMark, MonthLock, Shift, StaffMember, WorkDay
 
 MONTHS_ON_PAGE = 6
 
@@ -81,7 +81,7 @@ def week(request):
             messages.info(request, f'{person.name} did not work at the yard in this week.')
             return redirect(_week_url(first))
     shown = [single] if single else people
-    fill = request.GET.get('fill') if request.GET.get('fill') == 'last' else 'usual'
+    fill = request.GET.get('fill') if request.GET.get('fill') in ('last', 'rota') else 'usual'
 
     result = None
     if request.method == 'POST':
@@ -127,6 +127,8 @@ def week(request):
         'next_url': _week_url(first + timedelta(days=7), person=single.pk if single else None),
         'this_week_url': _week_url(hours.monday(today), person=single.pk if single else None),
         'copy_url': _week_url(first, person=single.pk if single else None, fill='last'),
+        'rota_url': _week_url(first, person=single.pk if single else None, fill='rota'),
+        'has_rota': can_edit and Shift.objects.filter(staff__in=shown, date__gte=first, date__lte=last).exists(),
         'all_url': _week_url(first),
         'usual_url': _week_url(first, person=single.pk if single else None),
         'month_url': f"{reverse('staff_month')}?month={first:%Y-%m}",

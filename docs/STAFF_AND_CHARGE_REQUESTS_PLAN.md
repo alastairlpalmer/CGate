@@ -41,8 +41,8 @@ Office gets 4 links and Manage keeps 2. Yard has 4 already, so the groups do not
 | 2 | Charges: keep in Office, or move to Manage? | **Keep in Office.** See 3.1. | Answered 7 Dec |
 | 3 | Who can approve a charge request? | **A role with Full on Charges.** This is the Office, and any yard manager that the yard trusts with money. | Answered 7 Dec |
 | 4 | Must every charge be approved? | **No.** Only charges from a role without Full on Charges. A person with Full on Charges puts charges in directly, as today. | Answered 7 Dec |
-| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. | Answered 7 Dec: only for the rota. Ask again before S3. |
-| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. | Answered 7 Dec: only for the rota, later. Ask again before S3. |
+| 5 | How many staff work across Somerford and Colgate? Do part-time or weekend staff work? | Needed to size the rota (phase S3). With fewer than 4 people, the rota can wait. | Answered 7 Dec: only for the rota. S3 built as designed on 7 Dec (the yard asked for the whole plan); the rota shows nothing until the yard puts a shift in. Check the answer with the yard before they use it. |
+| 6 | Who makes the rota today, and on what (paper, WhatsApp, a spreadsheet)? | Needed before phase S3. | Answered 7 Dec: only for the rota, later. As decision 5. |
 | 7 | Training's **Riders** list: join it to Staff? | **Yes, in phase S1.** One list of people, not two. See 6.5. | Answered 7 Dec |
 | 8 | Hours: clock in on a phone, or typed? | **The Office types the hours** for the staff. No clock-in. | Answered 7 Dec |
 | 9 | Does any member of staff have an age under 18? | **Not for this.** No rules for young workers in the app. | Answered 7 Dec |
@@ -284,6 +284,18 @@ Do this only after decisions 5 and 6.
 
 - "Recorded by" on the person's page: the health records, feed-outs and charge requests they put in.
 
+### 6.7 Phase S4 (proposed): their horses
+
+Asked by the yard on 7 December: on many yards, each member of staff has the horses they look after and ride every day. Not every yard works this way.
+
+- **Link:** a person and a horse, with a kind: **Looks after** or **Rides**. A horse can have more than one person; a person can have many horses.
+- **Nothing shows until the yard links a horse.** A yard that does not work this way sees no change.
+- **Horse page:** "Looked after by Pat · Ridden by Jo". **Person's page:** their horses.
+- **Yard page:** a **My horses** filter for a groom whose login is linked to their Staff record (S1).
+- **With the rota (S3):** when a person is on holiday or off, their horses show as **Cover needed** on the Yard page.
+- **Who changes it:** Full on Horses (normally the yard manager).
+- **Questions for the yard:** two kinds or one? Should a groom's login open on My horses? Cover needed when a person is off?
+
 ### 6.5 Riders (training)
 
 - A rider can be a member of staff, an owner or another person. So **Rider stays**, and gets an optional link to a `StaffMember`.
@@ -328,6 +340,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
 | **S2** | Hours, work days and pay: the week sheet, the usual week, day marks, pay linked to Staff/Wages costs, the month lock, warnings, holiday, the CSV | M | S1; staff told (6.6) |
 | **S3** | Who is on: shifts, week view, the Yard figure, planned next to worked | M | S2; decisions 5 and 6 |
+| **S4** | Their horses (proposed, 6.7): a person's horses, My horses, cover needed | M | S1, S3; the yard's answers in 6.7 |
 
 **C0 built (7 December 2026):**
 - `ExtraCharge.created_by`. `save` fills it on the first save from the signed-in person of the request (`core.audit.request_user`, the same source as the audit trail's "who"). So every way a charge is made records it, with no change to the 6 places that make charges. A charge that a scheduled task makes has no one.
@@ -412,6 +425,18 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 - **Help:** the **Staff** guide: Record the hours, The month for payroll, Warnings and holiday.
 - Tests: `staff/test_hours.py`.
 - **Before the yard uses it:** tell staff what the app records and why (6.6). The payroll format waits for discovery (decision 11); the CSV is plain.
+
+**S3 built (7 December 2026):**
+- **`Shift`** (`staff/models.py`, migration `staff/0005_shift`): person, date, part of the day (all day, morning, afternoon) and site (a site of the yard's locations; empty when the yard has one). One shift a person a day. Holiday, days off and absences are S2's day marks, and show in the rota as they are.
+- **The rota** (`Staff → Rota`, `staff/rota.py`): people down the side, days across the top, a choice in each box. **Copy last week** fills the people with no shift this week from last week; nothing is saved before **Save the rota**. On a phone: the days of the week, then one day at a time (`?day=`). Only the boxes on the page are saved.
+- **Planned and worked:** with Staff hours and pay, the hours worked (S2) show under each box.
+- **Fill from the rota:** the week sheet of S2 offers **Start from the rota** when the week has shifts. A day on the rota gets the usual hours of that weekday (else the person's longest usual day), half of them for a morning or an afternoon; a person with no usual week gets empty boxes.
+- **Yard page:** an **On today** figure for the chosen site (a shift with no site counts at every site), only in a week with a shift, for View on Staff. One query.
+- **Access:** feature `staff`: View sees the rota, Full makes it. The Staff pages switch is People | Rota | Hours | Month.
+- **Personal data:** the export holds `rota.csv`; the retention job deletes shifts `STAFF_ROTA_YEARS` (2) after the day: a plan, not a record.
+- **Help:** the **Staff** guide, **The rota**.
+- Tests: `staff/test_rota.py`.
+- **Decisions 5 and 6** were not asked again: built as designed, as the yard asked for the whole plan. The rota shows nothing until the yard puts a shift in.
 
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 

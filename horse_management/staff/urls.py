@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import hours_views, views
+from . import hours_views, rota_views, views
 
 urlpatterns = [
     path('', views.StaffListView.as_view(), name='staff_list'),
@@ -13,6 +13,8 @@ urlpatterns = [
     path('certificates/<int:pk>/edit/', views.CertificateUpdateView.as_view(), name='certificate_update'),
     path('certificates/<int:pk>/delete/', views.certificate_delete, name='certificate_delete'),
     path('certificates/<int:pk>/open/', views.certificate_open, name='certificate_open'),
+    # The rota (S3; feature staff).
+    path('rota/', rota_views.rota_week, name='staff_rota'),
     # Hours and pay (S2; feature staff_hours).
     path('hours/', hours_views.week, name='staff_hours'),
     path('hours/month/', hours_views.month, name='staff_month'),

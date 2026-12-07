@@ -13,3 +13,12 @@ def hours(value):
     if not value:
         return '0'
     return format_hours(Decimal(value))
+
+
+@register.filter
+def index(sequence, position):
+    """``cells|index:2`` -> the third item."""
+    try:
+        return sequence[position]
+    except (IndexError, TypeError):
+        return None

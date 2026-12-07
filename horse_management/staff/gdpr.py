@@ -11,7 +11,8 @@ docs/DATA_RETENTION.md, Staff).
   (StaffMemberForm.save). ``apply_retention`` deletes a leaver
   ``STAFF_RETENTION_YEARS`` after the day they left.
 * ``apply_hours_retention`` deletes hours, holiday and absence days, and
-  saved weeks ``STAFF_RECORDS_YEARS`` after the day (phase S2).
+  saved weeks ``STAFF_RECORDS_YEARS`` after the day (phase S2), and rota
+  shifts ``STAFF_ROTA_YEARS`` after the day (phase S3).
 """
 
 from __future__ import annotations
@@ -70,6 +71,10 @@ def export_staff_member(member) -> bytes:
               member.get_leave_year_start_display(), 'Yes' if member.opted_out_48h else 'No',
               member.opt_out_date]],
         ),
+        'rota.csv': csv_bytes(
+            ['Date', 'Part of the day', 'Site'],
+            [[shift.date, shift.get_part_display(), shift.site] for shift in member.shifts.order_by('date')],
+        ),
         'payments.csv': csv_bytes(
             ['Date', 'Description', 'Amount'],
             [[cost.date, cost.description, cost.amount]
@@ -91,6 +96,7 @@ def export_staff_member(member) -> bytes:
             'certificates.csv    Certificates. The copies are in certificates/.\n'
             'hours.csv           Hours worked, holiday, days off and absences, day by day.\n'
             'hours_settings.csv  The usual week, the holiday allowance and the 48-hour opt-out.\n'
+            'rota.csv            The days the person was on the rota.\n'
             'payments.csv        Payments to the person that the yard recorded.\n'
             'photo/              The photo, if there is one.\n'
             'opt-out/            The signed 48-hour opt-out form, if there is one.\n'
@@ -185,8 +191,9 @@ def apply_retention() -> int:
 @transaction.atomic
 def apply_hours_retention() -> int:
     """Delete hours, day marks and saved weeks older than
-    STAFF_RECORDS_YEARS, with their history. Returns how many rows."""
-    from .models import DayMark, EnteredWeek, WorkDay
+    STAFF_RECORDS_YEARS, with their history, and rota shifts older than
+    STAFF_ROTA_YEARS (a plan, not a record). Returns how many rows."""
+    from .models import DayMark, EnteredWeek, Shift, WorkDay
 
     cutoff = retention_cutoff(settings.STAFF_RECORDS_YEARS)
     deleted = 0
@@ -195,4 +202,5 @@ def apply_hours_retention() -> int:
         model.history.model.objects.filter(date__lt=cutoff).delete()
     # A week is kept while one of its days is in the period.
     EnteredWeek.objects.filter(week_start__lt=cutoff - timedelta(days=6)).delete()
+    deleted += Shift.objects.filter(date__lt=retention_cutoff(settings.STAFF_ROTA_YEARS)).delete()[0]
     return deleted

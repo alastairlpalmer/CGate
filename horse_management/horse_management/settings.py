@@ -984,6 +984,9 @@ STAFF_RETENTION_YEARS = env.int('STAFF_RETENTION_YEARS', default=6)
 # deleted this many years after the day (staff/gdpr.py): minimum wage
 # records are kept for at least 6 years (staff/rules.py).
 STAFF_RECORDS_YEARS = env.int('STAFF_RECORDS_YEARS', default=6)
+# Rota shifts (a plan, not a record of hours) are deleted this many years
+# after the day (staff/gdpr.py).
+STAFF_ROTA_YEARS = env.int('STAFF_ROTA_YEARS', default=2)
 # Sign-in and account events (core.models.AuditEvent) are kept this long.
 AUDIT_EVENT_RETENTION_DAYS = env.int('AUDIT_EVENT_RETENTION_DAYS', default=2 * 365)
 # Background task records (core/jobs.py), removed by the nightly purge:
