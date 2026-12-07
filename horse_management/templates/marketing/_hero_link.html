@@ -1,0 +1,12 @@
+{% comment %}
+The line between two cards of the Home hero (marketing/_hero_flow.html): a
+dashed line with a dot that runs down it, and its words at the right.
+"at" is its place across (a Tailwind left-[..] class); "d" is when it shows.
+{% endcomment %}
+<div class="mk-fade-in relative h-12" style="--d:{{ d }}">
+    <svg class="absolute top-0 {{ at }} h-full w-3 -translate-x-1/2 overflow-visible" viewBox="0 0 12 48" fill="none">
+        <path class="mk-flow" d="M6 0V48" stroke="#E6E1D1" stroke-opacity=".7" stroke-width="1.5"/>
+        <g class="mk-moving"><circle r="3.5" cx="6" cy="0" fill="#fff"><animate attributeName="cy" from="0" to="48" dur="1.6s" repeatCount="indefinite"/></circle></g>
+    </svg>
+    <span class="absolute top-1/2 {{ at }} ml-4 -translate-y-1/2 whitespace-nowrap text-xs font-medium text-white/85">{{ words }}</span>
+</div>

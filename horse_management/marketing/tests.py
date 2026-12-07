@@ -60,11 +60,11 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about'] + [item['key'] for item in FEATURES + ADDONS]:
             self.assertIn(f'id="{key}"', html)
         self.assertIn('Interactive map tracking of horses', html)
-        # The hero's stalls open each example horse's record.
-        for name in ('Bramble', 'Duke', 'Pip', 'Maple', 'Otis'):
-            self.assertIn(f'aria-label="See {name}\'s record"', html)
-        self.assertIn('id="horse-pip"', html)
-        self.assertIn('Dun Harley', html)
+        # The hero: one invoice in three steps, in words for a screen reader too.
+        self.assertIn('One invoice, in three steps', html)
+        self.assertIn('Invoice INV00216', html)
+        self.assertIn('Paid, and matched in Xero', html)
+        self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
     def test_home_shows_the_app_working(self):
         html = self.client.get('/').content.decode()
@@ -449,6 +449,19 @@ class DemoDatesTests(TestCase):
         self.assertEqual(cards['pip']['due'], 'Flu jab due today')
         # The demo's open invoices make the dashboard's Outstanding.
         self.assertEqual(yard['outstanding_label'], '£722.00')                            # 280 + 280 + 162
+
+    def test_the_hero_invoice_is_the_demo_s_first_invoice(self):
+        from datetime import date
+
+        from .demo import home
+
+        yard = home(date(2027, 3, 10))
+        invoice = yard['hero_invoice']
+        self.assertEqual((invoice['number'], invoice['owner'], invoice['horse'], invoice['month']),
+                         ('INV00216', 'Sarah Jones', 'Pip', 'February'))
+        self.assertEqual(invoice['lines'], [('Full livery, 28 days', '£560.00'), ('Farrier: shod all round', '£95.00'),
+                                            ('Wormer', '£12.50')])
+        self.assertEqual(invoice['total'], yard['showcase_invoices'][0]['total'])  # £667.50, as "See it working" says
 
     def test_a_horse_has_no_record_from_before_it_came(self):
         from datetime import date

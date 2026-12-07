@@ -18,6 +18,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 DAILY = {'Grass livery': Decimal('6.00'), 'Full livery': Decimal('20.00')}
+YARD_NAME = 'Hill Farm Livery'
 
 # The five horses. "timeline" and "due" are for the hero card; "arrived"
 # is when the horse came to the yard.
@@ -53,11 +54,7 @@ HORSES = [
      'timeline': [('Flu and tetanus', 2), ('Arrived at the yard', ('m', 2))],
      'due': ('Worming due', -8)},
 ]
-for _index, _horse in enumerate(HORSES):
-    # Where the stall is in the 560 x 460 drawing (marketing/_hero_art.html):
-    # five 52-unit stalls from x = 26. "left" places its button, in %.
-    _horse['x'] = 52 + 52 * _index
-    _horse['left'] = f'{(26 + 52 * _index) / 560 * 100:.3f}'
+for _horse in HORSES:
     _horse['coowned'] = len(_horse['shares']) > 1
     _horse['owner_line'] = ', '.join(name for name, _share in _horse['shares'])
     _horse['rate_label'] = f"{_horse['rate']} · £{DAILY[_horse['rate']]}/day"
@@ -206,6 +203,17 @@ def home(today):
             'lines': [(name, share_words, item, _pounds(value)) for name, share_words, item, value in lines],
         })
 
+    # The hero's invoice (marketing/_hero_flow.html): the demo's first one,
+    # with each line as short as a small card needs.
+    number, owner, key, _share, extras, _status, _xero = INVOICES[0]
+    first_day = max(last_start, arrived[key])
+    hero_invoice = {
+        'number': number, 'owner': owner, 'horse': by_key[key]['name'], 'month': f'{last_start:%B}',
+        'yard': YARD_NAME, 'total': invoices[0]['total'],
+        'lines': [(f"{by_key[key]['rate']}, {(last_end - first_day).days + 1} days", invoices[0]['lines'][0][3])]
+        + [(what, _pounds(Decimal(cost))) for what, _day, cost in extras],
+    }
+
     for horse in horses:
         horse['arrived_on'] = arrived[horse['key']]
         horse['arrived'] = _long(horse['arrived_on'])
@@ -266,7 +274,7 @@ def home(today):
     open_invoices = [inv for inv in invoices if inv['status'] != 'Paid']
     outstanding = sum(inv['total_value'] for inv in open_invoices)
     return {
-        'hero_horses': horses,
+        'hero_horses': horses, 'hero_invoice': hero_invoice,
         'showcase_tabs': TABS, 'showcase_nav': NAV, 'horse_tabs': HORSE_TABS,
         'showcase_fields': fields, 'showcase_invoices': invoices, 'showcase_owners': owners,
         'showcase_stats': [
