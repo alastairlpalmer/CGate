@@ -318,7 +318,7 @@ class ChargeRequestApproveView(_DecideRequestView):
     decide_title = 'Approve charge request'
 
     def get_popup_submit_label(self):
-        return 'Approve and bill'
+        return 'Approve'
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
@@ -331,6 +331,19 @@ class ChargeRequestApproveView(_DecideRequestView):
 
     def form_valid(self, form):
         req = self.charge_request
+        if form.cleaned_data['outcome'] == ChargeRequestApproveForm.ABSORB:
+            status, req = charge_requests.absorb(
+                req.pk, self.request.user, amount=form.cleaned_data['amount'],
+                note=form.cleaned_data.get('note', ''), yard_cost=form.cleaned_data.get('add_yard_cost', False),
+            )
+            if status == 'decided':
+                return self._decided()
+            cost = ' Added to the yard\'s costs.' if req.yard_cost_id else ''
+            return self.done(
+                messages.success,
+                f"Approved: the yard pays {gbp(form.cleaned_data['amount'])} for {req.horse.name}. "
+                f"Nothing is billed to the owner.{cost}",
+            )
         status, req = charge_requests.approve(
             req.pk, self.request.user,
             amount=form.cleaned_data['amount'], owner=form.cleaned_data['owner'],

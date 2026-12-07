@@ -41,6 +41,8 @@ phase C1). Only their own: no other person's requests, no invoices.
                         <span class="badge-warning">Waiting</span>
                         {% elif req.status == 'approved' %}
                         <span class="badge-success">Approved</span>
+                        {% elif req.status == 'absorbed' %}
+                        <span class="badge-success">Approved: the yard pays</span>
                         {% else %}
                         <span class="badge-danger">Refused</span>
                         {% endif %}
@@ -48,11 +50,13 @@ phase C1). Only their own: no other person's requests, no invoices.
                     </div>
                     {% if req.status != 'waiting' and req.decided_by %}
                     <p class="list-card-meta mt-1">
-                        {{ req.get_status_display }} by {{ req.decided_by.get_full_name|default:req.decided_by.get_username }}{% if req.decided_at %} on {{ req.decided_at|date:"j M Y" }}{% endif %}
+                        {% if req.status == 'refused' %}Refused{% else %}Approved{% endif %} by {{ req.decided_by.get_full_name|default:req.decided_by.get_username }}{% if req.decided_at %} on {{ req.decided_at|date:"j M Y" }}{% endif %}
                     </p>
                     {% endif %}
                     {% if req.status == 'refused' and req.reason %}
                     <p class="text-sm text-charcoal mt-1">Reason: {{ req.reason }}</p>
+                    {% elif req.status == 'absorbed' and req.reason %}
+                    <p class="text-sm text-charcoal mt-1">Note: {{ req.reason }}</p>
                     {% endif %}
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">

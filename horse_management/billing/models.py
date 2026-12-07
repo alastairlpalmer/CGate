@@ -470,6 +470,8 @@ class ChargeRequest(models.Model):
     class Status(models.TextChoices):
         WAITING = 'waiting', 'Waiting'
         APPROVED = 'approved', 'Approved'
+        # Approved, and the yard pays: no charge to the owner.
+        ABSORBED = 'absorbed', 'Approved: the yard pays'
         REFUSED = 'refused', 'Refused'
 
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='charge_requests')
@@ -524,10 +526,17 @@ class ChargeRequest(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
     decided_at = models.DateTimeField(null=True, blank=True)
-    reason = models.TextField(blank=True, help_text="Why the request was refused.")
+    reason = models.TextField(
+        blank=True, help_text="Why the request was refused, or a note when the yard pays.",
+    )
     # The charge made on approval.
     charge = models.ForeignKey(
         ExtraCharge, on_delete=models.SET_NULL, null=True, blank=True, related_name='requests',
+    )
+    # The yard cost made when the yard pays and the approver adds it to
+    # the yard's costs.
+    yard_cost = models.ForeignKey(
+        'YardCost', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
 
     class Meta:

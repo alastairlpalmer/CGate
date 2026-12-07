@@ -1,8 +1,9 @@
 """Charge requests, the Office side (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, phase C2).
 
-A person with Full on Charges approves a request (the charge is made, and
-the approver can change the amount and who pays) or refuses it with a
-reason. A request for a health record bills through ``sync_record_charge``.
+A person with Full on Charges approves a request or refuses it with a
+reason. To approve, the approver chooses who pays: the owner (the charge is
+made; the approver can change the amount and the owner) or the yard (no
+charge; optionally a yard cost). A request for a health record bills through ``sync_record_charge``.
 The To approve tab lists requests and farrier visits to check; the Office
 page, Notifications and the invoice run say when requests wait. Also: a
 person without Full on Charges or Request charges cannot recharge feed
@@ -18,7 +19,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from billing import charge_requests
-from billing.models import ChargeRequest, ExtraCharge, FeedOut, ServiceProvider
+from billing.models import ChargeRequest, ExtraCharge, FeedOut, ServiceProvider, YardCost
 from core import sections
 from core.dashboard import attention, metrics
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
@@ -115,7 +116,7 @@ class ApproveTests(C2Base):
         req = self._plain_request(notes='Two rugs')
         self.client.force_login(self.office)
         response = self.client.post(reverse('charge_request_approve', args=[req.pk]), {
-            'amount': '12.50', 'owner': self.owner.pk,
+            'outcome': 'bill', 'amount': '12.50', 'owner': self.owner.pk,
         })
         self.assertRedirects(response, reverse('charge_approvals'), fetch_redirect_response=False)
         req.refresh_from_db()
@@ -136,7 +137,7 @@ class ApproveTests(C2Base):
         req = self._plain_request()
         self.client.force_login(self.office)
         self.client.post(reverse('charge_request_approve', args=[req.pk]), {
-            'amount': '10.00', 'owner': self.other_owner.pk,
+            'outcome': 'bill', 'amount': '10.00', 'owner': self.other_owner.pk,
         })
         charge = ExtraCharge.objects.get()
         self.assertEqual(charge.amount, Decimal('10.00'))
@@ -148,7 +149,7 @@ class ApproveTests(C2Base):
         visit, req = self._record_request()
         self.client.force_login(self.office)
         self.client.post(reverse('charge_request_approve', args=[req.pk]), {
-            'amount': '75.00', 'owner': self.owner.pk,
+            'outcome': 'bill', 'amount': '75.00', 'owner': self.owner.pk,
         })
         visit.refresh_from_db()
         req.refresh_from_db()
@@ -228,9 +229,9 @@ class ApproveTests(C2Base):
         response = self.client.get(reverse('charge_request_approve', args=[req.pk]), **POPUP)
         self.assertTemplateUsed(response, 'includes/popup_form.html')
         self.assertContains(response, 'data-testid="charge-request-summary"')
-        self.assertContains(response, 'Approve and bill')
+        self.assertContains(response, 'Who pays')
         response = self.client.post(
-            reverse('charge_request_approve', args=[req.pk]), {'amount': '12.50', 'owner': self.owner.pk}, **POPUP,
+            reverse('charge_request_approve', args=[req.pk]), {'outcome': 'bill', 'amount': '12.50', 'owner': self.owner.pk}, **POPUP,
         )
         self.assertEqual(response.status_code, 204)
 
@@ -292,13 +293,118 @@ class RefuseTests(C2Base):
         self.assertContains(response, 'Approved at £10.00')
 
 
+class YardPaysTests(C2Base):
+    """The approver can let the yard pay: no charge to the owner."""
+
+    def _absorb(self, req, **data):
+        self.client.force_login(self.office)
+        fields = {'outcome': 'absorb', 'amount': str(req.amount), 'owner': '', 'note': ''}
+        fields.update(data)
+        return self.client.post(reverse('charge_request_approve', args=[req.pk]), fields)
+
+    def test_the_yard_pays_and_nothing_is_billed(self):
+        req = self._plain_request()
+        response = self._absorb(req, note='Our mistake, the rug tore in the wash')
+        self.assertRedirects(response, reverse('charge_approvals'), fetch_redirect_response=False)
+        req.refresh_from_db()
+        self.assertEqual(req.status, ChargeRequest.Status.ABSORBED)
+        self.assertEqual(req.decided_by, self.office)
+        self.assertEqual(req.reason, 'Our mistake, the rug tore in the wash')
+        self.assertIsNone(req.charge)
+        self.assertIsNone(req.yard_cost)
+        self.assertFalse(ExtraCharge.all_objects.exists())
+        self.assertFalse(YardCost.objects.exists())
+        self.assertFalse(charge_requests.waiting().exists())
+
+    def test_the_yard_pays_needs_no_owner(self):
+        horse = Horse.objects.create(name='Stray')
+        req = self._plain_request(horse=horse, owner=None)
+        self._absorb(req)
+        req.refresh_from_db()
+        self.assertEqual(req.status, ChargeRequest.Status.ABSORBED)
+
+    def test_billing_the_owner_needs_an_owner(self):
+        req = self._plain_request()
+        self.client.force_login(self.office)
+        response = self.client.post(reverse('charge_request_approve', args=[req.pk]), {
+            'outcome': 'bill', 'amount': '12.50', 'owner': '',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('owner', response.context['form'].errors)
+        req.refresh_from_db()
+        self.assertEqual(req.status, ChargeRequest.Status.WAITING)
+
+    def test_the_yard_pays_and_adds_a_yard_cost(self):
+        provider = ServiceProvider.objects.create(name='Hill Vets', provider_type='vet')
+        visit, req = self._record_request()
+        req.service_provider = provider
+        req.save(update_fields=['service_provider'])
+        self._absorb(req, amount='75.00', add_yard_cost='on')
+        req.refresh_from_db()
+        visit.refresh_from_db()
+        cost = YardCost.objects.get()
+        self.assertEqual(req.status, ChargeRequest.Status.ABSORBED)
+        self.assertEqual(req.yard_cost, cost)
+        self.assertEqual(cost.category, 'professional')
+        self.assertEqual(cost.amount, Decimal('75.00'))
+        self.assertEqual(cost.date, req.date)
+        self.assertEqual(cost.supplier, 'Hill Vets')
+        self.assertIn('Alaska', cost.description)
+        # The record is not billed: its cost stays 0 and it has no charge.
+        self.assertEqual(visit.cost, Decimal('0.00'))
+        self.assertIsNone(visit.extra_charge)
+        self.assertFalse(ExtraCharge.all_objects.exists())
+
+    def test_a_feed_share_has_no_yard_cost_box(self):
+        self.client.force_login(self.yard)
+        self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
+            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
+            'recharge_horses': [str(self.horse.pk)], 'notes': '',
+        })
+        req = ChargeRequest.objects.get()
+        self.client.force_login(self.office)
+        response = self.client.get(reverse('charge_request_approve', args=[req.pk]))
+        self.assertNotIn('add_yard_cost', response.context['form'].fields)
+        costs_before = YardCost.objects.count()
+        # Even a forced value makes no second yard cost for the feed.
+        status, req = charge_requests.absorb(req.pk, self.office, yard_cost=True)
+        self.assertEqual(status, 'absorbed')
+        self.assertIsNone(req.yard_cost)
+        self.assertEqual(YardCost.objects.count(), costs_before)
+        self.assertFalse(ExtraCharge.all_objects.filter(charge_type='feed').exists())
+
+    def test_a_decided_request_cannot_be_absorbed(self):
+        req = self._plain_request()
+        charge_requests.approve(req.pk, self.office)
+        self.assertEqual(charge_requests.absorb(req.pk, self.office)[0], 'decided')
+        req.refresh_from_db()
+        self.assertEqual(req.status, ChargeRequest.Status.APPROVED)
+
+    def test_the_pop_up_closes(self):
+        req = self._plain_request()
+        self.client.force_login(self.office)
+        response = self.client.post(reverse('charge_request_approve', args=[req.pk]), {
+            'outcome': 'absorb', 'amount': '12.50', 'owner': '', 'note': '',
+        }, **POPUP)
+        self.assertEqual(response.status_code, 204)
+
+    def test_the_requester_sees_that_the_yard_pays(self):
+        req = self._plain_request()
+        charge_requests.absorb(req.pk, self.office, note='Our mistake')
+        self.client.force_login(self.yard)
+        response = self.client.get(reverse('my_charge_requests'))
+        self.assertContains(response, 'Approved: the yard pays')
+        self.assertContains(response, 'Note: Our mistake')
+
+
 class AccessTests(C2Base):
     def test_a_requester_cannot_approve(self):
         req = self._plain_request()
         self.client.force_login(self.yard)
         self.assertEqual(self.client.get(reverse('charge_approvals')).status_code, 302)
         response = self.client.post(
-            reverse('charge_request_approve', args=[req.pk]), {'amount': '12.50', 'owner': self.owner.pk},
+            reverse('charge_request_approve', args=[req.pk]), {'outcome': 'bill', 'amount': '12.50', 'owner': self.owner.pk},
         )
         self.assertEqual(response.status_code, 403)
         req.refresh_from_db()

@@ -4,6 +4,16 @@ What a charge request is, above the Approve and Refuse forms. Context:
 charge_request (with record_url).
 {% endcomment %}
 {% with req=charge_request %}
+{% if form.fields.outcome %}
+{# Approve: show only the inputs for the chosen "Who pays". Without :has() (an old browser) all inputs show; the server checks them. The last rule is for the pop-up's checkbox wrapper: it must not match a container that holds the other inputs too. #}
+<style>
+    #id_outcome label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: 0.9375rem; cursor: pointer; }
+    form:has(input[name="outcome"][value="absorb"]:checked) div:has(> #id_owner),
+    form:has(input[name="outcome"][value="bill"]:checked) div:has(> #id_note),
+    form:has(input[name="outcome"][value="bill"]:checked) div:has(> label > #id_add_yard_cost),
+    form:has(input[name="outcome"][value="bill"]:checked) div:has(> div > label > #id_add_yard_cost):not(:has(#id_owner)) { display: none; }
+</style>
+{% endif %}
 <dl class="rounded-lg border border-light-sage bg-sage-50 p-3 text-sm space-y-1" data-testid="charge-request-summary">
     <div class="flex justify-between gap-3">
         <dt class="text-sage">Asked for</dt>

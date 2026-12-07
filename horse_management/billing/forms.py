@@ -569,17 +569,36 @@ class ServiceProviderForm(forms.ModelForm):
 class ChargeRequestApproveForm(forms.Form):
     """Approve a charge request (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
 
-    The approver can change the amount and who pays before the charge is
-    made. Both start as the request has them.
+    The approver chooses who pays: the owner (a charge is made) or the yard
+    (no charge; optionally a yard cost). The approver can change the amount
+    and the owner first. Both start as the request has them.
     """
 
+    BILL = 'bill'
+    ABSORB = 'absorb'
+
+    outcome = forms.ChoiceField(
+        label='Who pays',
+        choices=[(BILL, 'Bill the owner'), (ABSORB, 'The yard pays (no charge to the owner)')],
+        initial=BILL, widget=forms.RadioSelect,
+    )
     amount = forms.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
         widget=MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01'}),
     )
     owner = forms.ModelChoiceField(
-        queryset=None, label='Bill to (owner)',
+        queryset=None, label='Bill to (owner)', required=False,
         widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    add_yard_cost = forms.BooleanField(
+        required=False, label="Add it to the yard's costs",
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+        help_text="Tick it when the yard paid someone for it, for example the vet.",
+    )
+    note = forms.CharField(
+        required=False, max_length=500,
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        help_text="Optional. The person who asked sees it.",
     )
 
     def __init__(self, *args, charge_request=None, **kwargs):
@@ -589,6 +608,15 @@ class ChargeRequestApproveForm(forms.Form):
             "Keep the owner to bill the horse's owners by their shares. "
             "Choose another owner to bill all of it to that owner."
         )
+        if charge_request is not None and charge_request.feed_out_id is not None:
+            # The feed-out is a yard cost already: a second one counts it twice.
+            del self.fields['add_yard_cost']
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('outcome') == self.BILL and not cleaned.get('owner'):
+            self.add_error('owner', "Choose the owner to bill.")
+        return cleaned
 
 
 class ChargeRequestRefuseForm(forms.Form):

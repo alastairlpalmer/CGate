@@ -223,6 +223,45 @@ def _approve(pk, user, amount, owner):
         return 'approved', req
 
 
+# The yard cost category for a cost the yard pays, by charge type.
+YARD_COST_CATEGORY = {
+    'vet': 'professional', 'farrier': 'professional', 'vaccination': 'professional',
+    'dentist': 'professional', 'physio': 'professional', 'training': 'professional',
+    'feed': 'feed', 'medication': 'supplements', 'transport': 'fuel',
+    'equipment': 'equipment', 'other': 'other',
+}
+
+
+def absorb(pk, user, amount=None, note='', yard_cost=False):
+    """Approve a waiting request, and the yard pays: no charge to the owner.
+
+    With ``yard_cost`` the amount goes into the yard's costs (the yard paid
+    someone for it, for example the vet). Never for a feed share: its
+    feed-out is a yard cost already. A health record keeps its cost of 0.
+    Returns ``(status, request)``: 'absorbed' or 'decided'.
+    """
+    from .models import YardCost
+
+    with transaction.atomic():
+        req = ChargeRequest.objects.select_for_update().filter(pk=pk).first()
+        if req is None or req.status != ChargeRequest.Status.WAITING:
+            return 'decided', req
+        amount = amount if amount is not None else req.amount
+        if yard_cost and req.feed_out_id is None:
+            req.yard_cost = YardCost.objects.create(
+                category=YARD_COST_CATEGORY.get(req.charge_type, 'other'),
+                date=req.date,
+                supplier=req.service_provider.name if req.service_provider_id else '',
+                description=f"{req.description} ({req.horse.name}): the yard pays",
+                amount=amount,
+            )
+        req.reason = note
+        _decide(req, user, ChargeRequest.Status.ABSORBED)
+        if req.yard_cost_id:
+            req.save(update_fields=['yard_cost'])
+        return 'absorbed', req
+
+
 def refuse(pk, user, reason):
     """Refuse a waiting request, with the reason the requester sees.
 

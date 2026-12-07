@@ -49,6 +49,7 @@ Office gets 4 links and Manage keeps 2. Yard has 4 already, so the groups do not
 | 10 | Night checks or foaling watch? | **Not now.** No kind of entry for them. A later change can add one. | Answered 7 Dec |
 | 11 | Which payroll software does the yard use? | **Not known.** It can vary, so it needs discovery. Until then, the hours download is a plain CSV. | Answered 7 Dec; discovery to do |
 | 12 | Show pay for each hour (paid ÷ hours) next to the minimum wage? | **Later, as an estimate only.** The real rules have offsets (for example, accommodation) and different rates by age. | Answered 7 Dec: later. |
+| 13 | When the approver approves a request, who pays? | **The approver chooses:** bill the owner, or the yard pays (no charge to the owner). When the yard pays, the approver can add the amount to the yard's costs. | Asked by the yard 7 Dec; built in C2 |
 
 ---
 
@@ -190,11 +191,12 @@ This keeps the 4 September decision ("one tier, keep it simple") true for yards 
 
 ### 5.2 The model
 
-- **New model `ChargeRequest`** (app `billing`): horse, suggested owner, charge type, date, description, amount, service item (optional), receipt photo, notes, the linked record (optional), `requested_by`, `requested_at`, status (**waiting**, **approved**, **refused**), `decided_by`, `decided_at`, reason, and the charge that was made.
+- **New model `ChargeRequest`** (app `billing`): horse, suggested owner, charge type, date, description, amount, service item (optional), receipt photo, notes, the linked record (optional), `requested_by`, `requested_at`, status (**waiting**, **approved**, **approved: the yard pays**, **refused**), `decided_by`, `decided_at`, reason (or the note when the yard pays), the charge that was made, and the yard cost that was made (decision 13).
 - **On approval:**
   - With a linked health or training record: set the record's cost, then call `sync_record_charge`. This keeps one definition of "a record becomes a charge".
   - Without one: make the charge with the Charges form's save path.
   - The approver can change the amount or the owner first.
+  - Or the approver chooses **The yard pays**: no charge is made (decision 13).
 - **On refusal:** the requester sees the reason under **My requests**.
 - **First, add `created_by` to `ExtraCharge`, and add charges to the audit trail** (F3). This is useful without requests too.
 
@@ -361,6 +363,10 @@ New yards get these as examples. A yard can change them, or delete them. Existin
   - Another owner than the request's pays all of it (`split_by_ownership` off), as **Bill To** does on the Charges form.
   - If the horse has no owner, or its health record was deleted, nothing changes and the request waits.
   - Two people who approve at the same time make one charge: the request row is locked.
+- **The yard pays** (`absorb`, decision 13). In the Approve pop-up, **Who pays** has two choices: **Bill the owner** and **The yard pays**.
+  - The yard pays: no charge is made, and the request needs no owner. A health record keeps its cost of 0.
+  - **Add it to the yard's costs** (optional) makes a yard cost for the amount: the category comes from the charge type (vet, farrier and similar go to Professional Services), with the provider as the supplier. A feed share has no box, because its feed-out is a yard cost already.
+  - An optional note goes to the requester. **My charge requests** shows "Approved: the yard pays" and the note.
 - **Refuse** (`refuse`) needs a reason. The requester sees it in **My charge requests**.
 - **The Office types a cost on a record that has a waiting request:** the record form says who asked for what. The cost bills the owner, and `sync_record_charge` closes the request as approved (`close_for_record`). So a request cannot bill a record twice.
 - **Charges, To approve** (`charge_approvals`): the tab has the count. It lists the waiting requests (oldest first; red after 7 days; "Price list" or "Typed price") and the farrier visits to check. Approve and Refuse open in the pop-up.
