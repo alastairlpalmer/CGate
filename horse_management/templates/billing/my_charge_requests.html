@@ -57,6 +57,7 @@ phase C1). Only their own: no other person's requests, no invoices.
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">
                     <span class="font-semibold text-charcoal tabular-nums">{{ req.amount|gbp }}</span>
+                    {% if req.status == 'approved' and req.charge and req.charge.amount != req.amount %}<span class="list-card-meta" data-testid="approved-amount">Approved at {{ req.charge.amount|gbp }}</span>{% endif %}
                 </div>
             </li>
             {% endfor %}

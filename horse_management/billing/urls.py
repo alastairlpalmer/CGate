@@ -42,6 +42,9 @@ urlpatterns = [
     path('charges/margin/', views.charge_margin, name='charge_margin'),
     path('charges/requests/mine/', views.my_charge_requests, name='my_charge_requests'),
     path('charges/requests/add/', views.ChargeRequestCreateView.as_view(), name='charge_request_create'),
+    path('charges/to-approve/', views.charge_approvals, name='charge_approvals'),
+    path('charges/requests/<int:pk>/approve/', views.ChargeRequestApproveView.as_view(), name='charge_request_approve'),
+    path('charges/requests/<int:pk>/refuse/', views.ChargeRequestRefuseView.as_view(), name='charge_request_refuse'),
 
     # Service providers
     path('providers/', views.ServiceProviderListView.as_view(), name='provider_list'),

@@ -321,7 +321,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 |---|---|---|---|
 | **C0** | `created_by` on charges; charges in the audit trail | S | — |
 | **C1** | Charge requests: model, Request a charge on health records, feed-outs and the horse page, **My requests** (training: no, D11) | M | C0 |
-| **C2** | The Office side: To approve tab (with farrier checks), figure, Notifications, warning in the invoice run | M | C1 |
+| **C2** | The Office side: To approve tab (with farrier checks), figure, Notifications, warning in the invoice run; the feed gap | M | C1 |
 | **S1** | Staff: people, emergency contacts, certificates, reminders, the Office link and figure | M | Decisions 1 and 7 |
 | **R** | Starter roles (a data migration that adds them only when no role of that name exists) | S | C1, S1 |
 | **S2** | Hours, work days and pay: the week sheet, the usual week, day marks, pay linked to Staff/Wages costs, the month lock, warnings, holiday, the CSV | M | S1; staff told (6.6) |
@@ -337,7 +337,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 
 **C1 built (7 December 2026):**
 - **Access:** the new feature **Request charges** (`charge_requests`, Hidden or Full, group Finance). It is Hidden for every role until someone gives it. It is not one of the Office section's features, so it does not change a person's home page.
-- **Do not give Request charges to a role before C2 is built.** Until then, nobody can approve or refuse a request.
+- **Do not give Request charges to a role before C2 is built.** Until then, nobody can approve or refuse a request. (C2 is now built.)
 - **The model:** `billing.ChargeRequest` (migration `billing/0027`). A database rule allows only one waiting request for each health record.
 - **Health records** (vaccination, farrier, worming, worm egg count, vet visit). A requester sees the cost field, with the note "The Office checks this cost before it is billed."
   - The cost goes into a request. The record keeps a cost of 0, so no later save bills it.
@@ -351,8 +351,25 @@ New yards get these as examples. A yard can change them, or delete them. Existin
   - The bulk health sheet. A requester gets no cost field there, as before.
   - The Office does not yet see a waiting request on the record. **C2 must close the request** when the Office types a cost on a record that has a waiting request.
   - The help articles. They come with C2, when the full flow works.
-- **Found while building:** a person with Full on Feed and no access to Charges can recharge a feed-out, and that makes charges directly. C1 does not change this. It is a question for the yard.
+- **Found while building:** a person with Full on Feed and no access to Charges can recharge a feed-out, and that makes charges directly. C1 does not change this. It is a question for the yard. (Answered 7 December: close it. Done in C2.)
 - Tests: `billing/test_charge_requests.py`.
+
+**C2 built (7 December 2026):**
+- **Approve** (`billing.charge_requests.approve`). The approver can change the amount and the owner first.
+  - A request for a health record sets the record's cost and calls `sync_record_charge`, the one rule that turns a record into a charge.
+  - A feed share or a request from the horse page makes the charge directly, with the feed-out link and the receipt.
+  - Another owner than the request's pays all of it (`split_by_ownership` off), as **Bill To** does on the Charges form.
+  - If the horse has no owner, or its health record was deleted, nothing changes and the request waits.
+  - Two people who approve at the same time make one charge: the request row is locked.
+- **Refuse** (`refuse`) needs a reason. The requester sees it in **My charge requests**.
+- **The Office types a cost on a record that has a waiting request:** the record form says who asked for what. The cost bills the owner, and `sync_record_charge` closes the request as approved (`close_for_record`). So a request cannot bill a record twice.
+- **Charges, To approve** (`charge_approvals`): the tab has the count. It lists the waiting requests (oldest first; red after 7 days; "Price list" or "Typed price") and the farrier visits to check. Approve and Refuse open in the pop-up.
+- **Office page:** a **To approve** figure (requests and farrier visits). It shows only when something waits, as the Xero figure does: a figure that is always there squeezed the others on a laptop screen. It is `alert` when a request has waited more than 7 days.
+- **Notifications:** one row, "N charge requests to approve", for Full on Charges only. Overdue after 7 days. Topic **Charge requests** (on the phone by default).
+- **Invoice run:** the **Generate Monthly** page lists the requests that wait, by month. After the run, a warning says how many for that month still wait.
+- **The feed gap is closed:** recharging a feed-out needs Full on Charges (charges) or Request charges (requests). Others get no recharge option, and the server ignores one that is posted.
+- **Help:** Charges and invoices (request, approve, the invoice run), Users and roles (Request charges).
+- Tests: `billing/test_charge_requests_c2.py`.
 
 **Recommended order:** C0, C1, C2, then S1, R, S2, and S3 last. Charge requests come first because they bring in money that is lost today. Staff S1 is next because it is small and safe. Hours (S2) come before the rota (S3), because the law asks for the hours, and a small yard may never need a rota. The payroll discovery (decision 11) can run at the same time as S2: the CSV does not wait for it.
 

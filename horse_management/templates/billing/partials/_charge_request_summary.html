@@ -1,0 +1,37 @@
+{% load ui_extras %}
+{% comment %}
+What a charge request is, above the Approve and Refuse forms. Context:
+charge_request (with record_url).
+{% endcomment %}
+{% with req=charge_request %}
+<dl class="rounded-lg border border-light-sage bg-sage-50 p-3 text-sm space-y-1" data-testid="charge-request-summary">
+    <div class="flex justify-between gap-3">
+        <dt class="text-sage">Asked for</dt>
+        <dd class="font-semibold text-charcoal tabular-nums">{{ req.amount|gbp }}</dd>
+    </div>
+    <div class="flex justify-between gap-3">
+        <dt class="text-sage">For</dt>
+        <dd class="text-charcoal text-right">{{ req.description }} &middot; {{ req.horse.name }} &middot; {{ req.date|date:"j M Y" }}</dd>
+    </div>
+    <div class="flex justify-between gap-3">
+        <dt class="text-sage">Price</dt>
+        <dd class="text-charcoal text-right">
+            {% if req.from_price_list %}From the price list ({{ req.service_item.name }})
+            {% elif req.list_price is not None %}Typed: the price list says {{ req.list_price|gbp }}
+            {% else %}Typed (not from the price list){% endif %}
+        </dd>
+    </div>
+    <div class="flex justify-between gap-3">
+        <dt class="text-sage">Asked by</dt>
+        <dd class="text-charcoal text-right">{{ req.requested_by.get_full_name|default:req.requested_by.get_username|default:"Unknown" }}, {{ req.requested_at|date:"j M Y" }}</dd>
+    </div>
+    {% if req.record_url or req.feed_out_id or req.receipt_image or req.notes %}
+    <div class="pt-1 flex flex-wrap gap-x-3 gap-y-1">
+        {% if req.record_url %}<a href="{{ req.record_url }}" class="link tap-pad" hx-boost="false" target="_blank">Open the health record</a>{% endif %}
+        {% if req.feed_out_id %}<span class="text-sage">A share of a feed-out</span>{% endif %}
+        {% if req.receipt_image %}<a href="{{ req.receipt_image.url }}" class="link tap-pad" target="_blank">View receipt</a>{% endif %}
+    </div>
+    {% if req.notes %}<p class="text-charcoal">Note: {{ req.notes }}</p>{% endif %}
+    {% endif %}
+</dl>
+{% endwith %}

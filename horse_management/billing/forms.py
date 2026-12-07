@@ -564,3 +564,38 @@ class ServiceProviderForm(forms.ModelForm):
         self.fields['user'].queryset = get_user_model().objects.filter(pk__in=allowed).order_by('username')
         self.fields['user'].required = False
         self.fields['user'].empty_label = 'No login (the yard records this provider\'s work)'
+
+
+class ChargeRequestApproveForm(forms.Form):
+    """Approve a charge request (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
+
+    The approver can change the amount and who pays before the charge is
+    made. Both start as the request has them.
+    """
+
+    amount = forms.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal('0.01'),
+        widget=MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01'}),
+    )
+    owner = forms.ModelChoiceField(
+        queryset=None, label='Bill to (owner)',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+
+    def __init__(self, *args, charge_request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['owner'].queryset = owners_for_picker(charge_request.owner_id if charge_request else None)
+        self.fields['owner'].help_text = (
+            "Keep the owner to bill the horse's owners by their shares. "
+            "Choose another owner to bill all of it to that owner."
+        )
+
+
+class ChargeRequestRefuseForm(forms.Form):
+    """Refuse a charge request, with the reason the requester sees."""
+
+    reason = forms.CharField(
+        max_length=500,
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
+        help_text="The person who asked sees this in My charge requests.",
+    )

@@ -484,6 +484,9 @@ def _sync_locked_record_charge(record, details):
             **details,
         )
         record.save(update_fields=['extra_charge'])
+        # A request that waits for this record is now billed: close it, so
+        # an approval cannot bill the record twice.
+        charge_requests.close_for_record(record, record.extra_charge)
         return 'created'
     if charge.on_live_invoice:
         # The bill is already on an invoice; silently diverging would lose
@@ -564,9 +567,16 @@ class CostNeedsChargesMixin:
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         user = self.request.user
-        if can_set_cost(user):
-            return form
         record = getattr(self, 'object', None)
+        if can_set_cost(user):
+            waiting = charge_requests.waiting_for(record)
+            if waiting is not None and 'cost' in form.fields:
+                who = waiting.requested_by.get_full_name() or waiting.requested_by.get_username() if waiting.requested_by else 'Someone'
+                form.fields['cost'].help_text = (
+                    f"{who} asked for {gbp(waiting.amount)}. It waits on Charges, To approve. "
+                    "A cost you type here bills the owner and closes the request."
+                )
+            return form
         if 'cost' in form.fields and charge_requests.can_request(user) and charge_requests.may_request_cost(record):
             self.cost_request = True
             # Read now: validation writes the typed cost onto the record.
