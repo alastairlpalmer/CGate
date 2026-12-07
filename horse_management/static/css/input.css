@@ -1620,9 +1620,17 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         .log-body.is-many:not(.show-names) .log-name { display: none; }
         .log-body.is-many .log-count { display: none; }
         .log-more { @apply inline-flex items-center min-h-[2.75rem] -my-2.5 text-sm text-forest underline decoration-forest/30 underline-offset-2; }
-        /* A name is a target: 32px high and 8px apart (C10). It was 20px. */
-        .log-name { @apply min-h-[2rem] px-2.5 text-sm; }
-        .log-body { @apply gap-y-2; }
+        /* A name is a target: 32px high (C10). It was 20px. */
+        .log-name { @apply relative min-h-[2rem] px-2.5 text-sm; }
+        /* A 44px touch area for a name (32px) and a record link (20px), as on
+           the rest of the phone app (phone check, 7 December 2026). An empty
+           box takes the tap, so the row looks the same. Rows of names are
+           12px apart, so no box covers the name above or below it. (.link
+           uses ::after for its underline.) */
+        .log-name::before, a.log-what::before { content: ""; @apply absolute inset-x-0; }
+        .log-name::before { @apply -inset-y-1.5; }
+        a.log-what::before { @apply -inset-y-3; }
+        .log-body { @apply gap-y-3; }
     }
     .log-amount { @apply pt-1 text-xs text-sage tabular-nums; }
 }

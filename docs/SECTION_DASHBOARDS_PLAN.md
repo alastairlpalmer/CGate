@@ -226,7 +226,8 @@ A 390 × 844 touch screen, with the phone review seed (`tools/qa/phone_yard_seed
 - **Fixed:**
   - The Manage page had its site picker on the left. The other pages have it on the right. It now uses the same site tools (`site_tools.html`, D1).
   - The Charges page showed **Add Charge**, **Edit** and **Delete** to a role that can only view Charges. Each one opened "access denied". They now show only with full access.
-- **Not changed (shared with the main dashboard, so not a fault of the section pages):** the site picker button is 36 px tall. In the Timeline, a horse's name is 32 px tall and the record link (for example "Veterinary charge") is 20 px tall. A phone target should be 44 px. This is a separate fix for every page that has the Timeline.
+- **Fixed after the check (Timeline, shared with the main dashboard):** a horse's name was a 32 px target and a record link (for example "Veterinary charge") was a 20 px target. A phone target is 44 px. An empty box around each one now takes the tap across 44 px, so the rows look the same. The rows of names are 12 px apart (were 8 px), so no box covers a name above or below it. A browser check found every link reachable at ±21 px from its centre, and no link covered.
+- **Not changed:** the site picker button is 36 px tall.
 
 ---
 
