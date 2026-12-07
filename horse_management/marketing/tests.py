@@ -317,8 +317,21 @@ class PricingTests(TestCase):
         q = quote(10, 'core', ['training', 'breeding'])                  # 5 + 1.50 + 0.50
         self.assertEqual(q['monthly'], Decimal('70'))
         self.assertEqual(q['partner'], ['Training', 'Breeding'])
-        self.assertEqual(q['percent'], 50)
-        self.assertEqual(q['offer_label'], '£35')
+        self.assertEqual(q['percent'], 25)
+        self.assertEqual(q['offer_label'], '£37.50')                     # 25% off the plan; the add-ons are free
+
+    def test_an_add_on_never_makes_the_offer_cheaper(self):
+        """Decision D1 (docs/MARKETING_SITE_PLAN.md): the build-partner offer gave
+        50% off, so a yard paid less by ticking a module it did not need."""
+        from .content import ADDONS, quote
+
+        for plan in ('core', 'pro'):
+            for horses in (1, 7, 22, 250):
+                alone = quote(horses, plan)
+                for keys in ([a['key'] for a in ADDONS[:1]], [a['key'] for a in ADDONS]):
+                    with_addons = quote(horses, plan, keys)
+                    self.assertEqual(with_addons['offer_monthly'], alone['offer_monthly'], (plan, horses, keys))
+                    self.assertGreater(with_addons['monthly'], alone['monthly'], (plan, horses, keys))
 
     def test_bad_input_is_made_safe(self):
         from .content import EXAMPLE_HORSES, quote, quote_from_spec
@@ -356,7 +369,9 @@ class PricingTests(TestCase):
         self.assertIn('data-out="monthly">£78</span>', html)       # 12 x 6.50
         self.assertRegex(html, r'value="core"[^>]*checked')
         self.assertRegex(html, r'value="training"[^>]*checked')
-        self.assertIn('50% off', html)
+        self.assertIn('free while we build them', html)
+        self.assertIn('costs nothing until it is out', html)
+        self.assertNotIn('50% off', html)
 
     def test_claim_this_offer_carries_the_quote_to_the_contact_page(self):
         url = reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding&topic=offer'
@@ -364,7 +379,8 @@ class PricingTests(TestCase):
         self.assertIn('Your quote', html)
         self.assertIn('£121', html)                                # 22 x 5.50
         self.assertIn('Core + Breeding', html)
-        self.assertIn('50% off your first 6 months: £60.50 a month', html)
+        self.assertIn('25% off your first 6 months: £82.50 a month', html)     # 22 x 5 x 0.75
+        self.assertIn('Breeding: free until it is out, and for 6 months after.', html)
         self.assertRegex(html, r'name="horses" value="22"')
         self.assertRegex(html, r'value="offer"[^>]*checked')
 

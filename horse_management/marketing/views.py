@@ -59,7 +59,7 @@ def root(request):
             'showcase_nav': content.SHOWCASE_NAV, 'showcase_owners': content.SHOWCASE_OWNERS,
             'horse_tabs': content.HORSE_TABS, 'showcase_stats': content.SHOWCASE_STATS,
             'showcase_week': content.SHOWCASE_WEEK, 'showcase_timeline': content.SHOWCASE_TIMELINE, 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'steps': content.STEPS,
-            'beliefs': content.BELIEFS, 'partner_percent': content.PARTNER_PERCENT, 'offer_months': content.OFFER_MONTHS,
+            'beliefs': content.BELIEFS, 'partner_free_months': content.PARTNER_FREE_MONTHS, 'offer_months': content.OFFER_MONTHS,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)
@@ -93,7 +93,7 @@ def pricing(request):
         'page': 'pricing', 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'quote': chosen,
         'faq': content.PRICING_FAQ, 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
         'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
-        'partner_percent': content.PARTNER_PERCENT,
+        'partner_free_months': content.PARTNER_FREE_MONTHS,
     })
 
 
@@ -149,6 +149,7 @@ def contact(request):
     spec = form['quote_spec'].value()
     return render(request, 'marketing/contact.html', {
         'quote': content.quote_from_spec(spec), 'offer_months': content.OFFER_MONTHS,
+        'partner_free_months': content.PARTNER_FREE_MONTHS,
         'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
     }, status=status)
 

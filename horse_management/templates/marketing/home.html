@@ -19,7 +19,7 @@
                 <span class="h-1.5 w-1.5 rounded-full bg-sand"></span>Livery yard management
             </p>
             <h1 id="hero-title" class="mk-fade-in mt-5 font-heading text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl" style="--d:.15s">Your yard,<br>in one place</h1>
-            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Every horse on record in the yard. Invoices and health reminders to every owner, and their payments matched in Xero.</p>
+            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Every horse on record in the yard, and health reminders to every owner. On Pro, invoices in one click and payments matched in Xero.</p>
             <div class="mk-fade-in mt-8 flex flex-wrap gap-3" style="--d:.45s">
                 <a href="{% url 'marketing:contact' %}" class="group inline-flex h-12 items-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
                     Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
@@ -28,7 +28,7 @@
             </div>
             <ul class="mk-fade-in mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/90" style="--d:.6s">
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Set-up and data transfer done for you</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Works with Xero</li>
+                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Works with Xero (Pro)</li>
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Free {{ trial_days }}-day trial</li>
                 <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}{{ notice }} notice</li>
             </ul>
@@ -65,7 +65,7 @@
             <div class="mk-reveal flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-saddle/30" style="--d:200ms">
                 <div class="flex items-baseline justify-between gap-3 bg-saddle/10 px-6 py-5 text-saddle">
                     <div><h3 class="font-heading text-2xl font-semibold">Coming next</h3><p class="text-sm">Help us build these</p></div>
-                    <p class="rounded-full bg-saddle px-3 py-1 text-sm font-semibold text-white">{{ partner_percent }}% off</p>
+                    <p class="rounded-full bg-saddle px-3 py-1 text-sm font-semibold text-white">Free while we build</p>
                 </div>
                 <div class="flex flex-1 flex-col px-6 pb-6">
                                         {% for addon in addons %}
@@ -77,7 +77,7 @@
                     <div class="mt-auto rounded-2xl bg-saddle/5 p-5 ring-1 ring-saddle/15">
                         <p class="font-heading font-semibold text-saddle">Become a build partner</p>
                         <ul class="mt-3 space-y-2 text-sm text-charcoal">
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}{{ partner_percent }}% off your first {{ offer_months }} months</li>
+                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Free until it is out, and for {{ partner_free_months }} months after</li>
                             <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Tell us what your yard needs from it</li>
                             <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Use each part as soon as it is ready</li>
                         </ul>

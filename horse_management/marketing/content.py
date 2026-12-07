@@ -78,11 +78,14 @@ EXAMPLE_HORSES = 20
 SLIDER_MAX = 250
 MAX_HORSES = 100_000
 
-# Sign-up offers, for the first OFFER_MONTHS months. A yard that adds a
-# module that is not out yet helps us build it, and gets the larger one.
+# The sign-up offer: OFFER_PERCENT off the plan for the first OFFER_MONTHS
+# months. A yard that adds a module that is not out yet helps us build it:
+# that module costs nothing until it is out, and for PARTNER_FREE_MONTHS
+# months after (decision D1, docs/MARKETING_SITE_PLAN.md). So an add-on
+# never makes a bill lower: during the offer it adds nothing.
 OFFER_MONTHS = 6
 OFFER_PERCENT = 25
-PARTNER_PERCENT = 50
+PARTNER_FREE_MONTHS = 6
 
 
 def money(amount):
@@ -110,8 +113,10 @@ def quote(horses, plan='pro', addons=()):
     per_horse = chosen_plan['price'] + sum(addon['price'] for addon in chosen)
     monthly = per_horse * horses
     partner = [addon['name'] for addon in chosen]
-    percent = PARTNER_PERCENT if partner else OFFER_PERCENT
-    offer_monthly = (monthly * (100 - percent) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+    percent = OFFER_PERCENT
+    # The offer is off the plan. An add-on that is not out yet adds nothing to it.
+    plan_monthly = chosen_plan['price'] * horses
+    offer_monthly = (plan_monthly * (100 - percent) / 100).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
     saving = (monthly - offer_monthly) * OFFER_MONTHS
     return {
         'horses': horses, 'plan': chosen_plan, 'addons': chosen, 'addon_keys': [a['key'] for a in chosen],
@@ -138,7 +143,8 @@ def quote_summary(q):
     """One line for the team's email and the admin."""
     offer = f"{q['percent']}% off for {OFFER_MONTHS} months ({money(q['offer_monthly'])} a month)"
     if q['partner']:
-        offer += f" as a build partner for {', '.join(q['partner'])}"
+        offer += (f"; build partner: {' and '.join(q['partner'])} free until it is out, "
+                  f"then for {PARTNER_FREE_MONTHS} months")
     return (f"{q['horses']} horses · {' + '.join(q['names'])} · {money(q['monthly'])} a month + VAT "
             f"({money(q['per_horse'])} per horse) · Offer: {offer}")
 
@@ -170,7 +176,8 @@ PRICING_FAQ = [
      'monthly bill.'),
     ('How does the sign-up offer work?',
      f'Your first {OFFER_MONTHS} months are {OFFER_PERCENT}% off. If you add a module that is coming next or '
-     f'coming soon, you help us build it: your first {OFFER_MONTHS} months are {PARTNER_PERCENT}% off instead.'),
+     f'coming soon, you help us build it: that module costs nothing until it is out, and for '
+     f'{PARTNER_FREE_MONTHS} months after.'),
     ('Do the prices include VAT?',
      'No. All prices exclude VAT.'),
     ('Is our data safe?',
@@ -179,28 +186,29 @@ PRICING_FAQ = [
 ]
 
 # Example horses for the Home graphic: point at a stall to see the record
-# (marketing/_horse_preview.html). Invented, and shown as an example.
+# (marketing/_horse_preview.html). Invented, and shown as an example. Their
+# place, owners and November invoice agree with "See it working" below.
 HERO_HORSES = [
     {'key': 'bramble', 'name': 'Bramble', 'desc': 'Chestnut gelding · 12 yrs · 16.1hh', 'coat': '#9A4A22',
-     'owner': 'Tom Hart', 'weight': '565 kg', 'place': 'Barn A, stall 1', 'sire': 'Brigadoon', 'dam': 'Hazel Wood',
+     'owner': 'Tom Hart', 'weight': '565 kg', 'place': 'Top Field', 'sire': 'Brigadoon', 'dam': 'Hazel Wood',
      'timeline': [('Moved to Field 1', 'Today'), ('Worm egg count: low', '2 Nov'), ('Farrier: trim', '20 Oct')],
-     'due': 'Dentist due 3 Jan', 'invoice': 'November £590 · Paid'},
+     'due': 'Dentist due 3 Jan', 'invoice': 'November £180 · Paid'},
     {'key': 'duke', 'name': 'Duke', 'desc': 'Grey gelding · 15 yrs · 16.3hh', 'coat': '#8C8F94',
      'owner': 'Amy Cole', 'weight': '610 kg', 'place': 'Barn A, stall 2', 'sire': 'Silver Duke', 'dam': 'Moonlight',
      'timeline': [('Dentist: routine', '18 Nov'), ('Flu and tetanus', '9 Sep'), ('Farrier: shod', '30 Oct')],
-     'due': 'Farrier due 27 Nov', 'invoice': 'November £640 · Paid'},
+     'due': 'Farrier due 27 Nov', 'invoice': 'November £600, split 50:50 · Sent'},
     {'key': 'pip', 'name': 'Pip', 'desc': 'Bay mare · 9 yrs · 15.2hh', 'coat': '#6B3A1F',
      'owner': 'Sarah Jones', 'weight': '520 kg', 'place': 'Barn A, stall 3', 'sire': 'Dun Harley', 'dam': 'Mistral Lady',
      'timeline': [('Farrier: shod all round', '12 Nov'), ('Flu and tetanus', '3 Oct'), ('Moved to Field 1', '28 Sep')],
-     'due': 'Flu jab due 12 Dec', 'invoice': 'November £640 · Paid'},
+     'due': 'Flu jab due 12 Dec', 'invoice': 'November £707.50 · Paid'},
     {'key': 'maple', 'name': 'Maple', 'desc': 'Dun mare · 6 yrs · 15.0hh', 'coat': '#B98A4E',
-     'owner': 'Raj Patel', 'weight': '480 kg', 'place': 'Barn A, stall 4', 'sire': 'Golden Oak', 'dam': 'Sycamore',
+     'owner': 'Raj Patel', 'weight': '480 kg', 'place': 'Top Field', 'sire': 'Golden Oak', 'dam': 'Sycamore',
      'timeline': [('Vet visit: lameness check', '15 Nov'), ('Weight recorded', '1 Nov'), ('Farrier: trim', '22 Oct')],
-     'due': 'Vet recheck 29 Nov', 'invoice': 'November £710 · Sent'},
+     'due': 'Vet recheck 29 Nov', 'invoice': 'November £180, split 60:40 · Sent'},
     {'key': 'otis', 'name': 'Otis', 'desc': 'Black gelding · 7 yrs · 17.0hh', 'coat': '#2A2622',
-     'owner': 'Claire Moss', 'weight': '640 kg', 'place': 'Barn A, stall 5', 'sire': 'Night Watch', 'dam': 'Ebony Rose',
-     'timeline': [('Flu and tetanus', '10 Nov'), ('Moved to Barn A', '1 Nov'), ('Arrived at the yard', '1 Nov')],
-     'due': 'Worming due 1 Dec', 'invoice': 'November £640 · Paid'},
+     'owner': 'Claire Moss', 'weight': '640 kg', 'place': 'Long Meadow', 'sire': 'Night Watch', 'dam': 'Ebony Rose',
+     'timeline': [('Flu and tetanus', '10 Nov'), ('Moved to Long Meadow', '2 Nov'), ('Arrived at the yard', '2 Nov')],
+     'due': 'Worming due 1 Dec', 'invoice': 'November £174 · Draft'},
 ]
 
 # Home page lists.

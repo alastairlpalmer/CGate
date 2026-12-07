@@ -12,7 +12,7 @@
                 <span class="shrink-0 rounded-full bg-parchment px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sage">Example</span>
             </div>
             <p class="text-xs text-sage">{{ horse.desc }}</p>
-            <p class="mt-1 text-xs"><span class="text-sage">Owner</span> <strong class="font-semibold">{{ horse.owner }}</strong></p>
+            <p class="mt-1 text-xs"><span class="text-sage">{% if horse.coowned %}Owners{% else %}Owner{% endif %}</span> <strong class="font-semibold">{{ horse.owner_line }}</strong></p>
         </div>
     </div>
     <dl class="grid grid-cols-3 border-y border-sand text-center text-xs">
