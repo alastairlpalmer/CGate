@@ -25,15 +25,15 @@
         <div class="flex flex-wrap items-center gap-4">
             <div class="inline-flex rounded-lg shadow-xs">
                 <a href="?status=active{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if request.GET.owner %}&owner={{ request.GET.owner|urlencode }}{% endif %}"
-                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium rounded-l-lg border {% if current_status == 'active' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium rounded-l-lg border {% if current_status == 'active' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                     Active
                 </a>
                 <a href="?status=ended{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if request.GET.owner %}&owner={{ request.GET.owner|urlencode }}{% endif %}"
-                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium border-t border-b {% if current_status == 'ended' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium border -ml-px {% if current_status == 'ended' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                     Ended
                 </a>
                 <a href="?status=all{% if request.GET.location %}&location={{ request.GET.location|urlencode }}{% endif %}{% if request.GET.owner %}&owner={{ request.GET.owner|urlencode }}{% endif %}"
-                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium rounded-r-lg border {% if current_status == 'all' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+                   class="px-4 py-2 min-h-[44px] sm:min-h-0 inline-flex items-center text-sm font-medium -ml-px rounded-r-lg border {% if current_status == 'all' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                     All
                 </a>
             </div>

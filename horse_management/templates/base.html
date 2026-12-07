@@ -334,7 +334,7 @@
                 it with is-active; data-label is the More tab's word for it.{% endcomment %}
                 {% section_url 'yard' as yard_url %}
                 {% if yard_url %}
-                <a href="{{ yard_url }}" data-nav="yard" data-label="Yard" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-1 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-forest/[0.04]{% if nav == 'yard' %} is-active{% endif %}">
+                <a href="{{ yard_url }}" data-nav="yard" data-label="Yard" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-1 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'yard' %} is-active{% endif %}">
                     <span>Yard</span>
                     <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                 </a>
@@ -374,7 +374,7 @@
                 <!-- Manage. Training has its own tab on the bar (TRAINING_MODULE_PLAN 8.0). -->
                 {% section_url 'manage' as manage_url %}
                 {% if manage_url %}
-                <a href="{{ manage_url }}" data-nav="manage" data-label="Manage" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-forest/[0.04]{% if nav == 'manage' %} is-active{% endif %}">
+                <a href="{{ manage_url }}" data-nav="manage" data-label="Manage" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'manage' %} is-active{% endif %}">
                     <span>Manage</span>
                     <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                 </a>
@@ -391,7 +391,7 @@
                 <!-- Office: the Office page, Owners, Invoices and Charges, as in the desktop nav. -->
                 {% section_url 'office' as office_url %}
                 {% if office_url %}
-                <a href="{{ office_url }}" data-nav="office" data-label="Office" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-forest/[0.04]{% if nav == 'office' %} is-active{% endif %}">
+                <a href="{{ office_url }}" data-nav="office" data-label="Office" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'office' %} is-active{% endif %}">
                     <span>Office</span>
                     <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                 </a>

@@ -91,10 +91,10 @@
                     <a href="{% url 'location_arrive' location.pk %}"
                        hx-get="{% url 'location_arrive' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                        data-popup-title="Add horses to {{ location.name }}" @click="open = false"
-                       class="block px-4 py-2.5 text-sm text-charcoal hover:bg-parchment transition-colors" data-testid="location-add-horses">
+                       class="block px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint transition-colors" data-testid="location-add-horses">
                         Horse on the yard
                     </a>
-                    <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" class="block px-4 py-2.5 text-sm text-charcoal hover:bg-parchment transition-colors border-t border-light-sage">
+                    <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" class="block px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint transition-colors border-t border-light-sage">
                         New horse
                     </a>
                 </div>
@@ -183,15 +183,15 @@
     <div class="card px-4 py-3">
         <div class="inline-flex rounded-lg shadow-xs">
             <a href="{% url 'location_detail' location.pk %}?tab=history&status=active"
-               class="px-4 py-2 text-sm font-medium rounded-l-lg border {% if current_status == 'active' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+               class="px-4 py-2 text-sm font-medium rounded-l-lg border {% if current_status == 'active' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                 Active
             </a>
             <a href="{% url 'location_detail' location.pk %}?tab=history&status=ended"
-               class="px-4 py-2 text-sm font-medium border-t border-b {% if current_status == 'ended' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+               class="px-4 py-2 text-sm font-medium border -ml-px {% if current_status == 'ended' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                 Ended
             </a>
             <a href="{% url 'location_detail' location.pk %}?tab=history&status=all"
-               class="px-4 py-2 text-sm font-medium rounded-r-lg border {% if current_status == 'all' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+               class="px-4 py-2 text-sm font-medium -ml-px rounded-r-lg border {% if current_status == 'all' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                 All
             </a>
         </div>
@@ -315,11 +315,11 @@
         <div class="flex items-center justify-between flex-wrap gap-3">
             <div class="inline-flex rounded-lg shadow-xs">
                 <a href="{% url 'location_detail' location.pk %}?tab=usage&range=3mo"
-                   class="px-4 py-2 text-sm font-medium border rounded-l-lg {% if usage_range == '3mo' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">3 months</a>
+                   class="px-4 py-2 text-sm font-medium border rounded-l-lg {% if usage_range == '3mo' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">3 months</a>
                 <a href="{% url 'location_detail' location.pk %}?tab=usage&range=6mo"
-                   class="px-4 py-2 text-sm font-medium border-y {% if usage_range == '6mo' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">6 months</a>
+                   class="px-4 py-2 text-sm font-medium border -ml-px {% if usage_range == '6mo' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">6 months</a>
                 <a href="{% url 'location_detail' location.pk %}?tab=usage&range=year&year={{ usage_year }}"
-                   class="px-4 py-2 text-sm font-medium border rounded-r-lg {% if usage_range == 'year' %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">Year</a>
+                   class="px-4 py-2 text-sm font-medium -ml-px border rounded-r-lg {% if usage_range == 'year' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">Year</a>
             </div>
             <span class="text-xs text-sage">{{ usage_total_days }} day{{ usage_total_days|pluralize }} tracked in the {{ usage_period_label }}</span>
         </div>
@@ -327,8 +327,8 @@
         <div class="inline-flex rounded-lg shadow-xs flex-wrap">
             {% for y in usage_year_choices %}
             <a href="{% url 'location_detail' location.pk %}?tab=usage&range=year&year={{ y }}"
-               class="px-4 py-2 text-sm font-medium border {% if y == usage_year_choices.0 %}rounded-l-lg{% endif %}{% if forloop.last %} rounded-r-lg{% endif %}
-                      {% if y == usage_year %}bg-forest text-white border-forest{% else %}bg-white text-charcoal border-sage/30 hover:bg-parchment{% endif %}">
+               class="px-4 py-2 text-sm font-medium border {% if y == usage_year_choices.0 %}rounded-l-lg{% endif %}{% if not forloop.first %} -ml-px{% endif %}{% if forloop.last %} rounded-r-lg{% endif %}
+                      {% if y == usage_year %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
                 {{ y }}
             </a>
             {% endfor %}

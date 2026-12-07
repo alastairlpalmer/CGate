@@ -7,7 +7,7 @@ a status badge. A row opens the lot on the board. Context: today_data
 <ul class="divide-y divide-light-sage">
     {% for lot_day in today_data.lot_days %}
     <li>
-        <a href="{% url 'training_board' %}#lot-day-{{ lot_day.pk }}" class="flex items-center gap-3 px-4 py-2.5 min-h-[56px] hover:bg-cream/60">
+        <a href="{% url 'training_board' %}#lot-day-{{ lot_day.pk }}" class="flex items-center gap-3 px-4 py-2.5 min-h-[56px] hover:bg-hover-tint">
             <div class="flex-1 min-w-0">
                 <p class="text-sm text-charcoal truncate">
                     <span class="font-semibold">{{ lot_day.lot.name }}</span>
