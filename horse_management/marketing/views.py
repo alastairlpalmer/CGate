@@ -57,7 +57,7 @@ def root(request):
         response = render(request, 'marketing/home.html', {
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(),
-            'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'steps': content.STEPS,
+            'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS,
             'beliefs': content.BELIEFS, 'partner_free_months': content.PARTNER_FREE_MONTHS,
             'offer_months': content.OFFER_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
@@ -130,11 +130,11 @@ def pricing(request):
                            request.GET.get('plan') or content.DEFAULT_PLAN, addons)
     return render(request, 'marketing/pricing.html', {
         'page': 'pricing', 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'quote': chosen,
-        'faq': content.PRICING_FAQ, 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
+        'faq': content.PRICING_FAQ, 'plan_table': content.plan_table(), 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
         'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
-        'partner_free_months': content.PARTNER_FREE_MONTHS,
+        'partner_free_months': content.PARTNER_FREE_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         'og_image': 'marketing/og/pricing.jpg',
-        'og_image_alt': 'Cgate pricing: from £5 per horse, per month. Two plans, onboarding included.',
+        'og_image_alt': 'Cgate pricing: £5 or £7 per horse a month. Two plans, set-up included.',
     })
 
 
@@ -193,7 +193,7 @@ def contact(request):
         'partner_free_months': content.PARTNER_FREE_MONTHS,
         'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
         'og_image': 'marketing/og/contact.jpg',
-        'og_image_alt': 'Cgate: ask for a demo. We show you Cgate with your own horses and owners.',
+        'og_image_alt': 'Cgate: ask for a demo or a free trial. We\'ll show you Cgate with your own horses and owners.',
     }, status=status)
 
 

@@ -74,7 +74,9 @@ def film(video):
     return {
         **video,
         'poster': static(f'{FOLDER}/{video["key"]}.jpg'),
-        'steps': [{'start': round(start, 2), 'text': text} for start, text in steps],
+        # Each step with its time in the film (0:04), shown beside it and used to jump there.
+        'steps': [{'start': round(start, 2), 'time': f'{int(start) // 60}:{int(start) % 60:02d}', 'text': text}
+                  for start, text in steps],
         'length': length,
         'iso_length': iso_length(length) if length else '',
         'sources': [

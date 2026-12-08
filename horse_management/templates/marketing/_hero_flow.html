@@ -1,68 +1,60 @@
 {% comment %}
-The Home hero's picture: one invoice, in three steps.
-  1. Cgate makes it from the yard's records.
-  2. It goes to Xero (Pro).
-  3. The owner gets it by email and pays; Xero matches the payment.
-The invoice is the demo's first one (marketing/demo.py, hero_invoice), so it
-agrees with "See it working" below. The picture is decoration (aria-hidden):
-the figcaption says the same in words. The animations stop with
-prefers-reduced-motion (marketing.input.css: mk-fade-in, mk-pop, mk-flow,
-mk-moving).
-Each line between two cards is at a place across that both cards cover,
-on a phone too (the cards move less to the side there).
+The Home hero's picture: one invoice, as it goes from Cgate to the owner,
+and is then paid in Xero. Three still cards, like real screens, with a
+thin line and a few words between them. No numbers, no motion.
+The invoice is the demo's first one (marketing/demo.py, hero_invoice), so
+it agrees with "See Cgate working" below. The picture is decoration
+(aria-hidden): the figcaption says the same in words.
 {% endcomment %}
-<figure class="relative mx-auto w-full max-w-[520px] lg:ml-auto lg:mr-0">
-    <figcaption class="sr-only">One invoice, in three steps: Cgate makes it from the yard's records, it goes to Xero, and the owner gets it by email. When the owner pays, Xero matches the payment.</figcaption>
+<figure class="mx-auto w-full max-w-[500px] lg:ml-auto lg:mr-0">
+    <figcaption class="sr-only">An example invoice: Cgate makes it from the yard's records, emails it to the owner, and sends it to Xero. When the owner pays, Xero matches the payment and Cgate marks the invoice paid.</figcaption>
     <div aria-hidden="true">
-        {# 1. The invoice in Cgate #}
-        <div class="mk-fade-in relative sm:mr-[12%] overflow-hidden rounded-2xl bg-white text-charcoal shadow-2xl shadow-black/30 ring-1 ring-black/5" style="--d:.35s">
-            <div class="flex items-center justify-between gap-3 border-b border-sand bg-parchment/60 px-5 py-2.5">
+        {# The invoice in Cgate #}
+        <div class="overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)] sm:mr-[10%]">
+            <div class="flex items-center justify-between gap-3 border-b border-charcoal/10 px-5 py-3">
                 <span class="flex items-center gap-1.5 font-heading text-sm font-semibold text-forest">{% include "marketing/_logo.html" with cls="h-5 w-5" %}Cgate</span>
-                <span class="text-xs text-sage">Invoice {{ hero_invoice.number }}</span>
+                <span class="text-xs text-charcoal-light">Invoice {{ hero_invoice.number }}</span>
             </div>
             <div class="px-5 pb-5 pt-4">
-                <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-forest text-[11px] text-white">1</span>Made from the yard's records</p>
-                <div class="mt-3 flex items-baseline justify-between gap-3">
-                    <p class="font-heading text-lg font-semibold text-forest">{{ hero_invoice.horse }} · {{ hero_invoice.month }}</p>
-                    <p class="text-sm text-sage">{{ hero_invoice.owner }}</p>
+                <div class="flex items-baseline justify-between gap-3">
+                    <p class="font-heading text-lg font-semibold">{{ hero_invoice.horse }} · {{ hero_invoice.month }}</p>
+                    <p class="text-sm text-charcoal-light">{{ hero_invoice.owner }}</p>
                 </div>
                 <dl class="mt-3 space-y-1.5 text-sm">
                     {% for item, amount in hero_invoice.lines %}
-                    <div class="flex justify-between gap-4"><dt class="text-charcoal/80">{{ item }}</dt><dd class="tabular-nums">{{ amount }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-charcoal-light">{{ item }}</dt><dd class="tabular-nums">{{ amount }}</dd></div>
                     {% endfor %}
-                    <div class="flex justify-between gap-4 border-t border-sand pt-2 font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ hero_invoice.total }}</dd></div>
+                    <div class="flex justify-between gap-4 border-t border-charcoal/10 pt-2 font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ hero_invoice.total }}</dd></div>
                 </dl>
-                <p class="mt-4 inline-flex h-9 items-center gap-2 rounded-full bg-saddle px-4 text-sm font-semibold text-white">Send invoice {% include "marketing/_icon.html" with name="arrow" cls="h-3.5 w-3.5" %}</p>
+                <p class="mt-4 inline-flex h-9 items-center rounded-md bg-forest px-4 text-sm font-semibold text-white">Send invoice</p>
             </div>
         </div>
 
-        {% include "marketing/_hero_link.html" with at="left-[66%]" words="To Xero" d="1.1s" %}
+        <p class="relative ml-[18%] border-l border-white/30 py-4 pl-4 text-xs text-white/75">Emailed to the owner</p>
 
-        {# 2. Xero #}
-        <div class="mk-fade-in relative ml-[16%] sm:ml-[34%] rounded-2xl bg-white px-5 py-4 text-charcoal shadow-xl shadow-black/25 ring-1 ring-black/5" style="--d:1.2s">
-            <div class="flex items-center justify-between gap-3">
-                <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-forest text-[11px] text-white">2</span>In your accounts</p>
-                <span class="rounded-full bg-meadow/10 px-2 py-0.5 text-xs font-semibold text-meadow">Synced</span>
+        {# The owner's email #}
+        <div class="ml-[8%] flex items-start gap-3 rounded-xl bg-white px-5 py-4 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.4)] sm:ml-[14%] sm:mr-[4%]">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-parchment text-forest">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+            </span>
+            <div class="min-w-0">
+                <p class="text-sm font-semibold">{{ hero_invoice.yard }}</p>
+                <p class="text-sm">Your {{ hero_invoice.month }} invoice for {{ hero_invoice.horse }}: {{ hero_invoice.total }}</p>
             </div>
-            <p class="mt-2 flex items-center gap-2 font-heading font-semibold text-forest"><span class="h-2.5 w-2.5 rounded-full bg-[#13B5EA]"></span>Xero</p>
-            <p class="mt-0.5 text-sm text-charcoal/80">{{ hero_invoice.number }} · {{ hero_invoice.total }}. Nothing to type twice.</p>
         </div>
 
-        {% include "marketing/_hero_link.html" with at="left-[50%]" words="To the owner" d="2s" %}
+        <p class="relative ml-[30%] border-l border-white/30 py-4 pl-4 text-xs text-white/75">Sent to Xero, and paid</p>
 
-        {# 3. The owner #}
-        <div class="mk-fade-in relative mr-[8%] sm:ml-[4%] sm:mr-[18%] rounded-2xl bg-white px-5 py-4 text-charcoal shadow-xl shadow-black/25 ring-1 ring-black/5" style="--d:2.1s">
-            <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-sage"><span class="flex h-5 w-5 items-center justify-center rounded-full bg-forest text-[11px] text-white">3</span>Emailed to {{ hero_invoice.owner }}</p>
-            <div class="mt-3 flex items-start gap-3">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-parchment text-forest">
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                </span>
-                <div class="min-w-0">
-                    <p class="text-sm font-semibold">Your {{ hero_invoice.month }} invoice from {{ hero_invoice.yard }}</p>
-                    <p class="text-sm text-charcoal/80">{{ hero_invoice.total }} for {{ hero_invoice.horse }}</p>
-                </div>
+        {# Xero #}
+        <div class="flex items-center justify-between gap-4 rounded-xl bg-white px-5 py-4 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.4)] sm:ml-[24%]">
+            <div class="min-w-0">
+                <p class="flex items-center gap-2 text-sm font-semibold"><span class="h-2.5 w-2.5 rounded-full bg-[#13B5EA]"></span>Xero</p>
+                <p class="mt-0.5 text-sm text-charcoal-light">{{ hero_invoice.number }} · {{ hero_invoice.owner }}</p>
             </div>
-            <p class="mk-pop mt-3 inline-flex items-center gap-1.5 rounded-full bg-meadow px-3 py-1 text-xs font-semibold text-white" style="--d:3s">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5" %}Paid, and matched in Xero</p>
+            <div class="text-right">
+                <p class="text-sm font-semibold tabular-nums">{{ hero_invoice.total }}</p>
+                <p class="mt-0.5 inline-flex rounded-md bg-meadow px-1.5 py-0.5 text-xs font-semibold text-white">Paid</p>
+            </div>
         </div>
     </div>
 </figure>

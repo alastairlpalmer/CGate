@@ -1,17 +1,13 @@
 {% comment %}
-Feature groups: each is a title and its points, as a plain list. "tag" adds a
-label to each title: "plan" (Home and the feature pages, grouped by area)
-says Core or Pro; "area" (Pricing, grouped by plan) says Yard or Office.
+Feature groups: each is a title and its points, in two columns (a feature
+page's "Everything in"). A Pro group has a "Pro" tag; Core is the default.
 {% endcomment %}
-<div class="mt-5 space-y-5">
+<div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
     {% for group in groups %}
-    <div id="{{ group.key }}" class="scroll-mt-24">
-        <p class="flex flex-wrap items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-forest/10 text-forest">{% include "marketing/_icon.html" with name=group.icon cls="h-4 w-4" %}</span>{{ group.title }}
-            {% if tag == "plan" %}{% if group.plan == "pro" %}<span class="rounded-full bg-forest px-2 py-0.5 font-body text-xs font-semibold text-white">Pro</span>{% else %}<span class="rounded-full bg-parchment px-2 py-0.5 font-body text-xs font-semibold text-sage ring-1 ring-sand">Core</span>{% endif %}
-            {% elif tag == "area" %}<span class="font-body text-xs font-normal text-sage">{{ group.area_name }}</span>{% endif %}
-        </p>
-        <ul class="mt-2 space-y-1 pl-9 text-sm text-charcoal/80">
-            {% for point in group.points %}<li class="flex items-start gap-2"><span class="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-sage" aria-hidden="true"></span>{{ point }}</li>{% endfor %}
+    <div id="{{ group.key }}" class="scroll-mt-24 border-t border-charcoal/15 pt-5">
+        <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-charcoal">{{ group.title }}{% if group.plan == "pro" %}<span class="mk-tag">Pro</span>{% endif %}</h3>
+        <ul class="mt-2 space-y-1 text-charcoal-light">
+            {% for point in group.points %}<li>{{ point }}</li>{% endfor %}
         </ul>
     </div>
     {% endfor %}

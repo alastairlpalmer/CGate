@@ -6,16 +6,18 @@ A signed-in user gets the app's own 404.html.
 {% block title %}Page not found | Cgate{% endblock %}
 {% block og_title %}Page not found | Cgate{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with eyebrow="Not found" title="This page is not here" intro="The address can be wrong, or the page has moved. These pages can help." %}
+{% include "marketing/_page_intro.html" with title="We can't find that page" intro="The link may be out of date, or the address mistyped. Try one of these:" %}
 <section class="bg-white" aria-label="Pages">
-    <ul class="mx-auto grid max-w-7xl gap-3 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
-        <li><a href="/" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Home {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-        {% for area in areas %}
-        <li><a href="{% url 'marketing:feature' area.key %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">{{ area.name }} features {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-        {% endfor %}
-        <li><a href="{% url 'marketing:pricing' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-        <li><a href="{% url 'marketing:contact' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-        <li><a href="{% url 'login' %}" class="group flex h-full items-center justify-between gap-3 rounded-2xl px-5 py-4 font-semibold text-forest ring-1 ring-sand transition hover:ring-forest">Sign in to the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-    </ul>
+    <div class="mk-container py-12 sm:py-16">
+        <ul class="max-w-xl divide-y divide-charcoal/10 border-y border-charcoal/10">
+            <li><a href="/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Home {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'yard' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Yard: horses, fields and health {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'office' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Office: owners and invoices {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'manage' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Training and breeding {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:contact' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'login' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Sign in to the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+        </ul>
+    </div>
 </section>
 {% endblock %}
