@@ -899,6 +899,11 @@ MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', d
 # on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:
 # the pages show each film's poster only.
 MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
+# Proof for Google Search Console and Bing Webmaster Tools that the site is
+# yours, by the "HTML tag" method (GO_LIVE_CHECKLIST.md 8.3 and 8.4): the
+# code from each tag. Empty: no tag. The public pages carry the tags.
+GOOGLE_SITE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION', default='')
+BING_SITE_VERIFICATION = env('BING_SITE_VERIFICATION', default='')
 # Messages from the Contact page are deleted this many days after they
 # arrive (marketing.tasks.delete_old_enquiries, docs/DATA_RETENTION.md).
 # The privacy policy (templates/core/privacy.html) gives the same period.

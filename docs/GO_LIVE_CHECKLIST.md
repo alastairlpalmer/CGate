@@ -525,7 +525,7 @@ nofollow`. The sign-in page, password reset and the app pages send
 - [ ] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
       `/features/`, `/pricing/`, `/contact/` and `/privacy/`. Its last line is
       `Sitemap: https://c-gate.app/sitemap.xml`.
-- [ ] Open `https://c-gate.app/sitemap.xml`. It names 7 pages. Each address
+- [ ] Open `https://c-gate.app/sitemap.xml`. It names 9 pages. Each address
       starts with `https://c-gate.app/`.
 - [ ] Look at the header of the sign-in page:
 
@@ -545,22 +545,35 @@ off, or the address in the browser is not the host in `SITE_URL`.
 
 - [ ] Go to `search.google.com/search-console`. Sign in with the business
       Google account.
-- [ ] Select **Add property**, then **Domain**. Type `c-gate.app`.
-- [ ] Copy the TXT record that Google shows.
-- [ ] Add the TXT record to the DNS of `c-gate.app`.
-- [ ] Select **Verify**. If it fails, wait 1 hour for DNS. Then select
-      **Verify** again.
+- [ ] Prove that the site is yours. Do **A** or **B**.
+
+  **A. By DNS (covers every address of c-gate.app):**
+  - Select **Add property**, then **Domain**. Type `c-gate.app`.
+  - Copy the TXT record that Google shows.
+  - Add the TXT record to the DNS of `c-gate.app`.
+  - Select **Verify**. If it fails, wait 1 hour for DNS. Then select
+    **Verify** again.
+
+  **B. By a tag in the page (no DNS change):**
+  - Select **Add property**, then **URL prefix**. Type `https://c-gate.app/`.
+  - Choose **HTML tag**. Copy only the code in `content="..."`.
+  - Set it as `GOOGLE_SITE_VERIFICATION` on the Railway **Web** service,
+    or give it to Claude to set. Wait for the deploy.
+  - Select **Verify**. Keep the setting: if the tag goes, Google takes the
+    proof back.
 - [ ] Go to **Sitemaps**. Type `https://c-gate.app/sitemap.xml`. Select
       **Submit**.
 - [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
       **Request indexing**.
-- [ ] Do the same for `https://c-gate.app/pricing/`, and for each feature
-      page: `/features/yard/`, `/features/manage/` and `/features/office/`.
+- [ ] Do the same for `https://c-gate.app/pricing/`, for each feature
+      page (`/features/yard/`, `/features/manage/`, `/features/office/`)
+      and for each search page (`/xero-for-livery-yards/`,
+      `/livery-yard-invoicing/`).
 - [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates
       in your calendar now.
 
-In the **Pages** report, Home, the 3 feature pages, Pricing, Contact and
-Privacy must move to **Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
+In the **Pages** report, Home, the 3 feature pages, the 2 search pages,
+Pricing, Contact and Privacy must move to **Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
 'noindex' tag". That is correct.
 
 ### 8.4 Bing Webmaster Tools
@@ -570,7 +583,9 @@ answers.
 
 - [ ] Go to `bing.com/webmasters`. Sign in.
 - [ ] Select **Import** under "Import your sites from GSC". Select
-      `c-gate.app`.
+      `c-gate.app`. If the import is not offered, add the site by hand and
+      choose **HTML Meta Tag**. Set its code as `BING_SITE_VERIFICATION` on the
+      Railway **Web** service, wait for the deploy, then select **Verify**.
 - [ ] Go to **Sitemaps**. Make sure that `https://c-gate.app/sitemap.xml` is
       in the list. If it is not, submit it.
 

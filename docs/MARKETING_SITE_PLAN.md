@@ -1,6 +1,20 @@
 # Marketing site: review and plan
 
-Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 are made (section 7). The others are open.
+Status: **Built (8 December 2026).** Every part of this plan that Claude can do is done and live on c-gate.app. What is left needs you or your legal adviser (table below). All decisions are made, except D6 (the adviser) and D9 (for now: keep the form).
+
+**What is left**
+
+| What | Who | Where |
+|---|---|---|
+| Check the privacy policy text: cookies, measurement, website enquiries (C1, C3, C4), the consent box (C6), staff session recording (C7), and how long to keep enquiries (D6). Send them [`PRIVACY_ADVISER_PACK.md`](PRIVACY_ADVISER_PACK.md). Staff session recording in the app stays on until they answer (your choice, 8 December 2026). | Legal adviser | Section 4.3 |
+| Verify c-gate.app in Google Search Console and Bing, and submit the sitemap. No DNS change is needed: the "HTML tag" way works (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`). | You (give Claude the codes, or set them on Railway) | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
+| Add the uptime check on Home | You | `GO_LIVE_CHECKLIST.md` 8.5 |
+| Make the listings | You | [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md) |
+| Choose more search pages, from Search Console data | You, then Claude, after 4 to 6 weeks of data | Section 3.4 |
+| Add social profiles to the footer and the `Organization` data (S7) | Claude, when you have profiles | Section 3.2 |
+| Delete the Cloudflare, PostHog and Railway keys from the Claude environment, when Claude no longer needs them | You | The environment's settings |
+
+The dated notes below say what was built, and when.
 
 **Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), the features grouped by the app's areas, Yard, Manage and Office (D12, D13, #428), M6's pages: `/features/yard/`, `/features/manage/` and `/features/office/`, each with its videos, its steps and a `VideoObject` for Google, and S9 (a "not found" page in the site's style).
 
@@ -43,7 +57,7 @@ The words and layout are the same. axe-core finds 0 violations on Home, Pricing,
 
 Every claim comes from the app's code. They are in the sitemap, and the Office page links to them. **How the site places Cgate next to Xero (your point):** Cgate is not accounting software. It does the yard's side: horses, owners and what each owes (the records a yard keeps on its owners), charges, invoices and reminders. Xero stays the accounts, and Cgate keeps it up to date. The Xero page says this first, with a "Who does what" section; the invoicing page and the listing text say it too. Social profiles (S7): none yet. Add more search pages when Search Console shows what people search.
 
-**Next:** the adviser's check (section 4.3); the M6 listings (you, with the text above); Search Console (you, `GO_LIVE_CHECKLIST.md` 8.3).
+**Next:** see "What is left" at the top.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
@@ -306,7 +320,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | D6 | How long to keep enquiries | For example 24 months after the last contact. | Ask the adviser. |
 | D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | **Decided: (B)** (7 December 2026). |
 | D8 | AI training crawlers | Allow, or block in `robots.txt`. | **Decided: allow them** (8 December 2026), as today. The search crawlers are allowed in any case. |
-| D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | Keep the form until onboarding is quick enough to do without you. |
+| D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | **For now: keep the form** (as today) until onboarding is quick enough to do without you. |
 | D10 | Separate feature pages again | Yes or no. | **Decided: yes, one page for each of the app's areas** (7 December 2026; see D12). |
 | D11 | "Sent with Cgate" link in owner emails | Yes or no. | **Decided: not now** (8 December 2026). Ask a few yards first. |
 | D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |

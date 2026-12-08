@@ -3,8 +3,9 @@
 import json
 
 from django import template
+from django.conf import settings
 from django.templatetags.static import static
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from .. import search
@@ -59,6 +60,16 @@ def videos_json_ld(context, films):
         'contentUrl': search.absolute_url(request, film['sources'][-1]['src']),
     } for film in films if film['sources']]
     return _json_ld(data) if data else ''
+
+
+@register.simple_tag
+def site_verification():
+    """The meta tags that prove to Google and Bing that the site is yours
+    (GOOGLE_SITE_VERIFICATION, BING_SITE_VERIFICATION). Nothing when unset."""
+    tags = [('google-site-verification', settings.GOOGLE_SITE_VERIFICATION),
+            ('msvalidate.01', settings.BING_SITE_VERIFICATION)]
+    return format_html_join('\n    ', '<meta name="{}" content="{}">',
+                            ((name, code.strip()) for name, code in tags if code and code.strip()))
 
 
 def _json_ld(data):
