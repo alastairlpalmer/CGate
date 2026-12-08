@@ -76,7 +76,7 @@ Pick the one that fits the field.
 >
 > **Office.** Owners and co-owners, each with their horses and what they owe. Yard staff add extra charges, and the office approves them. Monthly livery invoices are built from the records in one click, emailed to each owner, and sent to Xero, where payments are matched back. Staff have their own logins with set access, a weekly rota, and hours and holiday.
 >
-> **Manage.** Training and breeding records are in build, with yards as build partners.
+> **Manage.** Training and breeding records are coming very soon, in every yard's price. Build partners use them first.
 >
 > Cgate works on a phone, a tablet and a computer. Set-up and moving your data in are done for you. One price for each size of yard, with every feature: from £39 a month, plus VAT. Free 30-day trial, and 1 month's notice.
 
@@ -109,10 +109,10 @@ Use only these. They show an invented demo yard, with no real data.
 
 | What | Where |
 |---|---|
-| Screenshots, 1280 × 800 | `horse_management/static/marketing/videos/*.jpg` (Locations, Horses, Health, Arrival, Training, Invoices, Charges) |
+| Screenshots, 1280 × 800 | `horse_management/static/marketing/videos/*.jpg` (Locations, Horses, Health, Arrival, Invoices, Charges). Not Training: it is not out yet. |
 | Share picture, 1200 × 630 | `horse_management/static/marketing/og-image.png`, and one for each page in `static/marketing/og/` |
 | Logo | `horse_management/static/icons/icon-512.png` |
-| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `training`, `office` or `charges`. Short versions are in `v3/quick/`. |
+| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `office` or `charges`. Short versions are in `v3/quick/`. Not `training`: it is not out yet. |
 | Video pages | https://c-gate.app/features/yard/, https://c-gate.app/features/manage/, https://c-gate.app/features/office/ |
 
 Some directories take a video as a YouTube link only. If you do not want
