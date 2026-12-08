@@ -64,13 +64,15 @@ class SiteOnTests(TestCase):
         # Training and Breeding are in build: one line on Home, with their page.
         self.assertIn('In build: Training and Breeding.', html)
         self.assertIn('href="/features/manage/"', html)
-        # The hero: one invoice, from Cgate to the owner and Xero, in words for a screen reader too.
-        self.assertIn('An example invoice: Cgate makes it', html)
+        # The hero: the dashboard, then one invoice out of it, to the owner and to Xero, in words for a
+        # screen reader too.
+        self.assertIn("An example yard's dashboard: 24 horses on today", html)
+        self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
         for old in ('pattern id=', 'mk-reveal', 'mk-fade-in', 'Livery yard management</p>'):
             self.assertNotIn(old, html)
-        self.assertIn('Sent to Xero, and paid', html)
+        self.assertIn('Emailed to Sarah Jones', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
     def test_the_heading_names_each_kind_of_yard(self):

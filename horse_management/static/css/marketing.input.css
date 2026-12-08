@@ -76,6 +76,22 @@
 .mk-rotate.is-out { opacity: 0; transform: translateY(.2em); }
 @media (prefers-reduced-motion: reduce) { .mk-rotate { transition: none; } }
 
+/* The Home hero's picture (_hero_flow.html): it builds once, in about 5
+   seconds, then stays still. Each part waits for its --at. "Paid" pops in
+   at full colour (a fade would pass through weak contrast). With less
+   motion asked for, everything shows at once. */
+@keyframes mk-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes mk-out { from { opacity: 0; transform: translateY(-32px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes mk-press { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgb(61 90 99 / 0); } 45% { transform: scale(.92); box-shadow: 0 0 0 6px rgb(61 90 99 / .25); } }
+@keyframes mk-glow { 0%, 100% { box-shadow: 0 0 0 0 rgb(160 82 45 / 0); } 50% { box-shadow: 0 0 0 3px rgb(160 82 45 / .45); } }
+@keyframes mk-pop { 0% { visibility: hidden; transform: scale(.7); } 1% { visibility: visible; } 70% { transform: scale(1.1); } 100% { visibility: visible; transform: none; } }
+.mk-step { animation: mk-rise .5s cubic-bezier(.2,.7,.2,1) var(--at, 0s) both; }
+.mk-out { animation: mk-out .6s cubic-bezier(.2,.7,.2,1) var(--at, 0s) both; }
+.mk-press { animation: mk-press .5s ease var(--at, 0s) both; }
+.mk-glow { animation: mk-glow 1s ease var(--at, 0s) both; }
+.mk-pop { animation: mk-pop .45s cubic-bezier(.2,.9,.3,1.2) var(--at, 0s) both; }
+@media (prefers-reduced-motion: reduce) { .mk-step, .mk-out, .mk-press, .mk-glow, .mk-pop { animation: none; } }
+
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
 .mk-faq[open] .mk-chevron { transform: rotate(180deg); }
