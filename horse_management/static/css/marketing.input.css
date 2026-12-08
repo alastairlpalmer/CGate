@@ -50,33 +50,19 @@
    Animations for the public pages only; the app never uses these classes.
    Each one stops for a reader who asks for less motion (last block). */
 @keyframes mk-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes mk-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes mk-pulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes mk-draw { to { stroke-dashoffset: 0; } }
 @keyframes mk-flow { to { stroke-dashoffset: -24; } }
-@keyframes mk-fill { from { opacity: 0; } to { opacity: 1; } }
 
 .mk-fade-in { opacity: 0; animation: mk-in 0.8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
+.mk-flow { stroke-dasharray: 4 8; animation: mk-flow 1.4s linear infinite; }
 /* A pop for coloured text (the hero's "Paid" chip): hidden, then shown at
    full colour while it grows. A fade would pass through weak contrast. */
 @keyframes mk-pop { 0% { visibility: hidden; transform: scale(.7); } 1% { visibility: visible; } 100% { visibility: visible; transform: none; } }
 .mk-pop { animation: mk-pop 0.45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0s); }
-.mk-card { opacity: 0; animation: mk-in 0.7s cubic-bezier(.2,.7,.2,1) forwards, mk-float 7s ease-in-out infinite;
-           animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.7s); }
-.mk-draw { stroke-dasharray: var(--len, 1200); stroke-dashoffset: var(--len, 1200);
-           animation: mk-draw 1.8s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
-.mk-fill { opacity: 0; animation: mk-fill 1s ease-out forwards; animation-delay: var(--d, 0s); }
-.mk-flow { stroke-dasharray: 4 8; animation: mk-flow 1.4s linear infinite; }
-.mk-pulse { transform-box: fill-box; transform-origin: center; animation: mk-pulse 2.4s ease-out infinite; animation-delay: var(--d, 0s); }
 
 /* Scroll reveal: only once the script has run (html.js), so the page
    still shows everything without it. */
 .js .mk-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s cubic-bezier(.2,.7,.2,1), transform 0.8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
 .js .mk-reveal.is-visible { opacity: 1; transform: none; }
-/* A bar that grows to its width (--w) when it comes into view. */
-.mk-bar { width: var(--w); }
-.js .mk-bar { width: 0; transition: width 1.4s cubic-bezier(.2,.7,.2,1) 0.3s; }
-.js .is-visible .mk-bar { width: var(--w); }
 /* A line that draws across when it comes into view (How it works). */
 .js .mk-line { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(.4,0,.2,1) 0.2s; }
 .js .is-visible .mk-line { transform: scaleX(1); }
@@ -95,29 +81,11 @@
 .mk-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 9999px; background: #3D5A63; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
 .mk-range:focus-visible { outline: 3px solid rgb(61 90 99 / 0.4); outline-offset: 4px; }
 
-/* "See it working" playing by itself (js/marketing.js). */
-@keyframes mk-tap { 0% { box-shadow: 0 0 0 0 rgb(160 82 45 / 0.55); } 100% { box-shadow: 0 0 0 10px rgb(160 82 45 / 0); } }
-.mk-tap { animation: mk-tap 0.7s ease-out 2; }
-.mk-new { animation: mk-in 0.6s cubic-bezier(.2,.7,.2,1); }
-.mk-row-in { animation: mk-in 0.45s cubic-bezier(.2,.7,.2,1) both; }
-.mk-lit { box-shadow: inset 0 0 0 2px rgb(61 90 99 / 0.45); background: rgb(245 242 234 / 0.8); }
-.mk-mover { transition: transform 1.8s cubic-bezier(.4,0,.2,1); }
-
-/* The demo's pointer: glides to a button, then a ripple shows the click. */
-.mk-cursor { opacity: 0; transform: translate(60%, 60%); transition: transform 0.7s cubic-bezier(.45,0,.2,1), opacity 0.3s; }
-.mk-cursor.is-on { opacity: 1; }
-.mk-cursor-ripple { opacity: 0; transform: scale(0.3); }
-@keyframes mk-click { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.2); } }
-.mk-cursor-ripple.is-click { animation: mk-click 0.55s ease-out; }
-
 @media (prefers-reduced-motion: reduce) {
-    .mk-fade-in, .mk-card, .mk-fill { animation: none; opacity: 1; }
+    .mk-fade-in { animation: none; opacity: 1; }
     .mk-pop { animation: none; }
-    .mk-draw { animation: none; stroke-dashoffset: 0; }
-    .mk-flow, .mk-pulse { animation: none; }
-    .mk-pulse { opacity: 0; }
+    .mk-flow { animation: none; }
     .mk-moving { display: none; }
     .js .mk-reveal { opacity: 1; transform: none; transition: none; }
-    .js .mk-bar { width: var(--w); transition: none; }
     .js .mk-line { transform: none; transition: none; }
 }

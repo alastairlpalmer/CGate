@@ -22,7 +22,7 @@
             <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/90" style="--d:.3s">Horses, fields and health records, with reminders sent to owners for you. On Pro, your records become invoices in one click, sent to each owner and to Xero.</p>
             <div class="mk-fade-in mt-8 flex flex-wrap gap-3" style="--d:.45s">
                 <a href="{% url 'marketing:contact' %}" class="group inline-flex h-12 items-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
-                    Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
+                    Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
                 </a>
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white transition hover:border-white hover:bg-white/10">From &pound;5 per horse</a>
             </div>
@@ -36,7 +36,7 @@
     </div>
 </section>
 
-{% include "marketing/_showcase.html" %}
+{% include "marketing/_quick_demo.html" %}
 
 {# ── Features, by area: Yard, Manage and Office, as in the app's side bar ── #}
 <section id="features" class="scroll-mt-16 bg-sage-light/15" aria-labelledby="features-title">

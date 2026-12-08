@@ -11,7 +11,7 @@ class ContactMessage(models.Model):
 
     class Topic(models.TextChoices):
         OFFER = 'offer', 'Claim the sign-up offer'
-        DEMO = 'demo', 'Book a demo'
+        DEMO = 'demo', 'Ask for a demo'
         PRICING = 'pricing', 'A question about pricing'
         OTHER = 'other', 'Something else'
 

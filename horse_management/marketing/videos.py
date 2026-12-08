@@ -6,8 +6,8 @@ static/marketing/videos/:
     <key>.jpg   the poster: the picture before the film plays
     <key>.vtt   the captions: the words at the foot of the film, with times
 
-The films themselves (<key>.mp4 and <key>.webm) are big, so they are not
-in the repository. They are at MARKETING_VIDEO_URL (a storage bucket or a
+The films themselves (<key>.mp4 and <key>.webm, and their quick versions
+for Home in quick/) are big, so they are not in the repository. They are at MARKETING_VIDEO_URL (a storage bucket or a
 CDN). While it is not set, each page shows the poster only.
 
 The steps beside each film come from its captions file, so the words and
@@ -75,4 +75,18 @@ def film(video):
             {'src': f'{url}/{video["key"]}.webm', 'type': 'video/webm'},
             {'src': f'{url}/{video["key"]}.mp4', 'type': 'video/mp4'},
         ] if url else [],
+        # The quick version for Home (tools/demo_videos/quick.py), in quick/.
+        'quick_sources': [
+            {'src': f'{url}/quick/{video["key"]}.webm', 'type': 'video/webm'},
+            {'src': f'{url}/quick/{video["key"]}.mp4', 'type': 'video/mp4'},
+        ] if url else [],
+        'quick_steps': video['quick'][1],
     }
+
+
+def home_films():
+    """The films of "See it working" on Home, in the order of its tabs."""
+    from . import content
+
+    by_key = {video['key']: video for video in content.VIDEOS}
+    return [film(by_key[key]) for key in content.HOME_VIDEOS]

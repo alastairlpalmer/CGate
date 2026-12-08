@@ -2,7 +2,7 @@
 Over the Home hero the header is clear with white words; it turns white
 when the page scrolls (js/marketing.js). On other pages it is white at once.
 The two class lists are here, not in the script, so Tailwind builds them.
-"Book a demo" shows at every width. A phone has no room for "Sign in" as
+"Ask for a demo" shows at every width. A phone has no room for "Sign in" as
 well (it must fit 320 px), so there it is in the menu. Every control is
 44 px high or more, for a finger.
 {% endcomment %}
@@ -25,7 +25,7 @@ well (it must fit 320 px), so there it is in the menu. Every control is
             {% if user.is_authenticated %}
                 <a href="/" class="inline-flex h-11 items-center whitespace-nowrap rounded-full border border-current px-5 text-sm font-semibold hover:opacity-80">Open Cgate</a>
             {% else %}
-                <a href="{% url 'marketing:contact' %}" class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-saddle px-4 text-sm font-semibold text-white transition hover:bg-saddle-dark sm:px-5">Book a demo</a>
+                <a href="{% url 'marketing:contact' %}" class="inline-flex h-11 items-center whitespace-nowrap rounded-full bg-saddle px-4 text-sm font-semibold text-white transition hover:bg-saddle-dark sm:px-5">Ask for a demo</a>
                 <a href="{% url 'login' %}" class="hidden h-11 items-center whitespace-nowrap rounded-full border border-current px-5 text-sm font-semibold transition hover:opacity-75 sm:inline-flex">Sign in</a>
             {% endif %}
             <button type="button" data-menu-button aria-expanded="false" aria-controls="site-menu"

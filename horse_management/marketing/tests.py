@@ -66,28 +66,6 @@ class SiteOnTests(TestCase):
         self.assertIn('Paid, and matched in Xero', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
-    def test_home_shows_the_app_working(self):
-        html = self.client.get('/').content.decode()
-        for tab in ('dashboard', 'horses', 'maps', 'owners', 'invoicing'):
-            self.assertIn(f'id="panel-{tab}"', html)
-        for sub in ('overview', 'timeline', 'breeding'):
-            self.assertIn(f'data-subview="{sub}"', html)
-        self.assertIn('Foal due', html)                                      # Pip's breeding records
-        self.assertIn('data-view="create-amy"', html)                        # an owner's Create Invoice
-        self.assertIn('data-cursor', html)
-        self.assertIn('data-go="horse-duke"', html)
-        self.assertIn('data-view="horse-duke"', html)
-        self.assertIn('Owners · co-owned', html)                              # Duke
-        self.assertIn('data-pick-field="winter"', html)
-        self.assertIn('Resting since', html)
-        self.assertIn('(50.00% share)', html)                                # an invoice line, as in the app
-        from django.utils import timezone
-
-        from .demo import home
-        pip = home(timezone.localdate())['showcase_invoices'][0]             # livery, farrier and wormer
-        self.assertIn(pip['total'], html)
-        self.assertIn('id="i-horse"', html)                                  # the app's own icons
-
     def test_each_page_opens_for_a_visitor(self):
         for name in PAGES:
             response = self.client.get(reverse(name))
@@ -109,12 +87,12 @@ class SiteOnTests(TestCase):
             self.assertIn('property="og:title"', html, url)
             self.assertIn(f'rel="canonical" href="http://testserver{url}"', html, url)
 
-    def test_book_a_demo_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
-        """A phone has room for one button beside the menu: "Book a demo"."""
+    def test_ask_for_a_demo_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
+        """A phone has room for one button beside the menu: "Ask for a demo"."""
         html = self.client.get(reverse('marketing:pricing')).content.decode()
         header = html.split('<header', 1)[1].split('</header>', 1)[0]
         bar, menu = header.split('id="site-menu"', 1)
-        demo = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)">Book a demo</a>', bar)
+        demo = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)">Ask for a demo</a>', bar)
         self.assertEqual(len(demo), 1)
         self.assertNotIn('hidden', demo[0].split())
         self.assertIn('h-11', demo[0].split())                              # 44 px, for a finger
@@ -123,7 +101,7 @@ class SiteOnTests(TestCase):
         self.assertIn('sm:inline-flex', sign_in)                            # ... from 640 px
         in_menu = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', menu).group(1).split()
         self.assertIn('sm:hidden', in_menu)                                 # the phone menu has it instead
-        self.assertNotIn('Book a demo', menu)
+        self.assertNotIn('Ask for a demo', menu)
 
     def test_a_signed_in_user_on_a_marketing_page_is_offered_the_app(self):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
@@ -418,60 +396,24 @@ class QuoteMessageTests(TestCase):
 
 
 class DemoDatesTests(TestCase):
-    """The example yard's dates move with today (docs/MARKETING_SITE_PLAN.md, F9)."""
+    """The hero's invoice is for last month, with its real days (docs/MARKETING_SITE_PLAN.md, F9)."""
 
-    def test_the_invoices_are_for_last_month_with_its_real_days(self):
+    def test_the_invoice_is_for_last_month_with_its_real_days(self):
         from datetime import date
 
         from .demo import home
 
-        march = home(date(2027, 3, 10))                                      # last month: February, 28 days
-        self.assertEqual(march['period_label'], '1 Feb – 28 Feb 2027')
-        self.assertEqual(march['period_start_input'], '01/02/2027')
-        self.assertEqual(march['demo_today'], 'Wednesday 10 March')
-        pip = march['showcase_invoices'][0]
-        self.assertIn('28 days (1 Feb to 28 Feb 2027)', pip['lines'][0][2])
-        self.assertEqual(pip['total'], '£667.50')                            # 28 x 20 + 95 + 12.50
-        self.assertEqual(march['showcase_week'][0][1], 'Wed 10 Mar')
-        august = home(date(2027, 8, 3))                                      # last month: July, 31 days
-        self.assertEqual(august['showcase_invoices'][0]['total'], '£727.50')
-
-    def test_the_hero_cards_agree_with_the_invoices(self):
-        from datetime import date
-
-        from .demo import home
-
-        yard = home(date(2027, 3, 10))
-        cards = {horse['key']: horse for horse in yard['hero_horses']}
-        self.assertEqual(cards['pip']['invoice'], 'February £667.50 · Paid')
-        self.assertEqual(cards['duke']['invoice'], 'February £560, split 50:50 · Sent')   # 2 x 280
-        self.assertEqual(cards['otis']['invoice'], 'February £162 · Draft')               # 27 days x 6
-        self.assertEqual(cards['pip']['due'], 'Flu jab due today')
-        # The demo's open invoices make the dashboard's Outstanding.
-        self.assertEqual(yard['outstanding_label'], '£722.00')                            # 280 + 280 + 162
-
-    def test_the_hero_invoice_is_the_demo_s_first_invoice(self):
-        from datetime import date
-
-        from .demo import home
-
-        yard = home(date(2027, 3, 10))
-        invoice = yard['hero_invoice']
+        invoice = home(date(2027, 3, 10))['hero_invoice']                    # last month: February, 28 days
         self.assertEqual((invoice['number'], invoice['owner'], invoice['horse'], invoice['month']),
                          ('INV00216', 'Sarah Jones', 'Pip', 'February'))
         self.assertEqual(invoice['lines'], [('Full livery, 28 days', '£560.00'), ('Farrier: shod all round', '£95.00'),
                                             ('Wormer', '£12.50')])
-        self.assertEqual(invoice['total'], yard['showcase_invoices'][0]['total'])  # £667.50, as "See it working" says
+        self.assertEqual(invoice['total'], '£667.50')                        # 28 x 20 + 95 + 12.50
+        july = home(date(2027, 8, 3))['hero_invoice']                        # last month: July, 31 days
+        self.assertEqual((july['month'], july['total']), ('July', '£727.50'))
+        january = home(date(2027, 1, 1))['hero_invoice']                     # across the new year
+        self.assertEqual((january['month'], january['lines'][0][0]), ('December', 'Full livery, 31 days'))
 
-    def test_a_horse_has_no_record_from_before_it_came(self):
-        from datetime import date
-
-        from .demo import home
-
-        otis = next(h for h in home(date(2027, 3, 10))['hero_horses'] if h['key'] == 'otis')
-        self.assertEqual(otis['arrived'], '2 Feb 2027')
-        self.assertEqual(otis['timeline_full'][-1][0], 'Arrived')
-        self.assertNotIn('Dentist', [row[0] for row in otis['timeline_full']])
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
@@ -593,10 +535,10 @@ class FeaturePageTests(TestCase):
         found = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html('yard'), re.S)
         films = json.loads(found.group(1))
         self.assertEqual([film['name'] for film in films],
-                         ['Horses in Cgate', 'Fields and feed in Cgate', 'A horse comes back in Cgate', 'Health in Cgate'])
+                         ['Locations in Cgate', 'Horses in Cgate', 'Health in Cgate', 'A horse comes back in Cgate'])
         self.assertEqual(films[0]['@type'], 'VideoObject')
-        self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/horses.mp4')
-        self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/horses.jpg'))
+        self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/locations.mp4')
+        self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/locations.jpg'))
         self.assertRegex(films[0]['duration'], r'^PT\d+S$')
 
     def test_a_film_links_to_the_features_it_shows(self):
@@ -643,3 +585,48 @@ class NotFoundTests(TestCase):
         response = self.client.get('/no-such-page/')
         self.assertEqual(response.status_code, 404)
         self.assertTemplateNotUsed(response, 'marketing/404.html')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class HomeQuickVideoTests(TestCase):
+    """"See it working" on Home: the quick versions of the real videos, Locations first."""
+
+    def test_the_tabs_follow_home_videos_with_locations_first(self):
+        from .content import HOME_VIDEOS, VIDEOS
+
+        html = self.client.get('/').content.decode()
+        self.assertEqual(HOME_VIDEOS[0], 'locations')
+        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS))  # every video has a tab
+        tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
+        self.assertEqual(tabs, HOME_VIDEOS)
+        self.assertIn('href="/features/yard/#film-locations"', html)
+        self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
+
+    def test_without_the_films_on_line_each_tab_shows_its_poster(self):
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('<video', html)
+        self.assertIn('/static/marketing/videos/locations.jpg', html)
+
+    @FILMS
+    def test_with_the_films_on_line_each_tab_plays_its_quick_version(self):
+        html = self.client.get('/').content.decode()
+        self.assertIn('<source src="https://videos.example.com/cgate/quick/locations.mp4" type="video/mp4">', html)
+        self.assertEqual(html.count('<video'), 7)
+
+    def test_each_quick_version_keeps_steps_that_its_video_has(self):
+        from .content import VIDEOS
+        from .videos import chapters
+
+        for video in VIDEOS:
+            speed, labels = video['quick']
+            steps, _length = chapters(video['key'])
+            self.assertGreater(speed, 1, video['key'])
+            for label in labels:
+                self.assertIn(label, [text for _start, text in steps], video['key'])
+
+    def test_locations_leads_the_yard_page(self):
+        html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        films = re.findall(r'<article id="film-([a-z]+)"', html)
+        self.assertEqual(films[0], 'locations')
+        self.assertIn('<h3 id="film-locations-title"', html)
+        self.assertRegex(html, r'id="film-locations-title"[^>]*>Locations</h3>')

@@ -23,7 +23,9 @@ Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 a
 
 The fix: the hero's green "Paid" chip faded in, and a fade passes through weak contrast (3.4:1). It now pops in at full colour (5.1:1). The server answers in 9 to 150 ms, so a cache in front of the pages (F20) is not needed now. Home is 278 KB of HTML, 24 KB compressed (F19). The only other notes are about PostHog's script: 94 KB unused, and a 5-minute cache set by PostHog.
 
-**Next:** the adviser's check (section 4.3); the M6 listings; decisions D5, D8 and D11.
+**Home, 8 December 2026 (your feedback):** "See it working" on Home was a hand-built HTML copy of the app, made before your recordings, and it looked strange next to the real app. It is replaced by the quick versions of the real videos: one tab for each part of the app, Locations first, each 11 to 16 seconds (`tools/demo_videos/quick.py`), with a link to the full video. The Locations video is called "Locations" now, and it is first on the Yard page. Home is lighter too: the old demo was most of its HTML.
+
+**Next:** F17 (the site's look, to match the new hero); the adviser's check (section 4.3); the M6 listings.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
@@ -282,13 +284,13 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | **Decided: keep "coming" for now** (7 December 2026). |
 | D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Done: they are on.** Checked on 7 December 2026: an encrypted database and media backup each night at 02:00, in the R2 bucket `yardway-backup`, the newest from that day. So "Daily backups" on the site is true. |
 | D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
-| D5 | "Book a demo" (F10) | Add a calendar booking, or rename it "Ask for a demo". | Rename now. A calendar can come later. |
+| D5 | "Book a demo" (F10) | Add a calendar booking, or rename it "Ask for a demo". | **Decided: rename it "Ask for a demo"** (8 December 2026). A calendar can come later. |
 | D6 | How long to keep enquiries | For example 24 months after the last contact. | Ask the adviser. |
 | D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | **Decided: (B)** (7 December 2026). |
-| D8 | AI training crawlers | Allow, or block in `robots.txt`. | Your call. Allow the search crawlers in any case. |
+| D8 | AI training crawlers | Allow, or block in `robots.txt`. | **Decided: allow them** (8 December 2026), as today. The search crawlers are allowed in any case. |
 | D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | Keep the form until onboarding is quick enough to do without you. |
 | D10 | Separate feature pages again | Yes or no. | **Decided: yes, one page for each of the app's areas** (7 December 2026; see D12). |
-| D11 | "Sent with Cgate" link in owner emails | Yes or no. | Your call. Ask a few yards first. |
+| D11 | "Sent with Cgate" link in owner emails | Yes or no. | **Decided: not now** (8 December 2026). Ask a few yards first. |
 | D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |
 | D13 | Which plan has Staff and charge requests | Core, Pro, or not on the site. | **Decided: Staff in Core; charge approvals in Pro**, with invoicing (7 December 2026). |
 | D14 | Where the video files are | (a) A storage bucket with a CDN, for example Cloudflare R2 (no charge to send files out). (b) The app's own static files (about 20 MB more in git each time the videos change). (c) A video host such as Vimeo or YouTube (its player, its cookies). | **Decided: (a) Cloudflare R2** (7 December 2026). The bucket is `cgate-videos` (Western Europe). The DNS of c-gate.app is not on Cloudflare, so the bucket has no custom domain: its public address is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev`, and each set of videos is in its own folder (`v1`, then `v2`). Cloudflare limits the speed of an `r2.dev` address. If the site gets much traffic, move the DNS to Cloudflare and give the bucket `videos.c-gate.app`. |
