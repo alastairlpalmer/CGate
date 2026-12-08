@@ -1,7 +1,7 @@
 # AI search: plan for more enquiries
 
 Status: **Written on 8 December 2026. Part 1 is built.** Part 2 needs you
-(about 2 hours). Parts 3 to 6 follow. The decisions are in section 11.
+(about 1 hour). Parts 3 to 6 follow. The decisions are in section 11.
 
 This plan is about ChatGPT, Copilot, Google's AI answers, Gemini, Perplexity
 and Claude. It adds to [`MARKETING_SITE_PLAN.md`](MARKETING_SITE_PLAN.md)
@@ -82,17 +82,23 @@ normal for a new site.
 | 1.2 | **"How did you find Cgate?"** on the Contact form | Optional. 8 answers, one of them "An AI assistant". Many AI visits come with no referring site, so the visitor's own answer is the best count. The answer goes in the enquiry, the team email and the admin. The admin shows a count for each answer. The answer does not go to PostHog. The privacy policy and the adviser pack say that the form asks it. |
 | 1.3 | **Question data** (`FAQPage`) on Pricing and the 2 search pages, and **video data** on the 2 search pages | Bing reads this data, and Bing's index feeds Copilot and ChatGPT. The words are the same as on the page. |
 | 1.4 | **What Cgate is**, in the `Organization` data on Home | "Livery yard management software for UK yards, with a link to Xero." It tells an AI assistant what "Cgate" is. |
+| 1.5 | **IndexNow**: the key file at `https://c-gate.app/<key>.txt` (`INDEXNOW_KEY` on the Railway Web service), and the 9 public pages sent to IndexNow | IndexNow gives the pages to Bing, Yandex, Seznam and Naver at once, with no Bing account. Send the list again after a page changes (below). |
 
 **Not done, and why:**
 
 - **`llms.txt`.** AI search tools do not read it. Ahrefs found that 97% of
   these files get no requests. Google says that Search does not use them.
   Add one only if this changes.
-- **IndexNow** (it tells Bing at once when a page changes). This session
-  cannot reach the IndexNow service, and Bing reads the sitemap after part
-  2.1. Add it with the next new pages.
 - **`SoftwareApplication` data.** Google wants reviews in it. Add it when
   Cgate has real reviews.
+
+**Send the pages to IndexNow again** after a public page changes, or after
+a new page is added. Claude does this. The key is the value of
+`INDEXNOW_KEY`:
+
+```bash
+curl -s -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json' -d '{"host": "c-gate.app", "key": "<key>", "keyLocation": "https://c-gate.app/<key>.txt", "urlList": ["https://c-gate.app/", "https://c-gate.app/pricing/"]}'
+```
 
 ## 5. Part 2: you, this month (about 2 hours)
 
@@ -100,12 +106,12 @@ Do these in order.
 
 | # | What | Time | Why |
 |---|---|---|---|
-| 2.1 | **Bing Webmaster Tools:** "Import from Google Search Console" ([`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) 8.4). | 5 min | It puts Cgate in Bing, and so in ChatGPT, Copilot and DuckDuckGo. It also gives you Bing's **AI Performance** report: how often Copilot cites Cgate, and for which questions. |
-| 2.2 | **Brave:** submit `https://c-gate.app` with Brave's "Submit URL" form (people in Brave's forum point to `search.brave.com/submit-url`). | 2 min | Claude's web search uses Brave, by most sources. |
-| 2.3 | **Capterra:** make the free listing. The same account lists Cgate on GetApp and Software Advice. The text is in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 7. | 30 min | The other UK products are on Capterra, and AI assistants cite it. |
-| 2.4 | **Reviews:** after 2.3, ask each of your yards for a Capterra review. | 15 min | A listing with reviews shows higher, on Capterra and in AI answers. Ask every yard, not only the happy ones. |
-| 2.5 | **G2:** make the free profile. | 20 min | The same reason. G2 is smaller in the UK. |
-| 2.6 | **YouTube:** make a channel and upload the 7 films, with the same titles and words as the site (decision A4). | 45 min | One study found that YouTube is the site that Google's AI Overviews cite most. Claude can write each title and description. |
+| 2.1 | **Bing Webmaster Tools:** "Import from Google Search Console" ([`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) 8.4). | 5 min | IndexNow (1.5) already gives Bing the pages. The import adds Bing's **AI Performance** report: how often Copilot cites Cgate, and for which questions. Only you can do it: it needs your Bing sign-in. |
+| 2.2 | **Brave:** open `https://search.brave.com/submit-url`, enter `https://c-gate.app`, and send. | 2 min | Claude's web search uses Brave, by most sources. The form has a check for a human, so Claude cannot send it. |
+| 2.3 | **Capterra:** make the free listing. The same account lists Cgate on GetApp and Software Advice. The link and the text are in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 7. | 30 min | The other UK products are on Capterra, and AI assistants cite it. The account must be yours. |
+| 2.4 | **Reviews:** after 2.3, send each of your yards the email in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 9. | 15 min | A listing with reviews shows higher, on Capterra and in AI answers. Ask every yard, not only the happy ones. Claude can put the emails in your drafts when you have the review link. |
+| 2.5 | **G2:** make the free profile (link in section 7 of the listings guide). | 20 min | The same reason. G2 is smaller in the UK. |
+| 2.6 | **YouTube:** make a channel named Cgate, and upload the 7 films in YouTube Studio. Claude made one download with the films, their captions, and the title and description of each (the text is also in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 7). | 20 min | One study found that YouTube is the site that Google's AI Overviews cite most. Claude cannot do it: only you can make a channel, and an upload through the API failed (8 December 2026: the shared allowance of Google's OAuth Playground was used up). |
 
 ## 6. Part 3: new pages (Claude writes, you check the facts)
 

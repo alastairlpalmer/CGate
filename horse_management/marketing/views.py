@@ -246,6 +246,7 @@ def robots_txt(request):
             # The sign-in page is linked from every page. Google must read
             # its noindex header, or it can list the bare address.
             'Allow: /accounts/login/',
+            *([f'Allow: /{key}.txt'] if (key := settings.INDEXNOW_KEY.strip()) else []),  # IndexNow
             'Allow: /static/',
             'Disallow: /',
             '',
@@ -254,6 +255,21 @@ def robots_txt(request):
     else:
         lines = ['User-agent: *', 'Disallow: /']
     return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+
+
+@require_safe
+def indexnow_key(request, key):
+    """``/<key>.txt``: the IndexNow key (INDEXNOW_KEY), on the main address only.
+
+    Bing reads it to check that a list of changed pages comes from this
+    site (docs/AI_SEARCH_PLAN.md). Any other name is not found.
+    """
+    expected = settings.INDEXNOW_KEY.strip()
+    if not (expected and key == expected and site_enabled() and search.on_main_host(request)):
+        raise Http404
+    response = HttpResponse(expected, content_type='text/plain; charset=utf-8')
+    response['X-Robots-Tag'] = 'noindex'
+    return response
 
 
 @require_safe

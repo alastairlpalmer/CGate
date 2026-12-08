@@ -904,6 +904,10 @@ MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
 # code from each tag. Empty: no tag. The public pages carry the tags.
 GOOGLE_SITE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION', default='')
 BING_SITE_VERIFICATION = env('BING_SITE_VERIFICATION', default='')
+# IndexNow (docs/AI_SEARCH_PLAN.md). Bing and the other IndexNow search
+# engines read this key at /<key>.txt, to check that a list of changed
+# pages comes from this site. Not a secret: anyone can read the file.
+INDEXNOW_KEY = env('INDEXNOW_KEY', default='')
 # Messages from the Contact page are deleted this many days after they
 # arrive (marketing.tasks.delete_old_enquiries, docs/DATA_RETENTION.md).
 # The privacy policy (templates/core/privacy.html) gives the same period.

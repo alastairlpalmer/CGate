@@ -67,6 +67,35 @@ class RobotsTxtTests(TestCase):
         self.assertIn('Allow: /pricing/', body)
 
 
+# A plain test key: a random-looking one trips the secret scan.
+INDEXNOW_TEST_KEY = 'k' * 32
+
+
+@ON_MAIN
+@override_settings(INDEXNOW_KEY=INDEXNOW_TEST_KEY)
+class IndexNowKeyTests(TestCase):
+    """The key file that Bing reads before it takes a list of pages (docs/AI_SEARCH_PLAN.md)."""
+
+    KEY = INDEXNOW_TEST_KEY
+
+    def test_the_main_host_serves_the_key(self):
+        response = self.client.get(f'/{self.KEY}.txt', HTTP_HOST=MAIN)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content.decode(), self.KEY)
+        self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
+        self.assertEqual(response['X-Robots-Tag'], 'noindex')
+        self.assertIn(f'Allow: /{self.KEY}.txt', self.client.get('/robots.txt', HTTP_HOST=MAIN).content.decode())
+
+    def test_another_name_or_host_is_not_found(self):
+        self.assertEqual(self.client.get(f'/{"j" * 32}.txt', HTTP_HOST=MAIN).status_code, 404)
+        self.assertEqual(self.client.get(f'/{self.KEY}.txt', HTTP_HOST=PREVIEW).status_code, 404)
+
+    @override_settings(INDEXNOW_KEY='')
+    def test_without_a_key_there_is_no_file_and_no_rule(self):
+        self.assertEqual(self.client.get(f'/{self.KEY}.txt', HTTP_HOST=MAIN).status_code, 404)
+        self.assertNotIn('.txt', self.client.get('/robots.txt', HTTP_HOST=MAIN).content.decode())
+
+
 @ON_MAIN
 class SitemapTests(TestCase):
 
