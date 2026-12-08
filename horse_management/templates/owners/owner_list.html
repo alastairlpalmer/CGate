@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load ui_extras %}
 
 {% block title %}Owners - Cgate{% endblock %}
 
@@ -24,6 +25,18 @@
 
     <div id="list-results" class="space-y-4">
 
+    {% comment %}Filters a manager opens the list for: who owes money, who
+    is overdue, whose email is not arriving (owners review, December 2026).
+    The money ones show only to a role that may see invoices.{% endcomment %}
+    <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
+        {% for link in owner_filter_links %}
+        <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
+        {% endfor %}
+        {% if owner_sort_link %}
+        <a href="{{ owner_sort_link.url }}" class="ml-auto text-sm link tap-pad" data-testid="owner-sort">{{ owner_sort_link.label }}</a>
+        {% endif %}
+    </nav>
+
     <!-- Owners Table -->
     {% if owners %}
     <div class="card overflow-hidden">
@@ -36,6 +49,9 @@
             {% if request.GET.search %}
             <span class="text-xs text-sage">matching "<span class="text-charcoal font-medium">{{ request.GET.search }}</span>"</span>
             {% endif %}
+            {% if active_filter_label %}
+            <span class="text-xs text-sage">{{ active_filter_label }}</span>
+            {% endif %}
         </div>
         <!-- Mobile cards -->
         <ul class="divide-y divide-light-sage md:hidden">
@@ -45,6 +61,9 @@
                     <a href="{% url 'owner_detail' owner.pk %}" class="list-card-link" data-split-link>
                         <span class="list-card-title text-base">{{ owner.name }}</span>
                         <span class="badge-info ml-1.5 align-middle">{{ owner.horse_count }}</span>
+                        {% if shows_money and owner.balance %}
+                        <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owes money, some overdue{% else %}Owes money, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
+                        {% endif %}
                     </a>
                     {% comment %}One line under the name: the number to call,
                     then Email (item C5). Each was a line of its own, with the
@@ -87,6 +106,7 @@
                         {# The pane shows the contact details and the actions, so the list gives their width back. #}
                         <th class="split-optional">Contact</th>
                         <th>Horses</th>
+                        {% if shows_money %}<th class="text-right">Balance</th>{% endif %}
                         <th class="split-optional">Actions</th>
                     </tr>
                 </thead>
@@ -103,6 +123,11 @@
                         <td>
                             <span class="badge-info">{{ owner.horse_count }}</span>
                         </td>
+                        {% if shows_money %}
+                        <td class="text-right tabular-nums{% if owner.has_overdue %} text-error-red font-medium{% endif %}" data-testid="owner-balance">
+                            {% if owner.balance %}{{ owner.balance|gbp }}{% if owner.has_overdue %} <span class="sr-only">(some overdue)</span>{% endif %}{% else %}<span class="text-sage">&mdash;</span>{% endif %}
+                        </td>
+                        {% endif %}
                         <td class="split-optional">
                             <div class="flex items-center gap-1">
                                 <a href="{% url 'owner_update' owner.pk %}" hx-get="{% url 'owner_update' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ owner.name }}" class="btn-ghost btn-xs">
@@ -130,6 +155,9 @@
     {% elif request.GET.search %}
     {% url 'owner_list' as owner_list_url %}
     {% include 'includes/empty_state.html' with variant='filtered' title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
+    {% elif active_filter %}
+    {% url 'owner_list' as owner_list_url %}
+    {% include 'includes/empty_state.html' with variant='filtered' title='No owners here' body='No owner matches this filter.' clear_url=owner_list_url clear_label='Show all owners' %}
     {% elif feature_access.owners.full %}
     {% url 'owner_create' as owner_create_url %}
     {% include 'includes/empty_state.html' with icon='horse' title='No owners yet' body='Add the first owner. Their horses, invoices and statements link to them from here.' add_url=owner_create_url add_label='Add an owner' add_popup_title='Add owner' %}

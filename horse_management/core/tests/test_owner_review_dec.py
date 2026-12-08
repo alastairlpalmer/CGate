@@ -447,3 +447,107 @@ class OwnerFormGroupTests(TestCase):
             self.assertIn(title, page)
         for name in ('invoice_email', 'updates_email', 'account_code', 'notes', 'preferred_channel'):
             self.assertEqual(page.count(f'name="{name}"'), 1, name)
+
+
+class OwnerListMoneyAndFilterTests(TestCase):
+    """UI item 3: the owner list shows what each owner owes, and filters
+    to who owes money, who is overdue and whose email is not arriving."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from invoicing.models import Invoice, Payment
+
+        def invoice(owner, number, total, status, paid=(), voided=()):
+            inv = Invoice.objects.create(
+                owner=owner, invoice_number=number, period_start=date(2026, 3, 1),
+                period_end=date(2026, 3, 31), subtotal=Decimal(total), total=Decimal(total), status=status)
+            for amount in paid:
+                Payment.objects.create(invoice=inv, date=date(2026, 4, 2), amount=Decimal(amount))
+            for amount in voided:
+                Payment.all_objects.create(invoice=inv, date=date(2026, 4, 2), amount=Decimal(amount),
+                                           voided_at=timezone.now())
+            return inv
+
+        cls.debtor = Owner.objects.create(name='Debbie Debtor', email='d@example.com')
+        invoice(cls.debtor, 'B-1', '100', Invoice.Status.SENT, paid=['40'], voided=['30'])
+        invoice(cls.debtor, 'B-2', '50', Invoice.Status.OVERDUE)
+        invoice(cls.debtor, 'B-3', '999', Invoice.Status.PAID, paid=['999'])
+        invoice(cls.debtor, 'B-4', '500', Invoice.Status.DRAFT)
+        cls.small = Owner.objects.create(name='Sam Small', email='s@example.com')
+        invoice(cls.small, 'B-5', '20', Invoice.Status.SENT)
+        cls.clear = Owner.objects.create(name='Clara Clear', email='c@example.com')
+        invoice(cls.clear, 'B-6', '10', Invoice.Status.SENT, paid=['25'])  # overpaid: owes nothing
+        cls.bounced = Owner.objects.create(name='Bob Bounced', email='b@example.com',
+                                           email_bounced_at=timezone.now())
+        cls.silent = Owner.objects.create(name='Nora Noemail')
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def owners(self, **params):
+        return list(self.client.get(reverse('owner_list'), params).context['owners'])
+
+    def test_the_balance_follows_the_owner_page_rule(self):
+        from core.views.owners import _owner_money
+        rows = {o.pk: o for o in self.owners()}
+        self.assertEqual(rows[self.debtor.pk].balance, Decimal('110.00'))
+        self.assertTrue(rows[self.debtor.pk].has_overdue)
+        self.assertEqual(rows[self.small.pk].balance, Decimal('20.00'))
+        self.assertFalse(rows[self.small.pk].has_overdue)
+        self.assertEqual(rows[self.clear.pk].balance, Decimal('0.00'))
+        for owner in (self.debtor, self.small, self.clear):
+            page_figure = _owner_money(make_admin(username=f'm{owner.pk}'), owner, [])['outstanding']
+            self.assertEqual(rows[owner.pk].balance, page_figure, owner.name)
+
+    def test_the_filters(self):
+        self.assertEqual({o.pk for o in self.owners(show='owes')}, {self.debtor.pk, self.small.pk})
+        self.assertEqual([o.pk for o in self.owners(show='overdue')], [self.debtor.pk])
+        self.assertEqual([o.pk for o in self.owners(show='bounced')], [self.bounced.pk])
+        self.assertEqual([o.pk for o in self.owners(show='no-email')], [self.silent.pk])
+
+    def test_an_unknown_filter_shows_everyone(self):
+        self.assertEqual(len(self.owners(show='nonsense')), 5)
+
+    def test_sort_by_balance(self):
+        names = [o.name for o in self.owners(sort='balance')]
+        self.assertEqual(names[:2], ['Debbie Debtor', 'Sam Small'])
+
+    def test_the_page_shows_the_balance_column_and_chips(self):
+        page = self.client.get(reverse('owner_list')).content.decode()
+        self.assertIn('>Balance<', page)
+        self.assertIn('£110.00', page)
+        for label in ('Owes money', 'Overdue', 'Email not arriving', 'No email', 'Largest balance first'):
+            self.assertIn(label, page)
+
+    def test_a_filter_keeps_the_search_and_drops_the_page(self):
+        page = self.client.get(reverse('owner_list'), {'search': 'o', 'page': '1'}).content.decode()
+        self.assertIn('href="?search=o&amp;show=owes"', page)
+
+    def test_a_filter_with_no_match_says_so(self):
+        Owner.objects.filter(email_bounced_at__isnull=False).update(email_bounced_at=None)
+        page = self.client.get(reverse('owner_list'), {'show': 'bounced'}).content.decode()
+        self.assertIn('No owner matches this filter.', page)
+
+    def test_a_role_without_invoices_sees_no_money(self):
+        from core.roles_testutils import make_user_with_access
+        self.client.force_login(make_user_with_access('nomoney', owners='view'))
+        response = self.client.get(reverse('owner_list'), {'show': 'owes', 'sort': 'balance'})
+        page = response.content.decode()
+        self.assertNotIn('>Balance<', page)
+        self.assertNotIn('£110.00', page)
+        self.assertNotIn('Owes money', page)
+        self.assertIn('Email not arriving', page)
+        self.assertEqual(len(response.context['owners']), 5)
+        self.assertFalse(hasattr(response.context['owners'][0], 'balance'))
+
+    def test_the_query_count_does_not_grow_with_owners(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(reverse('owner_list'))
+        Owner.objects.bulk_create([Owner(name=f'More {i:02d}') for i in range(30)])
+        with CaptureQueriesContext(connection) as many:
+            self.client.get(reverse('owner_list'))
+        self.assertEqual(len(few.captured_queries), len(many.captured_queries))
