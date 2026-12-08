@@ -247,3 +247,26 @@ class PageHeadTests(TestCase):
         self.assertNotIn('<script>alert(1)', html)
         data = json.loads(JSON_LD.findall(html)[0])
         self.assertEqual(data['url'], 'https://c-gate.app/</script><script>alert(1)</script>/')
+
+
+@ON_MAIN
+class SiteVerificationTests(TestCase):
+    """The "HTML tag" proof for Search Console and Bing (GO_LIVE_CHECKLIST.md 8.3, 8.4)."""
+
+    @override_settings(GOOGLE_SITE_VERIFICATION=' abc-123_XYZ ', BING_SITE_VERIFICATION='0F1E2D')
+    def test_the_public_pages_carry_the_tags(self):
+        for path in ('/', '/pricing/', '/features/yard/'):
+            html = self.client.get(path, HTTP_HOST=MAIN).content.decode()
+            self.assertIn('<meta name="google-site-verification" content="abc-123_XYZ">', html, path)
+            self.assertIn('<meta name="msvalidate.01" content="0F1E2D">', html, path)
+
+    @override_settings(GOOGLE_SITE_VERIFICATION='', BING_SITE_VERIFICATION='')
+    def test_no_tag_while_unset(self):
+        html = self.client.get('/', HTTP_HOST=MAIN).content.decode()
+        self.assertNotIn('site-verification', html)
+        self.assertNotIn('msvalidate', html)
+
+    @override_settings(GOOGLE_SITE_VERIFICATION='"><script>alert(1)</script>')
+    def test_a_code_cannot_break_out_of_the_tag(self):
+        html = self.client.get('/', HTTP_HOST=MAIN).content.decode()
+        self.assertNotIn('<script>alert(1)</script>', html)
