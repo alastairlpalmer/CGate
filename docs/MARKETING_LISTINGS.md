@@ -119,19 +119,26 @@ The rules of each site change. Read each site's own steps when you start.
 ### Capterra, GetApp and Software Advice
 
 One company runs all three (Gartner Digital Markets), with one vendor
-account and one free basic listing.
+account and one free basic listing. (One blog says that G2 bought them in
+2026. If the sign-up page sends you to G2, use the G2 steps below: one
+profile then covers both.)
 
-1. Make a vendor account on Gartner Digital Markets.
+1. Go to `https://digital-markets.gartner.com/capterra-vendor-signup` and
+   choose the free listing. Use a business email address, not a personal one.
 2. Use the short and long descriptions (sections 3 and 4) and the pricing (section 2).
-3. Choose the category nearest to equine or stable management.
+3. Choose the "Horse" (equine) category. Capterra UK lists the other livery
+   yard products there.
 4. Add 3 to 5 screenshots (section 6).
-5. Ask two or three yards to write a review. A listing with reviews shows higher.
+5. Capterra checks each new listing by hand, and sends an email when it is live.
+6. Then ask your yards for a review (section 9).
 
 ### G2
 
-1. Find out if G2 already has a page for Cgate. If it does not, make a free profile.
-2. Use the same text and pictures.
-3. G2 also ranks by reviews.
+1. Find out if G2 already has a page for Cgate. If it does, select "Claim
+   this profile". If it does not, start at `https://sell.g2.com/create-free-profile`.
+2. G2 checks you with LinkedIn or a business email address.
+3. Use the same text and pictures.
+4. G2 also ranks by reviews (section 9).
 
 ### Xero App Store
 
@@ -145,6 +152,38 @@ account and one free basic listing.
     are sent to Xero, and payments are matched back".
   - Add screenshots of an invoice and the Office page.
   - The support address and the privacy policy link are required.
+
+### YouTube
+
+One channel, named Cgate, with the 7 films (decision A4 in
+[`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md)). Upload them in YouTube Studio.
+The films are in the R2 bucket `cgate-videos`, folder `v1` (section 6),
+and their captions are in `horse_management/static/marketing/videos/*.vtt`.
+Use these titles:
+
+| Film | Title |
+|---|---|
+| `locations.mp4` | Livery yard map: every field, and who is in it | Cgate |
+| `horses.mp4` | Horse records for a livery yard: add a vaccination | Cgate |
+| `health.mp4` | Horse health on a livery yard: what is due, vet visits, injuries | Cgate |
+| `arrival.mp4` | A horse comes back to the livery yard: one step to log it and bill it | Cgate |
+| `training.mp4` | A first look at Training and Breeding (coming to Cgate) |
+| `office.mp4` | Livery invoices: built from your records, sent in one click | Cgate |
+| `charges.mp4` | Livery extras on the next invoice, and the staff rota | Cgate |
+
+Each description is: the film's line from the site, its steps, a link to
+its feature page, the paragraph below, and "The horses, owners and amounts
+in this film are invented."
+
+> Cgate is livery yard management software for UK yards: horses, owners,
+> health records, fields, charges, the staff rota and monthly invoices,
+> with a link to Xero (Pro plan). From £5 per horse a month, plus VAT. Ask
+> for a free 30-day trial: https://c-gate.app/contact/
+
+Settings for each film: public; not made for children; category Science &
+Technology; language English (United Kingdom). Upload its `.vtt` file as
+English (United Kingdom) subtitles. Add the films to one playlist, "Cgate:
+a tour of the app".
 
 ### Equestrian directories and associations
 
@@ -167,3 +206,31 @@ account and one free basic listing.
 | G2 | | |
 | Xero App Store | | |
 | | | |
+
+## 9. Asking for a review
+
+Send this to each yard that uses Cgate, one by one, after the listing is
+live. Ask every yard, not only the happy ones. Never offer a payment, a
+discount or a gift for a review, and never write a review yourself: UK law
+bans fake and paid reviews (Digital Markets, Competition and Consumers Act
+2024), and Capterra and G2 remove them.
+
+> **Subject:** Could you write a short review of Cgate?
+>
+> Hi [first name],
+>
+> Thank you for using Cgate at [yard name].
+>
+> Other yard owners look at reviews before they choose software. Could you
+> write an honest review of Cgate on Capterra? It takes about 5 minutes:
+>
+> [review link from the Capterra vendor portal]
+>
+> Say what works for you and what does not. We read every review, and we
+> use them to make Cgate better.
+>
+> Thank you,
+> [your name]
+
+Capterra gives you the review link in the vendor portal after the listing
+is live. Use the G2 link instead for a yard that prefers G2.
