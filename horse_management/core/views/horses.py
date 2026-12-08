@@ -65,7 +65,7 @@ from ..permissions import (
     feature_required,
     has_feature_access,
 )
-from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement
+from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement, owner_from
 from .placements import movement_history
 from .locations import (
     USAGE_COLORS,
@@ -880,25 +880,16 @@ class HorseListView(FeatureAccessMixin, ListView):
         context['total_current'] = counts['total_current']
         context['total_departed'] = counts['total_departed']
 
-        # Helper: resolve owner - prefer OwnershipShare (canonical), fall back to placement
+        # The owner of record, by the one rule (core.models.owner_from),
+        # from the shares and stays the queryset prefetched.
         def _get_owner(h):
-            # 1. OwnershipShare is the canonical ownership record
             shares = getattr(h, 'ownership_shares_list', None)
             if shares is None:
                 shares = list(h.ownership_shares.all())
                 h.ownership_shares_list = shares
-            if shares:
-                primary = next((s for s in shares if s.is_primary_contact), None)
-                return (primary or shares[0]).owner
-            # 2. Fall back to active placement owner
-            ap = getattr(h, 'active_placements', [])
-            if ap and ap[0].owner:
-                return ap[0].owner
-            # 3. Fall back to last placement owner
-            lp = getattr(h, 'last_placements', [])
-            if lp and lp[0].owner:
-                return lp[0].owner
-            return None
+            active = getattr(h, 'active_placements', None) or [None]
+            last = getattr(h, 'last_placements', None) or [None]
+            return owner_from(shares, active[0], last[0])
 
         # Attach resolved owner to all horses for template use
         horses = list(context['horses'])

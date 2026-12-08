@@ -35,7 +35,7 @@ from ..permissions import (
     LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, feature_required,
     has_feature_access,
 )
-from ..models import Horse, Location, LocationUsagePeriod, Placement, SiteSettings, Stable
+from ..models import PRIMARY_SHARE_ORDER, Horse, Location, LocationUsagePeriod, Placement, SiteSettings, Stable
 
 # Chart/legend colour per usage type — reuses the established design palette.
 USAGE_COLORS = {
@@ -1387,7 +1387,7 @@ def _arrival_rows(horses, today, ticked):
     shares = {}
     for share in (
         OwnershipShare.objects.filter(horse__in=horses)
-        .select_related('owner').order_by('horse_id', '-is_primary_contact', '-share_percentage')
+        .select_related('owner').order_by('horse_id', *PRIMARY_SHARE_ORDER)
     ):
         shares.setdefault(share.horse_id, share)
     rows = []

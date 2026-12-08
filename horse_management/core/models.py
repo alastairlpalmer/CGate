@@ -1209,7 +1209,8 @@ class Horse(models.Model):
 
     @cached_property
     def current_owner(self):
-        """Get the current owner -- prefer OwnershipShare, fall back to Placement."""
+        """The owner of record (``owner_from``): the primary share's owner,
+        else the owner of the open stay."""
         primary = self.primary_owner
         if primary:
             return primary
@@ -1240,10 +1241,14 @@ class Horse(models.Model):
 
     @cached_property
     def primary_owner(self):
-        """Get the primary contact owner, falling back to largest shareholder."""
-        share = self.ownership_shares.filter(is_primary_contact=True).first()
-        if not share:
-            share = self.ownership_shares.order_by('-share_percentage').first()
+        """The owner of the primary share (``primary_share``), or None.
+
+        Reads the prefetched shares when the caller loaded them, else one
+        query for all of them (a horse has one to a few).
+        """
+        prefetched = getattr(self, '_prefetched_objects_cache', {}).get('ownership_shares')
+        shares = prefetched if prefetched is not None else self.ownership_shares.select_related('owner')
+        share = primary_share(shares)
         return share.owner if share else None
 
     @cached_property
@@ -1259,13 +1264,49 @@ class Horse(models.Model):
 
 
 
+# ── Who owns a horse: the one rule ──────────────────────────────────────
+#
+# A horse's owner of record is the owner of its primary share: the share
+# ticked as primary contact, else the largest share, and on a tie the
+# share made first. A horse with no shares falls back to the owner of its
+# open stay (and, for a departed horse on a list, its last stay).
+#
+# The invoice run bills the open stay, and the stay follows this owner
+# (PlacementService.sync_placement_owner), so every page, reminder and
+# bill must read it the same way. It was written out in seven places, and
+# they broke a 50/50 tie differently.
+
+PRIMARY_SHARE_ORDER = ('-is_primary_contact', '-share_percentage', 'pk')
+
+
+def _primary_share_key(share):
+    return (not share.is_primary_contact, -share.share_percentage, share.pk or 0)
+
+
+def primary_share(shares):
+    """The share that names a horse's owner, from shares already in hand
+    (a list, a prefetch or a queryset), or None when there are none."""
+    return min(shares, key=_primary_share_key, default=None)
+
+
+def owner_from(shares, open_placement=None, last_placement=None):
+    """The owner of record from what a caller has loaded: the primary
+    share's owner, else the open stay's owner, else the last stay's."""
+    share = primary_share(shares)
+    if share is not None:
+        return share.owner
+    for placement in (open_placement, last_placement):
+        if placement is not None and placement.owner_id:
+            return placement.owner
+    return None
+
+
 def prime_current_owners(horses):
     """Fill ``horse.current_owner`` for many horses in two queries.
 
     ``current_owner`` costs up to three queries a horse; the reminder jobs
     read it for every record due, which is hundreds of queries on a big
-    yard. Same rule as the property: the primary-contact share, else the
-    largest share, else the open placement's owner.
+    yard. Same rule as the property (``owner_from``).
     """
     horses = [h for h in horses if 'current_owner' not in h.__dict__]
     if not horses:
@@ -1274,7 +1315,7 @@ def prime_current_owners(horses):
     share_owner = {}
     for share in (
         OwnershipShare.objects.filter(horse_id__in=ids).select_related('owner')
-        .order_by('horse_id', '-is_primary_contact', '-share_percentage', 'pk')
+        .order_by('horse_id', *PRIMARY_SHARE_ORDER)
     ):
         share_owner.setdefault(share.horse_id, share.owner)
     placement_owner = {}
@@ -1900,6 +1941,13 @@ class HorseOwnership(models.Model):
         return result
 
 
+class OwnershipShareQuerySet(models.QuerySet):
+    def primary_first(self):
+        """The primary share first (``PRIMARY_SHARE_ORDER``): ``.first()``
+        of this is the share that names the horse's owner."""
+        return self.order_by(*PRIMARY_SHARE_ORDER)
+
+
 class OwnershipShare(models.Model):
     """Fractional ownership of a horse. Shares for a horse must total <= 100%."""
 
@@ -1929,6 +1977,8 @@ class OwnershipShare(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = OwnershipShareQuerySet.as_manager()
 
     class Meta:
         constraints = [

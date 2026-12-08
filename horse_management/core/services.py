@@ -450,10 +450,7 @@ class PlacementService:
         else None. Past stays are never touched: they were billed to
         whoever owned the horse at the time.
         """
-        share = (
-            horse.ownership_shares.filter(is_primary_contact=True).first()
-            or horse.ownership_shares.order_by('-share_percentage').first()
-        )
+        share = horse.ownership_shares.primary_first().first()
         if share is None:
             return None
         placement = horse.placements.filter(end_date__isnull=True).first()
@@ -564,10 +561,7 @@ class PlacementService:
                 "For an earlier date, cancel that invoice first."
             )
 
-        share = (
-            horse.ownership_shares.filter(is_primary_contact=True).select_related('owner').first()
-            or horse.ownership_shares.order_by('-share_percentage').select_related('owner').first()
-        )
+        share = horse.ownership_shares.primary_first().select_related('owner').first()
         new_owner = share.owner if share is not None else None
 
         change = OwnerChange(from_date=from_date)

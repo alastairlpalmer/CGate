@@ -77,3 +77,73 @@ class HorseListOwnerFilterTests(TestCase):
 
     def test_search_finds_a_horse_by_a_co_owner_s_name(self):
         self.assertEqual(self.names(search='Partridge'), ['Shared Horse'])
+
+
+class OneOwnerRuleTests(TestCase):
+    """Item 5.2: every page, job and bill names the same owner of record.
+
+    The rule (core.models.owner_from): the primary share, else the
+    largest, and on a tie the share made first; with no shares, the open
+    stay. It was written out in seven places that broke a tie differently.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.first = Owner.objects.create(name='Zara First')
+        cls.second = Owner.objects.create(name='Adam Second')
+        cls.location = Location.objects.create(name='Top field', site='Home')
+        cls.rate = RateType.objects.create(name='Grass', daily_rate=Decimal('5.00'))
+
+    def horse(self, name, shares, stay_owner=None):
+        horse = Horse.objects.create(name=name)
+        for owner, pct, primary in shares:
+            share = OwnershipShare(horse=horse, owner=owner, share_percentage=Decimal(pct),
+                                   is_primary_contact=primary)
+            share._total_checked_by_formset = True
+            share.save()
+        if stay_owner is not None:
+            Placement.objects.create(horse=horse, owner=stay_owner, location=self.location,
+                                     rate_type=self.rate, start_date=timezone.localdate())
+        return horse
+
+    def every_reading(self, horse):
+        """The owner as each path reads it."""
+        from core.models import prime_current_owners
+        from core.services import PlacementService
+
+        readings = {'property': Horse.objects.get(pk=horse.pk).current_owner}
+        primed = Horse.objects.get(pk=horse.pk)
+        prime_current_owners([primed])
+        readings['reminder jobs'] = primed.current_owner
+        prefetched = Horse.objects.prefetch_related('ownership_shares__owner').get(pk=horse.pk)
+        readings['prefetched'] = prefetched.current_owner
+        self.client.force_login(make_admin(username=f'admin{horse.pk}'))
+        response = self.client.get(reverse('horse_list'), {'group': 'owner'})
+        readings['horse list'] = next(
+            h.resolved_owner for h in response.context['horses'] if h.pk == horse.pk)
+        PlacementService.sync_placement_owner(horse)
+        readings['billed stay'] = horse.placements.get(end_date__isnull=True).owner
+        return readings
+
+    def test_a_fifty_fifty_tie_goes_to_the_share_made_first_everywhere(self):
+        horse = self.horse('Even Split', [(self.first, 50, False), (self.second, 50, False)],
+                           stay_owner=self.second)
+        readings = self.every_reading(horse)
+        self.assertEqual(set(readings.values()), {self.first}, readings)
+
+    def test_the_primary_contact_wins_over_a_larger_share_everywhere(self):
+        horse = self.horse('Small Primary', [(self.first, 70, False), (self.second, 30, True)],
+                           stay_owner=self.first)
+        readings = self.every_reading(horse)
+        self.assertEqual(set(readings.values()), {self.second}, readings)
+
+    def test_no_shares_falls_back_to_the_stay(self):
+        horse = self.horse('Stay Only', [], stay_owner=self.second)
+        readings = self.every_reading(horse)
+        self.assertEqual(set(readings.values()), {self.second}, readings)
+
+    def test_the_prefetched_reading_costs_no_query(self):
+        horse = self.horse('Quiet', [(self.first, 100, True)], stay_owner=self.first)
+        prefetched = Horse.objects.prefetch_related('ownership_shares__owner').get(pk=horse.pk)
+        with self.assertNumQueries(0):
+            self.assertEqual(prefetched.primary_owner, self.first)
