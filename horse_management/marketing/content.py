@@ -288,7 +288,7 @@ PRICING_FAQ = [
      'We count the horses on your yard on the 1st of each month. If you\'re over your band for 2 months in a row, '
      'you move up. If you go under it, you move down the next month.'),
     ('How does billing work?',
-     f'One bill a month for your band, plus VAT. Or pay for a year, and get 2 months free. Set-up and moving your '
+     'One bill a month for your band, plus VAT. Or pay for a year, and get 2 months free. Set-up and moving your '
      'data in are included.'),
     ('Do you charge for each member of staff?',
      'No. The price is for the yard. Each member of staff can have their own login.'),
