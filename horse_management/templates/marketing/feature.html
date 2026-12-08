@@ -28,7 +28,7 @@ tools/demo_videos/; marketing/videos.py says where each file is.
         {% for film in area.videos %}
         <article id="film-{{ film.key }}" class="mk-reveal grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-10 {% if not forloop.first %}mt-16 lg:mt-20{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-film>
             <div class="lg:col-span-8 {% if forloop.counter|divisibleby:2 %}lg:order-2{% endif %}">
-                <div class="overflow-hidden rounded-2xl bg-parchment shadow-xl shadow-forest/10 ring-1 ring-sand">
+                <div class="overflow-hidden rounded-2xl bg-parchment shadow-sm ring-1 ring-sand">
                     {% if film.sources %}
                     <video class="block aspect-[8/5] w-full" width="1920" height="1200" controls muted loop playsinline preload="none" poster="{{ film.poster }}" aria-labelledby="film-{{ film.key }}-title" aria-describedby="film-{{ film.key }}-line">
                         {% for source in film.sources %}<source src="{{ source.src }}" type="{{ source.type }}">{% endfor %}
@@ -68,10 +68,10 @@ tools/demo_videos/; marketing/videos.py says where each file is.
 </section>
 
 {# What is in the area, in the same groups as Home. #}
-<section class="bg-sage-light/15" aria-labelledby="area-features-title">
+<section class="bg-parchment/50" aria-labelledby="area-features-title">
     <div class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <h2 id="area-features-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest">Everything in {{ area.name }}</h2>
-        <div class="mt-2 rounded-3xl bg-white px-6 pb-6 pt-1 shadow-sm ring-1 ring-sand">
+        <div class="mt-2 rounded-2xl bg-white px-6 pb-6 pt-1 shadow-sm ring-1 ring-sand">
             {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups tag="plan" %}{% endif %}
             {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
         </div>

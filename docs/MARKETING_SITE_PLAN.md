@@ -25,7 +25,16 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home, 8 December 2026 (your feedback):** "See it working" on Home was a hand-built HTML copy of the app, made before your recordings, and it looked strange next to the real app. It is replaced by the quick versions of the real videos: one tab for each part of the app, Locations first, each 11 to 16 seconds (`tools/demo_videos/quick.py`), with a link to the full video. The Locations video is called "Locations" now, and it is first on the Yard page. Home is lighter too: the old demo was most of its HTML.
 
-**Next:** F17 (the site's look, to match the new hero); the adviser's check (section 4.3); the M6 listings.
+**Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
+- No small capitals above headings.
+- Feature points are plain lists, not small pills.
+- Backgrounds are white or warm parchment only.
+- Borders are crisp; there are no soft coloured shadows and no blurred circles.
+- Every card has the same corners.
+
+The words and layout are the same. axe-core finds 0 violations on Home, Pricing, the three feature pages, Contact and Privacy, on a computer and a phone.
+
+**Next:** the adviser's check (section 4.3); the M6 listings.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 

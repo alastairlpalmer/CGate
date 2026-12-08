@@ -24,7 +24,7 @@ poster. With less motion asked for, nothing plays by itself.
         {% for film in home_films %}
         <div id="quick-{{ film.key }}" role="tabpanel" aria-labelledby="quick-tab-{{ film.key }}" class="mt-6 grid items-center gap-6 lg:grid-cols-12 lg:gap-10" data-quick-panel>
             <div class="lg:col-span-8">
-                <div class="overflow-hidden rounded-2xl bg-parchment shadow-xl shadow-forest/10 ring-1 ring-sand">
+                <div class="overflow-hidden rounded-2xl bg-parchment shadow-sm ring-1 ring-sand">
                     {% if film.quick_sources %}
                     <video class="block aspect-[8/5] w-full" width="1920" height="1200" muted playsinline preload="none" poster="{{ film.poster }}" aria-label="{{ film.title }}: a short clip of the app">
                         {% for source in film.quick_sources %}<source src="{{ source.src }}" type="{{ source.type }}">{% endfor %}
