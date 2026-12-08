@@ -325,7 +325,7 @@ BELIEFS = [
 
 CONTACT_STEPS = [
     ('We read your message', 'A person reads every message. No automatic sales emails.'),
-    ('We reply by email', 'We answer your question, or find a time for a demo.'),
+    ('We reply within 1 working day', 'By email. We answer your question, or find a time for a demo.'),
     ('You see Cgate on your yard', 'We show you the app with your own horses and owners.'),
 ]
 

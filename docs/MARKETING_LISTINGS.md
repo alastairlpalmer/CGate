@@ -237,8 +237,8 @@ is live. Use the G2 link instead for a yard that prefers G2.
 
 ## 10. The first reply to a demo request
 
-Reply within 1 working day if you can (decision A3 in
-[`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md)). The same AI answer can name
+Reply within 1 working day: the Contact page promises it (decision A3
+in [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md)). The same AI answer can name
 other products, so the first reply often wins. Change the parts in
 [square brackets].
 

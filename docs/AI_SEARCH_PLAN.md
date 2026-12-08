@@ -122,8 +122,8 @@ answer what a yard owner asks before they buy. In order:
 |---|---|---|
 | 3.1 | **Built (8 December 2026):** [`/how-to-choose-livery-yard-software/`](https://c-gate.app/how-to-choose-livery-yard-software/). How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, price per horse, trial, moving the data in. It also says when Cgate is not the right choice. |
 | 3.2 | **Built (8 December 2026):** [`/livery-yard-spreadsheet/`](https://c-gate.app/livery-yard-spreadsheet/). Cgate or a spreadsheet? | Do I need software, or is my spreadsheet enough? |
-| 3.3 | About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
-| 3.4 | Livery yard software compared (decision A1) | Which livery yard software is best in the UK? A fair, dated table of Cgate and the other products, with facts from their own sites. For software, AI assistants cite this type of page most. |
+| 3.3 | **Waiting for your facts (A2):** the company name, where you are, and the story. About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
+| 3.4 | **Not yet (A1, 8 December 2026).** Livery yard software compared | Which livery yard software is best in the UK? A fair, dated table of Cgate and the other products, with facts from their own sites. For software, AI assistants cite this type of page most. |
 | 3.5 | More pages, from data | The questions in Bing's AI Performance report, in Search Console, and the answers to "How did you find Cgate?". After 4 to 6 weeks of data. |
 
 Each search page and guide shows "Checked on" and a date. Change `_CHECKED`
@@ -164,7 +164,7 @@ Pricing or a search page, not Home. Each page must lead to an enquiry.
 | 5.1 | "Ask for a demo" on every page | Done. |
 | 5.2 | The prices on the page, so that an AI assistant can quote them | Done: Pricing, the Home description and the listings. |
 | 5.3 | "How did you find Cgate?" on the Contact form | Done (1.2). |
-| 5.4 | A reply to each enquiry within 1 working day, and a line on the Contact page that says so | Decision A3. The same AI answer can name other products, so the first reply often wins. |
+| 5.4 | A reply to each enquiry within 1 working day, and a line on the Contact page that says so | **Done (8 December 2026, A3).** The Contact page and its thank-you message say "within 1 working day". Keep the promise: the same AI answer can name other products, so the first reply often wins. |
 | 5.5 | A booking link for a demo | Decision D9 in the site plan (for now: keep the form). |
 | 5.6 | A short email template for the first reply | **Ready** in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 10. |
 
@@ -209,6 +209,10 @@ at the change over 3 months, not over 1 week.
 - No large number of AI-written pages with no new facts.
 
 ## 11. Decisions for you
+
+**Your answers (8 December 2026):** A1 not yet. A2 yes: an About page with
+the story, the company name and where you are (Claude needs these facts).
+A3 yes: 1 working day. A4 yes: YouTube first.
 
 | # | Decision | Claude's advice |
 |---|---|---|
