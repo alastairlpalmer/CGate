@@ -38,7 +38,7 @@ sys.path.insert(0, str(APP / 'e2e'))
 import run as e2e  # noqa: E402  (the browser tests' runner: safe settings and the app on a port)
 
 SCENES = ('horses', 'locations', 'arrival', 'health', 'training', 'office', 'charges')
-# The screen: the page is 1440 x 900 at 2x, with the browser's bar above it
+# The screen: the page is 1152 x 720 at 2x, with the browser's bar above it
 # and room below it for the bubble that shows a link's address.
 SCREEN = '2880x2160x24'
 

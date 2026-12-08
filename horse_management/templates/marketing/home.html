@@ -6,7 +6,7 @@
 {% block og_description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
-{# ── Hero: words at left; at right, one invoice from Cgate to Xero to the owner (_hero_flow.html) ── #}
+{# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
 <section class="bg-forest text-white" aria-labelledby="hero-title">
     <div class="mk-container grid items-center gap-12 pb-16 pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
         <div>
@@ -23,7 +23,7 @@
                     <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
                 </button>
             </div>
-            <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">Spend less time on admin, keep better records and stop extras going unbilled. Staff record the work on their phones, owners get their reminders by email, and on Pro the month's invoices go to each owner and to Xero.</p>
+            <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">Less admin, better records, and every extra billed to the right owner.</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from &pound;5 per horse a month</a>

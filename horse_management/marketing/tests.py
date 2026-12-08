@@ -64,9 +64,11 @@ class SiteOnTests(TestCase):
         # Training and Breeding are in build: one line on Home, with their page.
         self.assertIn('In build: Training and Breeding.', html)
         self.assertIn('href="/features/manage/"', html)
-        # The hero: the dashboard, then one invoice out of it, to the owner and to Xero, in words for a
-        # screen reader too.
-        self.assertIn("An example yard's dashboard: 24 horses on today", html)
+        # The hero: the yard in the app (each horse with its owner), then one invoice out of it, to the
+        # owner and to Xero, in words for a screen reader too.
+        self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
+        self.assertIn('Pip, owned by Sarah Jones, has £107.50 unbilled.', html)
+        self.assertIn('Less admin, better records, and every extra billed to the right owner.', html)
         self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
