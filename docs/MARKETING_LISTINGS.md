@@ -234,3 +234,70 @@ bans fake and paid reviews (Digital Markets, Competition and Consumers Act
 
 Capterra gives you the review link in the vendor portal after the listing
 is live. Use the G2 link instead for a yard that prefers G2.
+
+## 10. The first reply to a demo request
+
+Reply within 1 working day if you can (decision A3 in
+[`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md)). The same AI answer can name
+other products, so the first reply often wins. Change the parts in
+[square brackets].
+
+> **Subject:** Your Cgate demo
+>
+> Hi [first name],
+>
+> Thank you for asking about Cgate for [yard name].
+>
+> I can show you Cgate with your own yard: your horses, your owners and
+> your monthly invoices. It takes about [30] minutes, on a video call.
+>
+> These times are free: [time 1], [time 2] or [time 3]. Or reply with a
+> time that suits you.
+>
+> So that the demo is about your yard, please tell me:
+>
+> - how many horses you have, and which types of livery;
+> - how you make your invoices today (a spreadsheet, paper or another
+>   system);
+> - if you use Xero.
+>
+> After the demo, you can have a free 30-day trial, set up with your own
+> horses and owners.
+>
+> [your name]
+> [phone number]
+
+The Contact form tells you how they found Cgate, if they said. Note it:
+it shows which places bring enquiries.
+
+## 11. A news story for equestrian websites
+
+For part 4.2 of [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md). Send it to the
+news desks of equestrian magazines and websites, for example Horse &
+Hound, Everything Horse UK, Your Horse and Horse & Rider. Add one picture
+(section 6). Change the parts in [square brackets]. Every fact in it is
+in section 1.
+
+> **New UK software connects livery yards to Xero**
+>
+> Cgate is new software for livery yards in the UK. It keeps every horse,
+> field and health job in one place, and it turns the yard's records into
+> monthly invoices for each owner.
+>
+> Yard staff record the work where it happens, on a phone: vaccinations,
+> worming, the farrier, field moves and extras such as hay. At the end of
+> the month, Cgate makes each owner's invoice from these records, with a
+> share for each co-owner, and emails it. On the Pro plan, the invoices go
+> to Xero, and payments in Xero are matched back each night.
+>
+> "[A sentence from you: why you made Cgate, and the problem it fixes for
+> yards.]" said [your name], [your role] of Cgate.
+>
+> Cgate costs £5 per horse a month (Core) or £7 (Pro), plus VAT. Set-up
+> and moving the yard's data in are included. Yards can ask for a free
+> 30-day trial at https://c-gate.app.
+>
+> **About Cgate:** Cgate is livery yard management software, made in the
+> UK for livery yards of 1 to 250 horses. https://c-gate.app
+>
+> **Contact:** [your name], [email], [phone]

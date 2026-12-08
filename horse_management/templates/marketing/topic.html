@@ -2,9 +2,11 @@
 {% load marketing_search %}
 {% comment %}
 A page made for one search (marketing.views.topic, content.TOPIC_PAGES):
-/xero-for-livery-yards/ and /livery-yard-invoicing/. It answers the search
-with the part of the app that does it: the steps, the films, what is in
-it, and the questions a yard asks.
+/xero-for-livery-yards/, /livery-yard-invoicing/, and the guides
+/how-to-choose-livery-yard-software/ and /livery-yard-spreadsheet/. It
+answers the search with the part of the app that does it: the steps, the
+films, what is in it, and the questions a yard asks. The parts that a
+page does not have (content.py says which) are left out.
 {% endcomment %}
 {% block title %}{{ topic.title }}{% endblock %}
 {% block og_title %}{{ topic.title }}{% endblock %}
@@ -12,12 +14,12 @@ it, and the questions a yard asks.
 {% block og_description %}{{ topic.description }}{% endblock %}
 {% block structured_data %}{% videos_json_ld topic.videos %}{% faq_json_ld topic.faq %}{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with eyebrow=topic.label title=topic.heading intro=topic.intro %}
+{% include "marketing/_page_intro.html" with eyebrow=topic.label title=topic.heading intro=topic.intro checked=topic.updated %}
 
 {# How it works, in three steps #}
 <section class="bg-parchment/50" aria-labelledby="steps-title">
     <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <h2 id="steps-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">How it works</h2>
+        <h2 id="steps-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">{{ topic.steps_title|default:"How it works" }}</h2>
         <ol class="mt-8 grid gap-5 md:grid-cols-3">
             {% for title, text in topic.steps %}
             <li class="mk-reveal rounded-2xl bg-white p-6 ring-1 ring-sand" style="--d:{{ forloop.counter0 }}00ms">
@@ -30,11 +32,55 @@ it, and the questions a yard asks.
     </div>
 </section>
 
+{# The checks (a guide): what to look for, and what Cgate does #}
+{% if topic.checklist %}
+<section class="bg-white" aria-labelledby="checks-title">
+    <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-16">
+        <h2 id="checks-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">{{ topic.checklist|length }} checks</h2>
+        <ol class="mt-8 grid gap-5 md:grid-cols-2">
+            {% for title, look_for, in_cgate in topic.checklist %}
+            <li class="rounded-2xl bg-white p-6 ring-1 ring-sand">
+                <h3 class="font-heading text-xl font-semibold text-forest">{{ forloop.counter }}. {{ title }}</h3>
+                <p class="mt-2 leading-relaxed text-charcoal/80">{{ look_for }}</p>
+                <p class="mt-3 flex items-start gap-2 text-sm text-charcoal">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-meadow" %}<span><strong>In Cgate:</strong> {{ in_cgate }}</span></p>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+{% endif %}
+
+{# Task by task (the spreadsheet guide) #}
+{% if topic.compare %}
+<section class="bg-white" aria-labelledby="compare-title">
+    <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-16">
+        <h2 id="compare-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">{{ topic.compare_title }}</h2>
+        {# On a phone each row is a card with its labels; from sm up, a table. #}
+        <div class="mt-8 overflow-hidden rounded-2xl ring-1 ring-sand">
+            <table class="w-full text-left">
+                <thead class="hidden bg-parchment/60 text-sm text-charcoal sm:table-header-group">
+                    <tr><th scope="col" class="px-4 py-3 font-semibold">Task</th><th scope="col" class="px-4 py-3 font-semibold">In a spreadsheet</th><th scope="col" class="px-4 py-3 font-semibold text-forest">In Cgate</th></tr>
+                </thead>
+                <tbody class="divide-y divide-sand bg-white">
+                    {% for task, sheet, cgate in topic.compare %}
+                    <tr class="block px-4 py-3 sm:table-row sm:p-0">
+                        <th scope="row" class="block font-semibold text-charcoal sm:table-cell sm:px-4 sm:py-3">{{ task }}</th>
+                        <td class="mt-1 block text-charcoal/80 sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In a spreadsheet: </span>{{ sheet }}</td>
+                        <td class="mt-1 block text-charcoal sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold text-forest sm:hidden">In Cgate: </span>{{ cgate }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
 {# Who does what (the Xero page): Cgate is the yard's side; the accounts stay in Xero. #}
 {% if topic.roles %}
 <section class="bg-white" aria-labelledby="roles-title">
     <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-16">
-        <h2 id="roles-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Who does what</h2>
+        <h2 id="roles-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">{{ topic.roles_title|default:"Who does what" }}</h2>
         <div class="mt-8 grid gap-5 md:grid-cols-2">
             {% for title, points in topic.roles %}
             <div class="rounded-2xl p-6 ring-1 {% if forloop.first %}bg-forest text-white ring-forest{% else %}bg-white text-charcoal ring-sand{% endif %}">
@@ -45,6 +91,18 @@ it, and the questions a yard asks.
             </div>
             {% endfor %}
         </div>
+    </div>
+</section>
+{% endif %}
+
+{# When Cgate is not the right choice (a guide): honest limits #}
+{% if topic.not_for %}
+<section class="bg-white" aria-labelledby="not-for-title">
+    <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-16">
+        <h2 id="not-for-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">When Cgate is not the right choice</h2>
+        <ul class="mt-6 max-w-3xl list-disc space-y-2 pl-6 leading-relaxed text-charcoal/80">
+            {% for line in topic.not_for %}<li>{{ line }}</li>{% endfor %}
+        </ul>
     </div>
 </section>
 {% endif %}
@@ -63,6 +121,7 @@ it, and the questions a yard asks.
 </section>
 
 {# What is in it, and the plan #}
+{% if topic.points %}
 <section class="bg-parchment/50" aria-labelledby="points-title">
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-16">
         <div class="lg:col-span-5">
@@ -75,6 +134,7 @@ it, and the questions a yard asks.
         </ul>
     </div>
 </section>
+{% endif %}
 
 {# Questions #}
 <section class="bg-white" aria-labelledby="faq-title">
@@ -103,7 +163,7 @@ it, and the questions a yard asks.
         {% for other in topic.related %}
         <li><a href="/{{ other.slug }}/" class="group -my-2.5 inline-flex items-center gap-2 py-2.5 font-semibold text-forest">{{ other.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
         {% endfor %}
-        <li><a href="{% url 'marketing:feature' 'office' %}" class="group -my-2.5 inline-flex items-center gap-2 py-2.5 font-semibold text-forest">Everything in Office {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
+        <li><a href="{% url 'marketing:feature' topic.area %}" class="group -my-2.5 inline-flex items-center gap-2 py-2.5 font-semibold text-forest">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
     </ul>
 </nav>
 {% include "marketing/_cta.html" %}

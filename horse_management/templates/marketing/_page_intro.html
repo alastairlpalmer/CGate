@@ -7,5 +7,6 @@
         {% if eyebrow %}<p class="mk-fade-in text-sm font-semibold text-saddle">{{ eyebrow }}</p>{% endif %}
         <h1 id="page-title" class="mk-fade-in mt-2 max-w-3xl font-heading text-4xl font-normal leading-[1.05] tracking-[-0.02em] text-forest sm:text-5xl" style="--d:.1s">{{ title }}</h1>
         <p class="mk-fade-in mt-4 max-w-2xl text-lg leading-relaxed text-sage" style="--d:.2s">{{ intro }}</p>
+        {% if checked %}<p class="mk-fade-in mt-4 text-sm text-sage" style="--d:.3s">Checked on <time datetime="{{ checked|date:'Y-m-d' }}">{{ checked|date:'j F Y' }}</time></p>{% endif %}
     </div>
 </section>

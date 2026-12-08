@@ -5,6 +5,7 @@ add-ons that are not out yet. All prices exclude VAT. Background: the
 market model (docs/market/vet-app-market-model.xlsx) uses £10 per horse.
 """
 
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 # The app's three areas (the side bar of templates/base.html). The Home page
@@ -338,6 +339,17 @@ CONTACT_STEPS = [
 # does it. Each has its own address, title, steps, video and questions.
 # Every claim is true of the app today (xero_integration, invoicing).
 _PRO = _PLANS['pro']
+_CORE = _PLANS['core']
+# The date of the last change to a search page's facts, shown on the page.
+# Change it when a fact on the page changes (docs/AI_SEARCH_PLAN.md, part 3).
+_CHECKED = date(2026, 12, 8)
+# Optional parts of a search page (templates/marketing/topic.html):
+#   steps_title  the heading over the steps (default "How it works")
+#   checklist    numbered checks: (title, what to look for, what Cgate does)
+#   compare      a table: (task, in a spreadsheet, in Cgate)
+#   roles        two lists side by side, under roles_title (default "Who does what")
+#   not_for      when Cgate is not the right choice
+#   points       the list next to the Pro plan box
 TOPIC_PAGES = {
     'xero-for-livery-yards': {
         'area': 'office', 'label': 'Xero',
@@ -390,6 +402,7 @@ TOPIC_PAGES = {
             ('Does Cgate work with QuickBooks or Sage?', 'Not today. Cgate works with Xero only.'),
         ],
         'og_image_alt': 'Cgate: Xero for livery yards. The Owners screen, in an example yard.',
+        'updated': _CHECKED,
     },
     'livery-yard-invoicing': {
         'area': 'office', 'label': 'Invoicing',
@@ -426,6 +439,142 @@ TOPIC_PAGES = {
             ('Which plan has invoicing?', f'Pro, at {_PRO["price_label"]} per horse, per month, plus VAT.'),
         ],
         'og_image_alt': 'Cgate: livery yard invoicing. The Charges screen, in an example yard.',
+        'updated': _CHECKED,
+    },
+    # Guides (docs/AI_SEARCH_PLAN.md, part 3): the questions a yard asks
+    # before it buys, answered honestly, Cgate's limits included.
+    'how-to-choose-livery-yard-software': {
+        'area': 'yard', 'label': 'Buyer\'s guide',
+        'title': 'How to choose livery yard software: 10 checks for UK yards | Cgate',
+        'description': 'What livery yard software must do, in 10 checks: horse records, health reminders, fields, '
+                       'extras, invoices, Xero, staff, phone, price and moving your data. And when Cgate is not '
+                       'the right choice.',
+        'heading': 'How to choose livery yard software',
+        'intro': 'Good livery yard software keeps each horse, the yard\'s work and each owner\'s bill in one place, '
+                 'and it makes the invoices from what the yard records. Use the 10 checks below to compare '
+                 'products, Cgate included.',
+        'steps_title': 'How to choose',
+        'steps': [
+            ('Write down your week', 'List what the yard records each week: horses, health jobs, fields, extras and '
+                                     'staff hours. Then list what the office does each month.'),
+            ('Check each product', 'Take the 10 checks below to each product. Ask to see each one working, not only '
+                                   'a list of features.'),
+            ('Try it with your own yard', 'Ask for a trial with your own horses and owners. A month of real use '
+                                          'shows more than a demo.'),
+        ],
+        'checklist': [
+            ('One record for each horse', 'Passport, photos, owners, where the horse is kept, and a history of each '
+                                          'event.', 'One record for each horse, with a timeline of each event.'),
+            ('Health due dates and reminders', 'Vaccinations, worming, the farrier, the vet and the dentist, with a '
+                                               'due list for the whole yard.',
+             'A due list for the yard, and email reminders to owners.'),
+            ('Fields and stables', 'Who is in which field or stable today, and which ground is resting.',
+             'Fields, barns and stables on a map, with who is in each (Pro).'),
+            ('Extras', 'Staff record extras where they happen, such as a farrier visit or more hay, so that none are '
+                       'lost before the bill.', 'Staff add charges, and the office approves them (Pro).'),
+            ('Invoices from the records', 'Each owner\'s monthly invoice comes from the livery days and the extras, '
+                                          'with a share for each co-owner. Nothing is typed again.',
+             'Monthly invoices in one click, emailed to each owner (Pro).'),
+            ('A link to your accounts', 'Invoices and payments go to your accounting software, so that nothing is '
+                                        'typed twice.',
+             'Invoices go to Xero, and payments are matched back each night (Pro). Xero only.'),
+            ('Staff access', 'Each person has a login and sees only what their job needs. A rota, hours and '
+                             'holiday.', 'A login for each person, with set access. A weekly rota, hours and holiday.'),
+            ('It works at the yard', 'It works on a phone in the yard, not only on the office computer.',
+             'It runs in the browser on a phone, a tablet or a computer.'),
+            ('A clear price', 'The price for your number of horses, what costs more, the contract and the notice.',
+             f'{_CORE["price_label"]} or {_PRO["price_label"]} per horse a month, plus VAT. Monthly, with '
+             f'{NOTICE}\'s notice.'),
+            ('Moving in, and moving out', 'Who moves your data in, and how you get it out if you leave.',
+             'We move your data in. You can export your horses and owners at any time.'),
+        ],
+        'not_for': [
+            'You keep your accounts in QuickBooks or Sage. Cgate links to Xero only.',
+            'You want the software to take card payments. Cgate can put your own card payment link (for example '
+            'SumUp) on invoices, but it does not take payments.',
+            'You need lesson or arena bookings for a riding school. Cgate does not do bookings.',
+            'You need an app from the App Store or Google Play. Cgate runs in the browser, and you can add it to '
+            'your phone\'s home screen.',
+            'You need training or breeding records today. They are in build.',
+        ],
+        'videos': ['horses', 'office'],
+        'faq': [
+            ('How much does livery yard software cost?', 'Most products charge per horse each month, or a fixed fee. '
+                                                         f'Cgate is {_CORE["price_label"]} per horse a month on Core and '
+                                                         f'{_PRO["price_label"]} on Pro, plus VAT. For example, 30 '
+                                                         f'horses on Pro is {money(30 * _PRO["price"])} a month, plus '
+                                                         'VAT.'),
+            ('What is the difference between livery yard software and accounting software?',
+             'Livery yard software does the yard\'s side: horses, owners, health, fields, extras and invoices. '
+             'Accounting software, such as Xero, keeps the ledger, the bank and VAT. Cgate does the yard\'s side '
+             'and sends the invoices to Xero.'),
+            ('Can I try it before I pay?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We set it up with your '
+                                           'own horses and owners.'),
+            ('Will I have to type in all my data?', 'No. We move your data in for you, from spreadsheets, another '
+                                                    'system or paper lists. You check it before you go live.'),
+            ('Does it work on a phone?', 'Yes. Cgate runs in the browser on a phone, a tablet or a computer. You '
+                                         'can add it to your phone\'s home screen.'),
+            ('Can we leave if it is not right for us?', f'Yes. You pay month by month, with {NOTICE}\'s notice. You '
+                                                        'can export your horses and owners at any time.'),
+        ],
+        'og_image_alt': 'Cgate: how to choose livery yard software. The Horses screen, in an example yard.',
+        'updated': _CHECKED,
+    },
+    'livery-yard-spreadsheet': {
+        'area': 'office', 'label': 'Spreadsheets',
+        'title': 'Livery yard spreadsheet or software? When to move on | Cgate',
+        'description': 'A spreadsheet works for a small, simple yard. Co-owners, monthly extras, health reminders, '
+                       'staff and Xero make it hard. Compare the two task by task, and see how a move works.',
+        'heading': 'A spreadsheet or livery yard software?',
+        'intro': 'A spreadsheet is enough for a small yard with one person in charge and few extras. It gets hard '
+                 'with co-owners, extras each month, health reminders, staff and Xero. Compare the two below, task '
+                 'by task.',
+        'roles_title': 'Which one fits your yard',
+        'roles': [
+            ('Move to software when', ['Owners share horses, and each pays a part',
+                                       'There are extras every month: the farrier, hay, rugs',
+                                       'Staff record the work, and the office makes the bills',
+                                       'You need health reminders for many horses',
+                                       'You keep your accounts in Xero',
+                                       'The invoices take you hours each month']),
+            ('A spreadsheet is enough when', ['You run the yard alone',
+                                              'Each owner pays one fixed price',
+                                              'There are few extras',
+                                              'The owners do their own health jobs']),
+        ],
+        'compare_title': 'Task by task',
+        'compare': [
+            ('Monthly invoices', 'You copy the days and the extras into each invoice',
+             'Made from the records in one click (Pro)'),
+            ('Co-owners', 'You split each bill by hand', 'Each co-owner gets an invoice for their share (Pro)'),
+            ('Extras', 'On paper or a whiteboard, then typed in', 'Staff add them, and the office approves them (Pro)'),
+            ('Health due dates', 'You look down the sheet', 'A due list, and email reminders to owners'),
+            ('Fields', 'A list that you keep up to date', 'A map with who is in each field (Pro)'),
+            ('Staff', 'One shared file: anyone can change anything', 'A login for each person, with set access'),
+            ('Xero', 'You type each invoice again', 'Invoices go to Xero, and payments come back (Pro)'),
+            ('On a phone', 'Hard to read and to change', 'Made for a phone at the yard'),
+            ('Price', 'Free', f'From {_CORE["price_label"]} per horse a month, plus VAT'),
+        ],
+        'steps_title': 'Moving from a spreadsheet',
+        'steps': [
+            ('Send us your spreadsheet', 'We move your horses, owners, fields and rates into Cgate for you. Paper '
+                                         'lists are fine too.'),
+            ('Check it', 'You check everything before you go live, so nothing is lost.'),
+            ('Run your first month', 'We help you with your first invoice run, and with any question after that.'),
+        ],
+        'videos': ['office', 'locations'],
+        'faq': [
+            ('Can Cgate use my spreadsheet?', 'Yes. Send it to us, and we move your horses, owners, fields and rates '
+                                              'into Cgate. You check it before you go live.'),
+            ('Which plan do I need?', f'For invoices, extras, the field map and Xero: Pro, at {_PRO["price_label"]} '
+                                      f'per horse a month, plus VAT. Core, at {_CORE["price_label"]}, has horses, '
+                                      'health, feed, owners and staff.'),
+            ('Can I get my data out again?', 'Yes. You can export your horses and owners at any time.'),
+            ('Can I try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own horses and '
+                                    'owners.'),
+        ],
+        'og_image_alt': 'Cgate: a spreadsheet or livery yard software? The Owners screen, in an example yard.',
+        'updated': _CHECKED,
     },
 }
 
@@ -438,4 +587,4 @@ def topic_page(slug):
     by_key = {video['key']: video for video in VIDEOS}
     films = [{**by_key[key], 'shows': [_shown(shown) for shown in by_key[key]['shows']]} for key in page['videos']]
     related = [{'slug': other, 'heading': TOPIC_PAGES[other]['heading']} for other in TOPIC_PAGES if other != slug]
-    return {**page, 'slug': slug, 'videos': films, 'related': related}
+    return {**page, 'slug': slug, 'videos': films, 'related': related, 'area_name': _AREA_NAMES[page['area']]}
