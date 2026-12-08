@@ -126,6 +126,9 @@ urlpatterns = [
     path('staff/', include('staff.urls')),
     path('pedigree/', include('pedigree.urls')),
     path('xero/', include('xero_integration.urls')),
+    # Owner updates (docs/OWNER_UPDATES.md): /updates/ for the yard, /o/<key>/
+    # for an owner from a link. Every URL is 404 while OWNER_UPDATES_ENABLED is off.
+    path('', include('owner_updates.urls')),
 ]
 
 # Serve uploaded media through Django in production when SERVE_MEDIA=True

@@ -298,6 +298,7 @@
 
         <!-- Documents (flows into the column under Contact) -->
         {% include 'documents/_documents_card.html' with documents=owner.documents.all owner=owner %}
+        {% if owner_links %}{% include 'owner_updates/_owner_card.html' %}{% endif %}
 
     </div>
 

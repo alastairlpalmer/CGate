@@ -44,6 +44,12 @@ def page_frame(request):
     }
 
 
+def owner_updates(request):
+    """``owner_updates_enabled``: whether to show Owner updates in the
+    menus (docs/OWNER_UPDATES.md)."""
+    return {'owner_updates_enabled': settings.OWNER_UPDATES_ENABLED}
+
+
 def google_sign_in(request):
     """``google_sign_in_enabled``: whether to show the Google buttons."""
     return {'google_sign_in_enabled': settings.GOOGLE_SIGN_IN_ENABLED}

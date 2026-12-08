@@ -1,0 +1,68 @@
+{% comment %}
+The yard's part of an update: its own word, plans, photos and a voice
+note (owner_updates.views.edit). The pop-up sheet and the full page use
+it. Context: form, update, in_popup.
+{% endcomment %}
+{% url 'owner_updates:edit' update.pk as post_url %}
+<form method="post" action="{{ post_url }}" enctype="multipart/form-data" hx-boost="false"
+      {% if in_popup %}hx-post="{{ post_url }}" hx-encoding="multipart/form-data" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      data-testid="update-form">
+    {% csrf_token %}
+    <div class="px-4 py-3 space-y-3">
+        {% if update.held_for %}
+        <div class="alert-warning" role="note">
+            <p class="text-sm"><span class="font-medium">Needs a personal word before it goes:</span> {{ update.held_for|join:"; " }}.</p>
+        </div>
+        {% endif %}
+
+        {% if form.non_field_errors %}
+        <div class="alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+        {% endif %}
+
+        {% include 'includes/form_field.html' with field=form.comment %}
+        {% include 'includes/form_field.html' with field=form.plans %}
+        {% include 'includes/form_field.html' with field=form.summary %}
+
+        <fieldset>
+            <legend class="block text-sm font-medium text-charcoal">{{ form.photos.label }}</legend>
+            {% if form.photos.field.queryset.exists %}
+            <p class="text-xs text-sage">Photos of {{ update.horse.name }} from the last 60 days. Injury and vet photos are not ticked for you.</p>
+            <div class="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2" data-testid="update-photos">
+                {% for option in form.photos %}
+                {% with photo=option.data.value.instance %}
+                <label class="relative block cursor-pointer">
+                    <input type="checkbox" name="{{ option.data.name }}" value="{{ option.data.value }}" class="peer sr-only"{% if option.data.selected %} checked{% endif %}>
+                    <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:photo }}"
+                         class="w-full aspect-square rounded-md object-cover ring-2 ring-transparent opacity-60 peer-checked:opacity-100 peer-checked:ring-forest peer-focus-visible:ring-forest/50" loading="lazy">
+                    <span class="absolute bottom-1 left-1 rounded bg-white/90 px-1 text-[11px] text-charcoal">{{ photo.get_category_display }}</span>
+                </label>
+                {% endwith %}
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="text-xs text-sage">No photos of {{ update.horse.name }} in the last 60 days.</p>
+            {% endif %}
+            {% if form.photos.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.photos.errors.0 }}</p>{% endif %}
+        </fieldset>
+
+        {% include 'includes/form_field.html' with field=form.new_photos help="Take or choose up to 6. They go on the horse's photos too." %}
+
+        {% if update.voice_note %}
+        <div class="flex flex-wrap items-center gap-3">
+            <audio controls preload="none" src="{{ update.voice_note.url }}" class="max-w-full"></audio>
+            {% include 'includes/form_field.html' with field=form.remove_voice_note %}
+        </div>
+        {% endif %}
+        {% include 'includes/form_field.html' with field=form.new_voice_note %}
+    </div>
+
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% else %}
+        <a href="{% url 'owner_updates:inbox' %}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-secondary" data-testid="update-save">Save</button>
+        <button type="submit" name="then" value="send" class="btn-primary" data-testid="update-save-send">Save and send</button>
+    </div>
+</form>

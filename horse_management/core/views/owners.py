@@ -4,7 +4,7 @@ Owner views — CRUD and detail.
 
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -200,6 +200,13 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
             context['legacy_ownership_count'] = owner.legacy_ownership_count
         context['owner_retention_years'] = settings.OWNER_RETENTION_YEARS
         context['money'] = _owner_money(self.request.user, owner, context['extra_charges'])
+        if settings.OWNER_UPDATES_ENABLED:
+            from owner_updates.models import OwnerLink
+            links = OwnerLink.objects.live().filter(owner=owner)
+            context['owner_links'] = {
+                'live': links.count(),
+                'last_opened': links.aggregate(last=Max('last_opened_at'))['last'],
+            }
         return context
 
 

@@ -164,6 +164,7 @@ KIND_ICONS = {
     'departure_expected': 'gate',
     'invoice': 'pound',
     'charge_request': 'pound',
+    'owner_update': 'share',
     'certificate': 'document',
     'feed': 'hay',
     'capacity': 'fence',

@@ -62,8 +62,10 @@ SECTIONS = {
         # and S2). Never
         # charge_requests: a groom with Request charges would see Office.
         features=('owners', 'invoices', 'charges', 'costs', 'finances', 'staff', 'staff_hours'),
-        collectors=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar'}),
-        kinds=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar'}),
+        collectors=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
+                              'owner_update'}),
+        kinds=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
+                         'owner_update'}),
         timeline=frozenset({'charges', 'invoices'}),
         widgets=('metrics', 'upcoming', 'activity', 'charts'),
     ),

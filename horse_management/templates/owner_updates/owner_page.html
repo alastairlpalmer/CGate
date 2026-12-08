@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% comment %}
+    A horse's updates for one owner, from the link in the email
+    (owner_updates.views.owner_page). No sign-in: the key in the address
+    is the pass. It shows only updates that were sent, and their photos.
+    {% endcomment %}
+    {% include 'owner_updates/_owner_head.html' %}
+    <title>{{ horse.name }} - {{ business.business_name }}</title>
+</head>
+<body class="min-h-full font-body antialiased bg-parchment text-charcoal">
+    <main class="mx-auto max-w-2xl px-4 py-6 space-y-5">
+        <header class="space-y-1">
+            <p class="text-sm text-sage">{{ business.business_name }}</p>
+            <h1 class="text-2xl font-semibold font-heading text-charcoal">{{ horse.name }}</h1>
+            <p class="text-sm text-sage">For {{ owner.name }}</p>
+        </header>
+
+        {% for update in updates %}
+        <article class="card p-4 space-y-3" data-testid="owner-update">
+            <div>
+                <h2 class="text-lg font-semibold text-forest">{{ update.title }}</h2>
+                <p class="text-xs text-sage">{{ update.sent_at|date:"j F Y" }}</p>
+            </div>
+            {% if update.summary %}<p class="text-sm whitespace-pre-line">{{ update.summary }}</p>{% endif %}
+            {% if update.comment %}
+            <div>
+                <h3 class="text-sm font-semibold text-forest">From the yard</h3>
+                <p class="text-sm whitespace-pre-line">{{ update.comment }}</p>
+            </div>
+            {% endif %}
+            {% if update.plans %}
+            <div>
+                <h3 class="text-sm font-semibold text-forest">Plans</h3>
+                <p class="text-sm whitespace-pre-line">{{ update.plans }}</p>
+            </div>
+            {% endif %}
+            {% if update.voice_note %}
+            <div>
+                <h3 class="text-sm font-semibold text-forest">Voice note</h3>
+                <audio controls preload="none" class="mt-1 w-full" src="{% url 'owner_updates:owner_voice' link.key update.pk %}"></audio>
+            </div>
+            {% endif %}
+            {% with photos=update.photos.all %}
+            {% if photos %}
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {% for photo in photos %}
+                <a href="{% url 'owner_updates:owner_photo' link.key photo.pk %}" target="_blank" rel="noopener noreferrer">
+                    <img src="{% url 'owner_updates:owner_photo' link.key photo.pk %}?size=thumb" alt="{{ photo.caption|default:'Photo of '|add:horse.name }}"
+                         class="w-full aspect-square rounded-md object-cover" loading="lazy">
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endwith %}
+        </article>
+        {% empty %}
+        <p class="card p-4 text-sm text-sage">No updates yet.</p>
+        {% endfor %}
+
+        <footer class="text-xs text-sage space-y-1">
+            <p>This page is for {{ owner.name }} only. Do not share the link. It stops working on {{ link.expires_at|date:"j F Y" }}.</p>
+            {% if business.phone or business.email %}
+            <p>Questions? {% if business.phone %}<a class="link" href="tel:{{ business.phone }}">{{ business.phone }}</a>{% endif %}{% if business.phone and business.email %} or {% endif %}{% if business.email %}<a class="link" href="mailto:{{ business.email }}">{{ business.email }}</a>{% endif %}</p>
+            {% endif %}
+        </footer>
+    </main>
+</body>
+</html>

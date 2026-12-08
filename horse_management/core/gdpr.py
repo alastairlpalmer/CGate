@@ -114,6 +114,8 @@ def export_owner(owner) -> bytes:
         [[c.date, c.horse.name, c.get_charge_type_display(), c.description, c.amount, c.invoiced]
          for c in ExtraCharge.all_objects.filter(owner=owner).select_related('horse').order_by('date')],
     )
+    from owner_updates.privacy import EXPORT_HEADER, export_rows
+    files['owner_updates.csv'] = csv_bytes(EXPORT_HEADER, export_rows(owner))
     # all_objects: a document in Recently Deleted is still held (for 30
     # days), so a subject access request must include it.
     documents = list(Document.all_objects.filter(owner=owner))
@@ -158,6 +160,7 @@ def _readme(owner) -> str:
         'invoices.csv       Invoices.\n'
         'payments.csv       Payments recorded against those invoices.\n'
         'charges.csv        Extra charges (vet, farrier and similar).\n'
+        'owner_updates.csv  The updates about their horses that were emailed to them.\n'
         'documents.csv      Uploaded documents. The files are in documents/.\n'
     )
 
@@ -186,6 +189,7 @@ def erase_contact_details(owner, user=None) -> None:
     _clear_share_notes(owner)
     _unlink_sign_in(owner)
     _delete_documents(owner)
+    _forget_owner_updates(owner)
     _record(owner, AuditEvent.Action.OWNER_ERASED, user, 'Contact details and documents erased')
 
 
@@ -201,6 +205,7 @@ def anonymise_owner(owner, user=None, reason='') -> None:
     _clear_share_notes(owner)
     _unlink_sign_in(owner)
     _delete_documents(owner)
+    _forget_owner_updates(owner)
     from xero_integration.models import XeroContactMapping
     XeroContactMapping.objects.filter(owner=owner).delete()
     _record(owner, AuditEvent.Action.OWNER_ANONYMISED, user, reason or 'Name, address and contact details removed')
@@ -219,6 +224,13 @@ def _clear(owner, fields) -> None:
     owner.skip_history_when_saving = True
     owner.save(update_fields=list(blank))
     _clear_invoice_copies(owner, blank)
+
+
+def _forget_owner_updates(owner) -> None:
+    """Their links to the horses' updates stop, and the address each
+    update went to is taken out (owner_updates.privacy)."""
+    from owner_updates.privacy import forget
+    forget(owner)
 
 
 def _unlink_sign_in(owner) -> None:
