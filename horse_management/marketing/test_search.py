@@ -191,25 +191,31 @@ class PageHeadTests(TestCase):
         self.assertEqual(meta(html, 'name', 'description'), description)
         self.assertEqual(meta(html, 'property', 'og:description'), description)
 
-    def test_each_page_has_a_large_share_picture(self):
-        for path in ('/', '/pricing/', '/contact/'):
+    def test_each_page_has_its_own_large_share_picture(self):
+        pictures = {
+            '/': 'og-image.png', '/pricing/': 'og/pricing.jpg', '/contact/': 'og/contact.jpg',
+            '/features/yard/': 'og/yard.jpg', '/features/manage/': 'og/manage.jpg', '/features/office/': 'og/office.jpg',
+        }
+        for path, picture in pictures.items():
             html = self.html(path, PREVIEW)
-            self.assertEqual(meta(html, 'property', 'og:image'), 'https://c-gate.app/static/marketing/og-image.png')
+            self.assertEqual(meta(html, 'property', 'og:image'), f'https://c-gate.app/static/marketing/{picture}', path)
             self.assertEqual(meta(html, 'property', 'og:image:width'), '1200')
             self.assertEqual(meta(html, 'property', 'og:image:height'), '630')
             self.assertTrue(meta(html, 'property', 'og:image:alt'))
             self.assertEqual(meta(html, 'name', 'twitter:card'), 'summary_large_image')
 
-    def test_the_share_picture_is_1200_by_630_and_small(self):
+    def test_the_share_pictures_are_1200_by_630_and_small(self):
         from PIL import Image
 
-        path = finders.find('marketing/og-image.png')
-        self.assertIsNotNone(path)
-        with Image.open(path) as picture:
-            self.assertEqual(picture.size, (1200, 630))
-            self.assertEqual(picture.format, 'PNG')
-        with open(path, 'rb') as file:
-            self.assertLess(len(file.read()), 150 * 1024)
+        for name, kind in [('og-image.png', 'PNG')] + [(f'og/{page}.jpg', 'JPEG') for page in
+                                                       ('pricing', 'contact', 'yard', 'manage', 'office')]:
+            path = finders.find(f'marketing/{name}')
+            self.assertIsNotNone(path, name)
+            with Image.open(path) as picture:
+                self.assertEqual(picture.size, (1200, 630), name)
+                self.assertEqual(picture.format, kind, name)
+            with open(path, 'rb') as file:
+                self.assertLess(len(file.read()), 150 * 1024, name)
 
     def test_home_has_the_organization_data(self):
         blocks = JSON_LD.findall(self.html('/', PREVIEW))

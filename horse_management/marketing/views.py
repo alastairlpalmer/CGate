@@ -100,6 +100,8 @@ def feature(request, area):
     page['videos'] = [videos.film(video) for video in page['videos']]
     response = render(request, 'marketing/feature.html', {
         'page': 'features', 'area': page, 'partner_free_months': content.PARTNER_FREE_MONTHS,
+        # The share picture (tools/og_image/): a still from the area's lead video.
+        'og_image': f'marketing/og/{area}.jpg', 'og_image_alt': page['og_image_alt'],
     })
     return response
 
@@ -117,6 +119,8 @@ def pricing(request):
         'faq': content.PRICING_FAQ, 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
         'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
         'partner_free_months': content.PARTNER_FREE_MONTHS,
+        'og_image': 'marketing/og/pricing.jpg',
+        'og_image_alt': 'Cgate pricing: from £5 per horse, per month. Two plans, onboarding included.',
     })
 
 
@@ -174,6 +178,8 @@ def contact(request):
         'quote': content.quote_from_spec(spec), 'offer_months': content.OFFER_MONTHS,
         'partner_free_months': content.PARTNER_FREE_MONTHS,
         'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
+        'og_image': 'marketing/og/contact.jpg',
+        'og_image_alt': 'Cgate: ask for a demo. We show you Cgate with your own horses and owners.',
     }, status=status)
 
 

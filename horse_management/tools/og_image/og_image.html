@@ -5,6 +5,9 @@ a link to the site shows in a message or a social post. 1200 x 630.
 make_og_image.js renders this page. Brand colours from tailwind.config.js:
 forest #3D5A63, forest-light #4F727D, sage-light #88A6AD, saddle #A0522D.
 The logo is the one in templates/marketing/_logo.html. No names, no photos.
+A page's own picture sets ?title=, ?line= and, for a still from a demo
+video, ?shot=<poster path> (make_og_image.js lists the pages). Without
+them it is Home's picture. The demo stills show invented data only.
 -->
 <html lang="en-GB">
 <head>
@@ -38,6 +41,14 @@ The logo is the one in templates/marketing/_logo.html. No names, no photos.
     .grid, .yard { position: absolute; }
     .grid { inset: 0; width: 100%; height: 100%; }
     .yard { right: -40px; top: 86px; width: 520px; }
+    .shot {
+        position: absolute; right: -60px; top: 120px; width: 640px; border-radius: 18px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .2);
+    }
+    .has-title .words { max-width: 640px; }
+    .has-title h1 { font-size: 76px; }
+    .has-shot h1 { font-size: 76px; max-width: 520px; }
+    .has-shot p { max-width: 500px; font-size: 30px; }
     .brand, .words { position: relative; }
     .brand {
         display: flex;
@@ -96,5 +107,20 @@ The logo is the one in templates/marketing/_logo.html. No names, no photos.
         <p>Livery yard management: horses, health, fields and invoices</p>
     </div>
 </div>
+<script>
+    // A page's own words and still (make_og_image.js).
+    var query = new URLSearchParams(location.search);
+    var card = document.querySelector('.card');
+    if (query.get('title')) { card.querySelector('h1').textContent = query.get('title'); card.classList.add('has-title'); }
+    if (query.get('line')) { card.querySelector('p').textContent = query.get('line'); }
+    if (query.get('shot')) {
+        var shot = document.createElement('img');
+        shot.className = 'shot';
+        shot.alt = '';
+        shot.src = query.get('shot');
+        card.querySelector('.yard').replaceWith(shot);
+        card.classList.add('has-shot');
+    }
+</script>
 </body>
 </html>

@@ -1,12 +1,15 @@
-// Makes the share picture of the public site: static/marketing/og-image.png,
-// 1200 x 630 (docs/MARKETING_SITE_PLAN.md, item S6). The design is in
-// og_image.html, next to this file. Change it there, then run, from
-// horse_management/:
+// Makes the share pictures of the public site, 1200 x 630
+// (docs/MARKETING_SITE_PLAN.md, item S6): static/marketing/og-image.png for
+// Home, and static/marketing/og/<page>.jpg for each page in PAGES. The
+// design is in og_image.html, next to this file. Change it there, then run,
+// from horse_management/:
 //
 //   node tools/og_image/make_og_image.js
 //
 // It needs Playwright with Chromium (npm install playwright, then
-// npx playwright install chromium). The picture must stay under 150 KB.
+// npx playwright install chromium). Each picture must stay under 150 KB.
+// A feature page's picture shows a still from its lead demo video (its
+// poster, static/marketing/videos/): make the posters first.
 //
 // The page is served from a made-up address, not from file://: Chromium
 // does not load a font from a file:// page. Each path is read from
@@ -18,8 +21,17 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
 const ORIGIN = 'http://og-image.invalid';
 const PAGE = '/tools/og_image/og_image.html';
-const OUT = path.join(ROOT, 'static', 'marketing', 'og-image.png');
-const TYPES = { '.html': 'text/html', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const POSTERS = '/static/marketing/videos/';
+// Each page's words match its title on the site (marketing/content.py).
+const PAGES = [
+    { out: 'og-image.png' },
+    { out: 'og/pricing.jpg', title: 'From £5 per horse, per month', line: 'Two plans, onboarding included. 25% off your first 6 months.' },
+    { out: 'og/contact.jpg', title: 'Ask for a demo', line: 'We show you Cgate with your own horses and owners.' },
+    { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
+    { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },
+    { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },
+];
 const MAX_BYTES = 150 * 1024;
 
 (async () => {
@@ -32,20 +44,29 @@ const MAX_BYTES = 150 * 1024;
         }
         return route.fulfill({ body: fs.readFileSync(file), contentType: TYPES[path.extname(file)] });
     });
-    await page.goto(ORIGIN + PAGE);
-    await page.evaluate(() => document.fonts.ready);
-    const loaded = await page.evaluate(() => [...document.fonts].map((font) => `${font.family}: ${font.status}`));
-    if (!loaded.every((line) => line.endsWith('loaded'))) {
-        console.error('A font did not load:', loaded.join(', '));
-        process.exit(1);
+    for (const item of PAGES) {
+        const query = new URLSearchParams();
+        if (item.title) { query.set('title', item.title); }
+        if (item.line) { query.set('line', item.line); }
+        if (item.shot) { query.set('shot', POSTERS + item.shot); }
+        await page.goto(`${ORIGIN}${PAGE}?${query}`);
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(() => Promise.all([...document.images].map((img) => img.decode())));
+        const loaded = await page.evaluate(() => [...document.fonts].map((font) => `${font.family}: ${font.status}`));
+        if (!loaded.every((line) => line.endsWith('loaded'))) {
+            console.error('A font did not load:', loaded.join(', '));
+            process.exit(1);
+        }
+        const out = path.join(ROOT, 'static', 'marketing', item.out);
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        const jpeg = out.endsWith('.jpg');
+        await page.locator('.card').screenshot({ path: out, type: jpeg ? 'jpeg' : 'png', quality: jpeg ? 84 : undefined });
+        const size = fs.statSync(out).size;
+        console.log(`${path.relative(ROOT, out)}: ${Math.round(size / 1024)} KB`);
+        if (size > MAX_BYTES) {
+            console.error('Over 150 KB: make the design simpler (fewer soft gradients).');
+            process.exit(1);
+        }
     }
-    fs.mkdirSync(path.dirname(OUT), { recursive: true });
-    await page.locator('.card').screenshot({ path: OUT });
     await browser.close();
-    const size = fs.statSync(OUT).size;
-    console.log(`${path.relative(ROOT, OUT)}: ${Math.round(size / 1024)} KB`);
-    if (size > MAX_BYTES) {
-        console.error('Over 150 KB: make the design simpler (fewer soft gradients).');
-        process.exit(1);
-    }
 })();

@@ -579,6 +579,9 @@ answers.
 - [ ] In Healthchecks.io (or Better Stack), add an HTTP check on
       `https://c-gate.app/` every 5 minutes. Put it next to the `/_health/`
       check from 1.4.
+- [ ] Set the check to look for the words `Your yard, in one place` in the
+      page, not only for status 200. A broken page can still answer 200.
+      If you change the hero's heading, change these words too.
 
 ## When you are done
 
