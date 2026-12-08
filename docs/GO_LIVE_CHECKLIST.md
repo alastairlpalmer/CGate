@@ -543,6 +543,12 @@ off, or the address in the browser is not the host in `SITE_URL`.
 
 ### 8.3 Google Search Console
 
+Done on 8 December 2026 by option B below: the site is verified, it is in
+Search Console with the business Google account as owner, and the sitemap
+is submitted. Keep `GOOGLE_SITE_VERIFICATION` on the Railway Web service:
+if the tag goes, Google takes the proof back. "Request indexing" and the
+weekly look at the Pages report are still yours.
+
 - [ ] Go to `search.google.com/search-console`. Sign in with the business
       Google account.
 - [ ] Prove that the site is yours. Do **A** or **B**.
