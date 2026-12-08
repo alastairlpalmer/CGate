@@ -33,6 +33,8 @@ const PAGES = [
     { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },
     { out: 'og/xero-for-livery-yards.jpg', title: 'Xero for livery yards', line: 'Invoices to Xero in one click. Payments matched back each night.', shot: 'office.jpg' },
     { out: 'og/livery-yard-invoicing.jpg', title: 'Livery yard invoicing', line: 'Monthly invoices from your records, in one click.', shot: 'charges.jpg' },
+    { out: 'og/how-to-choose-livery-yard-software.jpg', title: 'How to choose livery yard software', line: '10 checks for UK yards, and when Cgate is not the right choice.', shot: 'horses.jpg' },
+    { out: 'og/livery-yard-spreadsheet.jpg', title: 'A spreadsheet or livery yard software?', line: 'Compare the two, task by task.', shot: 'office.jpg' },
 ];
 const MAX_BYTES = 150 * 1024;
 

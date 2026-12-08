@@ -18,7 +18,8 @@ MAIN = 'c-gate.app'
 PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
 PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
-          '/livery-yard-invoicing/', '/pricing/', '/contact/', '/privacy/')
+          '/livery-yard-invoicing/', '/how-to-choose-livery-yard-software/', '/livery-yard-spreadsheet/', '/pricing/',
+          '/contact/', '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
@@ -229,6 +230,8 @@ class PageHeadTests(TestCase):
             '/features/yard/': 'og/yard.jpg', '/features/manage/': 'og/manage.jpg', '/features/office/': 'og/office.jpg',
             '/xero-for-livery-yards/': 'og/xero-for-livery-yards.jpg',
             '/livery-yard-invoicing/': 'og/livery-yard-invoicing.jpg',
+            '/how-to-choose-livery-yard-software/': 'og/how-to-choose-livery-yard-software.jpg',
+            '/livery-yard-spreadsheet/': 'og/livery-yard-spreadsheet.jpg',
         }
         for path, picture in pictures.items():
             html = self.html(path, PREVIEW)
@@ -243,7 +246,9 @@ class PageHeadTests(TestCase):
 
         for name, kind in [('og-image.png', 'PNG')] + [(f'og/{page}.jpg', 'JPEG') for page in
                                                        ('pricing', 'contact', 'yard', 'manage', 'office',
-                                                        'xero-for-livery-yards', 'livery-yard-invoicing')]:
+                                                        'xero-for-livery-yards', 'livery-yard-invoicing',
+                                                        'how-to-choose-livery-yard-software',
+                                                        'livery-yard-spreadsheet')]:
             path = finders.find(f'marketing/{name}')
             self.assertIsNotNone(path, name)
             with Image.open(path) as picture:

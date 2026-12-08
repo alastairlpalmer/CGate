@@ -120,11 +120,15 @@ answer what a yard owner asks before they buy. In order:
 
 | # | Page | The question that it answers |
 |---|---|---|
-| 3.1 | How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, price per horse, trial, moving the data in. It also says when Cgate is not the right choice. |
-| 3.2 | Cgate or a spreadsheet? | Do I need software, or is my spreadsheet enough? |
+| 3.1 | **Built (8 December 2026):** [`/how-to-choose-livery-yard-software/`](https://c-gate.app/how-to-choose-livery-yard-software/). How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, price per horse, trial, moving the data in. It also says when Cgate is not the right choice. |
+| 3.2 | **Built (8 December 2026):** [`/livery-yard-spreadsheet/`](https://c-gate.app/livery-yard-spreadsheet/). Cgate or a spreadsheet? | Do I need software, or is my spreadsheet enough? |
 | 3.3 | About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
 | 3.4 | Livery yard software compared (decision A1) | Which livery yard software is best in the UK? A fair, dated table of Cgate and the other products, with facts from their own sites. For software, AI assistants cite this type of page most. |
 | 3.5 | More pages, from data | The questions in Bing's AI Performance report, in Search Console, and the answers to "How did you find Cgate?". After 4 to 6 weeks of data. |
+
+Each search page and guide shows "Checked on" and a date. Change `_CHECKED`
+in `marketing/content.py` when a fact on a page changes. After a new page
+goes live, Claude sends it to IndexNow (part 1.5).
 
 **Rules for every page.** They help people and AI assistants:
 
@@ -145,7 +149,7 @@ Start after part 2. In order of value:
 | # | Where | What | Notes |
 |---|---|---|---|
 | 4.1 | Xero App Store | A listing that leads with the Xero link | Xero must make you an app partner and certify the app first. One source says that certification needs 10 customers. Start when 10 yards use Cgate with Xero. The text is in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md). |
-| 4.2 | Equestrian magazines and websites | A short news story, for example "New UK app connects livery yards to Xero" | Horse & Hound and Everything Horse UK wrote about LIVERYLive when it started. Claude can write the story. |
+| 4.2 | Equestrian magazines and websites | A short news story: "New UK software connects livery yards to Xero" | Horse & Hound and Everything Horse UK wrote about LIVERYLive when it started. **The story is ready** in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 11: add your quote and send it. |
 | 4.3 | Forums and Reddit | Answers to questions about running a yard, where the answer helps | Always say that you make Cgate. Never post as a customer. |
 | 4.4 | Partners | One honest sentence and a link on the sites of accountants and bookkeepers who work with yards, and of vets (C-vet), farriers and feed merchants | Ask the people that you already work with. |
 | 4.5 | Associations | A listing in the directories of associations that you belong to, for example BETA | See [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 7. |
@@ -162,7 +166,7 @@ Pricing or a search page, not Home. Each page must lead to an enquiry.
 | 5.3 | "How did you find Cgate?" on the Contact form | Done (1.2). |
 | 5.4 | A reply to each enquiry within 1 working day, and a line on the Contact page that says so | Decision A3. The same AI answer can name other products, so the first reply often wins. |
 | 5.5 | A booking link for a demo | Decision D9 in the site plan (for now: keep the form). |
-| 5.6 | A short email template for the first reply | Claude can write it. |
+| 5.6 | A short email template for the first reply | **Ready** in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 10. |
 
 ## 9. Part 6: measure each month
 

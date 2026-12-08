@@ -674,8 +674,40 @@ class TopicPageTests(TestCase):
                 self.assertIn(escape(title), html, slug)
             for question, _answer in page['faq']:
                 self.assertIn(escape(question), html, slug)
-            self.assertIn('id="film-office"', html, slug)  # The Invoices film.
-            self.assertIn('£7 per horse, per month', html, slug)
+            for key in page['videos']:
+                self.assertIn(f'id="film-{key}"', html, slug)
+            # The Pro plan box shows only on a page with points (the Office pages).
+            self.assertEqual('£7 per horse, per month' in html, bool(page.get('points')), slug)
+            self.assertIn('Checked on <time datetime="2026-12-08">8 December 2026</time>', html, slug)
+
+    def test_the_buyers_guide_has_its_checks_and_says_when_cgate_is_not_right(self):
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['how-to-choose-livery-yard-software']
+        html = self.client.get('/how-to-choose-livery-yard-software/').content.decode()
+        self.assertIn('>10 checks</h2>', html)
+        for title, _look_for, in_cgate in page['checklist']:
+            self.assertIn(escape(title), html)
+            self.assertIn(escape(in_cgate), html)
+        self.assertIn('When Cgate is not the right choice', html)
+        self.assertIn('Cgate links to Xero only.', html)
+        self.assertIn('Cgate does not do bookings.', html)
+        self.assertIn('30 horses on Pro is £210 a month, plus VAT.', html)
+        self.assertIn('href="/features/yard/"', html)  # "Everything in Yard"
+
+    def test_the_spreadsheet_guide_compares_task_by_task(self):
+        from .content import TOPIC_PAGES
+
+        html = self.client.get('/livery-yard-spreadsheet/').content.decode()
+        self.assertIn('Which one fits your yard', html)
+        self.assertIn('Moving from a spreadsheet', html)
+        self.assertIn('>In Cgate</th>', html)
+        for task, sheet, cgate in TOPIC_PAGES['livery-yard-spreadsheet']['compare']:
+            self.assertIn(f'sm:py-3">{escape(task)}</th>', html)
+            self.assertIn(escape(sheet), html)
+            self.assertIn(escape(cgate), html)
+        self.assertNotIn('Who does what', html)
+        self.assertNotIn('When Cgate is not the right choice', html)
 
     def test_the_xero_page_says_xero_only(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
