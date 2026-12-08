@@ -31,6 +31,8 @@ const PAGES = [
     { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
     { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },
     { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },
+    { out: 'og/xero-for-livery-yards.jpg', title: 'Xero for livery yards', line: 'Invoices to Xero in one click. Payments matched back each night.', shot: 'office.jpg' },
+    { out: 'og/livery-yard-invoicing.jpg', title: 'Livery yard invoicing', line: 'Monthly invoices from your records, in one click.', shot: 'charges.jpg' },
 ];
 const MAX_BYTES = 150 * 1024;
 

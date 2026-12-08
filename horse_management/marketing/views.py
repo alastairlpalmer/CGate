@@ -78,6 +78,20 @@ def not_found(request, exception):
     return render(request, 'marketing/404.html', {'areas': content.AREAS}, status=404)
 
 
+@require_GET
+def topic(request, slug):
+    """A page made for one search: /xero-for-livery-yards/, /livery-yard-invoicing/ (content.TOPIC_PAGES)."""
+    page = content.topic_page(slug) if site_enabled() else None
+    if page is None:
+        raise Http404
+    page['videos'] = [videos.film(video) for video in page['videos']]
+    return render(request, 'marketing/topic.html', {
+        'page': 'features', 'topic': page, 'pro': next(plan for plan in content.PLANS if plan['key'] == 'pro'),
+        # The share picture (tools/og_image/): a still from its first film.
+        'og_image': f'marketing/og/{slug}.jpg', 'og_image_alt': page['og_image_alt'],
+    })
+
+
 def _home_section(anchor):
     """The old Features and About pages are sections of Home now."""
     @require_GET
@@ -224,6 +238,7 @@ def robots_txt(request):
             'User-agent: *',
             'Allow: /$',  # Home only: "/" alone would allow every path.
             'Allow: /features/',
+            *(f'Allow: /{slug}/' for slug in content.TOPIC_PAGES),
             'Allow: /pricing/',
             'Allow: /contact/',
             'Allow: /privacy/',

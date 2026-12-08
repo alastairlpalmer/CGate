@@ -36,7 +36,14 @@ The words and layout are the same. axe-core finds 0 violations on Home, Pricing,
 
 **Share pictures, 8 December 2026 (S6):** each page has its own now: Home, Pricing, Contact, and each feature page with a still from its lead video (`tools/og_image/`). The uptime step in `GO_LIVE_CHECKLIST.md` (8.5) now also looks for the hero's words. The listing text for M6 is ready to paste: [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md).
 
-**Next:** the adviser's check (section 4.3); the M6 listings (you, with the text above).
+**Search pages, 8 December 2026 (3.4, your choice):** two pages, each made for one search: [`/xero-for-livery-yards/`](https://c-gate.app/xero-for-livery-yards/) and [`/livery-yard-invoicing/`](https://c-gate.app/livery-yard-invoicing/). Each has:
+- its own title, description and share picture
+- three steps, its videos and what it includes
+- the questions a yard asks
+
+Every claim comes from the app's code. They are in the sitemap, and the Office page links to them. **How the site places Cgate next to Xero (your point):** Cgate is not accounting software. It does the yard's side: horses, owners and what each owes (the records a yard keeps on its owners), charges, invoices and reminders. Xero stays the accounts, and Cgate keeps it up to date. The Xero page says this first, with a "Who does what" section; the invoicing page and the listing text say it too. Social profiles (S7): none yet. Add more search pages when Search Console shows what people search.
+
+**Next:** the adviser's check (section 4.3); the M6 listings (you, with the text above); Search Console (you, `GO_LIVE_CHECKLIST.md` 8.3).
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 

@@ -6,13 +6,15 @@ picks Home or the dashboard (core/urls.py).
 
 from django.urls import path
 
-from . import views
+from . import content, views
 
 app_name = 'marketing'
 
 urlpatterns = [
     path('features/', views.features, name='features'),
     path('features/<slug:area>/', views.feature, name='feature'),
+    # Pages made for one search each (content.TOPIC_PAGES).
+    *[path(f'{slug}/', views.topic, {'slug': slug}, name=f'topic-{slug}') for slug in content.TOPIC_PAGES],
     path('pricing/', views.pricing, name='pricing'),
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
