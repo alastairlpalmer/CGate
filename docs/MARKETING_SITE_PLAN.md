@@ -12,7 +12,18 @@ Status: **Agreed (7 December 2026). In progress.** Decisions D1, D3, D4 and D7 a
 
 **Videos, 7 December 2026:** all 7 made again with British dates, checked frame by frame (invented data only), and in the R2 bucket `cgate-videos`, folder `v1`. Their posters and captions are in `static/marketing/videos/`. `MARKETING_VIDEO_URL` on the Railway Web service is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1`.
 
-**Next:** the adviser's check (section 4.3); the M6 listings.
+**Speed, measured on 8 December 2026 (S8):** Lighthouse, phone profile, on the live site:
+
+| Page | Speed | Accessibility | Best practice | SEO | Largest paint |
+|---|---|---|---|---|---|
+| Home | 97 | 96, then 100 after a fix | 100 | 100 | 1.4 s |
+| Pricing | 98 | 100 | 100 | 100 | 2.3 s |
+| Yard features | 96 | 100 | 100 | 100 | 2.8 s |
+| Contact | 99 | 100 | 100 | 100 | 2.0 s |
+
+The fix: the hero's green "Paid" chip faded in, and a fade passes through weak contrast (3.4:1). It now pops in at full colour (5.1:1). The server answers in 9 to 150 ms, so a cache in front of the pages (F20) is not needed now. Home is 278 KB of HTML, 24 KB compressed (F19). The only other notes are about PostHog's script: 94 KB unused, and a 5-minute cache set by PostHog.
+
+**Next:** the adviser's check (section 4.3); the M6 listings; decisions D5, D8 and D11.
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 
