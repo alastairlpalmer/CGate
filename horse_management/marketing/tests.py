@@ -186,6 +186,11 @@ class ContactFormTests(TestCase):
         self.assertIsNone(ContactMessage.objects.get().emailed_at)
         self.assertEqual(mail.outbox, [])
 
+    def test_the_page_promises_a_reply_within_1_working_day(self):
+        self.assertIn('We reply within 1 working day', self.client.get(reverse('marketing:contact')).content.decode())
+        sent = self.client.get(reverse('marketing:contact') + '?sent=1').content.decode()
+        self.assertIn('We reply by email within 1 working day.', sent)
+
     def test_how_they_found_cgate_is_saved_and_emailed(self):
         from django.core import mail
 
