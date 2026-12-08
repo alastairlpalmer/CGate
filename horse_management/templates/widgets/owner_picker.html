@@ -2,12 +2,12 @@
 Owner picker: rendered by core.forms.OwnerPickerWidget, driven by
 static/js/owner_picker.js (the ownerPicker component).
 
-The <select> is the field the form posts. With JavaScript it is hidden
+The <select> is what the form posts. With JavaScript it is hidden
 and a search box takes its place: type part of a name, then choose. When
 the form allows it, the last row adds a new owner with the typed name
 (posted in <name>_new). Without JavaScript the select and the new-owner
 text box show, as on the site picker. The box comes before the select,
-so a script that focuses a new row's first field focuses the box.
+so a script that focuses a new row's first input focuses the box.
 
 A script that sets the select's value itself sends "picker-sync" to the
 select, so the search box shows the new choice.
