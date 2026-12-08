@@ -1,7 +1,7 @@
 # Pricing proposal: one price for each size of yard
 
-Status: **proposal, 8 December 2026.** Nothing on the site changes until
-you choose (section 6).
+Status: **chosen on 8 December 2026, and live on the site:** Option A,
+with the recommendations in section 4 (section 7).
 
 ## 1. The idea
 
@@ -120,3 +120,19 @@ About 1 day of work, with tests.
 5. Stop the 25% sign-up offer: yes or no?
 6. Do any yards pay you now? If yes, do they move to the band price, or
    keep their price until a date you choose?
+
+## 7. The choice (8 December 2026)
+
+1. **Option A:** £39, £99, £179 and £279 a month, plus VAT.
+2. **The bands:** up to 15, 16 to 40, 41 to 80 and 81 to 150 horses. Above
+   150, we agree a price.
+3. **No band "up to 5 horses".** Four bands are simpler, and £39 is low.
+4. **Pay for a year:** 2 months free.
+5. **The 25% sign-up offer:** stopped.
+6. **Yards that pay now:** they move to the band price if it is lower. If
+   it is higher, they keep their price for 12 months. (No site change.)
+
+On the site: `marketing/content.py` (`BANDS`, `quote`, `PRICING_FAQ`), the
+Pricing page, the Contact quote, Home, the search pages and guides, and the
+Pricing share picture. The contact topic "offer" is now "Start a free
+trial".

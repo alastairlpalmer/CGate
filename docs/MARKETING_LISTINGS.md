@@ -27,26 +27,32 @@ page.
 | Country | United Kingdom |
 | Language | English (UK) |
 | Who it is for | UK yards: livery, racing, polo and stud yards. Yard owners, yard managers and their staff. (Training and breeding records are coming.) |
-| Size of customer | 1 to 250 horses (more on request) |
+| Size of customer | 1 to 150 horses (more on request) |
 | Where it runs | In a web browser on a phone, a tablet or a computer. It can be installed on a phone's home screen. |
 | Free trial | 30 days |
 | Contract | Monthly. 1 month's notice. |
-| Set-up | Done for you, with your data moved in. Included in every plan. |
-| Support | Email. Included in every plan. |
-| Accounting link | Xero (Pro plan) |
+| Set-up | Done for you, with your data moved in. Included for every yard. |
+| Support | Email. Included for every yard. |
+| Accounting link | Xero (included for every yard) |
 
 ## 2. Pricing
 
-| Plan | Price | For |
-|---|---|---|
-| Core | £5 per horse, per month | Running the yard day to day: horses, health, feed, owners, staff |
-| Pro | £7 per horse, per month | The yard and its money: Core, plus maps, invoicing, charge approvals and Xero |
+One price a month for each size of yard. Every yard gets every feature
+(chosen on 8 December 2026: `docs/PRICING_PROPOSAL.md`, Option A).
+
+| Band | Horses | Price a month | Price a year (2 months free) |
+|---|---|---|---|
+| Small yard | Up to 15 | £39 | £390 |
+| Medium yard | 16 to 40 | £99 | £990 |
+| Large yard | 41 to 80 | £179 | £1,790 |
+| Very large yard | 81 to 150 | £279 | £2,790 |
+| More than 150 | | We agree a price | |
 
 - Prices do not include VAT.
-- Sign-up offer: 25% off the plan for the first 6 months.
-- Add-ons in build: Training (+£1.50 per horse) and Breeding (+£0.50 per
-  horse). A build partner uses them free until they are out, and for 6
-  months after.
+- No plans, no add-ons and no charge for each member of staff.
+- Training and Breeding are coming very soon, in every yard's price. A
+  build partner uses them first.
+- Review sites ask for a "starting price": use £39 a month, "flat rate".
 
 ## 3. Short description
 
@@ -66,13 +72,13 @@ Pick the one that fits the field.
 >
 > Cgate is not accounting software. It does the yard's side: horses, owners and what each owes, charges, invoices and reminders. With Xero, it keeps your accounts up to date, so nothing is typed twice.
 >
-> **Yard.** Every horse has one record: passport, photos, owners, placement and a timeline of every event. Vaccinations, worming, farrier, vet and dentist visits are recorded in a few taps, with a due list for the whole yard and email reminders to owners. Fields, barns and stables are on a map (Pro), with who is in each field and which ground is resting. Feed is recorded by the field.
+> **Yard.** Every horse has one record: passport, photos, owners, placement and a timeline of every event. Vaccinations, worming, farrier, vet and dentist visits are recorded in a few taps, with a due list for the whole yard and email reminders to owners. Fields, barns and stables are on a map, with who is in each field and which ground is resting. Feed is recorded by the field.
 >
-> **Office.** Owners and co-owners, each with their horses and what they owe. Yard staff add extra charges, and the office approves them (Pro). Monthly livery invoices are built from the records in one click, emailed to each owner, and sent to Xero, where payments are matched back (Pro). Staff have their own logins with set access, a weekly rota, and hours and holiday.
+> **Office.** Owners and co-owners, each with their horses and what they owe. Yard staff add extra charges, and the office approves them. Monthly livery invoices are built from the records in one click, emailed to each owner, and sent to Xero, where payments are matched back. Staff have their own logins with set access, a weekly rota, and hours and holiday.
 >
 > **Manage.** Training and breeding records are in build, with yards as build partners.
 >
-> Cgate works on a phone, a tablet and a computer. Set-up and moving your data in are done for you. Two plans: Core at £5 and Pro at £7 per horse, per month, plus VAT. Free 30-day trial, and 1 month's notice.
+> Cgate works on a phone, a tablet and a computer. Set-up and moving your data in are done for you. One price for each size of yard, with every feature: from £39 a month, plus VAT. Free 30-day trial, and 1 month's notice.
 
 ## 5. Features, for check lists
 
@@ -81,13 +87,13 @@ Directories often ask you to tick features from their list. Tick only these:
 - Horse records, with passports, photos and documents
 - Health records: vaccinations, worming, farrier, vet, dentist, worm egg counts
 - Due dates and reminders, with emails to owners
-- Field and stable management, with an interactive map (Pro)
+- Field and stable management, with an interactive map
 - Turnout, field rest and moves, with history
 - Feed records and feed stock
 - Owner and co-owner records
-- Invoicing and billing, with co-owner splits (Pro)
-- Payments, credit notes and statements (Pro)
-- Xero integration (Pro)
+- Invoicing and billing, with co-owner splits
+- Payments, credit notes and statements
+- Xero integration
 - Staff records, rota, hours and holiday
 - User roles and permissions
 - Two-step sign-in
@@ -177,7 +183,7 @@ in this film are invented."
 
 > Cgate is yard management software for UK yards: horses, owners,
 > health records, fields, charges, the staff rota and monthly invoices,
-> with a link to Xero (Pro plan). From £5 per horse a month, plus VAT. Ask
+> with a link to Xero. From £39 a month, with every feature, plus VAT. Ask
 > for a free 30-day trial: https://c-gate.app/contact/
 
 Settings for each film: public; not made for children; category Science &
@@ -287,14 +293,14 @@ in section 1.
 > Yard staff record the work where it happens, on a phone: vaccinations,
 > worming, the farrier, field moves and extras such as hay. At the end of
 > the month, Cgate makes each owner's invoice from these records, with a
-> share for each co-owner, and emails it. On the Pro plan, the invoices go
-> to Xero, and payments in Xero are matched back each night.
+> share for each co-owner, and emails it. The invoices go to Xero, and
+> payments in Xero are matched back each night.
 >
 > "[A sentence from you: why you made Cgate, and the problem it fixes for
 > yards.]" said [your name], [your role] of Cgate.
 >
-> Cgate costs £5 per horse a month (Core) or £7 (Pro), plus VAT. Set-up
-> and moving the yard's data in are included. Yards can ask for a free
+> Cgate costs one price for each size of yard, with every feature: from
+> £39 a month, plus VAT. Set-up and moving the yard's data in are included. Yards can ask for a free
 > 30-day trial at https://c-gate.app.
 >
 > **About Cgate:** Cgate is livery yard management software, made in the

@@ -2,8 +2,8 @@
 {% load marketing_search static %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
-{% block description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
-{% block og_description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
+{% block description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From {{ from_price }} a month, with every feature.{% endblock %}
+{% block og_description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From {{ from_price }} a month, with every feature.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
 {# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
@@ -26,7 +26,7 @@
             <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">Less admin, better records, and every extra billed to the right owner.</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
-                <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from &pound;5 per horse a month</a>
+                <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from {{ from_price }} a month, every feature</a>
             </div>
             <p class="mt-8 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         </div>
@@ -41,7 +41,7 @@
     <div class="mk-container mk-section">
         <div class="max-w-2xl">
             <h2 id="features-title" class="mk-h2">Better records in the yard.<br class="hidden sm:block"> Less admin in the office.</h2>
-            <p class="mk-lead mt-4">Yard keeps track of every horse: where it is, what it's due and what it eats. Office turns that into the right bill for each owner, and sends it to Xero. {% for plan in plans %}{{ plan.name }} is {{ plan.price_label }}{% if forloop.first %} and {% else %} per horse a month, plus VAT.{% endif %}{% endfor %}</p>
+            <p class="mk-lead mt-4">Yard keeps track of every horse: where it is, what it's due and what it eats. Office turns that into the right bill for each owner, and sends it to Xero. Every yard gets all of it, from {{ from_price }} a month, plus VAT.</p>
         </div>
         {# Yard and Office, each a panel of its own: the app's dark tile with a sand icon (as in its side bar), then each part with its icon. #}
         <div class="mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
@@ -59,7 +59,7 @@
                     <div id="{{ group.key }}" class="flex scroll-mt-24 gap-4 py-4">
                         <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-parchment text-forest">{% include "marketing/_icon.html" with name=group.icon cls="h-[18px] w-[18px]" %}</span>
                         <div>
-                            <dt class="flex items-center gap-2 font-semibold text-charcoal">{{ group.title }}{% if group.plan == "pro" %}<span class="mk-tag">Pro</span>{% endif %}</dt>
+                            <dt class="flex items-center gap-2 font-semibold text-charcoal">{{ group.title }}</dt>
                             <dd class="mt-0.5 text-charcoal-light">{{ group.line }}</dd>
                         </div>
                     </div>
@@ -77,7 +77,7 @@
             <div class="lg:col-span-7">
                 <h3 class="mk-h3 text-2xl">Training and Breeding</h3>
                 <p class="mt-3 max-w-xl leading-relaxed text-charcoal-light">Plan each horse's work, lot by lot, and see the week at a glance. Keep every mare, covering and foal in one place.</p>
-                <p class="mt-3 max-w-xl leading-relaxed text-charcoal-light">Build partners use them first: free until they're out, and for {{ partner_free_months }} months after.</p>
+                <p class="mt-3 max-w-xl leading-relaxed text-charcoal-light">They're in every yard's price. Build partners use them first, and help shape them.</p>
                 <a href="{% url 'marketing:feature' 'manage' %}" class="mk-link mt-4 inline-flex min-h-11 items-center">Become a build partner</a>
             </div>
         </div>

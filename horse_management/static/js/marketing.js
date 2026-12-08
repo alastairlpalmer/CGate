@@ -74,30 +74,24 @@
     }, 2000);
 })();
 
-// Pricing calculator (templates/marketing/pricing.html). The same sum as
-// marketing.content.quote(): (plan price + ticked add-ons) per horse,
-// times the horses. The offer is off the plan only: an add-on that is not
-// out yet costs nothing during it, so an add-on never lowers the bill.
+// Pricing (templates/marketing/pricing.html): the number of horses picks a
+// band, as marketing.content.band_for() does. The server marks the same
+// band, so the page is right without the script. Above the last band the
+// page says that we agree a price.
 (function () {
     'use strict';
-    var form = document.querySelector('[data-calculator]');
+    var form = document.querySelector('[data-bands-form]');
     if (!form) { return; }
     var number = form.querySelector('[data-horses]');
     var slider = form.querySelector('[data-horse-slider]');
-    var plans = form.querySelectorAll('[data-plan]');
-    var addons = form.querySelectorAll('[data-addon]');
-    var months = Number(form.getAttribute('data-months'));
-    var standard = Number(form.getAttribute('data-offer'));
+    var bands = Array.prototype.slice.call(form.querySelectorAll('[data-band]'));
+    var priced = form.querySelector('[data-out-priced]');
+    var custom = form.querySelector('[data-out-custom]');
     var large = Number(slider.max);
     var most = Number(number.max) || 100000;
 
-    function money(value) {
-        var pence = Math.round(value * 100);
-        var whole = pence % 100 === 0;
-        return '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
-    }
     function put(name, text) {
-        var els = document.querySelectorAll('[data-out="' + name + '"]');
+        var els = form.querySelectorAll('[data-out="' + name + '"]');
         for (var i = 0; i < els.length; i++) { els[i].textContent = text; }
     }
     function horses() {
@@ -109,32 +103,17 @@
         var count = horses();
         if (from !== 'number') { number.value = count; }
         if (from !== 'slider') { slider.value = Math.min(count, large); }
-        var pence = 0;
-        var planPence = 0;
-        var planName = '';
-        var building = [];
-        var i;
-        for (i = 0; i < plans.length; i++) {
-            if (plans[i].checked) { planPence = Math.round(Number(plans[i].getAttribute('data-price')) * 100); pence += planPence; planName = plans[i].getAttribute('data-name'); }
-        }
-        for (i = 0; i < addons.length; i++) {
-            if (!addons[i].checked) { continue; }
-            pence += Math.round(Number(addons[i].getAttribute('data-price')) * 100);
-            building.push(addons[i].getAttribute('data-name'));
-        }
-        var monthly = pence * count / 100;
-        var percent = standard;
-        var offer = Math.round(planPence * count * (100 - percent) / 100) / 100;
-        put('plan', planName);
-        put('monthly', money(monthly));
-        put('per-horse', money(pence / 100));
+        var match = null;
+        bands.forEach(function (band) {
+            var on = !match && count <= Number(band.getAttribute('data-up-to'));
+            if (on) { match = band; }
+            band.classList.toggle('is-current', on);
+            if (on) { band.setAttribute('aria-current', 'true'); } else { band.removeAttribute('aria-current'); }
+        });
+        priced.hidden = !match;
+        custom.hidden = !!match;
+        if (match) { put('monthly', match.getAttribute('data-price')); }
         put('horses', count);
-        put('offer-monthly', money(offer));
-        put('saving', money((monthly - offer) * months));
-        put('soon', building.join(' and '));
-        put('percent', percent);
-        form.querySelector('[data-offer="standard"]').hidden = building.length > 0;
-        form.querySelector('[data-offer="partner"]').hidden = building.length === 0;
         // How much of the track is filled (marketing.input.css, .mk-range).
         slider.style.setProperty('--fill', ((Math.min(count, large) - 1) / (large - 1) * 100) + '%');
         slider.setAttribute('aria-valuetext', count + ' horses');
@@ -146,39 +125,7 @@
     for (var s = 0; s < steps.length; s++) {
         steps[s].addEventListener('click', function () { number.value = horses() + Number(this.getAttribute('data-step')); update(); });
     }
-    var inputs = form.querySelectorAll('[data-plan], [data-addon]');
-    for (var m = 0; m < inputs.length; m++) { inputs[m].addEventListener('change', function () { update(); }); }
-
-    // "Work out my price" on a plan card: pick that plan and go to the calculator, without a reload.
-    var choose = document.querySelectorAll('[data-choose-plan]');
-    for (var c = 0; c < choose.length; c++) {
-        choose[c].addEventListener('click', function (e) {
-            var key = this.getAttribute('data-choose-plan');
-            for (var p = 0; p < plans.length; p++) { plans[p].checked = plans[p].value === key; }
-            update();
-            e.preventDefault();
-            var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            document.getElementById('calculator').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-        });
-    }
     update();
-
-    // Phones: a bar with the price while the inputs are on screen and the result is not.
-    var bar = form.querySelector('[data-calc-bar]');
-    var fields = form.querySelector('[data-calc-inputs]');
-    var result = document.getElementById('calc-result');
-    if (bar && fields && result && 'IntersectionObserver' in window) {
-        var fieldsShown = false;
-        var resultShown = false;
-        var watch = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.target === fields) { fieldsShown = entry.isIntersecting; } else { resultShown = entry.isIntersecting; }
-            });
-            bar.hidden = !(fieldsShown && !resultShown);
-        });
-        watch.observe(fields);
-        watch.observe(result);
-    }
 })();
 
 // Contact form (marketing/contact.html): after a send with errors, focus

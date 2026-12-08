@@ -39,9 +39,9 @@ tools/demo_videos/; marketing/videos.py says where each file is.
 {# What is in the area, in the same groups as Home. #}
 <section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="area-features-title">
     <div class="mk-container mk-section">
-        <h2 id="area-features-title" class="mk-h2">{% if area.addons %}What's coming in Training and Breeding{% else %}Everything in {{ area.name }}{% endif %}</h2>
+        <h2 id="area-features-title" class="mk-h2">{% if area.coming %}What's coming in Training and Breeding{% else %}Everything in {{ area.name }}{% endif %}</h2>
         {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups %}{% endif %}
-        {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
+        {% if area.coming %}{% include "marketing/_coming.html" with coming=area.coming %}{% endif %}
         <div class="mt-12 max-w-xl">
             <h3 class="font-semibold text-charcoal">Read next</h3>
             <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
