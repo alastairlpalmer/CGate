@@ -1,7 +1,7 @@
 // The still parts of a finished video, drawn by the browser so that they use
-// the site's own fonts and colours: the background with the app's window,
-// and one picture for each label. finish.py puts the recording into the
-// window and the labels at the foot.
+// the site's own fonts and colours: the background under the app,
+// and one picture for each label. finish.py puts the recording on the
+// background and the labels at the foot.
 //
 //   node art.js <folder>      (reads <folder>/log.json, writes <folder>/art/)
 //
@@ -12,10 +12,11 @@ const path = require('path');
 
 const LAYOUT = {
   width: 1920, height: 1200,
-  // The window: a bar, then the app at 1664 x 1040 (1440 x 900 at 1.156).
-  window: { x: 128, y: 40, width: 1664, bar: 34, content: 1040, radius: 18 },
+  // The app fills the whole frame: 1152 x 720 at 1.667 (docs/DESIGN_REVIEW.md,
+  // finding 29: in a window on a grid, its text was too small to read).
+  window: { x: 0, y: 0, width: 1920, bar: 0, content: 1200, radius: 0 },
   // The middle of the label, from the top.
-  labelY: 1157,
+  labelY: 1136,
 };
 const FONTS = path.resolve(__dirname, '../../static/fonts');
 const FACES = `
@@ -27,25 +28,11 @@ const { title, log } = JSON.parse(fs.readFileSync(path.join(folder, 'log.json'),
 const out = path.join(folder, 'art');
 fs.mkdirSync(out, { recursive: true });
 
-// The colours of the marketing site's hero (tailwind.config.js): forest,
-// a lighter forest, and a fine grid.
-const w = LAYOUT.window;
+// The background under the app: the app fills the frame, so only its own
+// cream shows. No window bar, gradient or grid.
 const BACKGROUND = `<!doctype html><html><head><style>${FACES}
-  body { margin: 0; width: ${LAYOUT.width}px; height: ${LAYOUT.height}px; overflow: hidden;
-    background: linear-gradient(135deg, #4F727D 0%, #3D5A63 48%, #2E454C 100%); font-family: "Source Sans 3"; }
-  .grid { position: absolute; inset: 0; opacity: .07;
-    background-image: linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px);
-    background-size: 48px 48px; }
-  .window { position: absolute; left: ${w.x}px; top: ${w.y}px; width: ${w.width}px; height: ${w.bar + w.content}px;
-    border-radius: ${w.radius}px; background: #F5F2EA; overflow: hidden;
-    box-shadow: 0 34px 80px rgba(16, 30, 34, .45), 0 0 0 1px rgba(255, 255, 255, .08); }
-  .bar { height: ${w.bar}px; background: #fff; border-bottom: 1px solid #E6E1D1; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
-  .dot { width: 11px; height: 11px; border-radius: 50%; background: #E6E1D1; }
-  .name { margin: 0 auto; transform: translateX(-30px); padding: 3px 14px; border-radius: 7px; background: #F5F2EA;
-    color: #56737A; font-size: 14px; }
-</style></head><body><div class="grid"></div>
-  <div class="window"><div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>
-  <span class="name">Cgate · Hill Farm Livery · example data</span></div></div></body></html>`;
+  body { margin: 0; width: ${LAYOUT.width}px; height: ${LAYOUT.height}px; overflow: hidden; background: #F5F2EA; }
+</style></head><body></body></html>`;
 
 const LABEL = (text) => `<!doctype html><html><head><style>${FACES}
   body { margin: 0; background: transparent; }

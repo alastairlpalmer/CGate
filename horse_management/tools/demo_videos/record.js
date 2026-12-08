@@ -4,7 +4,7 @@
 //   node record.js <scene> <base url> <folder> [--dry]
 //
 // The browser runs with a window on a virtual screen (Xvfb, DISPLAY), at
-// 1440 x 900 CSS pixels drawn at 2x, so the finished video stays sharp when
+// 1152 x 720 CSS pixels drawn at 2x, so the finished video stays sharp when
 // it zooms in. --dry runs without a screen and takes a picture at each
 // label instead: a quick way to check a scene.
 //
@@ -20,8 +20,8 @@ const scenes = require('./scenes.js');
 
 const [, , SCENE, BASE, FOLDER, ...flags] = process.argv;
 const DRY = flags.includes('--dry');
-const W = 1440;
-const H = 900;
+const W = 1152;
+const H = 720;
 const SCALE = 2;
 const USER = 'sam';
 const PASSWORD = 'DemoYard123!';
@@ -61,7 +61,7 @@ const POINTER = `(() => {
     document.body.append(ring, arrow);
     // A blank page has no sessionStorage: start in the middle there.
     const store = (() => { try { return window.sessionStorage; } catch (e) { return null; } })();
-    const at = JSON.parse((store && store.getItem('demo-pointer')) || '{"x": 720, "y": 450}');
+    const at = JSON.parse((store && store.getItem('demo-pointer')) || '{"x": 576, "y": 360}');
     const place = (x, y) => {
       arrow.style.transform = 'translate(' + (x - 4) + 'px,' + (y - 2) + 'px)';
       ring.style.transform = 'translate(' + (x - 23) + 'px,' + (y - 23) + 'px)';
@@ -96,7 +96,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('response', (r) => { if (r.status() >= 500) errors.push('HTTP ' + r.status() + ' ' + r.url()); });
 
-  // The page must be exactly 1440 x 900. The browser's own bar is above the
+  // The page must be exactly W x H (1152 x 720). The browser's own bar is above the
   // page, and only the part below it is recorded. The window is 60 pixels
   // taller than the page: the bubble that shows a link's address when the
   // pointer is on it draws there, below the part that is recorded.
@@ -111,7 +111,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: false });
     await sleep(300);
     const size = await page.evaluate(() => [window.innerWidth, window.innerHeight, window.devicePixelRatio]);
-    if (size[0] !== W || size[1] !== H || size[2] !== SCALE) throw new Error('The page is ' + size.join(' x ') + ', not 1440 x 900 at 2x.');
+    if (size[0] !== W || size[1] !== H || size[2] !== SCALE) throw new Error('The page is ' + size.join(' x ') + ', not ' + W + ' x ' + H + ' at 2x.');
   }
 
   await page.goto(BASE + '/accounts/login/');
@@ -122,7 +122,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
   // ── What a scene can do ──
   const log = [];
   let t0 = Date.now();
-  let at = { x: 720, y: 450 };
+  let at = { x: 576, y: 360 };
   let stepNumber = 0;
   const mark = (entry) => log.push({ t: Date.now() - t0, ...entry });
 

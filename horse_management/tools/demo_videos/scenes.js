@@ -58,7 +58,7 @@ module.exports = {
       await s.click('#horse-preview-open-full');
       await s.settle(1200);
 
-      await s.label('Pedigree, placement and moves');
+      await s.label('Pedigree, stable or field, and moves');
       await s.point(s.page.locator('main').getByText('Pedigree', { exact: true }).first());
       await s.sleep(1100);
       await s.click(button(s, 'Move'));
@@ -86,7 +86,7 @@ module.exports = {
       await s.settle(900);
       await s.zoom(null);
 
-      await s.label('It is on the Timeline at once');
+      await s.label('It\'s on the timeline straight away');
       const timeline = s.page.locator('main', { hasText: 'Timeline' }).locator('text=Timeline').first();
       await s.point(timeline);
       await s.sleep(1800);
@@ -191,7 +191,7 @@ module.exports = {
       if ((await health.getAttribute('aria-expanded')) !== 'true') await s.click(health, { dx: 10 });
       await s.click(s.page.locator('a[href="/health/farrier/"]:visible').first());
       await s.settle(1100);
-      await s.label('What is due, and what is overdue');
+      await s.label('What\'s due, and what\'s overdue');
       const due = s.page.locator('main a[href^="/health/farrier/add/?horse="]:visible');
       await s.zoom(due.first().locator('xpath=..'), 1.3);
       await s.point(due.first());
@@ -275,17 +275,17 @@ module.exports = {
       await s.click(anyButton(s, 'Open full page', 'main'));
       await s.settle(1500);
 
-      await s.label('The invoice builds itself');
+      await s.label('Made from the month\'s records');
       await s.click(anyButton(s, /Create Invoice/i, 'main'));
       await s.settle(1800);
       await s.scroll(240);
       await s.sleep(1200);
 
-      await s.label('One click');
+      await s.label('Send it');
       await s.click(s.page.locator('main button[type="submit"]:visible', { hasText: /Create Invoice/i }).first());
       await s.settle(1800);
 
-      await s.label('Sent to the owner by email');
+      await s.label('Emailed to the owner');
       await s.click(anyButton(s, /Send Invoice/i, 'main'));
       await s.settle(900);
       // On the invoice's own page, Send sends at once and says to whom.

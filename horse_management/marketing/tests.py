@@ -61,12 +61,21 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
-        # Training and Breeding are in build: one line on Home, with their page.
-        self.assertIn('In build: Training and Breeding.', html)
+        # Training and Breeding are not out: a still under a sand tint, "Coming very soon", with their page.
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertIn('Become a build partner', html)
         self.assertIn('href="/features/manage/"', html)
-        # The hero: the dashboard, then one invoice out of it, to the owner and to Xero, in words for a
-        # screen reader too.
-        self.assertIn("An example yard's dashboard: 24 horses on today", html)
+        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
+        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
+        self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
+        self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
+        self.assertIn('Add a charge for Pip', html)
+        # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
+        # shows it; without the script the picture is one still.
+        self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
+        self.assertIn('Pause the demo', html)
+        self.assertIn('Less admin, better records, and every extra billed to the right owner.', html)
         self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
@@ -335,95 +344,77 @@ class ContactFormTests(TestCase):
 
 @override_settings(MARKETING_SITE_ENABLED=True)
 class PricingTests(TestCase):
+    """One price for each size of yard, with every feature (docs/PRICING_PROPOSAL.md, Option A)."""
 
-    def test_core_and_pro_have_one_price_per_horse(self):
+    def test_each_band_has_one_price_with_every_feature(self):
         from decimal import Decimal
 
-        from .content import quote
+        from .content import BANDS, quote
 
-        self.assertEqual(quote(1, 'core')['per_horse'], Decimal('5'))
-        self.assertEqual(quote(1, 'pro')['per_horse'], Decimal('7'))     # Core + maps (+1) + invoicing (+1)
-
-    def test_the_quote_adds_the_add_ons_per_horse(self):
-        from decimal import Decimal
-
-        from .content import quote
-
-        q = quote(22, 'pro')
-        self.assertEqual(q['monthly'], Decimal('154'))
-        self.assertEqual(q['percent'], 25)
-        self.assertEqual(q['offer_label'], '£115.50')
-        q = quote(10, 'core', ['training', 'breeding'])                  # 5 + 1.50 + 0.50
-        self.assertEqual(q['monthly'], Decimal('70'))
-        self.assertEqual(q['partner'], ['Training', 'Breeding'])
-        self.assertEqual(q['percent'], 25)
-        self.assertEqual(q['offer_label'], '£37.50')                     # 25% off the plan; the add-ons are free
-
-    def test_an_add_on_never_makes_the_offer_cheaper(self):
-        """Decision D1 (docs/MARKETING_SITE_PLAN.md): the build-partner offer gave
-        50% off, so a yard paid less by ticking a module it did not need."""
-        from .content import ADDONS, quote
-
-        for plan in ('core', 'pro'):
-            for horses in (1, 7, 22, 250):
-                alone = quote(horses, plan)
-                for keys in ([a['key'] for a in ADDONS[:1]], [a['key'] for a in ADDONS]):
-                    with_addons = quote(horses, plan, keys)
-                    self.assertEqual(with_addons['offer_monthly'], alone['offer_monthly'], (plan, horses, keys))
-                    self.assertGreater(with_addons['monthly'], alone['monthly'], (plan, horses, keys))
+        self.assertEqual([(band['up_to'], band['price']) for band in BANDS],
+                         [(15, Decimal('39')), (40, Decimal('99')), (80, Decimal('179')), (150, Decimal('279'))])
+        self.assertEqual([band['horses_label'] for band in BANDS],
+                         ['Up to 15 horses', '16 to 40 horses', '41 to 80 horses', '81 to 150 horses'])
+        self.assertEqual([band['year_label'] for band in BANDS], ['£390', '£990', '£1,790', '£2,790'])  # 2 months free
+        for horses, key in ((1, 'small'), (15, 'small'), (16, 'medium'), (40, 'medium'), (41, 'large'), (80, 'large'),
+                            (81, 'very-large'), (150, 'very-large')):
+            self.assertEqual(quote(horses)['band']['key'], key, horses)
+        # Above the last band we agree a price.
+        self.assertTrue(quote(151)['custom'])
+        self.assertIsNone(quote(151)['band'])
 
     def test_bad_input_is_made_safe(self):
         from .content import EXAMPLE_HORSES, quote, quote_from_spec
 
         self.assertEqual(quote('lots')['horses'], EXAMPLE_HORSES)
         self.assertEqual(quote(-4)['horses'], 1)
-        self.assertEqual(quote(150)['horses'], 150)                      # no size limit
         self.assertEqual(quote(10**9)['horses'], 100_000)
-        self.assertEqual(quote(5, 'gold')['plan']['key'], 'pro')
-        self.assertEqual(quote_from_spec('horses=5&plan=core&addons=nope,training')['addon_keys'], ['training'])
+        # An older link with a plan and add-ons: only the horses count now.
+        self.assertEqual(quote_from_spec('horses=5&plan=core&addons=nope,training')['band']['key'], 'small')
         self.assertIsNone(quote_from_spec('plan=core'))
 
-    def test_the_page_opens_on_pro_with_the_default_quote(self):
+    def test_the_page_opens_on_the_band_of_the_example_yard(self):
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('data-out="monthly">£140</span>', html)      # 20 x 7
+        self.assertIn('data-out="monthly">£99</span>', html)                  # 20 horses: Medium yard
+        self.assertRegex(html, r'class="mk-band is-current" data-band data-up-to="40"')
+        self.assertEqual(len(re.findall(r'class="mk-band is-current"', html)), 1)
         self.assertIn('a month + VAT', html)
-        self.assertIn("No card needed. We'll reply within 1 working day.", html)
         for worry in ('Can we try it first?', 'Do we have to type in all our data?', 'What support do we get?',
-                      'How does billing work?', 'What if we want to leave?'):
+                      'How does billing work?', 'What if we want to leave?', 'How do you count horses?',
+                      'Do you charge for each member of staff?'):
             self.assertIn(worry, html)
-        # Core and Pro side by side: each feature group, and what every plan has.
-        self.assertIn('Core and Pro, side by side', html)
+        # Every feature, for every yard: no plans, no add-ons and no sign-up offer.
+        self.assertIn('Every feature, for every yard', html)
         self.assertIn('Fields and stables', html)
         self.assertIn('Set up with you', html)
-        self.assertIn('In build', html)
-        self.assertRegex(html, r'value="pro"[^>]*checked')
-        self.assertNotRegex(html, r'value="training"[^>]*checked')
-        self.assertNotIn('C-vet', html)
+        self.assertIn('Coming very soon', html)
+        self.assertNotRegex(html, r'\b(Core|Pro)\b')
+        for old in ('per horse', 'sign-up offer', '% off', 'C-vet'):
+            self.assertNotIn(old, html)
 
-    def test_a_large_yard_gets_a_price_with_no_cut_off(self):
+    def test_a_yard_over_the_last_band_is_asked_to_agree_a_price(self):
         html = self.client.get(reverse('marketing:pricing') + '?horses=150').content.decode()
-        self.assertIn('data-out="monthly">£1,050</span>', html)    # 150 x 7
-        self.assertNotIn('More than 60', html)
+        self.assertIn('data-out="monthly">£279</span>', html)
+        html = self.client.get(reverse('marketing:pricing') + '?horses=151').content.decode()
+        self.assertIn("More than 150 horses? We'll agree a price with you.", html)
+        self.assertRegex(html, r'<p data-out-priced hidden>')
+        self.assertNotIn('class="mk-band is-current"', html)
 
-    def test_a_link_can_open_the_calculator_with_choices(self):
-        html = self.client.get(reverse('marketing:pricing') + '?plan=core&horses=12&addon=training').content.decode()
-        self.assertIn('data-out="monthly">£78</span>', html)       # 12 x 6.50
-        self.assertRegex(html, r'value="core"[^>]*checked')
-        self.assertRegex(html, r'value="training"[^>]*checked')
-        self.assertIn('Free while we build them', html)
-        self.assertIn("costs nothing until it's out", html)
-        self.assertNotIn('50% off', html)
-
-    def test_claim_this_offer_carries_the_quote_to_the_contact_page(self):
-        url = reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding&topic=offer'
-        html = self.client.get(url).content.decode()
-        self.assertIn('Your quote', html)
-        self.assertIn('£121', html)                                # 22 x 5.50
-        self.assertIn('Core + Breeding', html)
-        self.assertIn('25% off your first 6 months: £82.50 a month', html)     # 22 x 5 x 0.75
-        self.assertIn("Breeding: free until it's out, and for 6 months after.", html)
+    def test_the_trial_button_carries_the_horses_to_the_contact_page(self):
+        html = self.client.get(reverse('marketing:contact') + '?horses=22&topic=offer').content.decode()
+        self.assertIn('Your price', html)
+        self.assertIn('£99 <span', html)
+        self.assertIn('22 horses &middot; Medium yard, with every feature', html)
+        self.assertIn('Or £990 a year: 2 months free', html)
         self.assertRegex(html, r'name="horses" value="22"')
         self.assertRegex(html, r'value="offer"[^>]*checked')
+        self.assertIn('Start a free trial', html)
+        # An older link with a plan and an add-on gives the same price.
+        old = self.client.get(reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding').content.decode()
+        self.assertIn('£99 <span', old)
+        big = self.client.get(reverse('marketing:contact') + '?horses=400').content.decode()
+        self.assertIn("We'll agree a price with you", big)
+        self.assertIn('400 horses: more than 150', big)
 
 
 @override_settings(
@@ -442,10 +433,8 @@ class QuoteMessageTests(TestCase):
         post = {**GOOD_POST, 'topic': 'offer', 'quote_spec': 'horses=22&plan=pro&addons='}
         self.client.post(reverse('marketing:contact'), post)
         message = ContactMessage.objects.get()
-        self.assertIn('22 horses', message.quote)
-        self.assertIn('Pro · £154 a month + VAT', message.quote)
-        self.assertIn('25% off for 6 months (£115.50 a month)', message.quote)
-        self.assertIn('£154 a month + VAT', mail.outbox[0].alternatives[0][0])
+        self.assertEqual(message.quote, '22 horses · Medium yard (16 to 40 horses) · £99 a month + VAT, or £990 a year')
+        self.assertIn('£99 a month + VAT', mail.outbox[0].alternatives[0][0])
 
 
 class DemoDatesTests(TestCase):
@@ -474,38 +463,30 @@ class AreaTests(TestCase):
     """The features are grouped as the app is: Yard, Manage and Office (decision of 7 December 2026)."""
 
     def test_the_areas_follow_the_app_side_bar(self):
-        from .content import AREAS, CORE_GROUPS, PRO_GROUPS, areas
+        from .content import AREAS, areas
 
         self.assertEqual([area['name'] for area in AREAS], ['Yard', 'Manage', 'Office'])
         by_key = {area['key']: area for area in areas()}
         self.assertEqual([g['key'] for g in by_key['yard']['groups']], ['horses', 'health', 'feed', 'maps'])
-        self.assertEqual([a['key'] for a in by_key['manage']['addons']], ['training', 'breeding'])
+        self.assertEqual([item['key'] for item in by_key['manage']['coming']], ['training', 'breeding'])
         self.assertEqual([g['key'] for g in by_key['office']['groups']], ['owners', 'staff', 'invoicing', 'charges', 'xero'])
-        # Staff is in Core; charge approvals go with invoicing in Pro.
-        self.assertIn('staff', [g['key'] for g in CORE_GROUPS])
-        self.assertIn('charges', [g['key'] for g in PRO_GROUPS])
 
-    def test_home_shows_yard_and_office_and_tags_pro_only(self):
+    def test_home_shows_yard_and_office_with_no_plan_tags(self):
         html = self.client.get('/').content.decode()
         for key in ('yard', 'office', 'staff', 'charges', 'feed'):
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("Logins, the week's rota, hours and holiday."), html)
-        # Pro is tagged; Core is the default and has no tag.
-        self.assertRegex(html, r'Extras, checked by the office<span class="mk-tag">Pro</span>')
-        self.assertRegex(html, r'>Staff</dt>')
-        self.assertNotIn('>Core</span>', html)
+        # Every yard gets every feature: no plan tags.
+        self.assertIn('>Extras, checked by the office</dt>', html)
+        self.assertNotIn('<span class="mk-tag">Pro</span>', html)
+        self.assertIn('Every yard gets all of it, from £39 a month, plus VAT.', html)
 
-    def test_pricing_compares_core_and_pro_by_area(self):
-        from .content import plan_table
-
+    def test_pricing_lists_every_feature_by_area(self):
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertEqual([area['name'] for area in plan_table()], ['Yard', 'Office'])
-        self.assertRegex(html, r'scope="rowgroup"[^>]*>Yard</th>')
-        self.assertRegex(html, r'scope="rowgroup"[^>]*>Office</th>')
-        # A Pro group: no tick for Core.
-        row = re.search(r'<tr id="xero".*?</tr>', html, re.S).group(0)
-        self.assertEqual(row.count('>Yes</span>'), 1)
-        self.assertIn('>No</span>', row)
+        self.assertIn('<h3 class="mk-h3">Yard</h3>', html)
+        self.assertIn('<h3 class="mk-h3">Office</h3>', html)
+        self.assertIn('id="xero"', html)
+        self.assertIn('Included for every yard', html)
 
 
 class TrialAndNoticeTests(TestCase):
@@ -590,6 +571,18 @@ class FeaturePageTests(TestCase):
         self.assertNotIn('horses.jpg', html)  # Yard's films are on the Yard page only.
 
     @FILMS
+    def test_a_film_whose_features_are_not_out_shows_a_still(self):
+        # Training and Breeding are not out: the Manage page shows the still under a sand tint, with
+        # "Coming very soon", and no film, steps or video search data.
+        html = self.html('manage')
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertNotIn('<video', html)
+        self.assertNotIn('data-start', html)
+        self.assertNotIn('VideoObject', html)
+        self.assertIn('in this picture are invented', html)
+
+    @FILMS
     def test_with_the_films_on_line_search_engines_see_each_film(self):
         import json
 
@@ -660,7 +653,9 @@ class HomeQuickVideoTests(TestCase):
 
         html = self.client.get('/').content.decode()
         self.assertEqual(HOME_VIDEOS[0], 'locations')
-        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS))  # every video has a tab
+        # Every film has a tab, but a film whose features are not out yet ("soon").
+        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS if not video.get('soon')))
+        self.assertNotIn('quick-tab-training', html)
         tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
         self.assertEqual(tabs, HOME_VIDEOS)
         self.assertIn('href="/features/yard/#film-locations"', html)
@@ -675,7 +670,9 @@ class HomeQuickVideoTests(TestCase):
     def test_with_the_films_on_line_each_tab_plays_its_quick_version(self):
         html = self.client.get('/').content.decode()
         self.assertIn('<source src="https://videos.example.com/cgate/quick/locations.mp4" type="video/mp4">', html)
-        self.assertEqual(html.count('<video'), 7)
+        from .content import HOME_VIDEOS
+
+        self.assertEqual(html.count('<video'), len(HOME_VIDEOS))  # One for each tab: not Training, not out yet.
 
     def test_each_quick_version_keeps_steps_that_its_video_has(self):
         from .content import VIDEOS
@@ -713,8 +710,9 @@ class TopicPageTests(TestCase):
                 self.assertIn(escape(question), html, slug)
             for key in page['videos']:
                 self.assertIn(f'id="film-{key}"', html, slug)
-            # The Pro plan box shows only on a page with points (the Office pages).
-            self.assertEqual('£7 per horse, per month' in html, bool(page.get('points')), slug)
+            # The price box shows only on a page with points (the Office pages).
+            self.assertEqual("In every yard's price: one price for your size of yard" in html, bool(page.get('points')),
+                             slug)
             self.assertIn('Last updated <time datetime="2026-12-08">8 December 2026</time>', html, slug)
 
     def test_the_buyers_guide_has_its_checks_and_says_when_cgate_is_not_right(self):
@@ -729,7 +727,7 @@ class TopicPageTests(TestCase):
         self.assertIn('When Cgate is not the right choice', html)
         self.assertIn('Cgate links to Xero only.', html)
         self.assertIn('Cgate does not do bookings.', html)
-        self.assertIn('30 horses on Pro is £210 a month, plus VAT.', html)
+        self.assertIn('£39 up to 15, £99 up to 40, £179 up to 80 and £279 up to 150 horses a month, plus VAT.', html)
         self.assertIn('href="/features/yard/"', html)  # "Everything in Yard"
 
     def test_the_spreadsheet_guide_compares_task_by_task(self):

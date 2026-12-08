@@ -58,8 +58,9 @@
             paused = !paused;
             toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
             toggle.querySelector('[data-rotate-label]').textContent = paused ? 'Play the changing words' : 'Pause the changing words';
-            toggle.querySelector('[data-rotate-icon="pause"]').hidden = paused;
-            toggle.querySelector('[data-rotate-icon="play"]').hidden = !paused;
+            // An <svg> has no "hidden" property: set the attribute.
+            toggle.querySelector('[data-rotate-icon="pause"]').toggleAttribute('hidden', paused);
+            toggle.querySelector('[data-rotate-icon="play"]').toggleAttribute('hidden', !paused);
         });
     }
     window.setInterval(function () {
@@ -73,30 +74,24 @@
     }, 2000);
 })();
 
-// Pricing calculator (templates/marketing/pricing.html). The same sum as
-// marketing.content.quote(): (plan price + ticked add-ons) per horse,
-// times the horses. The offer is off the plan only: an add-on that is not
-// out yet costs nothing during it, so an add-on never lowers the bill.
+// Pricing (templates/marketing/pricing.html): the number of horses picks a
+// band, as marketing.content.band_for() does. The server marks the same
+// band, so the page is right without the script. Above the last band the
+// page says that we agree a price.
 (function () {
     'use strict';
-    var form = document.querySelector('[data-calculator]');
+    var form = document.querySelector('[data-bands-form]');
     if (!form) { return; }
     var number = form.querySelector('[data-horses]');
     var slider = form.querySelector('[data-horse-slider]');
-    var plans = form.querySelectorAll('[data-plan]');
-    var addons = form.querySelectorAll('[data-addon]');
-    var months = Number(form.getAttribute('data-months'));
-    var standard = Number(form.getAttribute('data-offer'));
+    var bands = Array.prototype.slice.call(form.querySelectorAll('[data-band]'));
+    var priced = form.querySelector('[data-out-priced]');
+    var custom = form.querySelector('[data-out-custom]');
     var large = Number(slider.max);
     var most = Number(number.max) || 100000;
 
-    function money(value) {
-        var pence = Math.round(value * 100);
-        var whole = pence % 100 === 0;
-        return '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
-    }
     function put(name, text) {
-        var els = document.querySelectorAll('[data-out="' + name + '"]');
+        var els = form.querySelectorAll('[data-out="' + name + '"]');
         for (var i = 0; i < els.length; i++) { els[i].textContent = text; }
     }
     function horses() {
@@ -108,32 +103,17 @@
         var count = horses();
         if (from !== 'number') { number.value = count; }
         if (from !== 'slider') { slider.value = Math.min(count, large); }
-        var pence = 0;
-        var planPence = 0;
-        var planName = '';
-        var building = [];
-        var i;
-        for (i = 0; i < plans.length; i++) {
-            if (plans[i].checked) { planPence = Math.round(Number(plans[i].getAttribute('data-price')) * 100); pence += planPence; planName = plans[i].getAttribute('data-name'); }
-        }
-        for (i = 0; i < addons.length; i++) {
-            if (!addons[i].checked) { continue; }
-            pence += Math.round(Number(addons[i].getAttribute('data-price')) * 100);
-            building.push(addons[i].getAttribute('data-name'));
-        }
-        var monthly = pence * count / 100;
-        var percent = standard;
-        var offer = Math.round(planPence * count * (100 - percent) / 100) / 100;
-        put('plan', planName);
-        put('monthly', money(monthly));
-        put('per-horse', money(pence / 100));
+        var match = null;
+        bands.forEach(function (band) {
+            var on = !match && count <= Number(band.getAttribute('data-up-to'));
+            if (on) { match = band; }
+            band.classList.toggle('is-current', on);
+            if (on) { band.setAttribute('aria-current', 'true'); } else { band.removeAttribute('aria-current'); }
+        });
+        priced.hidden = !match;
+        custom.hidden = !!match;
+        if (match) { put('monthly', match.getAttribute('data-price')); }
         put('horses', count);
-        put('offer-monthly', money(offer));
-        put('saving', money((monthly - offer) * months));
-        put('soon', building.join(' and '));
-        put('percent', percent);
-        form.querySelector('[data-offer="standard"]').hidden = building.length > 0;
-        form.querySelector('[data-offer="partner"]').hidden = building.length === 0;
         // How much of the track is filled (marketing.input.css, .mk-range).
         slider.style.setProperty('--fill', ((Math.min(count, large) - 1) / (large - 1) * 100) + '%');
         slider.setAttribute('aria-valuetext', count + ' horses');
@@ -145,39 +125,7 @@
     for (var s = 0; s < steps.length; s++) {
         steps[s].addEventListener('click', function () { number.value = horses() + Number(this.getAttribute('data-step')); update(); });
     }
-    var inputs = form.querySelectorAll('[data-plan], [data-addon]');
-    for (var m = 0; m < inputs.length; m++) { inputs[m].addEventListener('change', function () { update(); }); }
-
-    // "Work out my price" on a plan card: pick that plan and go to the calculator, without a reload.
-    var choose = document.querySelectorAll('[data-choose-plan]');
-    for (var c = 0; c < choose.length; c++) {
-        choose[c].addEventListener('click', function (e) {
-            var key = this.getAttribute('data-choose-plan');
-            for (var p = 0; p < plans.length; p++) { plans[p].checked = plans[p].value === key; }
-            update();
-            e.preventDefault();
-            var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            document.getElementById('calculator').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-        });
-    }
     update();
-
-    // Phones: a bar with the price while the inputs are on screen and the result is not.
-    var bar = form.querySelector('[data-calc-bar]');
-    var fields = form.querySelector('[data-calc-inputs]');
-    var result = document.getElementById('calc-result');
-    if (bar && fields && result && 'IntersectionObserver' in window) {
-        var fieldsShown = false;
-        var resultShown = false;
-        var watch = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.target === fields) { fieldsShown = entry.isIntersecting; } else { resultShown = entry.isIntersecting; }
-            });
-            bar.hidden = !(fieldsShown && !resultShown);
-        });
-        watch.observe(fields);
-        watch.observe(result);
-    }
 })();
 
 // Contact form (marketing/contact.html): after a send with errors, focus
@@ -339,4 +287,181 @@
     }
     tablist.hidden = false;
     select(0);
+})();
+
+// The Home hero's demo (templates/marketing/_hero_flow.html): once the
+// picture is in view, a pointer walks through the app, about 13 seconds,
+// once: it opens Pip, adds the farrier visit as a charge, opens Invoices
+// and makes them; then the invoice, the owner's email and Xero show. The
+// button under it pauses, plays and plays it again (WCAG 2.2.2). It waits
+// while the picture is out of view or the tab is hidden. With less motion
+// asked for it does not start by itself. Without the script the picture is
+// one still (the markup as it is).
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-hero-demo]');
+    if (!box) { return; }
+    var win = box.querySelector('[data-hd-window]');
+    var pointer = box.querySelector('[data-hd-pointer]');
+    var button = box.querySelector('[data-hd-toggle]');
+    if (!win || !pointer || !button) { return; }
+    var label = button.querySelector('[data-hd-label]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function q(selector) { return box.querySelector(selector); }
+    function all(selector) { return Array.prototype.slice.call(box.querySelectorAll(selector)); }
+    function off(el, hidden) { if (el) { el.classList.toggle('is-off', hidden); } }
+    var typed = all('[data-hd-type]').map(function (el) { return { el: el, text: el.textContent.trim() }; });
+
+    // A clock that stops when the demo is paused: each step runs when the
+    // time played reaches it.
+    var queue = [];
+    var played = 0;
+    var last = 0;
+    var timer = null;
+    var playing = false;
+    var started = false;
+    var done = false;
+    var inView = false;
+    function later(ms, fn) { queue.push({ t: played + ms, fn: fn }); }
+    function tick() {
+        var now = Date.now();
+        played += now - last;
+        last = now;
+        queue.sort(function (a, b) { return a.t - b.t; });
+        while (queue.length && queue[0].t <= played) { queue.shift().fn(); }
+        if (!queue.length) { finish(); }
+    }
+    function run() {
+        if (timer || !playing || !inView || document.hidden) { return; }
+        last = Date.now();
+        timer = setInterval(tick, 40);
+    }
+    function halt() { if (timer) { clearInterval(timer); timer = null; } }
+
+    // The app's parts.
+    function pane(name) {
+        all('[data-hd-pane]').forEach(function (el) { el.classList.toggle('is-current', el.getAttribute('data-hd-pane') === name); });
+    }
+    function nav(name) {
+        all('[data-hd-nav]').forEach(function (el) { el.classList.toggle('is-active', el.getAttribute('data-hd-nav') === name); });
+    }
+    function target(name) {
+        return name.indexOf('nav:') === 0 ? q('[data-hd-nav="' + name.slice(4) + '"]') : q('[data-hd-target="' + name + '"]');
+    }
+    function place(x, y) { pointer.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2.5) + 'px)'; }
+    function moveTo(name) {
+        var el = target(name);
+        if (!el || !el.offsetWidth) { return; }  // The menu is not there on a phone.
+        var w = win.getBoundingClientRect();
+        var r = el.getBoundingClientRect();
+        place(r.left - w.left + r.width * 0.55, r.top - w.top + r.height * 0.6);
+    }
+    function again(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+    function click(name) {
+        var el = target(name);
+        again(pointer, 'is-click');
+        if (el && el.offsetWidth) { again(el, 'is-pressed'); }
+    }
+    function type(n, ms) {
+        var field = typed[n];
+        if (!field) { return; }
+        var shown = 0;
+        var step = Math.max(30, ms / field.text.length);
+        field.el.classList.add('hd-caret');
+        later(step, function next() {
+            shown += 1;
+            field.el.textContent = field.text.slice(0, shown);
+            if (shown < field.text.length) { later(step, next); } else { field.el.classList.remove('hd-caret'); }
+        });
+    }
+    function swap(el, key) { if (el) { el.textContent = el.getAttribute(key); } }
+    function charged(yes) {
+        swap(q('[data-hd-unbilled]'), yes ? 'data-after' : 'data-before');
+        swap(q('[data-hd-total]'), yes ? 'data-after' : 'data-before');
+        var line = q('[data-hd-new]');
+        off(line, !yes);
+        if (line && yes) { line.classList.add('is-fresh'); later(1200, function () { line.classList.remove('is-fresh'); }); }
+    }
+
+    function reset() {
+        pane('dashboard');
+        nav('dashboard');
+        all('.hd-row').forEach(function (el) { off(el, true); });
+        all('.hd-pick').forEach(function (el) { el.classList.remove('is-picked'); });
+        charged(false);
+        typed.forEach(function (field) { field.el.textContent = ''; field.el.classList.remove('hd-caret'); });
+        off(q('[data-hd-sheet]'), true);
+        off(q('[data-hd-toast]'), true);
+        all('[data-hd-card]').forEach(function (el) { off(el, true); });
+        var paid = q('[data-hd-paid]');
+        off(paid, true);
+        paid.classList.remove('is-pop');
+        off(pointer, true);
+        place(win.offsetWidth * 0.8, win.offsetHeight * 0.88);
+    }
+    function steps() {
+        var sheet = q('[data-hd-sheet]');
+        var toast = q('[data-hd-toast]');
+        var paid = q('[data-hd-paid]');
+        later(150, function () { all('.hd-row').forEach(function (el) { off(el, false); }); });
+        later(1100, function () { off(pointer, false); moveTo('horse'); });
+        later(1900, function () { click('horse'); target('horse').classList.add('is-picked'); });
+        later(2300, function () { pane('horse'); nav('horses'); });
+        later(3000, function () { moveTo('add'); });
+        later(3800, function () { click('add'); off(sheet, false); });
+        later(4300, function () { type(0, 700); });
+        later(5150, function () { type(1, 400); });
+        later(5700, function () { moveTo('save'); });
+        later(6400, function () { click('save'); });
+        later(6650, function () { off(sheet, true); charged(true); off(toast, false); });
+        later(8100, function () { off(toast, true); moveTo('nav:invoices'); });
+        later(8800, function () { click('nav:invoices'); nav('invoices'); pane('invoices'); });
+        later(9500, function () { moveTo('make'); });
+        later(10200, function () { click('make'); });
+        later(10500, function () { off(q('[data-hd-card="invoice"]'), false); });
+        later(11300, function () { off(q('[data-hd-card="email"]'), false); });
+        later(11900, function () { off(q('[data-hd-card="xero"]'), false); });
+        later(12500, function () { off(paid, false); paid.classList.add('is-pop'); off(pointer, true); });
+        later(13000, function () {});
+    }
+
+    function show() {
+        button.hidden = false;
+        // An <svg> has no "hidden" property: set the attribute.
+        button.querySelector('[data-hd-icon="pause"]').toggleAttribute('hidden', !playing);
+        button.querySelector('[data-hd-icon="play"]').toggleAttribute('hidden', playing);
+        label.textContent = playing ? 'Pause the demo' : (done ? 'Play the demo again' : 'Play the demo');
+    }
+    function start() {
+        halt();
+        queue = [];
+        played = 0;
+        started = true;
+        done = false;
+        playing = true;
+        reset();
+        steps();
+        show();
+        run();
+    }
+    function finish() { halt(); playing = false; done = true; show(); }
+
+    button.addEventListener('click', function () {
+        if (!started || done) { start(); return; }
+        playing = !playing;
+        if (playing) { run(); } else { halt(); }
+        show();
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { halt(); } else { run(); } });
+    function seen(visible) {
+        inView = visible;
+        if (!inView) { halt(); return; }
+        if (!started && !still) { start(); } else { run(); }
+    }
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) { seen(entries[0].isIntersecting); }, { threshold: 0.4 }).observe(box);
+    } else {
+        seen(true);
+    }
+    show();
 })();

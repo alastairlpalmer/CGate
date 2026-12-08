@@ -40,6 +40,8 @@ Each chart counts the public pages only (filter: `properties.$process_person_pro
 
 **Videos on phones, fixed on 8 December 2026 (your report):** the short films on Home did not play on phones. Their WebM files were in full-colour 4:4:4 (VP9 profile 1). The cross-fade in `quick.py` made that format, and most phone chips cannot decode it. A browser that picks the WebM does not then try the MP4. The fix: `quick.py` now makes 4:2:0 (profile 0), and the 7 short films are made again. The WebM type now names its codec (`vp9`), so a browser that cannot play it takes the MP4. If a phone refuses to start a film by itself (Low Power Mode, data saver), Home shows the film's controls. All films are in a new folder, `v2`, because a phone can keep a bad file for a year. `MARKETING_VIDEO_URL` is now `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2`. The `v1` files stay, so pages that are already open still work.
 
+**Videos made larger, 8 December 2026 (finding 29 in `DESIGN_REVIEW.md`):** the app text in the films was too small to read. All 7 films, their short versions and posters are made again: the browser shows the app at 1152 × 720 at 2x, and the app fills the frame (no window or grid). They are in the folder `v3`, and `MARKETING_VIDEO_URL` is now `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3`.
+
 **Speed, measured on 8 December 2026 (S8):** Lighthouse, phone profile, on the live site:
 
 | Page | Speed | Accessibility | Best practice | SEO | Largest paint |
@@ -326,7 +328,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). |
+| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). **Replaced on 8 December 2026:** one price for each size of yard, with every feature, and no offer (`PRICING_PROPOSAL.md`). |
 | D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | **Decided: keep "coming" for now** (7 December 2026). |
 | D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Done: they are on.** Checked on 7 December 2026: an encrypted database and media backup each night at 02:00, in the R2 bucket `yardway-backup`, the newest from that day. So "Daily backups" on the site is true. |
 | D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
@@ -339,7 +341,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 | D11 | "Sent with Cgate" link in owner emails | Yes or no. | **Decided: not now** (8 December 2026). Ask a few yards first. |
 | D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |
 | D13 | Which plan has Staff and charge requests | Core, Pro, or not on the site. | **Decided: Staff in Core; charge approvals in Pro**, with invoicing (7 December 2026). |
-| D14 | Where the video files are | (a) A storage bucket with a CDN, for example Cloudflare R2 (no charge to send files out). (b) The app's own static files (about 20 MB more in git each time the videos change). (c) A video host such as Vimeo or YouTube (its player, its cookies). | **Decided: (a) Cloudflare R2** (7 December 2026). The bucket is `cgate-videos` (Western Europe). The DNS of c-gate.app is not on Cloudflare, so the bucket has no custom domain: its public address is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev`, and each set of videos is in its own folder (`v1`, then `v2`). Cloudflare limits the speed of an `r2.dev` address. If the site gets much traffic, move the DNS to Cloudflare and give the bucket `videos.c-gate.app`. |
+| D14 | Where the video files are | (a) A storage bucket with a CDN, for example Cloudflare R2 (no charge to send files out). (b) The app's own static files (about 20 MB more in git each time the videos change). (c) A video host such as Vimeo or YouTube (its player, its cookies). | **Decided: (a) Cloudflare R2** (7 December 2026). The bucket is `cgate-videos` (Western Europe). The DNS of c-gate.app is not on Cloudflare, so the bucket has no custom domain: its public address is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev`, and each set of videos is in its own folder (`v1`, `v2`, then `v3`). Cloudflare limits the speed of an `r2.dev` address. If the site gets much traffic, move the DNS to Cloudflare and give the bucket `videos.c-gate.app`. |
 
 ---
 

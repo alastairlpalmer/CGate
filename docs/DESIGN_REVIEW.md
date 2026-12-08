@@ -1,7 +1,7 @@
 # Design review: the public site
 
-Status: **Batches A to D fixed on 8 December 2026** (section 5). Batch E
-needs you. Batch F (the films made again) comes later.
+Status: **Batches A to D and F fixed on 8 December 2026** (section 5).
+Batch E needs you.
 
 **How the review was done:** screenshots of all 13 public pages on the
 live site, at 1440 px and 390 px. Three separate reviews: Claude's own, one
@@ -84,7 +84,7 @@ Both reviewers asked to keep these:
 | C | Pricing | Claude |
 | D | Feature pages, search pages, guides, Contact, 404, sign-in | Claude |
 | E | A short story with your name and place; one or more photos; a named quote from a yard; company details for the footer; a designed logo; the privacy text (adviser) | You |
-| F | The films, made again at a readable size | Claude, later |
+| F | The films, made again at a readable size | Claude (done) |
 
 ## 5. What was fixed (8 December 2026)
 
@@ -101,8 +101,7 @@ Both reviewers asked to keep these:
 - The end banner is light, and its words change with the page.
 - The footer has Product, Guides and Company columns.
 - The words: contractions, and "in one place", "one click" and "nothing
-  is typed twice" each used once at most (the films still show their old
-  step labels until batch F).
+  is typed twice" each used once at most.
 
 **Batch B, Home:**
 
@@ -134,6 +133,16 @@ Both reviewers asked to keep these:
 - Sign-in page: "Sign in to your yard", without the boilerplate list.
 - Share pictures: no grid, bolder headings, new words.
 
+**Batch F, the films:**
+
+- The browser shows the app at 1152 × 720 (it was 1440 × 900), still at
+  2x. The app fills the frame above the labels: no window, bar or grid.
+  App text is about 50% larger in each film, poster and share picture.
+- The step labels use the site's voice: "It's on the timeline straight
+  away", "Made from the month's records", "Send it", "Emailed to the
+  owner".
+- The new files are in the R2 folder `v3`. The `v1` and `v2` files stay,
+  so pages that are already open still work.
+
 **Still to do:** finding 1, 15 (company details), 25 (a person on
-Contact), 28 (privacy text) and 30 (logo) need you (batch E). Finding 29
-needs the films made again (batch F).
+Contact), 28 (privacy text) and 30 (logo) need you (batch E).

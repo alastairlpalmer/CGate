@@ -204,7 +204,7 @@ class PageHeadTests(TestCase):
     def test_each_page_has_its_title_and_the_same_og_title(self):
         titles = {
             '/': 'Livery yard management software | Cgate',
-            '/pricing/': 'Pricing: livery yard software from £5 per horse | Cgate',
+            '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
             '/contact/': 'Ask for a demo | Cgate',
             '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
             '/features/manage/': 'Training and breeding records for a yard | Cgate',
@@ -219,7 +219,7 @@ class PageHeadTests(TestCase):
 
     def test_home_has_its_description(self):
         description = ('Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, '
-                       'owner invoices and Xero. From £5 per horse a month.')
+                       'owner invoices and Xero. From £39 a month, with every feature.')
         html = self.html('/')
         self.assertEqual(meta(html, 'name', 'description'), description)
         self.assertEqual(meta(html, 'property', 'og:description'), description)

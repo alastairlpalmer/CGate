@@ -68,9 +68,15 @@ WEBM_TYPE = 'video/webm; codecs="vp9"'
 
 
 def film(video):
-    """A film of content.VIDEOS with its poster, steps and sources."""
+    """A film of content.VIDEOS with its poster, steps and sources.
+
+    A film marked "soon" (its features are not out) has its poster only:
+    no steps, no sources and no search data.
+    """
     steps, length = chapters(video['key'])
     url = base_url()
+    if video.get('soon'):
+        steps, length, url = [], 0, ''
     return {
         **video,
         'poster': static(f'{FOLDER}/{video["key"]}.jpg'),

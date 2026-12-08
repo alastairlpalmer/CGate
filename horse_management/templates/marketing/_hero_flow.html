@@ -1,68 +1,153 @@
 {% comment %}
-The Home hero's picture, in about 5 seconds, once:
-  1. The example yard's dashboard (the app's own names: On today, Health
-     due, Unbilled, Next 7 days), with the month's invoices to make.
-  2. "Make invoices" is pressed, and Pip's invoice comes out of it, line
-     by line.
-  3. The invoice is emailed to the owner.
-  4. It is in Xero, and paid.
-It then stays still. With less motion asked for, the whole picture shows
-at once (marketing.input.css: mk-step, mk-out, mk-press, mk-glow, mk-pop).
-The data is invented (marketing/demo.py: hero_dashboard, hero_invoice).
+The Home hero's picture: a short walk through the app (js/marketing.js,
+"The Home hero's demo"), about 13 seconds, once, when it comes into view:
+  1. The example yard's dashboard: the figures, and the horses with their
+     owner, where they are and what's next.
+  2. A pointer opens Pip, and adds the farrier visit as a charge. Pip's
+     unbilled amount goes up.
+  3. It opens Invoices and presses "Make invoices". Pip's invoice comes out,
+     is emailed to the owner, and is in Xero, paid.
+The button under it pauses it, plays it and plays it again (WCAG 2.2.2).
+Without the script, or with less motion asked for, it is one still: the
+dashboard and the three cards (the markup as it is here). The data is
+invented (marketing/demo.py: hero_dashboard, hero_horse, hero_invoice).
 The picture is decoration (aria-hidden): the figcaption says it in words.
+data-hd-* are the script's hooks; .is-current, .is-active and .is-off are
+the states it changes (marketing.input.css, "The Home hero's demo").
 {% endcomment %}
-<figure class="mx-auto w-full max-w-[540px] lg:ml-auto lg:mr-0">
-    <figcaption class="sr-only">An example yard's dashboard: {{ hero_dashboard.metrics.0.1 }} horses on today, {{ hero_dashboard.metrics.1.1 }} health jobs due and {{ hero_dashboard.metrics.2.1 }} unbilled. From it, the month's invoices are made: {{ hero_invoice.horse }}'s {{ hero_invoice.month }} invoice for {{ hero_invoice.owner }}, {{ hero_invoice.total }}, is emailed to her and sent to Xero, where it is marked paid.</figcaption>
+<figure class="mx-auto w-full max-w-[580px] lg:ml-auto lg:mr-0" data-hero-demo>
+    <figcaption class="sr-only">An example yard in Cgate: {{ hero_dashboard.metrics.0.1 }} horses, {{ hero_dashboard.metrics.1.1 }} health jobs due and {{ hero_dashboard.metrics.2.1 }} unbilled. Each horse shows its owner, where it is and what's next. {{ hero_horse.name }}'s page is opened, and the farrier visit is added as a charge of {{ hero_horse.charge_amount }} for {{ hero_horse.owner }}. Then the month's invoices are made: {{ hero_invoice.horse }}'s {{ hero_invoice.month }} invoice, {{ hero_invoice.total }}, is emailed to her and sent to Xero, where it is marked paid.</figcaption>
     <div aria-hidden="true">
-        {# 1. The dashboard #}
-        <div class="mk-step overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]" style="--at:.1s">
+        {# The app #}
+        <div class="relative overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]" data-hd-window>
             <div class="flex items-center justify-between gap-3 border-b border-charcoal/10 px-4 py-2.5">
                 <span class="flex items-center gap-1.5 font-heading text-sm font-semibold text-forest">{% include "marketing/_logo.html" with cls="h-5 w-5" %}Cgate</span>
-                <span class="truncate text-xs text-charcoal-light">{{ hero_dashboard.yard }} · Dashboard</span>
+                <span class="truncate text-xs text-charcoal-light">{{ hero_dashboard.yard }}</span>
             </div>
-            <div class="p-4">
-                <dl class="grid grid-cols-3 gap-2">
-                    {% for label, value in hero_dashboard.metrics %}
-                    <div class="rounded-lg bg-parchment px-3 py-2 {% if forloop.last %}mk-glow{% endif %}" {% if forloop.last %}style="--at:1.3s"{% endif %}>
-                        <dt class="text-[11px] text-charcoal-light">{{ label }}</dt>
-                        <dd class="font-heading text-lg font-semibold tabular-nums">{{ value }}</dd>
-                    </div>
-                    {% endfor %}
-                </dl>
-                <p class="mt-4 text-xs font-semibold">Next 7 days</p>
-                <ul class="mt-1 divide-y divide-charcoal/10 text-sm">
-                    {% for day, what, who in hero_dashboard.week %}
-                    <li class="mk-step flex items-center gap-3 py-1.5" style="--at:.{{ forloop.counter|add:3 }}s">
-                        <span class="w-16 shrink-0 text-xs text-charcoal-light">{{ day }}</span>
-                        <span class="font-medium">{{ what }}</span>
-                        <span class="ml-auto truncate text-charcoal-light">{{ who }}</span>
-                    </li>
+            <div class="flex">
+                <ul class="hidden w-28 shrink-0 space-y-0.5 border-r border-charcoal/10 bg-parchment p-2 text-xs sm:block">
+                    {% for key, item in hero_dashboard.menu %}
+                    <li class="hd-nav rounded-md px-2 py-1.5 {% if forloop.first %}is-active{% endif %}" data-hd-nav="{{ key }}">{{ item }}</li>
                     {% endfor %}
                 </ul>
-                <div class="mt-3 flex items-center justify-between gap-3 rounded-lg border border-charcoal/10 px-3 py-2">
-                    <span class="text-sm"><span class="font-semibold">{{ hero_dashboard.month }} invoices:</span> {{ hero_dashboard.invoices }} to make</span>
-                    <span class="mk-press inline-flex h-8 shrink-0 items-center rounded-md bg-forest px-3 text-xs font-semibold text-white" style="--at:1.3s">Make invoices</span>
+                <div class="relative grid min-w-0 flex-1">
+                    {# The dashboard #}
+                    <div class="hd-pane is-current p-4 [grid-area:1/1]" data-hd-pane="dashboard">
+                        <dl class="grid grid-cols-3 gap-2">
+                            {% for label, value in hero_dashboard.metrics %}
+                            <div class="rounded-lg bg-parchment px-3 py-2">
+                                <dt class="text-[11px] text-charcoal-light">{{ label }}</dt>
+                                <dd class="font-heading text-lg font-semibold tabular-nums">{{ value }}</dd>
+                            </div>
+                            {% endfor %}
+                        </dl>
+                        <p class="mt-4 text-xs font-semibold">Horses</p>
+                        <ul class="mt-1 divide-y divide-charcoal/10 text-sm">
+                            {% for name, owner, where, next, kind in hero_dashboard.horses %}
+                            <li class="hd-row" style="--i:{{ forloop.counter0 }}">
+                                <div class="hd-pick -mx-2 flex items-center gap-3 rounded-md px-2 py-1.5" {% if kind == 'bill' %}data-hd-target="horse"{% endif %}>
+                                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sand text-xs font-semibold text-forest">{{ name|first }}</span>
+                                    <span class="min-w-0 leading-tight">
+                                        <span class="block font-medium">{{ name }}</span>
+                                        <span class="block truncate text-xs text-charcoal-light">{{ owner }} · {{ where }}</span>
+                                    </span>
+                                    <span class="ml-auto shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {% if kind == 'due' %}bg-saddle-100 text-saddle-dark{% elif kind == 'ok' %}bg-meadow/10 text-meadow-dark{% else %}bg-forest text-white{% endif %}" {% if kind == 'bill' %}data-hd-unbilled data-before="{{ hero_horse.before }}" data-after="{{ hero_horse.after }}"{% endif %}>{{ next }}</span>
+                                </div>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    {# Pip's page #}
+                    <div class="hd-pane p-4 [grid-area:1/1]" data-hd-pane="horse">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-saddle font-heading text-base font-semibold text-white">{{ hero_horse.name|first }}</span>
+                            <div class="min-w-0">
+                                <p class="font-heading text-lg font-semibold leading-tight">{{ hero_horse.name }}</p>
+                                <p class="text-xs text-charcoal-light">{{ hero_horse.about }}</p>
+                            </div>
+                            <span class="ml-auto inline-flex h-8 shrink-0 items-center rounded-md bg-saddle px-3 text-xs font-semibold text-white" data-hd-target="add">+ Add charge</span>
+                        </div>
+                        <dl class="mt-4 grid grid-cols-3 gap-2 text-xs">
+                            <div class="rounded-lg bg-parchment px-3 py-2"><dt class="text-charcoal-light">Owner</dt><dd class="mt-0.5 truncate font-semibold">{{ hero_horse.owner }}</dd></div>
+                            <div class="rounded-lg bg-parchment px-3 py-2"><dt class="text-charcoal-light">Where</dt><dd class="mt-0.5 truncate font-semibold">{{ hero_horse.where }}</dd></div>
+                            <div class="rounded-lg bg-parchment px-3 py-2"><dt class="text-charcoal-light">{{ hero_horse.rate_name }}</dt><dd class="mt-0.5 truncate font-semibold">{{ hero_horse.rate }}</dd></div>
+                        </dl>
+                        <div class="mt-4 rounded-lg border border-charcoal/10">
+                            <p class="flex items-center justify-between gap-2 border-b border-charcoal/10 px-3 py-2 text-xs font-semibold">Not billed yet <span class="truncate font-normal text-charcoal-light">for {{ hero_horse.owner }}</span></p>
+                            <ul class="divide-y divide-charcoal/10 px-3 text-sm">
+                                <li class="hd-new flex justify-between py-1.5" data-hd-new><span>{{ hero_horse.charge_type }}: {{ hero_horse.charge_what|lower }}</span><span class="tabular-nums">{{ hero_horse.charge_amount }}</span></li>
+                                {% for what, amount in hero_horse.unbilled_before %}
+                                <li class="flex justify-between py-1.5"><span>{{ what }}</span><span class="tabular-nums">{{ amount }}</span></li>
+                                {% endfor %}
+                                <li class="flex justify-between py-1.5 font-semibold"><span>Total</span><span class="tabular-nums" data-hd-total data-before="{{ hero_horse.total_before }}" data-after="{{ hero_horse.total_after }}">{{ hero_horse.total_after }}</span></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    {# Invoices #}
+                    <div class="hd-pane p-4 [grid-area:1/1]" data-hd-pane="invoices">
+                        <p class="font-heading text-lg font-semibold leading-tight">Invoices</p>
+                        <p class="text-xs text-charcoal-light">{{ hero_dashboard.month }}: {{ hero_dashboard.invoices }} to make</p>
+                        <ul class="mt-3 divide-y divide-charcoal/10 border-y border-charcoal/10 text-sm">
+                            <li class="-mx-2 flex items-center justify-between gap-3 rounded-md bg-saddle-50 px-2 py-2"><span class="min-w-0 leading-tight"><span class="block font-medium">{{ hero_invoice.owner }}</span><span class="block text-xs text-charcoal-light">{{ hero_invoice.horse }}</span></span><span class="font-semibold tabular-nums">{{ hero_invoice.total }}</span></li>
+                            {% for owner, horse, amount in hero_dashboard.owners %}
+                            <li class="flex items-center justify-between gap-3 py-2"><span class="min-w-0 leading-tight"><span class="block font-medium">{{ owner }}</span><span class="block text-xs text-charcoal-light">{{ horse }}</span></span><span class="tabular-nums">{{ amount }}</span></li>
+                            {% endfor %}
+                        </ul>
+                        <div class="mt-3 flex justify-end">
+                            <span class="inline-flex h-8 items-center rounded-md bg-forest px-3 text-xs font-semibold text-white" data-hd-target="make">Make invoices</span>
+                        </div>
+                    </div>
+
+                    {# The charge, added from Pip's page #}
+                    <div class="hd-sheet is-off absolute inset-y-0 right-0 flex w-[86%] flex-col border-l border-charcoal/10 bg-white p-4 shadow-[-16px_0_32px_-20px_rgba(0,0,0,0.35)] sm:w-[78%]" data-hd-sheet>
+                        <p class="font-heading text-base font-semibold">Add a charge for {{ hero_horse.name }}</p>
+                        <div class="mt-3 space-y-2.5 text-xs">
+                            <div><p class="text-charcoal-light">Type</p><p class="mt-1 rounded-md border border-charcoal/20 px-2.5 py-1.5 text-sm">{{ hero_horse.charge_type }}</p></div>
+                            <div><p class="text-charcoal-light">Description</p><p class="mt-1 min-h-[2.125rem] rounded-md border border-charcoal/20 px-2.5 py-1.5 text-sm" data-hd-type>{{ hero_horse.charge_what }}</p></div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div><p class="text-charcoal-light">Amount</p><p class="mt-1 min-h-[2.125rem] rounded-md border border-charcoal/20 px-2.5 py-1.5 text-sm tabular-nums" data-hd-type>{{ hero_horse.charge_amount }}</p></div>
+                                <div><p class="text-charcoal-light">Bill to</p><p class="mt-1 truncate rounded-md border border-charcoal/20 px-2.5 py-1.5 text-sm">{{ hero_horse.owner }}</p></div>
+                            </div>
+                        </div>
+                        <div class="mt-auto flex justify-end gap-2 pt-3">
+                            <span class="inline-flex h-8 items-center rounded-md border border-charcoal/20 px-3 text-xs font-semibold">Cancel</span>
+                            <span class="inline-flex h-8 items-center rounded-md bg-saddle px-3 text-xs font-semibold text-white" data-hd-target="save">Save</span>
+                        </div>
+                    </div>
+
+                    {# The note after it is saved #}
+                    <p class="hd-toast is-off absolute inset-x-3 bottom-3 flex items-center gap-2 rounded-lg bg-charcoal px-3 py-2 text-xs text-white shadow-lg" data-hd-toast>
+                        <span class="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-meadow">{% include "marketing/_icon.html" with name="check" cls="h-3 w-3" %}</span>
+                        Charge added. It goes on {{ hero_horse.owner }}'s next invoice.
+                    </p>
                 </div>
+            </div>
+            {# The pointer: its tip is at its top left #}
+            <div class="hd-pointer is-off" data-hd-pointer>
+                <span class="hd-ring"></span>
+                <svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2.5 17.5 10l-6.2 1.6L8.6 18Z" fill="#fff" stroke="#2C2C2C" stroke-width="1.5" stroke-linejoin="round"/></svg>
             </div>
         </div>
 
-        {# 2. Pip's invoice, out of the dashboard #}
-        <div class="mk-out relative z-10 -mt-3 ml-[5%] w-[84%] overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-16px_rgba(0,0,0,0.5)] sm:w-[64%]" style="--at:1.7s">
+        {# Pip's invoice, out of the app #}
+        <div class="hd-card relative z-10 -mt-3 ml-[5%] w-[84%] overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-16px_rgba(0,0,0,0.5)] sm:w-[64%]" data-hd-card="invoice">
             <div class="flex items-center justify-between gap-3 border-b border-charcoal/10 px-4 py-2.5">
                 <span class="font-heading text-sm font-semibold">{{ hero_invoice.horse }} · {{ hero_invoice.month }}</span>
                 <span class="text-xs text-charcoal-light">Invoice {{ hero_invoice.number }}</span>
             </div>
             <dl class="space-y-1.5 px-4 py-3 text-sm">
                 {% for item, amount in hero_invoice.lines %}
-                <div class="mk-step flex justify-between gap-4" style="--at:2.{{ forloop.counter|add:0 }}s"><dt class="text-charcoal-light">{{ item }}</dt><dd class="tabular-nums">{{ amount }}</dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-charcoal-light">{{ item }}</dt><dd class="tabular-nums">{{ amount }}</dd></div>
                 {% endfor %}
-                <div class="mk-step flex justify-between gap-4 border-t border-charcoal/10 pt-2 font-semibold" style="--at:2.5s"><dt>Total</dt><dd class="tabular-nums">{{ hero_invoice.total }}</dd></div>
+                <div class="flex justify-between gap-4 border-t border-charcoal/10 pt-2 font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ hero_invoice.total }}</dd></div>
             </dl>
         </div>
 
-        {# 3. The owner's email, and 4. Xero #}
+        {# The owner's email, and Xero #}
         <div class="relative z-20 -mt-3 ml-auto w-[84%] space-y-3 sm:w-[60%]">
-            <div class="mk-step flex items-start gap-3 rounded-xl bg-white px-4 py-3 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.45)]" style="--at:3s">
+            <div class="hd-card flex items-start gap-3 rounded-xl bg-white px-4 py-3 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.45)]" data-hd-card="email">
                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-parchment text-forest">
                     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                 </span>
@@ -71,13 +156,22 @@ The picture is decoration (aria-hidden): the figcaption says it in words.
                     <p class="truncate text-charcoal-light">From {{ hero_invoice.yard }}: {{ hero_invoice.total }}</p>
                 </div>
             </div>
-            <div class="mk-step flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.45)]" style="--at:3.6s">
+            <div class="hd-card flex items-center justify-between gap-4 rounded-xl bg-white px-4 py-3 text-charcoal shadow-[0_16px_32px_-16px_rgba(0,0,0,0.45)]" data-hd-card="xero">
                 <div class="min-w-0 text-sm">
                     <p class="flex items-center gap-2 font-semibold"><span class="h-2.5 w-2.5 rounded-full bg-[#13B5EA]"></span>Xero</p>
                     <p class="text-charcoal-light">{{ hero_invoice.number }} · {{ hero_invoice.total }}</p>
                 </div>
-                <span class="mk-pop inline-flex rounded-md bg-meadow px-1.5 py-0.5 text-xs font-semibold text-white" style="--at:4.2s">Paid</span>
+                <span class="hd-paid inline-flex rounded-md bg-meadow px-1.5 py-0.5 text-xs font-semibold text-white" data-hd-paid>Paid</span>
             </div>
         </div>
+    </div>
+    {# Pause, play, play again: the script shows it. #}
+    <div class="mt-4 flex justify-end">
+        <button type="button" hidden data-hd-toggle
+                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white">
+            <svg data-hd-icon="pause" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+            <svg data-hd-icon="play" hidden class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            <span data-hd-label>Pause the demo</span>
+        </button>
     </div>
 </figure>

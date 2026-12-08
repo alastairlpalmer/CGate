@@ -122,14 +122,14 @@ page does not have (content.py says which) are left out.
     </div>
 </section>
 
-{# What is in it, and the plan #}
+{# What is in it, and the price #}
 {% if topic.points %}
 <section class="border-y border-charcoal/10 bg-parchment" aria-labelledby="points-title">
     <div class="mk-container mk-section grid gap-10 lg:grid-cols-12">
         <div class="lg:col-span-5">
             <h2 id="points-title" class="mk-h2">{{ topic.points_title }}</h2>
-            <p class="mt-4 leading-relaxed text-charcoal-light">On the Pro plan, at {{ pro.price_label }} per horse a month, plus VAT. Set-up and moving your data in are included.</p>
-            <a href="{% url 'marketing:pricing' %}?plan=pro#calculator" class="mk-link mt-4 inline-flex min-h-11 items-center">Price your yard</a>
+            <p class="mt-4 leading-relaxed text-charcoal-light">In every yard's price: one price for your size of yard, from {{ from_price }} a month, plus VAT. Set-up and moving your data in are included.</p>
+            <a href="{% url 'marketing:pricing' %}#prices" class="mk-link mt-4 inline-flex min-h-11 items-center">See the price for your yard</a>
         </div>
         <ul class="space-y-2.5 self-center text-charcoal lg:col-span-7">
             {% for point in topic.points %}<li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
