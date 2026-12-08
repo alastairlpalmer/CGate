@@ -38,8 +38,8 @@ the answers. When the answers come, Claude makes the changes.
 **The contact form:**
 
 - It collects a name, an email, a phone number (optional), the yard's name,
-  the number of horses, a message and, when the visitor comes from Pricing,
-  the quote.
+  the number of horses, a message, how the visitor found Cgate (optional,
+  a list of choices) and, when the visitor comes from Pricing, the quote.
 - It has a required consent box.
 - The message is saved, then emailed to the Cgate team.
 - It is deleted 2 years after it arrives, by a weekly job. The copy in the

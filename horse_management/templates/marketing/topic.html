@@ -1,4 +1,5 @@
 {% extends "marketing/base.html" %}
+{% load marketing_search %}
 {% comment %}
 A page made for one search (marketing.views.topic, content.TOPIC_PAGES):
 /xero-for-livery-yards/ and /livery-yard-invoicing/. It answers the search
@@ -9,6 +10,7 @@ it, and the questions a yard asks.
 {% block og_title %}{{ topic.title }}{% endblock %}
 {% block description %}{{ topic.description }}{% endblock %}
 {% block og_description %}{{ topic.description }}{% endblock %}
+{% block structured_data %}{% videos_json_ld topic.videos %}{% faq_json_ld topic.faq %}{% endblock %}
 {% block content %}
 {% include "marketing/_page_intro.html" with eyebrow=topic.label title=topic.heading intro=topic.intro %}
 

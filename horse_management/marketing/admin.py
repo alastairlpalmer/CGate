@@ -5,8 +5,12 @@ from .models import ContactMessage
 
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'name', 'email', 'topic', 'yard_name', 'horses', 'emailed_at', 'handled')
-    list_filter = ('topic', 'handled')
+    list_display = ('created_at', 'name', 'email', 'topic', 'yard_name', 'horses', 'found_via', 'emailed_at', 'handled')
+    list_filter = ('topic', 'found_via', 'handled')
+    # The count next to each filter choice: how many enquiries came from AI
+    # assistants, from search engines, and so on.
+    show_facets = admin.ShowFacets.ALWAYS
     list_editable = ('handled',)
     search_fields = ('name', 'email', 'yard_name', 'message')
-    readonly_fields = ('topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'quote', 'message', 'created_at', 'emailed_at')
+    readonly_fields = ('topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'quote', 'message', 'found_via',
+                       'created_at', 'emailed_at')

@@ -208,7 +208,7 @@ def _email_team(request, message):
         ('Topic', message.get_topic_display()), ('Name', message.name), ('Email', message.email),
         ('Phone', message.phone), ('Yard', message.yard_name),
         ('Horses', '' if message.horses is None else str(message.horses)),
-        ('Quote', message.quote),
+        ('Quote', message.quote), ('Found us through', message.get_found_via_display()),
     ]
     body = ''.join(f'<p><strong>{label}:</strong> {escape(value)}</p>' for label, value in rows if value)
     if message.message:
