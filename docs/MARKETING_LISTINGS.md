@@ -6,6 +6,8 @@ each listing; this page gives you the words and the pictures.
 
 Every claim here is true of the app today. Keep it that way:
 
+- **What Cgate is:** the yard's side (horses, owners, charges, invoices,
+  reminders), not accounting software. The accounts stay in Xero.
 - **Accounting:** say Xero only. The app has no QuickBooks link.
 - **Training and Breeding:** say "coming" (decision D2).
 - **Prices:** say that they do not include VAT.
@@ -61,6 +63,8 @@ Pick the one that fits the field.
 ## 4. Long description
 
 > Cgate is software for livery yards in the UK. It keeps every horse, field and health job in one place, and it turns the yard's records into invoices.
+>
+> Cgate is not accounting software. It does the yard's side: horses, owners and what each owes, charges, invoices and reminders. With Xero, it keeps your accounts up to date, so nothing is typed twice.
 >
 > **Yard.** Every horse has one record: passport, photos, owners, placement and a timeline of every event. Vaccinations, worming, farrier, vet and dentist visits are recorded in a few taps, with a due list for the whole yard and email reminders to owners. Fields, barns and stables are on a map (Pro), with who is in each field and which ground is resting. Feed is recorded by the field.
 >

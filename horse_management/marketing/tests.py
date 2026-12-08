@@ -655,6 +655,14 @@ class TopicPageTests(TestCase):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
         self.assertIn('Not today. Cgate works with Xero only.', html)
 
+    def test_the_xero_page_says_cgate_is_the_yard_side_not_the_accounts(self):
+        html = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('Cgate is not accounting software.', html)
+        self.assertIn('Who does what', html)
+        self.assertIn(escape("Cgate: the yard's side"), html)
+        self.assertIn('Xero: your accounts', html)
+        self.assertIn('Is Cgate accounting software?', html)
+
     def test_the_pages_link_to_each_other_and_from_office(self):
         xero = self.client.get('/xero-for-livery-yards/').content.decode()
         self.assertIn('href="/livery-yard-invoicing/"', xero)

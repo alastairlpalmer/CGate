@@ -28,6 +28,25 @@ it, and the questions a yard asks.
     </div>
 </section>
 
+{# Who does what (the Xero page): Cgate is the yard's side; the accounts stay in Xero. #}
+{% if topic.roles %}
+<section class="bg-white" aria-labelledby="roles-title">
+    <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 lg:px-8 lg:pt-16">
+        <h2 id="roles-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Who does what</h2>
+        <div class="mt-8 grid gap-5 md:grid-cols-2">
+            {% for title, points in topic.roles %}
+            <div class="rounded-2xl p-6 ring-1 {% if forloop.first %}bg-forest text-white ring-forest{% else %}bg-white text-charcoal ring-sand{% endif %}">
+                <h3 class="font-heading text-xl font-semibold {% if not forloop.first %}text-forest{% endif %}">{{ title }}</h3>
+                <ul class="mt-4 space-y-2">
+                    {% for point in points %}<li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
 {# The films #}
 <section class="bg-white" aria-labelledby="films-title">
     <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">

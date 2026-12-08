@@ -41,7 +41,7 @@ The words and layout are the same. axe-core finds 0 violations on Home, Pricing,
 - three steps, its videos and what it includes
 - the questions a yard asks
 
-Every claim comes from the app's code. They are in the sitemap, and the Office page links to them. Social profiles (S7): none yet. Add more search pages when Search Console shows what people search.
+Every claim comes from the app's code. They are in the sitemap, and the Office page links to them. **How the site places Cgate next to Xero (your point):** Cgate is not accounting software. It does the yard's side: horses, owners and what each owes (the records a yard keeps on its owners), charges, invoices and reminders. Xero stays the accounts, and Cgate keeps it up to date. The Xero page says this first, with a "Who does what" section; the invoicing page and the listing text say it too. Social profiles (S7): none yet. Add more search pages when Search Console shows what people search.
 
 **Next:** the adviser's check (section 4.3); the M6 listings (you, with the text above); Search Console (you, `GO_LIVE_CHECKLIST.md` 8.3).
 

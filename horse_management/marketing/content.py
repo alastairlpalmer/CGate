@@ -345,8 +345,21 @@ TOPIC_PAGES = {
         'description': 'Send livery invoices from Cgate to Xero in one click. Each owner is a Xero contact, and payments '
                        'in Xero are matched back each night. On the Pro plan.',
         'heading': 'Xero for livery yards',
-        'intro': 'Cgate makes each month\'s livery invoices from the yard\'s records. They go to Xero in one click, '
-                 'and payments come back each night.',
+        'intro': 'Cgate is not accounting software. It does the yard\'s side: horses, owners and what each owes. '
+                 'It makes the invoices and keeps Xero up to date, so your accounts stay in Xero and nothing is '
+                 'typed twice.',
+        # Who does what: Cgate is the yard's side; Xero stays the accounts.
+        'roles': [
+            ('Cgate: the yard\'s side', ['Horses, owners and co-owners, with contacts and notes',
+                                          'What each owner owes, and why: livery days, extras and shares',
+                                          'Charges from the yard, checked by the office',
+                                          'Invoices made and emailed to each owner',
+                                          'Reminders when an invoice is overdue']),
+            ('Xero: your accounts', ['Your ledger and your bank',
+                                     'Payments matched to your bank',
+                                     'VAT returns',
+                                     'Reports for you and your accountant']),
+        ],
         'steps': [
             ('Cgate makes the invoices', 'From the livery days, the extras and each co-owner\'s share. Nothing is '
                                          'typed twice.'),
@@ -361,6 +374,9 @@ TOPIC_PAGES = {
                    'Xero shows an invoice paid', 'An invoice voided in Xero is cancelled in Cgate'],
         'videos': ['office'],
         'faq': [
+            ('Is Cgate accounting software?', 'No. Cgate does the yard\'s side: horses, owners and what each owes, '
+                                              'charges, invoices and reminders. Your accounts stay in Xero. Cgate keeps '
+                                              'Xero up to date, so the office does not type anything twice.'),
             ('Do we need Xero to use Cgate?', 'No. On Pro, Cgate makes and emails the invoices without Xero. The Xero '
                                               'link is for yards that keep their accounts in Xero.'),
             ('Which plan has the Xero link?', f'Pro, at {_PRO["price_label"]} per horse, per month, plus VAT. Core '
@@ -402,6 +418,9 @@ TOPIC_PAGES = {
             ('Can we add one-off extras?', 'Yes. Add a charge to one horse or to many, and it goes on the next invoice. '
                                            'The office approves the charges that staff add.'),
             ('Do owners get reminders?', 'Yes. Cgate emails an owner when an invoice is overdue.'),
+            ('Is Cgate accounting software?', 'No. Cgate makes and sends the yard\'s invoices and follows them up. '
+                                              'Your accounts stay in your accounting software. With Xero, Cgate keeps it '
+                                              'up to date.'),
             ('Do we need Xero?', 'No. Cgate makes, sends and follows up invoices without it. The Xero link is there if '
                                  'your accounts are in Xero.'),
             ('Which plan has invoicing?', f'Pro, at {_PRO["price_label"]} per horse, per month, plus VAT.'),
