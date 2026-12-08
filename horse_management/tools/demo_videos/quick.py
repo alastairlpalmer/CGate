@@ -66,7 +66,9 @@ def make(out, name, speed, labels):
               '-map', f'[{last}]', '-an']
     subprocess.run(common + ['-c:v', 'libx264', '-preset', 'slow', '-crf', '24', '-pix_fmt', 'yuv420p',  # nosec B603
                              '-movflags', '+faststart', str(folder / f'{name}.mp4')], check=True)
-    subprocess.run(common + ['-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1',  # nosec B603
+    # yuv420p for both: the cross-fade gives 4:4:4, which most phones cannot
+    # decode, and a browser that picks the WebM does not try the MP4 then.
+    subprocess.run(common + ['-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', '-pix_fmt', 'yuv420p',  # nosec B603
                              str(folder / f'{name}.webm')], check=True)
     sizes = ', '.join(f'{(folder / f"{name}.{kind}").stat().st_size / 1e6:.1f} MB {kind}' for kind in ('mp4', 'webm'))
     print(f'{name}: {total:.1f} s, {sizes}')

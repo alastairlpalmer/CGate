@@ -61,6 +61,12 @@ def iso_length(seconds):
     return f'PT{minutes}M{rest}S' if minutes else f'PT{rest}S'
 
 
+# The codec in the WebM type: a browser that cannot play VP9 then takes the
+# MP4. A browser that picks a source and cannot decode it does not try the
+# next one, so it must know before it picks.
+WEBM_TYPE = 'video/webm; codecs="vp9"'
+
+
 def film(video):
     """A film of content.VIDEOS with its poster, steps and sources."""
     steps, length = chapters(video['key'])
@@ -72,12 +78,12 @@ def film(video):
         'length': length,
         'iso_length': iso_length(length) if length else '',
         'sources': [
-            {'src': f'{url}/{video["key"]}.webm', 'type': 'video/webm'},
+            {'src': f'{url}/{video["key"]}.webm', 'type': WEBM_TYPE},
             {'src': f'{url}/{video["key"]}.mp4', 'type': 'video/mp4'},
         ] if url else [],
         # The quick version for Home (tools/demo_videos/quick.py), in quick/.
         'quick_sources': [
-            {'src': f'{url}/quick/{video["key"]}.webm', 'type': 'video/webm'},
+            {'src': f'{url}/quick/{video["key"]}.webm', 'type': WEBM_TYPE},
             {'src': f'{url}/quick/{video["key"]}.mp4', 'type': 'video/mp4'},
         ] if url else [],
         'quick_steps': video['quick'][1],

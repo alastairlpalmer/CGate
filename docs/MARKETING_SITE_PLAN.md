@@ -7,10 +7,10 @@ Status: **Built (8 December 2026).** Every part of this plan that Claude can do 
 | What | Who | Where |
 |---|---|---|
 | Check the privacy policy text: cookies, measurement, website enquiries (C1, C3, C4), the consent box (C6), staff session recording (C7), and how long to keep enquiries (D6). Send them [`PRIVACY_ADVISER_PACK.md`](PRIVACY_ADVISER_PACK.md). Staff session recording in the app stays on until they answer (your choice, 8 December 2026). | Legal adviser | Section 4.3 |
-| **Google: done (8 December 2026).** c-gate.app is verified by the HTML tag (`GOOGLE_SITE_VERIFICATION` on the Railway Web service; keep it), added to Search Console with you as owner, and the sitemap is submitted. **Bing: still to do.** In Bing Webmaster Tools, choose "Import from Google Search Console". | You (Bing) | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
+| **Google: done (8 December 2026).** c-gate.app is verified by the HTML tag (`GOOGLE_SITE_VERIFICATION` on the Railway Web service; keep it), added to Search Console with you as owner, and the sitemap is submitted. **Bing: done (8 December 2026)**, by the import from Search Console, and the 9 pages are sent with IndexNow. | Done | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
 | Add the outside monitoring: the uptime checks on `/_health/` and Home (Better Stack or UptimeRobot), and a Healthchecks.io ping for each scheduled task (`CRON_HEARTBEAT_URL` on the worker). **Not set up yet (checked 8 December 2026):** nothing outside the app warns you if the worker stops. You will do this later; Claude can make every check if you give it the two API keys. | You | `GO_LIVE_CHECKLIST.md` 1.4, 8.5 |
 | Make the listings. Each needs a company account in your name. | You | [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md) |
-| **AI search (new, 8 December 2026):** do part 2 of [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md): Bing, Brave, Capterra, reviews, G2, YouTube (about 2 hours), and answer decisions A1 to A4. | You | `AI_SEARCH_PLAN.md` sections 5 and 11 |
+| **AI search (new, 8 December 2026):** do part 2 of [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md): Capterra, reviews, G2, YouTube (Bing and Brave are done), and answer decisions A1 to A4. | You | `AI_SEARCH_PLAN.md` sections 5 and 11 |
 | Choose more search pages, from Search Console data | You, then Claude, after 4 to 6 weeks of data | Section 3.4 |
 | Add social profiles to the footer and the `Organization` data (S7) | Claude, when you have profiles | Section 3.2 |
 | Delete the Cloudflare, PostHog and Railway keys from the Claude environment, when Claude no longer needs them | You | The environment's settings |
@@ -37,6 +37,8 @@ The dated notes below say what was built, and when.
 Each chart counts the public pages only (filter: `properties.$process_person_profile = false`). The app's own events are not in it. A signed-in user is never counted. A signed-out user who opens Home to sign in is counted as a visit, so chart 2 takes "Sign in" clicks away. Chart 2 is an estimate: one page view counts once, and one "Sign in" click takes away one.
 
 **Videos, 7 December 2026:** all 7 made again with British dates, checked frame by frame (invented data only), and in the R2 bucket `cgate-videos`, folder `v1`. Their posters and captions are in `static/marketing/videos/`. `MARKETING_VIDEO_URL` on the Railway Web service is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1`.
+
+**Videos on phones, fixed on 8 December 2026 (your report):** the short films on Home did not play on phones. Their WebM files were in full-colour 4:4:4 (VP9 profile 1). The cross-fade in `quick.py` made that format, and most phone chips cannot decode it. A browser that picks the WebM does not then try the MP4. The fix: `quick.py` now makes 4:2:0 (profile 0), and the 7 short films are made again. The WebM type now names its codec (`vp9`), so a browser that cannot play it takes the MP4. If a phone refuses to start a film by itself (Low Power Mode, data saver), Home shows the film's controls. All films are in a new folder, `v2`, because a phone can keep a bad file for a year. `MARKETING_VIDEO_URL` is now `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2`. The `v1` files stay, so pages that are already open still work.
 
 **Speed, measured on 8 December 2026 (S8):** Lighthouse, phone profile, on the live site:
 

@@ -545,7 +545,8 @@ class FeaturePageTests(TestCase):
     def test_with_the_films_on_line_each_plays_with_its_steps(self):
         html = self.html('office')
         self.assertIn('<source src="https://videos.example.com/cgate/office.mp4" type="video/mp4">', html)
-        self.assertIn('<source src="https://videos.example.com/cgate/office.webm" type="video/webm">', html)
+        self.assertIn('<source src="https://videos.example.com/cgate/office.webm" type="video/webm; codecs=&quot;vp9&quot;">',
+                      html)
         self.assertRegex(html, r'<video [^>]*muted[^>]*playsinline[^>]*preload="none"[^>]*poster="/static/marketing/videos/office.jpg"')
         from .videos import chapters
 

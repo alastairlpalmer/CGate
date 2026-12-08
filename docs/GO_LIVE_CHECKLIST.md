@@ -594,12 +594,15 @@ can show in their answers. Bing also gives an **AI Performance** report: how
 often Copilot cites the site, and for which questions
 ([`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md), part 2.1).
 
-- [ ] Go to `bing.com/webmasters`. Sign in.
-- [ ] Select **Import** under "Import your sites from GSC". Select
+**Done (8 December 2026):** imported from Search Console; the sitemap was
+read with 9 pages.
+
+- [x] Go to `bing.com/webmasters`. Sign in.
+- [x] Select **Import** under "Import your sites from GSC". Select
       `c-gate.app`. If the import is not offered, add the site by hand and
       choose **HTML Meta Tag**. Set its code as `BING_SITE_VERIFICATION` on the
       Railway **Web** service, wait for the deploy, then select **Verify**.
-- [ ] Go to **Sitemaps**. Make sure that `https://c-gate.app/sitemap.xml` is
+- [x] Go to **Sitemaps**. Make sure that `https://c-gate.app/sitemap.xml` is
       in the list. If it is not, submit it.
 
 ### 8.5 Watch the Home page
