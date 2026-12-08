@@ -36,7 +36,7 @@
             {% endif %}
             {# Add, Edit and Delete need full access to Charges; a role that can only view sees the list. #}
             {% if feature_access.charges.full %}
-            <a href="{% url 'charge_create' %}" class="btn-primary">
+            <a href="{% url 'charge_create' %}" hx-get="{% url 'charge_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add charge" class="btn-primary">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                 </svg>

@@ -1,7 +1,8 @@
 {% comment %}
 Shared pop-up sheet — rendered once in base.html.
 
-A bottom sheet on phones, a centred dialog from `sm` up. Forms load into
+A bottom sheet on phones. From `sm` up, a panel at the right side of the
+screen, as tall as the screen, that slides in from the right. Forms load into
 #popup-body via htmx: give a trigger `hx-get` + `hx-target="#popup-body"`
 + `hx-select="unset"` + `hx-swap="innerHTML"` + `hx-push-url="false"` and a
 `data-popup-title`; static/js/popup.js opens the sheet on that request,
@@ -18,7 +19,7 @@ tinted header, for sheets that act on many records at once (the bulk
 action form) and must not be mistaken for the page behind them.
 {% endcomment %}
 <div x-data x-show="$store.popup.open" x-cloak
-     class="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4"
+     class="popup-wrap fixed inset-0 z-[60] flex items-end sm:items-stretch justify-center sm:justify-end p-0 sm:p-3"
      x-transition:enter="transition ease-out duration-200"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -28,29 +29,39 @@ action form) and must not be mistaken for the page behind them.
      @keydown.escape.window="if ($store.popup.open && !$store.confirm.open && !($store.lightbox && $store.lightbox.open) && !$event.defaultPrevented) { $event.preventDefault(); $store.popup.close() }">
 
     <!-- Scrim -->
-    <div class="absolute inset-0 bg-charcoal/50" @click="$store.popup.close()"></div>
+    <div class="absolute inset-0 bg-charcoal/50 sm:bg-charcoal/35" @click="$store.popup.close()"></div>
 
     <!-- Panel -->
     <div id="popup-panel" role="dialog" aria-modal="true" aria-labelledby="popup-title" tabindex="-1"
          x-show="$store.popup.open"
          x-transition:enter="transition ease-out duration-200 motion-reduce:transition-none"
-         x-transition:enter-start="translate-y-8 sm:translate-y-0 sm:scale-95"
-         x-transition:enter-end="translate-y-0 sm:scale-100"
+         x-transition:enter-start="translate-y-8 sm:translate-y-0 sm:translate-x-16"
+         x-transition:enter-end="translate-y-0 sm:translate-x-0"
          x-transition:leave="transition ease-in duration-150 motion-reduce:transition-none"
-         x-transition:leave-start="translate-y-0 sm:scale-100"
-         x-transition:leave-end="translate-y-8 sm:translate-y-0 sm:scale-95"
+         x-transition:leave-start="translate-y-0 sm:translate-x-0"
+         x-transition:leave-end="translate-y-8 sm:translate-y-0 sm:translate-x-16"
          :class="$store.popup.accent && 'popup-panel-accent'"
-         class="relative flex flex-col w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[90vh] bg-white rounded-t-2xl sm:rounded-lg shadow-xl focus:outline-hidden">
+         class="popup-panel relative flex flex-col w-full sm:w-[32rem] sm:max-w-full max-h-[92dvh] sm:max-h-none overflow-hidden bg-white rounded-t-2xl sm:rounded-2xl shadow-xl sm:shadow-2xl focus:outline-hidden">
 
         <!-- Drag handle (phones) -->
         <div class="flex justify-center pt-3 pb-1 sm:hidden" aria-hidden="true">
             <div class="w-10 h-1 rounded-full bg-sage/30"></div>
         </div>
 
-        <!-- Header -->
-        <div class="popup-header flex items-center justify-between gap-3 px-4 sm:px-5 py-2 sm:py-3 border-b border-light-sage shrink-0">
-            <h2 id="popup-title" class="text-lg font-semibold text-charcoal truncate" x-text="$store.popup.title"></h2>
-            <button type="button" class="btn-icon -mr-2" aria-label="Close" @click="$store.popup.close()">
+        <!-- Header. A phone: the title, then Close. From `sm`: Close at the
+             top left, the tools at the top right, and a large title below
+             (styles: .popup-header in input.css). -->
+        <div class="popup-header shrink-0">
+            <h2 id="popup-title" x-text="$store.popup.title"></h2>
+            <div class="popup-tools">
+                <a x-show="$store.popup.fullHref" :href="$store.popup.fullHref" hx-boost="false"
+                   class="btn-icon" title="Open the full form" aria-label="Open the full form" data-testid="popup-full-form">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9m11.25-5.25v4.5m0-4.5h-4.5m4.5 0L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15m11.25 5.25v-4.5m0 4.5h-4.5m4.5 0L15 15"/>
+                    </svg>
+                </a>
+            </div>
+            <button type="button" class="btn-icon popup-close" aria-label="Close" @click="$store.popup.close()">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
                 </svg>
