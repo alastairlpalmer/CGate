@@ -131,10 +131,10 @@ AREA_PAGES = {
              'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
              'cta_title': 'See your own horses in Cgate'},
     'manage': {'title': 'Training and breeding records for a yard | Cgate',
-               'description': 'Training lots, the week\'s work, mares and coverings. Training and Breeding are in '
-                              'build: join as a build partner and use them free.',
-               'heading': 'Training and breeding, in build now',
-               'og_image_alt': 'Cgate: training and breeding. The Training screen, in an example yard.',
+               'description': 'Training lots, the week\'s work, mares and coverings. Training and Breeding are coming '
+                              'very soon: join as a build partner and use them first, free.',
+               'heading': 'Training and Breeding, coming very soon',
+               'og_image_alt': 'Cgate: Training and Breeding, coming very soon.',
                'cta_title': 'Help shape Training and Breeding',
                'cta_line': 'Build partners use them free until they\'re out, and for 6 months after.',
                'cta_button': 'Join as a build partner'},
@@ -173,9 +173,11 @@ VIDEOS = [
              'on the owner\'s bill.',
      'shows': ['horses', 'invoicing'],
      'quick': (1.3, ['Log the arrival', 'Back on the yard and on the bill'])},
-    {'key': 'training', 'area': 'manage', 'title': 'A first look at Training and Breeding', 'tab': 'Training',
-     'line': 'Training and Breeding are in build. This is how they look now: horses in lots, the week\'s work, '
-             'and each mare and covering.',
+    # "soon": the features are not out, so the pages show a still under a
+    # sand tint with "Coming very soon", not the film (_soon_still.html).
+    {'key': 'training', 'area': 'manage', 'title': 'Training and Breeding', 'tab': 'Training', 'soon': True,
+     'line': 'Plan each horse\'s work, lot by lot, and see the week at a glance. Keep every mare, covering and foal '
+             'in one place.',
      'shows': ['training', 'breeding'],
      'quick': (1.6, ['The day and the week at a glance', 'Record a covering'])},
     {'key': 'office', 'area': 'office', 'title': 'Invoices', 'tab': 'Invoices',
@@ -190,8 +192,9 @@ VIDEOS = [
      'quick': (1.3, ['Charge one horse or many', 'It goes on the next invoice'])},
 ]
 # The order of the tabs of "See it working" on Home: Locations first, as
-# it is one of the biggest parts of the app.
-HOME_VIDEOS = ['locations', 'horses', 'health', 'office', 'charges', 'arrival', 'training']
+# it is one of the biggest parts of the app. Training is not here: it is
+# not out yet, and Home shows it as "Coming very soon".
+HOME_VIDEOS = ['locations', 'horses', 'health', 'office', 'charges', 'arrival']
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it
 # (js/marketing.js). Screen readers hear the whole list once.

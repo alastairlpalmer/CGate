@@ -1,5 +1,5 @@
 {% extends "marketing/base.html" %}
-{% load marketing_search %}
+{% load marketing_search static %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
 {% block description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
@@ -36,33 +36,50 @@
 
 {% include "marketing/_quick_demo.html" %}
 
-{# ── What's in Cgate: Yard and Office, as in the app's side bar; Training and Breeding (in build) as one line ── #}
+{# ── What's in Cgate: Yard and Office as two panels, as in the app's side bar; then Training and Breeding, coming very soon ── #}
 <section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title">
     <div class="mk-container mk-section">
         <div class="max-w-2xl">
             <h2 id="features-title" class="mk-h2">Better records in the yard.<br class="hidden sm:block"> Less admin in the office.</h2>
             <p class="mk-lead mt-4">Yard keeps track of every horse: where it is, what it's due and what it eats. Office turns that into the right bill for each owner, and sends it to Xero. {% for plan in plans %}{{ plan.name }} is {{ plan.price_label }}{% if forloop.first %} and {% else %} per horse a month, plus VAT.{% endif %}{% endfor %}</p>
         </div>
-        <div class="mt-12 grid gap-12 md:grid-cols-2 md:gap-10 lg:gap-16">
+        {# Yard and Office, each a panel of its own: the app's dark tile with a sand icon (as in its side bar), then each part with its icon. #}
+        <div class="mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
             {% for area in areas %}{% if area.groups %}
-            <div id="{{ area.key }}" class="scroll-mt-24">
-                <h3 class="mk-h3 text-2xl">{{ area.name }}</h3>
-                <p class="mt-1 text-charcoal-light">{{ area.outcome }}</p>
-                <dl class="mt-5 divide-y divide-charcoal/10 border-y border-charcoal/10">
+            <div id="{{ area.key }}" class="flex scroll-mt-24 flex-col overflow-hidden rounded-xl bg-white ring-1 ring-charcoal/10">
+                <div class="flex items-center gap-4 border-b border-charcoal/10 px-6 py-5 sm:px-8">
+                    <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=area.icon cls="h-6 w-6" %}</span>
+                    <div>
+                        <h3 class="mk-h3 text-2xl">{{ area.name }}</h3>
+                        <p class="text-charcoal-light">{{ area.outcome }}</p>
+                    </div>
+                </div>
+                <dl class="flex-1 divide-y divide-charcoal/10 px-6 sm:px-8">
                     {% for group in area.groups %}
-                    <div id="{{ group.key }}" class="scroll-mt-24 py-4">
-                        <dt class="flex items-center gap-2 font-semibold text-charcoal">{{ group.title }}{% if group.plan == "pro" %}<span class="mk-tag">Pro</span>{% endif %}</dt>
-                        <dd class="mt-1 text-charcoal-light">{{ group.line }}</dd>
+                    <div id="{{ group.key }}" class="flex scroll-mt-24 gap-4 py-4">
+                        <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-parchment text-forest">{% include "marketing/_icon.html" with name=group.icon cls="h-[18px] w-[18px]" %}</span>
+                        <div>
+                            <dt class="flex items-center gap-2 font-semibold text-charcoal">{{ group.title }}{% if group.plan == "pro" %}<span class="mk-tag">Pro</span>{% endif %}</dt>
+                            <dd class="mt-0.5 text-charcoal-light">{{ group.line }}</dd>
+                        </div>
                     </div>
                     {% endfor %}
                 </dl>
-                <a href="{% url 'marketing:feature' area.key %}" class="mk-link mt-5 inline-flex min-h-11 items-center">See {{ area.name }} in the app</a>
+                <div class="border-t border-charcoal/10 bg-parchment/60 px-6 py-3 sm:px-8">
+                    <a href="{% url 'marketing:feature' area.key %}" class="mk-link inline-flex min-h-11 items-center gap-1.5">See {{ area.name }} in the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+                </div>
             </div>
             {% endif %}{% endfor %}
         </div>
-        <div class="mt-14 flex flex-col gap-3 rounded-xl border border-charcoal/10 bg-white p-6 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-charcoal"><span class="font-semibold">In build: Training and Breeding.</span> <span class="text-charcoal-light">Join as a build partner, and use them free until they're out and for {{ partner_free_months }} months after.</span></p>
-            <a href="{% url 'marketing:feature' 'manage' %}" class="mk-link inline-flex min-h-11 shrink-0 items-center">See the first look</a>
+        {# Training and Breeding are not out: a still under a sand tint, "Coming very soon" (_soon_still.html). #}
+        <div class="mt-16 grid items-center gap-8 border-t border-charcoal/10 pt-14 lg:grid-cols-12 lg:gap-12">
+            <div class="lg:col-span-5">{% static 'marketing/videos/training.jpg' as training_still %}{% include "marketing/_soon_still.html" with poster=training_still %}</div>
+            <div class="lg:col-span-7">
+                <h3 class="mk-h3 text-2xl">Training and Breeding</h3>
+                <p class="mt-3 max-w-xl leading-relaxed text-charcoal-light">Plan each horse's work, lot by lot, and see the week at a glance. Keep every mare, covering and foal in one place.</p>
+                <p class="mt-3 max-w-xl leading-relaxed text-charcoal-light">Build partners use them first: free until they're out, and for {{ partner_free_months }} months after.</p>
+                <a href="{% url 'marketing:feature' 'manage' %}" class="mk-link mt-4 inline-flex min-h-11 items-center">Become a build partner</a>
+            </div>
         </div>
     </div>
 </section>
