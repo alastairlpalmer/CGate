@@ -166,7 +166,7 @@ VIDEOS = [
      'line': 'See what\'s due and what\'s overdue. Vet visits are logged with the reason and the cost, and injuries '
              'are followed up.',
      'shows': ['health'],
-     'quick': (1.3, ['What is due, and what is overdue', 'Vet visits, with the reason and the cost',
+     'quick': (1.3, ['What\'s due, and what\'s overdue', 'Vet visits, with the reason and the cost',
                      'Injuries and conditions, followed up'])},
     {'key': 'arrival', 'area': 'yard', 'title': 'A horse comes back', 'tab': 'Arrivals',
      'line': 'When a horse comes back, its old record is still there. Log the arrival and it\'s back on the yard and '
@@ -182,7 +182,7 @@ VIDEOS = [
      'line': 'Open an owner to see their horses, extras and invoices. Make the invoice from the month\'s records, and '
              'email it to the owner.',
      'shows': ['owners', 'invoicing'],
-     'quick': (1.3, ['The invoice builds itself', 'One click', 'Sent to the owner by email'])},
+     'quick': (1.3, ['Made from the month\'s records', 'Send it', 'Emailed to the owner'])},
     {'key': 'charges', 'area': 'office', 'title': 'Charges and the rota', 'tab': 'Charges',
      'line': 'Add an extra to one horse or a whole group, and it goes on the next invoice. The video ends with the '
              'week\'s staff rota.',

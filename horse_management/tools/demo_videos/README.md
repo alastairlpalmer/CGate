@@ -51,15 +51,15 @@ says which page shows which video, with its title and words.
 
    The videos are in the Cloudflare R2 bucket `cgate-videos` (decision D14
    in `docs/MARKETING_SITE_PLAN.md`). Put each new set in a new folder
-   (`v1`, `v2` and so on), because the files are cached for a year:
+   (`v1`, `v2`, `v3` and so on), because the files are cached for a year:
 
    ```bash
-   npx wrangler r2 object put cgate-videos/v2/horses.mp4 --file out/horses.mp4 --content-type video/mp4 --cache-control "public, max-age=31536000, immutable" --remote
+   npx wrangler r2 object put cgate-videos/v3/horses.mp4 --file out/horses.mp4 --content-type video/mp4 --cache-control "public, max-age=31536000, immutable" --remote
    ```
 
    Do the same for each `.mp4` and `.webm` (`--content-type video/webm`).
 4. Make the quick versions for Home, and copy them to the `quick/` folder
-   under the same address (for example `cgate-videos/v2/quick/`):
+   under the same address (for example `cgate-videos/v3/quick/`):
 
    ```bash
    python tools/demo_videos/quick.py tools/demo_videos/out
@@ -69,7 +69,7 @@ says which page shows which video, with its title and words.
    faster: 11 to 16 seconds. The steps and the speed are in
    `marketing/content.py` (`VIDEOS`, `quick`).
    Then set `MARKETING_VIDEO_URL` on the Railway **Web** service to
-   `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2`, in the same
+   `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3` (the new folder), in the same
    deploy as the new posters and captions.
 
 ## The files
@@ -81,8 +81,8 @@ says which page shows which video, with its title and words.
 | `seed_demo.py` | The invented demo yard. It runs only on a new SQLite database with `DEMO_YARD=1`. |
 | `make.py` | Makes the database, starts the screen and the app, and runs the next three files for each video. |
 | `record.js` | The browser does one scene. ffmpeg records the screen at 2880 × 1800 with no loss. A drawn pointer shows each move and click. |
-| `art.js` | Draws the background, the window and one picture for each step label, in the site's fonts. |
-| `finish.py` | Puts the recording in the window, zooms where the scene says, shows the labels, and writes the files. |
+| `art.js` | Draws the background and one picture for each step label, in the site's fonts. |
+| `finish.py` | Puts the recording on the background, zooms where the scene says, shows the labels, and writes the files. |
 | `publish.py` | Writes the posters (1280 × 800) and captions into `static/marketing/videos/`. |
 | `quick.py` | Makes the quick version of each video for the Home page. |
 | `tile.png` | A plain map tile in place of the real map, so no real place shows. |
@@ -90,6 +90,9 @@ says which page shows which video, with its title and words.
 ## What each video is
 
 - 1920 × 1200, 30 frames a second, no sound, 20 to 50 seconds
+- The app fills the frame above the labels. The browser shows the app at
+  1152 × 720 at 2x, so its text is large enough to read on a phone
+  (finding 29 in `docs/DESIGN_REVIEW.md`). There is no window, bar or grid.
 - `<name>.mp4` (H.264, for every browser) and `<name>.webm` (VP9)
 - `<name>.jpg`: the poster, the picture before the video plays
 - `<name>.vtt`: the step labels as captions

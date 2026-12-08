@@ -3,8 +3,8 @@
     python finish.py <folder> <out folder> <name>
 
 It reads, in <folder>: raw.mkv (record.js), log.json (record.js) and art/
-(art.js). For each frame it puts the recording into the window of the
-background, zooms where log.json says, and shows the label of the moment.
+(art.js). For each frame it puts the recording on the background
+(the whole frame since finding 29), zooms where log.json says, and shows the label of the moment.
 It writes, in <out folder>:
 
     <name>.mp4   H.264, for every browser
@@ -23,7 +23,9 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw
 
-RAW_W, RAW_H = 2880, 1800
+# record.js: 1152 x 720 CSS pixels at 2x. The app fills the whole frame
+# (art.js LAYOUT), so it shows about 50% larger than in a window.
+RAW_W, RAW_H = 2304, 1440
 FPS = 30
 ZOOM_TIME = 0.8          # seconds for a zoom in or out
 LABEL_FADE = 0.3         # seconds for a label to come in or go
@@ -87,8 +89,10 @@ def label_at(labels, t, end):
 
 
 def window_mask(width, height, radius):
-    """The app's part of the window: round corners at the foot."""
+    """The app's part of the frame: round corners at the foot, if any."""
     mask = Image.new('L', (width, height), 255)
+    if radius <= 0:
+        return mask
     corner = Image.new('L', (radius * 2, radius * 2), 0)
     ImageDraw.Draw(corner).pieslice((0, 0, radius * 2 - 1, radius * 2 - 1), 0, 360, fill=255)
     for x, box in ((0, (0, radius, radius, radius * 2)), (width - radius, (radius, radius, radius * 2, radius * 2))):
