@@ -6,7 +6,8 @@ The Home hero's picture: one invoice, in three steps.
 The invoice is the demo's first one (marketing/demo.py, hero_invoice), so it
 agrees with "See it working" below. The picture is decoration (aria-hidden):
 the figcaption says the same in words. The animations stop with
-prefers-reduced-motion (marketing.input.css: mk-fade-in, mk-flow, mk-moving).
+prefers-reduced-motion (marketing.input.css: mk-fade-in, mk-pop, mk-flow,
+mk-moving).
 Each line between two cards is at a place across that both cards cover,
 on a phone too (the cards move less to the side there).
 {% endcomment %}
@@ -61,7 +62,7 @@ on a phone too (the cards move less to the side there).
                     <p class="text-sm text-charcoal/80">{{ hero_invoice.total }} for {{ hero_invoice.horse }}</p>
                 </div>
             </div>
-            <p class="mk-fade-in mt-3 inline-flex items-center gap-1.5 rounded-full bg-meadow px-3 py-1 text-xs font-semibold text-white" style="--d:3s">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5" %}Paid, and matched in Xero</p>
+            <p class="mk-pop mt-3 inline-flex items-center gap-1.5 rounded-full bg-meadow px-3 py-1 text-xs font-semibold text-white" style="--d:3s">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5" %}Paid, and matched in Xero</p>
         </div>
     </div>
 </figure>
