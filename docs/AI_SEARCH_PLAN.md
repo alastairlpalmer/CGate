@@ -106,8 +106,8 @@ Do these in order.
 
 | # | What | Time | Why |
 |---|---|---|---|
-| 2.1 | **Bing Webmaster Tools:** "Import from Google Search Console" ([`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) 8.4). | 5 min | IndexNow (1.5) already gives Bing the pages. The import adds Bing's **AI Performance** report: how often Copilot cites Cgate, and for which questions. Only you can do it: it needs your Bing sign-in. |
-| 2.2 | **Brave:** open `https://search.brave.com/submit-url`, enter `https://c-gate.app`, and send. | 2 min | Claude's web search uses Brave, by most sources. The form has a check for a human, so Claude cannot send it. |
+| 2.1 | **Done (8 December 2026).** **Bing Webmaster Tools:** "Import from Google Search Console" ([`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) 8.4). | 5 min | IndexNow (1.5) already gives Bing the pages. The import adds Bing's **AI Performance** report: how often Copilot cites Cgate, and for which questions. Only you can do it: it needs your Bing sign-in. |
+| 2.2 | **Done (8 December 2026).** **Brave:** open `https://search.brave.com/submit-url`, enter `https://c-gate.app`, and send. | 2 min | Claude's web search uses Brave, by most sources. The form has a check for a human, so Claude cannot send it. |
 | 2.3 | **Capterra:** make the free listing. The same account lists Cgate on GetApp and Software Advice. The link and the text are in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 7. | 30 min | The other UK products are on Capterra, and AI assistants cite it. The account must be yours. |
 | 2.4 | **Reviews:** after 2.3, send each of your yards the email in [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 9. | 15 min | A listing with reviews shows higher, on Capterra and in AI answers. Ask every yard, not only the happy ones. Claude can put the emails in your drafts when you have the review link. |
 | 2.5 | **G2:** make the free profile (link in section 7 of the listings guide). | 20 min | The same reason. G2 is smaller in the UK. |

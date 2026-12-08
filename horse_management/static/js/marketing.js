@@ -272,7 +272,9 @@
     function play(video) {
         if (!video || still || !inView) { return; }
         var started = video.play();
-        if (started && started.catch) { started.catch(function () {}); }
+        // A phone can refuse to start a video by itself (Low Power Mode,
+        // data saver). Then show the controls, so the visitor can start it.
+        if (started && started.catch) { started.catch(function () { video.controls = true; }); }
     }
     function select(i, focus) {
         current = i;

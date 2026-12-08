@@ -106,7 +106,7 @@ Use only these. They show an invented demo yard, with no real data.
 | Screenshots, 1280 × 800 | `horse_management/static/marketing/videos/*.jpg` (Locations, Horses, Health, Arrival, Training, Invoices, Charges) |
 | Share picture, 1200 × 630 | `horse_management/static/marketing/og-image.png`, and one for each page in `static/marketing/og/` |
 | Logo | `horse_management/static/icons/icon-512.png` |
-| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `training`, `office` or `charges`. Short versions are in `v1/quick/`. |
+| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `training`, `office` or `charges`. Short versions are in `v2/quick/`. |
 | Video pages | https://c-gate.app/features/yard/, https://c-gate.app/features/manage/, https://c-gate.app/features/office/ |
 
 Some directories take a video as a YouTube link only. If you do not want
@@ -157,7 +157,7 @@ profile then covers both.)
 
 One channel, named Cgate, with the 7 films (decision A4 in
 [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md)). Upload them in YouTube Studio.
-The films are in the R2 bucket `cgate-videos`, folder `v1` (section 6),
+The films are in the R2 bucket `cgate-videos`, folder `v2` (section 6),
 and their captions are in `horse_management/static/marketing/videos/*.vtt`.
 Use these titles:
 
