@@ -61,13 +61,20 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
-        # Training and Breeding are in build: one line on Home, with their page.
-        self.assertIn('In build: Training and Breeding.', html)
+        # Training and Breeding are not out: a still under a sand tint, "Coming very soon", with their page.
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertIn('Become a build partner', html)
         self.assertIn('href="/features/manage/"', html)
-        # The hero: the yard in the app (each horse with its owner), then one invoice out of it, to the
-        # owner and to Xero, in words for a screen reader too.
+        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
+        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
-        self.assertIn('Pip, owned by Sarah Jones, has £107.50 unbilled.', html)
+        self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
+        self.assertIn('Add a charge for Pip', html)
+        # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
+        # shows it; without the script the picture is one still.
+        self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
+        self.assertIn('Pause the demo', html)
         self.assertIn('Less admin, better records, and every extra billed to the right owner.', html)
         self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)
@@ -592,6 +599,18 @@ class FeaturePageTests(TestCase):
         self.assertNotIn('horses.jpg', html)  # Yard's films are on the Yard page only.
 
     @FILMS
+    def test_a_film_whose_features_are_not_out_shows_a_still(self):
+        # Training and Breeding are not out: the Manage page shows the still under a sand tint, with
+        # "Coming very soon", and no film, steps or video search data.
+        html = self.html('manage')
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertNotIn('<video', html)
+        self.assertNotIn('data-start', html)
+        self.assertNotIn('VideoObject', html)
+        self.assertIn('in this picture are invented', html)
+
+    @FILMS
     def test_with_the_films_on_line_search_engines_see_each_film(self):
         import json
 
@@ -662,7 +681,9 @@ class HomeQuickVideoTests(TestCase):
 
         html = self.client.get('/').content.decode()
         self.assertEqual(HOME_VIDEOS[0], 'locations')
-        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS))  # every video has a tab
+        # Every film has a tab, but a film whose features are not out yet ("soon").
+        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS if not video.get('soon')))
+        self.assertNotIn('quick-tab-training', html)
         tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
         self.assertEqual(tabs, HOME_VIDEOS)
         self.assertIn('href="/features/yard/#film-locations"', html)
@@ -677,7 +698,9 @@ class HomeQuickVideoTests(TestCase):
     def test_with_the_films_on_line_each_tab_plays_its_quick_version(self):
         html = self.client.get('/').content.decode()
         self.assertIn('<source src="https://videos.example.com/cgate/quick/locations.mp4" type="video/mp4">', html)
-        self.assertEqual(html.count('<video'), 7)
+        from .content import HOME_VIDEOS
+
+        self.assertEqual(html.count('<video'), len(HOME_VIDEOS))  # One for each tab: not Training, not out yet.
 
     def test_each_quick_version_keeps_steps_that_its_video_has(self):
         from .content import VIDEOS
