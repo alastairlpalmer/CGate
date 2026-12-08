@@ -1,0 +1,31 @@
+{% comment %}
+The owners of a horse on its edit page, with "Change owners", which opens
+the Owners pop-up (horses/partials/ownership_form.html). The edit form
+does not change owners itself: one place does.
+
+After a save from the pop-up, the answer replaces this block (htmx
+out-of-band, id horse-form-owners), so the details typed in the edit
+form stay. oob: True in that answer.
+Context: horse, ownership_shares.
+{% endcomment %}
+<fieldset id="horse-form-owners" class="border-t border-light-sage px-4 py-3 space-y-3"{% if oob %} hx-swap-oob="true"{% endif %} data-testid="horse-form-owners">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Owners</legend>
+    {% if ownership_shares %}
+    <ul class="space-y-1 text-sm">
+        {% for share in ownership_shares %}
+        <li>
+            <span class="font-medium text-charcoal">{{ share.owner.name }}</span>
+            <span class="text-sage tabular-nums">{{ share.share_percentage|floatformat:"-2" }}%</span>
+            {% if share.is_primary_contact %}<span class="badge-success ml-1">Primary</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-sm text-sage">No owners are set.</p>
+    {% endif %}
+    <a href="{% url 'horse_ownership' horse.pk %}"
+       hx-get="{% url 'horse_ownership' horse.pk %}?from=edit" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+       data-popup-title="Owners of {{ horse.name }}" class="btn-secondary btn-sm" data-testid="change-owners">
+        {% if ownership_shares %}Change owners{% else %}Set owners{% endif %}
+    </a>
+</fieldset>

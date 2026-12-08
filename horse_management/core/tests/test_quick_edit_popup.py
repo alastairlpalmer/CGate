@@ -167,5 +167,6 @@ class QuickEditTriggerTests(QuickEditTestCase):
     def test_full_edit_page_is_unchanged(self):
         response = self.client.get(self.full_url)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Ownership Shares')
+        # The owners block: the full page lists them and opens the Owners pop-up.
+        self.assertContains(response, 'data-testid="horse-form-owners"')
         self.assertContains(response, 'Profile picture')

@@ -1651,6 +1651,12 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
 
 
 class HorseUpdateView(FeatureAccessMixin, UpdateView):
+    """The full edit page of a horse.
+
+    Owners are not edited here: the page lists them, and "Change owners"
+    opens the Owners pop-up (manage_ownership_shares), the one place that
+    changes who owns a horse.
+    """
     feature = 'horses'
     model = Horse
     form_class = HorseForm
@@ -1661,36 +1667,12 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        if 'ownership_formset' not in context:
-            if self.request.POST:
-                context['ownership_formset'] = _ownership_formset(self.request, self.request.POST, instance=self.object)
-            else:
-                context['ownership_formset'] = _ownership_formset(self.request, instance=self.object)
+        context['ownership_shares'] = _shares_for_summary(self.object)
         return context
 
     def form_valid(self, form):
-        ownership_formset = _ownership_formset(self.request, self.request.POST, instance=self.object)
-        if not ownership_formset.is_valid():
-            return self.render_to_response(
-                self.get_context_data(form=form, ownership_formset=ownership_formset)
-            )
-        try:
-            with transaction.atomic():
-                self.object = form.save()
-                ownership_formset.instance = self.object
-                # A change of owners applies from a date, as on the
-                # ownership screen (manage_ownership_shares).
-                change = _save_owners(self.request, self.object, ownership_formset)
-        except ValidationError as error:
-            ownership_formset.report(error)
-            return self.render_to_response(
-                self.get_context_data(form=form, ownership_formset=ownership_formset)
-            )
-        _warn_if_incomplete_ownership(self.request, ownership_formset)
-        note = f"Horse '{self.object.name}' updated successfully."
-        if change is not None:
-            note += _owner_change_note(change)
-        messages.success(self.request, note)
+        self.object = form.save()
+        messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
 
@@ -2804,14 +2786,21 @@ def confirm_departures_bulk(request):
 
 @feature_required('horses')
 def manage_ownership_shares(request, pk):
-    """Manage fractional ownership shares for a horse.
+    """The Owners pop-up: who owns a horse, and their shares.
 
-    The one place ownership is edited. The open stay follows the primary
-    share on save, so livery is billed to whoever the Ownership card names.
+    The one place ownership is edited. "Set owners" in the hero facts,
+    "Owners" in the More menu and "Change owners" on the edit page all
+    open it. A direct visit gets the same form on a full page. The open
+    stay follows the primary share on save, so livery is billed to whoever
+    the Ownership card names.
+
+    ``?from=edit`` (the edit page): a save answers in the sheet with what
+    changed, and replaces the owners on the edit page out-of-band, so the
+    details typed there are not lost to a refresh.
     """
-    from ..services import PlacementService
-
     horse = get_object_or_404(Horse, pk=pk)
+    in_popup = is_popup_request(request)
+    from_edit = in_popup and request.GET.get('from') == 'edit'
 
     if request.method == 'POST':
         formset = _ownership_formset(request, request.POST, instance=horse)
@@ -2825,18 +2814,34 @@ def manage_ownership_shares(request, pk):
                 formset.report(error)
         if saved:
             _warn_if_incomplete_ownership(request, formset)
-            note = f"Ownership shares for {horse.name} updated."
+            note = f"Owners of {horse.name} saved."
             if change is not None:
                 note += _owner_change_note(change)
+            if from_edit:
+                return render(request, 'horses/partials/ownership_saved.html', {
+                    'horse': horse, 'note': note,
+                    'ownership_shares': _shares_for_summary(horse),
+                })
             messages.success(request, note)
+            if in_popup:
+                return popup_saved_response()
             return redirect('horse_detail', pk=horse.pk)
     else:
         formset = _ownership_formset(request, instance=horse)
 
-    return render(request, 'horses/horse_ownership.html', {
+    post_url = reverse('horse_ownership', args=[horse.pk]) + ('?from=edit' if from_edit else '')
+    template = 'horses/partials/ownership_form.html' if in_popup else 'horses/horse_ownership.html'
+    return render(request, template, {
         'horse': horse,
         'formset': formset,
+        'in_popup': in_popup,
+        'post_url': post_url,
     })
+
+
+def _shares_for_summary(horse):
+    """The horse's ownership shares for the owners block of the edit page."""
+    return list(horse.ownership_shares.primary_first().select_related('owner'))
 
 
 def _ownership_formset(request, *args, **kwargs):

@@ -751,3 +751,104 @@ class OwnerPickerTests(TestCase):
             'horses': [horse.pk], 'owner': '__new__', 'owner_new': 'Pat Rider', 'rate_type': self.rate.pk,
             'arrival_date': self.today.isoformat(), 'notes': ''})
         self.assertEqual(horse.current_placement.owner.name, 'Pat Rider')
+
+
+POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
+
+
+class OwnersPopUpTests(TestCase):
+    """UI 1: one Owners pop-up changes who owns a horse. The hero facts,
+    the More menu and the horse edit page all open it."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.today = timezone.localdate()
+        cls.jo = Owner.objects.create(name='Jo Bloggs')
+        cls.sam = Owner.objects.create(name='Sam Hine')
+        cls.field = Location.objects.create(name='Top Field', site='Main')
+        cls.rate = RateType.objects.create(name='Full', daily_rate=Decimal('10'))
+        cls.horse = Horse.objects.create(name='Ace')
+        cls.share = OwnershipShare.objects.create(
+            horse=cls.horse, owner=cls.jo, share_percentage=Decimal('100'), is_primary_contact=True)
+        Placement.objects.create(horse=cls.horse, owner=cls.jo, location=cls.field, rate_type=cls.rate,
+                                 start_date=cls.today - timedelta(days=30))
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+        self.url = reverse('horse_ownership', args=[self.horse.pk])
+
+    def rows(self, sam_share='50'):
+        return {
+            'ownership_shares-TOTAL_FORMS': '2', 'ownership_shares-INITIAL_FORMS': '1',
+            'ownership_shares-MIN_NUM_FORMS': '0', 'ownership_shares-MAX_NUM_FORMS': '1000',
+            'ownership_shares-0-id': self.share.pk, 'ownership_shares-0-horse': self.horse.pk,
+            'ownership_shares-0-owner': self.jo.pk, 'ownership_shares-0-share_percentage': '50',
+            'ownership_shares-0-is_primary_contact': 'on',
+            'ownership_shares-1-horse': self.horse.pk, 'ownership_shares-1-owner': self.sam.pk,
+            'ownership_shares-1-share_percentage': sam_share,
+            'owners_from': self.today.isoformat(),
+        }
+
+    def owners(self):
+        return sorted((s.owner.name, s.share_percentage) for s in self.horse.ownership_shares.all())
+
+    def test_the_pop_up_is_the_form_alone_and_posts_back_into_the_sheet(self):
+        body = self.client.get(self.url, **POPUP).content.decode()
+        self.assertNotIn('<html', body)
+        self.assertIn(f'hx-post="{self.url}"', body)
+        self.assertIn('class="popup-footer"', body)
+        self.assertIn('name="owners_from"', body)
+        self.assertIn('x-data="ownerPicker"', body)
+
+    def test_a_save_in_the_pop_up_closes_it_and_refreshes_the_page(self):
+        response = self.client.post(self.url, self.rows(), **POPUP)
+        self.assertEqual(response.status_code, 204)
+        self.assertIn('popup:saved', response['HX-Trigger'])
+        self.assertEqual(self.owners(), [('Jo Bloggs', Decimal('50.00')), ('Sam Hine', Decimal('50.00'))])
+
+    def test_an_error_stays_in_the_pop_up(self):
+        response = self.client.post(self.url, self.rows(sam_share='10'), **POPUP)
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertNotIn('<html', body)
+        self.assertIn('Total ownership must be exactly 100%', body)
+        self.assertEqual(self.owners(), [('Jo Bloggs', Decimal('100.00'))])
+
+    def test_from_the_edit_page_the_answer_stays_in_the_sheet_and_updates_the_page(self):
+        response = self.client.post(self.url + '?from=edit', self.rows(), **POPUP)
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn('data-testid="ownership-saved"', body)
+        self.assertIn('Owners of Ace saved.', body)
+        self.assertIn('id="horse-form-owners"', body)
+        self.assertIn('hx-swap-oob="true"', body)
+        self.assertIn('Sam Hine', body)
+
+    def test_the_full_page_still_works(self):
+        page = self.client.get(self.url)
+        self.assertContains(page, '<h1 class="page-title">Owners of Ace</h1>', html=False)
+        response = self.client.post(self.url, self.rows())
+        self.assertRedirects(response, reverse('horse_detail', args=[self.horse.pk]), fetch_redirect_response=False)
+
+    def test_every_way_in_opens_the_pop_up(self):
+        page = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
+        menu = page.split('data-testid="menu-change-owners"', 1)[0].rsplit('<a', 1)[1]
+        self.assertIn(f'hx-get="{self.url}"', menu)
+        self.assertIn('data-popup-title="Owners of Ace"', menu)
+        edit = self.client.get(reverse('horse_update', args=[self.horse.pk])).content.decode()
+        block = edit.split('data-testid="horse-form-owners"', 1)[1]
+        self.assertIn('Jo Bloggs', block)
+        self.assertIn(f'hx-get="{self.url}?from=edit"', block)
+        self.assertNotIn('ownership_shares-TOTAL_FORMS', edit)
+
+    def test_a_horse_with_two_owners_has_change_owners_in_the_facts(self):
+        OwnershipShare.objects.filter(pk=self.share.pk).update(share_percentage=Decimal('50'))
+        OwnershipShare.objects.create(horse=self.horse, owner=self.sam, share_percentage=Decimal('50'))
+        page = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
+        link = page.split('data-testid="facts-set-owners"', 1)[0].rsplit('<a', 1)[1]
+        self.assertIn(f'hx-get="{self.url}"', link)
+        self.assertIn('Change owners', page.split('data-testid="facts-set-owners"', 1)[1][:40])
+
+    def test_a_person_who_cannot_change_horses_cannot_open_it(self):
+        self.client.force_login(make_user_with_access('viewer2', horses='view', owners='view'))
+        self.assertEqual(self.client.get(self.url, **POPUP).status_code, 403)

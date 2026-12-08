@@ -1,0 +1,37 @@
+{% comment %}
+The owners of a horse: one form for the pop-up sheet and the full page
+(core.views.horses.manage_ownership_shares). Every place that changes
+who owns a horse opens this: "Set owners" in the hero facts, "Owners" in
+the horse page's More menu, and "Change owners" on the horse edit page.
+
+in_popup: the form posts back into the sheet. from_edit: the sheet was
+opened from the horse edit page, so a save answers in the sheet and
+updates the owners on that page, and the details typed there stay.
+Context: horse, formset, in_popup, post_url (the view's URL, with
+?from=edit when the sheet was opened from the edit page).
+{% endcomment %}
+<form method="post" action="{{ post_url }}"
+      {% if in_popup %}hx-post="{{ post_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      data-testid="ownership-form">
+    {% csrf_token %}
+    <div class="px-4 py-3 space-y-3">
+        <p class="text-sm text-sage">
+            One row for each owner. Type part of a name to find an owner. The shares must add up to 100%.
+            Tick Primary for the owner you contact and bill for the stay.
+        </p>
+        {% include 'horses/partials/_ownership_rows.html' with formset=formset %}
+    </div>
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% else %}
+        <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary" data-testid="ownership-save">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
+            </svg>
+            Save owners
+        </button>
+    </div>
+</form>

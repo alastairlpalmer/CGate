@@ -18,7 +18,7 @@
         <form method="post" enctype="multipart/form-data">
             {% csrf_token %}
 
-            {% if form.errors or ownership_formset.errors %}
+            {% if form.errors or ownership_formset.errors or ownership_formset.non_form_errors %}
             <div class="m-4 sm:m-5 mb-0 p-3 bg-error-red-50 border border-error-red/20 rounded-lg" role="alert">
                 <p class="text-sm font-medium text-error-red">
                     The horse wasn't saved — please fix the highlighted
@@ -76,7 +76,7 @@
                 </div>
             </fieldset>
 
-            <!-- Ownership Shares -->
+            <!-- Ownership: rows on a new horse; on an existing one, the owners and "Change owners" (the Owners pop-up) -->
             {% if ownership_formset %}
             <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
                 <legend class="text-sm font-semibold text-charcoal mb-2">Ownership</legend>
@@ -84,13 +84,9 @@
                     Add a row for each owner. Shares must add up to 100%. Tick Primary for the owner you contact and bill for the stay.
                 </p>
                 {% include 'horses/partials/_ownership_rows.html' with formset=ownership_formset %}
-
-                {% if object %}
-                <p class="text-xs text-sage">
-                    <a href="{% url 'horse_ownership' object.pk %}" class="text-info-blue hover:underline">Manage on separate page</a>
-                </p>
-                {% endif %}
             </fieldset>
+            {% elif object %}
+            {% include 'horses/partials/_owners_summary.html' with horse=object %}
             {% endif %}
 
             <!-- Footer -->

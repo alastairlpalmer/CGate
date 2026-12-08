@@ -1,0 +1,13 @@
+{% comment %}
+The Owners pop-up after a save, when it was opened from the horse edit
+page: what changed, and Close. The owners on the edit page are replaced
+in the same answer (out-of-band), so nothing typed there is lost.
+Context: horse, note, ownership_shares.
+{% endcomment %}
+<div class="px-4 py-4 space-y-3" data-testid="ownership-saved">
+    <p class="alert-success" role="status">{{ note }}</p>
+</div>
+<div class="popup-footer">
+    <button type="button" class="btn-primary" @click="$store.popup.close(true)">Close</button>
+</div>
+{% include 'horses/partials/_owners_summary.html' with oob=True %}
