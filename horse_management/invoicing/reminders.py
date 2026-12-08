@@ -53,7 +53,7 @@ def can_remind(invoice):
         invoice.status in (Invoice.Status.SENT, Invoice.Status.OVERDUE)
         and invoice.is_overdue
         and invoice.balance_due > 0
-        and bool(invoice.owner.email)
+        and bool(invoice.owner.billing_email)
     )
 
 

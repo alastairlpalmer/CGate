@@ -36,6 +36,8 @@ NAV_LINKS = (
     # address of the Office page; Charges holds Costs and the providers.
     ('office', 'office', ('/office/', '/finances/')),
     ('owners', 'office', ('/owners/',)),
+    # Owner updates (docs/OWNER_UPDATES.md); the owner's own page is /o/.
+    ('owner_updates', 'office', ('/updates/',)),
     ('invoices', 'office', ('/invoicing/',)),
     ('charges', 'office', ('/billing/charges/', '/billing/costs/', '/billing/providers/')),
     ('staff', 'office', ('/staff/',)),

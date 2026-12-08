@@ -176,7 +176,7 @@ class ConsistencyTests(Base):
         self.assertIn('No current placement', placement)
         self.assertIn('data-testid="facts-owners"', body)  # no owners: the banner says so
         self.assertIn('Set owners', body)
-        self.assertIn('Manage ownership', body)
+        self.assertIn('Change owners', body)
         self.assertIn('Nothing recorded yet.', body)
         self.assertIn(f'hx-get="{reverse("horse_record_actions", args=[horse.pk])}"', body)
         # One rust button: the empty states use secondary buttons.

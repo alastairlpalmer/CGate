@@ -228,6 +228,10 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                     {% if feature_access.owners.view %}
                     <a href="{% url 'owner_list' %}" data-nav="owners"
                        class="{% if nav == 'owners' %}nav-link-active{% else %}nav-link{% endif %}" title="Owners"><span class="sidebar-label">Owners</span></a>
+                    {% if owner_updates_enabled %}
+                    <a href="{% url 'owner_updates:inbox' %}" data-nav="owner_updates"
+                       class="{% if nav == 'owner_updates' %}nav-link-active{% else %}nav-link{% endif %}" title="Owner updates"><span class="sidebar-label">Owner updates</span></a>
+                    {% endif %}
                     {% endif %}
                     {% if feature_access.invoices.view %}
                     <a href="{% url 'invoice_list' %}" data-nav="invoices"

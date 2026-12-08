@@ -227,7 +227,9 @@ class OneOwnerToAnotherTests(OwnerChangeBase):
             'Ben Brook': RATE * (self.days_in_month - 9),
         })
 
-    def test_the_horse_edit_page_takes_the_date_too(self):
+    def test_the_horse_edit_page_does_not_change_owners(self):
+        # One place changes owners: the Owners pop-up (UI review, Dec 2026).
+        # Rows posted to the edit page are ignored; the page links to the pop-up.
         from core.forms import HorseForm
         form = HorseForm(instance=self.horse)
         horse_fields = {}
@@ -240,14 +242,15 @@ class OneOwnerToAnotherTests(OwnerChangeBase):
             (self.alice_share, self.alice, '100', True, True),
             (None, self.ben, '100', True, False),
         ], owners_from=self.day(20), url=reverse('horse_update', args=[self.horse.pk]), extra=horse_fields)
-        self.assertEqual(self.stays(), [
-            (self.arrived, self.day(19), 'Alice Archer'),
-            (self.day(20), None, 'Ben Brook'),
-        ])
+        self.assertEqual(self.stays(), [(self.arrived, None, 'Alice Archer')])
+        page = self.client.get(reverse('horse_update', args=[self.horse.pk])).content.decode()
+        self.assertIn('data-testid="change-owners"', page)
+        self.assertNotIn('name="owners_from"', page)
 
     def test_the_pages_show_the_date_box(self):
-        for name in ('horse_ownership', 'horse_update'):
-            page = self.client.get(reverse(name, args=[self.horse.pk]))
+        popup = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
+        for extra in ({}, popup):
+            page = self.client.get(reverse('horse_ownership', args=[self.horse.pk]), **extra)
             self.assertContains(page, 'name="owners_from"')
             self.assertContains(page, f'value="{self.today.isoformat()}"')
         self.assertNotContains(self.client.get(reverse('horse_create')), 'name="owners_from"')
@@ -267,7 +270,7 @@ class SameOwnersTests(OwnerChangeBase):
         response = self.post([(a, self.alice, '60', True, False), (b, self.ben, '40', False, False)])
         self.assertEqual(self.stays(), [(self.arrived, None, 'Alice Archer')])
         self.assertFalse(PlacementPayer.objects.exists())
-        self.assertContains(response, 'Ownership shares for Bramble updated.')
+        self.assertContains(response, 'Owners of Bramble saved.')
         self.assertNotContains(response, 'is billed to')
 
     def test_a_horse_with_no_stay(self):

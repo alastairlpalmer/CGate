@@ -1,41 +1,20 @@
 {% extends 'base.html' %}
 
-{% block title %}Manage Ownership - {{ horse.name }} - Cgate{% endblock %}
+{% block title %}Owners of {{ horse.name }} - Cgate{% endblock %}
 
 {% block content %}
 <div class="max-w-3xl mx-auto space-y-4">
 
-    <!-- Page Header -->
     <div class="page-header">
         <div>
-            <h1 class="page-title">Manage Ownership</h1>
-            <p class="page-subtitle">{{ horse.name }} &mdash; set ownership shares for billing</p>
+            <h1 class="page-title">Owners of {{ horse.name }}</h1>
+            <p class="page-subtitle">Who owns the horse, and their shares. Livery and extra charges are split by these shares.</p>
         </div>
     </div>
 
-    <!-- Form -->
+    {# The same form as the Owners pop-up. #}
     <div class="card">
-        <form method="post">
-            {% csrf_token %}
-            <div class="px-4 py-3 space-y-3">
-                <p class="text-sm text-sage">
-                    Add a row for each owner. Shares must add up to 100%.
-                    Livery and extra charges are split by these shares.
-                </p>
-                {% include 'horses/partials/_ownership_rows.html' with formset=formset %}
-            </div>
-
-            <!-- Footer -->
-            <div class="form-footer">
-                <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary">Cancel</a>
-                <button type="submit" class="btn-primary">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/>
-                    </svg>
-                    Save Ownership
-                </button>
-            </div>
-        </form>
+        {% include 'horses/partials/ownership_form.html' %}
     </div>
 
 </div>

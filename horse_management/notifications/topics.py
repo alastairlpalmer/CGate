@@ -55,6 +55,9 @@ class Topic:
     # The start value of "On your phone". Work is on; events are off, so
     # a phone is quiet until the person asks for more.
     push: bool = False
+    # A setting that switches the area on. While it is off, nobody gets
+    # the topic and Settings does not list it (owner updates).
+    switch: str = ''
 
 
 TOPICS = (
@@ -87,6 +90,9 @@ TOPICS = (
           JOBS, Category.ACTION, ('invoice',), ('invoices',), push=True),
     Topic('charge_requests', 'Charge requests', 'Yard staff asked for a charge, and it waits for you to approve it.',
           JOBS, Category.ACTION, ('charge_request',), ('charges',), push=True),
+    Topic('owner_updates', 'Owner updates', 'Owner updates wait to be sent, or a horse has had no update for a time.',
+          JOBS, Category.ACTION, ('owner_update',), ('owners',), push=True,
+          switch='OWNER_UPDATES_ENABLED'),
     Topic('staff_certificates', 'Staff certificates', 'A certificate of a member of staff runs out within 30 days.',
           JOBS, Category.ACTION, ('certificate',), ('staff',), push=True),
 
@@ -119,6 +125,11 @@ def in_group(group):
 
 
 def may_get(user, topic):
-    """Can this person's role see an area the topic is about?"""
+    """Can this person's role see an area the topic is about, and is the
+    area switched on?"""
+    from django.conf import settings
+
     from core.permissions import has_feature_access
+    if topic.switch and not getattr(settings, topic.switch, False):
+        return False
     return any(has_feature_access(user, feature) for feature in topic.features)

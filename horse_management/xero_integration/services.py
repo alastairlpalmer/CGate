@@ -73,7 +73,7 @@ class XeroContactService:
         address_lines = _parse_address_lines(owner.address)
         contact_data = {
             'Name': owner.name,
-            'EmailAddress': owner.email or '',
+            'EmailAddress': owner.billing_email or '',
             'Phones': [],
             'Addresses': [{
                 'AddressType': 'POBOX',

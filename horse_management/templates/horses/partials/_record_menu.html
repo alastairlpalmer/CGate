@@ -2,9 +2,9 @@
 The green Record button on the horse pane and its menu of the records a
 horse can get. Included where the pane's actions are, beside Move.
 Context: horse, feature_access. Shows nothing without Full on Health or
-Charges, or Request charges.
+Charges, or Request charges, or (with owner updates on) Full on Owners.
 {% endcomment %}
-{% if feature_access.health.full or feature_access.charges.full or feature_access.charge_requests.full %}
+{% if feature_access.health.full or feature_access.charges.full or feature_access.charge_requests.full or owner_updates_enabled and feature_access.owners.full %}
 <div class="more-menu" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)">
     <button type="button" x-ref="trigger" @click="toggle()" @keydown="onTriggerKey($event)"
             aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
@@ -27,6 +27,11 @@ Charges, or Request charges.
         <a href="{% url 'charge_create' %}?horse={{ horse.pk }}" hx-get="{% url 'charge_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Other charge for {{ horse.name }}" role="menuitem" class="more-menu-item"><svg aria-hidden="true"><use href="#i-pound"/></svg>Other charge</a>
         {% elif feature_access.charge_requests.full %}
         <a href="{% url 'charge_request_create' %}?horse={{ horse.pk }}" hx-get="{% url 'charge_request_create' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Request charge for {{ horse.name }}" role="menuitem" class="more-menu-item" data-testid="menu-request-charge"><svg aria-hidden="true"><use href="#i-pound"/></svg>Request charge</a>
+        {% endif %}
+        {% if owner_updates_enabled and feature_access.owners.full %}
+        {# docs/OWNER_UPDATES.md: news for the owners, and a race entry that starts a draft for them #}
+        <a href="{% url 'owner_updates:quick' %}?horse={{ horse.pk }}" role="menuitem" class="more-menu-item" data-testid="menu-owner-update"><svg aria-hidden="true"><use href="#i-share"/></svg>Owner update</a>
+        <a href="{% url 'owner_updates:race_add' %}?horse={{ horse.pk }}" hx-get="{% url 'owner_updates:race_add' %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Race entry for {{ horse.name }}" role="menuitem" class="more-menu-item" data-testid="menu-race-entry"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Race entry</a>
         {% endif %}
     </div>
 </div>

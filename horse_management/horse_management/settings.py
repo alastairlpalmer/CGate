@@ -110,6 +110,7 @@ INSTALLED_APPS = [
     'notifications.apps.NotificationsConfig',
     'xero_integration.apps.XeroIntegrationConfig',
     'marketing.apps.MarketingConfig',
+    'owner_updates.apps.OwnerUpdatesConfig',
 ]
 
 # Only add celery apps when not on Vercel (no worker process there)
@@ -195,6 +196,7 @@ TEMPLATES = [
                 'core.context_processors.location_maps',
                 'core.context_processors.barns',
                 'core.context_processors.training',
+                'core.context_processors.owner_updates',
                 'core.context_processors.google_sign_in',
                 'core.context_processors.page_frame',
                 'core.user_photos.context',
@@ -624,6 +626,22 @@ BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 # shows and every Training URL answers 404.
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
 
+# Owner updates (docs/OWNER_UPDATES.md): a weekly update drafted for each
+# horse, quick updates from a phone, race news, and a page for each owner
+# from a link. With it off no Updates link shows, nothing is drafted and
+# every Updates URL answers 404.
+OWNER_UPDATES_ENABLED = env.bool('OWNER_UPDATES_ENABLED', default=False)
+# A charge of this much or more holds the weekly update for a personal word.
+OWNER_UPDATES_LARGE_COST = env.int('OWNER_UPDATES_LARGE_COST', default=250)
+# No update email goes between these hours (local time). One sent then
+# waits for the end of them.
+OWNER_UPDATES_QUIET_START = env.int('OWNER_UPDATES_QUIET_START', default=21)
+OWNER_UPDATES_QUIET_END = env.int('OWNER_UPDATES_QUIET_END', default=7)
+# An owner's link runs out this many days after the last update it came with.
+OWNER_UPDATES_LINK_DAYS = env.int('OWNER_UPDATES_LINK_DAYS', default=90)
+# Days with no update before a horse is on the dashboard.
+OWNER_UPDATES_STALE_DAYS = env.int('OWNER_UPDATES_STALE_DAYS', default=14)
+
 # Celery Configuration
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND', default='django-db')
@@ -755,6 +773,17 @@ CELERY_BEAT_SCHEDULE = {
     'cvet-monthly-bills': {
         'task': 'cvet.tasks.bill_monthly',
         'schedule': crontab(day_of_month='1', hour=MONTHLY_INVOICE_HOUR, minute=0),
+    },
+    # Owner updates (docs/OWNER_UPDATES.md). Each does nothing while
+    # OWNER_UPDATES_ENABLED is off. The weekly drafts are ready on Friday
+    # morning; the updates sent in quiet hours go when they end.
+    'draft-owner-updates': {
+        'task': 'owner_updates.tasks.draft_weekly_owner_updates',
+        'schedule': crontab(hour=6, minute=10, day_of_week='fri'),
+    },
+    'send-queued-owner-updates': {
+        'task': 'owner_updates.tasks.send_queued_owner_updates',
+        'schedule': crontab(minute='*/15'),
     },
     # Promote SENT invoices past their due date to OVERDUE. Runs every day
     # (including weekends) before the reminder window.

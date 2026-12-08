@@ -23,7 +23,7 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from ..forms import (
     AddStablesForm, ArrivalForm, BarnForm, ConvertToBarnForm, LocationForm,
     LocationMoveForm, LocationUsageForm, SiteSettingsForm, StableForm, StableGapForm,
-    name_list,
+    can_add_owners, name_list, save_new_owners,
 )
 from .. import site_choice
 from ..boundary_import import area_hectares
@@ -35,7 +35,7 @@ from ..permissions import (
     LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, SettingsReturnMixin, feature_required,
     has_feature_access,
 )
-from ..models import Horse, Location, LocationUsagePeriod, Placement, SiteSettings, Stable
+from ..models import PRIMARY_SHARE_ORDER, Horse, Location, LocationUsagePeriod, Placement, SiteSettings, Stable
 
 # Chart/legend colour per usage type — reuses the established design palette.
 USAGE_COLORS = {
@@ -1387,7 +1387,7 @@ def _arrival_rows(horses, today, ticked):
     shares = {}
     for share in (
         OwnershipShare.objects.filter(horse__in=horses)
-        .select_related('owner').order_by('horse_id', '-is_primary_contact', '-share_percentage')
+        .select_related('owner').order_by('horse_id', *PRIMARY_SHARE_ORDER)
     ):
         shares.setdefault(share.horse_id, share)
     rows = []
@@ -1433,6 +1433,7 @@ def _add_horses(request, form, location):
         # arrival or the move, as on the move of one horse.
         with transaction.atomic():
             if form.arriving:
+                save_new_owners(form)
                 arrived, errors = PlacementService.bulk_arrive(
                     form.arriving,
                     owner=data['owner'],
@@ -1549,7 +1550,8 @@ def log_arrival(request, pk):
     can_move = has_feature_access(request.user, 'horses', LEVEL_FULL)
     horses = _addable_horses(location, can_move)
     today = timezone.localdate()
-    form_kwargs = {'location': location, 'horses': horses, 'with_stable': can_move}
+    form_kwargs = {'location': location, 'horses': horses, 'with_stable': can_move,
+                   'new_owners': can_add_owners(request.user)}
 
     if request.method == 'POST':
         form = ArrivalForm(request.POST, **form_kwargs)
