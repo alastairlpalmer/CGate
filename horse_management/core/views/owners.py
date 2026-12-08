@@ -217,7 +217,30 @@ def _owner_money(user, owner, unbilled_charges):
     return money
 
 
-class OwnerCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
+# The owner form's groups after Contact, as the full page draws them
+# (owners/owner_form.html). The pop-up's grid draws Contact; these follow
+# it under their own headings (owners/partials/_form_groups.html).
+OWNER_FORM_GROUPS = (
+    ('Invoices and payments', ('invoice_email', 'account_code', 'invoice_reference',
+                               'invoice_per_horse', 'pause_reminders')),
+    ('Updates and reminders', ('updates_email', 'email_health_reminders')),
+    ('Notes', ('notes',)),
+)
+
+
+class OwnerFormGroups:
+    """The pop-up sheet shows the owner form in the page's four groups."""
+
+    popup_extra_template = 'owners/partials/_form_groups.html'
+    popup_deferred_fields = tuple(name for _, names in OWNER_FORM_GROUPS for name in names)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['owner_form_groups'] = OWNER_FORM_GROUPS
+        return context
+
+
+class OwnerCreateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, CreateView):
     feature = 'owners'
     model = Owner
     form_class = OwnerForm
@@ -225,7 +248,7 @@ class OwnerCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
     success_url = reverse_lazy('owner_list')
 
 
-class OwnerUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView):
+class OwnerUpdateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, UpdateView):
     feature = 'owners'
     model = Owner
     form_class = OwnerForm

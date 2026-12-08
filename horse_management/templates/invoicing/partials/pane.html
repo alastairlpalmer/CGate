@@ -233,14 +233,14 @@ and the pane another.
                     <dd class="pane-row-value whitespace-pre-line">{{ invoice.owner.address }}</dd>
                 </div>
                 {% endif %}
-                {% if invoice.owner.email %}
+                {% if invoice.owner.billing_email %}
                 <div class="pane-row">
                     <dt class="pane-row-label">Email</dt>
-                    <dd class="pane-row-value">{{ invoice.owner.email }}</dd>
+                    <dd class="pane-row-value">{{ invoice.owner.billing_email }}</dd>
                 </div>
                 {% endif %}
             </dl>
-            {% if not invoice.owner.address and not invoice.owner.email %}
+            {% if not invoice.owner.address and not invoice.owner.billing_email %}
             <p class="text-sm text-sage py-2">No address or email on the invoice.</p>
             {% endif %}
         </section>

@@ -99,9 +99,15 @@ def email_is_set_up() -> bool:
     return settings.DEBUG or settings.EMAIL_BACKEND not in NON_DELIVERING_BACKENDS
 
 
-def can_email(owner) -> bool:
-    """An address to send to that is not known to bounce."""
-    return bool(owner and owner.email and not owner.email_bounced_at)
+def can_email(owner, address=None) -> bool:
+    """``address`` (the owner's main email when not given) is set and not
+    known to bounce. Billing mail passes ``owner.billing_email``; health
+    reminders and updates pass ``owner.updates_address``."""
+    if owner is None:
+        return False
+    if address is None:
+        address = owner.email
+    return bool(address) and not owner.address_bounced(address)
 
 
 # ── Links ────────────────────────────────────────────────────────────────────

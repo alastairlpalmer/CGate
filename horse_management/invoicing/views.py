@@ -514,7 +514,7 @@ def invoice_send(request, pk):
         messages.error(request, "This invoice cannot be sent.")
         return redirect(back)
 
-    if not invoice.owner.email:
+    if not invoice.owner.billing_email:
         messages.error(request, "Owner doesn't have an email address.")
         return redirect(back)
 
@@ -535,7 +535,7 @@ def invoice_send(request, pk):
             return redirect(back)
         outcome = send_invoice_email_task(invoice.pk)
         if outcome == 'sent':
-            messages.success(request, f"Invoice sent to {invoice.owner.email}")
+            messages.success(request, f"Invoice sent to {invoice.owner.billing_email}")
         else:
             invoice.refresh_from_db(fields=['send_error'])
             messages.error(
@@ -559,7 +559,7 @@ def invoice_send(request, pk):
 
     if success:
         invoice.mark_as_sent()
-        messages.success(request, f"Invoice sent to {invoice.owner.email}")
+        messages.success(request, f"Invoice sent to {invoice.owner.billing_email}")
     else:
         messages.error(request, "Failed to send invoice. Check email configuration.")
 
@@ -587,9 +587,9 @@ def invoice_send_reminder(request, pk):
     else:
         stage = send_now(invoice)
         if stage:
-            messages.success(request, f"Reminder {stage} sent to {invoice.owner.email}.")
+            messages.success(request, f"Reminder {stage} sent to {invoice.owner.billing_email}.")
         else:
-            messages.error(request, f"The reminder to {invoice.owner.email} could not be sent. Try again later.")
+            messages.error(request, f"The reminder to {invoice.owner.billing_email} could not be sent. Try again later.")
     return redirect('invoice_detail', pk=pk)
 
 
@@ -732,25 +732,25 @@ def owner_statement_email(request, owner_pk):
         return redirect('owner_statement', owner_pk=owner_pk)
 
     owner = get_object_or_404(Owner, pk=owner_pk)
-    if not owner.email:
+    if not owner.billing_email:
         messages.error(request, f"{owner.name} has no email address on file.")
         return redirect('owner_statement', owner_pk=owner_pk)
 
     from notifications.emails import send_owner_statement
     from notifications.mail import can_email
 
-    if not can_email(owner):
+    if not can_email(owner, owner.billing_email):
         # A bounced address: "check email configuration" sent staff to the
         # wrong place.
         messages.error(
             request,
-            f"Emails to {owner.email} are not arriving (the address bounced). "
+            f"Emails to {owner.billing_email} are not arriving (the address bounced). "
             "Check the address on the owner page, then send again.",
         )
         return redirect('owner_statement', owner_pk=owner_pk)
 
     if send_owner_statement(owner):
-        messages.success(request, f"Statement emailed to {owner.email}.")
+        messages.success(request, f"Statement emailed to {owner.billing_email}.")
     else:
         messages.error(request, "Failed to send statement. Check email configuration.")
     return redirect('owner_statement', owner_pk=owner_pk)
@@ -959,7 +959,7 @@ def invoice_bulk_action(request):
             if invoice.status != Invoice.Status.DRAFT:
                 skipped += 1
                 continue
-            if not invoice.owner.email:
+            if not invoice.owner.billing_email:
                 no_email.append(invoice.invoice_number)
                 continue
             if not claim_invoice_for_sending(invoice.pk):

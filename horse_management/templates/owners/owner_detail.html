@@ -159,34 +159,58 @@
             </div>
             <div class="px-4 py-3">
                 <dl class="space-y-4">
+                    {% if owner.preferred_channel != 'email' or owner.phone or owner.email %}
+                    <div>
+                        <dt class="dt-label">Prefers</dt>
+                        <dd class="mt-1 text-sm text-charcoal" data-testid="owner-prefers">{{ owner.get_preferred_channel_display }}</dd>
+                    </div>
+                    {% endif %}
                     {% if owner.email %}
                     <div>
                         <dt class="dt-label">Email</dt>
                         <dd class="mt-1 text-sm text-charcoal">
                             <a href="mailto:{{ owner.email }}" class="link tap-pad">{{ owner.email }}</a>
                         </dd>
-                        {% if owner.email_bounced_at %}
-                        <div class="mt-2 alert-error" role="alert">
-                            <div class="text-sm">
-                                <p class="font-medium">Emails to this address are not arriving.</p>
-                                <p>{{ owner.email_bounce_reason|default:"Bounced" }}, {{ owner.email_bounced_at|date:"j M Y" }}. Nothing more is sent until you change the address{% if feature_access.owners.full %} or mark it as working{% endif %}.</p>
-                                {% if feature_access.owners.full %}
-                                <form method="post" action="{% url 'owner_email_ok' owner.pk %}" class="mt-2">
-                                    {% csrf_token %}
-                                    <button type="submit" class="btn-secondary btn-sm">It works now</button>
-                                </form>
-                                {% endif %}
-                            </div>
-                        </div>
-                        {% endif %}
-                        {% if not owner.email_health_reminders %}<p class="mt-1 text-xs text-sage">Health reminder emails are off.</p>{% endif %}
                     </div>
                     {% endif %}
+                    {% if owner.invoice_email %}
+                    <div>
+                        <dt class="dt-label">Invoices go to</dt>
+                        <dd class="mt-1 text-sm text-charcoal">
+                            <a href="mailto:{{ owner.invoice_email }}" class="link tap-pad">{{ owner.invoice_email }}</a>
+                        </dd>
+                    </div>
+                    {% endif %}
+                    {% if owner.updates_email %}
+                    <div>
+                        <dt class="dt-label">Updates go to</dt>
+                        <dd class="mt-1 text-sm text-charcoal">
+                            <a href="mailto:{{ owner.updates_email }}" class="link tap-pad">{{ owner.updates_email }}</a>
+                        </dd>
+                    </div>
+                    {% endif %}
+                    {% if owner.email_bounced_at %}
+                    <div class="alert-error" role="alert">
+                        <div class="text-sm">
+                            <p class="font-medium">Emails to {{ owner.bounced_address }} are not arriving.</p>
+                            <p>{{ owner.email_bounce_reason|default:"Bounced" }}, {{ owner.email_bounced_at|date:"j M Y" }}. Nothing more is sent to that address until you change it{% if feature_access.owners.full %} or mark it as working{% endif %}.</p>
+                            {% if feature_access.owners.full %}
+                            <form method="post" action="{% url 'owner_email_ok' owner.pk %}" class="mt-2">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-secondary btn-sm">It works now</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    {% if owner.updates_address and not owner.email_health_reminders %}<p class="text-xs text-sage">Health reminder emails are off.</p>{% endif %}
                     {% if owner.phone %}
                     <div>
                         <dt class="dt-label">Phone</dt>
-                        <dd class="mt-1 text-sm text-charcoal">
+                        <dd class="mt-1 text-sm text-charcoal flex flex-wrap items-center gap-x-4">
                             <a href="tel:{{ owner.phone }}" class="link tap-pad">{{ owner.phone }}</a>
+                            <a href="sms:{{ owner.phone }}" class="link tap-pad text-xs">Text</a>
+                            {% with wa=owner.phone|whatsapp_url %}{% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="link tap-pad text-xs">WhatsApp</a>{% endif %}{% endwith %}
                         </dd>
                     </div>
                     {% endif %}
@@ -202,7 +226,7 @@
                         <dd class="mt-1 text-sm text-charcoal">{{ owner.notes }}</dd>
                     </div>
                     {% endif %}
-                    {% if not owner.email and not owner.phone and not owner.address and not owner.notes %}
+                    {% if not owner.email and not owner.invoice_email and not owner.updates_email and not owner.phone and not owner.address and not owner.notes %}
                     <p class="text-sm text-sage italic">No contact details recorded.</p>
                     {% endif %}
                 </dl>

@@ -1,0 +1,13 @@
+{% comment %}
+The owner form's groups after Contact, in the pop-up sheet
+(core.views.owners.OwnerFormGroups). The full page draws the same groups
+in owners/owner_form.html. Context: form, popup_horse_id.
+{% endcomment %}
+{% for title, names in owner_form_groups %}
+<fieldset class="border-t border-light-sage pt-3 space-y-3">
+    <legend class="text-sm font-semibold text-charcoal mb-2">{{ title }}</legend>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        {% for field in form.visible_fields %}{% if field.name in names %}{% include "includes/_popup_field.html" %}{% endif %}{% endfor %}
+    </div>
+</fieldset>
+{% endfor %}

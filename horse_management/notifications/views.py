@@ -14,6 +14,7 @@ import logging
 import time
 
 from django.conf import settings
+from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import render
 from django.utils import timezone
@@ -51,8 +52,12 @@ def mark_bounced(address: str, reason: str) -> int:
 
     if not address:
         return 0
-    count = Owner.objects.filter(email__iexact=address.strip()).update(
+    address = address.strip()
+    count = Owner.objects.filter(
+        Q(email__iexact=address) | Q(invoice_email__iexact=address) | Q(updates_email__iexact=address)
+    ).update(
         email_bounced_at=timezone.now(), email_bounce_reason=reason[:255],
+        email_bounced_address=address[:254],
     )
     logger.warning('Email to an owner address bounced or was reported (%s); %d owner(s) flagged.', reason, count)
     return count

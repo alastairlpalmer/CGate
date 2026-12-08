@@ -233,8 +233,8 @@
                 {% if invoice.owner.address %}
                 <p class="mt-1 text-sm text-sage whitespace-pre-line">{{ invoice.owner.address }}</p>
                 {% endif %}
-                {% if invoice.owner.email %}
-                <p class="mt-2 text-sm text-sage">{{ invoice.owner.email }}</p>
+                {% if invoice.owner.billing_email %}
+                <p class="mt-2 text-sm text-sage">{{ invoice.owner.billing_email }}</p>
                 {% endif %}
             </div>
         </div>

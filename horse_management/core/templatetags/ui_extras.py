@@ -209,6 +209,33 @@ def gbp(value):
 BUSINESS_NAME_CACHE_KEY = 'business_name'
 
 
+def international_number(phone):
+    """A phone number as digits with the country code and no plus sign, as
+    WhatsApp links want it, or '' when there is none. A number that starts
+    with one 0 is taken as a UK number ("07700 900123" -> "447700900123");
+    "+" and "00" already carry their country code."""
+    if not phone:
+        return ''
+    text = str(phone).strip()
+    digits = ''.join(ch for ch in text if ch.isdigit())
+    if not digits:
+        return ''
+    if text.startswith('+'):
+        return digits
+    if digits.startswith('00'):
+        return digits[2:]
+    if digits.startswith('0'):
+        return '44' + digits[1:]
+    return digits
+
+
+@register.filter
+def whatsapp_url(phone):
+    """A link that opens a WhatsApp chat with ``phone``, or ''."""
+    number = international_number(phone)
+    return f'https://wa.me/{number}' if len(number) >= 8 else ''
+
+
 @register.simple_tag
 def business_name():
     """The yard's own name for the sidebar and top bar, falling back to the

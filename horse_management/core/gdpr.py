@@ -40,7 +40,8 @@ logger = logging.getLogger(__name__)
 # Fields on Owner that hold personal data, by what may be kept.
 # email_bounce_reason too: a mail server's bounce text usually quotes the
 # address it refused.
-CONTACT_FIELDS = ('email', 'phone', 'notes', 'account_code', 'email_bounce_reason')
+CONTACT_FIELDS = ('email', 'invoice_email', 'updates_email', 'phone', 'notes', 'account_code',
+                  'email_bounce_reason', 'email_bounced_address')
 INVOICE_FIELDS = ('name', 'address')
 
 
@@ -64,9 +65,11 @@ def export_owner(owner) -> bytes:
 
     files = {}
     files['owner.csv'] = csv_bytes(
-        ['Name', 'Email', 'Phone', 'Address', 'Account code', 'Notes', 'Archived', 'Created'],
-        [[owner.name, owner.email, owner.phone, owner.address, owner.account_code,
-          owner.notes, owner.is_archived, owner.created_at]],
+        ['Name', 'Email', 'Send invoices to', 'Send updates to', 'Phone', 'Prefers', 'Address',
+         'Account code', 'Notes', 'Archived', 'Created', 'Has a sign-in'],
+        [[owner.name, owner.email, owner.invoice_email, owner.updates_email, owner.phone,
+          owner.get_preferred_channel_display(), owner.address, owner.account_code,
+          owner.notes, owner.is_archived, owner.created_at, bool(owner.user_id)]],
     )
     files['owner_history.csv'] = csv_bytes(
         ['Changed at', 'Change', 'Name', 'Email', 'Phone', 'Address', 'Notes'],
@@ -181,6 +184,7 @@ def erase_contact_details(owner, user=None) -> None:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS)
     _clear_share_notes(owner)
+    _unlink_sign_in(owner)
     _delete_documents(owner)
     _record(owner, AuditEvent.Action.OWNER_ERASED, user, 'Contact details and documents erased')
 
@@ -195,6 +199,7 @@ def anonymise_owner(owner, user=None, reason='') -> None:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS + INVOICE_FIELDS)
     _clear_share_notes(owner)
+    _unlink_sign_in(owner)
     _delete_documents(owner)
     from xero_integration.models import XeroContactMapping
     XeroContactMapping.objects.filter(owner=owner).delete()
@@ -214,6 +219,14 @@ def _clear(owner, fields) -> None:
     owner.skip_history_when_saving = True
     owner.save(update_fields=list(blank))
     _clear_invoice_copies(owner, blank)
+
+
+def _unlink_sign_in(owner) -> None:
+    """An erased owner is no longer tied to a sign-in (Owner.user). The
+    account itself is a staff matter: Settings, Users."""
+    if owner.user_id:
+        type(owner).objects.filter(pk=owner.pk).update(user=None)
+        owner.user = None
 
 
 def _clear_share_notes(owner) -> None:

@@ -53,24 +53,42 @@ def get_grouped_location_choices(include_pk=None):
 class OwnerForm(forms.ModelForm):
     class Meta:
         model = Owner
-        fields = ['name', 'email', 'phone', 'address', 'account_code', 'invoice_reference',
-                  'invoice_per_horse', 'pause_reminders', 'email_health_reminders', 'notes']
+        fields = ['name', 'email', 'phone', 'preferred_channel', 'address',
+                  'invoice_email', 'account_code', 'invoice_reference', 'invoice_per_horse', 'pause_reminders',
+                  'updates_email', 'email_health_reminders', 'notes']
         widgets = {
             'invoice_reference': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. PO-4471'}),
             'name': forms.TextInput(attrs={'class': 'form-input', 'autocomplete': 'name'}),
             'email': forms.EmailInput(attrs={'class': 'form-input', 'autocomplete': 'email'}),
+            'preferred_channel': forms.Select(attrs={'class': 'form-select'}),
+            'invoice_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'e.g. accounts@example.com'}),
+            'updates_email': forms.EmailInput(attrs={'class': 'form-input'}),
             'phone': forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'autocomplete': 'tel'}),
             'address': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
             'account_code': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Xero account code'}),
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # A post that leaves it out (an older page, a script) keeps email.
+        self.fields['preferred_channel'].required = False
+
+    def clean_preferred_channel(self):
+        return self.cleaned_data.get('preferred_channel') or Owner.Channel.EMAIL
+
     def save(self, commit=True):
         owner = super().save(commit=False)
-        if 'email' in self.changed_data:
-            # A new address gets a fresh start: the bounce was the old one's.
-            owner.email_bounced_at = None
-            owner.email_bounce_reason = ''
+        if owner.email_bounced_at:
+            # The address that bounced; empty on a bounce from before there
+            # were three addresses, which was the main email as it was.
+            bounced = (owner.email_bounced_address or self.initial.get('email') or '').strip().lower()
+            addresses = {(a or '').strip().lower() for a in (owner.email, owner.invoice_email, owner.updates_email)}
+            if bounced not in addresses:
+                # A new address gets a fresh start: the bounce was the old one's.
+                owner.email_bounced_at = None
+                owner.email_bounce_reason = ''
+                owner.email_bounced_address = ''
         if commit:
             owner.save()
         return owner

@@ -13,30 +13,44 @@
         </div>
     </div>
 
-    <!-- Form Card -->
+    {% comment %}Four groups, each about one thing (owners review, December
+    2026): how to reach them, how they are billed, what news they get, and
+    notes. The billing fields were under "Contact Details" and the email
+    switches under "Notes".{% endcomment %}
     <div class="card">
         <form method="post">
             {% csrf_token %}
 
-            <!-- Contact Details -->
             <fieldset class="px-4 py-3 space-y-3">
-                <legend class="text-sm font-semibold text-charcoal mb-2">Contact Details</legend>
+                <legend class="text-sm font-semibold text-charcoal mb-2">Contact</legend>
                 <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
                     {% include "includes/form_field.html" with field=form.name span="2" %}
                     {% include "includes/form_field.html" with field=form.email %}
                     {% include "includes/form_field.html" with field=form.phone %}
+                    {% include "includes/form_field.html" with field=form.preferred_channel %}
                     {% include "includes/form_field.html" with field=form.address span="2" %}
-                    {% include "includes/form_field.html" with field=form.account_code help="For accounting systems (e.g. Xero)" %}
-                    {% include "includes/form_field.html" with field=form.invoice_reference help=form.invoice_reference.help_text %}
-                    {% include "includes/form_field.html" with field=form.invoice_per_horse help=form.invoice_per_horse.help_text span="2" %}
                 </div>
             </fieldset>
 
-            <!-- Notes -->
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Invoices and payments</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.invoice_email help=form.invoice_email.help_text span="2" %}
+                    {% include "includes/form_field.html" with field=form.account_code help="For accounting systems (e.g. Xero)" %}
+                    {% include "includes/form_field.html" with field=form.invoice_reference help=form.invoice_reference.help_text %}
+                    {% include "includes/form_field.html" with field=form.invoice_per_horse help=form.invoice_per_horse.help_text span="2" %}
+                    {% include "includes/form_field.html" with field=form.pause_reminders help=form.pause_reminders.help_text span="2" %}
+                </div>
+            </fieldset>
+
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Updates and reminders</legend>
+                {% include "includes/form_field.html" with field=form.updates_email help=form.updates_email.help_text %}
+                {% include "includes/form_field.html" with field=form.email_health_reminders help=form.email_health_reminders.help_text %}
+            </fieldset>
+
             <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
                 <legend class="text-sm font-semibold text-charcoal mb-2">Notes</legend>
-                {% include "includes/form_field.html" with field=form.pause_reminders help=form.pause_reminders.help_text %}
-                {% include "includes/form_field.html" with field=form.email_health_reminders help=form.email_health_reminders.help_text %}
                 {% include "includes/form_field.html" with field=form.notes %}
             </fieldset>
 

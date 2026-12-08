@@ -104,9 +104,12 @@ class BackupRunAdmin(admin.ModelAdmin):
 @admin.register(Owner)
 class OwnerAdmin(admin.ModelAdmin):
     list_display = ['name', 'email', 'phone', 'account_code', 'active_horse_count_display', 'created_at']
-    search_fields = ['name', 'email', 'phone', 'account_code']
-    list_filter = ['created_at']
+    search_fields = ['name', 'email', 'invoice_email', 'updates_email', 'phone', 'account_code']
+    list_filter = ['created_at', 'preferred_channel']
     readonly_fields = ['created_at', 'updated_at']
+    # The owner's sign-in for the owner portal (roadmap phase 2): picked by
+    # id, so the page does not load every user.
+    raw_id_fields = ['user']
 
     def get_queryset(self, request):
         qs = super().get_queryset(request)

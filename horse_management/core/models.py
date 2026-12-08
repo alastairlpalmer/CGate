@@ -56,9 +56,31 @@ class Owner(models.Model):
     Only an owner nothing points at can be deleted outright.
     """
 
+    class Channel(models.TextChoices):
+        EMAIL = 'email', 'Email'
+        PHONE = 'phone', 'Phone call'
+        TEXT = 'text', 'Text message'
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+
     name = models.CharField(max_length=200)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
+    preferred_channel = models.CharField(
+        'How they like to hear from you',
+        max_length=10, choices=Channel.choices, default=Channel.EMAIL, db_default=Channel.EMAIL,
+    )
+    # Two more addresses, each empty by default: then the main email is
+    # used (``billing_email``, ``updates_address``).
+    invoice_email = models.EmailField(
+        'Send invoices to', blank=True, default='', db_default='',
+        help_text="Invoices, statements and payment reminders, for example their accounts team. "
+                  "Leave empty to use the main email.",
+    )
+    updates_email = models.EmailField(
+        'Send updates to', blank=True, default='', db_default='',
+        help_text="Horse updates and health reminders, for example their racing manager. "
+                  "Leave empty to use the main email.",
+    )
     address = models.TextField(blank=True)
     account_code = models.CharField(
         max_length=20,
@@ -94,6 +116,18 @@ class Owner(models.Model):
     # is sent until the address is changed or marked as working.
     email_bounced_at = models.DateTimeField(null=True, blank=True, editable=False)
     email_bounce_reason = models.CharField(max_length=255, blank=True, editable=False)
+    # Which of the owner's addresses bounced (main, invoices or updates).
+    # Only mail to that address stops. Empty on a bounce recorded before
+    # there were three addresses: that was the main email.
+    email_bounced_address = models.EmailField(blank=True, default='', db_default='', editable=False)
+    # The owner's own sign-in, for the owner portal (roadmap phase 2).
+    # A link alone gives no access to anything: the yard office checks
+    # staff roles, and an owner user has none.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='owner_record',
+        help_text="This owner's sign-in, for the owner portal. Gives no access to the yard office.",
+    )
     notes = models.TextField(blank=True)
     is_archived = models.BooleanField(
         default=False,
@@ -113,6 +147,29 @@ class Owner(models.Model):
 
     def __str__(self):
         return self.name
+
+    # ── Where mail goes ─────────────────────────────────────────────
+    @property
+    def billing_email(self):
+        """Where invoices, statements and payment reminders go."""
+        return self.invoice_email or self.email
+
+    @property
+    def updates_address(self):
+        """Where horse updates and health reminders go."""
+        return self.updates_email or self.email
+
+    @property
+    def bounced_address(self):
+        """The address that bounced, or '' when none did."""
+        if not self.email_bounced_at:
+            return ''
+        return self.email_bounced_address or self.email
+
+    def address_bounced(self, address):
+        """Whether mail to ``address`` is known not to arrive."""
+        bounced = self.bounced_address
+        return bool(bounced and address and address.strip().lower() == bounced.strip().lower())
 
     def save(self, *args, **kwargs):
         # Keep archived_at in step with is_archived, whichever path archives

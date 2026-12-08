@@ -245,3 +245,205 @@ class LegacyOwnershipTests(TestCase):
         out = StringIO()
         call_command('check_legacy_ownership', stdout=out)
         self.assertIn('empty', out.getvalue())
+
+
+def _invoice_for(owner, number='DEC-1'):
+    from datetime import date
+
+    from invoicing.models import Invoice
+    return Invoice.objects.create(
+        owner=owner, invoice_number=number, period_start=date(2026, 3, 1), period_end=date(2026, 3, 31),
+        subtotal=Decimal('10'), total=Decimal('10'), status=Invoice.Status.SENT,
+    )
+
+
+def _due_vaccination(owner):
+    from health.models import Vaccination, VaccinationType
+    horse = Horse.objects.create(name='Mail Horse')
+    OwnershipShare.objects.create(horse=horse, owner=owner, share_percentage=100, is_primary_contact=True)
+    vtype = VaccinationType.objects.create(name='Flu')
+    today = timezone.localdate()
+    return Vaccination.objects.create(
+        horse=horse, vaccination_type=vtype,
+        date_given=today - timedelta(days=350), next_due_date=today + timedelta(days=10),
+    )
+
+
+class OwnerContactDetailsTests(TestCase):
+    """Item 5.4: a preferred channel and separate addresses for invoices
+    and for updates, each falling back to the main email."""
+
+    def test_each_address_falls_back_to_the_main_email(self):
+        owner = Owner(name='A', email='main@example.com')
+        self.assertEqual(owner.billing_email, 'main@example.com')
+        self.assertEqual(owner.updates_address, 'main@example.com')
+        owner.invoice_email = 'accounts@example.com'
+        owner.updates_email = 'manager@example.com'
+        self.assertEqual(owner.billing_email, 'accounts@example.com')
+        self.assertEqual(owner.updates_address, 'manager@example.com')
+
+    def test_invoices_and_statements_go_to_the_invoice_address(self):
+        from unittest import mock
+
+        from django.core import mail
+
+        from notifications.emails import send_invoice_email, send_owner_statement
+        owner = Owner.objects.create(name='Billed', email='main@example.com', invoice_email='accounts@example.com')
+        with mock.patch('invoicing.pdf.generate_invoice_pdf') as pdf, \
+                mock.patch('invoicing.pdf.generate_owner_statement_pdf') as statement_pdf:
+            pdf.return_value.read.return_value = b'%PDF-1.4'
+            statement_pdf.return_value.read.return_value = b'%PDF-1.4'
+            self.assertTrue(send_invoice_email(_invoice_for(owner)))
+            self.assertTrue(send_owner_statement(owner))
+        self.assertEqual([m.to for m in mail.outbox], [['accounts@example.com'], ['accounts@example.com']])
+
+    def test_health_reminders_go_to_the_updates_address(self):
+        from django.core import mail
+
+        from notifications.emails import send_vaccination_digest
+        owner = Owner.objects.create(name='Cared', email='main@example.com', updates_email='manager@example.com')
+        send_vaccination_digest(owner, [_due_vaccination(owner)])
+        self.assertEqual(mail.outbox[0].to, ['manager@example.com'])
+
+    def test_a_bounce_stops_only_the_address_that_bounced(self):
+        from django.core import mail
+
+        from notifications.emails import send_invoice_email, send_vaccination_digest
+        from notifications.views import mark_bounced
+        owner = Owner.objects.create(name='Half', email='main@example.com', invoice_email='accounts@example.com')
+        self.assertEqual(mark_bounced('ACCOUNTS@example.com', 'HardBounce'), 1)
+        owner.refresh_from_db()
+        self.assertEqual(owner.bounced_address, 'ACCOUNTS@example.com')
+        self.assertFalse(send_invoice_email(_invoice_for(owner)))
+        send_vaccination_digest(owner, [_due_vaccination(owner)])
+        self.assertEqual([m.to for m in mail.outbox], [['main@example.com']])
+
+    def test_an_old_bounce_with_no_address_is_the_main_email(self):
+        from notifications.mail import can_email
+        owner = Owner.objects.create(name='Old', email='main@example.com', invoice_email='accounts@example.com',
+                                     email_bounced_at=timezone.now())
+        self.assertFalse(can_email(owner, owner.email))
+        self.assertTrue(can_email(owner, owner.billing_email))
+
+    def form_data(self, owner, **changes):
+        data = {
+            'name': owner.name, 'email': owner.email, 'phone': '', 'address': '', 'account_code': '',
+            'invoice_reference': '', 'invoice_email': owner.invoice_email, 'updates_email': owner.updates_email,
+            'preferred_channel': owner.preferred_channel, 'email_health_reminders': 'on', 'notes': '',
+        }
+        data.update(changes)
+        return data
+
+    def test_replacing_the_bounced_address_clears_the_flag_and_others_do_not(self):
+        from core.forms import OwnerForm
+        owner = Owner.objects.create(
+            name='Fix', email='main@example.com', invoice_email='dead@example.com',
+            email_bounced_at=timezone.now(), email_bounced_address='dead@example.com')
+        form = OwnerForm(self.form_data(owner, email='other@example.com'), instance=owner)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertIsNotNone(form.save().email_bounced_at)
+        form = OwnerForm(self.form_data(owner, invoice_email='alive@example.com'), instance=owner)
+        self.assertTrue(form.is_valid(), form.errors)
+        saved = form.save()
+        self.assertIsNone(saved.email_bounced_at)
+        self.assertEqual(saved.email_bounced_address, '')
+
+    def test_a_post_without_a_channel_keeps_email(self):
+        from core.forms import OwnerForm
+        owner = Owner.objects.create(name='Script', email='s@example.com')
+        data = self.form_data(owner)
+        del data['preferred_channel']
+        form = OwnerForm(data, instance=owner)
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().preferred_channel, Owner.Channel.EMAIL)
+
+    def test_the_owner_page_shows_the_channel_and_the_links(self):
+        self.client.force_login(make_admin())
+        owner = Owner.objects.create(
+            name='Chatty', email='c@example.com', phone='07700 900123', invoice_email='acc@example.com',
+            preferred_channel=Owner.Channel.WHATSAPP)
+        page = self.client.get(reverse('owner_detail', args=[owner.pk])).content.decode()
+        self.assertIn('WhatsApp', page)
+        self.assertIn('https://wa.me/447700900123', page)
+        self.assertIn('sms:07700 900123', page)
+        self.assertIn('Invoices go to', page)
+        self.assertIn('acc@example.com', page)
+
+    def test_whatsapp_numbers(self):
+        from core.templatetags.ui_extras import whatsapp_url
+        self.assertEqual(whatsapp_url('07700 900123'), 'https://wa.me/447700900123')
+        self.assertEqual(whatsapp_url('+353 87 123 4567'), 'https://wa.me/353871234567')
+        self.assertEqual(whatsapp_url('0033 6 12 34 56 78'), 'https://wa.me/33612345678')
+        self.assertEqual(whatsapp_url(''), '')
+        self.assertEqual(whatsapp_url('n/a'), '')
+
+    def test_the_export_and_the_csv_carry_the_new_details(self):
+        import io
+        import zipfile
+
+        from core import gdpr
+        owner = Owner.objects.create(name='Exported', email='e@example.com', invoice_email='acc@example.com',
+                                     updates_email='mgr@example.com', preferred_channel=Owner.Channel.TEXT)
+        text = zipfile.ZipFile(io.BytesIO(gdpr.export_owner(owner))).read('owner.csv').decode()
+        for value in ('acc@example.com', 'mgr@example.com', 'Text message'):
+            self.assertIn(value, text)
+        self.client.force_login(make_admin())
+        csv_text = b''.join(self.client.get(reverse('owners_csv')).streaming_content).decode() \
+            if hasattr(self.client.get(reverse('owners_csv')), 'streaming_content') \
+            else self.client.get(reverse('owners_csv')).content.decode()
+        self.assertIn('Send invoices to', csv_text)
+        self.assertIn('mgr@example.com', csv_text)
+
+
+class OwnerSignInLinkTests(TestCase):
+    """Item 5.3: an owner can be tied to one sign-in, for the owner
+    portal. The link gives no access, and erasing the owner breaks it."""
+
+    def test_one_sign_in_per_owner_and_deleting_the_user_keeps_the_owner(self):
+        from django.contrib.auth import get_user_model
+        user = get_user_model().objects.create_user(username='jane', password='pw')
+        owner = Owner.objects.create(name='Jane', user=user)
+        self.assertEqual(user.owner_record, owner)
+        user.delete()
+        owner.refresh_from_db()
+        self.assertIsNone(owner.user)
+
+    def test_a_linked_owner_user_gets_no_yard_office(self):
+        from django.contrib.auth import get_user_model
+        user = get_user_model().objects.create_user(username='portal', password='pw')
+        Owner.objects.create(name='Portal Owner', user=user)
+        self.client.force_login(user)
+        self.assertNotEqual(self.client.get(reverse('owner_list')).status_code, 200)
+
+    def test_erasing_unlinks_the_sign_in(self):
+        from django.contrib.auth import get_user_model
+
+        from core import gdpr
+        user = get_user_model().objects.create_user(username='gone', password='pw')
+        owner = Owner.objects.create(name='Gone', user=user, is_archived=True)
+        gdpr.erase_contact_details(owner)
+        owner.refresh_from_db()
+        self.assertIsNone(owner.user)
+        self.assertTrue(get_user_model().objects.filter(pk=user.pk).exists())
+
+
+class OwnerFormGroupTests(TestCase):
+    """UI item 4: the owner form has four groups, on the page and in the
+    pop-up."""
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def test_the_page_has_the_four_groups(self):
+        page = self.client.get(reverse('owner_create')).content.decode()
+        for title in ('>Contact<', '>Invoices and payments<', '>Updates and reminders<', '>Notes<'):
+            self.assertIn(title, page)
+        self.assertNotIn('Contact Details', page)
+
+    def test_the_pop_up_has_the_groups_and_every_field_once(self):
+        response = self.client.get(reverse('owner_create'), HTTP_HX_REQUEST='true', HTTP_HX_TARGET='popup-body')
+        page = response.content.decode()
+        for title in ('Invoices and payments', 'Updates and reminders'):
+            self.assertIn(title, page)
+        for name in ('invoice_email', 'updates_email', 'account_code', 'notes', 'preferred_channel'):
+            self.assertEqual(page.count(f'name="{name}"'), 1, name)

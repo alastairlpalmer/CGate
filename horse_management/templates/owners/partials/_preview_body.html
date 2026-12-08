@@ -81,18 +81,38 @@ No photos or avatars: an owner's record is text.
 <section class="pane-section is-boxed">
     <div class="pane-section-head"><h3 class="pane-section-title">Contact</h3></div>
     <div class="pane-box-body">
-    {% if owner.email or owner.phone or owner.address or owner.notes %}
+    {% if owner.email or owner.invoice_email or owner.updates_email or owner.phone or owner.address or owner.notes %}
     <dl class="pane-list">
+        <div class="pane-row">
+            <dt class="pane-row-label">Prefers</dt>
+            <dd class="pane-row-value">{{ owner.get_preferred_channel_display }}</dd>
+        </div>
         {% if owner.email %}
         <div class="pane-row">
             <dt class="pane-row-label">Email</dt>
             <dd class="pane-row-value"><a href="mailto:{{ owner.email }}" class="link">{{ owner.email }}</a></dd>
         </div>
         {% endif %}
+        {% if owner.invoice_email %}
+        <div class="pane-row">
+            <dt class="pane-row-label">Invoices to</dt>
+            <dd class="pane-row-value"><a href="mailto:{{ owner.invoice_email }}" class="link">{{ owner.invoice_email }}</a></dd>
+        </div>
+        {% endif %}
+        {% if owner.updates_email %}
+        <div class="pane-row">
+            <dt class="pane-row-label">Updates to</dt>
+            <dd class="pane-row-value"><a href="mailto:{{ owner.updates_email }}" class="link">{{ owner.updates_email }}</a></dd>
+        </div>
+        {% endif %}
         {% if owner.phone %}
         <div class="pane-row">
             <dt class="pane-row-label">Phone</dt>
-            <dd class="pane-row-value"><a href="tel:{{ owner.phone }}" class="link">{{ owner.phone }}</a></dd>
+            <dd class="pane-row-value">
+                <a href="tel:{{ owner.phone }}" class="link">{{ owner.phone }}</a>
+                <a href="sms:{{ owner.phone }}" class="link text-xs ml-2">Text</a>
+                {% with wa=owner.phone|whatsapp_url %}{% if wa %}<a href="{{ wa }}" target="_blank" rel="noopener" class="link text-xs ml-2">WhatsApp</a>{% endif %}{% endwith %}
+            </dd>
         </div>
         {% endif %}
         {% if owner.address %}
@@ -109,9 +129,9 @@ No photos or avatars: an owner's record is text.
         {% endif %}
     </dl>
     {% if owner.email_bounced_at %}
-    <p class="mt-2 text-xs text-error-red">Emails to this address are not arriving ({{ owner.email_bounce_reason|default:"bounced" }}, {{ owner.email_bounced_at|date:"j M Y" }}). Nothing more is sent until the address changes.</p>
+    <p class="mt-2 text-xs text-error-red">Emails to {{ owner.bounced_address }} are not arriving ({{ owner.email_bounce_reason|default:"bounced" }}, {{ owner.email_bounced_at|date:"j M Y" }}). Nothing more is sent there until the address changes.</p>
     {% endif %}
-    {% if owner.email and not owner.email_health_reminders %}
+    {% if owner.updates_address and not owner.email_health_reminders %}
     <p class="mt-2 text-xs text-sage">Health reminder emails are off.</p>
     {% endif %}
     {% else %}
