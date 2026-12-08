@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
-from core.roles_testutils import make_admin
+from core.roles_testutils import make_admin, make_user_with_access
 
 
 class OwnerListCountTests(TestCase):
@@ -551,3 +551,203 @@ class OwnerListMoneyAndFilterTests(TestCase):
         with CaptureQueriesContext(connection) as many:
             self.client.get(reverse('owner_list'))
         self.assertEqual(len(few.captured_queries), len(many.captured_queries))
+
+
+class OwnerPickerTests(TestCase):
+    """UI 2: the owner drop-downs search as you type, and offer "Add new
+    owner" to a person who may add owners. The owner is added only when
+    the form saves."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.today = timezone.localdate()
+        cls.jo = Owner.objects.create(name='Jo Bloggs')
+        cls.field = Location.objects.create(name='Top Field', site='Main')
+        cls.barn = Location.objects.create(name='Barn', site='Main')
+        cls.rate = RateType.objects.create(name='Full', daily_rate=Decimal('10'))
+
+    def setUp(self):
+        self.admin = make_admin()
+        self.client.force_login(self.admin)
+
+    def placed(self, name, owner=None):
+        horse = Horse.objects.create(name=name)
+        owner = owner or self.jo
+        OwnershipShare.objects.create(horse=horse, owner=owner, share_percentage=Decimal('100'),
+                                      is_primary_contact=True)
+        Placement.objects.create(horse=horse, owner=owner, location=self.field, rate_type=self.rate,
+                                 start_date=self.today - timedelta(days=30))
+        return horse
+
+    def rows_data(self, horse, *rows):
+        """Post data for the ownership rows: (owner pk or new name, share, primary)."""
+        existing = list(horse.ownership_shares.all())
+        data = {'ownership_shares-TOTAL_FORMS': str(len(existing) + len(rows)),
+                'ownership_shares-INITIAL_FORMS': str(len(existing)),
+                'ownership_shares-MIN_NUM_FORMS': '0', 'ownership_shares-MAX_NUM_FORMS': '1000',
+                'owners_from': self.today.isoformat()}
+        for i, share in enumerate(existing):
+            data.update({f'ownership_shares-{i}-id': share.pk, f'ownership_shares-{i}-horse': horse.pk,
+                         f'ownership_shares-{i}-owner': share.owner_id,
+                         f'ownership_shares-{i}-share_percentage': '50',
+                         f'ownership_shares-{i}-is_primary_contact': 'on'})
+        for j, (owner, pct, primary) in enumerate(rows, start=len(existing)):
+            key = f'ownership_shares-{j}'
+            if isinstance(owner, str):
+                data[f'{key}-owner'] = '__new__'
+                data[f'{key}-owner_new'] = owner
+            else:
+                data[f'{key}-owner'] = owner.pk
+            data[f'{key}-share_percentage'] = pct
+            data[f'{key}-horse'] = horse.pk
+            if primary:
+                data[f'{key}-is_primary_contact'] = 'on'
+        return data
+
+    # --- How it looks -------------------------------------------------
+
+    def test_the_move_form_has_the_search_box_and_the_new_owner_row(self):
+        horse = self.placed('Ace')
+        sheet = self.client.get(reverse('horse_move', args=[horse.pk])).content.decode()
+        self.assertIn('x-data="ownerPicker"', sheet)
+        self.assertIn('data-allow-new="true"', sheet)
+        self.assertIn('<option value="__new__">Add a new owner…</option>', sheet)
+        self.assertIn('name="new_owner_new"', sheet)
+
+    def test_a_person_who_cannot_add_owners_only_searches(self):
+        user = make_user_with_access('mover', horses='full', locations='full', owners='view')
+        self.client.force_login(user)
+        horse = self.placed('Ace')
+        sheet = self.client.get(reverse('horse_move', args=[horse.pk])).content.decode()
+        self.assertIn('x-data="ownerPicker"', sheet)
+        self.assertIn('data-allow-new="false"', sheet)
+        self.assertNotIn('__new__', sheet)
+
+    def test_a_past_stay_searches_but_does_not_add_owners(self):
+        horse = self.placed('Ace')
+        stay = horse.placements.get()
+        stay.end_date = self.today - timedelta(days=1)
+        stay.save()
+        page = self.client.get(reverse('placement_update', args=[stay.pk])).content.decode()
+        self.assertIn('x-data="ownerPicker"', page)
+        self.assertNotIn('__new__', page)
+
+    # --- Move ---------------------------------------------------------
+
+    def move(self, horse, **data):
+        return self.client.post(reverse('horse_move', args=[horse.pk]), {
+            'new_location': self.barn.pk, 'move_date': self.today.isoformat(), 'notes': '', **data})
+
+    def test_a_move_to_a_new_owner_adds_the_owner(self):
+        horse = self.placed('Ace')
+        self.move(horse, new_owner='__new__', new_owner_new='  Pat   Rider ')
+        owner = Owner.objects.get(name='Pat Rider')
+        self.assertEqual(horse.current_placement.owner, owner)
+
+    def test_a_new_name_that_is_already_an_owner_uses_that_owner(self):
+        horse = self.placed('Ace')
+        self.move(horse, new_owner='__new__', new_owner_new='jo bloggs')
+        self.assertEqual(Owner.objects.filter(name__iexact='jo bloggs').count(), 1)
+        self.assertEqual(horse.current_placement.owner, self.jo)
+
+    def test_a_form_with_an_error_adds_no_owner(self):
+        horse = self.placed('Ace')
+        response = self.move(horse, new_owner='__new__', new_owner_new='Pat Rider', move_date='')
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Owner.objects.filter(name='Pat Rider').exists())
+        # The typed name is still in the form.
+        body = response.content.decode()
+        self.assertIn('<option value="__new__" selected>', body)
+        self.assertIn('value="Pat Rider"', body)
+
+    def test_a_failed_save_adds_no_owner(self):
+        horse = self.placed('Ace')
+        # A move dated before the stay began is refused by the service.
+        self.move(horse, new_owner='__new__', new_owner_new='Pat Rider',
+                  move_date=(self.today - timedelta(days=60)).isoformat())
+        self.assertFalse(Owner.objects.filter(name='Pat Rider').exists())
+
+    def test_the_new_row_with_no_name_asks_for_one(self):
+        horse = self.placed('Ace')
+        response = self.move(horse, new_owner='__new__', new_owner_new='  ')
+        self.assertContains(response, 'Type the new owner&#x27;s name.')
+        # The search box, which a person types in, is marked as wrong.
+        box = response.content.decode().split('data-testid="owner-picker-box"', 1)[0].rsplit('<input', 1)[1]
+        self.assertIn('aria-invalid="true"', box)
+
+    def test_a_person_who_cannot_add_owners_cannot_post_a_new_one(self):
+        user = make_user_with_access('mover', horses='full', locations='full', owners='view')
+        self.client.force_login(user)
+        horse = self.placed('Ace')
+        self.move(horse, new_owner='__new__', new_owner_new='Pat Rider')
+        self.assertFalse(Owner.objects.filter(name='Pat Rider').exists())
+        self.assertEqual(horse.current_placement.location, self.field)
+
+    # --- Ownership rows -----------------------------------------------
+
+    def test_an_ownership_row_can_add_a_new_owner(self):
+        horse = self.placed('Ace')
+        self.client.post(reverse('horse_ownership', args=[horse.pk]),
+                         self.rows_data(horse, ('Pat Rider', '50', False)))
+        self.assertEqual(
+            sorted((s.owner.name, s.share_percentage) for s in horse.ownership_shares.all()),
+            [('Jo Bloggs', Decimal('50.00')), ('Pat Rider', Decimal('50.00'))])
+
+    def test_two_new_owners_in_one_save(self):
+        horse = self.placed('Ace')
+        data = self.rows_data(horse, ('Pat Rider', '25', False), ('Lee Groom', '25', False))
+        self.client.post(reverse('horse_ownership', args=[horse.pk]), data)
+        self.assertEqual(horse.ownership_shares.count(), 3)
+        self.assertTrue(Owner.objects.filter(name='Lee Groom').exists())
+
+    def test_the_same_new_owner_on_two_rows_is_refused(self):
+        horse = self.placed('Ace')
+        data = self.rows_data(horse, ('Pat Rider', '25', False), ('pat rider', '25', False))
+        response = self.client.post(reverse('horse_ownership', args=[horse.pk]), data)
+        self.assertContains(response, 'is on the list twice')
+        self.assertFalse(Owner.objects.filter(name__iexact='pat rider').exists())
+
+    def test_rows_that_do_not_add_up_add_no_owner(self):
+        horse = self.placed('Ace')
+        response = self.client.post(reverse('horse_ownership', args=[horse.pk]),
+                                    self.rows_data(horse, ('Pat Rider', '10', False)))
+        self.assertContains(response, 'Total ownership must be exactly 100%')
+        self.assertFalse(Owner.objects.filter(name='Pat Rider').exists())
+
+    # --- Arrivals -----------------------------------------------------
+
+    def test_a_new_arrival_with_a_new_owner_and_a_new_co_owner(self):
+        data = {'name': 'Avicii', 'owner': '__new__', 'owner_new': 'Pat Rider', 'owner_share': '60',
+                'location': self.field.pk, 'rate_type': self.rate.pk, 'arrival_date': self.today.isoformat(),
+                'co-TOTAL_FORMS': '1', 'co-INITIAL_FORMS': '0', 'co-MIN_NUM_FORMS': '0', 'co-MAX_NUM_FORMS': '10',
+                'co-0-owner': '__new__', 'co-0-owner_new': 'Lee Groom', 'co-0-share_percentage': '40'}
+        self.client.post(reverse('horse_new_arrival'), data)
+        horse = Horse.objects.get(name='Avicii')
+        self.assertEqual(
+            sorted((s.owner.name, s.share_percentage, s.is_primary_contact) for s in horse.ownership_shares.all()),
+            [('Lee Groom', Decimal('40.00'), False), ('Pat Rider', Decimal('60.00'), True)])
+        self.assertEqual(horse.current_placement.owner.name, 'Pat Rider')
+
+    def test_a_new_arrival_naming_the_same_new_owner_twice_is_refused(self):
+        data = {'name': 'Avicii', 'owner': '__new__', 'owner_new': 'Pat Rider', 'owner_share': '60',
+                'location': self.field.pk, 'rate_type': self.rate.pk, 'arrival_date': self.today.isoformat(),
+                'co-TOTAL_FORMS': '1', 'co-INITIAL_FORMS': '0', 'co-MIN_NUM_FORMS': '0', 'co-MAX_NUM_FORMS': '10',
+                'co-0-owner': '__new__', 'co-0-owner_new': 'PAT RIDER', 'co-0-share_percentage': '40'}
+        response = self.client.post(reverse('horse_new_arrival'), data)
+        self.assertContains(response, 'is on the list twice')
+        self.assertFalse(Horse.objects.filter(name='Avicii').exists())
+        self.assertFalse(Owner.objects.filter(name__iexact='pat rider').exists())
+
+    def test_a_single_arrival_with_a_new_owner(self):
+        horse = Horse.objects.create(name='Bolt')
+        self.client.post(reverse('horse_arrive', args=[horse.pk]), {
+            'owner': '__new__', 'owner_new': 'Pat Rider', 'location': self.field.pk, 'rate_type': self.rate.pk,
+            'arrival_date': self.today.isoformat(), 'notes': ''})
+        self.assertEqual(horse.current_placement.owner.name, 'Pat Rider')
+
+    def test_horses_added_to_a_location_with_a_new_owner(self):
+        horse = Horse.objects.create(name='Bolt')
+        self.client.post(reverse('location_arrive', args=[self.barn.pk]), {
+            'horses': [horse.pk], 'owner': '__new__', 'owner_new': 'Pat Rider', 'rate_type': self.rate.pk,
+            'arrival_date': self.today.isoformat(), 'notes': ''})
+        self.assertEqual(horse.current_placement.owner.name, 'Pat Rider')

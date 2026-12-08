@@ -55,6 +55,8 @@ from ..forms import (
     MoveHorseForm,
     OwnershipShareFormSet,
     SingleArrivalForm,
+    can_add_owners,
+    save_new_owners,
 )
 from ..permissions import (
     LEVEL_HIDDEN,
@@ -1617,13 +1619,13 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
         context = super().get_context_data(**kwargs)
         if 'ownership_formset' not in context:
             if self.request.POST:
-                context['ownership_formset'] = OwnershipShareFormSet(self.request.POST)
+                context['ownership_formset'] = _ownership_formset(self.request, self.request.POST)
             else:
-                context['ownership_formset'] = OwnershipShareFormSet()
+                context['ownership_formset'] = _ownership_formset(self.request)
         return context
 
     def form_valid(self, form):
-        ownership_formset = OwnershipShareFormSet(self.request.POST)
+        ownership_formset = _ownership_formset(self.request, self.request.POST)
         if not ownership_formset.is_valid():
             return self.render_to_response(
                 self.get_context_data(form=form, ownership_formset=ownership_formset)
@@ -1661,17 +1663,13 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
         context = super().get_context_data(**kwargs)
         if 'ownership_formset' not in context:
             if self.request.POST:
-                context['ownership_formset'] = OwnershipShareFormSet(
-                    self.request.POST, instance=self.object
-                )
+                context['ownership_formset'] = _ownership_formset(self.request, self.request.POST, instance=self.object)
             else:
-                context['ownership_formset'] = OwnershipShareFormSet(instance=self.object)
+                context['ownership_formset'] = _ownership_formset(self.request, instance=self.object)
         return context
 
     def form_valid(self, form):
-        ownership_formset = OwnershipShareFormSet(
-            self.request.POST, instance=self.object
-        )
+        ownership_formset = _ownership_formset(self.request, self.request.POST, instance=self.object)
         if not ownership_formset.is_valid():
             return self.render_to_response(
                 self.get_context_data(form=form, ownership_formset=ownership_formset)
@@ -2291,12 +2289,13 @@ def horse_move(request, pk):
     next_url = safe_next(request, '')
 
     if request.method == 'POST':
-        form = MoveHorseForm(request.POST, horse=horse)
+        form = MoveHorseForm(request.POST, horse=horse, new_owners=can_add_owners(request.user))
         if form.is_valid():
             try:
                 # One transaction: a stable that turns out to be taken
                 # undoes the move rather than leaving it half done.
                 with transaction.atomic():
+                    save_new_owners(form)
                     new_placement = PlacementService.move_horse(
                         horse,
                         new_location=form.cleaned_data['new_location'],
@@ -2335,7 +2334,7 @@ def horse_move(request, pk):
                 return redirect(next_url or 'horse_list')
     else:
         today = timezone.localdate()
-        form = MoveHorseForm(horse=horse, initial={
+        form = MoveHorseForm(horse=horse, new_owners=can_add_owners(request.user), initial={
             'move_date': today,
             # A move inside the yard does not change the day the horse
             # leaves it. Before, the box was empty and the date was lost
@@ -2372,7 +2371,8 @@ def new_arrival(request):
     # Other owners, when the horse is split (Dev board, 21 Nov 2026).
     # A post without the rows' count (an older page, a script) has none.
     co_data = request.POST if request.method == 'POST' and 'co-TOTAL_FORMS' in request.POST else None
-    co_owners = CoOwnerFormSet(co_data, prefix='co')
+    new_owners = can_add_owners(request.user)
+    co_owners = CoOwnerFormSet(co_data, prefix='co', form_kwargs={'new_owners': new_owners})
     if request.method == 'POST':
         data = request.POST
         back = None
@@ -2384,7 +2384,7 @@ def new_arrival(request):
                 data['name'] = back.name
             if not data.get('owner') and back.primary_owner:
                 data['owner'] = back.primary_owner.pk  # as Log Arrival does
-        form = NewArrivalForm(data)
+        form = NewArrivalForm(data, new_owners=new_owners)
         if form.is_valid() and back is not None:
             done = _bring_back(request, form, back)
             if done is not None:
@@ -2402,6 +2402,7 @@ def new_arrival(request):
                 # out to be taken, the horse is not left created with no
                 # explanation of where its stable went.
                 with transaction.atomic():
+                    save_new_owners(form, *co_owners.forms)
                     horse, placement = PlacementService.create_new_arrival(
                         name=form.cleaned_data['name'],
                         sex=form.cleaned_data.get('sex') or '',
@@ -2444,7 +2445,7 @@ def new_arrival(request):
         stable_id = request.GET.get('stable')
         if stable_id and stable_id.isdigit():
             initial['stable'] = stable_id
-        form = NewArrivalForm(initial=initial)
+        form = NewArrivalForm(initial=initial, new_owners=new_owners)
 
     if request.method == 'POST':
         # The form came back with an error: keep the panel showing what
@@ -2491,6 +2492,7 @@ def _bring_back(request, form, horse):
     chip = normalise_microchip(data.get('microchip') or '')
     try:
         with transaction.atomic():
+            save_new_owners(form)
             placement = PlacementService.arrive_horse(
                 horse,
                 owner=data['owner'],
@@ -2548,10 +2550,11 @@ def horse_arrive(request, pk):
     in_popup = is_popup_request(request)
 
     if request.method == 'POST':
-        form = SingleArrivalForm(request.POST)
+        form = SingleArrivalForm(request.POST, new_owners=can_add_owners(request.user))
         if form.is_valid():
             try:
                 with transaction.atomic():
+                    save_new_owners(form)
                     placement = PlacementService.arrive_horse(
                         horse,
                         owner=form.cleaned_data['owner'],
@@ -2588,7 +2591,7 @@ def horse_arrive(request, pk):
         primary_owner = horse.primary_owner
         if primary_owner:
             initial['owner'] = primary_owner.pk
-        form = SingleArrivalForm(initial=initial)
+        form = SingleArrivalForm(initial=initial, new_owners=can_add_owners(request.user))
 
     template = 'horses/partials/arrive_form.html' if in_popup else 'horses/horse_arrive.html'
     return render(request, template, {
@@ -2811,7 +2814,7 @@ def manage_ownership_shares(request, pk):
     horse = get_object_or_404(Horse, pk=pk)
 
     if request.method == 'POST':
-        formset = OwnershipShareFormSet(request.POST, instance=horse)
+        formset = _ownership_formset(request, request.POST, instance=horse)
         saved = False
         if formset.is_valid():
             try:
@@ -2828,12 +2831,18 @@ def manage_ownership_shares(request, pk):
             messages.success(request, note)
             return redirect('horse_detail', pk=horse.pk)
     else:
-        formset = OwnershipShareFormSet(instance=horse)
+        formset = _ownership_formset(request, instance=horse)
 
     return render(request, 'horses/horse_ownership.html', {
         'horse': horse,
         'formset': formset,
     })
+
+
+def _ownership_formset(request, *args, **kwargs):
+    """The ownership rows. A person who may add owners gets "Add new owner"
+    in each row's owner picker."""
+    return OwnershipShareFormSet(*args, form_kwargs={'new_owners': can_add_owners(request.user)}, **kwargs)
 
 
 def _owners_from(request):

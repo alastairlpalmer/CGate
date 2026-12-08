@@ -104,6 +104,166 @@ def owners_for_picker(current_pk=None):
     return owners.order_by('name')
 
 
+class NewOwnerName(str):
+    """The name typed in the owner picker's "Add new owner" row."""
+
+
+def is_new_owner(owner):
+    """True for an owner typed into "Add new owner" and not saved yet."""
+    return isinstance(owner, Owner) and owner._state.adding
+
+
+class OwnerPickerWidget(forms.Select):
+    """The owner drop-down, with a search box (static/js/owner_picker.js).
+
+    The server sends a normal ``<select>``. The script puts a search box
+    over it: type part of a name, then choose. When the form lets this
+    person add an owner, the last row is "Add new owner", and the typed
+    name goes in ``<name>_new``. Without JavaScript the select works as
+    before, with an "Add a new owner…" option and a text box.
+    """
+
+    template_name = 'widgets/owner_picker.html'
+    NEW = '__new__'
+    NEW_LABEL = 'Add a new owner…'
+
+    def __init__(self, attrs=None, choices=()):
+        super().__init__(attrs, choices)
+        self.allow_new = False
+
+    def value_from_datadict(self, data, files, name):
+        value = data.get(name)
+        if value == self.NEW:
+            return NewOwnerName((data.get(f'{name}_new') or '').strip())
+        return value
+
+    def get_context(self, name, value, attrs):
+        new_value = ''
+        if isinstance(value, NewOwnerName):
+            new_value, value = str(value), self.NEW
+        context = super().get_context(name, value, attrs)
+        context['widget'].update({
+            # The search box is what a person types in: it carries the
+            # field's error and help links too.
+            'box_attrs': {key: val for key, val in context['widget']['attrs'].items()
+                          if key in ('aria-invalid', 'aria-describedby')},
+            'allow_new': self.allow_new,
+            'new_option': self.NEW,
+            'new_label': self.NEW_LABEL,
+            'new_value': new_value,
+            'picked_new': value == self.NEW,
+        })
+        return context
+
+
+class OwnerChoiceField(forms.ModelChoiceField):
+    """Choose an owner, or (when ``allow_new``) type the name of a new one.
+
+    A new name gives an unsaved ``Owner``. An active owner with the same
+    name (any case) is used instead, so the same person is not added
+    twice. The owner is saved by ``save_new_owners``, inside the view's
+    transaction, just before the work that uses it.
+    """
+
+    widget = OwnerPickerWidget
+
+    def __init__(self, queryset=None, **kwargs):
+        kwargs.setdefault('widget', OwnerPickerWidget(attrs={'class': 'form-select'}))
+        super().__init__(Owner.objects.active() if queryset is None else queryset, **kwargs)
+
+    @property
+    def allow_new(self):
+        return getattr(self.widget, 'allow_new', False)
+
+    @allow_new.setter
+    def allow_new(self, value):
+        self.widget.allow_new = bool(value)
+
+    def to_python(self, value):
+        if isinstance(value, NewOwnerName):
+            if not self.allow_new:
+                raise forms.ValidationError(self.error_messages['invalid_choice'], code='invalid_choice')
+            name = ' '.join(value.split())
+            if not name:
+                raise forms.ValidationError('Type the new owner\'s name.', code='required')
+            max_length = Owner._meta.get_field('name').max_length
+            if len(name) > max_length:
+                raise forms.ValidationError(f'An owner\'s name can be {max_length} characters at most.')
+            return Owner.objects.active().filter(name__iexact=name).first() or Owner(name=name)
+        return super().to_python(value)
+
+    def has_changed(self, initial, data):
+        if isinstance(data, NewOwnerName):
+            return True
+        return super().has_changed(initial, data)
+
+
+def can_add_owners(user):
+    """True when ``user`` may add an owner from an owner picker."""
+    from .permissions import LEVEL_FULL, has_feature_access
+    return has_feature_access(user, 'owners', LEVEL_FULL)
+
+
+def save_new_owners(*forms_):
+    """Save the owners typed into "Add new owner" on these forms.
+
+    Call it inside the view's transaction, just before the work that uses
+    the owners: if that work fails, no owner is left behind.
+    """
+    for form in forms_:
+        data = getattr(form, 'cleaned_data', None) or {}
+        for name, field in form.fields.items():
+            owner = data.get(name)
+            if not (isinstance(field, OwnerChoiceField) and is_new_owner(owner)):
+                continue
+            # Another row (or another person) may have added the same
+            # name since the form was checked.
+            existing = Owner.objects.active().filter(name__iexact=owner.name).first()
+            if existing:
+                data[name] = owner = existing
+            else:
+                owner.save()
+            if isinstance(form, forms.ModelForm):
+                setattr(form.instance, name, owner)
+
+
+class NewOwnerMixin:
+    """A form whose owner pickers may offer "Add new owner".
+
+    Pass ``new_owners=True`` (normally ``can_add_owners(request.user)``).
+    Without it the pickers only search, as before.
+    """
+
+    def __init__(self, *args, new_owners=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            if isinstance(field, OwnerChoiceField):
+                field.allow_new = new_owners
+
+    def new_owner_names(self):
+        """The fields that hold a new, unsaved owner."""
+        data = getattr(self, 'cleaned_data', None) or {}
+        return [name for name, field in self.fields.items()
+                if isinstance(field, OwnerChoiceField) and is_new_owner(data.get(name))]
+
+
+class NewOwnerModelFormMixin(NewOwnerMixin):
+    """``NewOwnerMixin`` for a ModelForm: the new owner is saved by ``save()``.
+
+    The model's checks skip the owner field while the owner is new: it has
+    no row yet, so it can clash with nothing.
+    """
+
+    def _get_validation_exclusions(self):
+        exclude = super()._get_validation_exclusions()
+        exclude.update(self.new_owner_names())
+        return exclude
+
+    def save(self, commit=True):
+        save_new_owners(self)
+        return super().save(commit)
+
+
 class SitePickerWidget(forms.Select):
     """Drop-down of the sites already in use, plus an "Add a new site…" row.
 
@@ -862,7 +1022,7 @@ class PlacementForm(forms.ModelForm):
         fields = ['horse', 'owner', 'location', 'rate_type', 'start_date', 'end_date', 'expected_departure', 'notes']
         widgets = {
             'horse': forms.Select(attrs={'class': 'form-select'}),
-            'owner': forms.Select(attrs={'class': 'form-select'}),
+            'owner': OwnerPickerWidget(attrs={'class': 'form-select'}),
             'location': forms.Select(attrs={'class': 'form-select'}),
             'rate_type': forms.Select(attrs={'class': 'form-select'}),
             'start_date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
@@ -1119,7 +1279,7 @@ class TurnoutForm(forms.Form):
         return location
 
 
-class MoveHorseForm(StablePickerMixin, forms.Form):
+class MoveHorseForm(NewOwnerMixin, StablePickerMixin, forms.Form):
     """Form for moving a horse to a new location."""
     stable_location_field = 'new_location'
 
@@ -1147,10 +1307,8 @@ class MoveHorseForm(StablePickerMixin, forms.Form):
             rate.widget.attrs.update({'x-ref': 'rate', '@change': 'rateTouched = true'})
         self.init_stable_picker(horse)
 
-    new_owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(),
+    new_owner = OwnerChoiceField(
         required=False,
-        widget=forms.Select(attrs={'class': 'form-select'}),
         help_text="Leave empty to keep current owner"
     )
     new_rate_type = forms.ModelChoiceField(
@@ -1280,7 +1438,7 @@ def name_list(horses, limit=3):
     return names[0] if names else ''
 
 
-class ArrivalForm(forms.Form):
+class ArrivalForm(NewOwnerMixin, forms.Form):
     """Add horses to one location: "Add horses" on a location
     (core.views.locations.log_arrival).
 
@@ -1304,10 +1462,7 @@ class ArrivalForm(forms.Form):
         error_messages={'required': 'Choose at least one horse.'},
     )
     # Required for an arrival only: clean() says so when one is ticked.
-    owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(), required=False,
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
+    owner = OwnerChoiceField(required=False)
     rate_type = forms.ModelChoiceField(
         queryset=RateType.objects.filter(is_active=True), required=False,
         label='Rate',
@@ -1400,7 +1555,7 @@ class ArrivalForm(forms.Form):
         return picker
 
 
-class SingleArrivalForm(StablePickerMixin, forms.Form):
+class SingleArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
     """Form for logging a single horse arrival (from Horse Detail page)."""
     location = forms.ModelChoiceField(
         queryset=Location.objects.all(),
@@ -1416,10 +1571,7 @@ class SingleArrivalForm(StablePickerMixin, forms.Form):
         self.fields['rate_type'].queryset = RateType.objects.filter(is_active=True)
         self.init_stable_picker()
 
-    owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(),
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
+    owner = OwnerChoiceField()
     rate_type = forms.ModelChoiceField(
         queryset=RateType.objects.filter(is_active=True),
         widget=forms.Select(attrs={'class': 'form-select'})
@@ -1441,7 +1593,7 @@ class SingleArrivalForm(StablePickerMixin, forms.Form):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
-class NewArrivalForm(StablePickerMixin, forms.Form):
+class NewArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
     """Combined form: create a new horse and place it in one step."""
     # Horse fields
     name = forms.CharField(
@@ -1480,10 +1632,7 @@ class NewArrivalForm(StablePickerMixin, forms.Form):
     )
 
     # Owner
-    owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(),
-        widget=forms.Select(attrs={'class': 'form-select'})
-    )
+    owner = OwnerChoiceField()
     # The main owner's share when other owners are added (CoOwnerFormSet).
     # With no other owners it is 100, whatever the box says.
     owner_share = forms.DecimalField(
@@ -1542,12 +1691,9 @@ class DepartureForm(forms.Form):
     )
 
 
-class CoOwnerForm(forms.Form):
+class CoOwnerForm(NewOwnerMixin, forms.Form):
     """One other owner on the new arrival page: who, and their share."""
-    owner = forms.ModelChoiceField(
-        queryset=Owner.objects.active(), required=False,
-        widget=forms.Select(attrs={'class': 'form-select'}),
-    )
+    owner = OwnerChoiceField(required=False)
     share_percentage = forms.DecimalField(
         required=False, max_digits=5, decimal_places=2,
         min_value=Decimal('0.01'), max_value=Decimal('99.99'),
@@ -1591,13 +1737,13 @@ class BaseCoOwnerFormSet(forms.BaseFormSet):
         others = self.rows()
         if not others:
             return [(main_owner, Decimal('100'), True)]
-        seen = {main_owner.pk}
+        seen = {_owner_key(main_owner)}
         for owner, _share in others:
-            if owner.pk in seen:
+            if _owner_key(owner) in seen:
                 self._non_form_errors = self.error_class(
                     [f'{owner.name} is on the list twice. Give each owner one row.'])
                 return None
-            seen.add(owner.pk)
+            seen.add(_owner_key(owner))
         if main_share is None:
             self._non_form_errors = self.error_class(
                 ['Enter the main owner\'s share, so the shares add up to 100%.'])
@@ -1610,15 +1756,21 @@ class BaseCoOwnerFormSet(forms.BaseFormSet):
         return [(main_owner, main_share, True)] + [(owner, share, False) for owner, share in others]
 
 
+def _owner_key(owner):
+    """Tells owners apart, a new one (no row yet) by its name."""
+    return ('new', owner.name.casefold()) if is_new_owner(owner) else owner.pk
+
+
 CoOwnerFormSet = forms.formset_factory(CoOwnerForm, formset=BaseCoOwnerFormSet, extra=0, max_num=10)
 
 
-class OwnershipShareForm(forms.ModelForm):
+class OwnershipShareForm(NewOwnerModelFormMixin, forms.ModelForm):
+    owner = OwnerChoiceField(label='Owner')
+
     class Meta:
         model = OwnershipShare
         fields = ['owner', 'share_percentage', 'is_primary_contact', 'notes']
         widgets = {
-            'owner': forms.Select(attrs={'class': 'form-select'}),
             'share_percentage': forms.NumberInput(attrs={
                 'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal', 'min': '0.01', 'max': '100',
             }),
@@ -1655,6 +1807,17 @@ class BaseOwnershipShareFormSet(forms.BaseInlineFormSet):
             raise forms.ValidationError(
                 f"Total ownership must be exactly 100%. It is currently {total}%."
             )
+        # The duplicate check needs a saved owner. Two rows that add the
+        # same new owner are checked here, by name.
+        seen = set()
+        for form in self.forms:
+            data = form.cleaned_data or {}
+            owner = data.get('owner')
+            if data.get('DELETE') or not is_new_owner(owner):
+                continue
+            if _owner_key(owner) in seen:
+                raise forms.ValidationError(f'{owner.name} is on the list twice. Give each owner one row.')
+            seen.add(_owner_key(owner))
 
     def save(self, commit=True):
         """Save, then check the total again from the database.

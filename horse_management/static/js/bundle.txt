@@ -35,6 +35,8 @@ js/settings_nav.js
 js/photo_quick_add.js
 # Services directory picker: fills price and details on the record forms.
 js/service_picker.js
+# The owner drop-downs: type part of a name; "Add new owner" where allowed.
+js/owner_picker.js
 # Location mapping: the coordinate picker, the nearest-location chip and the map.
 js/coord_picker.js
 js/geo.js

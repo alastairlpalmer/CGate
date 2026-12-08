@@ -23,7 +23,7 @@ from django.views.generic import CreateView, DetailView, ListView, UpdateView
 from ..forms import (
     AddStablesForm, ArrivalForm, BarnForm, ConvertToBarnForm, LocationForm,
     LocationMoveForm, LocationUsageForm, SiteSettingsForm, StableForm, StableGapForm,
-    name_list,
+    can_add_owners, name_list, save_new_owners,
 )
 from .. import site_choice
 from ..boundary_import import area_hectares
@@ -1433,6 +1433,7 @@ def _add_horses(request, form, location):
         # arrival or the move, as on the move of one horse.
         with transaction.atomic():
             if form.arriving:
+                save_new_owners(form)
                 arrived, errors = PlacementService.bulk_arrive(
                     form.arriving,
                     owner=data['owner'],
@@ -1549,7 +1550,8 @@ def log_arrival(request, pk):
     can_move = has_feature_access(request.user, 'horses', LEVEL_FULL)
     horses = _addable_horses(location, can_move)
     today = timezone.localdate()
-    form_kwargs = {'location': location, 'horses': horses, 'with_stable': can_move}
+    form_kwargs = {'location': location, 'horses': horses, 'with_stable': can_move,
+                   'new_owners': can_add_owners(request.user)}
 
     if request.method == 'POST':
         form = ArrivalForm(request.POST, **form_kwargs)

@@ -1,0 +1,58 @@
+{% comment %}
+Owner picker: rendered by core.forms.OwnerPickerWidget, driven by
+static/js/owner_picker.js (the ownerPicker component).
+
+The <select> is the field the form posts. With JavaScript it is hidden
+and a search box takes its place: type part of a name, then choose. When
+the form allows it, the last row adds a new owner with the typed name
+(posted in <name>_new). Without JavaScript the select and the new-owner
+text box show, as on the site picker. The box comes before the select,
+so a script that focuses a new row's first field focuses the box.
+
+A script that sets the select's value itself sends "picker-sync" to the
+select, so the search box shows the new choice.
+{% endcomment %}
+<div class="owner-picker relative" x-data="ownerPicker" @click.outside="leave()" data-owner-picker>
+    <input type="text" x-ref="box" x-cloak x-show="ready" x-model="query"
+           class="form-input" autocomplete="off" spellcheck="false"
+           placeholder="Type a name"
+           role="combobox" aria-autocomplete="list" :aria-expanded="open ? 'true' : 'false'"
+           :aria-controls="listId" :aria-activedescendant="open ? listId + '-' + active : null"
+           @focus="show()" @input="typed()" @keydown.down.prevent="step(1)" @keydown.up.prevent="step(-1)"
+           @keydown.enter="enter($event)" @keydown.escape="escape($event)" @keydown.tab="leave()"
+           {% for key, val in widget.box_attrs.items %}{{ key }}="{{ val }}" {% endfor %}data-testid="owner-picker-box">
+    <ul x-cloak x-show="open" :id="listId" role="listbox"
+        class="absolute left-0 right-0 z-30 mt-1 max-h-64 overflow-y-auto rounded-lg border border-light-sage bg-white py-1 shadow-lg text-sm"
+        data-testid="owner-picker-list">
+        <template x-for="(opt, i) in matches" :key="opt.value">
+            <li role="option" :id="listId + '-' + i" :aria-selected="i === active ? 'true' : 'false'"
+                class="cursor-pointer px-3 py-2 min-h-[44px] sm:min-h-0 flex items-center"
+                :class="i === active ? 'bg-light-sage text-charcoal' : 'text-charcoal'"
+                @mousedown.prevent @mousemove="active = i" @click="choose(opt)" x-text="opt.label"></li>
+        </template>
+        <li x-show="offerNew()" role="option" :id="listId + '-' + matches.length" :aria-selected="active === matches.length ? 'true' : 'false'"
+            class="cursor-pointer px-3 py-2 min-h-[44px] sm:min-h-0 flex items-center gap-2 border-t border-light-sage font-medium text-forest"
+            :class="active === matches.length && 'bg-light-sage'"
+            @mousedown.prevent @mousemove="active = matches.length" @click="chooseNew()"
+            data-testid="owner-picker-new">
+            <span aria-hidden="true">+</span>
+            <span>Add new owner “<span x-text="query.trim()"></span>”</span>
+        </li>
+        <li x-show="!matches.length && !offerNew()" class="px-3 py-2 text-charcoal-light">No owner has that name.</li>
+    </ul>
+    <select name="{{ widget.name }}" x-ref="select" data-allow-new="{{ widget.allow_new|yesno:'true,false' }}"
+            x-show="!ready" @picker-sync="syncFromSelect()"{% include "django/forms/widgets/attrs.html" %}>
+        {% for group_name, group_choices, group_index in widget.optgroups %}
+            {% for option in group_choices %}{% include option.template_name with widget=option %}{% endfor %}
+        {% endfor %}
+        {% if widget.allow_new %}<option value="{{ widget.new_option }}"{% if widget.picked_new %} selected{% endif %}>{{ widget.new_label }}</option>{% endif %}
+    </select>
+    {% if widget.allow_new %}
+    <input type="text" name="{{ widget.name }}_new" value="{{ widget.new_value }}" x-ref="newName"
+           class="form-input mt-2" placeholder="New owner's name" maxlength="200"
+           aria-label="New owner's name" autocomplete="off" x-show="!ready">
+    <p x-cloak x-show="ready && isNew()" class="mt-1 text-xs text-charcoal-light" data-testid="owner-picker-new-note">
+        New owner. The app adds them when you save. Add their contact details on their page.
+    </p>
+    {% endif %}
+</div>
