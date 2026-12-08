@@ -189,6 +189,12 @@ VIDEOS = [
 # The order of the tabs of "See it working" on Home: Locations first, as
 # it is one of the biggest parts of the app.
 HOME_VIDEOS = ['locations', 'horses', 'health', 'office', 'charges', 'arrival', 'training']
+# The kinds of yard in the Home heading: "Software for <kind>". The word
+# changes about every 2 seconds, once through the list, and stops on the
+# last one (js/marketing.js). Screen readers hear the whole list once.
+HERO_YARDS = ['livery yards', 'racing yards', 'polo yards', 'studs', 'every yard']
+# The same list as one sentence, for screen readers: "livery yards, racing yards, polo yards and studs".
+HERO_YARDS_SAID = ', '.join(HERO_YARDS[:-2]) + ' and ' + HERO_YARDS[-2]
 # The date the films were made, for search engines (views.feature).
 VIDEOS_MADE = '2026-12-07'
 
