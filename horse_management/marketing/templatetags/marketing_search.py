@@ -38,7 +38,7 @@ def organization_json_ld(context):
         'name': 'Cgate',
         'url': search.absolute_url(request, '/'),
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
-        'description': 'Livery yard management software for UK yards, with a link to Xero.',
+        'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',
         'areaServed': 'GB',
     }
     return _json_ld(data)

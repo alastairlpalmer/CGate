@@ -13,12 +13,15 @@ from decimal import ROUND_HALF_UP, Decimal
 # a visitor finds the same names in the app. Pricing groups them by plan.
 AREAS = [
     {'key': 'yard', 'name': 'Yard', 'icon': 'horses',
-     'line': 'Log moves, health jobs and visits on your phone as you do them.'},
+     'outcome': 'Know where every horse is, and what it\'s due.',
+     'line': 'Track every horse\'s moves, health and feed as it happens, so nothing is missed and the office has '
+             'the facts.'},
     {'key': 'manage', 'name': 'Manage', 'icon': 'training',
      'line': 'Training and breeding, for yards that do more than livery.'},
     {'key': 'office', 'name': 'Office', 'icon': 'invoicing',
-     'line': 'Open an owner to see their horses, extras and invoices. Staff add extras from the yard, and the '
-             'office checks them before they\'re billed.'},
+     'outcome': 'Bill every owner correctly, with less admin.',
+     'line': 'Bill every owner correctly with less admin. Extras come in from the yard, the office checks them, '
+             'and on Pro the month\'s invoices are made from the records.'},
 ]
 _AREA_NAMES = {area['key']: area['name'] for area in AREAS}
 
@@ -50,8 +53,8 @@ GROUPS = [
      'points': ['People, emergency contacts and certificates', 'The week\'s rota', 'Hours and holiday',
                 'A login for each person, with access to suit their job']},
     {'key': 'invoicing', 'area': 'office', 'plan': 'pro', 'icon': 'invoicing', 'title': 'Invoices and payments',
-     'line': 'Monthly livery invoices made from your records, with payments and statements.',
-     'points': ['Monthly livery invoices made from your records', 'Extras and co-owner splits',
+     'line': 'Monthly invoices made from your records, with payments and statements.',
+     'points': ['Monthly invoices made from your records', 'Extras and co-owner splits',
                 'Payments, credit notes and statements', 'Aged debtors and a finance overview']},
     {'key': 'charges', 'area': 'office', 'plan': 'pro', 'icon': 'check', 'title': 'Extras, checked by the office',
      'line': 'Staff add extras from the yard, and the office checks them before they\'re billed.',
@@ -190,8 +193,8 @@ VIDEOS = [
 # it is one of the biggest parts of the app.
 HOME_VIDEOS = ['locations', 'horses', 'health', 'office', 'charges', 'arrival', 'training']
 # The kinds of yard in the Home heading: "Software for <kind>". The word
-# changes about every 2 seconds, once through the list, and stops on the
-# last one (js/marketing.js). Screen readers hear the whole list once.
+# changes about every 2 seconds, round and round, with a button to pause it
+# (js/marketing.js). Screen readers hear the whole list once.
 HERO_YARDS = ['livery yards', 'racing yards', 'polo yards', 'studs', 'every yard']
 # The same list as one sentence, for screen readers: "livery yards, racing yards, polo yards and studs".
 HERO_YARDS_SAID = ', '.join(HERO_YARDS[:-2]) + ' and ' + HERO_YARDS[-2]
@@ -332,14 +335,14 @@ PRICING_FAQ = [
 
 # Home page list: why a yard moves to Cgate (home.html, #about).
 BELIEFS = [
-    ('Record it once', 'A farrier visit logged in the yard goes on the horse\'s record, the due list and (on Pro) the '
-                       'owner\'s next invoice.'),
-    ('Made for a phone', 'Recording a vaccination takes two taps. Moving a group of horses to another field is one '
-                         'step.'),
-    ('Owners kept informed', 'Owners get an email when a vaccination or the farrier is due, and (on Pro) their '
-                             'invoice by email.'),
-    ('Your data stays yours', 'It\'s backed up every day. Export your horses and owners whenever you like, and leave on '
-                              f'{NOTICE}\'s notice.'),
+    ('No extras go unbilled', 'Staff log the farrier, extra hay or a clip as it happens. The office checks it, and it '
+                              'goes on the owner\'s next invoice (Pro).'),
+    ('Month end in one go', 'The month\'s invoices are made from the records, emailed to each owner and sent to Xero '
+                            '(Pro). No copying from a spreadsheet.'),
+    ('Nothing slips past its date', 'A due list for vaccinations, worming, the farrier and the dentist, and an email to '
+                                    'owners before a vaccination or the farrier is due.'),
+    ('One set of records', 'Staff record on their phones in the yard, and the office sees it straight away. No '
+                           'whiteboard, no retyping.'),
 ]
 
 CONTACT_STEPS = [

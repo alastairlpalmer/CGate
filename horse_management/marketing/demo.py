@@ -21,6 +21,15 @@ HERO_INVOICE = {
     'extras': [('Farrier: shod all round', Decimal('95.00')), ('Wormer', Decimal('12.50'))],
 }
 
+# The hero's dashboard: the example yard as the app's dashboard shows it,
+# with the same names (core/dashboard/metrics.py, partials/dashboard/).
+# The figures are invented. "week" is (days from today, what, which horses).
+HERO_DASHBOARD = {
+    'metrics': [('On today', '24'), ('Health due', '3'), ('Unbilled', '£486.50')],
+    'week': [(0, 'Farrier', 'Bramble, Otis'), (1, 'Flu vaccination', 'Maple'), (3, 'Worm egg count', '4 horses')],
+    'invoices': 24,
+}
+
 # The pedigree of each horse: sire, dam, then the sire's sire and dam and
 # the dam's sire and dam.
 GRANDPARENTS = {
@@ -48,4 +57,18 @@ def home(today):
         'lines': [(f"{HERO_INVOICE['rate']}, {days} days", _pounds(livery))]
         + [(what, _pounds(cost)) for what, cost in extras],
         'total': _pounds(livery + sum(cost for _what, cost in extras)),
+    }, 'hero_dashboard': {
+        'yard': YARD_NAME,
+        'metrics': HERO_DASHBOARD['metrics'],
+        'week': [(_day_label(today, ahead), what, who) for ahead, what, who in HERO_DASHBOARD['week']],
+        'invoices': HERO_DASHBOARD['invoices'], 'month': f'{last_end:%B}',
     }}
+
+
+def _day_label(today, ahead):
+    """Today, Tomorrow, then the short day name (Thu)."""
+    if ahead == 0:
+        return 'Today'
+    if ahead == 1:
+        return 'Tomorrow'
+    return f'{today + timedelta(days=ahead):%a}'

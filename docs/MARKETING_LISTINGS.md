@@ -26,7 +26,7 @@ page.
 | Privacy policy | https://c-gate.app/privacy/ |
 | Country | United Kingdom |
 | Language | English (UK) |
-| Who it is for | Livery yards: yard owners, yard managers and their staff. Also yards with training or breeding. |
+| Who it is for | UK yards: livery, racing, polo and stud yards. Yard owners, yard managers and their staff. (Training and breeding records are coming.) |
 | Size of customer | 1 to 250 horses (more on request) |
 | Where it runs | In a web browser on a phone, a tablet or a computer. It can be installed on a phone's home screen. |
 | Free trial | 30 days |
@@ -54,15 +54,15 @@ Pick the one that fits the field.
 
 **About 80 characters:**
 
-> Livery yard software: horses, health, fields and invoices in one place.
+> Yard management software: horses, health, fields, staff and owner invoices.
 
 **About 150 characters:**
 
-> Cgate runs a livery yard from one place: horse records, health reminders, fields on a map, and monthly invoices that go to each owner and to Xero.
+> Cgate cuts yard admin: horse records, health reminders, fields on a map, and monthly invoices that go to each owner and to Xero.
 
 ## 4. Long description
 
-> Cgate is software for livery yards in the UK. It keeps every horse, field and health job in one place, and it turns the yard's records into invoices.
+> Cgate is yard management software for UK yards: livery, racing, polo and stud yards. It saves the office time: staff record the work as it happens, nothing is missed or left unbilled, and the month's invoices are made from the records.
 >
 > Cgate is not accounting software. It does the yard's side: horses, owners and what each owes, charges, invoices and reminders. With Xero, it keeps your accounts up to date, so nothing is typed twice.
 >
@@ -175,7 +175,7 @@ Each description is: the film's line from the site, its steps, a link to
 its feature page, the paragraph below, and "The horses, owners and amounts
 in this film are invented."
 
-> Cgate is livery yard management software for UK yards: horses, owners,
+> Cgate is yard management software for UK yards: horses, owners,
 > health records, fields, charges, the staff rota and monthly invoices,
 > with a link to Xero (Pro plan). From £5 per horse a month, plus VAT. Ask
 > for a free 30-day trial: https://c-gate.app/contact/

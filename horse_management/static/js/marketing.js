@@ -33,10 +33,11 @@
     paint();
 })();
 
-// The Home heading: the kind of yard changes about every 2 seconds, once
-// round the list (content.HERO_YARDS), and stops on the last ("every
-// yard"). It waits while the pointer is on the heading or the tab is
-// hidden, and does not move at all with less motion asked for (WCAG 2.2.2).
+// The Home heading: the kind of yard changes about every 2 seconds, round
+// and round (content.HERO_YARDS). The button beside it pauses and plays it
+// (WCAG 2.2.2), and it also waits while the pointer is on the heading or
+// the tab is hidden. With less motion asked for it does not move, and the
+// button stays hidden.
 (function () {
     'use strict';
     var word = document.querySelector('[data-rotate]');
@@ -45,19 +46,30 @@
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || words.length < 2) { return; }
     var heading = word.closest('h1') || word;
-    var held = false;
+    var toggle = document.querySelector('[data-rotate-toggle]');
+    var hovered = false;
+    var paused = false;
     var at = 0;
-    heading.addEventListener('mouseenter', function () { held = true; });
-    heading.addEventListener('mouseleave', function () { held = false; });
-    var timer = window.setInterval(function () {
-        if (held || document.hidden) { return; }
-        at += 1;
+    heading.addEventListener('mouseenter', function () { hovered = true; });
+    heading.addEventListener('mouseleave', function () { hovered = false; });
+    if (toggle) {
+        toggle.hidden = false;
+        toggle.addEventListener('click', function () {
+            paused = !paused;
+            toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+            toggle.querySelector('[data-rotate-label]').textContent = paused ? 'Play the changing words' : 'Pause the changing words';
+            toggle.querySelector('[data-rotate-icon="pause"]').hidden = paused;
+            toggle.querySelector('[data-rotate-icon="play"]').hidden = !paused;
+        });
+    }
+    window.setInterval(function () {
+        if (paused || hovered || document.hidden) { return; }
+        at = (at + 1) % words.length;
         word.classList.add('is-out');
         window.setTimeout(function () {
             word.textContent = words[at];
             word.classList.remove('is-out');
         }, 250);
-        if (at >= words.length - 1) { window.clearInterval(timer); }
     }, 2000);
 })();
 
