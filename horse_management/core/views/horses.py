@@ -641,6 +641,7 @@ class HorseListView(FeatureAccessMixin, ListView):
                 Q(registered_name__icontains=search) |
                 Q(notes__icontains=search) |
                 Q(placements__owner__name__icontains=search) |
+                Q(ownership_shares__owner__name__icontains=search) |
                 Q(placements__location__name__icontains=search)
             )
             # A number read off a chip scanner or a passport finds its horse.
@@ -690,8 +691,13 @@ class HorseListView(FeatureAccessMixin, ListView):
 
         owner = self.request.GET.get('owner')
         if owner and owner.isdigit():
+            # The owner's horses as the owner page lists them: a share in
+            # the horse, or the stay billed to them. The stay alone left out
+            # every co-owner who is not the primary contact, so "See in the
+            # list" on their pane opened an empty list.
             queryset = queryset.filter(
-                Exists(Placement.objects.filter(
+                Exists(OwnershipShare.objects.filter(horse=OuterRef('pk'), owner_id=owner))
+                | Exists(Placement.objects.filter(
                     horse=OuterRef('pk'),
                     owner_id=owner,
                     **placement_filter,
