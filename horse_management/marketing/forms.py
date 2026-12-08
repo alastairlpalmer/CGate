@@ -11,7 +11,7 @@ INPUT = f'{_FIELD} border-sage focus:border-forest'
 INPUT_INVALID = f'{_FIELD} border-error-red'
 
 # The fields in the order the page shows them (contact.html), for the error summary.
-PAGE_ORDER = ('topic', 'name', 'email', 'phone', 'horses', 'yard_name', 'message', 'consent')
+PAGE_ORDER = ('topic', 'name', 'email', 'phone', 'horses', 'yard_name', 'message', 'found_via', 'consent')
 
 
 class ContactForm(forms.ModelForm):
@@ -27,10 +27,11 @@ class ContactForm(forms.ModelForm):
 
     class Meta:
         model = ContactMessage
-        fields = ['topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'message']
+        fields = ['topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'message', 'found_via']
         labels = {'name': 'Your name', 'email': 'Email', 'phone': 'Phone (optional)',
                   'yard_name': 'Yard name (optional)', 'horses': 'Number of horses (optional)',
-                  'message': 'Message (optional)', 'topic': 'What can we help with?'}
+                  'message': 'Message (optional)', 'topic': 'What can we help with?',
+                  'found_via': 'How did you find Cgate? (optional)'}
         widgets = {
             'topic': forms.RadioSelect,
             'message': forms.Textarea(attrs={'rows': 5}),
@@ -53,6 +54,7 @@ class ContactForm(forms.ModelForm):
             'required': 'Enter your email address.', 'invalid': 'Enter an email address like name@example.com.',
         })
         self.fields['horses'].error_messages['invalid'] = 'Enter a whole number.'
+        self.fields['found_via'].choices = [('', 'Choose one')] + list(ContactMessage.FoundVia.choices)
 
     def full_clean(self):
         super().full_clean()

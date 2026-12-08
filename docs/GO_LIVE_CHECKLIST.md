@@ -589,8 +589,10 @@ Pricing, Contact and Privacy must move to **Indexed**. App pages can show as "Bl
 
 ### 8.4 Bing Webmaster Tools
 
-Some AI assistants use the Bing index. A site in Bing can show in their
-answers.
+ChatGPT search and Microsoft Copilot use the Bing index. A site in Bing
+can show in their answers. Bing also gives an **AI Performance** report: how
+often Copilot cites the site, and for which questions
+([`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md), part 2.1).
 
 - [ ] Go to `bing.com/webmasters`. Sign in.
 - [ ] Select **Import** under "Import your sites from GSC". Select

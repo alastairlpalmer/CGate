@@ -25,10 +25,11 @@ def main_url(context, path):
 
 @register.simple_tag(takes_context=True)
 def organization_json_ld(context):
-    """The ``Organization`` block for Google: name, address and logo.
+    """The ``Organization`` block: name, address, logo, what Cgate is and
+    where it is sold. Search engines and AI assistants use it to know what
+    "Cgate" is.
 
-    Not FAQPage (Google shows FAQ results for government and health sites
-    only) and not SoftwareApplication (it needs reviews).
+    Not SoftwareApplication: Google needs reviews for it.
     """
     request = context['request']
     data = {
@@ -37,6 +38,8 @@ def organization_json_ld(context):
         'name': 'Cgate',
         'url': search.absolute_url(request, '/'),
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
+        'description': 'Livery yard management software for UK yards, with a link to Xero.',
+        'areaServed': 'GB',
     }
     return _json_ld(data)
 
@@ -60,6 +63,24 @@ def videos_json_ld(context, films):
         'contentUrl': search.absolute_url(request, film['sources'][-1]['src']),
     } for film in films if film['sources']]
     return _json_ld(data) if data else ''
+
+
+@register.simple_tag
+def faq_json_ld(faq):
+    """A ``FAQPage`` block for the questions on the page: (question, answer) pairs.
+
+    Google shows FAQ results only for government and health sites, but Bing
+    reads the block, and Bing's index feeds Copilot and ChatGPT search
+    (docs/AI_SEARCH_PLAN.md). The words are the same as on the page.
+    """
+    if not faq:
+        return ''
+    return _json_ld({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        'mainEntity': [{'@type': 'Question', 'name': question,
+                        'acceptedAnswer': {'@type': 'Answer', 'text': answer}} for question, answer in faq],
+    })
 
 
 @register.simple_tag

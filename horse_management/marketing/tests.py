@@ -186,6 +186,31 @@ class ContactFormTests(TestCase):
         self.assertIsNone(ContactMessage.objects.get().emailed_at)
         self.assertEqual(mail.outbox, [])
 
+    def test_how_they_found_cgate_is_saved_and_emailed(self):
+        from django.core import mail
+
+        from .models import ContactMessage
+
+        self.client.post(reverse('marketing:contact'), {**GOOD_POST, 'found_via': 'ai'})
+        self.assertEqual(ContactMessage.objects.get().found_via, 'ai')
+        self.assertIn('<strong>Found us through:</strong> An AI assistant, like ChatGPT, Copilot or Gemini',
+                      mail.outbox[0].alternatives[0][0])
+
+    def test_how_they_found_cgate_is_optional_and_from_the_list(self):
+        from django.core import mail
+
+        from .models import ContactMessage
+
+        html = self.client.get(reverse('marketing:contact')).content.decode()
+        self.assertIn('How did you find Cgate? (optional)', html)
+        self.assertIn('<option value="" selected>Choose one</option>', html)
+        self.client.post(reverse('marketing:contact'), GOOD_POST)
+        self.assertEqual(ContactMessage.objects.get().found_via, '')
+        self.assertNotIn('Found us through', mail.outbox[0].alternatives[0][0])
+        response = self.client.post(reverse('marketing:contact'), {**GOOD_POST, 'found_via': 'a friend'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
     def test_a_failed_email_keeps_the_message(self):
         from unittest import mock
 

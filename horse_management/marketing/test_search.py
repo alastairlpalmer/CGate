@@ -232,14 +232,35 @@ class PageHeadTests(TestCase):
             'name': 'Cgate',
             'url': 'https://c-gate.app/',
             'logo': 'https://c-gate.app/static/icons/icon-512.png',
+            'description': 'Livery yard management software for UK yards, with a link to Xero.',
+            'areaServed': 'GB',
         })
 
-    def test_only_home_has_structured_data(self):
-        for path in ('/pricing/', '/contact/'):
-            self.assertNotIn('application/ld+json', self.html(path), path)
+    def test_the_contact_page_has_no_structured_data(self):
+        self.assertNotIn('application/ld+json', self.html('/contact/'))
         html = self.html('/')
         self.assertNotIn('FAQPage', html)
         self.assertNotIn('SoftwareApplication', html)
+
+    def test_pricing_has_its_questions_as_faq_data(self):
+        from . import content
+
+        blocks = [json.loads(block) for block in JSON_LD.findall(self.html('/pricing/', PREVIEW))]
+        self.assertEqual([block['@type'] for block in blocks], ['FAQPage'])
+        questions = blocks[0]['mainEntity']
+        self.assertEqual([q['name'] for q in questions], [question for question, _ in content.PRICING_FAQ])
+        self.assertEqual(questions[0]['acceptedAnswer'], {'@type': 'Answer', 'text': content.PRICING_FAQ[0][1]})
+
+    @override_settings(MARKETING_VIDEO_URL='https://videos.example.com/v1')
+    def test_a_search_page_has_its_films_and_its_questions(self):
+        from . import content
+
+        for slug, page in content.TOPIC_PAGES.items():
+            blocks = JSON_LD.findall(self.html(f'/{slug}/', PREVIEW))
+            films, faq = json.loads(blocks[0]), json.loads(blocks[1])
+            self.assertEqual([film['@type'] for film in films], ['VideoObject'] * len(page['videos']), slug)
+            self.assertEqual(faq['@type'], 'FAQPage', slug)
+            self.assertEqual([q['name'] for q in faq['mainEntity']], [question for question, _ in page['faq']], slug)
 
     @override_settings(SITE_URL='https://c-gate.app/</script><script>alert(1)</script>')
     def test_a_site_url_cannot_add_a_script(self):
