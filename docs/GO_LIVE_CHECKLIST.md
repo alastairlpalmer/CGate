@@ -76,9 +76,14 @@ in Sentry. Nothing after a few minutes means the DSN did not take.
 Sentry sees errors. It cannot see a worker or beat that has stopped, because
 a stopped process sends nothing. These two checks can.
 
-- [ ] Create a free account at healthchecks.io (or Better Stack)
-- [ ] **Uptime:** add an HTTP check on `https://<your domain>/_health/`
-      every 5 minutes. It returns 503 when the database or Redis is down,
+Two services, because each does one of the two jobs. Healthchecks.io only
+waits for pings from your scheduled tasks; it does not visit a page. An
+uptime service (Better Stack Uptime or UptimeRobot) visits a page.
+
+- [ ] Create a free account at healthchecks.io, and one at Better Stack
+      (or UptimeRobot)
+- [ ] **Uptime (Better Stack):** add an HTTP check on
+      `https://<your domain>/_health/` every 5 minutes. It returns 503 when the database or Redis is down,
       when no scheduled task has finished in 26 hours, when a scheduled
       task failed on its latest run, or (with `BACKUP_ENABLED` on) when the
       latest backup failed, the last good one is older than 26 hours, or
@@ -597,7 +602,7 @@ answers.
 
 ### 8.5 Watch the Home page
 
-- [ ] In Healthchecks.io (or Better Stack), add an HTTP check on
+- [ ] In Better Stack (or UptimeRobot), add an HTTP check on
       `https://c-gate.app/` every 5 minutes. Put it next to the `/_health/`
       check from 1.4.
 - [ ] Set the check to look for the words `Your yard, in one place` in the
