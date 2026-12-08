@@ -42,6 +42,7 @@ ticked. Without JavaScript every box shows and the server checks the rules.
                   if (horse && !horse.m && owners.indexOf(horse.o) === -1) { owners.push(horse.o); }
               });
               box.value = owners.length === 1 ? owners[0] : '';
+              box.dispatchEvent(new CustomEvent('picker-sync'));
           },
           label() { var n = this.picked.length; return n ? 'Add ' + n + ' horse' + (n === 1 ? '' : 's') : 'Add horses'; }
       }"

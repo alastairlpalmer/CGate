@@ -1,0 +1,6 @@
+{% comment %}The three parts of Owner updates. Context: tab ('inbox', 'quick', 'races').{% endcomment %}
+<nav class="flex flex-wrap items-center gap-2" aria-label="Owner updates" data-testid="updates-tabs">
+    <a href="{% url 'owner_updates:inbox' %}" class="chip{% if tab == 'inbox' %} chip-on{% endif %}"{% if tab == 'inbox' %} aria-current="page"{% endif %}>Ready to send</a>
+    <a href="{% url 'owner_updates:quick' %}" class="chip{% if tab == 'quick' %} chip-on{% endif %}"{% if tab == 'quick' %} aria-current="page"{% endif %}>Quick update</a>
+    <a href="{% url 'owner_updates:races' %}" class="chip{% if tab == 'races' %} chip-on{% endif %}"{% if tab == 'races' %} aria-current="page"{% endif %}>Races</a>
+</nav>

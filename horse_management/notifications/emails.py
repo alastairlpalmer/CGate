@@ -19,7 +19,7 @@ def send_invoice_email(invoice):
     """Send invoice email with PDF attachment."""
     from invoicing.pdf import generate_invoice_pdf
 
-    if not can_email(invoice.owner):
+    if not can_email(invoice.owner, invoice.owner.billing_email):
         return False
 
     business = BusinessSettings.get_settings()
@@ -33,7 +33,7 @@ def send_invoice_email(invoice):
 
     html_content = render_to_string('notifications/email/invoice.html', context)
 
-    email = message(subject, html_content, [invoice.owner.email])
+    email = message(subject, html_content, [invoice.owner.billing_email])
 
     # The PDF *is* the invoice. Sending without it used to report success,
     # mark the invoice SENT and drop it from the draft queue, while the
@@ -64,9 +64,9 @@ def send_vaccination_digest(owner, vaccinations):
     a backfill or a busy spring morning meant a stack of near-identical
     emails. The digest lists them all in a single message.
     """
-    if not owner or not owner.email or not vaccinations:
+    if not owner or not owner.updates_address or not vaccinations:
         return False
-    if not owner.email_health_reminders or not can_email(owner):
+    if not owner.email_health_reminders or not can_email(owner, owner.updates_address):
         # Turned off by the owner, or the address bounces.
         return SKIPPED
     unsubscribe = health_unsubscribe_url(owner)
@@ -89,7 +89,7 @@ def send_vaccination_digest(owner, vaccinations):
         },
     )
 
-    email = message(subject, html_content, [owner.email], unsubscribe_url=unsubscribe)
+    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
 
     try:
         email.send()
@@ -101,9 +101,9 @@ def send_vaccination_digest(owner, vaccinations):
 
 def send_farrier_digest(owner, visits):
     """Send ONE email covering all of an owner's due farrier visits."""
-    if not owner or not owner.email or not visits:
+    if not owner or not owner.updates_address or not visits:
         return False
-    if not owner.email_health_reminders or not can_email(owner):
+    if not owner.email_health_reminders or not can_email(owner, owner.updates_address):
         # Turned off by the owner, or the address bounces.
         return SKIPPED
     unsubscribe = health_unsubscribe_url(owner)
@@ -125,7 +125,7 @@ def send_farrier_digest(owner, visits):
         },
     )
 
-    email = message(subject, html_content, [owner.email], unsubscribe_url=unsubscribe)
+    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
 
     try:
         email.send()
@@ -140,9 +140,9 @@ def send_ehv_reminder(breeding_record, month_number):
     mare = breeding_record.mare
     owner = mare.current_owner
 
-    if not owner or not owner.email:
+    if not owner or not owner.updates_address:
         return False
-    if not owner.email_health_reminders or not can_email(owner):
+    if not owner.email_health_reminders or not can_email(owner, owner.updates_address):
         # Turned off by the owner, or the address bounces.
         return SKIPPED
     unsubscribe = health_unsubscribe_url(owner)
@@ -166,7 +166,7 @@ def send_ehv_reminder(breeding_record, month_number):
 
     html_content = render_to_string('notifications/email/ehv_reminder.html', context)
 
-    email = message(subject, html_content, [owner.email], unsubscribe_url=unsubscribe)
+    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
 
     try:
         email.send()
@@ -185,7 +185,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
     ``stage`` is which reminder this is (1 = first); ``final`` words it as
     the last one before the yard follows up in person.
     """
-    if not can_email(invoice.owner):
+    if not can_email(invoice.owner, invoice.owner.billing_email):
         return False
 
     business = BusinessSettings.get_settings()
@@ -212,7 +212,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
 
     html_content = render_to_string('notifications/email/invoice_overdue.html', context)
 
-    email = message(subject, html_content, [invoice.owner.email])
+    email = message(subject, html_content, [invoice.owner.billing_email])
 
     try:
         email.send()
@@ -227,7 +227,7 @@ def send_owner_statement(owner):
     from invoicing.pdf import generate_owner_statement_pdf
     from invoicing.services import StatementService
 
-    if not can_email(owner):
+    if not can_email(owner, owner.billing_email):
         return False
 
     business = BusinessSettings.get_settings()
@@ -240,7 +240,7 @@ def send_owner_statement(owner):
         'business': business,
     })
 
-    email = message(subject, html_content, [owner.email])
+    email = message(subject, html_content, [owner.billing_email])
 
     try:
         pdf_file = generate_owner_statement_pdf(owner, statement)
@@ -256,7 +256,7 @@ def send_owner_statement(owner):
         email.send()
         return True
     except Exception:
-        logger.exception("Failed to send statement email to %s", owner.email)
+        logger.exception("Failed to send statement email to %s", owner.billing_email)
         return False
 
 
@@ -288,9 +288,9 @@ def send_breeding_digest(owner, entries):
     due, or a foal due in 30 or 7 days. ``entries`` is a list of dicts with
     ``record``, ``kind`` ('scan14', 'heartbeat', 'foal30', 'foal7') and
     ``due``."""
-    if not owner or not owner.email or not entries:
+    if not owner or not owner.updates_address or not entries:
         return False
-    if not owner.email_health_reminders or not can_email(owner):
+    if not owner.email_health_reminders or not can_email(owner, owner.updates_address):
         # Turned off by the owner, or the address bounces.
         return SKIPPED
     unsubscribe = health_unsubscribe_url(owner)
@@ -307,7 +307,7 @@ def send_breeding_digest(owner, entries):
         {'entries': entries, 'owner': owner,
             'unsubscribe_url': unsubscribe, 'business': business},
     )
-    email = message(subject, html_content, [owner.email], unsubscribe_url=unsubscribe)
+    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
     try:
         email.send()
         return True

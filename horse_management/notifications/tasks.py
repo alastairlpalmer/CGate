@@ -67,7 +67,7 @@ def send_vaccination_reminders():
     by_owner = {}
     for vaccination in due:
         owner = vaccination.horse.current_owner
-        if not owner or not owner.email:
+        if not owner or not owner.updates_address:
             # Left unclaimed: retried daily and picked up once an email
             # address exists (same semantics as the old per-record path).
             continue
@@ -146,7 +146,7 @@ def send_farrier_reminders():
     by_owner = {}
     for visit in visits:
         owner = visit.horse.current_owner
-        if not owner or not owner.email:
+        if not owner or not owner.updates_address:
             continue  # unclaimed; retried once an email address exists
         by_owner.setdefault(owner.pk, (owner, []))[1].append(visit)
 
@@ -365,7 +365,7 @@ def send_breeding_reminders():
         if not entries:
             continue
         owner = record.mare.current_owner
-        if not owner or not owner.email:
+        if not owner or not owner.updates_address:
             continue
         by_owner.setdefault(owner.pk, (owner, []))[1].extend(entries)
 

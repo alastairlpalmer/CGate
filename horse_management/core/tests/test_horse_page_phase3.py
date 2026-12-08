@@ -97,7 +97,7 @@ class OnePrimaryButtonTests(Base):
         main = _main(self.page(foal))
         self.assertEqual(main.count('btn-primary'), 1)
         self.assertIn('class="btn-secondary btn-xs">Wean</a>', main)
-        self.assertIn('Manage ownership', main)
+        self.assertIn('Change owners', main)
         self.assertNotIn('Set Ownership', main)
 
     def test_horse_not_placed_has_one_log_arrival(self):
@@ -129,7 +129,7 @@ class NamesTests(Base):
                                       date_covered=self.today - timedelta(days=16),
                                       status=BreedingRecord.Status.COVERED)
         main = _main(self.page(mare))
-        for name in ('Record covering', 'See all records', 'Edit foal details', 'Manage ownership'):
+        for name in ('Record covering', 'See all records', 'Edit foal details', 'Change owners'):
             self.assertIn(name, main)
         # The Record tiles keep short nouns ("Foaling") under the "Record" heading.
         for old in ('+ Covering', 'btn-xs">Foaling<', '>Details<', '>Manage<', 'All records &rarr;', '+ Condition'):

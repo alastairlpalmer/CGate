@@ -1,0 +1,25 @@
+{% comment %}
+Owner updates on the owner's page (docs/OWNER_UPDATES.md). Each update
+email has a link that opens the horse's updates with no password. Stop
+them when a horse is sold or the owner loses a phone. Context: owner,
+owner_links {live, last_opened}.
+{% endcomment %}
+<div class="card" data-testid="owner-updates-card">
+    <div class="section-header">
+        <h2 class="section-title">Update links</h2>
+        <a href="{% url 'owner_updates:inbox' %}" class="link text-sm tap-pad">Owner updates</a>
+    </div>
+    <div class="p-4 space-y-2 text-sm">
+        {% if owner_links.live %}
+        <p>{{ owner_links.live }} link{{ owner_links.live|pluralize }} to their horses' updates work now.{% if owner_links.last_opened %} Last opened {{ owner_links.last_opened|date:"j M Y" }}.{% endif %}</p>
+        {% if feature_access.owners.full %}
+        <form method="post" action="{% url 'owner_updates:stop_links' owner.pk %}">{% csrf_token %}
+            <button type="submit" class="btn-secondary btn-sm" data-testid="stop-links">Stop their links</button>
+        </form>
+        <p class="text-xs text-sage">For a sale or a lost phone. The next update they get has a new link.</p>
+        {% endif %}
+        {% else %}
+        <p class="text-sage">No links work now. The next update they get has a new link.</p>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Races - Owner updates - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+Race entries (docs/OWNER_UPDATES.md, stage 4). Each change of status
+(entered, declared, non-runner, ran) starts a draft update on Ready to
+send. A non-runner always waits for a personal word.
+{% endcomment %}
+<div class="space-y-4 max-w-4xl">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Races</h1>
+            <p class="page-subtitle">Record entries and results. Each change starts a draft for the owners.</p>
+        </div>
+        {% if can_edit %}
+        <a href="{% url 'owner_updates:race_add' %}" hx-get="{% url 'owner_updates:race_add' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Add a race entry" class="btn-primary" data-testid="race-add">Add race entry</a>
+        {% endif %}
+    </div>
+
+    {% include 'owner_updates/_tabs.html' with tab='races' %}
+
+    {% for title, entries, key in race_groups %}
+    <section class="card" aria-labelledby="races-{{ key }}">
+        <div class="section-header"><h2 id="races-{{ key }}" class="section-title">{{ title }}</h2></div>
+        {% if entries %}
+        <ul class="divide-y divide-light-sage" data-testid="races-{{ key }}">
+            {% for entry in entries %}
+            <li class="list-card">
+                <div class="flex-1 min-w-0">
+                    {% if can_edit %}
+                    <a href="{% url 'owner_updates:race_edit' entry.pk %}" hx-get="{% url 'owner_updates:race_edit' entry.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                       data-popup-title="{{ entry.horse.name }} at {{ entry.course }}" class="list-card-link">
+                    {% endif %}
+                    <span class="list-card-title">{{ entry.horse.name }}</span>
+                    <span class="{% if entry.status == 'non_runner' %}badge-warning{% elif entry.status == 'ran' %}badge-success{% else %}badge-info{% endif %} ml-1 align-middle">{{ entry.get_status_display }}{% if entry.place %}: {{ entry.place }}{% endif %}</span>
+                    {% if can_edit %}</a>{% endif %}
+                    <p class="list-card-meta">{{ entry.race_date|date:"D j M" }} · {{ entry.course }}{% if entry.race_name %} · {{ entry.race_name }}{% endif %}{% if entry.distance %} · {{ entry.distance }}{% endif %}{% if entry.jockey %} · {{ entry.jockey }}{% endif %}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="p-4 text-sm text-sage">{% if key == 'coming' %}No races coming up.{% else %}No races yet.{% endif %}</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}

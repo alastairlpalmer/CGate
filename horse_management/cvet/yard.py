@@ -7,7 +7,7 @@ already let the practice see. Nothing here writes to a yard record.
 
 from collections import defaultdict
 
-from core.models import BusinessSettings, OwnershipShare, Placement
+from core.models import PRIMARY_SHARE_ORDER, BusinessSettings, OwnershipShare, Placement
 from health.models import Vaccination, VaccinationType
 
 from . import access
@@ -78,7 +78,7 @@ def payers_by_horse(horses):
     payers = defaultdict(list)
     for share in (
         OwnershipShare.objects.filter(horse_id__in=ids).select_related('owner')
-        .order_by('horse_id', '-is_primary_contact', '-share_percentage', 'pk')
+        .order_by('horse_id', *PRIMARY_SHARE_ORDER)
     ):
         payers[share.horse_id].append({
             'owner_id': share.owner_id,
