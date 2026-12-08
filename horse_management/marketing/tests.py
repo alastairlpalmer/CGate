@@ -66,10 +66,15 @@ class SiteOnTests(TestCase):
         self.assertIn('/static/marketing/videos/training.jpg', html)
         self.assertIn('Become a build partner', html)
         self.assertIn('href="/features/manage/"', html)
-        # The hero: the yard in the app (each horse with its owner), then one invoice out of it, to the
-        # owner and to Xero, in words for a screen reader too.
+        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
+        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
-        self.assertIn('Pip, owned by Sarah Jones, has £107.50 unbilled.', html)
+        self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
+        self.assertIn('Add a charge for Pip', html)
+        # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
+        # shows it; without the script the picture is one still.
+        self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
+        self.assertIn('Pause the demo', html)
         self.assertIn('Less admin, better records, and every extra billed to the right owner.', html)
         self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)

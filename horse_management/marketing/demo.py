@@ -23,19 +23,25 @@ HERO_INVOICE = {
 
 # The hero's dashboard: the example yard as the app shows it, with the
 # app's own names (core/dashboard/metrics.py, the sidebar). The figures are
-# invented. Each horse is (name, owner, where, what's next, kind); Pip's
-# "what's next" is the extras on HERO_INVOICE, not yet billed.
+# invented. Each horse is (name, owner, where, what's next, kind). Pip's
+# "what's next" is what is not billed yet: the wormer, and then the farrier
+# visit that the hero adds as a charge (both on HERO_INVOICE).
 HERO_DASHBOARD = {
     'metrics': [('Horses', '24'), ('Health due', '3'), ('Unbilled', '£486.50')],
-    'menu': ['Dashboard', 'Horses', 'Locations', 'Health', 'Owners', 'Invoices'],
+    'menu': [('dashboard', 'Dashboard'), ('horses', 'Horses'), ('locations', 'Locations'), ('health', 'Health'),
+             ('owners', 'Owners'), ('invoices', 'Invoices')],
     'horses': [
-        ('Bramble', 'Tom Hart', 'Top Field', 'Farrier today', 'due'),
-        ('Maple', 'Raj Patel', 'Top Field', 'Vaccination due', 'due'),
-        ('Otis', 'Claire Moss', 'Long Meadow', 'Up to date', 'ok'),
+        ('Bramble', 'Tom Hart', 'Top Field', 'Vaccination due', 'due'),
+        ('Maple', 'Raj Patel', 'Top Field', 'Up to date', 'ok'),
+        ('Otis', 'Claire Moss', 'Long Meadow', 'Worming due', 'due'),
         ('Pip', 'Sarah Jones', 'Barn A', None, 'bill'),
     ],
     'invoices': 24,
+    # The other owners on the Invoices screen: (owner, horse, amount for the month).
+    'owners': [('Tom Hart', 'Bramble', '£648.00'), ('Raj Patel', 'Maple', '£600.00'),
+               ('Claire Moss', 'Otis', '£612.50')],
 }
+HERO_HORSE = {'about': '9yo · Bay · Mare', 'where': 'Barn A'}
 
 # The pedigree of each horse: sire, dam, then the sire's sire and dam and
 # the dam's sire and dam.
@@ -58,6 +64,11 @@ def home(today):
     days = last_end.day
     livery = HERO_INVOICE['daily'] * days
     extras = HERO_INVOICE['extras']
+    unbilled = sum(cost for _what, cost in extras)
+    # The first extra is the farrier visit: "Farrier: shod all round".
+    charge_type, charge_what = extras[0][0].split(': ', 1)
+    charge_what = charge_what[0].upper() + charge_what[1:]
+    charge = extras[0][1]
     return {'hero_invoice': {
         'number': HERO_INVOICE['number'], 'owner': HERO_INVOICE['owner'], 'horse': HERO_INVOICE['horse'],
         'month': f'{last_end:%B}', 'yard': YARD_NAME,
@@ -67,7 +78,17 @@ def home(today):
     }, 'hero_dashboard': {
         'yard': YARD_NAME,
         'metrics': HERO_DASHBOARD['metrics'], 'menu': HERO_DASHBOARD['menu'],
-        'horses': [(name, owner, where, nxt or f'{_pounds(sum(cost for _what, cost in extras))} unbilled', kind)
+        'horses': [(name, owner, where, nxt or f'{_pounds(unbilled)} unbilled', kind)
                    for name, owner, where, nxt, kind in HERO_DASHBOARD['horses']],
         'invoices': HERO_DASHBOARD['invoices'], 'month': f'{last_end:%B}',
+        'owners': HERO_DASHBOARD['owners'],
+    }, 'hero_horse': {
+        # Pip's page: the charge the hero adds (the farrier visit), and what
+        # is not billed before it (the wormer) and after it.
+        'name': HERO_INVOICE['horse'], 'owner': HERO_INVOICE['owner'], 'rate_name': HERO_INVOICE['rate'],
+        'rate': f"{_pounds(HERO_INVOICE['daily'])} a day", **HERO_HORSE,
+        'charge_type': charge_type, 'charge_what': charge_what, 'charge_amount': _pounds(charge),
+        'unbilled_before': [(what, _pounds(cost)) for what, cost in extras[1:]],
+        'before': f'{_pounds(unbilled - charge)} unbilled', 'after': f'{_pounds(unbilled)} unbilled',
+        'total_before': _pounds(unbilled - charge), 'total_after': _pounds(unbilled),
     }}
