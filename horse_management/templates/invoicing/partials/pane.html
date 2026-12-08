@@ -100,7 +100,7 @@ and the pane another.
             {% endif %}
             <a href="{% url 'invoice_pdf' invoice.pk %}" hx-boost="false" class="btn-secondary" {% include 'invoicing/partials/_share_pdf.html' %}>Download PDF</a>
             {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' %}
-            <a href="{% url 'invoice_update' invoice.pk %}" class="btn-secondary">Edit</a>
+            <a href="{% url 'invoice_update' invoice.pk %}" hx-get="{% url 'invoice_update' invoice.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit invoice" class="btn-secondary">Edit</a>
             {% endif %}
         </div>
         {% endwith %}

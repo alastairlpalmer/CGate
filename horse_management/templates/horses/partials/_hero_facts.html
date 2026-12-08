@@ -22,7 +22,7 @@ Context: horse, ownership_shares, identity_duplicates, feature_access.
             {% for share in ownership_shares %}
             <span class="block truncate"><a href="{% url 'owner_detail' share.owner.pk %}" class="link tap-pad">{{ share.owner.name }}</a> <span class="text-sage tabular-nums">{{ share.share_percentage|floatformat:0 }}%</span>{% if share.is_primary_contact %} <span class="sr-only">(primary contact)</span>{% endif %}</span>
             {% empty %}
-            <span class="text-sage">Not set.</span>{% if feature_access.horses.full %} <a href="{% url 'horse_ownership' horse.pk %}" class="link tap-pad">Set owners</a>{% endif %}
+            <span class="text-sage">Not set.</span>{% if feature_access.horses.full %} <a href="{% url 'horse_ownership' horse.pk %}" hx-get="{% url 'horse_ownership' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Ownership" class="link tap-pad">Set owners</a>{% endif %}
             {% endfor %}
         </dd>
         {% endif %}

@@ -65,7 +65,7 @@ No photos or avatars: an owner's record is text.
 <!-- ── Actions ── -->
 <div class="flex flex-wrap items-center gap-2">
     {% if feature_access.invoices.full and not owner.is_archived %}
-    <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" class="btn-primary">Create invoice</a>
+    <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-get="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Create invoice" class="btn-primary">Create invoice</a>
     {% endif %}
     {% if feature_access.invoices.view %}
     <a href="{% url 'owner_statement' owner.pk %}" class="btn-secondary">Statement</a>

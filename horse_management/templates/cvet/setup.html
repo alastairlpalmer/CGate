@@ -59,7 +59,7 @@
                 </div>
                 <p class="text-xs text-sage mt-2">Every login with the Vet role is here. A ticked login asks to join the practice. A member of the practice must approve it in C-vet (People) before it can read the records. The practice's first login is approved at once. Untick a login to stop it at once.</p>
                 {% else %}
-                <p class="text-sm text-sage mt-1">No login has the Vet role. <a href="{% url 'user_create' %}" class="underline">Add a user</a> and give it the Vet role.</p>
+                <p class="text-sm text-sage mt-1">No login has the Vet role. <a href="{% url 'user_create' %}" hx-get="{% url 'user_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add user" class="underline">Add a user</a> and give it the Vet role.</p>
                 {% endif %}
                 {% if form.logins.errors %}<p class="mt-1 text-sm text-error-red" role="alert">{{ form.logins.errors.0 }}</p>{% endif %}
             </div>
@@ -99,7 +99,7 @@
                 <label for="{{ form.service_provider.id_for_label }}">The practice in the yard's list of service providers</label>
                 {{ form.service_provider }}
                 {% if form.service_provider.errors %}<p class="mt-1 text-sm text-error-red" role="alert">{{ form.service_provider.errors.0 }}</p>{% endif %}
-                <p class="text-xs text-sage mt-0.5">The yard's vet visits and charges then name this provider. <a href="{% url 'provider_create' %}?from=settings" class="underline">Add a provider</a> of type Vet if it is not in the list.</p>
+                <p class="text-xs text-sage mt-0.5">The yard's vet visits and charges then name this provider. <a href="{% url 'provider_create' %}?from=settings" hx-get="{% url 'provider_create' %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add provider" class="underline">Add a provider</a> of type Vet if it is not in the list.</p>
             </div>
         </div>
 

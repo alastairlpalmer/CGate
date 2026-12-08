@@ -162,6 +162,9 @@ MIDDLEWARE = [
     # An htmx request that is sent to the sign-in page loads that page in
     # full; before, it left an empty screen. After HtmxMiddleware.
     'core.middleware.SignInRedirectMiddleware',
+    # A page with a form, asked for by the pop-up sheet, is put in the
+    # sheet; its save closes the sheet. Inside SignInRedirectMiddleware.
+    'core.middleware.PopupPageMiddleware',
     # Tells an open page which version the server runs (X-App-Version).
     'core.middleware.AppVersionMiddleware',
     # A tap gets the page without its frame (base.html, slim_page). This

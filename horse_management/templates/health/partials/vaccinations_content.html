@@ -93,7 +93,7 @@
         {% empty %}
         <li class="py-8 text-center">
             <p class="text-sm font-medium text-sage">No vaccination records found</p>
-            <a href="{% url 'vaccination_create' %}" class="btn-primary mt-4 inline-flex">Add your first vaccination</a>
+            <a href="{% url 'vaccination_create' %}" hx-get="{% url 'vaccination_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination" class="btn-primary mt-4 inline-flex">Add your first vaccination</a>
         </li>
         {% endfor %}
     </ul>
@@ -146,7 +146,7 @@
                     <td colspan="6">
                         <div class="py-8 text-center">
                             <p class="text-sm font-medium text-sage">No vaccination records found</p>
-                            <a href="{% url 'vaccination_create' %}" class="btn-primary mt-4 inline-flex">
+                            <a href="{% url 'vaccination_create' %}" hx-get="{% url 'vaccination_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination" class="btn-primary mt-4 inline-flex">
                                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                                 </svg>

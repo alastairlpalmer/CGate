@@ -248,6 +248,9 @@
     // (Closing on request start would remove the link mid-request.)
     document.body.addEventListener('htmx:afterSwap', function (e) {
         if (!e.detail.boosted) { return; }
+        // A form of a page in the sheet (.popup-page) is sent by hx-boost
+        // and answers in the sheet: that is not a new page.
+        if (isPopupTarget(e.detail.target)) { return; }
         var s = store();
         if (s && s.open) { s.close(true); }
     });
@@ -290,7 +293,12 @@
         if (s) { s.dirty = !!verb && verb !== 'get' && !fresh; }
         // The form's link to its full page: the header shows it as an icon.
         var full = e.detail.target.querySelector('a.popup-full-link');
-        if (s) { s.fullHref = full ? full.getAttribute('href') : ''; }
+        if (s) {
+            // A page in the sheet has no such link: its page is the address
+            // that the button asked for.
+            var page = e.detail.target.querySelector('.popup-page');
+            s.fullHref = full ? full.getAttribute('href') : (page ? (s.fullHref || s.href) : '');
+        }
         // A new view starts at its top. A trigger inside the sheet (the
         // stable panel's "Bring a horse from another location") swaps the
         // next view into the same body, and the body kept the scroll of
@@ -311,6 +319,31 @@
         );
         if (first) { first.focus({ preventScroll: true }); }
     });
+
+    // A page with a form in the sheet (.popup-page, core.middleware
+    // .PopupPageMiddleware). Cancel in its footer closes the sheet. Any
+    // other plain link opens its page in the browser: left to hx-boost,
+    // it would load that page into the sheet.
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!link || !link.closest('.popup-page')) { return; }
+        if (link.hasAttribute('hx-get') || link.hasAttribute('hx-post')) { return; }
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+        e.stopPropagation();
+        var s = store();
+        if (link.closest('.form-footer') && /^(cancel|back|close)$/i.test((link.textContent || '').trim())) {
+            e.preventDefault();
+            if (s) { s.close(); }
+            return;
+        }
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) === '#' || link.target === '_blank' || link.hasAttribute('download')) { return; }
+        if (s && s.dirty) {
+            e.preventDefault();
+            Alpine.store('confirm').ask({ text: 'Discard your changes?', label: 'Discard', danger: true })
+                .then(function (ok) { if (ok) { window.location.assign(link.href); } });
+        }
+    }, true);
 
     // Keep Tab inside the open sheet (it is aria-modal): from the last
     // control Tab went on to the sidebar and page behind the scrim.

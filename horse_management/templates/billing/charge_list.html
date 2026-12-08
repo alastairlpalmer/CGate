@@ -127,7 +127,7 @@
             <li class="list-card">
                 <div class="flex-1 min-w-0">
                     {% if feature_access.charges.full %}
-                    <a href="{% url 'charge_update' charge.pk %}" class="list-card-link">
+                    <a href="{% url 'charge_update' charge.pk %}" hx-get="{% url 'charge_update' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit charge" class="list-card-link">
                         <span class="list-card-title line-clamp-2">{{ charge.description }}</span>
                     </a>
                     {% else %}
@@ -156,7 +156,7 @@
                                     {% include 'includes/_more_button.html' with compact=True label="More actions for this charge" %}
                                     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak role="menu" aria-label="More actions for this charge"
                                          @keydown="onPanelKey($event)" @click="close(false)">
-                                        <a href="{% url 'charge_delete' charge.pk %}" role="menuitem" class="more-menu-item is-danger">
+                                        <a href="{% url 'charge_delete' charge.pk %}" hx-get="{% url 'charge_delete' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete charge" role="menuitem" class="more-menu-item is-danger">
                                             <svg aria-hidden="true"><use href="#i-trash"/></svg>
                                             Delete charge
                                         </a>
@@ -217,7 +217,7 @@
                                     {% include 'includes/_more_button.html' with compact=True label="More actions for this charge" %}
                                     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak role="menu" aria-label="More actions for this charge"
                                          @keydown="onPanelKey($event)" @click="close(false)">
-                                        <a href="{% url 'charge_delete' charge.pk %}" role="menuitem" class="more-menu-item is-danger">
+                                        <a href="{% url 'charge_delete' charge.pk %}" hx-get="{% url 'charge_delete' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete charge" role="menuitem" class="more-menu-item is-danger">
                                             <svg aria-hidden="true"><use href="#i-trash"/></svg>
                                             Delete charge
                                         </a>
