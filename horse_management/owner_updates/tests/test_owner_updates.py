@@ -24,9 +24,8 @@ from owner_updates.drafting import draft_for_race, draft_weekly, week_to
 from owner_updates.models import OwnerLink, OwnerUpdate, RaceEntry
 from owner_updates.privacy import export_rows, forget
 
-MEDIA = tempfile.mkdtemp(prefix='owner-updates-tests-')
 ON = dict(
-    OWNER_UPDATES_ENABLED=True, SITE_URL='https://yard.example', MEDIA_ROOT=MEDIA,
+    OWNER_UPDATES_ENABLED=True, SITE_URL='https://yard.example',
     # No quiet hours, unless a test asks for them.
     OWNER_UPDATES_QUIET_START=0, OWNER_UPDATES_QUIET_END=0,
 )
@@ -52,10 +51,19 @@ class Yard(TestCase):
     """Two horses on the yard. Comet has two owners; Dash has one with no
     email. Lonely is not on the yard."""
 
+    # Each class has its own media folder: a folder for the whole module
+    # was deleted by one class while another process of a parallel run
+    # still used it. It is undone in a class cleanup, as Django undoes the
+    # class's own override_settings: cleanups run last first, so the
+    # settings come back as they were before the class.
     @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        shutil.rmtree(MEDIA, ignore_errors=True)
+    def setUpClass(cls):
+        media = tempfile.mkdtemp(prefix='owner-updates-tests-')
+        override = override_settings(MEDIA_ROOT=media)
+        override.enable()
+        cls.addClassCleanup(shutil.rmtree, media, ignore_errors=True)
+        cls.addClassCleanup(override.disable)
+        super().setUpClass()
 
     @classmethod
     def setUpTestData(cls):
@@ -465,6 +473,13 @@ class SwitchAndAccessTests(Yard):
         link = OwnerLink.objects.create(horse=self.comet, owner=self.ann)
         self.assertEqual(self.client.get(reverse('owner_updates:owner_page', args=[link.key])).status_code, 404)
         self.assertNotContains(self.client.get(reverse('owner_list')), f'href="{reverse("owner_updates:inbox")}"')
+
+    def test_the_notification_topic_shows_only_while_the_switch_is_on(self):
+        from notifications import topics
+        topic = topics.BY_KEY['owner_updates']
+        self.assertFalse(topics.may_get(self.admin, topic))
+        with override_settings(OWNER_UPDATES_ENABLED=True):
+            self.assertTrue(topics.may_get(self.admin, topic))
 
     @override_settings(**ON)
     def test_view_access_reads_but_cannot_send(self):
