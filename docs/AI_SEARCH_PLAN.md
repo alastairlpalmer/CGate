@@ -81,7 +81,7 @@ normal for a new site.
 | 1.1 | A chart on the PostHog dashboard "Website (c-gate.app)": **Visits from AI assistants** | It counts the visits that ChatGPT, Perplexity, Copilot, Gemini, Claude and others send, by the referring site or the `utm_source` tag. An AI answer in Google or Bing shows as google.com or bing.com, so it is not in this chart. |
 | 1.2 | **"How did you find Cgate?"** on the Contact form | Optional. 8 answers, one of them "An AI assistant". Many AI visits come with no referring site, so the visitor's own answer is the best count. The answer goes in the enquiry, the team email and the admin. The admin shows a count for each answer. The answer does not go to PostHog. The privacy policy and the adviser pack say that the form asks it. |
 | 1.3 | **Question data** (`FAQPage`) on Pricing and the 2 search pages, and **video data** on the 2 search pages | Bing reads this data, and Bing's index feeds Copilot and ChatGPT. The words are the same as on the page. |
-| 1.4 | **What Cgate is**, in the `Organization` data on Home | "Livery yard management software for UK yards, with a link to Xero." It tells an AI assistant what "Cgate" is. |
+| 1.4 | **What Cgate is**, in the `Organization` data on Home | "Yard management software for UK livery, racing, polo and stud yards, with a link to Xero." It tells an AI assistant what "Cgate" is. |
 | 1.5 | **IndexNow**: the key file at `https://c-gate.app/<key>.txt` (`INDEXNOW_KEY` on the Railway Web service), and the 9 public pages sent to IndexNow | IndexNow gives the pages to Bing, Yandex, Seznam and Naver at once, with no Bing account. Send the list again after a page changes (below). |
 
 **Not done, and why:**

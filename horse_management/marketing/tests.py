@@ -81,7 +81,9 @@ class SiteOnTests(TestCase):
         self.assertIn('<span class="sr-only">Yard management software for livery yards, racing yards, polo yards and '
                       'studs</span>', html)
         self.assertIn(f'data-rotate="{"|".join(HERO_YARDS)}">livery yards</span>', html)
-        self.assertEqual(HERO_YARDS[-1], 'every yard')   # where it stops
+        # It goes round and round, so it needs a pause button (WCAG 2.2.2). The script shows it.
+        self.assertRegex(html, r'<button type="button" data-rotate-toggle aria-pressed="false" hidden')
+        self.assertIn('Pause the changing words', html)
 
     def test_each_page_opens_for_a_visitor(self):
         for name in PAGES:
@@ -509,7 +511,7 @@ class TrialAndNoticeTests(TestCase):
     def test_home_and_faq_state_trial_and_notice(self):
         home = self.client.get('/').content.decode()
         self.assertIn('Free 30-day trial', home)
-        self.assertIn(escape("1 month's notice"), home)
+        self.assertIn("1 month's notice", home)  # the hero's small print
         pricing = self.client.get('/pricing/').content.decode()
         self.assertIn('a free 30-day trial', pricing)
         self.assertIn('1 month&#x27;s notice', pricing)

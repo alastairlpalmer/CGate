@@ -10,12 +10,20 @@
 <section class="bg-forest text-white" aria-labelledby="hero-title">
     <div class="mk-container grid items-center gap-12 pb-16 pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
         <div>
-            {# The kind of yard changes every 2 seconds, once round the list (js/marketing.js). A screen reader hears the whole sentence once. #}
-            <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
-                <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
-                <span aria-hidden="true">Software for<br><span class="mk-rotate text-sand" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
-            </h1>
-            <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">For UK yards of every kind. Record the day's work on your phone, and owners get an email when a vaccination or the farrier is due. On Pro, the month's fees and extras become invoices, emailed to each owner and sent to Xero.</p>
+            {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
+            <div class="relative pr-12">
+                <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
+                    <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
+                    <span aria-hidden="true">Software for<br><span class="mk-rotate text-sand" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
+                </h1>
+                <button type="button" data-rotate-toggle aria-pressed="false" hidden
+                        class="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white">
+                    <span class="sr-only" data-rotate-label>Pause the changing words</span>
+                    <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                    <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+                </button>
+            </div>
+            <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">Spend less time on admin, keep better records and stop extras going unbilled. Staff record the work on their phones, owners get their reminders by email, and on Pro the month's invoices go to each owner and to Xero.</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from &pound;5 per horse a month</a>
@@ -32,13 +40,14 @@
 <section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title">
     <div class="mk-container mk-section">
         <div class="max-w-2xl">
-            <h2 id="features-title" class="mk-h2">What's in Cgate</h2>
-            <p class="mk-lead mt-4">Laid out as in the app: Yard for the horses, fields and health, and Office for owners, invoices and staff. {% for plan in plans %}{{ plan.name }} is {{ plan.price_label }}{% if forloop.first %} and {% else %} per horse a month, plus VAT.{% endif %}{% endfor %}</p>
+            <h2 id="features-title" class="mk-h2">Better records in the yard.<br class="hidden sm:block"> Less admin in the office.</h2>
+            <p class="mk-lead mt-4">Yard keeps track of every horse: where it is, what it's due and what it eats. Office turns that into the right bill for each owner, and sends it to Xero. {% for plan in plans %}{{ plan.name }} is {{ plan.price_label }}{% if forloop.first %} and {% else %} per horse a month, plus VAT.{% endif %}{% endfor %}</p>
         </div>
         <div class="mt-12 grid gap-12 md:grid-cols-2 md:gap-10 lg:gap-16">
             {% for area in areas %}{% if area.groups %}
             <div id="{{ area.key }}" class="scroll-mt-24">
                 <h3 class="mk-h3 text-2xl">{{ area.name }}</h3>
+                <p class="mt-1 text-charcoal-light">{{ area.outcome }}</p>
                 <dl class="mt-5 divide-y divide-charcoal/10 border-y border-charcoal/10">
                     {% for group in area.groups %}
                     <div id="{{ group.key }}" class="scroll-mt-24 py-4">
@@ -63,7 +72,7 @@
     <div class="mk-container mk-section grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
         <div>
             <h2 id="about-title" class="mk-h2">Yards run on paper, spreadsheets and memory</h2>
-            <p class="mk-lead mt-5">That's how a farrier visit goes unbilled, a vaccination slips past its date, and month-end invoicing takes an evening. Cgate keeps the records where the work is done, on a phone, and sends the reminders and (on Pro) the invoices from them.</p>
+            <p class="mk-lead mt-5">That costs time and money: a farrier visit goes unbilled, a vaccination slips past its date, and month end takes an evening. Cgate keeps the records where the work is done, and does the admin from them.</p>
         </div>
         <dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {% for title, text in beliefs %}
