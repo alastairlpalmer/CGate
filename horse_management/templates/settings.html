@@ -180,7 +180,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="set-users" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Users</h3>
-                <a href="{% url 'user_create' %}" class="btn-primary btn-sm">Add User</a>
+                <a href="{% url 'user_create' %}" hx-get="{% url 'user_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add user" class="btn-primary btn-sm">Add User</a>
             </div>
             <div class="settings-rows">
                 {% for u in app_users %}
@@ -199,7 +199,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         {% else %}
                         <span class="settings-row-state">No role</span>
                         {% endif %}
-                        <a href="{% url 'user_update' u.pk %}" class="settings-action" aria-label="Edit {{ u.get_full_name|default:u.username }}">Edit</a>
+                        <a href="{% url 'user_update' u.pk %}" hx-get="{% url 'user_update' u.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit user" class="settings-action" aria-label="Edit {{ u.get_full_name|default:u.username }}">Edit</a>
                     </div>
                 </div>
                 {% empty %}
@@ -211,7 +211,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="set-roles" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Roles</h3>
-                <a href="{% url 'role_create' %}" class="btn-secondary btn-sm">New Role</a>
+                <a href="{% url 'role_create' %}" hx-get="{% url 'role_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add role" class="btn-secondary btn-sm">New Role</a>
             </div>
             <div class="settings-rows">
                 {% for role in roles %}
@@ -221,7 +221,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <span class="settings-row-meta">{% if role.description %}{{ role.description }} &middot; {% endif %}{{ role.member_count }} member{{ role.member_count|pluralize }}{% if role.is_system %} &middot; System{% endif %}</span>
                     </div>
                     <div class="settings-actions">
-                        <a href="{% url 'role_update' role.pk %}" class="settings-action" aria-label="Edit the role {{ role.name }}">Edit</a>
+                        <a href="{% url 'role_update' role.pk %}" hx-get="{% url 'role_update' role.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit role" class="settings-action" aria-label="Edit the role {{ role.name }}">Edit</a>
                     </div>
                 </div>
                 {% empty %}
@@ -344,7 +344,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                             </div>
                             {# A phone shows Edit only: Archive and Delete are on the edit page. #}
                             <div class="settings-actions">
-                                <a href="{% url 'location_update' loc.pk %}?from=settings" class="settings-action" aria-label="Edit {{ loc.name }}">Edit</a>
+                                <a href="{% url 'location_update' loc.pk %}?from=settings" hx-get="{% url 'location_update' loc.pk %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit location" class="settings-action" aria-label="Edit {{ loc.name }}">Edit</a>
                                 {% if loc.can_be_archived %}
                                 <form method="post" action="{% url 'location_archive' loc.pk %}" class="hidden sm:inline"
                                       hx-confirm="Archive {{ loc.name }}? It keeps its history and can be restored.">
@@ -493,7 +493,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="set-vaccinations" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Vaccination Types</h3>
-                <a href="{% url 'vaccination_type_create' %}?from=settings" class="btn-primary btn-sm">Add Type</a>
+                <a href="{% url 'vaccination_type_create' %}?from=settings" hx-get="{% url 'vaccination_type_create' %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add vaccination type" class="btn-primary btn-sm">Add Type</a>
             </div>
             <div class="settings-rows">
                 {% for vt in vaccination_types %}
@@ -504,7 +504,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                     </div>
                     <div class="settings-actions">
                         {% if not vt.is_active %}<span class="badge-warning">Inactive</span>{% endif %}
-                        <a href="{% url 'vaccination_type_update' vt.pk %}?from=settings" class="settings-action" aria-label="Edit {{ vt.name }}">Edit</a>
+                        <a href="{% url 'vaccination_type_update' vt.pk %}?from=settings" hx-get="{% url 'vaccination_type_update' vt.pk %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit vaccination type" class="settings-action" aria-label="Edit {{ vt.name }}">Edit</a>
                     </div>
                 </div>
                 {% empty %}
@@ -517,7 +517,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="set-providers" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Service Providers</h3>
-                <a href="{% url 'provider_create' %}?from=settings" class="btn-primary btn-sm">Add Provider</a>
+                <a href="{% url 'provider_create' %}?from=settings" hx-get="{% url 'provider_create' %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add provider" class="btn-primary btn-sm">Add Provider</a>
             </div>
             <div class="settings-rows">
                 {% for provider in providers %}
@@ -527,7 +527,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <span class="settings-row-meta truncate">{{ provider.get_provider_type_display }}</span>
                     </div>
                     <div class="settings-actions">
-                        <a href="{% url 'provider_update' provider.pk %}?from=settings" class="settings-action" aria-label="Edit {{ provider.name }}">Edit</a>
+                        <a href="{% url 'provider_update' provider.pk %}?from=settings" hx-get="{% url 'provider_update' provider.pk %}?from=settings" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit provider" class="settings-action" aria-label="Edit {{ provider.name }}">Edit</a>
                     </div>
                 </div>
                 {% empty %}
@@ -545,7 +545,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="services" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Services &amp; Prices</h3>
-                <a href="{% url 'service_item_create' %}" class="btn-primary btn-sm">Add Service</a>
+                <a href="{% url 'service_item_create' %}" hx-get="{% url 'service_item_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add service" class="btn-primary btn-sm">Add Service</a>
             </div>
             <p class="settings-note">Set prices once. On a record form you pick the service and the price is filled in.</p>
             {% regroup service_items by get_category_display as service_groups %}
@@ -562,7 +562,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                     </div>
                     <div class="settings-actions">
                         {% if not item.is_active %}<span class="badge-warning">Inactive</span>{% endif %}
-                        <a href="{% url 'service_item_update' item.pk %}" class="settings-action" aria-label="Edit {{ item.name }}">Edit</a>
+                        <a href="{% url 'service_item_update' item.pk %}" hx-get="{% url 'service_item_update' item.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit service" class="settings-action" aria-label="Edit {{ item.name }}">Edit</a>
                     </div>
                 </div>
                 {% endfor %}
@@ -576,7 +576,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div id="set-rates" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Rate Types</h3>
-                <a href="{% url 'rate_type_create' %}" class="btn-primary btn-sm">Add Rate</a>
+                <a href="{% url 'rate_type_create' %}" hx-get="{% url 'rate_type_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add rate" class="btn-primary btn-sm">Add Rate</a>
             </div>
             <div class="settings-rows">
                 {% for rate in rate_types %}
@@ -587,7 +587,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                     </div>
                     <div class="settings-actions">
                         {% if not rate.is_active %}<span class="badge-warning">Inactive</span>{% endif %}
-                        <a href="{% url 'rate_type_update' rate.pk %}" class="settings-action" aria-label="Edit {{ rate.name }}">Edit</a>
+                        <a href="{% url 'rate_type_update' rate.pk %}" hx-get="{% url 'rate_type_update' rate.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit rate" class="settings-action" aria-label="Edit {{ rate.name }}">Edit</a>
                     </div>
                 </div>
                 {% empty %}
@@ -697,7 +697,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <span class="settings-row-meta">Clear all feed stock records (deliveries &amp; adjustments) to start tracking from scratch</span>
                     </div>
                     <div class="settings-actions">
-                        <a href="{% url 'feed_stock_clear' %}" class="settings-action-danger">Reset</a>
+                        <a href="{% url 'feed_stock_clear' %}" hx-get="{% url 'feed_stock_clear' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Clear feed stock" class="settings-action-danger">Reset</a>
                     </div>
                 </div>
             </div>

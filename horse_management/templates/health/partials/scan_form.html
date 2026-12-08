@@ -84,7 +84,7 @@ pregnancy; not in foal closes the record as Barren (14-day) or Lost
     <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
         {% if in_popup %}
         <a href="{% url 'breeding_scan' record.pk %}" hx-boost="false"
-           class="hidden sm:inline-flex items-center mr-auto text-xs text-sage hover:text-charcoal-light">Open the full form</a>
+           class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         {% else %}
         <a href="{% url 'horse_detail' mare.pk %}" class="btn-secondary">Cancel</a>

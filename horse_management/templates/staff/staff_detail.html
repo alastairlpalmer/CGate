@@ -159,7 +159,7 @@ with Full on Staff only.
 
     <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
         <a href="{% url 'staff_export' person.pk %}" hx-boost="false" class="link tap-pad" data-testid="staff-export">Download all data about {{ person.name }} (ZIP)</a>
-        <a href="{% url 'staff_delete' person.pk %}" class="text-error-red hover:underline tap-pad" data-testid="staff-delete">Delete {{ person.name }}</a>
+        <a href="{% url 'staff_delete' person.pk %}" hx-get="{% url 'staff_delete' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete person" class="text-error-red hover:underline tap-pad" data-testid="staff-delete">Delete {{ person.name }}</a>
     </div>
     {% endif %}
 </div>

@@ -125,7 +125,9 @@ class SizeBudgetTests(SimpleTestCase):
     # Raised from 45,000 on 7 December 2026 (owner's decision): the app CSS
     # was 44,869 bytes and every new screen had to remove CSS first.
     STYLES_LIMIT = 48_000   # styles.css is about 45 KB today
-    SCRIPTS_LIMIT = 120_000  # the scripts in <head> are 107 KB today
+    # Raised from 120,000 on 8 December 2026 (owner's decision): the
+    # pop-up panel (#455) and the owner picker together were 120,504.
+    SCRIPTS_LIMIT = 122_000  # the scripts in <head> are 120.5 KB today
     MARKETING_STYLES_LIMIT = 20_000  # marketing.css is about 8 KB today
 
     base = Path(settings.BASE_DIR)

@@ -202,3 +202,36 @@ Mobile check: the Playwright sweep from `MOBILE_QA_REPORT.md` at 390 x 844. Open
 - **Office on desktop:** flick through the list and fix names, colours, passport numbers in place. Scroll position and filters are kept.
 - **View-only users:** nothing changes for them.
 - **Everyone:** one consistent pop-up for every small change, and a clear split between profile picture and photo log.
+
+## The panel at the right side, and pages in the sheet (December 2026)
+
+The owner asked for one consistent pop-up for all forms, in the style of
+a panel at the right side of the screen.
+
+- **Look.** From `sm` up the sheet is a panel at the right side, as tall
+  as the screen, that slides in from the right
+  (`templates/includes/_popup_sheet.html`, `.popup-header` in
+  `input.css`). Close is at the top left, the title is large, and the
+  link to the full page of a form is an icon at the top right. The
+  footer has buttons only; the main button is at the right end. A phone
+  keeps the bottom sheet.
+- **A page in the sheet.** A view that does not know the sheet answers a
+  request of the sheet with its page. `core.middleware
+  .PopupPageMiddleware` takes the content of that page and puts it in a
+  `.popup-page` box. So each form can open in the sheet with no change
+  to its view or its template. A form in the box sends `X-Popup-Page: 1`.
+  When the view answers with a redirect to the page that the person is
+  on, the sheet closes and that page is read again. When the redirect is
+  to a different page (the new horse, the new invoice), the browser
+  opens that page.
+- **Links in such a page.** Cancel in the footer closes the sheet. Any
+  other plain link opens its page in the browser (`popup.js`).
+- **A form made for the sheet is still better** for a form that people
+  use many times a day: it can hide fields under "More details" and
+  offer "Save & add another". Create Invoice has one
+  (`invoicing/partials/invoice_create_popup.html`).
+- **Not in the sheet:** the import of boundaries and of records (more
+  than one step, with a map or a file), Add margin (a list to select
+  from), and the pages of an account (password, sign-in security).
+- Tests: `core/tests/test_popup_page.py`, `e2e/tests/popup_panel.js`.
+

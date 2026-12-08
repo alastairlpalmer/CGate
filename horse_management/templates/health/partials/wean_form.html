@@ -62,7 +62,7 @@ foal and re-rating the mare and foal are opt-in.
     </div>
     <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
         {% if in_popup %}
-        <a href="{% url 'breeding_wean' record.pk %}" hx-boost="false" class="hidden sm:inline-flex items-center mr-auto text-xs text-sage hover:text-charcoal-light">Open the full form</a>
+        <a href="{% url 'breeding_wean' record.pk %}" hx-boost="false" class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         {% else %}
         <a href="{% url 'horse_detail' foal.pk|default:mare.pk %}" class="btn-secondary">Cancel</a>

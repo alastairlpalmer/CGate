@@ -946,11 +946,73 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .popup-footer {
     @apply sticky bottom-0 border-t border-light-sage px-4 py-2 bg-parchment flex justify-end gap-2 z-10;
 }
+/* The link to the full page of a form. The header of the sheet shows it as
+   an icon (popup.js reads its address), so the footer has buttons only. */
+.popup-full-link { display: none; }
 @media (max-width: 639px) {
     .popup-footer { flex-wrap: wrap; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
     .popup-footer > a, .popup-footer > button { flex: 1 1 0%; }
     /* "Save & add another" takes its own row under Cancel / Save */
     .popup-footer > .popup-add-another { flex-basis: 100%; order: 3; }
+}
+
+/* A tinted box in a sheet for a part that is not a field: the preview of
+   an invoice's charges. */
+.popup-section { @apply rounded-xl bg-parchment p-4; }
+.popup-section-title { @apply text-sm font-semibold text-charcoal; }
+
+/* A page with a form, shown in the sheet (core.middleware
+   .PopupPageMiddleware). The sheet has the title and Close, so the
+   heading of the page does not show. A card of the page is a plain part
+   of the sheet. The footer of the form stays at the bottom of the sheet,
+   as .popup-footer does. A panel is narrow, so a grid for a wide screen
+   has one column (two for a grid of four). */
+.popup-page { @apply pb-0; }
+.popup-page > * { max-width: none !important; }
+.popup-page .page-title, .popup-page .page-subtitle, .popup-page .breadcrumbs, .popup-page .settings-back { display: none; }
+.popup-page .page-header:not(:has(a, button, form)) { display: none; }
+.popup-page .page-header { @apply px-4 pt-2 mb-0; }
+.popup-page .card { @apply border-0 shadow-none rounded-none bg-transparent; overflow: visible; }
+.popup-page .form-footer {
+    @apply sticky bottom-0 bg-parchment rounded-none px-4 py-2 z-10;
+}
+.popup-page :is([class*="lg:grid-cols-"], [class*="xl:grid-cols-"], [class*="md:grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
+.popup-page :is([class*="lg:col-span-"], [class*="xl:col-span-"], [class*="md:col-span-"]) { grid-column: auto; }
+.popup-page :is([class*="lg:sticky"], [class*="md:sticky"]) { position: static; }
+@media (max-width: 639px) {
+    .popup-page .form-footer { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 640px) {
+    .popup-page :is(.form-footer, .page-header) { @apply px-5; }
+    .popup-page .form-footer { @apply py-3 bg-white; }
+    .popup-page form > div:not(.form-footer), .popup-page .section-header { @apply px-5; }
+}
+
+/* The header of the sheet (includes/_popup_sheet.html). */
+.popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr) auto; }
+.popup-header h2 { @apply text-lg font-semibold text-charcoal truncate; }
+.popup-tools { display: none; }
+.popup-close { @apply -mr-2; }
+
+/* From `sm`: a panel at the right side, as tall as the screen. Close is
+   at the top left and the title is large, below it. The footer of a
+   short form stays at the bottom of the panel, with the main button at
+   the right end. */
+@media (min-width: 640px) {
+    .popup-header {
+        @apply px-5 pt-3 pb-3 border-b-0;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "close . tools" "title title title";
+        row-gap: 0.5rem;
+    }
+    .popup-header h2 { grid-area: title; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
+    .popup-tools { grid-area: tools; @apply flex items-center gap-1 -mr-2; }
+    .popup-close { grid-area: close; @apply -ml-2 mr-0; }
+    #popup-body > form { min-height: 100%; display: flex; flex-direction: column; }
+    #popup-body > form > .popup-footer { margin-top: auto; }
+    #popup-body > form > div:not(.popup-footer) { @apply px-5; }
+    .popup-footer { @apply px-5 py-3 bg-white; }
+    .popup-footer > .popup-add-another { order: -1; margin-right: auto; }
 }
 
 /* Accent outline for the pop-up panel (trigger has data-popup-accent):

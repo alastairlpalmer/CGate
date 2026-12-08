@@ -128,5 +128,6 @@ class ChargeRowTests(PhaseTwoTestCase):
         body = self.client.get(reverse('charge_list')).content.decode()
         delete_url = reverse('charge_delete', args=[charge.pk])
         for chunk in body.split(f'href="{delete_url}"')[1:]:
-            self.assertTrue(chunk.lstrip().startswith('role="menuitem"'))
+            # The link also opens the sheet, so more attributes come first.
+            self.assertIn('role="menuitem"', chunk.split('>')[0])
         self.assertIn('Export all charges (CSV)', body)

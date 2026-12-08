@@ -40,7 +40,7 @@
                         <td data-label="Work">{{ line.record.get_work_done_display }}</td>
                         <td class="text-right" data-label="Price">{{ line.record.cost|gbp }}</td>
                         <td data-label="Billing" class="{% if line.status == 'no_owner' %}text-saddle font-semibold{% elif line.status == 'invoiced' %}text-forest{% endif %}">{{ line.label }}</td>
-                        {% if can_edit_records %}<td data-label="Actions">{% if line.status != 'invoiced' and not visit.is_open %}<a href="{% url 'farrier_update' line.record.pk %}" class="link tap-pad">Edit</a>{% endif %}</td>{% endif %}
+                        {% if can_edit_records %}<td data-label="Actions">{% if line.status != 'invoiced' and not visit.is_open %}<a href="{% url 'farrier_update' line.record.pk %}" hx-get="{% url 'farrier_update' line.record.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit farrier visit" class="link tap-pad">Edit</a>{% endif %}</td>{% endif %}
                     </tr>
                     {% empty %}
                     <tr><td colspan="5" class="text-sage">No horses on this visit.</td></tr>

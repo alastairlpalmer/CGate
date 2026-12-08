@@ -145,7 +145,7 @@
             {% comment %}Labelled, not a bare plus: the app bar already carries
             one, and two anonymous plus buttons on a row read as a mistake.
             {% endcomment %}
-            <a href="{% url 'placement_create' %}" class="btn-primary shrink-0 ml-auto px-3 text-xs sm:text-sm">
+            <a href="{% url 'placement_create' %}" hx-get="{% url 'placement_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add placement" class="btn-primary shrink-0 ml-auto px-3 text-xs sm:text-sm">
                 <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                 </svg>
@@ -455,7 +455,7 @@
     {% elif request.GET.status == 'departed' %}
     {% include 'includes/empty_state.html' with icon='gate' title='No departed horses' body='Horses that leave the yard are kept here so their records stay findable.' %}
     {% elif feature_access.horses.full %}
-    {% include 'includes/empty_state.html' with icon='horse' title='No horses on the yard yet' body='Log an arrival to start. The horse, its owner and its first location are set up in one go.' add_url=arrive_url add_label='Log an arrival' extra_url=add_horse_url extra_label='Add a horse' %}
+    {% include 'includes/empty_state.html' with icon='horse' title='No horses on the yard yet' body='Log an arrival to start. The horse, its owner and its first location are set up in one go.' add_url=arrive_url add_popup_title='New arrival' add_label='Log an arrival' extra_url=add_horse_url extra_label='Add a horse' %}
     {% else %}
     {% include 'includes/empty_state.html' with icon='horse' title='No horses on the yard yet' body='Nothing has been logged so far.' %}
     {% endif %}

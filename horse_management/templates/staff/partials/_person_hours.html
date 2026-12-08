@@ -86,7 +86,7 @@ calculate pay.
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="text-sm font-semibold text-charcoal">Payments</h3>
             {% if hours_can_add_payment %}
-            <a href="{% url 'yard_cost_create' %}?staff={{ person.pk }}&next={{ request.get_full_path|urlencode }}%23hours" class="btn-ghost btn-xs" data-testid="add-payment">
+            <a href="{% url 'yard_cost_create' %}?staff={{ person.pk }}&next={{ request.get_full_path|urlencode }}%23hours" hx-get="{% url 'yard_cost_create' %}?staff={{ person.pk }}&next={{ request.get_full_path|urlencode }}%23hours" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add yard cost" class="btn-ghost btn-xs" data-testid="add-payment">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
                 Add a payment
             </a>
@@ -96,7 +96,7 @@ calculate pay.
         <ul class="divide-y divide-light-sage text-sm" data-testid="payments">
             {% for cost in hours_payments %}
             <li class="flex justify-between gap-4 py-2">
-                <span class="min-w-0">{{ cost.date|date:"j M Y" }} &middot; {% if hours_can_open_costs %}<a href="{% url 'yard_cost_update' cost.pk %}" class="link">{{ cost.description }}</a>{% else %}{{ cost.description }}{% endif %}</span>
+                <span class="min-w-0">{{ cost.date|date:"j M Y" }} &middot; {% if hours_can_open_costs %}<a href="{% url 'yard_cost_update' cost.pk %}" hx-get="{% url 'yard_cost_update' cost.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit yard cost" class="link">{{ cost.description }}</a>{% else %}{{ cost.description }}{% endif %}</span>
                 <span class="tabular-nums">{{ cost.amount|gbp }}</span>
             </li>
             {% endfor %}
