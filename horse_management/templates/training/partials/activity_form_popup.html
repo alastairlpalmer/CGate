@@ -26,7 +26,7 @@ training/partials/_activity_fields.html.
     </div>
     <div class="popup-footer">
         <a href="{{ request.get_full_path }}" hx-boost="false"
-           class="hidden sm:inline-flex items-center mr-auto text-xs text-sage hover:text-charcoal-light">Open the full form</a>
+           class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         <button type="submit" class="btn-primary">{{ popup_submit_label }}</button>
         {% if popup_add_another %}

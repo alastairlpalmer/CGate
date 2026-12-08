@@ -300,8 +300,15 @@ class InvoiceUpdateView(FeatureAccessMixin, UpdateView):
 
 @feature_required('invoices')
 def invoice_create(request):
-    """Create a new invoice."""
+    """Create a new invoice.
+
+    The page, and the same form in the pop-up sheet (opened from the
+    invoice list and from an owner). In the sheet the preview is below
+    the form, an error shows in the sheet, and a save opens the new
+    invoice."""
     initial = {}
+    in_popup = is_popup_request(request)
+    template = 'invoicing/partials/invoice_create_popup.html' if in_popup else 'invoicing/invoice_create.html'
 
     # Pre-fill owner if provided
     owner_id = request.GET.get('owner')
@@ -340,13 +347,14 @@ def invoice_create(request):
                 owner, period_start, period_end
             )
             if preview['total'] <= 0:
-                messages.error(
-                    request,
+                error = (
                     f"{owner.name} has nothing to bill for "
-                    f"{period_start:%d/%m/%Y} – {period_end:%d/%m/%Y}.",
+                    f"{period_start:%d/%m/%Y} – {period_end:%d/%m/%Y}."
                 )
-                return render(request, 'invoicing/invoice_create.html', {
-                    'form': form, 'preview': preview,
+                if not in_popup:
+                    messages.error(request, error)
+                return render(request, template, {
+                    'form': form, 'preview': preview, 'popup_error': error,
                 })
 
             try:
@@ -354,9 +362,10 @@ def invoice_create(request):
                     owner, period_start, period_end, notes
                 )
             except (DuplicateInvoiceError, NothingToInvoiceError) as e:
-                messages.error(request, str(e))
-                return render(request, 'invoicing/invoice_create.html', {
-                    'form': form, 'preview': None,
+                if not in_popup:
+                    messages.error(request, str(e))
+                return render(request, template, {
+                    'form': form, 'preview': None, 'popup_error': str(e),
                 })
 
             if len(invoices) == 1:
@@ -376,8 +385,13 @@ def invoice_create(request):
                 )
             messages.success(request, msg)
             if len(invoices) == 1:
-                return redirect('invoice_detail', pk=invoices[0].pk)
-            return redirect(f"{reverse('invoice_list')}?owner={owner.pk}")
+                done_url = reverse('invoice_detail', args=[invoices[0].pk])
+            else:
+                done_url = f"{reverse('invoice_list')}?owner={owner.pk}"
+            if in_popup:
+                # The sheet closes and the browser opens the new invoice.
+                return HttpResponse(status=204, headers={'HX-Redirect': done_url})
+            return redirect(done_url)
     else:
         form = InvoiceCreateForm(initial=initial)
 
@@ -394,7 +408,7 @@ def invoice_create(request):
         except (Owner.DoesNotExist, ValueError):
             pass
 
-    return render(request, 'invoicing/invoice_create.html', {
+    return render(request, template, {
         'form': form,
         'preview': preview,
     })

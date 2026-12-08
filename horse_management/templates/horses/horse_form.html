@@ -87,7 +87,7 @@
 
                 {% if object %}
                 <p class="text-xs text-sage">
-                    <a href="{% url 'horse_ownership' object.pk %}" class="text-info-blue hover:underline">Manage on separate page</a>
+                    <a href="{% url 'horse_ownership' object.pk %}" hx-get="{% url 'horse_ownership' object.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Ownership" class="text-info-blue hover:underline">Manage on separate page</a>
                 </p>
                 {% endif %}
             </fieldset>

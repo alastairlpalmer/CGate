@@ -13,8 +13,8 @@
         </div>
         {% if object.can_record_foaling %}
         <div class="flex items-center gap-2">
-            {% if object.next_scan %}<a href="{% url 'breeding_scan' object.pk %}" class="btn-secondary">Scan result</a>{% endif %}
-            <a href="{% url 'breeding_foaling' object.pk %}" class="btn-primary">Record foaling</a>
+            {% if object.next_scan %}<a href="{% url 'breeding_scan' object.pk %}" hx-get="{% url 'breeding_scan' object.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record scan" class="btn-secondary">Scan result</a>{% endif %}
+            <a href="{% url 'breeding_foaling' object.pk %}" hx-get="{% url 'breeding_foaling' object.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record foaling" class="btn-primary">Record foaling</a>
         </div>
         {% endif %}
     </div>

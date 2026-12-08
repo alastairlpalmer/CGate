@@ -13,7 +13,7 @@
     </ol>
 </div>
 <div class="space-y-2">
-    <a href="{% url 'user_create' %}" class="block text-center rounded-lg border border-forest text-forest font-heading font-semibold py-3">Add a user</a>
+    <a href="{% url 'user_create' %}" hx-get="{% url 'user_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add user" class="block text-center rounded-lg border border-forest text-forest font-heading font-semibold py-3">Add a user</a>
     <a href="{% url 'provider_list' %}" class="block text-center rounded-lg bg-saddle text-white font-heading font-bold py-3">Service Providers</a>
     <a href="{% url 'provider_visit_list' %}" class="block text-center rounded-lg border border-forest text-forest font-heading font-semibold py-3">Farrier visits (the yard's side)</a>
 </div>
