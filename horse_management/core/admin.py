@@ -13,6 +13,7 @@ from .models import (
     BusinessSettings,
     FailedTask,
     Horse,
+    HorseOwnership,
     HorseIdentifier,
     Location,
     Owner,
@@ -312,10 +313,30 @@ class InvoiceLineItemAdmin(admin.ModelAdmin):
         return super().has_delete_permission(request, obj) and not obj.invoice.deletion_blocker
 
 
-# HorseOwnership is a legacy model: billing, reminders and every view use
-# OwnershipShare exclusively. It is deliberately NOT registered in the admin —
-# data entered there silently did nothing, which is a trap for admin users.
-# The model remains only so historical rows stay readable via the ORM.
+@admin.register(HorseOwnership)
+class LegacyHorseOwnershipAdmin(admin.ModelAdmin):
+    """The legacy dated ownership table, to read only.
+
+    Billing, reminders and every view use OwnershipShare. The table was
+    once editable here, and data entered did nothing, which is a trap: so
+    no add, change or delete. Its rows can be the only record of who owned
+    a horse between which dates (docs/OWNERSHIP_WITH_DATES_PLAN.md).
+    """
+
+    list_display = ['horse', 'owner', 'share_percentage', 'effective_from', 'effective_to',
+                    'is_billing_contact']
+    list_filter = ['is_billing_contact']
+    search_fields = ['horse__name', 'owner__name']
+    date_hierarchy = 'effective_from'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(StableStay)

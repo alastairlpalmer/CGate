@@ -7,7 +7,8 @@ Three operations:
   plus their uploaded documents (a subject access request).
 * ``erase_contact_details`` — a request to be forgotten, for an archived
   owner. Removes email, phone, notes, account code and every document,
-  from the live row **and** from the record history. Name and postal
+  from the live row **and** from the record history, and the notes on
+  their ownership shares. Name and postal
   address stay, because they are on invoices that the yard must keep for
   ``OWNER_RETENTION_YEARS`` (HMRC: six years) and UK GDPR article
   17(3)(b) allows keeping what a legal duty requires.
@@ -74,9 +75,17 @@ def export_owner(owner) -> bytes:
          for h in owner.history.order_by('history_date')],
     )
     files['horses_owned.csv'] = csv_bytes(
-        ['Horse', 'Share %'],
-        [[s.horse.name, s.share_percentage]
+        ['Horse', 'Share %', 'Primary contact', 'Notes'],
+        [[s.horse.name, s.share_percentage, s.is_primary_contact, s.notes]
          for s in OwnershipShare.objects.filter(owner=owner).select_related('horse')],
+    )
+    # The legacy dated table (core.models.HorseOwnership): nothing shows it
+    # in the app, but it is held, so a subject access request includes it.
+    files['earlier_ownership.csv'] = csv_bytes(
+        ['Horse', 'Share %', 'From', 'To', 'Billing contact', 'Notes'],
+        [[o.horse.name, o.share_percentage, o.effective_from, o.effective_to,
+          o.is_billing_contact, o.notes]
+         for o in owner.horse_ownerships.select_related('horse').order_by('effective_from')],
     )
     files['stays.csv'] = csv_bytes(
         ['Horse', 'Location', 'From', 'To', 'Rate'],
@@ -141,6 +150,7 @@ def _readme(owner) -> str:
         'owner.csv          Contact details as they are now.\n'
         'owner_history.csv  Earlier versions of those details.\n'
         'horses_owned.csv   Horses and ownership shares.\n'
+        'earlier_ownership.csv  Dated ownership records from an older part of the system.\n'
         'stays.csv          Where each horse was kept, and at what rate.\n'
         'invoices.csv       Invoices.\n'
         'payments.csv       Payments recorded against those invoices.\n'
@@ -170,6 +180,7 @@ def erase_contact_details(owner, user=None) -> None:
     if blockers:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS)
+    _clear_share_notes(owner)
     _delete_documents(owner)
     _record(owner, AuditEvent.Action.OWNER_ERASED, user, 'Contact details and documents erased')
 
@@ -183,6 +194,7 @@ def anonymise_owner(owner, user=None, reason='') -> None:
     if blockers:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS + INVOICE_FIELDS)
+    _clear_share_notes(owner)
     _delete_documents(owner)
     from xero_integration.models import XeroContactMapping
     XeroContactMapping.objects.filter(owner=owner).delete()
@@ -202,6 +214,14 @@ def _clear(owner, fields) -> None:
     owner.skip_history_when_saving = True
     owner.save(update_fields=list(blank))
     _clear_invoice_copies(owner, blank)
+
+
+def _clear_share_notes(owner) -> None:
+    """Free-text notes on the owner's shares ("paid by her brother"), in
+    the current and the legacy ownership tables. Notes like the owner's
+    own, so they go with them."""
+    owner.ownership_shares.exclude(notes='').update(notes='')
+    owner.horse_ownerships.exclude(notes='').update(notes='')
 
 
 def _clear_invoice_copies(owner, blank) -> None:

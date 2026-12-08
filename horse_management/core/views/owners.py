@@ -82,6 +82,8 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context['archive_blockers'] = [] if owner.is_archived else owner.archive_blockers()
         context['history_entries'] = audit.history_for(owner)
         context['owner_has_invoices'] = owner.invoices.exists()
+        if not context['owner_has_history']:
+            context['legacy_ownership_count'] = owner.legacy_ownership_count
         context['owner_retention_years'] = settings.OWNER_RETENTION_YEARS
         context['money'] = _owner_money(self.request.user, owner, context['extra_charges'])
         return context
@@ -326,6 +328,9 @@ def owner_delete(request, pk):
     try:
         with transaction.atomic():
             gdpr.delete_documents(owner)
+            # Legacy dated ownership rows go with the owner: the delete
+            # confirmation names them (docs/OWNERSHIP_WITH_DATES_PLAN.md).
+            owner.horse_ownerships.all().delete()
             owner_pk = owner.pk
             owner.delete()
             # After the delete: it writes a last history row of its own.

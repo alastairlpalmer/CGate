@@ -147,3 +147,101 @@ class OneOwnerRuleTests(TestCase):
         prefetched = Horse.objects.prefetch_related('ownership_shares__owner').get(pk=horse.pk)
         with self.assertNumQueries(0):
             self.assertEqual(prefetched.primary_owner, self.first)
+
+
+class LegacyOwnershipTests(TestCase):
+    """Item 5.1: the legacy dated table (HorseOwnership) is kept and
+    readable, no longer blocks deleting an owner who has nothing else,
+    and is part of an owner's data."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from core.models import HorseOwnership
+        cls.owner = Owner.objects.create(name='Legacy Only')
+        cls.horse = Horse.objects.create(name='Old Timer')
+        cls.row = HorseOwnership.objects.create(
+            horse=cls.horse, owner=cls.owner, share_percentage=Decimal('50'),
+            effective_from=timezone.localdate() - timedelta(days=900),
+            effective_to=timezone.localdate() - timedelta(days=400), notes='Paid by her brother',
+        )
+
+    def setUp(self):
+        self.admin = make_admin()
+        self.client.force_login(self.admin)
+
+    def test_a_legacy_row_alone_is_not_history(self):
+        self.assertFalse(self.owner.has_history)
+        self.assertEqual(self.owner.history_counts(), {})
+        self.assertEqual(self.owner.legacy_ownership_count, 1)
+
+    def test_the_delete_names_the_legacy_rows_and_takes_them(self):
+        from core.models import HorseOwnership
+        page = self.client.get(reverse('owner_detail', args=[self.owner.pk])).content.decode()
+        self.assertIn('Delete owner', page)
+        self.assertIn('1 dated ownership record from the old ownership table', page)
+        self.client.post(reverse('owner_delete', args=[self.owner.pk]))
+        self.assertFalse(Owner.objects.filter(pk=self.owner.pk).exists())
+        self.assertFalse(HorseOwnership.objects.filter(pk=self.row.pk).exists())
+
+    def test_an_owner_with_real_history_still_only_archives(self):
+        from core.models import HorseOwnership
+        OwnershipShare.objects.create(horse=self.horse, owner=self.owner, share_percentage=Decimal('100'))
+        self.client.post(reverse('owner_delete', args=[self.owner.pk]))
+        self.assertTrue(Owner.objects.filter(pk=self.owner.pk).exists())
+        self.assertTrue(HorseOwnership.objects.filter(pk=self.row.pk).exists())
+
+    def test_the_data_export_includes_the_legacy_rows(self):
+        import io
+        import zipfile
+
+        from core import gdpr
+        archive = zipfile.ZipFile(io.BytesIO(gdpr.export_owner(self.owner)))
+        text = archive.read('earlier_ownership.csv').decode()
+        self.assertIn('Old Timer', text)
+        self.assertIn('Paid by her brother', text)
+        self.assertIn('earlier_ownership.csv', archive.read('README.txt').decode())
+
+    def test_erasing_clears_notes_on_shares_and_legacy_rows(self):
+        from core import gdpr
+        share = OwnershipShare.objects.create(
+            horse=Horse.objects.create(name='Departed'), owner=self.owner,
+            share_percentage=Decimal('100'), notes='Ring her husband')
+        self.owner.is_archived = True
+        self.owner.save()
+        gdpr.erase_contact_details(self.owner)
+        share.refresh_from_db()
+        self.row.refresh_from_db()
+        self.assertEqual(share.notes, '')
+        self.assertEqual(self.row.notes, '')
+
+    def test_the_admin_shows_the_rows_and_allows_no_change(self):
+        self.admin.is_staff = self.admin.is_superuser = True
+        self.admin.save()
+        listing = self.client.get(reverse('admin:core_horseownership_changelist'))
+        self.assertContains(listing, 'Old Timer')
+        self.assertEqual(self.client.get(reverse('admin:core_horseownership_add')).status_code, 403)
+
+    def test_the_check_command_reports_and_writes_a_csv(self):
+        import os
+        import tempfile
+        from io import StringIO
+
+        from django.core.management import call_command
+        out = StringIO()
+        path = os.path.join(tempfile.mkdtemp(), 'legacy.csv')
+        call_command('check_legacy_ownership', '--csv', path, stdout=out)
+        self.assertIn('1 legacy ownership row', out.getvalue())
+        self.assertIn('Ended: history only', out.getvalue())
+        with open(path, encoding='utf-8') as handle:
+            self.assertIn('Old Timer', handle.read())
+
+    def test_the_check_command_says_when_the_table_is_empty(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from core.models import HorseOwnership
+        HorseOwnership.objects.all().delete()
+        out = StringIO()
+        call_command('check_legacy_ownership', stdout=out)
+        self.assertIn('empty', out.getvalue())

@@ -134,6 +134,11 @@ class Owner(models.Model):
         Anything here means the owner can be archived but not deleted:
         deleting would take the stays and invoices with it, or be refused
         by the database.
+
+        Rows in the legacy ``HorseOwnership`` table are not here: nothing
+        reads them, and an owner whose only record is such a row can be
+        deleted, the rows with them (``legacy_ownership_count``; the
+        delete asks first). See docs/OWNERSHIP_WITH_DATES_PLAN.md.
         """
         from billing.models import ExtraCharge
 
@@ -150,11 +155,15 @@ class Owner(models.Model):
             # would fail with a 500.
             'extra charges': ExtraCharge.all_objects.filter(owner=self).count(),
             'documents': Document.all_objects.filter(owner=self).count(),
-            'legacy ownership records': self.horse_ownerships.count(),
         }
         if hasattr(self, 'xero_contact'):
             counts['Xero contact link'] = 1
         return {label: n for label, n in counts.items() if n}
+
+    @property
+    def legacy_ownership_count(self):
+        """Rows about this owner in the legacy dated table (HorseOwnership)."""
+        return self.horse_ownerships.count()
 
     @property
     def has_history(self):
@@ -165,7 +174,7 @@ class Owner(models.Model):
         related = (
             self.placements, self.ownership_shares, self.placement_payers, self.charge_payers, self.invoices,
             ExtraCharge.all_objects.filter(owner=self),
-            Document.all_objects.filter(owner=self), self.horse_ownerships,
+            Document.all_objects.filter(owner=self),
         )
         if any(qs.exists() for qs in related):
             return True
@@ -1820,11 +1829,17 @@ class Placement(models.Model):
 
 
 class HorseOwnership(models.Model):
-    """Tracks fractional ownership of a horse by multiple owners.
+    """LEGACY: dated ownership from before ``OwnershipShare``. Read only.
 
-    This allows horses to be owned by multiple owners with different
-    percentage shares. Invoice charges are split according to these
-    ownership percentages.
+    Nothing bills, reminds or shows from this table, and nothing writes to
+    it. Its rows were never copied into the shares (migration 0007 built
+    the shares from open stays), so they can hold the only record of who
+    owned a horse between which dates. They are kept, readable in the
+    admin (read only), in an owner's data export and by
+    ``manage.py check_legacy_ownership``.
+
+    docs/OWNERSHIP_WITH_DATES_PLAN.md says what replaces it: ownership
+    shares with dates, which take these rows in as closed periods.
     """
 
     horse = models.ForeignKey(

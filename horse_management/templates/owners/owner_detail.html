@@ -93,7 +93,7 @@
                     {% endif %}
                     {% else %}
                     <form method="post" action="{% url 'owner_delete' owner.pk %}"
-                          hx-confirm="Delete {{ owner.name }}? Nothing points at this owner, so this removes them for good.">
+                          hx-confirm="Delete {{ owner.name }}? Nothing points at this owner, so this removes them for good.{% if legacy_ownership_count %} This also removes {{ legacy_ownership_count }} dated ownership record{{ legacy_ownership_count|pluralize }} from the old ownership table. To keep them, download their data first.{% endif %}">
                         {% csrf_token %}
                         <button type="submit" role="menuitem" class="more-menu-item is-danger">
                             <svg aria-hidden="true"><use href="#i-trash"/></svg>
