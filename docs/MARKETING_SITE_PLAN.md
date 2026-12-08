@@ -24,6 +24,17 @@ The dated notes below say what was built, and when.
 
 **Checked on 7 December 2026:** backups are on (D3): every night at 02:00 an encrypted copy of the database and the media goes to the R2 bucket `yardway-backup`. PostHog discards IP addresses in the project that the site uses.
 
+**PostHog dashboard, 8 December 2026:** "Website (c-gate.app)" in the PostHog project ([link](https://eu.posthog.com/project/265216/dashboard/1190552)). It has 6 charts:
+
+1. Website visits a day.
+2. New visitors a day: visits minus "Sign in" clicks.
+3. Demo requests, by week: contact forms sent, and "Ask for a demo" clicks (earlier "Book a demo").
+4. Visits by page.
+5. Button clicks, by name.
+6. Where visitors come from.
+
+Each chart counts the public pages only (filter: `properties.$process_person_profile = false`). The app's own events are not in it. A signed-in user is never counted. A signed-out user who opens Home to sign in is counted as a visit, so chart 2 takes "Sign in" clicks away. Chart 2 is an estimate: one page view counts once, and one "Sign in" click takes away one.
+
 **Videos, 7 December 2026:** all 7 made again with British dates, checked frame by frame (invented data only), and in the R2 bucket `cgate-videos`, folder `v1`. Their posters and captions are in `static/marketing/videos/`. `MARKETING_VIDEO_URL` on the Railway Web service is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1`.
 
 **Speed, measured on 8 December 2026 (S8):** Lighthouse, phone profile, on the live site:
