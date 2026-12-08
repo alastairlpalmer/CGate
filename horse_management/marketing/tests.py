@@ -4,6 +4,7 @@ import re
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 
 from core.roles_testutils import make_user_with_access
 
@@ -630,3 +631,39 @@ class HomeQuickVideoTests(TestCase):
         self.assertEqual(films[0], 'locations')
         self.assertIn('<h3 id="film-locations-title"', html)
         self.assertRegex(html, r'id="film-locations-title"[^>]*>Locations</h3>')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class TopicPageTests(TestCase):
+    """Pages made for one search each (docs/MARKETING_SITE_PLAN.md, 3.4)."""
+
+    def test_each_page_answers_its_search(self):
+        from .content import TOPIC_PAGES
+
+        for slug, page in TOPIC_PAGES.items():
+            html = self.client.get(f'/{slug}/').content.decode()
+            self.assertIn(f'<title>{escape(page["title"])}</title>', html, slug)
+            self.assertIn(escape(page['heading']), html, slug)
+            for title, _text in page['steps']:
+                self.assertIn(escape(title), html, slug)
+            for question, _answer in page['faq']:
+                self.assertIn(escape(question), html, slug)
+            self.assertIn('id="film-office"', html, slug)  # The Invoices film.
+            self.assertIn('£7 per horse, per month', html, slug)
+
+    def test_the_xero_page_says_xero_only(self):
+        html = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('Not today. Cgate works with Xero only.', html)
+
+    def test_the_pages_link_to_each_other_and_from_office(self):
+        xero = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('href="/livery-yard-invoicing/"', xero)
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/xero-for-livery-yards/"', office)
+        self.assertIn('href="/livery-yard-invoicing/"', office)
+        yard = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        self.assertNotIn('href="/xero-for-livery-yards/"', yard)
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_they_are_not_found(self):
+        self.assertEqual(self.client.get('/xero-for-livery-yards/').status_code, 404)

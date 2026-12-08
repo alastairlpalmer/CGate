@@ -17,7 +17,8 @@ from .middleware import SearchIndexMiddleware
 MAIN = 'c-gate.app'
 PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
-PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/pricing/', '/contact/', '/privacy/')
+PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
+          '/livery-yard-invoicing/', '/pricing/', '/contact/', '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
@@ -39,8 +40,8 @@ class RobotsTxtTests(TestCase):
         self.assertEqual(response['Content-Type'], 'text/plain; charset=utf-8')
         lines = response.content.decode().splitlines()
         self.assertEqual(lines[0], 'User-agent: *')
-        for rule in ('Allow: /$', 'Allow: /features/', 'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/',
-                     'Allow: /static/', 'Allow: /accounts/login/'):
+        for rule in ('Allow: /$', 'Allow: /features/', 'Allow: /xero-for-livery-yards/', 'Allow: /livery-yard-invoicing/',
+                     'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/', 'Allow: /static/', 'Allow: /accounts/login/'):
             self.assertIn(rule, lines)
         self.assertIn('Disallow: /', lines)
         self.assertIn('Sitemap: https://c-gate.app/sitemap.xml', lines)
@@ -178,6 +179,8 @@ class PageHeadTests(TestCase):
             '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
             '/features/manage/': 'Training and breeding records for a yard | Cgate',
             '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
+            '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | Cgate',
+            '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
         }
         for path, title in titles.items():
             html = self.html(path)
@@ -195,6 +198,8 @@ class PageHeadTests(TestCase):
         pictures = {
             '/': 'og-image.png', '/pricing/': 'og/pricing.jpg', '/contact/': 'og/contact.jpg',
             '/features/yard/': 'og/yard.jpg', '/features/manage/': 'og/manage.jpg', '/features/office/': 'og/office.jpg',
+            '/xero-for-livery-yards/': 'og/xero-for-livery-yards.jpg',
+            '/livery-yard-invoicing/': 'og/livery-yard-invoicing.jpg',
         }
         for path, picture in pictures.items():
             html = self.html(path, PREVIEW)
@@ -208,7 +213,8 @@ class PageHeadTests(TestCase):
         from PIL import Image
 
         for name, kind in [('og-image.png', 'PNG')] + [(f'og/{page}.jpg', 'JPEG') for page in
-                                                       ('pricing', 'contact', 'yard', 'manage', 'office')]:
+                                                       ('pricing', 'contact', 'yard', 'manage', 'office',
+                                                        'xero-for-livery-yards', 'livery-yard-invoicing')]:
             path = finders.find(f'marketing/{name}')
             self.assertIsNotNone(path, name)
             with Image.open(path) as picture:

@@ -190,7 +190,9 @@ def area_page(key):
         return None
     films = [{**video, 'shows': [_shown(shown) for shown in video['shows']]}
              for video in VIDEOS if video['area'] == key]
-    return {**area, **AREA_PAGES[key], 'videos': films, 'tabs': AREAS}
+    # The search pages about this area (TOPIC_PAGES), linked from it.
+    topics = [{'slug': slug, 'heading': page['heading']} for slug, page in TOPIC_PAGES.items() if page['area'] == key]
+    return {**area, **AREA_PAGES[key], 'videos': films, 'tabs': AREAS, 'topics': topics}
 
 EXAMPLE_HORSES = 20
 # No upper limit on yard size: the price is per horse at any size. The
@@ -329,3 +331,92 @@ CONTACT_STEPS = [
 # The hero's example invoice on Home is in marketing/demo.py: its dates
 # move with today. "See it working" on Home shows the quick videos
 # (HOME_VIDEOS, below).
+
+
+# Pages made for one search each (docs/MARKETING_SITE_PLAN.md, 3.4): a
+# question a yard types into Google, answered by the part of the app that
+# does it. Each has its own address, title, steps, video and questions.
+# Every claim is true of the app today (xero_integration, invoicing).
+_PRO = _PLANS['pro']
+TOPIC_PAGES = {
+    'xero-for-livery-yards': {
+        'area': 'office', 'label': 'Xero',
+        'title': 'Xero for livery yards: invoices and payments in sync | Cgate',
+        'description': 'Send livery invoices from Cgate to Xero in one click. Each owner is a Xero contact, and payments '
+                       'in Xero are matched back each night. On the Pro plan.',
+        'heading': 'Xero for livery yards',
+        'intro': 'Cgate makes each month\'s livery invoices from the yard\'s records. They go to Xero in one click, '
+                 'and payments come back each night.',
+        'steps': [
+            ('Cgate makes the invoices', 'From the livery days, the extras and each co-owner\'s share. Nothing is '
+                                         'typed twice.'),
+            ('They go to Xero', 'Send one invoice, or the whole month at once. Each owner is matched to a Xero '
+                                'contact, or a new contact is made.'),
+            ('Payments come back', 'Each night Cgate checks Xero. A paid invoice is marked paid in Cgate, and its '
+                                   'overdue reminders stop.'),
+        ],
+        'points_title': 'What the Xero link does',
+        'points': ['Invoices sent to Xero, one at a time or the whole month', 'Owners matched to Xero contacts, or new '
+                   'contacts made', 'Payments in Xero matched back to Cgate each night', 'Overdue reminders stop when '
+                   'Xero shows an invoice paid', 'An invoice voided in Xero is cancelled in Cgate'],
+        'videos': ['office'],
+        'faq': [
+            ('Do we need Xero to use Cgate?', 'No. On Pro, Cgate makes and emails the invoices without Xero. The Xero '
+                                              'link is for yards that keep their accounts in Xero.'),
+            ('Which plan has the Xero link?', f'Pro, at {_PRO["price_label"]} per horse, per month, plus VAT. Core '
+                                              'does not include invoicing.'),
+            ('Who sends the invoice to the owner?', 'Cgate emails it to each owner, from your yard. The same invoice '
+                                                    'is in Xero, for your accounts.'),
+            ('Do we send each invoice to Xero by hand?', 'No. Send one invoice, or tick the whole month and send them '
+                                                         'all at once.'),
+            ('What happens when an owner pays?', 'Each night Cgate checks Xero. When Xero shows an invoice paid, '
+                                                 'Cgate marks it paid and stops its reminders.'),
+            ('Does Cgate work with QuickBooks or Sage?', 'Not today. Cgate works with Xero only.'),
+        ],
+        'og_image_alt': 'Cgate: Xero for livery yards. The Owners screen, in an example yard.',
+    },
+    'livery-yard-invoicing': {
+        'area': 'office', 'label': 'Invoicing',
+        'title': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
+        'description': 'Make every owner\'s monthly livery invoice from your records in one click: livery days, '
+                       'extras and co-owner shares. Email each owner, and send them to Xero. On the Pro plan.',
+        'heading': 'Livery yard invoicing',
+        'intro': 'Each month\'s invoices come from what the yard already records: livery days, extras and co-owner '
+                 'shares. One click makes them, and one click sends them.',
+        'steps': [
+            ('Record the month', 'Each horse\'s placement counts its livery days. Staff add extras, such as a farrier '
+                                 'visit, and the office approves them.'),
+            ('Make the invoices', 'One click makes each owner\'s invoice for the month. Co-owners each get an invoice '
+                                  'for their share.'),
+            ('Send them', 'Cgate emails each owner, and sends the invoices to Xero if you use it. Payments, credit '
+                          'notes and statements are in one place.'),
+        ],
+        'points_title': 'What is in invoicing',
+        'points': next(group for group in GROUPS if group['key'] == 'invoicing')['points']
+        + next(group for group in GROUPS if group['key'] == 'charges')['points'],
+        'videos': ['office', 'charges'],
+        'faq': [
+            ('How are livery days counted?', 'From each horse\'s placement: the days it was on the yard that month, '
+                                             'at its rate. A horse that came mid-month pays from the day it came.'),
+            ('Can co-owners get their own invoices?', 'Yes. Each co-owner gets an invoice for their share.'),
+            ('Can we add one-off extras?', 'Yes. Add a charge to one horse or to many, and it goes on the next invoice. '
+                                           'The office approves the charges that staff add.'),
+            ('Do owners get reminders?', 'Yes. Cgate emails an owner when an invoice is overdue.'),
+            ('Do we need Xero?', 'No. Cgate makes, sends and follows up invoices without it. The Xero link is there if '
+                                 'your accounts are in Xero.'),
+            ('Which plan has invoicing?', f'Pro, at {_PRO["price_label"]} per horse, per month, plus VAT.'),
+        ],
+        'og_image_alt': 'Cgate: livery yard invoicing. The Charges screen, in an example yard.',
+    },
+}
+
+
+def topic_page(slug):
+    """The words for one search page (TOPIC_PAGES), or None for one that does not exist."""
+    page = TOPIC_PAGES.get(slug)
+    if page is None:
+        return None
+    by_key = {video['key']: video for video in VIDEOS}
+    films = [{**by_key[key], 'shows': [_shown(shown) for shown in by_key[key]['shows']]} for key in page['videos']]
+    related = [{'slug': other, 'heading': TOPIC_PAGES[other]['heading']} for other in TOPIC_PAGES if other != slug]
+    return {**page, 'slug': slug, 'videos': films, 'related': related}
