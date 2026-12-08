@@ -1,5 +1,5 @@
 {% comment %}
-Feature groups: each is a title and its points as small tags. "tag" adds a
+Feature groups: each is a title and its points, as a plain list. "tag" adds a
 label to each title: "plan" (Home and the feature pages, grouped by area)
 says Core or Pro; "area" (Pricing, grouped by plan) says Yard or Office.
 {% endcomment %}
@@ -10,8 +10,8 @@ says Core or Pro; "area" (Pricing, grouped by plan) says Yard or Office.
             {% if tag == "plan" %}{% if group.plan == "pro" %}<span class="rounded-full bg-forest px-2 py-0.5 font-body text-xs font-semibold text-white">Pro</span>{% else %}<span class="rounded-full bg-parchment px-2 py-0.5 font-body text-xs font-semibold text-sage ring-1 ring-sand">Core</span>{% endif %}
             {% elif tag == "area" %}<span class="font-body text-xs font-normal text-sage">{{ group.area_name }}</span>{% endif %}
         </p>
-        <ul class="mt-2 flex flex-wrap gap-1.5 pl-9">
-            {% for point in group.points %}<li class="rounded-full bg-parchment px-2.5 py-1 text-xs text-charcoal ring-1 ring-sand">{{ point }}</li>{% endfor %}
+        <ul class="mt-2 space-y-1 pl-9 text-sm text-charcoal/80">
+            {% for point in group.points %}<li class="flex items-start gap-2"><span class="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-sage" aria-hidden="true"></span>{{ point }}</li>{% endfor %}
         </ul>
     </div>
     {% endfor %}

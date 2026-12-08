@@ -28,7 +28,7 @@ test('refusalCookie: a year on this site, Lax, Secure on https', () => {
 });
 
 test('buttonName: the main buttons by their words, and nothing else', () => {
-    assert.equal(m.buttonName({ textContent: '\n   Book a demo  \n ' }), 'Book a demo');
+    assert.equal(m.buttonName({ textContent: '\n   Ask for a demo  \n ' }), 'Ask for a demo');
     assert.equal(m.buttonName({ textContent: 'Claim this offer' }), 'Claim this offer');
     assert.equal(m.buttonName({ textContent: 'Work out my price' }), 'Work out my price');
     assert.equal(m.buttonName({ textContent: 'Sign in' }), 'Sign in');

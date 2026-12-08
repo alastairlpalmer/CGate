@@ -158,251 +158,6 @@
     }
 })();
 
-// "See it working" (marketing/_showcase.html). Tabs light the matching
-// side-bar item; [data-go] switches the view inside a tab (a list to a
-// horse, an owner, an invoice; map to cards); [data-sub] switches a horse
-// page's own tabs; the map picks a paddock.
-// It also plays by itself: a pointer moves and clicks through a few
-// seconds of real use in each tab, then the next tab. The first click, tap
-// or key press in it stops that for good. It pauses off screen, has a
-// Pause button, and never plays with less motion asked for.
-(function () {
-    'use strict';
-    var box = document.querySelector('[data-showcase]');
-    if (!box) { return; }
-    var tabs = Array.prototype.slice.call(box.querySelectorAll('[data-tab]'));
-    var navs = box.querySelectorAll('[data-nav]');
-    var fields = box.querySelectorAll('[data-pick-field]');
-
-    function one(sel) { return box.querySelector(sel); }
-    function all(sel) { return Array.prototype.slice.call(box.querySelectorAll(sel)); }
-
-    function select(tab, focus) {
-        var key = tab.getAttribute('data-tab');
-        tabs.forEach(function (t) {
-            var on = t === tab;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.tabIndex = on ? 0 : -1;
-            one('[data-panel="' + t.getAttribute('data-tab') + '"]').hidden = !on;
-        });
-        for (var n = 0; n < navs.length; n++) { navs[n].classList.toggle('is-on', navs[n].getAttribute('data-nav') === key); }
-        if (focus) { tab.focus(); }
-    }
-    function go(panel, target, link) {
-        all('[data-panel="' + panel + '"] [data-view]').forEach(function (v) { v.hidden = v.getAttribute('data-view') !== target; });
-        var group = link && link.closest('[role="group"]');
-        if (group) {
-            group.querySelectorAll('[data-go]').forEach(function (p) { p.setAttribute('aria-pressed', p === link ? 'true' : 'false'); });
-        }
-    }
-    function sub(view, name) {
-        view.querySelectorAll('[data-sub]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sub') === name ? 'true' : 'false'); });
-        view.querySelectorAll('[data-subview]').forEach(function (s) { s.hidden = s.getAttribute('data-subview') !== name; });
-    }
-    function send(view, sent) {
-        view.querySelectorAll('[data-demo="draft-badge"]').forEach(function (b) { b.hidden = sent; });
-        view.querySelectorAll('[data-demo="sent-badge"]').forEach(function (b) { b.hidden = !sent; });
-    }
-    function pick(key) {
-        for (var i = 0; i < fields.length; i++) { fields[i].setAttribute('aria-pressed', fields[i].getAttribute('data-pick-field') === key ? 'true' : 'false'); }
-        all('[data-field-info]').forEach(function (info) { info.hidden = info.getAttribute('data-field-info') !== key; });
-    }
-
-    tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () { select(this); });
-        tab.addEventListener('keydown', function (e) {
-            var at = tabs.indexOf(this);
-            if (e.key === 'ArrowRight') { select(tabs[(at + 1) % tabs.length], true); e.preventDefault(); }
-            if (e.key === 'ArrowLeft') { select(tabs[(at - 1 + tabs.length) % tabs.length], true); e.preventDefault(); }
-        });
-    });
-    box.addEventListener('click', function (e) {
-        var link = e.target.closest('[data-go]');
-        if (link) { go(link.closest('[data-panel]').getAttribute('data-panel'), link.getAttribute('data-go'), link); return; }
-        var tabButton = e.target.closest('[data-sub]');
-        if (tabButton) { sub(tabButton.closest('[data-view]'), tabButton.getAttribute('data-sub')); return; }
-        var sendButton = e.target.closest('[data-send]');
-        if (sendButton) { send(sendButton.closest('[data-view]'), true); }
-    });
-    for (var f = 0; f < fields.length; f++) {
-        fields[f].addEventListener('click', function () { pick(this.getAttribute('data-pick-field')); });
-        fields[f].addEventListener('mouseenter', function () { if (!playing) { pick(this.getAttribute('data-pick-field')); } });
-        fields[f].addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') { pick(this.getAttribute('data-pick-field')); e.preventDefault(); }
-        });
-    }
-
-    // ── Playing by itself ──
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var toggle = one('[data-autoplay-toggle]');
-    var label = one('[data-autoplay-label]');
-    var bar = one('[data-demo-progress]');
-    var windowEl = one('[data-demo-window]');
-    var area = one('[data-cursor-area]');
-    var cursor = one('[data-cursor]');
-    var ripple = one('[data-cursor-ripple]');
-    var playing = false;
-    var stopped = false;
-    var onScreen = false;
-    var timers = [];
-    var current = 0;
-
-    function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
-    function clear() { timers.forEach(clearTimeout); timers = []; }
-    function tap(el) { if (!el) { return; } el.classList.remove('mk-tap'); void el.offsetWidth; el.classList.add('mk-tap'); }
-    function seen(el) { return el && el.getClientRects().length > 0; }
-
-    // Move the pointer to an element, click it (a ripple), then do the action.
-    function clickOn(el, action) {
-        if (!seen(el) || !cursor || !area) { if (action) { action(); } return; }
-        var a = area.getBoundingClientRect();
-        var r = el.getBoundingClientRect();
-        var x = r.left - a.left + Math.min(r.width / 2, 40);
-        var y = r.top - a.top + r.height / 2;
-        cursor.classList.add('is-on');
-        cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-        later(750, function () {
-            if (ripple) { ripple.classList.remove('is-click'); void ripple.offsetWidth; ripple.classList.add('is-click'); }
-            tap(el);
-            later(220, function () { if (action) { action(); } });
-        });
-    }
-
-    function countUp(el) {
-        var text = el.getAttribute('data-final') || el.textContent;
-        el.setAttribute('data-final', text);
-        var m = text.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
-        if (!m) { return; }
-        var target = Number(m[2].replace(/,/g, ''));
-        var decimals = (m[2].split('.')[1] || '').length;
-        var start = performance.now();
-        (function step(now) {
-            var t = Math.min(1, (now - start) / 900);
-            var value = (target * (1 - Math.pow(1 - t, 3))).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-            el.textContent = m[1] + value + m[3];
-            if (t < 1 && playing) { requestAnimationFrame(step); } else { el.textContent = text; }
-        })(start);
-    }
-
-    // Each scene: how long it plays, a reset to its first state, and its steps.
-    var scenes = {
-        dashboard: { ms: 9000, reset: function () {
-            var fresh = one('[data-demo="timeline-new"]');
-            if (fresh) { fresh.hidden = true; }
-            var rec = one('[data-demo="record"]');
-            if (rec) { rec.textContent = rec.getAttribute('data-text'); rec.classList.remove('bg-meadow'); rec.classList.add('bg-saddle'); }
-        }, steps: function () {
-            all('[data-count]').forEach(countUp);
-            later(2400, function () {
-                var rec = one('[data-demo="record"]');
-                clickOn(rec, function () { rec.textContent = 'Recorded ✓'; rec.classList.remove('bg-saddle'); rec.classList.add('bg-meadow'); });
-            });
-            later(4800, function () { var fresh = one('[data-demo="timeline-new"]'); if (fresh) { fresh.hidden = false; } });
-        } },
-        horses: { ms: 16000, reset: function () {
-            go('horses', 'list');
-            all('[data-panel="horses"] [data-view]').forEach(function (v) { if (v.querySelector('[data-sub]')) { sub(v, 'overview'); } });
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="horses"]')); });
-            later(2000, function () { clickOn(one('[data-view="list"] [data-go="horse-bramble"]'), function () { go('horses', 'horse-bramble'); }); });
-            later(4600, function () { clickOn(one('[data-view="horse-bramble"] [data-go="horse-duke"]'), function () { go('horses', 'horse-duke'); }); });
-            later(6800, function () { clickOn(one('[data-view="horse-duke"] [data-go="horse-pip"]'), function () { go('horses', 'horse-pip'); }); });
-            later(9000, function () { var v = one('[data-view="horse-pip"]'); clickOn(v.querySelector('[data-sub="timeline"]'), function () { sub(v, 'timeline'); }); });
-            later(12400, function () { var v = one('[data-view="horse-pip"]'); clickOn(v.querySelector('[data-sub="breeding"]'), function () { sub(v, 'breeding'); }); });
-        } },
-        maps: { ms: 11000, reset: function () {
-            go('maps', 'map', one('[data-panel="maps"] [data-go="map"]'));
-            pick('top');
-            var mover = one('[data-demo="mover"]');
-            if (mover) { mover.style.transform = ''; }
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="maps"]')); });
-            later(1800, function () { var m = one('[data-demo="mover"]'); if (m) { m.style.transform = 'translate(118px, 22px)'; } });
-            later(3800, function () { clickOn(one('[data-pick-field="meadow"]'), function () { pick('meadow'); }); });
-            later(6200, function () { clickOn(one('[data-pick-field="winter"]'), function () { pick('winter'); }); });
-            later(8600, function () { var b = one('[data-panel="maps"] [data-go="cards"]'); clickOn(b, function () { go('maps', 'cards', b); }); });
-        } },
-        owners: { ms: 15000, reset: function () {
-            go('owners', 'list');
-            all('[data-panel="owners"] [data-view^="new-"]').forEach(function (v) { send(v, false); });
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="owners"]')); });
-            later(1800, function () { clickOn(one('[data-panel="owners"] [data-view="list"] [data-go="owner-amy"]'), function () { go('owners', 'owner-amy'); }); });
-            later(4800, function () { clickOn(one('[data-view="owner-amy"] [data-go="create-amy"]'), function () { go('owners', 'create-amy'); }); });
-            later(8400, function () { clickOn(one('[data-view="create-amy"] [data-go="new-amy"]'), function () { go('owners', 'new-amy'); }); });
-            later(11200, function () { var v = one('[data-view="new-amy"]'); clickOn(v.querySelector('[data-send]'), function () { send(v, true); }); });
-        } },
-        invoicing: { ms: 11000, reset: function () {
-            go('invoicing', 'list');
-            all('[data-demo-row]').forEach(function (r) { r.hidden = false; r.classList.remove('mk-row-in'); r.style.animationDelay = ''; });
-        }, steps: function () {
-            var rows = all('[data-demo-row]');
-            later(400, function () { clickOn(one('[data-demo="generate"]'), function () { rows.forEach(function (r) { r.hidden = true; }); }); });
-            later(1800, function () {
-                rows.forEach(function (r, i) { r.style.animationDelay = (i * 180) + 'ms'; r.hidden = false; r.classList.add('mk-row-in'); });
-            });
-            later(5200, function () { clickOn(one('[data-panel="invoicing"] [data-go="inv6"]'), function () { go('invoicing', 'inv6'); }); });
-        } }
-    };
-
-    function playScene(index) {
-        clear();
-        current = index % tabs.length;
-        var tab = tabs[current];
-        var scene = scenes[tab.getAttribute('data-tab')];
-        select(tab);
-        scene.reset();
-        if (bar) {
-            bar.style.transition = 'none';
-            bar.style.width = '0';
-            void bar.offsetWidth;
-            bar.style.transition = 'width ' + scene.ms + 'ms linear';
-            bar.style.width = '100%';
-        }
-        scene.steps();
-        later(scene.ms, function () { playScene(current + 1); });
-    }
-    function setLabel() { if (label) { label.textContent = playing ? 'Pause' : 'Play'; } if (toggle) { toggle.setAttribute('aria-pressed', playing ? 'false' : 'true'); } }
-    function start() {
-        if (stopped || playing || !onScreen) { return; }
-        playing = true;
-        setLabel();
-        playScene(current);
-    }
-    function pause() {
-        playing = false;
-        clear();
-        // A scene may have hidden the invoice rows to show them arriving.
-        all('[data-demo-row]').forEach(function (r) { r.hidden = false; });
-        if (cursor) { cursor.classList.remove('is-on'); }
-        if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; }
-        setLabel();
-    }
-    // The visitor takes over: the demo stops for good, everything stays usable.
-    function takeOver() {
-        if (stopped) { return; }
-        stopped = true;
-        pause();
-        if (toggle) { toggle.hidden = true; }
-    }
-
-    if (still || !('IntersectionObserver' in window) || !windowEl) { return; }
-    if (toggle) {
-        toggle.hidden = false;
-        toggle.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (playing) { pause(); stopped = true; } else { stopped = false; start(); }
-        });
-    }
-    ['pointerdown', 'keydown'].forEach(function (type) {
-        box.addEventListener(type, function (e) { if (e.isTrusted && !e.target.closest('[data-autoplay-toggle]')) { takeOver(); } }, true);
-    });
-    new IntersectionObserver(function (entries) {
-        onScreen = entries[0].isIntersecting;
-        if (onScreen) { start(); } else if (playing) { pause(); }
-    }, { threshold: 0.4 }).observe(windowEl);
-})();
-
 // Contact form (marketing/contact.html): after a send with errors, focus
 // moves to the summary of them, so a screen reader reads it out and the
 // keyboard starts there. A link in it puts focus in its field. Both scroll
@@ -491,4 +246,73 @@
             watch.observe(article);
         }
     });
+})();
+
+// "See it working" on Home (templates/marketing/_quick_demo.html): a tab
+// for each part of the app, each with a short video. The open tab's video
+// plays, without sound, while the section is in view; when it ends, the
+// next tab opens. A visitor who picks a tab keeps it: its video plays on a
+// loop. Arrow keys, Home and End move between the tabs. With less motion
+// asked for, a video plays only when the visitor starts it (its controls
+// show then). Without the script every part shows, one under the other.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-quick]');
+    if (!box) { return; }
+    var tablist = box.querySelector('[data-quick-tabs]');
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    var panels = Array.prototype.slice.call(box.querySelectorAll('[data-quick-panel]'));
+    if (!tablist || !tabs.length || tabs.length !== panels.length) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var current = 0;
+    var chosen = false;
+    var inView = false;
+
+    function videoAt(i) { return panels[i].querySelector('video'); }
+    function play(video) {
+        if (!video || still || !inView) { return; }
+        var started = video.play();
+        if (started && started.catch) { started.catch(function () {}); }
+    }
+    function select(i, focus) {
+        current = i;
+        tabs.forEach(function (tab, n) {
+            tab.setAttribute('aria-selected', n === i ? 'true' : 'false');
+            if (n === i) { tab.removeAttribute('tabindex'); } else { tab.setAttribute('tabindex', '-1'); }
+            panels[n].hidden = n !== i;
+            var video = videoAt(n);
+            if (video && n !== i) { video.pause(); }
+        });
+        var video = videoAt(i);
+        if (video) { video.loop = chosen; video.currentTime = 0; play(video); }
+        if (focus) { tabs[i].focus(); }
+    }
+
+    panels.forEach(function (panel) {
+        var video = panel.querySelector('video');
+        if (!video) { return; }
+        video.muted = true;
+        if (still) { video.controls = true; }
+        video.addEventListener('ended', function () { if (!chosen) { select((current + 1) % tabs.length); } });
+    });
+    tabs.forEach(function (tab, n) {
+        tab.addEventListener('click', function () { chosen = true; select(n); });
+    });
+    tablist.addEventListener('keydown', function (e) {
+        var next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next === undefined) { return; }
+        e.preventDefault();
+        chosen = true;
+        select((next + tabs.length) % tabs.length, true);
+    });
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+            inView = entries[0].isIntersecting;
+            var video = videoAt(current);
+            if (!video) { return; }
+            if (inView) { play(video); } else { video.pause(); }
+        }, { threshold: 0.35 }).observe(box);
+    }
+    tablist.hidden = false;
+    select(0);
 })();

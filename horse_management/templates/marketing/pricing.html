@@ -7,11 +7,11 @@
 {% include "marketing/_page_intro.html" with eyebrow="Pricing" title="One price per horse, per month" intro="Two plans, with onboarding included. All prices exclude VAT." %}
 
 {# ── The two plans ── #}
-<section class="bg-sage-light/15" aria-label="Plans">
+<section class="bg-parchment/50" aria-label="Plans">
     <div class="mx-auto grid max-w-5xl items-stretch gap-6 px-4 pt-12 sm:px-6 md:grid-cols-2 lg:px-8">
         {% for plan in plans %}
-        <article class="mk-reveal relative flex flex-col rounded-3xl border bg-white p-6 sm:p-7 transition duration-300 hover:shadow-xl hover:shadow-forest/10 {% if plan.recommended %}border-forest shadow-xl shadow-forest/10{% else %}border-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms" aria-labelledby="plan-{{ plan.key }}">
-            {% if plan.recommended %}<span class="absolute -top-3 left-8 rounded-full bg-forest px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">Recommended</span>{% endif %}
+        <article class="mk-reveal relative flex flex-col rounded-2xl border bg-white p-6 sm:p-7 transition duration-300 hover:border-forest {% if plan.recommended %}border-forest ring-1 ring-forest{% else %}border-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms" aria-labelledby="plan-{{ plan.key }}">
+            {% if plan.recommended %}<span class="absolute -top-3 left-8 rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white">Recommended</span>{% endif %}
             <div class="flex items-baseline justify-between gap-4">
                 <h2 id="plan-{{ plan.key }}" class="font-heading text-3xl font-semibold text-forest">{{ plan.name }}</h2>
             </div>
@@ -23,7 +23,7 @@
             <a href="?plan={{ plan.key }}#calculator" data-choose-plan="{{ plan.key }}" class="mt-5 inline-flex h-11 items-center justify-center rounded-full px-6 font-semibold transition {% if plan.recommended %}bg-saddle text-white hover:bg-saddle-dark{% else %}border border-forest text-forest hover:bg-forest hover:text-white{% endif %}">Work out my price</a>
 
             <div class="mt-6 border-t border-sand pt-5">
-                {% if plan.includes %}<p class="text-xs font-semibold uppercase tracking-wider text-sage">{{ plan.includes }}</p>{% endif %}
+                {% if plan.includes %}<p class="text-sm font-semibold text-sage">{{ plan.includes }}</p>{% endif %}
                 {% include "marketing/_groups.html" with groups=plan.groups tag="area" %}
             </div>
         </article>
@@ -36,14 +36,13 @@
 The calculator. The server fills in the quote, so the page is right without
 the script; js/marketing.js does the same sum as marketing.content.quote().
 {% endcomment %}
-<section id="calculator" class="scroll-mt-20 bg-sage-light/15" aria-labelledby="calc-title">
+<section id="calculator" class="scroll-mt-20 bg-parchment/50" aria-labelledby="calc-title">
     <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
         <div class="mk-reveal mx-auto max-w-2xl text-center">
-            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">Your price</p>
             <h2 id="calc-title" class="mt-2 font-heading text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-forest">Work out your price</h2>
         </div>
         <form class="mt-8 grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]" data-calculator data-months="{{ offer_months }}" data-offer="{{ offer_percent }}" action="{% url 'marketing:contact' %}" method="get">
-            <div class="mk-reveal divide-y divide-sand rounded-3xl border border-sand bg-white" data-calc-inputs>
+            <div class="mk-reveal divide-y divide-sand rounded-2xl border border-sand bg-white" data-calc-inputs>
                 {# Plan #}
                 <fieldset class="p-6 sm:p-7">
                     <legend class="sr-only">Plan</legend>
@@ -99,10 +98,9 @@ the script; js/marketing.js does the same sum as marketing.content.quote().
 
             {# Result and offer #}
             <div id="calc-result" class="mk-reveal scroll-mt-24 lg:sticky lg:top-28" style="--d:200ms" aria-live="polite">
-                <div class="overflow-hidden rounded-3xl bg-forest text-white shadow-2xl shadow-forest/20">
+                <div class="overflow-hidden rounded-2xl bg-forest text-white">
                     <div class="relative p-6 sm:p-8">
-                        <div class="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-sage-light/25 blur-3xl" aria-hidden="true"></div>
-                        <p class="relative text-sm font-semibold uppercase tracking-[0.14em] text-sand"><span data-out="plan">{{ quote.plan.name }}</span> plan</p>
+                        <p class="relative text-sm font-semibold text-sand"><span data-out="plan">{{ quote.plan.name }}</span> plan</p>
                         <p class="relative mt-3 flex items-baseline gap-2">
                             <span class="font-heading text-5xl tracking-[-0.02em] sm:text-6xl" data-out="monthly">{{ quote.monthly_label }}</span>
                             <span class="text-white/75">a month + VAT</span>
@@ -142,7 +140,6 @@ the script; js/marketing.js does the same sum as marketing.content.quote().
 <section class="bg-parchment/60" aria-labelledby="faq-title">
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-3 lg:px-8">
         <div class="mk-reveal">
-            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">FAQ</p>
             <h2 id="faq-title" class="mt-2 font-heading text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-forest">Questions</h2>
             <p class="mt-4 text-sage">Another question? <a href="{% url 'marketing:contact' %}?topic=pricing" class="py-3 font-semibold text-forest underline">Ask us</a>.</p>
         </div>
@@ -160,5 +157,5 @@ the script; js/marketing.js does the same sum as marketing.content.quote().
     </div>
 </section>
 
-{# No "Book a demo" band here: "Claim this offer" above does that job. #}
+{# No "Ask for a demo" band here: "Claim this offer" above does that job. #}
 {% endblock %}

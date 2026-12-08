@@ -5,7 +5,7 @@ on Home and on the Manage feature page. Needs addons and partner_free_months.
 {% for addon in addons %}
 <div id="{{ addon.key }}" class="mt-5 scroll-mt-24">
     <p class="flex items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-saddle/10 text-saddle">{% include "marketing/_icon.html" with name=addon.icon cls="h-4 w-4" %}</span>{{ addon.name }} <span class="text-sm font-normal text-sage">+{{ addon.price_label }} · {{ addon.status }}</span></p>
-    <ul class="mt-2 flex flex-wrap gap-1.5 pl-9">{% for point in addon.points %}<li class="rounded-full bg-saddle/5 px-2.5 py-1 text-xs text-charcoal ring-1 ring-saddle/20">{{ point }}</li>{% endfor %}</ul>
+    <ul class="mt-2 space-y-1 pl-9 text-sm text-charcoal/80">{% for point in addon.points %}<li class="flex items-start gap-2"><span class="mt-[0.55rem] h-1 w-1 shrink-0 rounded-full bg-saddle" aria-hidden="true"></span>{{ point }}</li>{% endfor %}</ul>
 </div>
 {% endfor %}
 <div class="mt-6 rounded-2xl bg-saddle/5 p-5 ring-1 ring-saddle/15">

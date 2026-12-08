@@ -2,10 +2,10 @@
 
     python manage.py shell < tools/demo_videos/seed_demo.py
 
-Every name, place and number here is made up. The horses and owners are
-the ones on the marketing site's Home page (marketing/demo.py), so the
-videos and the page agree. Dates count from today, so a video made next
-year still looks current.
+Every name, place and number here is made up. Pip, Sarah Jones and the
+pedigrees are the same as on the marketing site (marketing/demo.py), so
+the videos and the Home page agree. Dates count from today, so a video
+made next year still looks current.
 
 It makes a sign-in with a known password, so it runs only on a new SQLite
 database with DEMO_YARD=1 in the environment: make.py sets both.
@@ -75,9 +75,8 @@ training_rate = RateType.objects.create(
 )
 
 # ── The sites, fields and barns ──────────────────────────────────────────
-# The fields of Hill Farm are the shapes of the Home page map
-# (marketing/demo.py FIELDS), turned into map points.
-# One unit of that drawing is 1.25 m here.
+# The fields of Hill Farm: shapes drawn in a 520 x 340 box (the old Home
+# page map), turned into map points. One unit is 1.25 m here.
 BASE_LAT, BASE_LON = 51.9000, -1.6000
 M_LAT, M_LON = 1 / 111_320, 1 / 68_700
 

@@ -1,7 +1,7 @@
 {# What every plan includes: one full-width strip under the plan cards (Home and Pricing). "wide" puts the title beside the tags on a big screen. #}
-<div id="{{ every_plan.key }}" class="mk-reveal mt-5 flex scroll-mt-24 flex-col gap-4 rounded-3xl bg-white px-6 py-5 shadow-sm ring-1 ring-sand {% if wide %}xl:flex-row xl:items-center xl:gap-8{% endif %}">
+<div id="{{ every_plan.key }}" class="mk-reveal mt-5 flex scroll-mt-24 flex-col gap-4 rounded-2xl bg-white px-6 py-5 ring-1 ring-sand {% if wide %}xl:flex-row xl:items-center xl:gap-8{% endif %}">
     <p class="flex shrink-0 items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-meadow/10 text-meadow">{% include "marketing/_icon.html" with name=every_plan.icon cls="h-4 w-4" %}</span>{{ every_plan.title }}</p>
-    <ul class="grid flex-1 grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
-        {% for point in every_plan.points %}<li class="flex items-center gap-1.5 rounded-full bg-meadow/5 px-2.5 py-1 text-xs text-charcoal ring-1 ring-meadow/20">{% include "marketing/_icon.html" with name="check" cls="h-3 w-3 text-meadow" %}{{ point }}</li>{% endfor %}
+    <ul class="grid flex-1 grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-charcoal/80 sm:grid-cols-2 lg:grid-cols-4">
+        {% for point in every_plan.points %}<li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
     </ul>
 </div>
