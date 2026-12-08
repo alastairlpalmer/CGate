@@ -120,7 +120,7 @@ answer what a yard owner asks before they buy. In order:
 
 | # | Page | The question that it answers |
 |---|---|---|
-| 3.1 | **Built (8 December 2026):** [`/how-to-choose-livery-yard-software/`](https://c-gate.app/how-to-choose-livery-yard-software/). How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, price per horse, trial, moving the data in. It also says when Cgate is not the right choice. |
+| 3.1 | **Built (8 December 2026):** [`/how-to-choose-livery-yard-software/`](https://c-gate.app/how-to-choose-livery-yard-software/). How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, the price, trial, moving the data in. It also says when Cgate is not the right choice. |
 | 3.2 | **Built (8 December 2026):** [`/livery-yard-spreadsheet/`](https://c-gate.app/livery-yard-spreadsheet/). Cgate or a spreadsheet? | Do I need software, or is my spreadsheet enough? |
 | 3.3 | **Waiting for your facts (A2):** the company name, where you are, and the story. About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
 | 3.4 | **Not yet (A1, 8 December 2026).** Livery yard software compared | Which livery yard software is best in the UK? A fair, dated table of Cgate and the other products, with facts from their own sites. For software, AI assistants cite this type of page most. |
@@ -133,8 +133,8 @@ goes live, Claude sends it to IndexNow (part 1.5).
 **Rules for every page.** They help people and AI assistants:
 
 - Answer the question in the first 2 sentences.
-- Give facts with numbers: £5 per horse a month, a 30-day trial, 1 month's
-  notice.
+- Give facts with numbers: from £39 a month for up to 15 horses, a 30-day
+  trial, 1 month's notice.
 - Use one heading for each question, in the words that a buyer uses.
 - Show the date of the last change. Change the date when a fact changes.
 - Use the same facts as the listings ([`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 1).

@@ -1,11 +1,11 @@
 {% comment %}
 Feature groups: each is a title and its points, in two columns (a feature
-page's "Everything in"). A Pro group has a "Pro" tag; Core is the default.
+page's "Everything in"). Every yard gets every group.
 {% endcomment %}
 <div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
     {% for group in groups %}
     <div id="{{ group.key }}" class="scroll-mt-24 border-t border-charcoal/15 pt-5">
-        <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-charcoal">{{ group.title }}{% if group.plan == "pro" %}<span class="mk-tag">Pro</span>{% endif %}</h3>
+        <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-charcoal">{{ group.title }}</h3>
         <ul class="mt-2 space-y-1 text-charcoal-light">
             {% for point in group.points %}<li>{{ point }}</li>{% endfor %}
         </ul>

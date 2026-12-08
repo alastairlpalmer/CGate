@@ -26,7 +26,7 @@ const POSTERS = '/static/marketing/videos/';
 // Each page's words match its title on the site (marketing/content.py).
 const PAGES = [
     { out: 'og-image.png' },
-    { out: 'og/pricing.jpg', title: '£5 or £7 per horse a month', line: 'Two plans, set-up included. 25% off your first 6 months.' },
+    { out: 'og/pricing.jpg', title: 'One price for your yard', line: 'From £39 a month, with every feature. Set-up included.' },
     { out: 'og/contact.jpg', title: 'Ask for a demo or a free trial', line: 'We\'ll show you Cgate with your own horses and owners.' },
     { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
     { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },

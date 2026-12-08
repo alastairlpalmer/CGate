@@ -58,9 +58,8 @@ def root(request):
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(),
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
-            'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS,
-            'beliefs': content.BELIEFS, 'partner_free_months': content.PARTNER_FREE_MONTHS,
-            'offer_months': content.OFFER_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
+            'from_price': content.FROM_PRICE, 'beliefs': content.BELIEFS,
+            'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)
     # The same address gives two pages, chosen by the session cookie.
@@ -87,7 +86,7 @@ def topic(request, slug):
         raise Http404
     page['videos'] = [videos.film(video) for video in page['videos']]
     return render(request, 'marketing/topic.html', {
-        'page': 'features', 'topic': page, 'pro': next(plan for plan in content.PLANS if plan['key'] == 'pro'),
+        'page': 'features', 'topic': page, 'from_price': content.FROM_PRICE,
         # The share picture (tools/og_image/): a still from its first film.
         'og_image': f'marketing/og/{slug}.jpg', 'og_image_alt': page['og_image_alt'],
     })
@@ -114,7 +113,7 @@ def feature(request, area):
         raise Http404
     page['videos'] = [videos.film(video) for video in page['videos']]
     response = render(request, 'marketing/feature.html', {
-        'page': 'features', 'area': page, 'partner_free_months': content.PARTNER_FREE_MONTHS,
+        'page': 'features', 'area': page,
         # The share picture (tools/og_image/): a still from the area's lead video.
         'og_image': f'marketing/og/{area}.jpg', 'og_image_alt': page['og_image_alt'],
     })
@@ -123,19 +122,19 @@ def feature(request, area):
 
 @require_GET
 def pricing(request):
-    """The Pricing page and its calculator. ``?plan=pro&horses=22&addon=training`` opens it with that quote."""
+    """The Pricing page: the bands, with the visitor's band picked. ``?horses=22`` opens it with that yard."""
     if not site_enabled():
         raise Http404
-    addons = request.GET.getlist('addon') or [key for key in request.GET.get('addons', '').split(',') if key]
-    chosen = content.quote(request.GET.get('horses') or content.EXAMPLE_HORSES,
-                           request.GET.get('plan') or content.DEFAULT_PLAN, addons)
+    chosen = content.quote(request.GET.get('horses') or content.EXAMPLE_HORSES)
     return render(request, 'marketing/pricing.html', {
-        'page': 'pricing', 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'quote': chosen,
-        'faq': content.PRICING_FAQ, 'plan_table': content.plan_table(), 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
-        'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
-        'partner_free_months': content.PARTNER_FREE_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
+        'page': 'pricing', 'bands': content.BANDS, 'quote': chosen, 'areas': content.areas(),
+        'every_yard': content.EVERY_YARD, 'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
+        'most_in_a_band': content.MOST_IN_A_BAND, 'year_months_paid': content.YEAR_MONTHS_PAID,
+        'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
+        'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         'og_image': 'marketing/og/pricing.jpg',
-        'og_image_alt': 'Cgate pricing: £5 or £7 per horse a month. Two plans, set-up included.',
+        'og_image_alt': f'Cgate pricing: one price for your size of yard, from {content.FROM_PRICE} a month, '
+                        'with every feature.',
     })
 
 
@@ -160,11 +159,8 @@ def contact(request):
     if request.GET.get('topic') in ContactMessage.Topic.values:
         initial['topic'] = request.GET['topic']
     if request.GET.get('horses'):
-        # From the Pricing page form (plan=…&addon=…&addon=…) or a link (addons=a,b).
-        addons = ','.join(request.GET.getlist('addon')) or request.GET.get('addons', '')
-        initial['quote_spec'] = urlencode({
-            'horses': request.GET['horses'], 'plan': request.GET.get('plan', content.DEFAULT_PLAN), 'addons': addons,
-        })
+        # From the Pricing page form, or a link. A plan or add-ons in an older link change nothing.
+        initial['quote_spec'] = urlencode({'horses': request.GET['horses']})
         chosen = content.quote_from_spec(initial['quote_spec'])
         if chosen:
             initial['horses'] = chosen['horses']
@@ -190,8 +186,7 @@ def contact(request):
             status = 400
     spec = form['quote_spec'].value()
     return render(request, 'marketing/contact.html', {
-        'quote': content.quote_from_spec(spec), 'offer_months': content.OFFER_MONTHS,
-        'partner_free_months': content.PARTNER_FREE_MONTHS,
+        'quote': content.quote_from_spec(spec), 'most_in_a_band': content.MOST_IN_A_BAND,
         'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
         'og_image': 'marketing/og/contact.jpg',
         'og_image_alt': 'Cgate: ask for a demo or a free trial. We\'ll show you Cgate with your own horses and owners.',

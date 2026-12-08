@@ -328,7 +328,7 @@ Do M1 to M4 before the site goes on. M5 and M6 can come after.
 
 | ID | Question | Options | Recommendation |
 |---|---|---|---|
-| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). |
+| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). **Replaced on 8 December 2026:** one price for each size of yard, with every feature, and no offer (`PRICING_PROPOSAL.md`). |
 | D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | **Decided: keep "coming" for now** (7 December 2026). |
 | D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Done: they are on.** Checked on 7 December 2026: an encrypted database and media backup each night at 02:00, in the R2 bucket `yardway-backup`, the newest from that day. So "Daily backups" on the site is true. |
 | D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
