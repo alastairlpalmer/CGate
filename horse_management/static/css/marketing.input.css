@@ -69,6 +69,13 @@
     .mk-link { @apply font-semibold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
 }
 
+/* The Home heading's changing word (js/marketing.js): it fades and moves up
+   a little as it changes. Without the script, or with less motion asked
+   for, it stays as the first word. */
+.mk-rotate { display: inline-block; transition: opacity .25s ease, transform .25s ease; }
+.mk-rotate.is-out { opacity: 0; transform: translateY(.2em); }
+@media (prefers-reduced-motion: reduce) { .mk-rotate { transition: none; } }
+
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
 .mk-faq[open] .mk-chevron { transform: rotate(180deg); }

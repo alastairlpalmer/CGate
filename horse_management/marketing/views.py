@@ -57,6 +57,7 @@ def root(request):
         response = render(request, 'marketing/home.html', {
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(),
+            'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS,
             'beliefs': content.BELIEFS, 'partner_free_months': content.PARTNER_FREE_MONTHS,
             'offer_months': content.OFFER_MONTHS, 'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,

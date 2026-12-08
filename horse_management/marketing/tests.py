@@ -73,6 +73,16 @@ class SiteOnTests(TestCase):
         self.assertIn('Sent to Xero, and paid', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
+    def test_the_heading_names_each_kind_of_yard(self):
+        from .content import HERO_YARDS
+
+        html = self.client.get('/').content.decode()
+        # A screen reader hears the whole list once; the changing word is hidden from it.
+        self.assertIn('<span class="sr-only">Yard management software for livery yards, racing yards, polo yards and '
+                      'studs</span>', html)
+        self.assertIn(f'data-rotate="{"|".join(HERO_YARDS)}">livery yards</span>', html)
+        self.assertEqual(HERO_YARDS[-1], 'every yard')   # where it stops
+
     def test_each_page_opens_for_a_visitor(self):
         for name in PAGES:
             response = self.client.get(reverse(name))

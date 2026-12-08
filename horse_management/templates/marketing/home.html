@@ -2,16 +2,20 @@
 {% load marketing_search %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
-{% block description %}Livery yard software for UK yards: horse records, health reminders, fields, owner invoices and Xero. From £5 per horse a month, plus VAT.{% endblock %}
-{% block og_description %}Livery yard software for UK yards: horse records, health reminders, fields, owner invoices and Xero. From £5 per horse a month, plus VAT.{% endblock %}
+{% block description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
+{% block og_description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From £5 per horse a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
 {# ── Hero: words at left; at right, one invoice from Cgate to Xero to the owner (_hero_flow.html) ── #}
 <section class="bg-forest text-white" aria-labelledby="hero-title">
     <div class="mk-container grid items-center gap-12 pb-16 pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
         <div>
-            <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">Livery yard software for UK yards</h1>
-            <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">Record the day's work on your phone. Owners get an email when a vaccination or the farrier is due. On Pro, the month's livery and extras become invoices, emailed to each owner and sent to Xero.</p>
+            {# The kind of yard changes every 2 seconds, once round the list (js/marketing.js). A screen reader hears the whole sentence once. #}
+            <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
+                <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
+                <span aria-hidden="true">Software for<br><span class="mk-rotate text-sand" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
+            </h1>
+            <p class="mt-6 max-w-xl text-lg leading-relaxed text-white/85">For UK yards of every kind. Record the day's work on your phone, and owners get an email when a vaccination or the farrier is due. On Pro, the month's fees and extras become invoices, emailed to each owner and sent to Xero.</p>
             <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
                 <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from &pound;5 per horse a month</a>
