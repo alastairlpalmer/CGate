@@ -34,7 +34,9 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 The words and layout are the same. axe-core finds 0 violations on Home, Pricing, the three feature pages, Contact and Privacy, on a computer and a phone.
 
-**Next:** the adviser's check (section 4.3); the M6 listings.
+**Share pictures, 8 December 2026 (S6):** each page has its own now: Home, Pricing, Contact, and each feature page with a still from its lead video (`tools/og_image/`). The uptime step in `GO_LIVE_CHECKLIST.md` (8.5) now also looks for the hero's words. The listing text for M6 is ready to paste: [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md).
+
+**Next:** the adviser's check (section 4.3); the M6 listings (you, with the text above).
 
 **The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
 

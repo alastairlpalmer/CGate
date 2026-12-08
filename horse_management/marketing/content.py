@@ -111,15 +111,18 @@ AREA_PAGES = {
     'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
              'description': 'Every horse on record, where it grazes, what is due for health, and feed by the field. '
                             'See the Yard area of Cgate working.',
-             'heading': 'Every horse, field and health job in one place'},
+             'heading': 'Every horse, field and health job in one place',
+             'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.'},
     'manage': {'title': 'Training and breeding records for a yard | Cgate',
                'description': 'Training lots, the week\'s work, mares and coverings. The Manage area of Cgate is in '
                               'build: join as a build partner and use it free.',
-               'heading': 'Training and breeding, built with yards'},
+               'heading': 'Training and breeding, built with yards',
+               'og_image_alt': 'Cgate: training and breeding. The Training screen, in an example yard.'},
     'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
                'description': 'Owners and what they owe, invoices in one click, extras charged to the right horse, '
                               'and the staff rota. See the Office area of Cgate working.',
-               'heading': 'Owners, invoices and charges, without the paperwork'},
+               'heading': 'Owners, invoices and charges, without the paperwork',
+               'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.'},
 }
 
 # The short films of the app (tools/demo_videos/), in an example yard with
