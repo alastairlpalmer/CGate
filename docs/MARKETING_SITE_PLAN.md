@@ -7,9 +7,9 @@ Status: **Built (8 December 2026).** Every part of this plan that Claude can do 
 | What | Who | Where |
 |---|---|---|
 | Check the privacy policy text: cookies, measurement, website enquiries (C1, C3, C4), the consent box (C6), staff session recording (C7), and how long to keep enquiries (D6). Send them [`PRIVACY_ADVISER_PACK.md`](PRIVACY_ADVISER_PACK.md). Staff session recording in the app stays on until they answer (your choice, 8 December 2026). | Legal adviser | Section 4.3 |
-| Verify c-gate.app in Google Search Console and Bing, and submit the sitemap. No DNS change is needed: the "HTML tag" way works (`GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`). | You (give Claude the codes, or set them on Railway) | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
+| **Google: done (8 December 2026).** c-gate.app is verified by the HTML tag (`GOOGLE_SITE_VERIFICATION` on the Railway Web service; keep it), added to Search Console with you as owner, and the sitemap is submitted. **Bing: still to do.** In Bing Webmaster Tools, choose "Import from Google Search Console". | You (Bing) | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
 | Add the uptime check on Home | You | `GO_LIVE_CHECKLIST.md` 8.5 |
-| Make the listings | You | [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md) |
+| Make the listings. Each needs a company account in your name. | You | [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md) |
 | Choose more search pages, from Search Console data | You, then Claude, after 4 to 6 weeks of data | Section 3.4 |
 | Add social profiles to the footer and the `Organization` data (S7) | Claude, when you have profiles | Section 3.2 |
 | Delete the Cloudflare, PostHog and Railway keys from the Claude environment, when Claude no longer needs them | You | The environment's settings |
