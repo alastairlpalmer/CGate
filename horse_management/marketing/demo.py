@@ -21,12 +21,19 @@ HERO_INVOICE = {
     'extras': [('Farrier: shod all round', Decimal('95.00')), ('Wormer', Decimal('12.50'))],
 }
 
-# The hero's dashboard: the example yard as the app's dashboard shows it,
-# with the same names (core/dashboard/metrics.py, partials/dashboard/).
-# The figures are invented. "week" is (days from today, what, which horses).
+# The hero's dashboard: the example yard as the app shows it, with the
+# app's own names (core/dashboard/metrics.py, the sidebar). The figures are
+# invented. Each horse is (name, owner, where, what's next, kind); Pip's
+# "what's next" is the extras on HERO_INVOICE, not yet billed.
 HERO_DASHBOARD = {
-    'metrics': [('On today', '24'), ('Health due', '3'), ('Unbilled', '£486.50')],
-    'week': [(0, 'Farrier', 'Bramble, Otis'), (1, 'Flu vaccination', 'Maple'), (3, 'Worm egg count', '4 horses')],
+    'metrics': [('Horses', '24'), ('Health due', '3'), ('Unbilled', '£486.50')],
+    'menu': ['Dashboard', 'Horses', 'Locations', 'Health', 'Owners', 'Invoices'],
+    'horses': [
+        ('Bramble', 'Tom Hart', 'Top Field', 'Farrier today', 'due'),
+        ('Maple', 'Raj Patel', 'Top Field', 'Vaccination due', 'due'),
+        ('Otis', 'Claire Moss', 'Long Meadow', 'Up to date', 'ok'),
+        ('Pip', 'Sarah Jones', 'Barn A', None, 'bill'),
+    ],
     'invoices': 24,
 }
 
@@ -59,16 +66,8 @@ def home(today):
         'total': _pounds(livery + sum(cost for _what, cost in extras)),
     }, 'hero_dashboard': {
         'yard': YARD_NAME,
-        'metrics': HERO_DASHBOARD['metrics'],
-        'week': [(_day_label(today, ahead), what, who) for ahead, what, who in HERO_DASHBOARD['week']],
+        'metrics': HERO_DASHBOARD['metrics'], 'menu': HERO_DASHBOARD['menu'],
+        'horses': [(name, owner, where, nxt or f'{_pounds(sum(cost for _what, cost in extras))} unbilled', kind)
+                   for name, owner, where, nxt, kind in HERO_DASHBOARD['horses']],
         'invoices': HERO_DASHBOARD['invoices'], 'month': f'{last_end:%B}',
     }}
-
-
-def _day_label(today, ahead):
-    """Today, Tomorrow, then the short day name (Thu)."""
-    if ahead == 0:
-        return 'Today'
-    if ahead == 1:
-        return 'Tomorrow'
-    return f'{today + timedelta(days=ahead):%a}'
