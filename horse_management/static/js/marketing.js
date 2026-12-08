@@ -33,24 +33,6 @@
     paint();
 })();
 
-// Scroll reveal: .mk-reveal gets .is-visible once it comes into view.
-// Without IntersectionObserver, or with less motion asked for, all show at once.
-(function () {
-    'use strict';
-    var items = document.querySelectorAll('.mk-reveal');
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!('IntersectionObserver' in window) || still) {
-        for (var i = 0; i < items.length; i++) { items[i].classList.add('is-visible'); }
-        return;
-    }
-    var seen = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            if (entry.isIntersecting) { entry.target.classList.add('is-visible'); seen.unobserve(entry.target); }
-        });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    for (var j = 0; j < items.length; j++) { seen.observe(items[j]); }
-})();
-
 // Pricing calculator (templates/marketing/pricing.html). The same sum as
 // marketing.content.quote(): (plan price + ticked add-ons) per horse,
 // times the horses. The offer is off the plan only: an add-on that is not

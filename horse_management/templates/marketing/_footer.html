@@ -1,23 +1,42 @@
 {% load marketing_measure %}{% now "Y" as year %}{% site_measurement as measure %}
 {# Each link is 44 px or more each way, so it is easy to tap on a phone. #}
 <footer class="bg-forest text-white">
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+    <div class="mk-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.5fr_1fr] lg:gap-8">
         <div>
             <a href="/" class="inline-flex min-h-11 items-center gap-2 font-heading text-xl font-bold">
                 {% include "marketing/_logo.html" with cls="h-7 w-7" %}
                 <span>Cgate</span>
             </a>
-            <p class="mt-2 text-sm text-white/70">Livery yard management. &copy; {{ year }} Cgate.</p>
+            <p class="mt-2 max-w-xs text-sm leading-relaxed text-white/75">Livery yard software for UK yards, with a link to Xero.</p>
         </div>
-        <nav aria-label="Footer" class="flex flex-wrap gap-x-6 text-sm">
-            <a href="/#features" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Features</a>
-            <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Pricing</a>
-            <a href="/#about" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">About</a>
-            <a href="{% url 'marketing:contact' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Contact</a>
-            <a href="{% url 'privacy_policy' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Privacy</a>
-            <a href="{% url 'privacy_policy' %}#cookies" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Cookies</a>
-            <a href="{% url 'login' %}" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline">Sign in</a>
+        <nav aria-label="Product">
+            <p class="text-sm font-semibold">Product</p>
+            <ul class="mt-2 text-sm text-white/80">
+                <li><a href="{% url 'marketing:feature' 'yard' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Yard</a></li>
+                <li><a href="{% url 'marketing:feature' 'office' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Office</a></li>
+                <li><a href="{% url 'marketing:feature' 'manage' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Training and breeding</a></li>
+                <li><a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Pricing</a></li>
+            </ul>
         </nav>
+        <nav aria-label="Guides">
+            <p class="text-sm font-semibold">Guides</p>
+            <ul class="mt-2 text-sm text-white/80">
+                {% for guide in footer_guides %}<li><a href="/{{ guide.slug }}/" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">{{ guide.heading }}</a></li>{% endfor %}
+            </ul>
+        </nav>
+        <nav aria-label="Company">
+            <p class="text-sm font-semibold">Company</p>
+            <ul class="mt-2 text-sm text-white/80">
+                <li><a href="/#about" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">About</a></li>
+                <li><a href="{% url 'marketing:contact' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Contact</a></li>
+                <li><a href="{% url 'privacy_policy' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Privacy</a></li>
+                <li><a href="{% url 'privacy_policy' %}#cookies" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Cookies</a></li>
+                <li><a href="{% url 'login' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Sign in</a></li>
+            </ul>
+        </nav>
+    </div>
+    <div class="border-t border-white/15">
+        <p class="mk-container py-5 text-sm text-white/70">&copy; {{ year }} Cgate</p>
     </div>
     {% if measure.available %}
     {% comment %}
@@ -26,7 +45,7 @@
     script nothing is measured, so the control stays hidden.
     {% endcomment %}
     <div data-measure-control hidden aria-live="polite" class="border-t border-white/20">
-        <div class="mx-auto max-w-7xl px-4 py-3 text-sm sm:px-6 lg:px-8">
+        <div class="mk-container py-3 text-sm">
             <p data-measure-state="on" class="flex flex-wrap items-center gap-x-4">
                 <span>We count visits to these pages to make the site better. We keep nothing in your browser for this.</span>
                 <button type="button" data-measure-off class="inline-flex min-h-11 items-center font-semibold underline hover:no-underline">Do not measure me</button>

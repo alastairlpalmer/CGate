@@ -46,26 +46,28 @@
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
-/* ── Marketing site (templates/marketing, js/marketing.js) ────────────────
-   Animations for the public pages only; the app never uses these classes.
-   Each one stops for a reader who asks for less motion (last block). */
-@keyframes mk-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes mk-flow { to { stroke-dashoffset: -24; } }
-
-.mk-fade-in { opacity: 0; animation: mk-in 0.8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
-.mk-flow { stroke-dasharray: 4 8; animation: mk-flow 1.4s linear infinite; }
-/* A pop for coloured text (the hero's "Paid" chip): hidden, then shown at
-   full colour while it grows. A fade would pass through weak contrast. */
-@keyframes mk-pop { 0% { visibility: hidden; transform: scale(.7); } 1% { visibility: visible; } 100% { visibility: visible; transform: none; } }
-.mk-pop { animation: mk-pop 0.45s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: var(--d, 0s); }
-
-/* Scroll reveal: only once the script has run (html.js), so the page
-   still shows everything without it. */
-.js .mk-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s cubic-bezier(.2,.7,.2,1), transform 0.8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
-.js .mk-reveal.is-visible { opacity: 1; transform: none; }
-/* A line that draws across when it comes into view (How it works). */
-.js .mk-line { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(.4,0,.2,1) 0.2s; }
-.js .is-visible .mk-line { transform: scaleX(1); }
+/* ── Marketing site (templates/marketing) ─────────────────────────────────
+   The design system of the public pages (docs/DESIGN_REVIEW.md). One type
+   scale, one container, one section spacing, one button and one tag. Use
+   these classes, not long class lists, so that every page stays the same.
+   - Surfaces: white and parchment; forest for the hero and the footer only.
+   - Text: charcoal; charcoal-light for secondary text. Headings DM Sans 600.
+   - Saddle (the accent) only for the main button and the offer.
+   - No scroll effects and no grid patterns: motion is for the films only. */
+@layer components {
+    .mk-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
+    .mk-section { @apply py-16 sm:py-24; }
+    .mk-h1 { @apply font-heading text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-charcoal sm:text-5xl lg:text-[3.5rem]; }
+    .mk-h2 { @apply font-heading text-3xl font-semibold leading-tight tracking-[-0.02em] text-charcoal sm:text-[2.5rem]; }
+    .mk-h3 { @apply font-heading text-xl font-semibold leading-snug text-charcoal; }
+    .mk-lead { @apply text-lg leading-relaxed text-charcoal-light; }
+    .mk-btn { @apply inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 font-semibold transition-colors; }
+    .mk-btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark; }
+    .mk-btn-secondary { @apply border border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40; }
+    .mk-btn-light { @apply border border-white/40 text-white hover:border-white hover:bg-white/10; }
+    .mk-tag { @apply inline-flex items-center rounded-md bg-sand px-1.5 py-0.5 font-body text-xs font-semibold text-charcoal; }
+    .mk-link { @apply font-semibold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
+}
 
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
@@ -80,12 +82,3 @@
 .mk-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; margin-top: -9px; border-radius: 9999px; background: #3D5A63; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
 .mk-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 9999px; background: #3D5A63; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
 .mk-range:focus-visible { outline: 3px solid rgb(61 90 99 / 0.4); outline-offset: 4px; }
-
-@media (prefers-reduced-motion: reduce) {
-    .mk-fade-in { animation: none; opacity: 1; }
-    .mk-pop { animation: none; }
-    .mk-flow { animation: none; }
-    .mk-moving { display: none; }
-    .js .mk-reveal { opacity: 1; transform: none; transition: none; }
-    .js .mk-line { transform: none; transition: none; }
-}

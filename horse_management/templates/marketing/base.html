@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Cgate: livery yard management{% endblock %}</title>
-    <meta name="description" content="{% block description %}Cgate runs your livery yard from one place: horses, owners, invoices and health records.{% endblock %}">
+    <meta name="description" content="{% block description %}Livery yard software for UK yards: horse records, health reminders, fields, owner invoices and Xero.{% endblock %}">
     {# No app script bundle, htmx or Alpine on these pages: CSS and one small script only. #}
     <link rel="stylesheet" href="{% static_v 'css/marketing.css' %}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
@@ -16,14 +16,14 @@
     <meta property="og:site_name" content="Cgate">
     {# A page that sets its own title sets og_title to the same words. #}
     <meta property="og:title" content="{% block og_title %}Cgate: livery yard management{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}Cgate runs your livery yard from one place: horses, owners, invoices and health records.{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}Livery yard software for UK yards: horse records, health reminders, fields, owner invoices and Xero.{% endblock %}">
     <meta property="og:url" content="{{ page_url }}">
     {# The share picture: made by tools/og_image/, 1200 x 630. A page can name its own (og_image, og_image_alt). #}
     {% static og_image|default:'marketing/og-image.png' as og_image_url %}
     <meta property="og:image" content="{% main_url og_image_url %}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ og_image_alt|default:'Cgate. Your yard, in one place. Livery yard management: horses, health, fields and invoices.' }}">
+    <meta property="og:image:alt" content="{{ og_image_alt|default:'Cgate: livery yard software for UK yards. Horses, health, fields and invoices.' }}">
     <meta name="twitter:card" content="summary_large_image">
     {% block structured_data %}{% endblock %}
     {% site_verification %}
@@ -31,15 +31,15 @@
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'icons/favicon-16.png' %}">
     <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
-    {# "js" turns on the scroll reveal (input.css .js .mk-reveal); without the script all shows at once. #}
+    {# "js" turns on the scroll reveal (input.css .js .); without the script all shows at once. #}
     <script>document.documentElement.classList.add('js');</script>
     <script defer src="{% static_v 'js/marketing.js' %}"></script>
     {% include "marketing/_measure.html" %}
 </head>
-<body class="font-body antialiased bg-white text-charcoal" data-marketing>
+<body class="flex min-h-screen flex-col bg-white font-body text-charcoal antialiased" data-marketing>
     <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-white focus:text-forest focus:px-4 focus:py-2 focus:rounded-md">Skip to content</a>
     {% include "marketing/_header.html" %}
-    <main id="main">
+    <main id="main" class="flex-1">
         {% block content %}{% endblock %}
     </main>
     {% include "marketing/_footer.html" %}

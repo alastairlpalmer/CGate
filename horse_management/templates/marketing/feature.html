@@ -11,41 +11,42 @@ tools/demo_videos/; marketing/videos.py says where each file is.
 {% block og_description %}{{ area.description }}{% endblock %}
 {% block structured_data %}{% videos_json_ld area.videos %}{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with eyebrow=area.name title=area.heading intro=area.line %}
+{% include "marketing/_page_intro.html" with title=area.heading intro=area.line %}
 
-<nav class="bg-parchment" aria-label="Areas of the app">
-    <ul class="mx-auto flex max-w-7xl flex-wrap gap-2 px-4 pb-10 sm:px-6 lg:px-8">
+<nav class="border-b border-charcoal/10 bg-white" aria-label="Areas of the app">
+    <ul class="mk-container flex gap-8 overflow-x-auto">
         {% for tab in area.tabs %}
-        <li><a href="{% url 'marketing:feature' tab.key %}" class="inline-flex h-11 items-center gap-2 rounded-full px-5 font-semibold transition {% if tab.key == area.key %}bg-forest text-white{% else %}bg-white text-forest ring-1 ring-sand hover:ring-forest{% endif %}" {% if tab.key == area.key %}aria-current="page"{% endif %}>{% include "marketing/_icon.html" with name=tab.icon cls="h-4 w-4" %}{{ tab.name }}</a></li>
+        <li><a href="{% url 'marketing:feature' tab.key %}" class="-mb-px inline-flex h-14 shrink-0 items-center border-b-2 font-semibold transition-colors {% if tab.key == area.key %}border-forest text-charcoal{% else %}border-transparent text-charcoal-light hover:text-charcoal{% endif %}" {% if tab.key == area.key %}aria-current="page"{% endif %}>{% if tab.key == 'manage' %}Training and breeding{% else %}{{ tab.name }}{% endif %}</a></li>
         {% endfor %}
     </ul>
 </nav>
 
 {# The films. Each plays, without sound, while it is in view (js/marketing.js). #}
 <section class="bg-white" aria-labelledby="films-title">
-    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
+    <div class="mk-container mk-section">
         <h2 id="films-title" class="sr-only">See {{ area.name }} in the app</h2>
         {% for film in area.videos %}
-        {% include "marketing/_film.html" with first=forloop.first flip=forloop.counter|divisibleby:2 here=area.key %}
+        {% include "marketing/_film.html" with first=forloop.first flip=forloop.counter|divisibleby:2 %}
         {% endfor %}
-        <p class="mt-14 text-sm text-sage">The horses, owners and amounts in these films are invented.</p>
+        <p class="mt-12 text-sm text-charcoal-light">The horses, owners and amounts in these videos are invented.</p>
     </div>
 </section>
 
 {# What is in the area, in the same groups as Home. #}
-<section class="bg-parchment/50" aria-labelledby="area-features-title">
-    <div class="mx-auto max-w-3xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <h2 id="area-features-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest">Everything in {{ area.name }}</h2>
-        <div class="mt-2 rounded-2xl bg-white px-6 pb-6 pt-1 shadow-sm ring-1 ring-sand">
-            {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups tag="plan" %}{% endif %}
-            {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
+<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="area-features-title">
+    <div class="mk-container mk-section">
+        <h2 id="area-features-title" class="mk-h2">{% if area.addons %}What's coming in Training and Breeding{% else %}Everything in {{ area.name }}{% endif %}</h2>
+        {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups %}{% endif %}
+        {% if area.addons %}{% include "marketing/_addons.html" with addons=area.addons %}{% endif %}
+        <div class="mt-12 max-w-xl">
+            <h3 class="font-semibold text-charcoal">Read next</h3>
+            <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
+                <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                {% for topic in area.topics %}<li><a href="/{{ topic.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ topic.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>{% endfor %}
+            </ul>
         </div>
-        <ul class="mt-4 flex flex-wrap gap-x-8">
-            <li><a href="{% url 'marketing:pricing' %}" class="group -my-2.5 inline-flex items-center gap-2 py-2.5 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>
-            {% for topic in area.topics %}<li><a href="/{{ topic.slug }}/" class="group -my-2.5 inline-flex items-center gap-2 py-2.5 font-semibold text-forest">{{ topic.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a></li>{% endfor %}
-        </ul>
     </div>
 </section>
 
-{% include "marketing/_cta.html" %}
+{% include "marketing/_cta.html" with cta_title=area.cta_title cta_line=area.cta_line cta_button=area.cta_button %}
 {% endblock %}
