@@ -4,9 +4,9 @@ pages) the date its facts were last checked. Flat parchment, no pattern
 and no label above the heading (docs/DESIGN_REVIEW.md).
 {% endcomment %}
 <section class="border-b border-charcoal/10 bg-parchment pt-16 lg:pt-20" aria-labelledby="page-title">
-    <div class="mk-container py-12 lg:py-16">
+    <div class="mk-container py-8 sm:py-12 lg:py-16">
         <h1 id="page-title" class="mk-h1 max-w-3xl">{{ title }}</h1>
-        {% if intro %}<p class="mk-lead mt-5 max-w-2xl">{{ intro }}</p>{% endif %}
+        {% if intro %}<p class="mk-lead mt-3 max-w-2xl sm:mt-5">{{ intro }}</p>{% endif %}
         {% if checked %}<p class="mt-4 text-sm text-charcoal-light">Last updated <time datetime="{{ checked|date:'Y-m-d' }}">{{ checked|date:'j F Y' }}</time></p>{% endif %}
     </div>
 </section>

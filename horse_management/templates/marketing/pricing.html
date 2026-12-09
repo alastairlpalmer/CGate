@@ -21,7 +21,7 @@ Every feature as a short tag (content.PRICING_TAGS), then the three tiers
             <li class="inline-flex items-center gap-1.5 rounded-full bg-parchment px-3 py-1.5 text-sm font-medium text-charcoal ring-1 ring-charcoal/10">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 text-meadow" %}{{ tag }}</li>
             {% endfor %}
             {% for tag in soon %}
-            <li class="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-sm font-medium text-sand">{{ tag }}<span class="text-xs text-sand/80">coming very soon</span></li>
+            <li class="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-sm font-medium text-sand">{{ tag }}<span class="text-xs text-sand">coming very soon</span></li>
             {% endfor %}
         </ul>
 
