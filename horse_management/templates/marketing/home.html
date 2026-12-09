@@ -62,11 +62,11 @@
                         <p class="text-sm text-charcoal-light">{{ area.outcome }}</p>
                     </div>
                 </div>
-                <ul class="mt-4 grid gap-1.5 sm:grid-cols-2">
+                <ul class="mt-4 grid grid-cols-2 gap-1 sm:gap-1.5">
                     {% for group in area.groups %}
-                    <li id="{{ group.key }}" class="mk-join-item flex scroll-mt-24 items-center gap-3 rounded-lg p-2 sm:[&:last-child:nth-child(odd)]:col-span-2" data-group="{{ group.key }}" title="{{ group.line }}">
-                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-parchment text-forest">{% include "marketing/_icon.html" with name=group.icon cls="h-[18px] w-[18px]" %}</span>
-                        <span class="font-semibold leading-snug text-charcoal">{{ group.title }}</span>
+                    <li id="{{ group.key }}" class="mk-join-item flex scroll-mt-24 items-center gap-2 rounded-lg p-1.5 [&:last-child:nth-child(odd)]:col-span-2 sm:gap-3 sm:p-2" data-group="{{ group.key }}" title="{{ group.line }}">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-parchment text-forest sm:h-8 sm:w-8">{% include "marketing/_icon.html" with name=group.icon cls="h-4 w-4 sm:h-[18px] sm:w-[18px]" %}</span>
+                        <span class="text-sm font-semibold leading-snug text-charcoal sm:text-base">{{ group.title }}</span>
                     </li>
                     {% endfor %}
                 </ul>
