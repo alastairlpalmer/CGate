@@ -133,6 +133,58 @@ async function run(kind) {
     await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
     check(t('a click outside the stage and the panel closes the viewer'), true);
   }
+
+  // 5. The actions in the panel (stage 3): the same two as the menu on each
+  // photo. The phone run and the computer run use the same horse, so each
+  // one makes a different photo the profile picture.
+  const pick = kind === 'phone' ? 1 : 2;
+  const openAt = async (i) => {
+    await triggers.nth(i).scrollIntoViewIfNeeded();
+    await act(triggers.nth(i));
+    await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+    await page.waitForFunction(() => !Alpine.store('lightbox').loading);
+  };
+  const del = page.locator('#lightbox-panel [data-testid="viewer-delete"]');
+  const prof = page.locator('#lightbox-panel [data-testid="viewer-profile"]');
+  await openAt(pick);
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/viewer-${kind}-actions.png` });
+  check(t('the panel shows no template code'), !/\{#|#\}|\{%/.test(await page.locator('.lb-panel').innerText()));
+  check(t('the panel has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+  const delBox = await del.boundingBox();
+  const profBox = await prof.boundingBox();
+  const foot = await page.locator('.lb-panel-foot').boundingBox();
+  check(t('Delete is at the left of the footer, the other button at the right'), delBox.x - foot.x < 40 && foot.x + foot.width - (profBox.x + profBox.width) < 40 && delBox.x + delBox.width <= profBox.x, JSON.stringify([foot, delBox, profBox]));
+  check(t('each button is 44px high or more on a phone'), kind !== 'phone' || (delBox.height >= 44 && profBox.height >= 44), JSON.stringify([delBox.height, profBox.height]));
+  check(t('the buttons are in the viewer, not off the screen'), profBox.y + profBox.height <= view.height + 1, JSON.stringify([profBox, view]));
+  await act(prof);
+  await page.waitForSelector('[data-testid="profile-mark"]');
+  await page.waitForLoadState('networkidle');
+  check(t('"Use as profile picture" closes the viewer and stays on the horse page'), !(await page.locator('#lightbox-panel').isVisible()) && new URL(page.url()).pathname === `/horses/${HORSE}/`, page.url());
+  check(t('the page can scroll after the action'), await page.evaluate(() => !document.documentElement.classList.contains('overflow-hidden')));
+  const marked = await page.evaluate(() => {
+    const list = Array.from(document.querySelectorAll('[data-lightbox-group="horse-photos"]')).filter((el) => el.getClientRects().length);
+    return list.findIndex((el) => el.parentElement.querySelector('[data-testid="profile-mark"]'));
+  });
+  check(t('that photo has the "Profile" mark'), marked === pick, marked);
+  await openAt(pick);
+  check(t('the profile photo has Delete only'), await del.isVisible() && (await prof.count()) === 0);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
+
+  // Delete: no confirm step, and Undo on the message.
+  await openAt(0);
+  await act(del);
+  await page.waitForSelector('[data-testid="toast-undo"]');
+  await page.waitForLoadState('networkidle');
+  check(t('Delete closes the viewer and takes the photo off the page'), !(await page.locator('#lightbox-panel').isVisible()) && (await triggers.count()) === 2, await triggers.count());
+  check(t('after Delete the address is the horse page'), new URL(page.url()).pathname === `/horses/${HORSE}/`, page.url());
+  await act(page.locator('[data-testid="toast-undo"]').first());
+  await page.waitForFunction(() => Array.from(document.querySelectorAll('[data-lightbox-group="horse-photos"]')).filter((el) => el.getClientRects().length).length === 3);
+  check(t('Undo puts the photo back'), (await triggers.count()) === 3);
+  await page.goBack();
+  await page.waitForTimeout(400);
+  check(t('Back after the actions does not open the viewer again'), !(await page.locator('#lightbox-panel').isVisible()));
   check(t('no script error and no server error'), errors.length === 0, errors.join(' | '));
   await browser.close();
 }

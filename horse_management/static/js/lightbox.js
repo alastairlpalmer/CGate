@@ -16,6 +16,9 @@
  *   data-lightbox-details  JSON list of {label, value, href} rows for the
  *                          details panel (href optional, same site only).
  *                          Without it, the panel shows the caption.
+ *   data-lightbox-actions  JSON object {delete, profile}: the addresses the
+ *                          buttons in the panel post to (same site only).
+ *                          Without it, the panel has no such buttons.
  *
  * Zoom, drag, pinch and swipe are in static/js/lightbox_zoom.js.
  *
@@ -37,10 +40,23 @@
         return rows.filter(function (row) {
             return row && row.label && row.value !== undefined && row.value !== null && row.value !== '';
         }).map(function (row) {
-            var href = typeof row.href === 'string' ? row.href : '';
-            if (href.charAt(0) !== '/' || href.charAt(1) === '/') { href = ''; }
-            return { label: String(row.label), value: String(row.value), href: href };
+            return { label: String(row.label), value: String(row.value), href: local(row.href) };
         });
+    }
+
+    // A link or a form address must stay on this site: one "/" at the start.
+    function local(url) {
+        return typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/' ? url : '';
+    }
+
+    // The addresses that "Delete" and "Use as profile picture" post to.
+    function actionsFrom(raw) {
+        var set = null;
+        if (raw) {
+            try { set = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { set = null; }
+        }
+        set = set && typeof set === 'object' ? set : {};
+        return { 'delete': local(set['delete']), profile: local(set.profile) };
     }
 
     // The second part of the viewer, once.
@@ -63,7 +79,8 @@
             title: el.getAttribute('data-lightbox-title') || '',
             caption: el.getAttribute('data-lightbox-caption') || '',
             href: el.getAttribute('data-lightbox-href') || '',
-            details: detailsFrom(el.getAttribute('data-lightbox-details'))
+            details: detailsFrom(el.getAttribute('data-lightbox-details')),
+            actions: actionsFrom(el.getAttribute('data-lightbox-actions'))
         };
     }
 
@@ -98,6 +115,7 @@
             failed: false,
             shownSrc: '',   // the photo the <img> has now
             details: [],
+            actions: actionsFrom(null),
             opener: null,   // the trigger element, for focus return
             // Zoom, drag, pinch, swipe and the Tab trap are in
             // static/js/lightbox_zoom.js, which loads when the viewer first
@@ -146,6 +164,7 @@
                 this.caption = photo.caption;
                 this.href = photo.href;
                 this.details = detailsFrom(photo.details);
+                this.actions = actionsFrom(photo.actions);
                 // The same photo again (a click on the lit small photo) is
                 // already loaded: no load event will come.
                 this.loading = photo.src !== this.shownSrc;
