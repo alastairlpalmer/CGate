@@ -185,6 +185,88 @@ async function run(kind) {
   await page.goBack();
   await page.waitForTimeout(400);
   check(t('Back after the actions does not open the viewer again'), !(await page.locator('#lightbox-panel').isVisible()));
+
+  // 6. The same actions for the photos of an injury. From the page of the
+  // injury, an action comes back to that page.
+  const INJURY = Number(db(`
+from datetime import timedelta
+from django.core.files import File
+from django.utils import timezone
+from core.models import HorsePhoto
+from core.photos import photo_time
+from health.models import ConditionPhoto, MedicalCondition
+today = timezone.localdate()
+cut = MedicalCondition.objects.create(horse_id=${HORSE}, name='Viewer cut', kind='injury', diagnosed_date=today - timedelta(days=3))
+for back in (3, 0):
+    photo = HorsePhoto(horse_id=${HORSE}, category='injury', taken_at=photo_time(today - timedelta(days=back)))
+    with open('${A}/small.jpg', 'rb') as source:
+        photo.image.save('cut.jpg', File(source), save=False)
+    photo.save()
+    ConditionPhoto.objects.create(condition=cut, photo=photo)
+print(cut.pk)
+`));
+  try {
+    const path = `/health/injuries/${INJURY}/`;
+    await page.goto(`${BASE}${path}`);
+    await page.waitForLoadState('networkidle');
+    const cuts = page.locator(`[data-lightbox-group="injury-${INJURY}"]:visible`);
+    check(t('the injury page has the two photos'), (await cuts.count()) === 2, await cuts.count());
+    await cuts.first().scrollIntoViewIfNeeded();
+    await act(cuts.first());
+    await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+    await page.waitForFunction(() => !Alpine.store('lightbox').loading);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/viewer-${kind}-injury.png` });
+    check(t('the viewer of an injury photo has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+    await act(del);
+    await page.waitForSelector('[data-testid="toast-undo"]');
+    await page.waitForLoadState('networkidle');
+    check(t('Delete from the injury comes back to the page of the injury'), new URL(page.url()).pathname === path && !(await page.locator('#lightbox-panel').isVisible()), page.url());
+    check(t('the injury has one photo less'), (await cuts.count()) === 1, await cuts.count());
+    await act(page.locator('[data-testid="toast-undo"]').first());
+    await page.waitForFunction((sel) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getClientRects().length).length === 2, `[data-lightbox-group="injury-${INJURY}"]`);
+    check(t('Undo puts the injury photo back, on the page of the injury'), new URL(page.url()).pathname === path, page.url());
+    await cuts.first().scrollIntoViewIfNeeded();
+    await act(cuts.first());
+    await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+    await act(prof);
+    await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
+    await page.waitForLoadState('networkidle');
+    check(t('"Use as profile picture" from the injury comes back to the page of the injury'), new URL(page.url()).pathname === path && /profile picture updated/.test(await page.locator('body').innerText()), page.url());
+
+    // The pop-out on the horse page: the action shows the horse page.
+    await page.goto(`${BASE}/horses/${HORSE}/`);
+    await page.waitForLoadState('networkidle');
+    const opener = page.locator('#notes-conditions li', { hasText: 'Viewer cut' }).locator('[data-testid="injury-open"]');
+    await opener.scrollIntoViewIfNeeded();
+    await act(opener);
+    await page.waitForSelector(`#popup-body [data-lightbox-group="injury-${INJURY}"]`);
+    const inPop = page.locator(`#popup-body [data-lightbox-group="injury-${INJURY}"]`);
+    await page.waitForTimeout(500);
+    const popVisible = await inPop.first().isVisible();
+    if (popVisible) {
+      await inPop.last().scrollIntoViewIfNeeded();
+      await act(inPop.last());
+      await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+      check(t('in the pop-out, the viewer has Delete'), await del.isVisible());
+      await act(del);
+      await page.waitForSelector('[data-testid="toast-undo"]');
+      await page.waitForLoadState('networkidle');
+      check(t('Delete from the pop-out shows the horse page, with no viewer and no pop-out'), new URL(page.url()).pathname === `/horses/${HORSE}/` && !(await page.locator('#lightbox-panel').isVisible()) && !(await page.locator('#popup-body [data-lightbox-src]').first().isVisible().catch(() => false)), page.url());
+      check(t('the page can scroll after Delete from the pop-out'), await page.evaluate(() => !document.documentElement.classList.contains('overflow-hidden')));
+    } else {
+      check(t('the pop-out of the injury opens'), false, 'the photos did not show');
+    }
+  } finally {
+    db(`
+from core.models import Horse, HorsePhoto
+from health.models import MedicalCondition
+HorsePhoto.all_objects.filter(condition_link__condition_id=${INJURY}).delete()
+MedicalCondition.objects.filter(pk=${INJURY}).delete()
+Horse.objects.filter(pk=${HORSE}).update(photo='')
+print('ok')
+`);
+  }
   check(t('no script error and no server error'), errors.length === 0, errors.join(' | '));
   await browser.close();
 }

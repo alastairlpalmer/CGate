@@ -281,8 +281,15 @@ The work is in three stages:
    trigger gives the addresses in `data-lightbox-actions`; the script takes
    an address only if it is on this site. Delete has no confirm step: its
    message has Undo. The photo that the profile picture came from has no
-   "Use as profile picture". The photos of an injury, a vet visit and a
-   treatment have no actions in the viewer: their own pages have them.
+   "Use as profile picture".
+4. **Done:** the same two actions for the photos of an injury (the page of
+   the injury and its pop-out), for a person with full access to Horses.
+   From the page of the injury, an action comes back to that page: the
+   trigger gives it as `next`, and the two photo views use it when it is on
+   this site. From the pop-out, an action shows the horse page.
+   `core/photo_details.py` (`actions`) makes the addresses. The photo
+   strips of a vet visit, of a treatment and of the Timeline have no
+   actions in the viewer.
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).

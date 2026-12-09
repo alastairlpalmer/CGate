@@ -130,7 +130,7 @@ photos), loose_visits, visit_reason, treatments (each with its photos); saved_no
                 {% for photo in pair %}
                 <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="relative block cursor-zoom-in"
                    data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
-                   data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="injury-pair-{{ condition.pk }}">
+                   data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% if photo.viewer_actions %}data-lightbox-actions="{{ photo.viewer_actions }}"{% endif %} data-lightbox-group="injury-pair-{{ condition.pk }}">
                     <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                          alt="{% if forloop.first %}First{% else %}Latest{% endif %} photo of {{ condition.name }}, {{ photo.day_label|lower }}"
                          class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" decoding="async">
@@ -155,7 +155,7 @@ photos), loose_visits, visit_reason, treatments (each with its photos); saved_no
                         {% for photo in group.photos %}
                         <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="relative block cursor-zoom-in"
                            data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ condition.name }}"
-                           data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="injury-{{ condition.pk }}">
+                           data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% if photo.viewer_actions %}data-lightbox-actions="{{ photo.viewer_actions }}"{% endif %} data-lightbox-group="injury-{{ condition.pk }}">
                             <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                                  alt="Photo of {{ condition.name }}, {{ photo.day_label|lower }}{% if photo.from_visit %}, from a vet visit{% elif photo.from_treatment %}, from a treatment{% endif %}"
                                  class="w-full aspect-square object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">

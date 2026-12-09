@@ -1441,7 +1441,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         if has_feature_access(self.request.user, 'horses', LEVEL_FULL):
             for photo in context['photos']:
                 photo.viewer_actions = json.dumps(
-                    _photo_viewer_actions(photo, context['profile_photo_pk']))
+                    photo_details.actions(photo, context['profile_photo_pk']))
         # Any other horse with the same chip or UELN: a warning in the
         # banner's facts. The rest of the identity is in the pop-up
         # (horse_identity, "All details").
@@ -2128,18 +2128,6 @@ def horse_preview(request, pk):
         # What is due, in words, under the name.
         'due_line': preview_due(credential_rows, request.user) if horse.is_active else None,
     })
-
-
-def _photo_viewer_actions(photo, profile_photo_pk=None):
-    """Where the viewer's buttons post to, for one photo of the Photos card.
-
-    The photo that the profile picture came from has no "Use as profile
-    picture", as in the menu on the photo.
-    """
-    actions = {'delete': reverse('horse_photo_delete', args=[photo.pk])}
-    if photo.pk != profile_photo_pk:
-        actions['profile'] = reverse('horse_photo_set_profile', args=[photo.pk])
-    return actions
 
 
 def _photo_viewer_details(photo):
