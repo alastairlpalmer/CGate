@@ -88,6 +88,13 @@ COMING = [
 ]
 _COMING = {item['key']: item for item in COMING}
 
+# Pricing: every feature, as a short tag (all in every tier), then what is
+# coming. True of the app today (templates/help/articles/).
+PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Owners and co-owners',
+                'Staff and the rota', 'Invoices and payments', 'Extras', 'Costs', 'Xero', 'Owner emails',
+                'Phone, tablet and computer', 'Set-up and data move']
+PRICING_SOON = ['Training', 'Breeding']
+
 # Every feature group, for checks (tests).
 FEATURES = GROUPS + [EVERY_YARD]
 
@@ -201,22 +208,19 @@ def area_page(key):
     topics = [{'slug': slug, 'heading': page['heading']} for slug, page in TOPIC_PAGES.items() if page['area'] == key]
     return {**area, **AREA_PAGES[key], 'videos': films, 'tabs': AREAS, 'topics': topics}
 
-# The bands: one price a month for each size of yard, with every feature.
-# "up_to" is the most horses in the band. Above the last band we agree a
-# price with the yard. We count the horses on the yard on the 1st of each
-# month (PRICING_FAQ).
+# The tiers: one price a month for each size of yard, with every feature
+# (decision of 9 December 2026: three tiers, simpler to read). "up_to" is the
+# most horses in the tier; the last tier has no limit. We count the horses
+# on the yard on the 1st of each month (PRICING_FAQ).
 BANDS = [
-    {'key': 'small', 'name': 'Small yard', 'up_to': 15, 'price': Decimal('39')},
-    {'key': 'medium', 'name': 'Medium yard', 'up_to': 40, 'price': Decimal('99')},
-    {'key': 'large', 'name': 'Large yard', 'up_to': 80, 'price': Decimal('179')},
-    {'key': 'very-large', 'name': 'Very large yard', 'up_to': 150, 'price': Decimal('279')},
+    {'key': 'small', 'name': 'Small yard', 'up_to': 30, 'price': Decimal('39')},
+    {'key': 'medium', 'name': 'Medium yard', 'up_to': 99, 'price': Decimal('149')},
+    {'key': 'large', 'name': 'Large yard', 'up_to': None, 'price': Decimal('279')},
 ]
 # Pay for a year: 12 months for the price of YEAR_MONTHS_PAID.
 YEAR_MONTHS_PAID = 10
 EXAMPLE_HORSES = 20
-# The slider on Pricing goes a little past the last band; the box takes any
-# number. MAX_HORSES only stops nonsense input.
-SLIDER_MAX = 200
+# MAX_HORSES only stops nonsense input (the Contact form).
 MAX_HORSES = 100_000
 
 
@@ -229,40 +233,43 @@ def money(amount):
 _low = 1
 for _band in BANDS:
     _band['from'] = _low
-    _band['horses_label'] = f"Up to {_band['up_to']} horses" if _low == 1 else f"{_low} to {_band['up_to']} horses"
+    if _band['up_to'] is None:
+        _band['horses_label'] = f'{_low} horses or more'
+    elif _low == 1:
+        _band['horses_label'] = f"Up to {_band['up_to']} horses"
+    else:
+        _band['horses_label'] = f"{_low} to {_band['up_to']} horses"
     _band['price_label'] = money(_band['price'])
     _band['year_label'] = money(_band['price'] * YEAR_MONTHS_PAID)
-    _low = _band['up_to'] + 1
-# The most horses in a band, and the lowest price: "from £39 a month".
-MOST_IN_A_BAND = BANDS[-1]['up_to']
+    _low = (_band['up_to'] or 0) + 1
+_BANDS = {band['key']: band for band in BANDS}
+# The lowest price: "from £39 a month".
 FROM_PRICE = BANDS[0]['price_label']
 
 
 def band_for(horses):
-    """The band for a number of horses, or None above the last band."""
-    return next((band for band in BANDS if horses <= band['up_to']), None)
+    """The tier for a number of horses."""
+    return next(band for band in BANDS if band['up_to'] is None or horses <= band['up_to'])
 
 
 def quote(horses):
-    """The price for a yard of ``horses``.
-
-    The Pricing page's script (js/marketing.js) picks the same band; the
-    server does it again for the quote sent with a Contact message.
-    """
+    """The price for a yard of ``horses``: its tier."""
     try:
         horses = max(1, min(int(horses), MAX_HORSES))
     except (TypeError, ValueError):
         horses = EXAMPLE_HORSES
-    band = band_for(horses)
-    return {'horses': horses, 'band': band, 'custom': band is None}
+    return {'horses': horses, 'band': band_for(horses)}
 
 
 def quote_from_spec(spec):
-    """A quote from "horses=22" (the Contact link), or None. Older links may
-    also have a plan and add-ons: they no longer change the price."""
+    """A quote from "band=medium" (a tier's button on Pricing) or "horses=22"
+    (an older link), or None. A plan or add-ons in an older link change nothing."""
     from urllib.parse import parse_qs
 
     values = parse_qs(spec or '')
+    band = _BANDS.get((values.get('band') or [''])[0])
+    if band:
+        return {'horses': None, 'band': band}
     if 'horses' not in values:
         return None
     return quote(values['horses'][0])
@@ -270,10 +277,9 @@ def quote_from_spec(spec):
 
 def quote_summary(q):
     """One line for the team's email and the admin."""
-    if q['custom']:
-        return f"{q['horses']} horses · more than {MOST_IN_A_BAND}: we agree a price"
     band = q['band']
-    return (f"{q['horses']} horses · {band['name']} ({band['horses_label']}) · {band['price_label']} a month + VAT, "
+    horses = f"{q['horses']} horses · " if q['horses'] else ''
+    return (f"{horses}{band['name']} ({band['horses_label']}) · {band['price_label']} a month + VAT, "
             f"or {band['year_label']} a year")
 
 
@@ -285,15 +291,13 @@ PRICING_FAQ = [
      'Every feature: horses, health, feed, fields and the map, owners, invoices, extras, Xero, staff and the rota. '
      'Training and Breeding too, when they\'re out. There are no add-ons.'),
     ('How do you count horses?',
-     'We count the horses on your yard on the 1st of each month. If you\'re over your band for 2 months in a row, '
+     'We count the horses on your yard on the 1st of each month. If you\'re over your tier for 2 months in a row, '
      'you move up. If you go under it, you move down the next month.'),
     ('How does billing work?',
-     'One bill a month for your band, plus VAT. Or pay for a year, and get 2 months free. Set-up and moving your '
+     'One bill a month for your tier, plus VAT. Or pay for a year, and get 2 months free. Set-up and moving your '
      'data in are included.'),
     ('Do you charge for each member of staff?',
      'No. The price is for the yard. Each member of staff can have their own login.'),
-    (f'What if we have more than {MOST_IN_A_BAND} horses?',
-     'We\'ll agree a price with you. Ask us, and tell us how many horses you have.'),
     ('How hard is it to get started?',
      'We do most of it. We set up your horses, owners, stables, fields, livery rates and staff logins with you, '
      'and you check everything before you go live.'),
@@ -339,6 +343,16 @@ RESULTS = [
      'come by email. Each owner\'s record shows their horses, what they owe and what they paid.'),
 ]
 
+# The last tile beside RESULTS (Home and About), in forest: the yards and
+# parts we are building for next. None of these is out yet.
+COMING_NEXT = {
+    'tag': 'Coming next',
+    'title': 'For every kind of yard',
+    'items': ['Racehorse training', 'Chukka and lot management', 'Breeding programmes', 'Breaking and pre-training'],
+    'line': 'Tell us what your yard needs, and help us build it.',
+    'link': 'Become a build partner',
+}
+
 CONTACT_STEPS = [
     ('We read your message', 'One of us reads every message. No automated sales emails.'),
     ('We reply within 1 working day', 'By email. We\'ll answer your question, or find a time for a demo.'),
@@ -383,8 +397,8 @@ ABOUT = {
 # does it. Each has its own address, title, steps, video and questions.
 # Every claim is true of the app today (xero_integration, invoicing).
 # One line for the price, used on the search pages and guides.
-_PRICE_LINE = (', '.join(f"{band['price_label']} up to {band['up_to']}" for band in BANDS[:-1])
-               + f" and {BANDS[-1]['price_label']} up to {BANDS[-1]['up_to']} horses")
+_PRICE_LINE = (f"{BANDS[0]['price_label']} a month up to {BANDS[0]['up_to']} horses, {BANDS[1]['price_label']} for "
+               f"{BANDS[1]['from']} to {BANDS[1]['up_to']} and {BANDS[2]['price_label']} for {BANDS[2]['from']} or more")
 # The date of the last change to a search page's facts, shown on the page.
 # Change it when a fact on the page changes (docs/AI_SEARCH_PLAN.md, part 3).
 _CHECKED = date(2026, 12, 8)
@@ -436,7 +450,7 @@ TOPIC_PAGES = {
             ('Do we need Xero to use Cgate?', 'No. Cgate makes and emails the invoices without Xero. The Xero '
                                               'link is for yards that keep their accounts in Xero.'),
             ('Does the Xero link cost more?', f'No. Every yard gets every feature, the Xero link too: {FROM_PRICE} a '
-                                              'month for up to 15 horses, plus VAT.'),
+                                              f'month for up to {BANDS[0]["up_to"]} horses, plus VAT.'),
             ('Who sends the invoice to the owner?', 'Cgate emails it to each owner, from your yard. The same invoice '
                                                     'is in Xero, for your accounts.'),
             ('Do we send each invoice to Xero by hand?', 'No. Send one invoice, or tick the whole month and send them '
@@ -481,7 +495,7 @@ TOPIC_PAGES = {
                                               'up to date.'),
             ('Do we need Xero?', 'No. Cgate makes, sends and follows up invoices without it. The Xero link is there if '
                                  'your accounts are in Xero.'),
-            ('Does invoicing cost more?', f'No. Every yard gets every feature: {_PRICE_LINE} a month, plus VAT.'),
+            ('Does invoicing cost more?', f'No. Every yard gets every feature: {_PRICE_LINE}, plus VAT.'),
         ],
         'og_image_alt': 'Cgate: livery yard invoicing. The Charges screen, in an example yard.',
         'updated': _CHECKED,
@@ -546,7 +560,7 @@ TOPIC_PAGES = {
         'faq': [
             ('How much does livery yard software cost?', 'Most products charge per horse each month, per module, or '
                                                          'a fixed fee. Cgate charges one price for your size of yard, '
-                                                         f'with every feature: {_PRICE_LINE} a month, plus VAT.'),
+                                                         f'with every feature: {_PRICE_LINE}, plus VAT.'),
             ('What is the difference between livery yard software and accounting software?',
              'Livery yard software does the yard\'s side: horses, owners, health, fields, extras and invoices. '
              'Accounting software, such as Xero, keeps the ledger, the bank and VAT. Cgate does the yard\'s side '
@@ -612,7 +626,7 @@ TOPIC_PAGES = {
                                               'into Cgate. You check it before you go live.'),
             ('Which features do I get?', 'All of them: horses, health, feed, fields, owners, invoices, extras, '
                                          f'Xero and staff. The price depends only on your number of horses: '
-                                         f'{_PRICE_LINE} a month, plus VAT.'),
+                                         f'{_PRICE_LINE}, plus VAT.'),
             ('Can I get my data out again?', 'Yes. You can export your horses and owners at any time.'),
             ('Can I try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own horses and '
                                     'owners.'),

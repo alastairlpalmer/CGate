@@ -2,100 +2,56 @@
 {% load marketing_search %}
 {% block title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
 {% block og_title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
-{% block description %}Cgate pricing: one price for your size of yard, with every feature. From {{ from_price }} a month for up to 15 horses, plus VAT. Set-up included.{% endblock %}
-{% block og_description %}Cgate pricing: one price for your size of yard, with every feature. From {{ from_price }} a month for up to 15 horses, plus VAT. Set-up included.{% endblock %}
+{% block description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
+{% block og_description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
 {% block structured_data %}{% faq_json_ld faq %}{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with title="One price for your yard, with everything in it" intro="Tell us how many horses you have. Every yard gets every feature, and set-up and moving your data in are included. Prices are plus VAT." %}
+{% include "marketing/_page_intro.html" with title="One price for your yard, with everything in it" intro="Three tiers, by the number of horses. Every tier has every feature, and set-up and moving your data in are included. Prices are plus VAT." %}
 
 {% comment %}
-The bands (content.BANDS). The number of horses picks one: the server
-marks it, so the page is right without the script, and js/marketing.js
-("Pricing") does the same as the number changes. The button takes the
-number to Contact.
+Every feature as a short tag (content.PRICING_TAGS), then the three tiers
+(content.BANDS). Each tier's button takes it to Contact (band=...).
+?horses=22 marks that yard's tier ("Your yard").
 {% endcomment %}
-<section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="prices-title">
+<section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="included-title">
     <div class="mk-container pb-20 pt-12 lg:pb-24 lg:pt-14">
-        <h2 id="prices-title" class="sr-only">Prices</h2>
-        <form data-bands-form action="{% url 'marketing:contact' %}" method="get">
-            <div class="flex flex-col gap-5 rounded-xl border border-charcoal/10 bg-parchment p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-7">
-                <div class="min-w-0 flex-1">
-                    <label for="calc-horses" class="font-heading text-lg font-semibold text-charcoal">How many horses at your yard?</label>
-                    <input type="range" min="1" max="{{ slider_max }}" value="{% if quote.horses > slider_max %}{{ slider_max }}{% else %}{{ quote.horses }}{% endif %}" data-horse-slider aria-label="Number of horses" class="mk-range mt-1 w-full">
-                    <div class="flex justify-between text-xs text-charcoal-light"><span>1</span><span>{{ slider_max }}+ (type more in the box)</span></div>
-                </div>
-                <div class="flex items-center self-start rounded-lg border border-charcoal/15 bg-white sm:self-center">
-                    <button type="button" data-step="-1" class="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-charcoal transition hover:bg-parchment" aria-label="One horse fewer">&minus;</button>
-                    <input id="calc-horses" name="horses" type="number" inputmode="numeric" min="1" max="{{ max_horses }}" value="{{ quote.horses }}" data-horses
-                           class="h-11 w-20 border-0 bg-transparent text-center font-heading text-2xl text-charcoal focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none">
-                    <button type="button" data-step="1" class="flex h-11 w-11 items-center justify-center rounded-lg text-xl text-charcoal transition hover:bg-parchment" aria-label="One horse more">+</button>
-                </div>
-            </div>
+        <h2 id="included-title" class="font-heading text-lg font-semibold text-charcoal">Every feature, in every tier</h2>
+        <ul class="mt-4 flex flex-wrap gap-2">
+            {% for tag in tags %}
+            <li class="inline-flex items-center gap-1.5 rounded-full bg-parchment px-3 py-1.5 text-sm font-medium text-charcoal ring-1 ring-charcoal/10">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 text-meadow" %}{{ tag }}</li>
+            {% endfor %}
+            {% for tag in soon %}
+            <li class="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1.5 text-sm font-medium text-sand">{{ tag }}<span class="text-xs text-sand/80">coming very soon</span></li>
+            {% endfor %}
+        </ul>
 
-            <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {% for band in bands %}
-                <article class="mk-band {% if quote.band.key == band.key %}is-current{% endif %}" data-band data-up-to="{{ band.up_to }}" data-price="{{ band.price_label }}" data-name="{{ band.name }}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
-                    <div class="flex items-start justify-between gap-2">
-                        <h3 id="band-{{ band.key }}" class="font-heading text-lg font-semibold text-charcoal">{{ band.name }}</h3>
-                        <span class="mk-band-tag">Your yard</span>
-                    </div>
-                    <p class="text-charcoal-light">{{ band.horses_label }}</p>
-                    <p class="mt-5 flex items-baseline gap-1.5">
-                        <span class="font-heading text-4xl font-semibold tracking-[-0.025em] text-charcoal">{{ band.price_label }}</span>
-                        <span class="text-charcoal-light">a month</span>
-                    </p>
-                    <p class="mt-1 text-sm text-charcoal-light">or {{ band.year_label }} a year: 2 months free</p>
-                </article>
-                {% endfor %}
-            </div>
-
-            <div class="mt-6 flex flex-col gap-4 rounded-xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-7" aria-live="polite">
-                <p data-out-priced {% if quote.custom %}hidden{% endif %}>
-                    <span class="font-heading text-3xl font-semibold" data-out="monthly">{{ quote.band.price_label }}</span>
-                    <span class="text-white/80">a month + VAT for <span data-out="horses">{{ quote.horses }}</span> horses</span>
+        <h2 class="sr-only">Prices</h2>
+        <div class="mt-10 grid gap-5 md:grid-cols-3">
+            {% for band in bands %}
+            <article class="mk-band {% if quote.band.key == band.key %}is-current{% endif %}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
+                <div class="flex items-start justify-between gap-2">
+                    <h3 id="band-{{ band.key }}" class="font-heading text-xl font-semibold text-charcoal">{{ band.name }}</h3>
+                    <span class="mk-band-tag">Your yard</span>
+                </div>
+                <p class="text-charcoal-light">{{ band.horses_label }}</p>
+                <p class="mt-6 flex items-baseline gap-1.5">
+                    <span class="font-heading text-5xl font-semibold tracking-[-0.025em] text-charcoal">{{ band.price_label }}</span>
+                    <span class="text-charcoal-light">a month</span>
                 </p>
-                <p data-out-custom class="font-heading text-xl font-semibold" {% if not quote.custom %}hidden{% endif %}>More than {{ most_in_a_band }} horses? We'll agree a price with you.</p>
-                <input type="hidden" name="topic" value="offer">
-                <button type="submit" class="mk-btn mk-btn-primary shrink-0">Start a free trial {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
-            </div>
-            <p class="mt-5 text-charcoal-light">Every yard: a free {{ trial_days }}-day trial, month by month with {{ notice }}'s notice, no charge for each member of staff, and set-up and moving your data in included.</p>
-        </form>
-    </div>
-</section>
-
-{# Every feature, for every yard: the same groups as Home, then what is coming, then what every yard gets. #}
-<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="included-title">
-    <div class="mk-container mk-section">
-        <h2 id="included-title" class="mk-h2">Every feature, for every yard</h2>
-        <p class="mk-lead mt-4 max-w-2xl">There are no plans and no add-ons. The price depends only on your number of horses.</p>
-        <div class="mt-10 grid gap-x-12 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
-            {% for area in areas %}{% if area.groups %}
-            <div>
-                <h3 class="mk-h3">{{ area.name }}</h3>
-                <ul class="mt-3 space-y-3">
-                    {% for group in area.groups %}
-                    <li id="{{ group.key }}" class="flex scroll-mt-24 items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}<span><span class="block font-semibold text-charcoal">{{ group.title }}</span><span class="block text-charcoal-light">{{ group.line }}</span></span></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}{% endfor %}
-            <div id="{{ every_yard.key }}" class="scroll-mt-24">
-                <h3 class="mk-h3">{{ every_yard.title }}</h3>
-                <ul class="mt-3 space-y-2.5">
-                    {% for point in every_yard.points %}<li class="flex items-start gap-2.5 text-charcoal">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
-                </ul>
-                <p class="mt-6 flex flex-wrap items-center gap-2 text-charcoal"><span class="font-semibold">Training and Breeding</span><span class="mk-tag">Coming very soon</span></p>
-                <p class="mt-1 text-charcoal-light">In every yard's price too, when they're out.</p>
-            </div>
+                <p class="mt-1 text-sm text-charcoal-light">or {{ band.year_label }} a year: 2 months free</p>
+                <a href="{% url 'marketing:contact' %}?band={{ band.key }}&amp;topic=offer" class="mk-btn mk-btn-primary mt-8">Start a free trial</a>
+            </article>
+            {% endfor %}
         </div>
+        <p class="mt-6 text-charcoal-light">Every tier: a free {{ trial_days }}-day trial, month by month with {{ notice }}'s notice, no charge for each member of staff, and set-up and moving your data in included.</p>
     </div>
 </section>
 
-<section class="bg-white" aria-labelledby="faq-title">
+<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="faq-title">
     <div class="mk-container mk-section grid gap-8 lg:grid-cols-3">
         <div>
             <h2 id="faq-title" class="mk-h2">Questions</h2>
-            <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}?topic=pricing" class="mk-link">Ask us</a>.</p>
+            <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}?topic=pricing" class="mk-link">Get in touch</a>.</p>
         </div>
         <div class="border-t border-charcoal/10 lg:col-span-2">
             {% for question, answer in faq %}
@@ -111,5 +67,5 @@ number to Contact.
     </div>
 </section>
 
-{# No "Ask for a demo" band here: the button under the prices does that job. #}
+{# No end banner here: each tier has its own button. #}
 {% endblock %}

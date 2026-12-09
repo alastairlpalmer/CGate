@@ -205,7 +205,7 @@ class PageHeadTests(TestCase):
         titles = {
             '/': 'Livery yard management software | Cgate',
             '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
-            '/contact/': 'Ask for a demo | Cgate',
+            '/contact/': 'Get in touch | Cgate',
             '/about/': 'About Cgate: a horse CRM, built on our own farm | Cgate',
             '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
             '/features/manage/': 'Training and breeding records for a yard | Cgate',

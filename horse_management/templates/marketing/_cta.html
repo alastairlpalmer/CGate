@@ -9,6 +9,6 @@ page does not end in two dark blocks (docs/DESIGN_REVIEW.md).
             <h2 id="cta-title" class="mk-h2">{{ cta_title|default:"See Cgate with your own yard" }}</h2>
             <p class="mk-lead mt-3 max-w-xl">{{ cta_line|default:"We'll show you Cgate with your own horses and owners." }}</p>
         </div>
-        <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary shrink-0">{{ cta_button|default:"Ask for a demo" }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+        <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary shrink-0">{{ cta_button|default:"Get in touch" }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
     </div>
 </section>

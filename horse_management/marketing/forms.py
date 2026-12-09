@@ -11,29 +11,27 @@ INPUT = f'{_FIELD} border-sage focus:border-forest'
 INPUT_INVALID = f'{_FIELD} border-error-red'
 
 # The fields in the order the page shows them (contact.html), for the error summary.
-PAGE_ORDER = ('topic', 'name', 'email', 'phone', 'horses', 'yard_name', 'message', 'found_via', 'consent')
+PAGE_ORDER = ('name', 'email', 'phone', 'horses', 'message', 'found_via')
 
 
 class ContactForm(forms.ModelForm):
     # A field people never see. A bot that fills every field fills this one.
     website = forms.CharField(required=False, label='Leave this empty')
-    # "horses=22&modules=fields,invoicing" from the Pricing page. The price
-    # is worked out again from it (content.quote_from_spec), never trusted.
+    # "band=medium" from a tier's button on Pricing (or "horses=22" from an
+    # older link). The price is worked out again from it
+    # (content.quote_from_spec), never trusted.
     quote_spec = forms.CharField(required=False, max_length=200, widget=forms.HiddenInput)
-    consent = forms.BooleanField(
-        label='You can contact me about this message.',
-        error_messages={'required': 'Tick this box, so we can reply to you.'},
-    )
 
     class Meta:
         model = ContactMessage
-        fields = ['topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'message', 'found_via']
+        # A short form (decision of 9 December 2026): the topic comes from the
+        # link (a tier's button, ?topic=), not from a question.
+        fields = ['topic', 'name', 'email', 'phone', 'horses', 'message', 'found_via']
         labels = {'name': 'Your name', 'email': 'Email', 'phone': 'Phone (optional)',
-                  'yard_name': 'Yard name (optional)', 'horses': 'Number of horses (optional)',
-                  'message': 'Message (optional)', 'topic': 'What can we help with?',
+                  'horses': 'Number of horses (optional)', 'message': 'Message (optional)',
                   'found_via': 'How did you find Cgate? (optional)'}
         widgets = {
-            'topic': forms.RadioSelect,
+            'topic': forms.HiddenInput,
             'message': forms.Textarea(attrs={'rows': 5}),
             'horses': forms.NumberInput(attrs={'min': 1, 'inputmode': 'numeric'}),
             'email': forms.EmailInput(attrs={'autocomplete': 'email'}),
@@ -44,7 +42,7 @@ class ContactForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for name, field in self.fields.items():
-            if name in ('topic', 'consent', 'quote_spec'):
+            if name in ('topic', 'quote_spec'):
                 continue
             field.widget.attrs.setdefault('class', INPUT)
         self.fields['website'].widget.attrs.update({'tabindex': '-1', 'autocomplete': 'off'})
@@ -55,6 +53,10 @@ class ContactForm(forms.ModelForm):
         })
         self.fields['horses'].error_messages['invalid'] = 'Enter a whole number.'
         self.fields['found_via'].choices = [('', 'Choose one')] + list(ContactMessage.FoundVia.choices)
+        self.fields['topic'].required = False
+
+    def clean_topic(self):
+        return self.cleaned_data.get('topic') or ContactMessage.Topic.DEMO
 
     def full_clean(self):
         super().full_clean()

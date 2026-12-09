@@ -19,7 +19,7 @@
     var YEAR = 365 * 24 * 60 * 60;
     // The buttons that are counted, by their words. Only these names
     // leave the browser, never other text from the page.
-    var BUTTONS = ['Ask for a demo', 'Claim this offer', 'Work out my price', 'Sign in'];
+    var BUTTONS = ['Get in touch', 'Start a free trial', 'Sign in'];
     // PostHog properties that hold an address.
     var URL_KEYS = ['$current_url', '$referrer', '$initial_current_url', '$initial_referrer', '$session_entry_url'];
 
