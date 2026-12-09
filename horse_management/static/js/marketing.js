@@ -283,46 +283,95 @@
     seen.observe(joins[0].parentNode);
 })();
 
-// The pedigree on Home (templates/marketing/_pedigree_build.html): it builds
-// as the page scrolls. The horse, then its sire and dam, then their sires
-// and dams, each with its lines; then it opens as the horse's page in the
-// app. Scrolling back takes it back. The stage comes from where the picture
-// is in the window. With less motion asked for, or without the script, the
-// horse's page shows whole (the markup as it is).
+// The pedigree on Home (templates/marketing/_pedigree_build.html): a camera
+// on a small copy of the horse page. Close up on the tree, it builds as the
+// page scrolls: the horse, then its sire and dam, then their sires and dams,
+// each with its lines. Then the camera moves back with the scroll, and the
+// horse's page shows round the tree. Scrolling back takes it back. The build
+// uses most of the time the picture is in the window, so it is slow. With
+// less motion asked for, the whole page shows at once. Without the script,
+// only the tree shows (the markup as it is).
 (function () {
     'use strict';
     var box = document.querySelector('[data-ped]');
     if (!box || !window.requestAnimationFrame) { return; }
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var cam = box.querySelector('[data-ped-cam]');
+    var screen = box.querySelector('[data-ped-screen]');
+    var focus = box.querySelector('[data-ped-focus]');
+    if (!cam || !screen || !focus) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var parts = Array.prototype.slice.call(box.querySelectorAll('[data-at]'));
+    var WIDE = 860;
+    var HIGH = 560;
+    var near = null;
+    var far = null;
     var stage = -1;
     var queued = false;
+
+    // Where the tree is on the screen, in design pixels.
+    function offset(el) {
+        var x = 0;
+        var y = 0;
+        while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+        return { x: x, y: y };
+    }
+    // The two camera places: close on the tree, and back on the whole page.
+    function frame() {
+        var w = cam.clientWidth;
+        var h = cam.clientHeight;
+        var at = offset(focus);
+        var fw = focus.offsetWidth;
+        var fh = focus.offsetHeight;
+        var zn = Math.min(w / (fw + 24), h / (fh + 24));
+        near = { z: zn, x: w / 2 - (at.x + fw / 2) * zn, y: h / 2 - (at.y + fh / 2) * zn };
+        var zf = Math.min(w / WIDE, h / HIGH);
+        far = { z: zf, x: (w - WIDE * zf) / 2, y: (h - HIGH * zf) / 2 };
+    }
+    function place(t) {
+        var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        box.style.setProperty('--z', String(near.z + (far.z - near.z) * e));
+        box.style.setProperty('--x', (near.x + (far.x - near.x) * e) + 'px');
+        box.style.setProperty('--y', (near.y + (far.y - near.y) * e) + 'px');
+        box.style.setProperty('--t', String(e));
+    }
     function show(next) {
         if (next === stage) { return; }
         stage = next;
         parts.forEach(function (el) { el.classList.toggle('is-on', Number(el.getAttribute('data-at')) <= stage); });
-        box.classList.toggle('is-app', stage >= 4);
     }
-    // 0 while the top of the picture is below 90% of the window; the whole
-    // horse's page once it is above about 45%.
+    // 0 while the top of the picture is below 95% of the window; the whole
+    // page once it is up at 10%. The tree is built by 62%; then the camera
+    // moves back.
     function measure() {
         queued = false;
         var high = window.innerHeight || document.documentElement.clientHeight;
-        var done = (high * 0.9 - box.getBoundingClientRect().top) / (high * 0.55);
-        show(done < 0.02 ? 0 : done < 0.3 ? 1 : done < 0.55 ? 2 : done < 0.82 ? 3 : 4);
+        var done = (high * 0.95 - cam.getBoundingClientRect().top) / (high * 0.85);
+        show(done < 0.03 ? 0 : done < 0.22 ? 1 : done < 0.42 ? 2 : 3);
+        place(Math.min(1, Math.max(0, (done - 0.62) / 0.33)));
     }
     function later() {
         if (!queued) { queued = true; window.requestAnimationFrame(measure); }
     }
-    // The first stage shows at once, with no movement: a picture already in
-    // view does not flash.
-    box.classList.add('mk-ped-instant', 'is-live');
-    measure();
+
+    box.classList.add('mk-ped-instant', 'is-ready');
+    frame();
+    if (still) {
+        place(1);
+    } else {
+        box.classList.add('is-live');
+        measure();
+        window.addEventListener('scroll', later, { passive: true });
+    }
     window.requestAnimationFrame(function () {
         window.requestAnimationFrame(function () { box.classList.remove('mk-ped-instant'); });
     });
-    window.addEventListener('scroll', later, { passive: true });
-    window.addEventListener('resize', later);
+    // Measure again when the size changes, and once the fonts are in.
+    function again() {
+        frame();
+        if (still) { place(1); } else { later(); }
+    }
+    window.addEventListener('resize', again);
+    window.addEventListener('load', again);
 })();
 
 // The Home hero's demo (templates/marketing/_hero_flow.html): once the
