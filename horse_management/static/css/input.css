@@ -968,7 +968,12 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    as .popup-footer does. A panel is narrow, so a grid for a wide screen
    has one column (two for a grid of four). */
 .popup-page { @apply pb-0; }
-.popup-page > * { max-width: none !important; }
+/* margin: a page centres its content with auto margins. In the column of
+   the sheet those would make the content as narrow as its text. */
+.popup-page > * { max-width: none !important; margin-inline: 0 !important; }
+/* A heading of a part of the form is plain text in the sheet: on a page
+   some have a tinted band and some do not. */
+.popup-page .section-header { @apply bg-transparent border-0 rounded-none pt-3 pb-0; }
 .popup-page .page-title, .popup-page .page-subtitle, .popup-page .breadcrumbs, .popup-page .settings-back { display: none; }
 .popup-page .page-header:not(:has(a, button, form)) { display: none; }
 .popup-page .page-header { @apply px-4 pt-2 mb-0; }
