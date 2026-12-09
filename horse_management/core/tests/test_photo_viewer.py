@@ -156,6 +156,19 @@ class PhotoDetailsTests(TestCase):
         self.assertIn(f'action="{reverse("horse_photo_set_profile", args=[self.photo.pk])}"', body)
         wound.delete()
 
+    def test_the_server_refuses_an_injury_photo_as_the_profile_picture(self):
+        wound = HorsePhoto.objects.create(
+            horse=self.horse, image=jpeg('wound.jpg'), category=HorsePhoto.Category.INJURY,
+            uploaded_by=self.user)
+        self.client.force_login(self.user)
+        before = Horse.objects.get(pk=self.horse.pk).photo.name
+        response = self.client.post(reverse('horse_photo_set_profile', args=[wound.pk]), follow=True)
+        self.assertRedirects(response, reverse('horse_detail', args=[self.horse.pk]))
+        self.assertEqual(Horse.objects.get(pk=self.horse.pk).photo.name, before)
+        self.assertIn('A photo of an injury cannot be the profile picture.',
+                      [str(message) for message in response.context['messages']])
+        wound.delete()
+
     def test_the_page_to_show_after_an_action(self):
         self.assertEqual(photo_details.actions(self.photo, next_url='/health/injuries/3/')['next'],
                          '/health/injuries/3/')

@@ -176,7 +176,13 @@ def horse_photo_set_profile(request, pk):
     horse = photo.horse
 
     if request.method == 'POST':
+        target = safe_next(request, reverse('horse_detail', args=[horse.pk]))
+        # A photo of an injury (a wound, a bandage) is not a profile picture.
+        # No page has a button for it; this stops a request made by hand.
+        if photo.category == HorsePhoto.Category.INJURY:
+            messages.error(request, "A photo of an injury cannot be the profile picture.")
+            return redirect(target)
         _use_as_profile(horse, photo)
         messages.success(request, f"{horse.name}'s profile picture updated.")
-        return redirect(safe_next(request, reverse('horse_detail', args=[horse.pk])))
+        return redirect(target)
     return redirect('horse_detail', pk=horse.pk)
