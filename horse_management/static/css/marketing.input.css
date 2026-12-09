@@ -214,17 +214,21 @@
 
 /* The pedigree on Home (_pedigree_build.html), drawn as the app draws one
    (templates/pedigree/_tree.html): a box for each horse, curved lines
-   between. As it is in the markup, it is the horse's page in the app.
-   js/marketing.js adds .is-live: then each part shows at its stage
-   (.is-on), and the page around it at the end (.is-app). */
-.mk-ped-frame { border-radius: .875rem; background: #fff; padding: .875rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .1), 0 28px 48px -28px rgb(61 90 99 / .45); transition: background-color .4s ease, box-shadow .4s ease, padding .4s ease; }
-.mk-ped-card { border-radius: .625rem; background: #F5F2EA; padding: .75rem; transition: background-color .4s ease, padding .4s ease; }
-.mk-ped-chrome { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s ease, opacity .35s ease; }
-.mk-ped-chrome > div { min-height: 0; overflow: hidden; }
+   between, on a small copy of the horse page. Without the script only the
+   tree shows (in a card). js/marketing.js adds .is-ready: the screen is
+   drawn at 860 x 560 and moved and scaled (--x, --y, --z) like a camera;
+   the page round the tree shows by --t (0 to 1). With .is-live, each part
+   of the tree shows at its stage (.is-on). */
+.mk-ped-cam { position: relative; overflow: hidden; border-radius: .875rem; background: #F5F2EA; box-shadow: 0 0 0 1px rgb(44 44 44 / .1), 0 28px 48px -28px rgb(61 90 99 / .45); }
+.mk-ped:not(.is-ready) .mk-ped-chrome { display: none; }
+.mk-ped:not(.is-ready) .mk-ped-head { padding: .875rem; }
+.mk-ped-head { background: #fff; }
+.mk-ped-pedtitle { padding-bottom: .5rem; font-size: .875rem; color: #4A4A4A; }
+.mk-ped-pedtitle strong { color: #2C2C2C; }
 .mk-ped-tree { display: grid; grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1fr) 1rem minmax(0, 1fr); grid-template-rows: repeat(4, auto); }
-.mk-ped-lines { width: 100%; height: 100%; overflow: visible; }
-.mk-ped-lines path { fill: none; stroke: rgb(44 44 44 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .45s ease; }
-.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .12); border-left: 3px solid transparent; transition: opacity .35s ease var(--d, 0ms), transform .35s ease var(--d, 0ms); }
+.mk-ped-lines { width: 100%; height: 100%; overflow: visible; transition: opacity .2s ease; }
+.mk-ped-lines path { fill: none; stroke: rgb(44 44 44 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .6s ease; }
+.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .12); border-left: 3px solid transparent; transition: opacity .5s ease var(--d, 0ms), transform .5s ease var(--d, 0ms); }
 .mk-ped-node.is-sire { border-left-color: #3D5A63; }
 .mk-ped-node.is-dam { border-left-color: #C9A45C; }
 .mk-ped-node.is-horse { background: #3D5A63; box-shadow: none; }
@@ -235,14 +239,45 @@
 .mk-ped-node.is-horse .mk-ped-name { font-size: .9375rem; color: #fff; }
 .mk-ped-node.is-horse .mk-ped-sfx, .mk-ped-node.is-horse .mk-ped-meta { color: rgb(255 255 255 / .8); }
 .mk-ped.is-live [data-at]:not(.is-on) { opacity: 0; transform: translateX(-12px); }
-.mk-ped.is-live .mk-ped-lines:not(.is-on) { opacity: 1; transform: none; }
+.mk-ped.is-live .mk-ped-lines:not(.is-on) { opacity: 0; transform: none; }
 .mk-ped.is-live .mk-ped-lines:not(.is-on) path { stroke-dashoffset: 1; }
-.mk-ped.is-live:not(.is-app) .mk-ped-frame { background-color: transparent; box-shadow: none; padding: 0; }
-.mk-ped.is-live:not(.is-app) .mk-ped-card { background-color: transparent; padding: 0; }
-.mk-ped.is-live:not(.is-app) .mk-ped-chrome { grid-template-rows: 0fr; opacity: 0; }
-.mk-ped.is-live.is-app .mk-ped-frame { animation: mk-ped-pop .5s cubic-bezier(.2, .8, .2, 1.15); }
 .mk-ped-instant, .mk-ped-instant * { transition: none !important; animation: none !important; }
-@keyframes mk-ped-pop { from { transform: scale(.95); } to { transform: none; } }
+
+/* The camera (.is-ready): a box of fixed shape, and the screen in it. */
+.mk-ped.is-ready .mk-ped-cam { aspect-ratio: 1 / .82; }
+@media (min-width: 640px) { .mk-ped.is-ready .mk-ped-cam { aspect-ratio: 1 / .68; } }
+.mk-ped.is-ready .mk-ped-cam { background: #fff; }
+/* Close up, the tree sits on plain white: the page's background, the card's
+   edge and the line beside the tree show with the page (--t). */
+.mk-ped.is-ready .mk-ped-screen::before { content: ''; position: absolute; inset: 0; background: #F5F2EA; opacity: var(--t, 1); }
+.mk-ped.is-ready .mk-ped-side, .mk-ped.is-ready .mk-ped-page { position: relative; }
+.mk-ped.is-ready .mk-ped-screen { position: absolute; left: 0; top: 0; display: flex; width: 860px; height: 560px; transform-origin: 0 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)); transition: transform .15s linear; }
+.mk-ped.is-ready .mk-ped-chrome { opacity: var(--t, 1); }
+.mk-ped-side { display: flex; width: 64px; flex: none; flex-direction: column; align-items: center; gap: 14px; background: #3D5A63; padding-top: 16px; color: #E6E1D1; }
+.mk-ped-logo { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; margin-bottom: 8px; color: #fff; }
+.mk-ped-nav { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; border-radius: 8px; opacity: .75; }
+.mk-ped-nav.is-here { background: rgb(230 225 209 / .18); opacity: 1; }
+.mk-ped-page { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 12px; padding: 14px 20px 16px; }
+.mk-ped-back { display: flex; justify-content: space-between; font-size: 13px; color: #4A4A4A; }
+.mk-ped-btns { display: flex; gap: 8px; }
+.mk-ped-btns span { border-radius: 6px; padding: 2px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .15); background: #fff; color: #2C2C2C; }
+.mk-ped.is-ready .mk-ped-head { display: flex; gap: 16px; border-radius: 12px; padding: 16px; box-shadow: 0 0 0 1px rgb(44 44 44 / calc(.08 * var(--t, 1))); }
+.mk-ped-photo { display: flex; height: 120px; width: 120px; flex: none; align-items: center; justify-content: center; border-radius: 10px; background: #A0522D; color: #fff; }
+.mk-ped-info { width: 196px; flex: none; }
+.mk-ped-title { @apply font-heading; font-size: 21px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-badge { display: inline-block; margin-top: 4px; white-space: nowrap; border-radius: 999px; background: #E6E1D1; padding: 2px 8px; font-family: inherit; font-size: 11px; font-weight: 600; color: #3D5A63; vertical-align: middle; }
+.mk-ped-small { margin-top: 4px; font-size: 13px; color: #4A4A4A; }
+.mk-ped-owner { display: flex; align-items: center; gap: 6px; }
+.mk-ped-label { margin-top: 14px; font-size: 12px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-place { margin-top: 6px; display: flex; flex-direction: column; border-radius: 8px; background: #F5F2EA; padding: 8px 10px; font-size: 13px; color: #4A4A4A; }
+.mk-ped-place strong { color: #2C2C2C; }
+.mk-ped.is-ready .mk-ped-focus { min-width: 0; flex: 1; border-left: 1px solid rgb(44 44 44 / calc(.1 * var(--t, 1))); padding-left: 16px; }
+.mk-ped-lower { display: grid; min-height: 0; flex: 1; grid-template-columns: 1.5fr 1fr; gap: 12px; }
+.mk-ped-box { border-radius: 12px; background: #fff; padding: 12px 14px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); }
+.mk-ped-boxtitle { font-size: 14px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-row { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); font-size: 12px; color: #4A4A4A; }
+.mk-ped-chips { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mk-ped-chips span { border-radius: 8px; padding: 7px 8px; box-shadow: 0 0 0 1px rgb(44 44 44 / .1); font-size: 12px; color: #2C2C2C; }
 @media (prefers-reduced-motion: reduce) {
     .mk-join, .mk-join-item, .mk-join-arrow { transition: none; }
     .mk-join.is-joined { transform: none; }
