@@ -22,22 +22,20 @@
     {% endcomment %}
     <div class="hidden sm:flex items-center shrink-0 relative" x-data="{ open: false }"
          @click.outside="open = false" @keydown.escape="open = false" data-testid="horse-add">
-        <a href="{% url 'horse_new_arrival' %}" hx-get="{% url 'horse_new_arrival' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="New arrival"
-           class="btn-primary rounded-r-none" title="A new horse, its owner and its first stay">
-            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-            </svg>
-            New arrival
-        </a>
+        {% comment %}One + button, as in the Add menu: everyone knows what
+        it means. It opens the three ways to add; the first is the usual one.
+        {% endcomment %}
         <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"
-                aria-label="More ways to add" title="More ways to add"
-                class="btn-primary rounded-l-none border-l border-white/30 px-2">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-            </svg>
+                aria-label="Add" title="Add a horse" class="btn-primary page-add-btn">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
         </button>
-        <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="row-menu" role="menu" aria-label="More ways to add"
+        <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="row-menu" role="menu" aria-label="Add"
              @click="if ($event.target.closest('a')) open = false">
+            <a href="{% url 'horse_new_arrival' %}" hx-get="{% url 'horse_new_arrival' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="New arrival" role="menuitem" class="row-menu-item">
+                New arrival <span class="block text-xs text-sage">Horse, owner and first stay</span>
+            </a>
             <a href="{% url 'horse_create' %}" hx-get="{% url 'horse_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add horse" role="menuitem" class="row-menu-item">
                 Add horse <span class="block text-xs text-sage">The horse record only</span>
             </a>
