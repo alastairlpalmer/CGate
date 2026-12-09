@@ -22,7 +22,9 @@ so the sheet closes and the barn redraws under it.
         {% for stay in stays %}
         <li class="py-3 first:pt-0 space-y-2.5">
             <div class="flex items-baseline justify-between gap-3">
-                <a href="{% url 'horse_detail' stay.horse.pk %}" hx-boost="false" class="link text-base font-semibold tap-pad">{{ stay.horse.name }}</a>
+                <a href="{% url 'horse_detail' stay.horse.pk %}" class="link text-base font-semibold tap-pad"
+                   hx-get="{% url 'horse_preview' stay.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ stay.horse.name }}">{{ stay.horse.name }}</a>
                 <span class="text-xs text-sage tabular-nums shrink-0">
                     since {{ stay.start_date|date:"j M Y" }} &middot; {{ stay.days }} day{{ stay.days|pluralize }}
                 </span>

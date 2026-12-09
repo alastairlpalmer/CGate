@@ -2070,14 +2070,18 @@ def preview_due(rows, user, today=None):
 
 @feature_required('horses', LEVEL_VIEW)
 def horse_preview(request, pk):
-    """The horse list's preview pane, and its sheet on a phone.
+    """The horse list's preview pane, its sheet on a phone, and the horse
+    in the pop-up sheet over another page.
 
-    The same partial serves both: the pane is the sheet laid on its side.
-    A direct visit (or no JavaScript) goes to the full page instead, so
-    every row on the list stays an ordinary link.
+    The same partial serves all three: the pane is the sheet laid on its
+    side, and the pop-up is the same record over the Locations page, so a
+    horse can be read without leaving the field it is in
+    (docs/HORSE_POPUP_PLAN.md). A direct visit (or no JavaScript) goes to
+    the full page instead, so every row stays an ordinary link.
     """
     htmx = getattr(request, 'htmx', None)
-    if not htmx or htmx.target != 'horse-preview-body':
+    in_popup = is_popup_request(request)
+    if not htmx or (htmx.target != 'horse-preview-body' and not in_popup):
         return redirect('horse_detail', pk=pk)
 
     horse = get_object_or_404(
@@ -2122,8 +2126,14 @@ def horse_preview(request, pk):
     )
 
     credential_rows = horse_credential_rows(horse)
+    # Where Depart goes back to. In the pop-up the page under the sheet (the
+    # field or barn the horse was opened from), not this partial's own URL.
+    # current_url_abs_path is None when that page is on another host.
+    depart_next = (in_popup and htmx.current_url_abs_path) or request.get_full_path()
     return render(request, 'horses/partials/preview.html', {
         'horse': horse,
+        'in_popup': in_popup,
+        'depart_next': depart_next,
         'gallery': _preview_gallery(horse),
         'current_placement': placement,
         'last_placement': last_placement,

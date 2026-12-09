@@ -11,6 +11,13 @@ replaced when you pick another horse.
 
 Every action opens the shared pop-up sheet over the top, exactly as it
 does from the horse page, so nothing here has to know it is in a pane.
+
+The same record also opens in the pop-up sheet itself (in_popup), over
+the Locations page, so a horse can be read without leaving its location
+(docs/HORSE_POPUP_PLAN.md). There the sheet is narrow at every width: no
+large empty photo block, the small picture beside the name, and a footer
+with Close and Open full profile. An action inside it loads into the same
+sheet (static/js/popup.js).
 {% endcomment %}
 <div id="horse-preview-content" class="pane-body" data-preview-for="{{ horse.pk }}">
 
@@ -52,7 +59,7 @@ does from the horse page, so nothing here has to know it is in a pane.
         </ul>
         {% endif %}
     </div>
-    {% else %}
+    {% elif not in_popup %}
     {% with coat=horse.color|coat_colour %}
     <div class="preview-hero is-empty" style="background:{{ coat.0 }};color:{{ coat.1 }}" title="{{ horse.get_color_display }}">
         <svg class="w-20 h-20 opacity-90" aria-hidden="true"><use href="#i-horse"/></svg>
@@ -75,7 +82,7 @@ does from the horse page, so nothing here has to know it is in a pane.
             <div class="flex items-center gap-3">
                 {% if not gallery %}
                 {# No photo: the small picture, here. The large empty block is for the side pane only. A tap adds a photo. #}
-                <span class="shrink-0 lg:hidden" data-testid="preview-avatar">
+                <span class="shrink-0{% if not in_popup %} lg:hidden{% endif %}" data-testid="preview-avatar">
                     {% if feature_access.horses.full %}
                     <a href="{% url 'horse_photo_add' horse.pk %}" class="block rounded-full"
                        hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
@@ -182,7 +189,7 @@ does from the horse page, so nothing here has to know it is in a pane.
         {% include 'horses/partials/_record_menu.html' %}
         <button type="button" x-show="!departing" @click="departing = true"
                 class="btn-secondary text-error-red border-error-red/30 hover:bg-error-red-50">Depart</button>
-        <form x-show="departing" x-cloak method="post" action="{% url 'horse_depart' horse.pk %}?next={{ request.get_full_path|urlencode }}"
+        <form x-show="departing" x-cloak method="post" action="{% url 'horse_depart' horse.pk %}?next={{ depart_next|urlencode }}"
               class="flex flex-wrap items-center gap-1.5 bg-error-red-50 border border-error-red/20 rounded-btn p-1 pl-2.5">
             {% csrf_token %}
             <label class="text-xs font-medium text-error-red" for="depart-on-{{ horse.pk }}">Depart on</label>
@@ -316,3 +323,12 @@ does from the horse page, so nothing here has to know it is in a pane.
         {% endif %}
     </section>
 </div>
+{% if in_popup %}
+<div class="popup-footer" data-testid="horse-popup-footer">
+    <button type="button" class="btn-secondary" @click="$store.popup.close()">Close</button>
+    <a href="{% url 'horse_detail' horse.pk %}" class="btn-primary">
+        Open full profile
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+    </a>
+</div>
+{% endif %}

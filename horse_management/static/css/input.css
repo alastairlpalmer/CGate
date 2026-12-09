@@ -2763,7 +2763,9 @@ a.pane-item-title:hover { @apply text-forest; }
 .loc-action.is-primary { @apply bg-forest border-forest text-white active:bg-forest-light; }
 
 .loc-sheet-body { @apply px-4 py-3; }
-.loc-horse-row { @apply flex items-center gap-3 py-2.5 min-h-[52px]; }
+/* A horse on the ground. It opens the horse's record in the pop-up sheet
+   over this page (docs/HORSE_POPUP_PLAN.md), so it has the app's hover. */
+.loc-horse-row { @apply flex items-center gap-3 -mx-2 px-2 py-2.5 min-h-[52px] rounded-btn transition-colors duration-100 hover:bg-hover-tint active:bg-chosen-tint; }
 .loc-horse-name { @apply block text-base font-medium text-charcoal truncate; }
 .loc-horse-owner { @apply block text-[13px] text-sage truncate; }
 .loc-horse-since { @apply shrink-0 text-[13px] text-sage tabular-nums; }

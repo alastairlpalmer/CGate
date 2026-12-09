@@ -157,7 +157,9 @@ to know which shell it is being shown in.
         <ul class="divide-y divide-light-sage">
             {% for placement in placements %}
             <li>
-                <a href="{% url 'horse_detail' placement.horse.pk %}" class="loc-horse-row">
+                <a href="{% url 'horse_detail' placement.horse.pk %}" class="loc-horse-row" data-testid="loc-horse-row"
+                   hx-get="{% url 'horse_preview' placement.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ placement.horse.name }}">
                     {% include 'horses/_horse_avatar.html' with horse=placement.horse size='sm' %}
                     <span class="min-w-0 flex-1">
                         <span class="loc-horse-name">{{ placement.horse.name }}</span>
@@ -184,7 +186,9 @@ to know which shell it is being shown in.
         <ul class="divide-y divide-light-sage">
             {% for horse in out_here %}
             <li>
-                <a href="{% url 'horse_detail' horse.pk %}" class="loc-horse-row">
+                <a href="{% url 'horse_detail' horse.pk %}" class="loc-horse-row" data-testid="loc-horse-row"
+                   hx-get="{% url 'horse_preview' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ horse.name }}">
                     {% include 'horses/_horse_avatar.html' with horse=horse size='sm' %}
                     <span class="min-w-0 flex-1">
                         <span class="loc-horse-name">{{ horse.name }}</span>
