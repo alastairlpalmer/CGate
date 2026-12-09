@@ -48,9 +48,17 @@ class SiteOnTests(TestCase):
         response = self.client.post('/')
         self.assertNotEqual(response.status_code, 200)
 
-    def test_the_old_features_page_goes_to_its_home_section(self):
-        self.assertRedirects(self.client.get(reverse('marketing:features')), '/#features',
+    def test_features_goes_to_the_yard_features_page(self):
+        # Decision of 9 December 2026: /features/ and the menu's Features go to the Yard page, not to Home.
+        self.assertRedirects(self.client.get(reverse('marketing:features')), '/features/yard/',
                              status_code=301, fetch_redirect_response=False)
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('href="/#features"', html)
+        # The menu twice (wide and phone), the button, and the footer's Yard.
+        self.assertEqual(html.count('href="/features/yard/" class="'), 4)
+        self.assertIn('See all the features', html)
+        self.assertIn('aria-current="page">Features', self.client.get('/features/yard/').content.decode())
+        self.assertIn('aria-current="true">Features', self.client.get('/features/office/').content.decode())
 
     def test_home_says_horse_crm_and_its_results(self):
         from .content import RESULTS
@@ -546,7 +554,7 @@ class AreaTests(TestCase):
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("Logins, the week's rota, hours and holiday."), html)
         # Every yard gets every feature: no plan tags.
-        self.assertIn('>Extras, checked by the office</dt>', html)
+        self.assertIn('>Extras, checked by the office</span>', html)
         self.assertNotIn('<span class="mk-tag">Pro</span>', html)
         self.assertIn('Every yard gets all of it, from £39 a month, plus VAT.', html)
 

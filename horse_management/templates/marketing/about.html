@@ -46,7 +46,7 @@ with a yard.
             <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>
             {% endfor %}
             <p class="mt-6 flex flex-wrap gap-x-6 gap-y-1">
-                <a href="/#features" class="mk-link inline-flex min-h-11 items-center">See what's in Cgate</a>
+                <a href="{% url 'marketing:feature' 'yard' %}" class="mk-link inline-flex min-h-11 items-center">See what's in Cgate</a>
                 <a href="{% url 'marketing:pricing' %}" class="mk-link inline-flex min-h-11 items-center">See the price for your yard</a>
             </p>
         </div>

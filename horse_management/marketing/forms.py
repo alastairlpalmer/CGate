@@ -32,7 +32,7 @@ class ContactForm(forms.ModelForm):
                   'found_via': 'How did you find Cgate? (optional)'}
         widgets = {
             'topic': forms.HiddenInput,
-            'message': forms.Textarea(attrs={'rows': 5}),
+            'message': forms.Textarea(attrs={'rows': 3}),
             'horses': forms.NumberInput(attrs={'min': 1, 'inputmode': 'numeric'}),
             'email': forms.EmailInput(attrs={'autocomplete': 'email'}),
             'name': forms.TextInput(attrs={'autocomplete': 'name'}),
