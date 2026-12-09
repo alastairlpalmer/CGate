@@ -13,13 +13,12 @@
     <div class="flex items-center justify-between gap-3">
     <h1 class="page-title page-title-list">Owners</h1>
     {% if feature_access.owners.full %}
-    {# Always here, not only on an empty list (December 2026). #}
+    {# Always here from `sm`, not only on an empty list (December 2026). A phone has the + in the app bar on the same screen; two plus buttons there read as a mistake. #}
     <a href="{% url 'owner_create' %}" hx-get="{% url 'owner_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add owner"
-       class="btn-primary shrink-0" data-testid="owner-add">
-        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+       class="btn-primary page-add-btn shrink-0 max-sm:hidden" data-testid="owner-add" aria-label="Add owner" title="Add owner">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
         </svg>
-        Add owner
     </a>
     {% endif %}
     </div>

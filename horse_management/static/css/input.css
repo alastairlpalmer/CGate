@@ -301,6 +301,8 @@
     /* Previous / next horse on the horse page. */
     .horse-step { @apply inline-flex items-center gap-1 min-w-0 max-w-[9.5rem] rounded-btn px-2 text-sage no-underline transition-colors hover:text-forest hover:bg-hover-tint min-h-[44px]; }
     .app-bar-add-item { @apply flex items-center gap-2.5 px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden transition-colors duration-100; }
+    /* A list page's own Add button: a square with a plus, no words. */
+    .page-add-btn { @apply w-10 h-10 p-0 justify-center; }
     .app-bar-add-hint { @apply block text-xs text-sage leading-snug; }
 
     /* Horse page record shortcuts (templates/horses/_quick_actions.html):
