@@ -32,7 +32,7 @@ tools/demo_videos/; marketing/videos.py says where each file is.
         {% include "marketing/_film.html" with first=forloop.first flip=forloop.counter|divisibleby:2 %}
         {% endif %}
         {% endfor %}
-        <p class="mt-12 text-sm text-charcoal-light">The horses, owners and amounts {% if area.key == 'manage' %}in this picture{% else %}in these videos{% endif %} are invented.</p>
+        <p class="mt-8 text-sm text-charcoal-light sm:mt-12">The horses, owners and amounts {% if area.key == 'manage' %}in this picture{% else %}in these videos{% endif %} are invented.</p>
     </div>
 </section>
 
@@ -42,7 +42,7 @@ tools/demo_videos/; marketing/videos.py says where each file is.
         <h2 id="area-features-title" class="mk-h2">{% if area.coming %}What's coming in Training and Breeding{% else %}Everything in {{ area.name }}{% endif %}</h2>
         {% if area.groups %}{% include "marketing/_groups.html" with groups=area.groups %}{% endif %}
         {% if area.coming %}{% include "marketing/_coming.html" with coming=area.coming %}{% endif %}
-        <div class="mt-12 max-w-xl">
+        <div class="mt-8 max-w-xl sm:mt-12">
             <h3 class="font-semibold text-charcoal">Read next</h3>
             <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
                 <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>

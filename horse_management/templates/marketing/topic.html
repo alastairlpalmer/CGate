@@ -20,7 +20,7 @@ page does not have (content.py says which) are left out.
 <section class="bg-white" aria-labelledby="steps-title">
     <div class="mk-container mk-section">
         <h2 id="steps-title" class="mk-h2">{{ topic.steps_title|default:"How it works" }}</h2>
-        <ol class="mt-10 grid gap-8 md:grid-cols-3 md:gap-10" data-reveal-group>
+        <ol class="mt-6 grid gap-5 sm:mt-10 sm:gap-8 md:grid-cols-3 md:gap-10" data-reveal-group>
             {% for title, text in topic.steps %}
             <li class="border-t border-charcoal/15 pt-5">
                 <p class="text-sm font-semibold text-charcoal-light">Step {{ forloop.counter }}</p>
@@ -39,7 +39,7 @@ page does not have (content.py says which) are left out.
         <h2 id="checks-title" class="mk-h2">{{ topic.checklist|length }} checks</h2>
         <ol class="mt-8 divide-y divide-charcoal/10 border-y border-charcoal/10" data-reveal-group data-reveal-step="50">
             {% for title, look_for, in_cgate in topic.checklist %}
-            <li class="grid gap-2 py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-8">
+            <li class="grid gap-2 py-4 sm:py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-8">
                 <span class="font-heading text-lg font-semibold tabular-nums text-charcoal-light">{{ forloop.counter }}</span>
                 <div>
                     <h3 class="mk-h3">{{ title }}</h3>
@@ -83,7 +83,7 @@ page does not have (content.py says which) are left out.
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="roles-title">
     <div class="mk-container mk-section">
         <h2 id="roles-title" class="mk-h2">{{ topic.roles_title|default:"Who does what" }}</h2>
-        <div class="mt-10 grid gap-10 md:grid-cols-2" data-reveal-group>
+        <div class="mt-6 grid gap-6 sm:mt-10 sm:gap-10 md:grid-cols-2" data-reveal-group>
             {% for title, points in topic.roles %}
             <div class="border-t-2 pt-5 {% if forloop.first %}border-forest{% else %}border-charcoal/15{% endif %}">
                 <h3 class="mk-h3">{{ title }}</h3>
@@ -103,7 +103,7 @@ page does not have (content.py says which) are left out.
     <div class="mk-container mk-section">
         <h2 id="not-for-title" class="mk-h2">When Cgate is not the right choice</h2>
         <ul class="mt-8 max-w-3xl divide-y divide-charcoal/10 border-y border-charcoal/10">
-            {% for line in topic.not_for %}<li class="py-4 leading-relaxed text-charcoal">{{ line }}</li>{% endfor %}
+            {% for line in topic.not_for %}<li class="py-3 leading-relaxed text-charcoal sm:py-4">{{ line }}</li>{% endfor %}
         </ul>
     </div>
 </section>
@@ -113,19 +113,19 @@ page does not have (content.py says which) are left out.
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="films-title">
     <div class="mk-container mk-section">
         <h2 id="films-title" class="mk-h2">See it in the app</h2>
-        <div class="mt-10">
+        <div class="mt-6 sm:mt-10">
             {% for film in topic.videos %}
             {% include "marketing/_film.html" with first=forloop.first flip=forloop.counter|divisibleby:2 %}
             {% endfor %}
         </div>
-        <p class="mt-12 text-sm text-charcoal-light">The horses, owners and amounts in these videos are invented.</p>
+        <p class="mt-8 text-sm text-charcoal-light sm:mt-12">The horses, owners and amounts in these videos are invented.</p>
     </div>
 </section>
 
 {# What is in it, and the price #}
 {% if topic.points %}
 <section class="border-y border-charcoal/10 bg-parchment" aria-labelledby="points-title">
-    <div class="mk-container mk-section grid gap-10 lg:grid-cols-12">
+    <div class="mk-container mk-section grid gap-6 sm:gap-10 lg:grid-cols-12">
         <div class="lg:col-span-5">
             <h2 id="points-title" class="mk-h2">{{ topic.points_title }}</h2>
             <p class="mt-4 leading-relaxed text-charcoal-light">In every yard's price: one price for your size of yard, from {{ from_price }} a month, plus VAT. Set-up and moving your data in are included.</p>
@@ -140,7 +140,7 @@ page does not have (content.py says which) are left out.
 
 {# Questions, then more on this #}
 <section class="bg-white" aria-labelledby="faq-title">
-    <div class="mk-container mk-section grid gap-8 lg:grid-cols-3">
+    <div class="mk-container mk-section grid gap-5 sm:gap-8 lg:grid-cols-3">
         <div>
             <h2 id="faq-title" class="mk-h2">Questions</h2>
             <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}" class="mk-link">Ask us</a>.</p>
@@ -149,7 +149,7 @@ page does not have (content.py says which) are left out.
             <div class="border-t border-charcoal/10">
                 {% for question, answer in topic.faq %}
                 <details class="mk-faq group border-b border-charcoal/10">
-                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-charcoal">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-heading text-base font-semibold text-charcoal sm:py-4 sm:text-lg">
                         {{ question }}
                         <span class="mk-chevron text-charcoal-light transition-transform duration-300">{% include "marketing/_icon.html" with name="chevron" cls="h-5 w-5" %}</span>
                     </summary>
@@ -157,7 +157,7 @@ page does not have (content.py says which) are left out.
                 </details>
                 {% endfor %}
             </div>
-            <nav class="mt-12" aria-label="Read next">
+            <nav class="mt-8 sm:mt-12" aria-label="Read next">
                 <h3 class="font-semibold text-charcoal">Read next</h3>
                 <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
                     {% for other in topic.related %}
