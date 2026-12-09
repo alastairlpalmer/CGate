@@ -1,41 +1,64 @@
 {% extends "marketing/base.html" %}
-{% block title %}About Cgate: built for our own farm first | Cgate{% endblock %}
-{% block og_title %}About Cgate: built for our own farm first | Cgate{% endblock %}
-{% block description %}How Cgate started: a farm on two sites, many owners, horses and feeding regimes, and vet and farrier bills done by hand. So we built a system to do the admin.{% endblock %}
-{% block og_description %}How Cgate started: a farm on two sites, many owners, horses and feeding regimes, and vet and farrier bills done by hand. So we built a system to do the admin.{% endblock %}
+{% block title %}About Cgate: built on our own farm, for yards like yours | Cgate{% endblock %}
+{% block og_title %}About Cgate: built on our own farm, for yards like yours | Cgate{% endblock %}
+{% block description %}How Cgate started on a farm on two sites, with many owners, horses and feeds and all the admin done by hand, and how it fixes the same problems for your yard.{% endblock %}
+{% block og_description %}How Cgate started on a farm on two sites, with many owners, horses and feeds and all the admin done by hand, and how it fixes the same problems for your yard.{% endblock %}
 {% block content %}
 {% include "marketing/_page_intro.html" with title=about.heading intro=about.intro %}
 
 {% comment %}
-How Cgate started (content.ABOUT): each part of the story, and beside it
-what Cgate does about it. Numbered in the app's forest and sand.
+The story (content.ABOUT): read as prose, in one narrow column, then the
+choice as a quote. Then the questions a yard asks, each with how Cgate
+answers it, and how we work with a yard.
 {% endcomment %}
-<section class="bg-white" aria-labelledby="story-title">
+<section class="bg-white" aria-label="Our story">
     <div class="mk-container mk-section">
-        <h2 id="story-title" class="mk-h2">How Cgate started</h2>
-        <div class="mt-10 hidden gap-10 text-sm font-semibold text-charcoal-light lg:grid lg:grid-cols-12" aria-hidden="true">
-            <p class="lg:col-span-6">On our farm</p>
-            <p class="lg:col-span-6">What Cgate does now</p>
-        </div>
-        <ol class="mt-6 divide-y divide-charcoal/10 border-y border-charcoal/10">
-            {% for title, then, now in about.story %}
-            <li class="grid gap-5 py-8 lg:grid-cols-12 lg:gap-10">
-                <div class="flex gap-4 lg:col-span-6">
-                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-heading text-sm font-semibold text-sand">{{ forloop.counter }}</span>
-                    <div>
-                        <h3 class="mk-h3">{{ title }}</h3>
-                        <p class="mt-2 leading-relaxed text-charcoal-light">{{ then }}</p>
-                    </div>
-                </div>
-                <div class="rounded-xl bg-parchment p-5 lg:col-span-6 lg:self-start">
-                    <p class="text-sm font-semibold text-forest lg:sr-only">What Cgate does now</p>
-                    <p class="mt-1 leading-relaxed text-charcoal lg:mt-0">{{ now }}</p>
-                </div>
-            </li>
+        <div class="max-w-2xl">
+            {% for heading, paragraphs in about.story %}
+            <h2 class="mk-h3 text-2xl sm:text-3xl {% if not forloop.first %}mt-12{% endif %}">{{ heading }}</h2>
+            {% for paragraph in paragraphs %}
+            <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>
             {% endfor %}
-        </ol>
-        <p class="mk-lead mt-10 max-w-2xl">{{ about.now }}</p>
-        <a href="/#features" class="mk-link mt-5 inline-flex min-h-11 items-center">See what's in Cgate</a>
+            {% endfor %}
+            <blockquote class="mt-10 border-l-4 border-sand pl-6">
+                <p class="font-heading text-2xl font-semibold leading-snug text-charcoal sm:text-3xl">{{ about.quote }}</p>
+            </blockquote>
+        </div>
+    </div>
+</section>
+
+<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="pains-title">
+    <div class="mk-container mk-section">
+        <div class="max-w-2xl">
+            <h2 id="pains-title" class="mk-h2">{{ about.pains_title }}</h2>
+            <p class="mk-lead mt-4">{{ about.pains_intro }}</p>
+        </div>
+        <div class="mt-10 grid gap-5 md:grid-cols-2">
+            {% for question, answer in about.pains %}
+            <div class="rounded-xl bg-white p-6 ring-1 ring-charcoal/10 sm:p-7">
+                <h3 class="flex items-start gap-3 font-heading text-xl font-semibold text-charcoal">
+                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-sm text-sand" aria-hidden="true">{{ forloop.counter }}</span>
+                    {{ question }}
+                </h3>
+                <p class="mt-3 leading-relaxed text-charcoal-light sm:pl-11">{{ answer }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="work-title">
+    <div class="mk-container mk-section">
+        <div class="max-w-2xl">
+            <h2 id="work-title" class="mk-h2">{{ about.work_title }}</h2>
+            {% for paragraph in about.work %}
+            <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>
+            {% endfor %}
+            <p class="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+                <a href="/#features" class="mk-link inline-flex min-h-11 items-center">See what's in Cgate</a>
+                <a href="{% url 'marketing:pricing' %}" class="mk-link inline-flex min-h-11 items-center">See the price for your yard</a>
+            </p>
+        </div>
     </div>
 </section>
 

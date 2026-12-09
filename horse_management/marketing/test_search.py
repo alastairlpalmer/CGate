@@ -206,7 +206,7 @@ class PageHeadTests(TestCase):
             '/': 'Livery yard management software | Cgate',
             '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
             '/contact/': 'Ask for a demo | Cgate',
-            '/about/': 'About Cgate: built for our own farm first | Cgate',
+            '/about/': 'About Cgate: built on our own farm, for yards like yours | Cgate',
             '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
             '/features/manage/': 'Training and breeding records for a yard | Cgate',
             '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
