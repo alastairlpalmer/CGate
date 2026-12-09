@@ -171,6 +171,8 @@
 // loop. Arrow keys, Home and End move between the tabs. With less motion
 // asked for, a video plays only when the visitor starts it (its controls
 // show then). Without the script every part shows, one under the other.
+// Training and Breeding (data-quick-soon) have a still, not a video: the
+// films do not move on to them, but a visitor can open them.
 (function () {
     'use strict';
     var box = document.querySelector('[data-quick]');
@@ -185,6 +187,14 @@
     var inView = false;
 
     function videoAt(i) { return panels[i].querySelector('video'); }
+    // The next tab with a video, round and round.
+    function nextFilm(i) {
+        for (var k = 1; k < tabs.length; k += 1) {
+            var n = (i + k) % tabs.length;
+            if (videoAt(n)) { return n; }
+        }
+        return i;
+    }
     function play(video) {
         if (!video || still || !inView) { return; }
         var started = video.play();
@@ -211,7 +221,7 @@
         if (!video) { return; }
         video.muted = true;
         if (still) { video.controls = true; }
-        video.addEventListener('ended', function () { if (!chosen) { select((current + 1) % tabs.length); } });
+        video.addEventListener('ended', function () { if (!chosen) { select(nextFilm(current)); } });
     });
     tabs.forEach(function (tab, n) {
         tab.addEventListener('click', function () { chosen = true; select(n); });

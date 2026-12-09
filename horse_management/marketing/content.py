@@ -77,15 +77,26 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Export your data at any time']}
 
 # The Manage area: not out yet. When they are out, they are in every
-# yard's price too. A build partner uses them first and helps shape them.
+# yard's price too. A design partner uses them first and helps shape them.
+# On Home each is a greyed tab after the films ("Coming soon"): a still of
+# it in the demo yard (static/marketing/videos/<still>), the explainer and
+# the points.
 COMING = [
     {'key': 'training', 'icon': 'training', 'name': 'Training', 'status': 'Coming very soon',
      'line': 'Plan and record the work for each horse and rider.',
+     'explainer': 'Plan each horse\'s work, lot by lot, and see the day and the week at a glance.',
+     'still': 'training.jpg',
      'points': ['A training log for each horse', 'Riders and work types', 'Work charged to the owner']},
     {'key': 'breeding', 'icon': 'breeding', 'name': 'Breeding', 'status': 'Coming very soon',
      'line': 'Coverings, scans, foaling and pedigree, for studs.',
+     'explainer': 'Keep every mare, covering, scan and foal in one place, with what is due next.',
+     # A frame of the training film at 18 s, on Breeding (ffmpeg -ss 18).
+     'still': 'breeding.jpg',
      'points': ['Coverings and scans', 'Foaling dates', 'A pedigree tree for each horse']},
 ]
+# The words under each one on Home, and the topic of its sign-up link.
+PARTNER = {'line': 'In every yard\'s price when it\'s out. Design partners use it first and help shape it.',
+           'button': 'Become a design partner', 'topic': 'partner'}
 _COMING = {item['key']: item for item in COMING}
 
 # Pricing: every feature, as a short tag (all in every tier), then what is
@@ -116,12 +127,12 @@ AREA_PAGES = {
              'cta_title': 'See your own horses in Cgate'},
     'manage': {'title': 'Training and breeding records for a yard | Cgate',
                'description': 'Training lots, the week\'s work, mares and coverings. Training and Breeding are coming '
-                              'very soon, in every yard\'s price. Join as a build partner and use them first.',
+                              'very soon, in every yard\'s price. Join as a design partner and use them first.',
                'heading': 'Training and Breeding, coming very soon',
                'og_image_alt': 'Cgate: Training and Breeding, coming very soon.',
                'cta_title': 'Help shape Training and Breeding',
-               'cta_line': 'They\'re in every yard\'s price. Build partners use them first.',
-               'cta_button': 'Join as a build partner'},
+               'cta_line': 'They\'re in every yard\'s price. Design partners use them first.',
+               'cta_button': 'Join as a design partner', 'cta_topic': 'partner'},
     'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
                'description': 'Owners and what they owe, monthly invoices from your records, extras charged to the right '
                               'horse, and the staff rota. See the Office area of Cgate working.',
@@ -350,7 +361,7 @@ COMING_NEXT = {
     'title': 'For every kind of yard',
     'items': ['Racehorse training', 'Chukka and lot management', 'Breeding programmes', 'Breaking and pre-training'],
     'line': 'Tell us what your yard needs, and help us build it.',
-    'link': 'Become a build partner',
+    'link': 'Become a design partner',
 }
 
 CONTACT_STEPS = [

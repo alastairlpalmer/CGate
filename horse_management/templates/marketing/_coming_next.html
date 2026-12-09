@@ -10,5 +10,5 @@ Needs "coming_next"; "card" gives it the padding of About's cards.
         {% for item in coming_next.items %}<li class="flex items-center gap-2.5"><span class="h-1.5 w-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>{{ item }}</li>{% endfor %}
     </ul>
     <p class="mt-4 text-white/80">{{ coming_next.line }}</p>
-    <a href="{% url 'marketing:contact' %}?topic=demo" class="mt-2 inline-flex min-h-11 w-fit items-center font-semibold text-sand underline decoration-sand/50 underline-offset-4 hover:decoration-sand">{{ coming_next.link }}</a>
+    <a href="{% url 'marketing:contact' %}?topic=partner" class="mt-2 inline-flex min-h-11 w-fit items-center font-semibold text-sand underline decoration-sand/50 underline-offset-4 hover:decoration-sand">{{ coming_next.link }}</a>
 </div>

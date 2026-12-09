@@ -1,5 +1,5 @@
 {% comment %}
-Training and Breeding (coming very soon) and the build partner offer, on
+Training and Breeding (coming very soon) and the design partner offer, on
 the Manage feature page. When they are out, they are in every yard's
 price. Needs "coming" (content.COMING).
 {% endcomment %}
@@ -13,7 +13,7 @@ price. Needs "coming" (content.COMING).
     {% endfor %}
 </div>
 <div class="mt-10 rounded-xl border border-charcoal/10 bg-white p-6 sm:p-8">
-    <h3 class="mk-h3">Become a build partner</h3>
+    <h3 class="mk-h3">{{ partner.button }}</h3>
     <p class="mt-2 max-w-2xl leading-relaxed text-charcoal-light">Use Training and Breeding first, as each part is ready. Tell us what your yard needs from them, and we'll build it with you.</p>
-    <a href="{% url 'marketing:contact' %}?topic=demo" class="mk-link mt-4 inline-flex min-h-11 items-center">Join as a build partner</a>
+    <a href="{% url 'marketing:contact' %}?topic={{ partner.topic }}" class="mk-link mt-4 inline-flex min-h-11 items-center">Join as a design partner</a>
 </div>

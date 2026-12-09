@@ -75,6 +75,16 @@ class SiteOnTests(TestCase):
         self.assertIn('data-contact-form', contact)
         self.assertIn('<span data-send-label>Send</span>', contact)
 
+    def test_a_design_partner_link_sets_the_topic(self):
+        from .models import ContactMessage
+
+        page = self.client.get('/contact/?topic=partner').content.decode()
+        self.assertIn('Use Training and Breeding first', page)
+        self.assertIn('name="topic" value="partner"', page)
+        self.assertNotIn('Use Training and Breeding first', self.client.get('/contact/').content.decode())
+        self.client.post('/contact/', {'topic': 'partner', 'name': 'Ann Lee', 'email': 'ann@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.PARTNER)
+
     def test_the_film_section_heading(self):
         self.assertIn('Automate your office – give me a platform that works', self.client.get('/').content.decode())
 
@@ -112,11 +122,15 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
-        # Training and Breeding are not out: a still under a sand tint, "Coming very soon", with their page.
+        # Training and Breeding are not out: greyed tabs in "See it working", each with a still under a
+        # sand tint, "Coming very soon", the design partner sign-up and their page. No block of their own.
         self.assertIn('Coming very soon', html)
         self.assertIn('/static/marketing/videos/training.jpg', html)
-        self.assertIn('Become a build partner', html)
-        self.assertIn('href="/features/manage/"', html)
+        self.assertIn('/static/marketing/videos/breeding.jpg', html)
+        self.assertIn('Become a design partner', html)
+        self.assertIn('href="/contact/?topic=partner"', html)
+        self.assertIn('href="/features/manage/#training"', html)
+        self.assertNotIn('build partner', html)
         # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
         # invoice out of it, to the owner and to Xero, in words for a screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
@@ -566,7 +580,8 @@ class FeaturePageTests(TestCase):
                 (self.assertRegex if other == key else self.assertNotRegex)(html, marked)
             for group in area_page(key)['groups']:
                 self.assertIn(f'id="{group["key"]}"', html)
-        self.assertIn('Become a build partner', self.html('manage'))
+        self.assertIn('Become a design partner', self.html('manage'))
+        self.assertIn('href="/contact/?topic=partner"', self.html('manage'))
 
     def test_an_unknown_area_is_not_found(self):
         self.assertEqual(self.client.get('/features/stud/').status_code, 404)
@@ -696,9 +711,16 @@ class HomeQuickVideoTests(TestCase):
         self.assertEqual(HOME_VIDEOS[0], 'locations')
         # Every film has a tab, but a film whose features are not out yet ("soon").
         self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS if not video.get('soon')))
-        self.assertNotIn('quick-tab-training', html)
         tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
-        self.assertEqual(tabs, HOME_VIDEOS)
+        # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
+        self.assertEqual(tabs, HOME_VIDEOS + ['training', 'breeding'])
+        self.assertEqual(html.count('data-quick-soon'), 2)
+        self.assertIn('Coming soon</span>', html)
+        self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
+        self.assertIn('id="quick-breeding" role="tabpanel"', html)
+        # One line under the tabs, with no vertical scroll bar (a negative margin made one).
+        self.assertIn('class="mk-tabline', html)
+        self.assertNotIn('-mb-px inline-flex h-11', html)
         self.assertIn('href="/features/yard/#film-locations"', html)
         self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
 
