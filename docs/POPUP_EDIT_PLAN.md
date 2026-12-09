@@ -299,7 +299,8 @@ The work is in three stages:
 6. **Done:** a photo with the Injury category (a photo of an injury or of
    a treatment) has Delete only in the viewer, in each place. A wound is
    not a profile picture. The menu on such a photo in the Photos card has
-   Delete only too.
+   Delete only too, and the server refuses such a photo as the profile
+   picture (`horse_photo_set_profile`).
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).
