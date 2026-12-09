@@ -42,6 +42,7 @@ async function run(kind) {
   check(t('the link back to Settings does not show in the sheet'), (await page.locator('#popup-body .settings-back:visible').count()) === 0);
   const footer = await page.locator('#popup-body .form-footer').boundingBox();
   if (kind === 'desktop') check(t('the buttons of a short form are at the bottom of the panel'), box.y + box.height - (footer.y + footer.height) <= 2, JSON.stringify([footer, box]));
+  check(t('the line above the buttons is as wide as the sheet'), Math.abs(footer.width - box.width) <= 6, JSON.stringify([footer.width, box.width]));
   check(t('the buttons of the form are in the sheet'), footer && footer.y + footer.height <= box.y + box.height + 1, JSON.stringify(footer));
 
   // 2. An error stays in the sheet.
