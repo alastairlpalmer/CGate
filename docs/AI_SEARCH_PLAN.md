@@ -122,7 +122,7 @@ answer what a yard owner asks before they buy. In order:
 |---|---|---|
 | 3.1 | **Built (8 December 2026):** [`/how-to-choose-livery-yard-software/`](https://c-gate.app/how-to-choose-livery-yard-software/). How to choose livery yard software | What must livery yard software do? A check list: horses, owners, health records, invoices, Xero, staff, the price, trial, moving the data in. It also says when Cgate is not the right choice. |
 | 3.2 | **Built (8 December 2026):** [`/livery-yard-spreadsheet/`](https://c-gate.app/livery-yard-spreadsheet/). Cgate or a spreadsheet? | Do I need software, or is my spreadsheet enough? |
-| 3.3 | **Waiting for your facts (A2):** the company name, where you are, and the story. About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
+| 3.3 | **Built (9 December 2026):** [`/about/`](https://c-gate.app/about/), the story. **Still waiting for your facts (A2):** the company name and where you are. About Cgate | Who makes Cgate, where, and how to get in touch (decision A2). Buyers and AI assistants trust a product with a real company behind it. |
 | 3.4 | **Not yet (A1, 8 December 2026).** Livery yard software compared | Which livery yard software is best in the UK? A fair, dated table of Cgate and the other products, with facts from their own sites. For software, AI assistants cite this type of page most. |
 | 3.5 | More pages, from data | The questions in Bing's AI Performance report, in Search Console, and the answers to "How did you find Cgate?". After 4 to 6 weeks of data. |
 

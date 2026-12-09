@@ -23,7 +23,7 @@ from . import content
 # user, so the root view marks the Home answer (mark_indexable) and the
 # path alone is not enough.
 PUBLIC_PATHS = ('/', *(f'/features/{area["key"]}/' for area in content.AREAS),
-                *(f'/{slug}/' for slug in content.TOPIC_PAGES), '/pricing/', '/contact/', '/privacy/')
+                *(f'/{slug}/' for slug in content.TOPIC_PAGES), '/pricing/', '/about/', '/contact/', '/privacy/')
 INDEXABLE_PATHS = frozenset(PUBLIC_PATHS[1:] + ('/robots.txt', '/sitemap.xml'))
 
 

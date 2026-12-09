@@ -8,7 +8,7 @@
 {% block content %}
 {# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
 <section class="bg-forest text-white" aria-labelledby="hero-title">
-    <div class="mk-container grid items-center gap-12 pb-16 pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
+    <div class="mk-container grid items-center gap-8 pb-16 pt-24 sm:gap-12 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
         <div>
             {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
             <div class="relative pr-12">
@@ -24,11 +24,8 @@
                 </button>
             </div>
             <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">Less admin, better records, and every extra billed to the right owner.</p>
-            <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                <a href="{% url 'marketing:contact' %}" class="mk-btn mk-btn-primary">Ask for a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
-                <a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">Pricing: from {{ from_price }} a month, every feature</a>
-            </div>
-            <p class="mt-8 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
+            {# No button here: the header has "Ask for a demo", so on a phone the walk through the app comes up sooner. #}
+            <p class="mt-6 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         </div>
         {% include "marketing/_hero_flow.html" %}
     </div>
@@ -90,6 +87,7 @@
         <div>
             <h2 id="about-title" class="mk-h2">Yards run on paper, spreadsheets and memory</h2>
             <p class="mk-lead mt-5">That costs time and money: a farrier visit goes unbilled, a vaccination slips past its date, and month end takes an evening. Cgate keeps the records where the work is done, and does the admin from them.</p>
+            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">How Cgate started</a>
         </div>
         <dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {% for title, text in beliefs %}

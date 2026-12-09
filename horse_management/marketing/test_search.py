@@ -19,7 +19,7 @@ PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
 PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
           '/livery-yard-invoicing/', '/how-to-choose-livery-yard-software/', '/livery-yard-spreadsheet/', '/pricing/',
-          '/contact/', '/privacy/')
+          '/about/', '/contact/', '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
@@ -42,7 +42,7 @@ class RobotsTxtTests(TestCase):
         lines = response.content.decode().splitlines()
         self.assertEqual(lines[0], 'User-agent: *')
         for rule in ('Allow: /$', 'Allow: /features/', 'Allow: /xero-for-livery-yards/', 'Allow: /livery-yard-invoicing/',
-                     'Allow: /pricing/', 'Allow: /contact/', 'Allow: /privacy/', 'Allow: /static/', 'Allow: /accounts/login/'):
+                     'Allow: /pricing/', 'Allow: /about/', 'Allow: /contact/', 'Allow: /privacy/', 'Allow: /static/', 'Allow: /accounts/login/'):
             self.assertIn(rule, lines)
         self.assertIn('Disallow: /', lines)
         self.assertIn('Sitemap: https://c-gate.app/sitemap.xml', lines)
@@ -206,6 +206,7 @@ class PageHeadTests(TestCase):
             '/': 'Livery yard management software | Cgate',
             '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
             '/contact/': 'Ask for a demo | Cgate',
+            '/about/': 'About Cgate: built on our own farm, for yards like yours | Cgate',
             '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
             '/features/manage/': 'Training and breeding records for a yard | Cgate',
             '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
@@ -226,7 +227,7 @@ class PageHeadTests(TestCase):
 
     def test_each_page_has_its_own_large_share_picture(self):
         pictures = {
-            '/': 'og-image.png', '/pricing/': 'og/pricing.jpg', '/contact/': 'og/contact.jpg',
+            '/': 'og-image.png', '/pricing/': 'og/pricing.jpg', '/contact/': 'og/contact.jpg', '/about/': 'og/about.jpg',
             '/features/yard/': 'og/yard.jpg', '/features/manage/': 'og/manage.jpg', '/features/office/': 'og/office.jpg',
             '/xero-for-livery-yards/': 'og/xero-for-livery-yards.jpg',
             '/livery-yard-invoicing/': 'og/livery-yard-invoicing.jpg',
