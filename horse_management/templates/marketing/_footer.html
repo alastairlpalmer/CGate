@@ -1,8 +1,12 @@
 {% load marketing_measure %}{% now "Y" as year %}{% site_measurement as measure %}
-{# Each link is 44 px or more each way, so it is easy to tap on a phone. #}
+{% comment %}
+Each link is 44 px or more each way, so it is easy to tap on a phone. On a
+phone, Product and Company sit side by side and Guides (longer names) is
+under them, so the footer is short.
+{% endcomment %}
 <footer class="bg-forest text-white">
-    <div class="mk-container grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.5fr_1fr] lg:gap-8">
-        <div>
+    <div class="mk-container grid grid-cols-2 gap-x-6 gap-y-6 py-10 sm:gap-10 sm:py-14 lg:grid-cols-[1.4fr_1fr_1.5fr_1fr] lg:gap-8">
+        <div class="max-sm:col-span-2">
             <a href="/" class="inline-flex min-h-11 items-center gap-2 font-heading text-xl font-bold">
                 {% include "marketing/_logo.html" with cls="h-7 w-7" %}
                 <span>Cgate</span>
@@ -18,7 +22,7 @@
                 <li><a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Pricing</a></li>
             </ul>
         </nav>
-        <nav aria-label="Guides">
+        <nav aria-label="Guides" class="max-sm:order-last max-sm:col-span-2">
             <p class="text-sm font-semibold">Guides</p>
             <ul class="mt-2 text-sm text-white/80">
                 {% for guide in footer_guides %}<li><a href="/{{ guide.slug }}/" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">{{ guide.heading }}</a></li>{% endfor %}

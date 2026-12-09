@@ -56,11 +56,14 @@
    - No scroll effects and no grid patterns: motion is for the films only. */
 @layer components {
     .mk-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
-    .mk-section { @apply py-16 sm:py-24; }
-    .mk-h1 { @apply font-heading text-4xl font-semibold leading-[1.08] tracking-[-0.025em] text-charcoal sm:text-5xl lg:text-[3.5rem]; }
-    .mk-h2 { @apply font-heading text-3xl font-semibold leading-tight tracking-[-0.02em] text-charcoal sm:text-[2.5rem]; }
+    .mk-section { @apply py-10 sm:py-24; }
+    /* On a phone (decision of 9 December 2026): smaller headings and leads, and
+       shorter sections, so each page fits the screen better. Wide screens do
+       not change. */
+    .mk-h1 { @apply font-heading text-[2rem] font-semibold leading-[1.08] tracking-[-0.025em] text-charcoal sm:text-5xl lg:text-[3.5rem]; }
+    .mk-h2 { @apply font-heading text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-charcoal sm:text-[2.5rem]; }
     .mk-h3 { @apply font-heading text-xl font-semibold leading-snug text-charcoal; }
-    .mk-lead { @apply text-lg leading-relaxed text-charcoal-light; }
+    .mk-lead { @apply text-[1.0625rem] leading-relaxed text-charcoal-light sm:text-lg; }
     .mk-btn { @apply inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 font-semibold transition-colors; }
     .mk-btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark; }
     .mk-btn-secondary { @apply border border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40; }
@@ -72,7 +75,10 @@
 /* A row of tabs that scrolls sideways on a phone. Its line is a shadow,
    not a border, so the tabs need no negative margin and the row has no
    vertical scroll bar (a classic scroll bar showed one on Windows). */
-.mk-tabline { box-shadow: inset 0 -1px 0 rgb(44 44 44 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+/* position: relative keeps a tab's hidden words (sr-only, absolute) inside
+   the row: without it they sat past the row's end and made Home wider than
+   a phone (9 December 2026). */
+.mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(44 44 44 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 
 /* The Home heading's changing word (js/marketing.js): it fades and moves up
    a little as it changes. Without the script, or with less motion asked
