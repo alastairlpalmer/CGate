@@ -4,6 +4,8 @@ It is rendered outside #main-content so a boosted navigation never swaps
 it — that is what keeps it in place as you move between areas.
 """
 
+import re
+
 from datetime import timedelta
 
 from django.test import SimpleTestCase, TestCase
@@ -105,17 +107,33 @@ class AddMenuTests(TestCase):
         self.assertNotIn('Log arrival', body)
         self.assertNotIn('aria-label="Add"', body)
 
-    def test_pages_no_longer_repeat_the_creates(self):
-        """They moved to the bar; two Add Horse buttons would be one too
-        many."""
-        for name, label in (
-            ('horse_list', 'Add Horse'),
-            ('location_list', 'Add Location'),
-            ('owner_list', 'Add Owner'),
-        ):
-            with self.subTest(page=name):
-                body = self.client.get(reverse(name)).content.decode()
-                self.assertNotIn(label, body)
+    def test_horses_and_owners_pages_have_their_own_add_button(self):
+        """A person who wants a new horse or owner looks on that page
+        first (December 2026). Locations keeps the Add menu only."""
+        body = self.client.get(reverse('horse_list')).content.decode()
+        block = body[body.index('data-testid="horse-add"'):]
+        block = block[:block.index('</div>\n    </div>')]
+        for name in ('horse_new_arrival', 'horse_create', 'placement_create'):
+            with self.subTest(link=name):
+                self.assertIn(f'hx-get="{reverse(name)}"', block)
+        body = self.client.get(reverse('owner_list')).content.decode()
+        tag = re.search(r'<a [^>]*data-testid="owner-add"', body, re.S).group(0)
+        self.assertIn(f'hx-get="{reverse("owner_create")}"', tag)
+        self.assertNotIn('Add Location', self.client.get(reverse('location_list')).content.decode())
+
+    def test_page_add_buttons_need_full_access(self):
+        user = make_user_with_access('looker2', horses='view', owners='view')
+        self.client.force_login(user)
+        self.assertNotIn('data-testid="horse-add"', self.client.get(reverse('horse_list')).content.decode())
+        self.assertNotIn('data-testid="owner-add"', self.client.get(reverse('owner_list')).content.decode())
+
+    def test_menu_sequence_is_arrival_horse_owner(self):
+        body = self.client.get(reverse('dashboard')).content.decode()
+        menu = body[body.index('class="side-add-menu"'):]
+        menu = menu[:menu.index('</div>')]
+        places = [menu.index(reverse(n)) for n in ('horse_new_arrival', 'horse_create', 'owner_create', 'location_create')]
+        self.assertEqual(places, sorted(places))
+        self.assertEqual(menu.count('app-bar-add-hint'), menu.count('role="menuitem"'))
 
 
 class AppBarSearchTests(TestCase):
