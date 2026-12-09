@@ -111,7 +111,7 @@ Use only these. They show an invented demo yard, with no real data.
 | Screenshots, 1280 × 800 | `horse_management/static/marketing/videos/*.jpg` (Locations, Horses, Health, Arrival, Invoices, Charges). Not Training: it is not out yet. |
 | Share picture, 1200 × 630 | `horse_management/static/marketing/og-image.png`, and one for each page in `static/marketing/og/` |
 | Logo | `horse_management/static/icons/icon-512.png` |
-| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `office` or `charges`. Short versions are in `v3/quick/` (one for each film), and the 4 Home films in `v3/home/`: `horses`, `locations` (with arrivals), `finances` (charges and invoices) and `health` (vet and conditions). Not `training`: it is not out yet. |
+| Videos (MP4) | `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3/<name>.mp4`, where `<name>` is `locations`, `horses`, `health`, `arrival`, `office` or `charges`. The 4 short Home films are in `v3/home/`: `horses`, `locations` (with arrivals), `finances` (charges and invoices) and `health` (vet and conditions). Not `training`: it is not out yet. |
 | Video pages | https://c-gate.app/features/yard/, https://c-gate.app/features/manage/, https://c-gate.app/features/office/ |
 
 Some directories take a video as a YouTube link only. If you do not want
