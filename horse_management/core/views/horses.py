@@ -50,6 +50,7 @@ from health.models import (
 from health.visit_photos import with_photos
 from training import horse as training_horse
 
+from core import photo_details
 from ..forms import (
     ArrivalForm,
     HorseForm,
@@ -1424,6 +1425,8 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         for photo in context['photos']:
             link = getattr(photo, 'condition_link', None)
             photo.injury_name = link.condition.name if link and can_health else ''
+            photo.injury_url = (
+                reverse('injury_detail', args=[link.condition_id]) if link and can_health else '')
             visit_link = getattr(photo, 'visit_link', None)
             photo.visit_reason = visit_link.visit.reason if visit_link and can_health else ''
             photo.viewer_details = json.dumps(_photo_viewer_details(photo))
@@ -2122,23 +2125,17 @@ def horse_preview(request, pk):
 
 def _photo_viewer_details(photo):
     """The rows the photo viewer's details panel shows for a HorsePhoto
-    (static/js/lightbox.js, data-lightbox-details). `injury_name` and
-    `visit_reason` are set by the view, and are empty for a role that
-    cannot see Health."""
-    rows = [
-        {'label': 'Type', 'value': photo.get_category_display()},
-        {'label': 'Date', 'value': date_format(photo.taken_on, 'j M Y')},
-    ]
-    if getattr(photo, 'injury_name', ''):
-        rows.append({'label': 'Injury', 'value': photo.injury_name})
-    if getattr(photo, 'visit_reason', ''):
-        rows.append({'label': 'Vet visit', 'value': photo.visit_reason})
-    if photo.caption:
-        rows.append({'label': 'Note', 'value': photo.caption})
-    if photo.uploaded_by_id:
-        user = photo.uploaded_by
-        rows.append({'label': 'Added by', 'value': user.get_full_name() or user.get_username()})
-    return rows
+    (core.photo_details). `injury_name`, `injury_url` and `visit_reason`
+    are set by the view, and are empty for a role that cannot see Health."""
+    user = photo.uploaded_by if photo.uploaded_by_id else None
+    return photo_details.rows(
+        ('Type', photo.get_category_display()),
+        ('Date', date_format(photo.taken_on, 'j M Y')),
+        ('Injury', getattr(photo, 'injury_name', ''), getattr(photo, 'injury_url', '')),
+        ('Vet visit', getattr(photo, 'visit_reason', '')),
+        ('Note', photo.caption),
+        ('Added by', (user.get_full_name() or user.get_username()) if user else ''),
+    )
 
 
 PREVIEW_GALLERY_LIMIT = 10

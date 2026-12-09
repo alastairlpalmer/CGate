@@ -412,3 +412,16 @@ def nav_table_script():
 
     from core import nav
     return json_script(nav.table(), 'nav-table')
+
+
+@register.filter
+def horse_viewer_details(horse):
+    """The rows the photo viewer shows for a horse's profile photo
+    (core.photo_details): age, colour, sex."""
+    from core import photo_details
+    age = horse.calculated_age
+    return photo_details.as_attribute(
+        ('Age', f"{age} year{'s' if age != 1 else ''}" if age else ''),
+        ('Colour', horse.get_color_display() if horse.color else ''),
+        ('Sex', horse.get_sex_display() if horse.sex else ''),
+    )

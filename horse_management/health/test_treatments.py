@@ -6,6 +6,7 @@ walking in hand or stretches for an injury. Before, the only records of
 care were a vet visit (which has a vet and a cost) and photos.
 """
 
+import json
 import io
 import shutil
 import tempfile
@@ -251,6 +252,8 @@ class PhotoTests(Base):
         self.assertEqual(groups[0].label, 'Day 4')
         self.assertTrue(photos[0].from_treatment)
         self.assertIn(' · treatment: Changed the bandage', photos[0].viewer_caption)
+        rows = {row['label']: row['value'] for row in json.loads(photos[0].viewer_details)}
+        self.assertEqual((rows['Day'], rows['From'], rows['Note']), ('Day 4', 'Treatment', 'Changed the bandage'))
 
     def test_a_treatment_for_nothing_adds_no_photos_to_an_injury(self):
         cut = self.injury()
@@ -279,6 +282,13 @@ class PhotoTests(Base):
         self.assertEqual(
             treatments.treatment_caption(treatment),
             f"Treatment · {self.today:%a} {self.today.day} {self.today:%b %Y}: Changed the bandage")
+
+    def test_the_viewer_details_of_a_treatment_photo(self):
+        self.add(_photo())
+        treatment = treatments.with_photos(Treatment.objects.all())[0]
+        rows = json.loads(treatment.photos[0].viewer_details)
+        self.assertEqual(rows[0], {'label': 'Type', 'value': 'Treatment'})
+        self.assertIn({'label': 'What was done', 'value': 'Changed the bandage'}, rows)
 
     def test_the_edit_form_shows_the_saved_photos(self):
         self.add(_photo())

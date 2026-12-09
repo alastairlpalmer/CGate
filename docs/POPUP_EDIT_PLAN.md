@@ -267,8 +267,13 @@ The work is in three stages:
 
 1. **Done:** the stage, the panel, zoom, the strip, Download. Details for the
    photos of a horse (type, date, injury, vet visit, note, added by).
-2. Details for the photos of an injury, a vet visit and a treatment, with a
-   link to the record. Details for the profile photo in a list.
+2. **Done:** details for the photos of an injury (day, date, from a vet
+   visit or a treatment, note), of a vet visit (date, reason, diagnosis) and
+   of a treatment (date, what was done, time, notes). The profile photo of
+   a horse gives age, colour and sex. In the Photos card of a horse, the
+   Injury row is a link to the injury. `core/photo_details.py` makes the
+   rows; a vet visit and a treatment have no page of their own, so their
+   rows have no link.
 3. Actions in the panel: use as profile picture, delete.
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane

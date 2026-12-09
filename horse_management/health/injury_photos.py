@@ -29,6 +29,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from core import photo_details
 from core.forms import MultipleFileField
 from core.models import HorsePhoto
 from core.permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_feature_access
@@ -117,6 +118,12 @@ def _mark(photo, start):
     elif photo.from_treatment:
         text += ' · treatment'
     photo.viewer_caption = f'{text}: {photo.caption}' if photo.caption else text
+    photo.viewer_details = photo_details.as_attribute(
+        ('Day', photo.day_label),
+        ('Date', photo_details.day_text(photo.taken_on)),
+        ('From', 'Vet visit' if photo.from_visit else 'Treatment' if photo.from_treatment else ''),
+        ('Note', photo.caption),
+    )
     return photo
 
 

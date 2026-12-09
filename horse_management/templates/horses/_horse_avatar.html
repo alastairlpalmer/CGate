@@ -38,7 +38,8 @@ Args:
          aria-label="View the photo of {{ horse.name }} full screen"
          data-lightbox-src="{{ horse.photo.url }}"
          data-lightbox-title="{{ horse.name }}"
-         data-lightbox-caption="{% if horse.calculated_age %}{{ horse.calculated_age }}yo · {% endif %}{{ horse.get_color_display }} · {{ horse.get_sex_display }}">
+         data-lightbox-caption="{% if horse.calculated_age %}{{ horse.calculated_age }}yo · {% endif %}{{ horse.get_color_display }} · {{ horse.get_sex_display }}"
+         data-lightbox-details="{{ horse|horse_viewer_details }}">
     {% else %}
     <img src="{% if horse.photo_thumb %}{{ horse.photo_thumb.url }}{% else %}{{ horse.photo.url }}{% endif %}"
          alt="" width="{% if size == 'md' %}40{% else %}32{% endif %}" height="{% if size == 'md' %}40{% else %}32{% endif %}"
@@ -49,6 +50,7 @@ Args:
          data-lightbox-src="{{ horse.photo.url }}"
          data-lightbox-title="{{ horse.name }}"
          data-lightbox-caption="{% if horse.calculated_age %}{{ horse.calculated_age }}yo · {% endif %}{{ horse.get_color_display }} · {{ horse.get_sex_display }}"
+         data-lightbox-details="{{ horse|horse_viewer_details }}"
          data-lightbox-href="{% url 'horse_detail' horse.pk %}"
          data-lightbox-group="horses">
     {% endif %}
