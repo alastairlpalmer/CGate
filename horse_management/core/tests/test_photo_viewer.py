@@ -194,6 +194,28 @@ class PhotoDetailsTests(TestCase):
         self.assertEqual(gallery[0]['details'][0], {'label': 'Type', 'value': 'Arrival / check-in'})
 
 
+class PageNowTests(SimpleTestCase):
+    def _request(self, path='/horses/4/?tab=health', **headers):
+        from django.test import RequestFactory
+        return RequestFactory().get(path, **headers)
+
+    def test_a_full_page_is_its_own_address(self):
+        self.assertEqual(photo_details.page_now(self._request()), '/horses/4/?tab=health')
+
+    def test_a_boosted_link_is_its_own_address(self):
+        request = self._request(HTTP_HX_REQUEST='true', HTTP_HX_BOOSTED='true',
+                                HTTP_HX_CURRENT_URL='https://testserver/before/')
+        self.assertEqual(photo_details.page_now(request), '/horses/4/?tab=health')
+
+    def test_a_part_of_a_page_is_the_page_that_the_person_sees(self):
+        request = self._request('/health/vet-visits/9/edit/', HTTP_HX_REQUEST='true',
+                                HTTP_HX_CURRENT_URL='https://testserver/horses/4/?tab=health')
+        self.assertEqual(photo_details.page_now(request), '/horses/4/?tab=health')
+
+    def test_a_part_of_a_page_with_no_address_has_none(self):
+        self.assertEqual(photo_details.page_now(self._request(HTTP_HX_REQUEST='true')), '')
+
+
 class RowsTests(SimpleTestCase):
     def test_a_pair_with_no_value_is_left_out(self):
         self.assertEqual(

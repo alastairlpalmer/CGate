@@ -12,6 +12,7 @@ on the vet visit form. Delete is a form of its own, after this one.
 Context: horse, form, treatment (on Edit), injury (the injury the pop-out
 asks to go back to), in_popup, quick_what, next, saved_photos, photos_lost.
 {% endcomment %}
+{% load ui_extras %}
 {% if treatment %}{% url 'treatment_update' treatment.pk as action %}{% else %}{% url 'treatment_create' horse.pk as action %}{% endif %}
 <div data-testid="treatment-form">
 <form method="post" action="{{ action }}{% if injury %}?injury={{ injury.pk }}{% endif %}" enctype="multipart/form-data" hx-boost="false"
@@ -68,7 +69,7 @@ asks to go back to), in_popup, quick_what, next, saved_photos, photos_lost.
                     {% for photo in saved_photos %}
                     <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
                        data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ horse.name }}"
-                       data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="form-treatment-{{ treatment.pk }}">
+                       data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% photo_viewer_actions photo as viewer_actions %}{% if viewer_actions %}data-lightbox-actions="{{ viewer_actions }}"{% endif %} data-lightbox-group="form-treatment-{{ treatment.pk }}">
                         <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                              alt="Photo {{ forloop.counter }} of this treatment"
                              class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">

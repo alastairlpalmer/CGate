@@ -189,7 +189,7 @@ def with_photos(treatments):
     if treatments:
         photos = HorsePhoto.objects.filter(
             treatment_link__treatment__in=[t.pk for t in treatments],
-        ).select_related('treatment_link').order_by('pk')
+        ).select_related('treatment_link', 'horse').order_by('pk')
         for photo in photos:
             by_treatment[photo.treatment_link.treatment_id].append(photo)
     for treatment in treatments:

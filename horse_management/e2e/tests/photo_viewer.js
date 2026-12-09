@@ -267,6 +267,76 @@ Horse.objects.filter(pk=${HORSE}).update(photo='')
 print('ok')
 `);
   }
+
+  // 7. The same actions for the photos of a vet visit and of a treatment:
+  // the Timeline rows of the horse page, and the form of the visit. An
+  // action comes back to the page that the person sees.
+  const [VISIT, TREATMENT] = db(`
+from django.core.files import File
+from django.utils import timezone
+from core.models import HorsePhoto
+from health.models import Treatment, TreatmentPhoto, VetVisit, VisitPhoto
+today = timezone.localdate()
+visit = VetVisit.objects.create(horse_id=${HORSE}, date=today, reason='Viewer visit')
+care = Treatment.objects.create(horse_id=${HORSE}, date=today, what='Viewer bandage')
+for link, owner, category in ((VisitPhoto, {'visit': visit}, 'vet'), (TreatmentPhoto, {'treatment': care}, 'injury')):
+    photo = HorsePhoto(horse_id=${HORSE}, category=category)
+    with open('${A}/small.jpg', 'rb') as source:
+        photo.image.save('strip.jpg', File(source), save=False)
+    photo.save()
+    link.objects.create(photo=photo, **owner)
+print(visit.pk, care.pk)
+`).trim().split(/\s+/).map(Number);
+  try {
+    const horsePath = `/horses/${HORSE}/`;
+    await page.goto(`${BASE}${horsePath}`);
+    await page.waitForLoadState('networkidle');
+    const visible = (group) => page.locator(`[data-lightbox-group="${group}"]:visible`);
+    const openStrip = async (group) => {
+      await visible(group).first().scrollIntoViewIfNeeded();
+      await act(visible(group).first());
+      await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+      await page.waitForFunction(() => !Alpine.store('lightbox').loading);
+    };
+    check(t('the Timeline shows the photo of the vet visit and of the treatment'), (await visible(`timeline-visit-${VISIT}`).count()) === 1 && (await visible(`timeline-treatment-${TREATMENT}`).count()) === 1);
+    await openStrip(`timeline-treatment-${TREATMENT}`);
+    check(t('the viewer of a treatment photo has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
+    await openStrip(`timeline-visit-${VISIT}`);
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: `${OUT}/viewer-${kind}-visit.png` });
+    check(t('the viewer of a vet visit photo has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+    await act(del);
+    await page.waitForSelector('[data-testid="toast-undo"]');
+    await page.waitForLoadState('networkidle');
+    check(t('Delete from the Timeline stays on the horse page, and the photo is gone'), new URL(page.url()).pathname === horsePath && (await visible(`timeline-visit-${VISIT}`).count()) === 0, page.url());
+    await act(page.locator('[data-testid="toast-undo"]').first());
+    await page.waitForSelector(`[data-lightbox-group="timeline-visit-${VISIT}"]`);
+    check(t('Undo puts the vet visit photo back'), (await visible(`timeline-visit-${VISIT}`).count()) === 1);
+
+    // The form of the visit, as a page.
+    const editPath = `/health/vet-visits/${VISIT}/edit/`;
+    await page.goto(`${BASE}${editPath}`);
+    await page.waitForLoadState('networkidle');
+    await openStrip(`form-visit-${VISIT}`);
+    check(t('in the form of the visit, the viewer has Delete'), await del.isVisible());
+    await act(del);
+    await page.waitForSelector('[data-testid="toast-undo"]');
+    await page.waitForLoadState('networkidle');
+    check(t('Delete from the form comes back to the form, with no saved photo'), new URL(page.url()).pathname === editPath && (await page.locator('[data-testid="visit-photos-saved"]').count()) === 0, page.url());
+  } finally {
+    db(`
+from core.models import Horse, HorsePhoto
+from health.models import Treatment, VetVisit
+HorsePhoto.all_objects.filter(visit_link__visit_id=${VISIT}).delete()
+HorsePhoto.all_objects.filter(treatment_link__treatment_id=${TREATMENT}).delete()
+VetVisit.objects.filter(pk=${VISIT}).delete()
+Treatment.objects.filter(pk=${TREATMENT}).delete()
+Horse.objects.filter(pk=${HORSE}).update(photo='')
+print('ok')
+`);
+  }
   check(t('no script error and no server error'), errors.length === 0, errors.join(' | '));
   await browser.close();
 }

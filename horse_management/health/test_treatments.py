@@ -320,6 +320,30 @@ class EditAndDeleteTests(Base):
         self.assertTrue(HorsePhoto.objects.filter(pk=photos[0].pk).exists())
         self.assertIn('Treatment deleted: Changed the bandage.', self.messages_after())
 
+    def test_the_viewer_of_the_saved_photos_has_its_actions(self):
+        import json
+        import re
+        from html import unescape
+        treatment = self.treatment()
+        photo, = treatments.attach_photos(treatment, [_photo()], user=self.user)[0]
+        url = reverse('treatment_update', args=[treatment.pk])
+
+        def actions(response):
+            return [json.loads(unescape(raw)) for raw in
+                    re.findall(r'data-lightbox-actions="([^"]*)"', response.content.decode())]
+
+        # Full on Health, View on Horses: no actions.
+        self.assertEqual(actions(self.client.get(url)), [])
+        self.client.force_login(make_user_with_access('yard', health='full', horses='full'))
+        self.assertEqual(actions(self.client.get(url)), [{
+            'delete': reverse('horse_photo_delete', args=[photo.pk]),
+            'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
+            'next': url,
+        }])
+        # The Timeline row of the treatment has them too.
+        strip = [a for a in actions(self.client.get(self.page)) if a.get('next') == self.page]
+        self.assertEqual(len(strip), 1)
+
     def test_delete_needs_post(self):
         treatment = self.treatment()
         self.assertEqual(self.client.get(reverse('treatment_delete', args=[treatment.pk])).status_code, 405)

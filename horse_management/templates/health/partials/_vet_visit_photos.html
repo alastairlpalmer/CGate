@@ -12,6 +12,7 @@ progress of the upload, and to hold Save while a photo is made smaller.
 Context: form (VetVisitForm), object (on Edit), visit_photos (on Edit: the
 photos that the visit has), photos_lost.
 {% endcomment %}
+{% load ui_extras %}
 <fieldset class="injury-part space-y-3" data-testid="visit-photos" x-data="quickPhotoAdd('vet')">
     <legend class="block text-sm font-medium text-charcoal">Photos <span class="font-normal text-sage">optional</span></legend>
     {% if visit_photos %}
@@ -21,7 +22,7 @@ photos that the visit has), photos_lost.
             {% for photo in visit_photos %}
             <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
                data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ object.horse.name }}"
-               data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="form-visit-{{ object.pk }}">
+               data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% photo_viewer_actions photo as viewer_actions %}{% if viewer_actions %}data-lightbox-actions="{{ viewer_actions }}"{% endif %} data-lightbox-group="form-visit-{{ object.pk }}">
                 <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                      alt="Photo {{ forloop.counter }} of this vet visit"
                      class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">

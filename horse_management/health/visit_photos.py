@@ -84,7 +84,7 @@ def with_photos(visits):
     if visits:
         photos = HorsePhoto.objects.filter(
             visit_link__visit__in=[visit.pk for visit in visits],
-        ).select_related('visit_link').order_by('pk')
+        ).select_related('visit_link', 'horse').order_by('pk')
         for photo in photos:
             by_visit[photo.visit_link.visit_id].append(photo)
     for visit in visits:
