@@ -702,18 +702,20 @@ class NotFoundTests(TestCase):
 
 @override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
 class HomeQuickVideoTests(TestCase):
-    """"See it working" on Home: the quick versions of the real videos, Locations first."""
+    """"See it working" on Home: short films cut from the real ones, Horses first."""
 
-    def test_the_tabs_follow_home_videos_with_locations_first(self):
-        from .content import HOME_VIDEOS, VIDEOS
+    def test_the_tabs_are_horses_locations_finances_health_then_what_is_coming(self):
+        from .content import HOME_FILMS, VIDEOS
 
         html = self.client.get('/').content.decode()
-        self.assertEqual(HOME_VIDEOS[0], 'locations')
-        # Every film has a tab, but a film whose features are not out yet ("soon").
-        self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS if not video.get('soon')))
+        # Decision of 9 December 2026: 4 tabs, in this order.
+        self.assertEqual([film['tab'] for film in HOME_FILMS], ['Horses', 'Locations', 'Finances', 'Health'])
+        # Every full film that is out is in a Home film: Arrivals in Locations, Charges and Invoices in Finances.
+        used = {key for film in HOME_FILMS for key, _labels in film['parts']}
+        self.assertEqual(used, {video['key'] for video in VIDEOS if not video.get('soon')})
         tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
         # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
-        self.assertEqual(tabs, HOME_VIDEOS + ['training', 'breeding'])
+        self.assertEqual(tabs, ['horses', 'locations', 'finances', 'health', 'training', 'breeding'])
         self.assertEqual(html.count('data-quick-soon'), 2)
         self.assertIn('Coming soon</span>', html)
         self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
@@ -721,32 +723,50 @@ class HomeQuickVideoTests(TestCase):
         # One line under the tabs, with no vertical scroll bar (a negative margin made one).
         self.assertIn('class="mk-tabline', html)
         self.assertNotIn('-mb-px inline-flex h-11', html)
-        self.assertIn('href="/features/yard/#film-locations"', html)
+        # A film cut from one full film links to it; a film cut from two links to each.
+        self.assertIn('href="/features/yard/#film-horses" class="mk-link inline-flex min-h-11 items-center">Watch the full video', html)
+        self.assertIn('href="/features/yard/#film-arrival" class="mk-link inline-flex min-h-11 items-center">Full video: A horse comes back', html)
+        self.assertIn('href="/features/office/#film-charges"', html)
+        self.assertIn('href="/features/office/#film-office"', html)
+        # Health shows the vet and the condition tracker.
+        self.assertIn('Vet visits and conditions', html)
+        self.assertIn('<li>Injuries and conditions, followed up</li>', html)
+        self.assertNotIn("<li>What&#x27;s due, and what&#x27;s overdue</li>", html)
         self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
 
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
         self.assertNotIn('<video', html)
-        self.assertIn('/static/marketing/videos/locations.jpg', html)
+        # The poster of the first full film each is cut from.
+        for poster in ('horses', 'locations', 'charges', 'health'):
+            self.assertIn(f'/static/marketing/videos/{poster}.jpg', html)
 
     @FILMS
-    def test_with_the_films_on_line_each_tab_plays_its_quick_version(self):
+    def test_with_the_films_on_line_each_tab_plays_its_home_film(self):
+        from .content import HOME_FILMS
+
         html = self.client.get('/').content.decode()
-        self.assertIn('<source src="https://videos.example.com/cgate/quick/locations.mp4" type="video/mp4">', html)
-        from .content import HOME_VIDEOS
+        for film in HOME_FILMS:
+            self.assertIn(f'<source src="https://videos.example.com/cgate/home/{film["key"]}.mp4" type="video/mp4">', html)
+        self.assertNotIn('/quick/', html)
+        self.assertEqual(html.count('<video'), len(HOME_FILMS))  # One for each tab: not Training or Breeding.
 
-        self.assertEqual(html.count('<video'), len(HOME_VIDEOS))  # One for each tab: not Training, not out yet.
-
-    def test_each_quick_version_keeps_steps_that_its_video_has(self):
-        from .content import VIDEOS
+    def test_each_home_film_keeps_steps_that_its_full_films_have(self):
+        from .content import HOME_FILMS
         from .videos import chapters
 
-        for video in VIDEOS:
-            speed, labels = video['quick']
-            steps, _length = chapters(video['key'])
-            self.assertGreater(speed, 1, video['key'])
-            for label in labels:
-                self.assertIn(label, [text for _start, text in steps], video['key'])
+        for film in HOME_FILMS:
+            self.assertGreater(film['speed'], 1, film['key'])
+            length = 0
+            for key, labels in film['parts']:
+                found, end = chapters(key)
+                starts = [start for start, _text in found] + [end]
+                texts = [text for _start, text in found]
+                for label in labels:
+                    self.assertIn(label, texts, (film['key'], key))
+                    length += starts[texts.index(label) + 1] - starts[texts.index(label)]
+            # About 10 to 16 seconds once faster (quick.py).
+            self.assertLess(length / film['speed'], 17.5, film['key'])
 
     def test_locations_leads_the_yard_page(self):
         html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()

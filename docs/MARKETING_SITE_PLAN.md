@@ -55,6 +55,8 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home, 8 December 2026 (your feedback):** "See it working" on Home was a hand-built HTML copy of the app, made before your recordings, and it looked strange next to the real app. It is replaced by the quick versions of the real videos: one tab for each part of the app, Locations first, each 11 to 16 seconds (`tools/demo_videos/quick.py`), with a link to the full video. The Locations video is called "Locations" now, and it is first on the Yard page. Home is lighter too: the old demo was most of its HTML.
 
+**Home, 9 December 2026 (your feedback):** "See it working" has 4 tabs, in this order: Horses, Locations (with arrivals), Finances (charges and invoices) and Health (the vet and the condition tracker). Then Training and Breeding, greyed under "Coming soon": each opens a still, what it does and the design partner sign-up. Each tab plays one short film, 10 to 16 seconds, cut from one or two full films (`content.HOME_FILMS`, `tools/demo_videos/quick.py`, in `v3/home/`). The full films on the feature pages do not change.
+
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
 - No small capitals above headings.
 - Feature points are plain lists, not small pills.
