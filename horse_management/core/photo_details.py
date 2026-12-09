@@ -7,6 +7,9 @@ be an address on this site.
 """
 
 import json
+import re
+from pathlib import PurePosixPath
+from urllib.parse import urlsplit
 
 
 def day_text(day):
@@ -51,3 +54,39 @@ def actions(photo, profile_photo_pk=None, next_url=''):
     if next_url:
         result['next'] = next_url
     return result
+
+
+_PROFILE_FROM = re.compile(r'^profile-from-(\d+)(?:_[A-Za-z0-9]{7})?$')
+
+
+def profile_pk(horse):
+    """The pk of the photo that "Use as profile picture" made the profile
+    picture of ``horse`` from, read from the name of the file, or None."""
+    name = horse.photo.name if horse.photo else ''
+    marked = _PROFILE_FROM.match(PurePosixPath(name).stem) if name else None
+    return int(marked.group(1)) if marked else None
+
+
+def page_now(request):
+    """The address of the page that the person sees, as a path on this
+    site. A part of a page that htmx asked for (a pop-up, a list that a
+    filter loads again) has the address of the page in ``HX-Current-URL``;
+    a full page, and a boosted link, is the address of the request."""
+    if request.headers.get('HX-Request') and not request.headers.get('HX-Boosted'):
+        shown = urlsplit(request.headers.get('HX-Current-URL', ''))
+        if not shown.path.startswith('/') or shown.path.startswith('//'):
+            return ''
+        return shown.path + (f'?{shown.query}' if shown.query else '')
+    return request.get_full_path()
+
+
+def actions_for(request, photo):
+    """The text of ``data-lightbox-actions`` for a photo in a strip (a vet
+    visit, a treatment, a Timeline row), or '' for a person who cannot
+    change the photos of the horse. The action comes back to the page that
+    the person sees."""
+    from core.permissions import LEVEL_FULL, has_feature_access
+
+    if request is None or not has_feature_access(request.user, 'horses', LEVEL_FULL):
+        return ''
+    return json.dumps(actions(photo, profile_pk(photo.horse), page_now(request)))

@@ -425,3 +425,13 @@ def horse_viewer_details(horse):
         ('Colour', horse.get_color_display() if horse.color else ''),
         ('Sex', horse.get_sex_display() if horse.sex else ''),
     )
+
+
+@register.simple_tag(takes_context=True)
+def photo_viewer_actions(context, photo):
+    """``data-lightbox-actions`` for a photo in a strip: "Delete" and "Use
+    as profile picture" in the photo viewer (core/photo_details.py). Empty
+    for a person who cannot change the photos of the horse."""
+    from core import photo_details
+
+    return photo_details.actions_for(context.get('request'), photo)

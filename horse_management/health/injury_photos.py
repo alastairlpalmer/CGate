@@ -179,7 +179,7 @@ def timeline_photo_days(conditions):
         return []
     photos = list(HorsePhoto.objects.filter(
         condition_link__condition__in=list(by_pk),
-    ).select_related('condition_link'))
+    ).select_related('condition_link', 'horse'))
     photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
     days = {}
     for photo in photos:
