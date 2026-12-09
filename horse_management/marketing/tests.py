@@ -90,6 +90,20 @@ class SiteOnTests(TestCase):
             self.assertIn('Track fitness and condition', html)
             self.assertNotIn('Work charged to the owner', html)
 
+    def test_contact_answers_the_worries_about_moving(self):
+        # Your words of 9 December 2026: no numbered steps; how we help with the data move, set-up, a
+        # meeting in person, data safety and help.
+        from .content import CONTACT_SUPPORT
+
+        page = self.client.get('/contact/').content.decode()
+        self.assertIn('We make the move to Cgate easy', page)
+        for _icon, title, _line in CONTACT_SUPPORT:
+            self.assertIn(title, page)
+        self.assertNotIn('What happens next', page)
+        self.assertNotIn('We read your message', page)
+        # A short page: Phone and Number of horses share a row on a phone.
+        self.assertIn('grid grid-cols-2 items-end', page)
+
     def test_a_design_partner_link_sets_the_topic(self):
         from .models import ContactMessage
 

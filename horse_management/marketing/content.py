@@ -414,10 +414,21 @@ COMING_NEXT = {
     'link': 'Become a design partner',
 }
 
-CONTACT_STEPS = [
-    ('We read your message', 'One of us reads every message. No automated sales emails.'),
-    ('We reply within 1 working day', 'By email. We\'ll answer your question, or find a time for a demo.'),
-    ('Your demo', 'With your own horses and owners, at a time that suits you.'),
+# Beside the Contact form: what we do to make the move easy, one for each
+# worry a yard has before it changes system (decision of 9 December 2026:
+# data move, set-up, meeting in person, data safety, help). Each is true of
+# what we do today (FAQ above): (icon, title, line).
+CONTACT_SUPPORT = [
+    ('receipt', 'Your data moved in for you',
+     'From spreadsheets, another system or paper lists. You check it before you go live.'),
+    ('check', 'Set up around your yard',
+     'We set up your horses, owners, fields, livery rates and staff logins with you.'),
+    ('owners', 'Meet us in person',
+     'We can arrange a meeting in person, to see how your yard works.'),
+    ('security', 'Your data kept safe',
+     'Two-step sign-in, a backup every day, and only your people can see it. Export it at any time.'),
+    ('mail', 'Help when you need it',
+     'Real people answer within 1 working day, for as long as you use Cgate.'),
 ]
 
 # The About page (/about/): what Cgate is (a horse CRM), why we built it,

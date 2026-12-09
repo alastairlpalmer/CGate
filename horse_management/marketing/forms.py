@@ -5,7 +5,9 @@ from .models import ContactMessage
 # A field's edge needs 3:1 against white: sage is 5.1:1 (sand was 1.3:1).
 # A field with an error has a red edge (error-red, 5.4:1), kept while it
 # has focus. marketing.input.css reads this file, so Tailwind builds these.
-_FIELD = ('block w-full rounded-lg border bg-white px-4 py-3 text-base text-charcoal '
+# On a phone a field is 2.5 rem padding high (44 px with its text), for a
+# short Contact page; still a full finger's height.
+_FIELD = ('block w-full rounded-lg border bg-white px-4 py-2.5 text-base text-charcoal sm:py-3 '
           'focus:outline-none focus:ring-2 focus:ring-forest')
 INPUT = f'{_FIELD} border-sage focus:border-forest'
 INPUT_INVALID = f'{_FIELD} border-error-red'

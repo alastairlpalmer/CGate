@@ -190,7 +190,7 @@ def contact(request):
     spec = form['quote_spec'].value()
     return render(request, 'marketing/contact.html', {
         'quote': content.quote_from_spec(spec),
-        'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
+        'page': 'contact', 'form': form, 'sent': sent, 'support': content.CONTACT_SUPPORT,
         'og_image': 'marketing/og/contact.jpg',
         'og_image_alt': 'Cgate: get in touch. Ask for a demo or a free trial.',
     }, status=status)
