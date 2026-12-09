@@ -158,6 +158,7 @@ the Close button close it. Styles: `.lb-*` in static/css/input.css.
                     <form method="post" :action="$store.lightbox.actions.delete" class="lb-act-delete"
                           @submit="$store.lightbox.close()">
                         {% csrf_token %}
+                        <input type="hidden" name="next" :value="$store.lightbox.actions.next">
                         <button type="submit" class="btn-ghost lb-danger" data-testid="viewer-delete">
                             <svg class="w-4 h-4" aria-hidden="true"><use href="#i-trash"/></svg>
                             Delete
@@ -168,6 +169,7 @@ the Close button close it. Styles: `.lb-*` in static/css/input.css.
                     <form method="post" :action="$store.lightbox.actions.profile"
                           @submit="$store.lightbox.close()">
                         {% csrf_token %}
+                        <input type="hidden" name="next" :value="$store.lightbox.actions.next">
                         <button type="submit" class="btn-secondary" data-testid="viewer-profile">Use as profile picture</button>
                     </form>
                 </template>

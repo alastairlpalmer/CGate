@@ -20,7 +20,7 @@ from django.urls import reverse
 from core import photo_details
 from core.models import Horse, HorsePhoto
 from core.roles_testutils import make_admin, make_user_with_access
-from core.views.horses import _photo_viewer_actions, _photo_viewer_details, _preview_gallery
+from core.views.horses import _photo_viewer_details, _preview_gallery
 
 MEDIA = tempfile.mkdtemp()
 
@@ -129,20 +129,43 @@ class PhotoDetailsTests(TestCase):
                 for raw in re.findall(r'data-lightbox-actions="([^"]*)"', body)]
 
     def test_the_actions_of_a_photo(self):
-        self.assertEqual(_photo_viewer_actions(self.photo), {
+        self.assertEqual(photo_details.actions(self.photo), {
             'delete': reverse('horse_photo_delete', args=[self.photo.pk]),
             'profile': reverse('horse_photo_set_profile', args=[self.photo.pk]),
         })
 
     def test_the_profile_photo_has_no_profile_action(self):
         self.assertEqual(
-            _photo_viewer_actions(self.photo, self.photo.pk),
+            photo_details.actions(self.photo, self.photo.pk),
             {'delete': reverse('horse_photo_delete', args=[self.photo.pk])})
+
+    def test_the_page_to_show_after_an_action(self):
+        self.assertEqual(photo_details.actions(self.photo, next_url='/health/injuries/3/')['next'],
+                         '/health/injuries/3/')
+        self.assertNotIn('next', photo_details.actions(self.photo))
+
+    def test_delete_and_profile_go_to_the_next_page(self):
+        self.client.force_login(self.user)
+        target = reverse('horse_list')
+        response = self.client.post(
+            reverse('horse_photo_set_profile', args=[self.photo.pk]), {'next': target})
+        self.assertRedirects(response, target, fetch_redirect_response=False)
+        response = self.client.post(
+            reverse('horse_photo_delete', args=[self.photo.pk]), {'next': target})
+        self.assertRedirects(response, target, fetch_redirect_response=False)
+        self.photo.restore()
+
+    def test_a_next_page_on_a_different_site_is_not_used(self):
+        self.client.force_login(self.user)
+        response = self.client.post(
+            reverse('horse_photo_set_profile', args=[self.photo.pk]), {'next': 'https://example.com/x'})
+        self.assertRedirects(response, reverse('horse_detail', args=[self.horse.pk]),
+                             fetch_redirect_response=False)
 
     def test_the_horse_page_gives_the_actions_to_the_viewer(self):
         self.client.force_login(self.user)
         body = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
-        self.assertEqual(self._actions(body), [_photo_viewer_actions(self.photo)])
+        self.assertEqual(self._actions(body), [photo_details.actions(self.photo)])
 
     def test_a_person_who_can_only_look_gets_no_actions(self):
         looker = make_user_with_access('viewer-looker', dashboard='full', horses='view')
@@ -162,6 +185,7 @@ class PhotoDetailsTests(TestCase):
         self.assertNotIn('{#', viewer)
         self.assertIn(':action="$store.lightbox.actions.delete"', viewer)
         self.assertIn(':action="$store.lightbox.actions.profile"', viewer)
+        self.assertEqual(viewer.count('name="next" :value="$store.lightbox.actions.next"'), 2)
         self.assertLess(viewer.index('viewer-delete'), viewer.index('viewer-profile'))
 
     def test_the_preview_gives_the_rows_too(self):

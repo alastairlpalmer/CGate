@@ -2270,8 +2270,9 @@
  *   data-lightbox-details  JSON list of {label, value, href} rows for the
  *                          details panel (href optional, same site only).
  *                          Without it, the panel shows the caption.
- *   data-lightbox-actions  JSON object {delete, profile}: the addresses the
- *                          buttons in the panel post to (same site only).
+ *   data-lightbox-actions  JSON object {delete, profile, next}: the
+ *                          addresses the buttons in the panel post to, and
+ *                          the page to show after (same site only).
  *                          Without it, the panel has no such buttons.
  *
  * Zoom, drag, pinch and swipe are in static/js/lightbox_zoom.js.
@@ -2310,7 +2311,7 @@
             try { set = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { set = null; }
         }
         set = set && typeof set === 'object' ? set : {};
-        return { 'delete': local(set['delete']), profile: local(set.profile) };
+        return { 'delete': local(set['delete']), profile: local(set.profile), next: local(set.next) };
     }
 
     // The second part of the viewer, once.

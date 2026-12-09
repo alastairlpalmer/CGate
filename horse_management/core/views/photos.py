@@ -155,7 +155,8 @@ def horse_photo_delete(request, pk):
         request, f"Photo of {horse.name} deleted.",
         extra_tags=undo_tag(reverse('horse_photo_restore', args=[photo.pk])),
     )
-    return redirect('horse_detail', pk=horse.pk)
+    # The photo viewer on an injury page gives that page as ``next``.
+    return redirect(safe_next(request, reverse('horse_detail', args=[horse.pk])))
 
 
 @feature_required('horses')
@@ -177,4 +178,5 @@ def horse_photo_set_profile(request, pk):
     if request.method == 'POST':
         _use_as_profile(horse, photo)
         messages.success(request, f"{horse.name}'s profile picture updated.")
+        return redirect(safe_next(request, reverse('horse_detail', args=[horse.pk])))
     return redirect('horse_detail', pk=horse.pk)
