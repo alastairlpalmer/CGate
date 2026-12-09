@@ -75,6 +75,9 @@ class SiteOnTests(TestCase):
         self.assertIn('data-contact-form', contact)
         self.assertIn('<span data-send-label>Send</span>', contact)
 
+    def test_the_film_section_heading(self):
+        self.assertIn('Automate your office – give me a platform that works', self.client.get('/').content.decode())
+
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
         html = self.client.get('/').content.decode()
