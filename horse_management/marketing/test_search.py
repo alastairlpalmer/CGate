@@ -219,8 +219,8 @@ class PageHeadTests(TestCase):
             self.assertEqual(meta(html, 'property', 'og:title'), title, path)
 
     def test_home_has_its_description(self):
-        description = ('Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, '
-                       'owner invoices and Xero. From £39 a month, with every feature.')
+        description = ('Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, '
+                       'owners, invoices, costs and Xero. From £39 a month.')
         html = self.html('/')
         self.assertEqual(meta(html, 'name', 'description'), description)
         self.assertEqual(meta(html, 'property', 'og:description'), description)

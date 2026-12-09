@@ -58,7 +58,7 @@ def root(request):
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(),
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
-            'from_price': content.FROM_PRICE, 'beliefs': content.BELIEFS,
+            'from_price': content.FROM_PRICE, 'results': content.RESULTS,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)

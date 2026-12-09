@@ -312,16 +312,31 @@ PRICING_FAQ = [
      'login to can see it.'),
 ]
 
-# Home page list: why a yard moves to Cgate (home.html, #about).
-BELIEFS = [
-    ('No extras go unbilled', 'Staff log the farrier, extra hay or a clip as it happens. The office checks it, and it '
-                              'goes on the owner\'s next invoice.'),
-    ('Month end in one go', 'The month\'s invoices are made from the records, emailed to each owner and sent to Xero. '
-                            'No copying from a spreadsheet.'),
-    ('Nothing slips past its date', 'A due list for vaccinations, worming, the farrier and the dentist, and an email to '
-                                    'owners before a vaccination or the farrier is due.'),
-    ('One set of records', 'Staff record on their phones in the yard, and the office sees it straight away. No '
-                           'whiteboard, no retyping.'),
+# What Cgate does for a yard, as results (Home's "A horse CRM for your
+# whole yard", and About). Each is true of the app today
+# (templates/help/articles/). (icon, result, a short line for Home, how the
+# app does it, for About)
+RESULTS = [
+    ('horses', 'Manage the yard quicker and easier',
+     'One record for each horse, moves in one step, and a due list for today.',
+     'Every horse has one record: its owners, where it is, its feed and its health dates. Move a horse, or a '
+     'whole group, in one step. The dashboard and the due list show what needs doing today.'),
+    ('invoicing', 'Get paid faster',
+     'Invoices from the records in one batch, overdue reminders by email, and payments from Xero each night.',
+     'The month\'s invoices are made from the records and emailed to owners in one batch. Cgate emails a '
+     'reminder when an invoice is overdue, and payments in Xero are marked paid each night.'),
+    ('receipt', 'Track expenses',
+     'Yard costs with the receipt, owner costs on the next invoice, and revenue against costs each month.',
+     'Record yard costs, such as hay and rent, with the supplier, the VAT and a photo of the receipt. A cost '
+     'that an owner pays goes on their next invoice. The Office page shows revenue against costs each month.'),
+    ('staff', 'Keep the team aligned',
+     'A login for each person. Staff record the work on their phones, and the office sees it at once.',
+     'Each person has their own login, with access to suit their job. Staff see what is due, and record the '
+     'work on their phones as they do it. The office sees it at once. The rota shows who is on.'),
+    ('mail', 'Keep owners informed',
+     'Health reminders, invoices and statements, all by email.',
+     'Owners get an email before a vaccination or a farrier visit is due. Their invoices and statements '
+     'come by email. Each owner\'s record shows their horses, what they owe and what they paid.'),
 ]
 
 CONTACT_STEPS = [
@@ -348,24 +363,7 @@ ABOUT = {
         'to other yards.',
     ],
     'results_title': 'What Cgate does for your yard',
-    # (icon, result, how)
-    'results': [
-        ('horses', 'Manage the yard quicker and easier',
-         'Every horse has one record: its owners, where it is, its feed and its health dates. Move a horse, or a '
-         'whole group, in one step. The dashboard and the due list show what needs doing today.'),
-        ('invoicing', 'Get paid faster',
-         'The month\'s invoices are made from the records and emailed to owners in one batch. Cgate emails a '
-         'reminder when an invoice is overdue, and payments in Xero are marked paid each night.'),
-        ('receipt', 'Track expenses',
-         'Record yard costs, such as hay and rent, with the supplier, the VAT and a photo of the receipt. A cost '
-         'that an owner pays goes on their next invoice. The Office page shows revenue against costs each month.'),
-        ('staff', 'Keep the team aligned',
-         'Each person has their own login, with access to suit their job. Staff see what is due, and record the '
-         'work on their phones as they do it. The office sees it at once. The rota shows who is on.'),
-        ('mail', 'Keep owners informed',
-         'Owners get an email before a vaccination or a farrier visit is due. Their invoices and statements '
-         'come by email. Each owner\'s record shows their horses, what they owe and what they paid.'),
-    ],
+    'results': RESULTS,
     'work_title': 'How we work with you',
     'work': [
         'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
