@@ -269,8 +269,8 @@ print('ok')
   }
 
   // 7. The same actions for the photos of a vet visit and of a treatment:
-  // the Timeline rows of the horse page, and the form of the visit. An
-  // action comes back to the page that the person sees.
+  // the Timeline rows of the horse page. An action comes back to the page
+  // that the person sees. The form of the visit has no actions.
   const [VISIT, TREATMENT] = db(`
 from django.core.files import File
 from django.utils import timezone
@@ -320,11 +320,10 @@ print(visit.pk, care.pk)
     await page.goto(`${BASE}${editPath}`);
     await page.waitForLoadState('networkidle');
     await openStrip(`form-visit-${VISIT}`);
-    check(t('in the form of the visit, the viewer has Delete'), await del.isVisible());
-    await act(del);
-    await page.waitForSelector('[data-testid="toast-undo"]');
-    await page.waitForLoadState('networkidle');
-    check(t('Delete from the form comes back to the form, with no saved photo'), new URL(page.url()).pathname === editPath && (await page.locator('[data-testid="visit-photos-saved"]').count()) === 0, page.url());
+    check(t('in the form of the visit, the viewer has no Delete and no "Use as profile picture"'), (await del.count()) === 0 && (await prof.count()) === 0);
+    check(t('in the form of the visit, the viewer has no empty footer'), !(await page.locator('.lb-panel-foot').isVisible()));
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
   } finally {
     db(`
 from core.models import Horse, HorsePhoto

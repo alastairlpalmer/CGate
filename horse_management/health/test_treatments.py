@@ -320,7 +320,7 @@ class EditAndDeleteTests(Base):
         self.assertTrue(HorsePhoto.objects.filter(pk=photos[0].pk).exists())
         self.assertIn('Treatment deleted: Changed the bandage.', self.messages_after())
 
-    def test_the_viewer_of_the_saved_photos_has_its_actions(self):
+    def test_the_viewer_has_its_actions_in_the_timeline_and_not_in_the_form(self):
         import json
         import re
         from html import unescape
@@ -333,16 +333,20 @@ class EditAndDeleteTests(Base):
                     re.findall(r'data-lightbox-actions="([^"]*)"', response.content.decode())]
 
         # Full on Health, View on Horses: no actions.
-        self.assertEqual(actions(self.client.get(url)), [])
+        self.assertEqual(actions(self.client.get(self.page)), [])
         self.client.force_login(make_user_with_access('yard', health='full', horses='full'))
-        self.assertEqual(actions(self.client.get(url)), [{
+        # The Timeline row of the treatment has them.
+        strip = [a for a in actions(self.client.get(self.page)) if a.get('next') == self.page]
+        self.assertEqual(strip, [{
             'delete': reverse('horse_photo_delete', args=[photo.pk]),
             'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
-            'next': url,
+            'next': self.page,
         }])
-        # The Timeline row of the treatment has them too.
-        strip = [a for a in actions(self.client.get(self.page)) if a.get('next') == self.page]
-        self.assertEqual(len(strip), 1)
+        # The form has none: an action loads the page again, and text
+        # that is not saved would be lost.
+        form = self.client.get(url)
+        self.assertContains(form, f'data-lightbox-group="form-treatment-{treatment.pk}"')
+        self.assertEqual(actions(form), [])
 
     def test_delete_needs_post(self):
         treatment = self.treatment()

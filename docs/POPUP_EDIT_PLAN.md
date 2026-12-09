@@ -289,14 +289,13 @@ The work is in three stages:
    this site. From the pop-out, an action shows the horse page.
    `core/photo_details.py` (`actions`) makes the addresses.
 5. **Done:** the same two actions for the photos of a vet visit and of a
-   treatment, in each place that shows them: the Timeline rows of the
-   horse page (which includes the rows of an injury), the vet visit lists,
-   the form of a visit and the form of a treatment. The tag
-   `photo_viewer_actions` (`core/templatetags/ui_extras.py`) gives them to
-   a person with full access to Horses. An action comes back to the page
-   that the person sees (`photo_details.page_now`): for a pop-up, that is
-   the page beneath it. In a form, an action loads the page again, so text
-   that is not saved is lost.
+   treatment: the Timeline rows of the horse page (which includes the rows
+   of an injury) and the vet visit lists. The tag `photo_viewer_actions`
+   (`core/templatetags/ui_extras.py`) gives them to a person with full
+   access to Horses. An action comes back to the page that the person sees
+   (`photo_details.page_now`). The form of a visit and the form of a
+   treatment have no actions in the viewer: an action loads the page
+   again, and text that is not saved would be lost.
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).
