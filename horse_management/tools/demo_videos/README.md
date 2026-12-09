@@ -58,16 +58,20 @@ says which page shows which video, with its title and words.
    ```
 
    Do the same for each `.mp4` and `.webm` (`--content-type video/webm`).
-4. Make the quick versions for Home, and copy them to the `quick/` folder
-   under the same address (for example `cgate-videos/v3/quick/`):
+4. Make the short films for Home, and copy them to the `home/` folder
+   under the same address (for example `cgate-videos/v3/home/`):
 
    ```bash
    python tools/demo_videos/quick.py tools/demo_videos/out
    ```
 
-   Each keeps a few steps of its video, joined with a short fade, and plays
-   faster: 11 to 16 seconds. The steps and the speed are in
-   `marketing/content.py` (`VIDEOS`, `quick`).
+   Home has 4 tabs: Horses, Locations, Finances and Health. Each film keeps
+   a few steps of one or more videos, joined with a short fade, and plays
+   faster: 10 to 16 seconds. Locations takes in the arrival video, and
+   Finances joins the charges and invoice videos. The steps and the speed
+   are in `marketing/content.py` (`HOME_FILMS`). Each upload keeps its
+   name for a year in browsers (`immutable`), so a changed film needs a new
+   name or a new folder.
    Then set `MARKETING_VIDEO_URL` on the Railway **Web** service to
    `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3` (the new folder), in the same
    deploy as the new posters and captions.
@@ -84,7 +88,7 @@ says which page shows which video, with its title and words.
 | `art.js` | Draws the background and one picture for each step label, in the site's fonts. |
 | `finish.py` | Puts the recording on the background, zooms where the scene says, shows the labels, and writes the files. |
 | `publish.py` | Writes the posters (1280 × 800) and captions into `static/marketing/videos/`. |
-| `quick.py` | Makes the quick version of each video for the Home page. |
+| `quick.py` | Makes the 4 short films for the Home page, from steps of the videos. |
 | `tile.png` | A plain map tile in place of the real map, so no real place shows. |
 
 ## What each video is

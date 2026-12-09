@@ -144,52 +144,66 @@ AREA_PAGES = {
 # The short films of the app (tools/demo_videos/), in an example yard with
 # invented horses and people. Each is in one area. The steps and their
 # times come from the film's captions file (marketing/videos.py). "shows"
-# names the feature groups (or add-ons) that the film shows. "tab" is its
-# name on the Home page. "quick" is its quick version for Home
-# (tools/demo_videos/quick.py): how much faster, and the steps it keeps.
+# names the feature groups (or add-ons) that the film shows. Home shows
+# short films cut from these (HOME_FILMS, below).
 VIDEOS = [
-    {'key': 'locations', 'area': 'yard', 'title': 'Locations', 'tab': 'Locations',
+    {'key': 'locations', 'area': 'yard', 'title': 'Locations',
      'line': 'Every site and field on a map, and who\'s in each. Move a group of horses in one step, and record '
              'feed by the field.',
-     'shows': ['maps', 'feed'],
-     'quick': (1.3, ['See each field on the map', 'Who is in each field', 'Move a group in one step'])},
-    {'key': 'horses', 'area': 'yard', 'title': 'Horses', 'tab': 'Horses',
+     'shows': ['maps', 'feed']},
+    {'key': 'horses', 'area': 'yard', 'title': 'Horses',
      'line': 'Find a horse, open its record and add a vaccination. It\'s on the horse\'s timeline straight away.',
-     'shows': ['horses', 'health'],
-     'quick': (1.3, ['Open a horse beside the list', 'Step from horse to horse', 'Record a vaccination in two taps'])},
-    {'key': 'health', 'area': 'yard', 'title': 'Health', 'tab': 'Health',
+     'shows': ['horses', 'health']},
+    {'key': 'health', 'area': 'yard', 'title': 'Health',
      'line': 'See what\'s due and what\'s overdue. Vet visits are logged with the reason and the cost, and injuries '
              'are followed up.',
-     'shows': ['health'],
-     'quick': (1.3, ['What\'s due, and what\'s overdue', 'Vet visits, with the reason and the cost',
-                     'Injuries and conditions, followed up'])},
-    {'key': 'arrival', 'area': 'yard', 'title': 'A horse comes back', 'tab': 'Arrivals',
+     'shows': ['health']},
+    {'key': 'arrival', 'area': 'yard', 'title': 'A horse comes back',
      'line': 'When a horse comes back, its old record is still there. Log the arrival and it\'s back on the yard and '
              'on the owner\'s bill.',
-     'shows': ['horses', 'invoicing'],
-     'quick': (1.3, ['Log the arrival', 'Back on the yard and on the bill'])},
+     'shows': ['horses', 'invoicing']},
     # "soon": the features are not out, so the pages show a still under a
     # sand tint with "Coming very soon", not the film (_soon_still.html).
-    {'key': 'training', 'area': 'manage', 'title': 'Training and Breeding', 'tab': 'Training', 'soon': True,
+    {'key': 'training', 'area': 'manage', 'title': 'Training and Breeding', 'soon': True,
      'line': 'Plan each horse\'s work, lot by lot, and see the week at a glance. Keep every mare, covering and foal '
              'in one place.',
-     'shows': ['training', 'breeding'],
-     'quick': (1.6, ['The day and the week at a glance', 'Record a covering'])},
-    {'key': 'office', 'area': 'office', 'title': 'Invoices', 'tab': 'Invoices',
+     'shows': ['training', 'breeding']},
+    {'key': 'office', 'area': 'office', 'title': 'Invoices',
      'line': 'Open an owner to see their horses, extras and invoices. Make the invoice from the month\'s records, and '
              'email it to the owner.',
-     'shows': ['owners', 'invoicing'],
-     'quick': (1.3, ['Made from the month\'s records', 'Send it', 'Emailed to the owner'])},
-    {'key': 'charges', 'area': 'office', 'title': 'Charges and the rota', 'tab': 'Charges',
+     'shows': ['owners', 'invoicing']},
+    {'key': 'charges', 'area': 'office', 'title': 'Charges and the rota',
      'line': 'Add an extra to one horse or a whole group, and it goes on the next invoice. The video ends with the '
              'week\'s staff rota.',
-     'shows': ['charges', 'staff'],
-     'quick': (1.3, ['Charge one horse or many', 'It goes on the next invoice'])},
+     'shows': ['charges', 'staff']},
 ]
-# The order of the tabs of "See it working" on Home: Locations first, as
-# it is one of the biggest parts of the app. Training is not here: it is
-# not out yet, and Home shows it as "Coming very soon".
-HOME_VIDEOS = ['locations', 'horses', 'health', 'office', 'charges', 'arrival']
+# "See it working" on Home: a tab for each, in this order, then Training
+# and Breeding (COMING, "Coming soon"). Each tab plays one short film, made
+# from steps of the full films (tools/demo_videos/quick.py): "parts" names
+# each full film and the steps (their captions) it keeps, in order; "speed"
+# is how much faster it plays. Each is 10 to 16 seconds. Decision of
+# 9 December 2026: Locations takes in Arrivals, Finances joins Charges and
+# Invoices, and Health shows the vet and the condition tracker.
+HOME_FILMS = [
+    {'key': 'horses', 'tab': 'Horses', 'title': 'Horses', 'speed': 1.3,
+     'line': 'Find a horse, open its record and add a vaccination. It\'s on the horse\'s timeline straight away.',
+     'parts': [('horses', ['Open a horse beside the list', 'Step from horse to horse',
+                           'Record a vaccination in two taps'])]},
+    {'key': 'locations', 'tab': 'Locations', 'title': 'Locations and arrivals', 'speed': 1.5,
+     'line': 'Every field on a map, and who\'s in each. Move a group of horses in one step. Log a horse\'s '
+             'arrival, and it\'s on the yard and on the owner\'s bill.',
+     'parts': [('locations', ['See each field on the map', 'Move a group in one step']),
+               ('arrival', ['Log the arrival', 'Back on the yard and on the bill'])]},
+    {'key': 'finances', 'tab': 'Finances', 'title': 'Charges and invoices', 'speed': 1.5,
+     'line': 'Add an extra to one horse or a whole group. Each owner\'s invoice is made from the month\'s '
+             'records, and sent by email.',
+     'parts': [('charges', ['Charge one horse or many']),
+               ('office', ['Made from the month\'s records', 'Send it', 'Emailed to the owner'])]},
+    {'key': 'health', 'tab': 'Health', 'title': 'Vet visits and conditions', 'speed': 1.15,
+     'line': 'Log each vet visit with the reason and the cost. Track injuries and conditions, and follow '
+             'each one up.',
+     'parts': [('health', ['Vet visits, with the reason and the cost', 'Injuries and conditions, followed up'])]},
+]
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it
 # (js/marketing.js). Screen readers hear the whole list once.
@@ -399,8 +413,8 @@ ABOUT = {
 }
 
 # The hero's example invoice on Home is in marketing/demo.py: its dates
-# move with today. "See it working" on Home shows the quick videos
-# (HOME_VIDEOS, below).
+# move with today. "See it working" on Home shows the short films
+# (HOME_FILMS, above).
 
 
 # Pages made for one search each (docs/MARKETING_SITE_PLAN.md, 3.4): a

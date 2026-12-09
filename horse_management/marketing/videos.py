@@ -6,9 +6,10 @@ static/marketing/videos/:
     <key>.jpg   the poster: the picture before the film plays
     <key>.vtt   the captions: the words at the foot of the film, with times
 
-The films themselves (<key>.mp4 and <key>.webm, and their quick versions
-for Home in quick/) are big, so they are not in the repository. They are at MARKETING_VIDEO_URL (a storage bucket or a
-CDN). While it is not set, each page shows the poster only.
+The films themselves (<key>.mp4 and <key>.webm, and the short films for
+Home in home/) are big, so they are not in the repository. They are at
+MARKETING_VIDEO_URL (a storage bucket or a CDN). While it is not set, each
+page shows the poster only.
 
 The steps beside each film come from its captions file, so the words and
 times are always those of the film.
@@ -89,18 +90,28 @@ def film(video):
             {'src': f'{url}/{video["key"]}.webm', 'type': WEBM_TYPE},
             {'src': f'{url}/{video["key"]}.mp4', 'type': 'video/mp4'},
         ] if url else [],
-        # The quick version for Home (tools/demo_videos/quick.py), in quick/.
-        'quick_sources': [
-            {'src': f'{url}/quick/{video["key"]}.webm', 'type': WEBM_TYPE},
-            {'src': f'{url}/quick/{video["key"]}.mp4', 'type': 'video/mp4'},
-        ] if url else [],
-        'quick_steps': video['quick'][1],
     }
 
 
 def home_films():
-    """The films of "See it working" on Home, in the order of its tabs."""
+    """The films of "See it working" on Home (content.HOME_FILMS), in the order of its tabs.
+
+    Each is cut from one or more full films (tools/demo_videos/quick.py) and
+    is in home/ under MARKETING_VIDEO_URL. Its poster is the first full
+    film's. "full" links each full film it is cut from, on its area's page.
+    """
     from . import content
 
     by_key = {video['key']: video for video in content.VIDEOS}
-    return [film(by_key[key]) for key in content.HOME_VIDEOS]
+    url = base_url()
+    return [{
+        **home,
+        'poster': static(f'{FOLDER}/{home["parts"][0][0]}.jpg'),
+        'steps': [label for _key, labels in home['parts'] for label in labels],
+        'sources': [
+            {'src': f'{url}/home/{home["key"]}.webm', 'type': WEBM_TYPE},
+            {'src': f'{url}/home/{home["key"]}.mp4', 'type': 'video/mp4'},
+        ] if url else [],
+        'full': [{'key': key, 'title': by_key[key]['title'], 'area': by_key[key]['area']}
+                 for key, _labels in home['parts']],
+    } for home in content.HOME_FILMS]
