@@ -19,8 +19,8 @@ from django.urls import reverse
 
 from core import photo_details
 from core.models import Horse, HorsePhoto
-from core.roles_testutils import make_admin
-from core.views.horses import _photo_viewer_details, _preview_gallery
+from core.roles_testutils import make_admin, make_user_with_access
+from core.views.horses import _photo_viewer_actions, _photo_viewer_details, _preview_gallery
 
 MEDIA = tempfile.mkdtemp()
 
@@ -123,6 +123,46 @@ class PhotoDetailsTests(TestCase):
         rows = json.loads(unescape(raw))
         self.assertIn({'label': 'Note', 'value': 'Left <b>fore</b>'}, rows)
         self.assertIn({'label': 'Type', 'value': 'Arrival / check-in'}, rows)
+
+    def _actions(self, body):
+        return [json.loads(unescape(raw))
+                for raw in re.findall(r'data-lightbox-actions="([^"]*)"', body)]
+
+    def test_the_actions_of_a_photo(self):
+        self.assertEqual(_photo_viewer_actions(self.photo), {
+            'delete': reverse('horse_photo_delete', args=[self.photo.pk]),
+            'profile': reverse('horse_photo_set_profile', args=[self.photo.pk]),
+        })
+
+    def test_the_profile_photo_has_no_profile_action(self):
+        self.assertEqual(
+            _photo_viewer_actions(self.photo, self.photo.pk),
+            {'delete': reverse('horse_photo_delete', args=[self.photo.pk])})
+
+    def test_the_horse_page_gives_the_actions_to_the_viewer(self):
+        self.client.force_login(self.user)
+        body = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
+        self.assertEqual(self._actions(body), [_photo_viewer_actions(self.photo)])
+
+    def test_a_person_who_can_only_look_gets_no_actions(self):
+        looker = make_user_with_access('viewer-looker', dashboard='full', horses='view')
+        self.client.force_login(looker)
+        response = self.client.get(reverse('horse_detail', args=[self.horse.pk]))
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode()
+        self.assertIn('data-lightbox-details=', body)
+        self.assertEqual(self._actions(body), [])
+
+    def test_the_viewer_posts_the_actions_as_forms(self):
+        self.client.force_login(self.user)
+        body = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
+        viewer = body[body.index('id="lightbox-panel"'):]
+        self.assertEqual(viewer.count('csrfmiddlewaretoken'), 2)
+        # A comment of more than one line must not show as text.
+        self.assertNotIn('{#', viewer)
+        self.assertIn(':action="$store.lightbox.actions.delete"', viewer)
+        self.assertIn(':action="$store.lightbox.actions.profile"', viewer)
+        self.assertLess(viewer.index('viewer-delete'), viewer.index('viewer-profile'))
 
     def test_the_preview_gives_the_rows_too(self):
         gallery = _preview_gallery(self.horse)

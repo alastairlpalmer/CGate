@@ -149,11 +149,32 @@ the Close button close it. Styles: `.lb-*` in static/css/input.css.
                 <p class="lb-caption" x-show="!$store.lightbox.details.length && $store.lightbox.caption"
                    x-text="$store.lightbox.caption"></p>
             </div>
-            <template x-if="$store.lightbox.href">
-                <div class="lb-panel-foot">
+            {% comment %}Actions, when the trigger gives their addresses (the
+            Photos card of a horse, for a person who can change horses).
+            Delete has Undo on its message, so there is no confirm step.{% endcomment %}
+            <div class="lb-panel-foot"
+                 x-show="$store.lightbox.href || $store.lightbox.actions.delete || $store.lightbox.actions.profile">
+                <template x-if="$store.lightbox.actions.delete">
+                    <form method="post" :action="$store.lightbox.actions.delete" class="lb-act-delete"
+                          @submit="$store.lightbox.close()">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-ghost lb-danger" data-testid="viewer-delete">
+                            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-trash"/></svg>
+                            Delete
+                        </button>
+                    </form>
+                </template>
+                <template x-if="$store.lightbox.actions.profile">
+                    <form method="post" :action="$store.lightbox.actions.profile"
+                          @submit="$store.lightbox.close()">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-secondary" data-testid="viewer-profile">Use as profile picture</button>
+                    </form>
+                </template>
+                <template x-if="$store.lightbox.href">
                     <a :href="$store.lightbox.href" @click="$store.lightbox.close()" class="btn-secondary">Horse page</a>
-                </div>
-            </template>
+                </template>
+            </div>
         </aside>
     </div>
 </div>

@@ -274,7 +274,15 @@ The work is in three stages:
    Injury row is a link to the injury. `core/photo_details.py` makes the
    rows; a vet visit and a treatment have no page of their own, so their
    rows have no link.
-3. Actions in the panel: use as profile picture, delete.
+3. **Done:** actions in the footer of the panel, for the Photos card of a
+   horse: "Delete" at the left and "Use as profile picture" at the right.
+   They are the same two actions as the menu on each photo, for the same
+   people (full access to Horses), and they post to the same addresses. The
+   trigger gives the addresses in `data-lightbox-actions`; the script takes
+   an address only if it is on this site. Delete has no confirm step: its
+   message has Undo. The photo that the profile picture came from has no
+   "Use as profile picture". The photos of an injury, a vet visit and a
+   treatment have no actions in the viewer: their own pages have them.
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).

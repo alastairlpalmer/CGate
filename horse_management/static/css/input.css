@@ -1044,7 +1044,11 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .lb-details dt { @apply text-[13px] text-charcoal-light; }
 .lb-details dd { @apply text-sm font-medium text-charcoal break-words; }
 .lb-caption { @apply text-sm text-charcoal; }
-.lb-panel-foot { @apply flex justify-end gap-2 px-5 py-3 border-t border-light-sage; }
+.lb-panel-foot { @apply flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-light-sage; }
+/* Delete is at the left, away from the other buttons. */
+.lb-act-delete { @apply mr-auto; }
+.lb-danger, .lb-danger:hover { @apply text-error-red; }
+.lb-danger:hover { @apply bg-error-red-50; }
 
 @media (min-width: 768px) {
     .lb-wrap { @apply p-3; }
