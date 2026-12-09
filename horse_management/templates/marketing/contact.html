@@ -5,18 +5,20 @@
 {% block og_description %}Get in touch with Cgate: ask for a demo or a free trial, or send a question about the app or its pricing.{% endblock %}
 {% block content %}
 {% comment %}
-One short page (decision of 9 December 2026): the heading and what happens
-next on the left, the form on the right, so the Send button shows without
-a scroll on a laptop. On a phone: heading, form, then what happens next.
+One short page (decision of 9 December 2026): the heading and how we make
+the move easy (content.CONTACT_SUPPORT) on the left, the form on the right,
+so the Send button shows without a scroll on a laptop or a phone. On a
+phone: heading, form, then how we make the move easy.
 pt-16 leaves room for the fixed header.
 {% endcomment %}
 <section class="bg-parchment pt-16" aria-labelledby="page-title">
-    <div class="mk-container grid gap-8 py-8 sm:py-10 lg:grid-cols-[1fr_1.3fr] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:py-12">
+    <div class="mk-container grid gap-4 py-4 sm:gap-8 sm:py-10 lg:grid-cols-[1fr_1.3fr] lg:grid-rows-[auto_1fr] lg:gap-x-14 lg:py-12">
     <div class="lg:col-start-1 lg:row-start-1">
-        <h1 id="page-title" class="mk-h1">Get in touch</h1>
-        <p class="mk-lead mt-4 max-w-xl">Ask for a demo or a free trial, or send us a question. We reply within 1 working day.</p>
+        <h1 id="page-title" class="mk-h1 max-sm:text-[1.75rem]">Get in touch</h1>
+        {# On a phone the form comes first: the reply time is under it too ("Help when you need it"). #}
+        <p class="mk-lead mt-4 max-w-xl max-sm:hidden">Ask for a demo or a free trial, or send us a question. We reply within 1 working day.</p>
     </div>
-    <div class="rounded-xl bg-white p-5 ring-1 ring-charcoal/10 sm:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" aria-label="Contact form" role="region">
+    <div class="rounded-xl bg-white p-4 ring-1 ring-charcoal/10 sm:p-7 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start" aria-label="Contact form" role="region">
         {% if sent %}
         <div class="p-2" role="status"><span class="mk-tick flex h-12 w-12 items-center justify-center rounded-full bg-meadow text-white">{% include "marketing/_icon.html" with name="check" %}</span>
             <h2 class="mk-h3 mt-6 text-2xl">Thanks, we've got your message</h2>
@@ -24,7 +26,8 @@ pt-16 leaves room for the fixed header.
             <a href="/" class="mk-link mt-3.5 inline-flex min-h-11 items-center">Back to the home page</a>
         </div>
         {% else %}
-        <form method="post" novalidate class="space-y-5 accent-forest" data-contact-form>
+        {# On a phone (decision of 9 December 2026): smaller gaps, Phone and Number of horses side by side, and a 2-line message box, so Send shows without a scroll. #}
+        <form method="post" novalidate class="space-y-3 accent-forest max-sm:[&_textarea]:h-[4.5rem] sm:space-y-5" data-contact-form>
             {% csrf_token %}
             {{ form.quote_spec }}
             {% with links=form.error_links %}{% if links %}
@@ -58,9 +61,9 @@ pt-16 leaves room for the fixed header.
             {% endif %}
 
             {{ form.topic }}
-            <div class="grid gap-5 sm:grid-cols-2">
-                {% include "marketing/_field.html" with field=form.name %}
-                {% include "marketing/_field.html" with field=form.email %}
+            <div class="grid grid-cols-2 items-end gap-3 sm:gap-5">
+                {% include "marketing/_field.html" with field=form.name cls="max-sm:col-span-2" %}
+                {% include "marketing/_field.html" with field=form.email cls="max-sm:col-span-2" %}
                 {% include "marketing/_field.html" with field=form.phone %}
                 {% include "marketing/_field.html" with field=form.horses %}
             </div>
@@ -79,19 +82,19 @@ pt-16 leaves room for the fixed header.
         </form>
         {% endif %}
     </div>
-    <aside class="lg:col-start-1 lg:row-start-2" aria-labelledby="next-title">
-        <h2 id="next-title" class="font-heading text-lg font-semibold text-charcoal">What happens next</h2>
-        <ol class="mt-3 space-y-3">
-            {% for title, text in next_steps %}
+    <aside class="lg:col-start-1 lg:row-start-2" aria-labelledby="support-title">
+        <h2 id="support-title" class="font-heading text-lg font-semibold text-charcoal">We make the move to Cgate easy</h2>
+        <ul class="mt-3 grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-1">
+            {% for icon, title, line in support %}
             <li class="flex gap-3">
-                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-forest text-sm font-semibold text-sand" aria-hidden="true">{{ forloop.counter }}</span>
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-forest text-sand" aria-hidden="true">{% include "marketing/_icon.html" with name=icon cls="h-[18px] w-[18px]" %}</span>
                 <div>
-                    <h3 class="font-semibold text-charcoal">{{ title }}</h3>
-                    <p class="text-sm leading-relaxed text-charcoal-light">{{ text }}</p>
+                    <h3 class="font-semibold leading-snug text-charcoal">{{ title }}</h3>
+                    <p class="text-sm leading-relaxed text-charcoal-light">{{ line }}</p>
                 </div>
             </li>
             {% endfor %}
-        </ol>
+        </ul>
         <p class="mt-6 text-charcoal-light">Already use Cgate? <a href="{% url 'login' %}" class="mk-link">Sign in to your yard</a>.</p>
     </aside>
     </div>
