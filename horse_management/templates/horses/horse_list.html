@@ -12,7 +12,44 @@
     23 November 2026). From `sm` up there is room, and the page needs a
     title to say where you are. The other list pages keep their title on a
     phone.{% endcomment %}
+    <div class="flex items-center justify-between gap-3">
     <h1 class="page-title page-title-list max-sm:sr-only" data-testid="horse-list-title">Horses</h1>
+    {% if feature_access.horses.full %}
+    {% comment %}The page's own way to add a horse (December 2026). The Add
+    menu has the same items, but a person who wants a new horse looks on
+    the Horses page first. From `sm` only: a phone has the + in the app bar
+    on the same screen, and a row here would cost a line of the list.
+    {% endcomment %}
+    <div class="hidden sm:flex items-center shrink-0 relative" x-data="{ open: false }"
+         @click.outside="open = false" @keydown.escape="open = false" data-testid="horse-add">
+        <a href="{% url 'horse_new_arrival' %}" hx-get="{% url 'horse_new_arrival' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="New arrival"
+           class="btn-primary rounded-r-none" title="A new horse, its owner and its first stay">
+            <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            New arrival
+        </a>
+        <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"
+                aria-label="More ways to add" title="More ways to add"
+                class="btn-primary rounded-l-none border-l border-white/30 px-2">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+            </svg>
+        </button>
+        <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="row-menu" role="menu" aria-label="More ways to add"
+             @click="if ($event.target.closest('a')) open = false">
+            <a href="{% url 'horse_create' %}" hx-get="{% url 'horse_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add horse" role="menuitem" class="row-menu-item">
+                Add horse <span class="block text-xs text-sage">The horse record only</span>
+            </a>
+            {% if feature_access.locations.full %}
+            <a href="{% url 'placement_create' %}" hx-get="{% url 'placement_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add placement" role="menuitem" class="row-menu-item">
+                Add placement <span class="block text-xs text-sage">A stay for a horse that has a record</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    </div>
     {% if remember_location %}
     {# One location's list: remembered for the dashboard's "Back to …" chip #}
     <span hidden data-remember-location="{{ remember_location.pk }}" data-remember-name="{{ remember_location.name }}"></span>
