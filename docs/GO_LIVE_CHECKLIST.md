@@ -76,9 +76,14 @@ in Sentry. Nothing after a few minutes means the DSN did not take.
 Sentry sees errors. It cannot see a worker or beat that has stopped, because
 a stopped process sends nothing. These two checks can.
 
-- [ ] Create a free account at healthchecks.io (or Better Stack)
-- [ ] **Uptime:** add an HTTP check on `https://<your domain>/_health/`
-      every 5 minutes. It returns 503 when the database or Redis is down,
+Two services, because each does one of the two jobs. Healthchecks.io only
+waits for pings from your scheduled tasks; it does not visit a page. An
+uptime service (Better Stack Uptime or UptimeRobot) visits a page.
+
+- [ ] Create a free account at healthchecks.io, and one at Better Stack
+      (or UptimeRobot)
+- [ ] **Uptime (Better Stack):** add an HTTP check on
+      `https://<your domain>/_health/` every 5 minutes. It returns 503 when the database or Redis is down,
       when no scheduled task has finished in 26 hours, when a scheduled
       task failed on its latest run, or (with `BACKUP_ENABLED` on) when the
       latest backup failed, the last good one is older than 26 hours, or
@@ -493,6 +498,121 @@ says otherwise. If a database without TLS refuses it, set
 - [ ] **Livery check** — after a month-end run, open **Invoices → Livery
       check**. It lists livery that an invoice missed because a stay was
       recorded or changed after the invoice was made.
+
+---
+
+## Phase 8 — Marketing site goes live (1 hour + DNS wait, then 10 min a week)
+
+Do this phase when phases M1 to M4 of
+[`MARKETING_SITE_PLAN.md`](MARKETING_SITE_PLAN.md) are done. Until then, a
+visitor at `/` gets the sign-in page, and `robots.txt` blocks all crawlers.
+
+Only the main address can be in search results. Every other address of the
+app (a Vercel preview, a Railway address) sends `X-Robots-Tag: noindex,
+nofollow`. The sign-in page, password reset and the app pages send
+`X-Robots-Tag: noindex` on every address.
+
+### 8.1 Turn the site on
+
+- [ ] Set `SITE_URL=https://c-gate.app` on the **web** service
+- [ ] Set `MARKETING_SITE_ENABLED=True` on the **web** service
+- [ ] Set the same `SITE_URL` on the **worker**. Links in emails use it.
+- [ ] When the feature page videos are in their storage folder
+      (`horse_management/tools/demo_videos/README.md`), set
+      `MARKETING_VIDEO_URL` to that folder on the **web** service. Until
+      then, the feature pages show a picture of each video.
+- [ ] Redeploy
+
+### 8.2 Check the site
+
+- [ ] Open `https://c-gate.app/` in a private window. You see the Home
+      page, not the sign-in page.
+- [ ] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
+      `/features/`, `/pricing/`, `/contact/` and `/privacy/`. Its last line is
+      `Sitemap: https://c-gate.app/sitemap.xml`.
+- [ ] Open `https://c-gate.app/sitemap.xml`. It names 9 pages. Each address
+      starts with `https://c-gate.app/`.
+- [ ] Look at the header of the sign-in page:
+
+  ```bash
+  curl -s -D - -o /dev/null https://c-gate.app/accounts/login/ | grep -i x-robots-tag
+  ```
+
+  It shows `X-Robots-Tag: noindex`.
+- [ ] Do the same for `https://c-gate.app/pricing/`. It shows nothing.
+- [ ] Send the link `https://c-gate.app/` to yourself in a message app. The
+      link preview shows the share picture.
+
+**`robots.txt` shows only `Disallow: /`?** Then `MARKETING_SITE_ENABLED` is
+off, or the address in the browser is not the host in `SITE_URL`.
+
+### 8.3 Google Search Console
+
+Done on 8 December 2026 by option B below: the site is verified, it is in
+Search Console with the business Google account as owner, and the sitemap
+is submitted. Keep `GOOGLE_SITE_VERIFICATION` on the Railway Web service:
+if the tag goes, Google takes the proof back. "Request indexing" and the
+weekly look at the Pages report are still yours.
+
+- [ ] Go to `search.google.com/search-console`. Sign in with the business
+      Google account.
+- [ ] Prove that the site is yours. Do **A** or **B**.
+
+  **A. By DNS (covers every address of c-gate.app):**
+  - Select **Add property**, then **Domain**. Type `c-gate.app`.
+  - Copy the TXT record that Google shows.
+  - Add the TXT record to the DNS of `c-gate.app`.
+  - Select **Verify**. If it fails, wait 1 hour for DNS. Then select
+    **Verify** again.
+
+  **B. By a tag in the page (no DNS change):**
+  - Select **Add property**, then **URL prefix**. Type `https://c-gate.app/`.
+  - Choose **HTML tag**. Copy only the code in `content="..."`.
+  - Set it as `GOOGLE_SITE_VERIFICATION` on the Railway **Web** service,
+    or give it to Claude to set. Wait for the deploy.
+  - Select **Verify**. Keep the setting: if the tag goes, Google takes the
+    proof back.
+- [ ] Go to **Sitemaps**. Type `https://c-gate.app/sitemap.xml`. Select
+      **Submit**.
+- [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
+      **Request indexing**.
+- [ ] Do the same for `https://c-gate.app/pricing/`, for each feature
+      page (`/features/yard/`, `/features/manage/`, `/features/office/`)
+      and for each search page (`/xero-for-livery-yards/`,
+      `/livery-yard-invoicing/`).
+- [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates
+      in your calendar now.
+
+In the **Pages** report, Home, the 3 feature pages, the 2 search pages,
+Pricing, Contact and Privacy must move to **Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
+'noindex' tag". That is correct.
+
+### 8.4 Bing Webmaster Tools
+
+ChatGPT search and Microsoft Copilot use the Bing index. A site in Bing
+can show in their answers. Bing also gives an **AI Performance** report: how
+often Copilot cites the site, and for which questions
+([`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md), part 2.1).
+
+**Done (8 December 2026):** imported from Search Console; the sitemap was
+read with 9 pages.
+
+- [x] Go to `bing.com/webmasters`. Sign in.
+- [x] Select **Import** under "Import your sites from GSC". Select
+      `c-gate.app`. If the import is not offered, add the site by hand and
+      choose **HTML Meta Tag**. Set its code as `BING_SITE_VERIFICATION` on the
+      Railway **Web** service, wait for the deploy, then select **Verify**.
+- [x] Go to **Sitemaps**. Make sure that `https://c-gate.app/sitemap.xml` is
+      in the list. If it is not, submit it.
+
+### 8.5 Watch the Home page
+
+- [ ] In Better Stack (or UptimeRobot), add an HTTP check on
+      `https://c-gate.app/` every 5 minutes. Put it next to the `/_health/`
+      check from 1.4.
+- [ ] Set the check to look for the words `Your yard, in one place` in the
+      page, not only for status 200. A broken page can still answer 200.
+      If you change the hero's heading, change these words too.
 
 ## When you are done
 

@@ -163,6 +163,9 @@ KIND_ICONS = {
     'departure': 'gate',
     'departure_expected': 'gate',
     'invoice': 'pound',
+    'charge_request': 'pound',
+    'owner_update': 'share',
+    'certificate': 'document',
     'feed': 'hay',
     'capacity': 'fence',
     'calendar': 'calendar',
@@ -205,6 +208,33 @@ def gbp(value):
 
 
 BUSINESS_NAME_CACHE_KEY = 'business_name'
+
+
+def international_number(phone):
+    """A phone number as digits with the country code and no plus sign, as
+    WhatsApp links want it, or '' when there is none. A number that starts
+    with one 0 is taken as a UK number ("07700 900123" -> "447700900123");
+    "+" and "00" already carry their country code."""
+    if not phone:
+        return ''
+    text = str(phone).strip()
+    digits = ''.join(ch for ch in text if ch.isdigit())
+    if not digits:
+        return ''
+    if text.startswith('+'):
+        return digits
+    if digits.startswith('00'):
+        return digits[2:]
+    if digits.startswith('0'):
+        return '44' + digits[1:]
+    return digits
+
+
+@register.filter
+def whatsapp_url(phone):
+    """A link that opens a WhatsApp chat with ``phone``, or ''."""
+    number = international_number(phone)
+    return f'https://wa.me/{number}' if len(number) >= 8 else ''
 
 
 @register.simple_tag
@@ -347,6 +377,33 @@ def section_url(context, key):
     return reverse(section.url_name)
 
 
+@register.simple_tag(takes_context=True)
+def section_visible(context, key):
+    """True when the role can view an area of the section (core.sections),
+    with or without the dashboard: ``{% section_visible 'yard' as has_yard %}``.
+    A role with no Yard area has no Yard group, even when Charges gives it
+    the farrier visits (docs/SECTION_DASHBOARDS_PLAN.md R6)."""
+    from core import sections
+
+    request = context.get('request')
+    user = getattr(request, 'user', None)
+    section = sections.get(key)
+    if section is None or user is None or not user.is_authenticated:
+        return False
+    return sections.visible_to(user, section)
+
+
+@register.simple_tag(takes_context=True)
+def home_section(context):
+    """The one section a role can open (core.sections.home_section), or
+    None: ``{% home_section as home %}``. Such a role opens on that page,
+    so the sidebar hides Dashboard and the phone's Dashboard tab is the
+    section's (docs/SECTION_DASHBOARDS_PLAN.md 8)."""
+    from core import sections
+    request = context.get('request')
+    return sections.home_section(getattr(request, 'user', None))
+
+
 @register.simple_tag
 def nav_table_script():
     """The nav table for the browser's syncNav: a ``json_script`` element
@@ -355,3 +412,26 @@ def nav_table_script():
 
     from core import nav
     return json_script(nav.table(), 'nav-table')
+
+
+@register.filter
+def horse_viewer_details(horse):
+    """The rows the photo viewer shows for a horse's profile photo
+    (core.photo_details): age, colour, sex."""
+    from core import photo_details
+    age = horse.calculated_age
+    return photo_details.as_attribute(
+        ('Age', f"{age} year{'s' if age != 1 else ''}" if age else ''),
+        ('Colour', horse.get_color_display() if horse.color else ''),
+        ('Sex', horse.get_sex_display() if horse.sex else ''),
+    )
+
+
+@register.simple_tag(takes_context=True)
+def photo_viewer_actions(context, photo):
+    """``data-lightbox-actions`` for a photo in a strip: "Delete" and "Use
+    as profile picture" in the photo viewer (core/photo_details.py). Empty
+    for a person who cannot change the photos of the horse."""
+    from core import photo_details
+
+    return photo_details.actions_for(context.get('request'), photo)

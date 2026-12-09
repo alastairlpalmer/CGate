@@ -49,15 +49,33 @@ class MenuItemTests(TestCase):
         self.assertContains(response, '<span class="sidebar-label">Farrier</span>', html=False)
         self.assertNotContains(response, 'Farrier Visits</span>')
 
-    def test_item_shows_with_health_view_or_charges_view(self):
-        for levels in ({'health': 'view'}, {'charges': 'view'}):
+    def test_item_shows_with_health_view_or_charges_and_a_yard_area(self):
+        for levels in ({'health': 'view'}, {'charges': 'view', 'horses': 'view'}):
             with self.subTest(**levels):
                 self.client.force_login(make_user_with_access('u' + '_'.join(levels), **levels))
                 self.assertContains(self.client.get(HUB_URL, follow=True), NAV_ITEM, count=2)
 
+    def test_charges_alone_has_no_yard_group_and_the_charges_page_links(self):
+        # docs/SECTION_DASHBOARDS_PLAN.md R6: a Yard group with only Farrier
+        # in it is hidden. The farrier visits are billing work, so the
+        # Charges page links to them instead.
+        self.client.force_login(make_user_with_access('books', charges='view'))
+        response = self.client.get(reverse('charge_list'))
+        self.assertNotContains(response, NAV_ITEM)
+        self.assertNotContains(response, 'id="nav-group-yard"')
+        self.assertNotContains(response, 'pb-2">Yard</p>')
+        self.assertContains(response, f'<a href="{HUB_URL}" class="btn-secondary" data-testid="farrier-visits-link">')
+        self.assertEqual(self.client.get(HUB_URL, follow=True).status_code, 200)
+
+    def test_a_role_with_the_yard_group_has_no_extra_link(self):
+        self.client.force_login(make_user_with_access('books2', charges='view', horses='view'))
+        response = self.client.get(reverse('charge_list'))
+        self.assertContains(response, 'id="nav-group-yard"')
+        self.assertNotContains(response, 'data-testid="farrier-visits-link"')
+
     def test_no_item_without_health_or_charges(self):
         self.client.force_login(make_user_with_access('feeder', feed='full', dashboard='full'))
-        self.assertNotContains(self.client.get('/'), NAV_ITEM)
+        self.assertNotContains(self.client.get('/', follow=True), NAV_ITEM)
 
     def test_farrier_is_active_on_every_tab_and_health_is_not(self):
         self.client.force_login(make_admin('boss'))

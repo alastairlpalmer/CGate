@@ -28,6 +28,7 @@ from collections import defaultdict
 from django.contrib import messages
 from django.db import transaction
 
+from core import photo_details
 from core.models import HorsePhoto
 from core.photos import check_upload, photo_time
 
@@ -83,14 +84,21 @@ def with_photos(visits):
     if visits:
         photos = HorsePhoto.objects.filter(
             visit_link__visit__in=[visit.pk for visit in visits],
-        ).select_related('visit_link').order_by('pk')
+        ).select_related('visit_link', 'horse').order_by('pk')
         for photo in photos:
             by_visit[photo.visit_link.visit_id].append(photo)
     for visit in visits:
         visit.photos = by_visit.get(visit.pk, [])
         caption = visit_caption(visit)
+        details = photo_details.as_attribute(
+            ('Type', 'Vet visit'),
+            ('Date', photo_details.day_text(visit.date)),
+            ('Reason', visit.reason),
+            ('Diagnosis', visit.diagnosis),
+        )
         for photo in visit.photos:
             photo.viewer_caption = caption
+            photo.viewer_details = details
     return visits
 
 

@@ -116,6 +116,7 @@
                         {% if form.cost.errors %}
                           <p id="{{ form.cost.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.cost.errors.0 }}</p>
                         {% endif %}
+                        {% if form.cost.help_text %}<p class="text-xs text-sage mt-1" data-testid="cost-help">{{ form.cost.help_text }}</p>{% endif %}
                     </div>
                     {% endif %}
 

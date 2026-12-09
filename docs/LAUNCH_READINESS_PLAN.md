@@ -174,7 +174,7 @@ These are small. Do them before anything else.
 
 | Requirement | Status | Evidence | Action | Phase |
 |---|---|---|---|---|
-| Audit trail of who changed a record | ✅ | `django-simple-history` on invoices, payments, owners, roles, role assignments and business settings; `AuditEvent` for sign-ins and account actions (`core/audit.py`). History panels on invoice, owner and user pages; Settings → Audit Log for Administrators. | Changes made with `QuerySet.update()` by scheduled tasks are not tracked. Add charges and health records if needed. | — |
+| Audit trail of who changed a record | ✅ | `django-simple-history` on invoices, payments, charges, owners, roles, role assignments and business settings; `AuditEvent` for sign-ins and account actions (`core/audit.py`). History panels on invoice, owner, user and charge pages; Settings → Audit Log for Administrators. | Changes made with `QuerySet.update()` by scheduled tasks are not tracked. Add health records if needed. | — |
 | Audit trail of who viewed a record | ❌ | None | Log views of passports, insurance documents and owner contact details. | P2 |
 | GDPR deletion reaches every table, backup and log | ✅ | **Erase** on the owner page clears contact details and documents from the live row and the record history; name and address follow at the end of the invoice retention period. Backups age out within 12 months; Xero and mailboxes are by hand (`docs/DATA_RETENTION.md`). | None in code. | — |
 | GDPR access request (export one person's data) | ✅ | **Download** on the owner page: ZIP of CSVs and documents, recorded in the audit log | None. | — |
@@ -390,6 +390,7 @@ Dashboard:
 ### P2 — Before selling to more than one yard (about 4–6 months)
 
 This is the multi-tenancy rebuild that the market document estimates.
+The detailed design, build waves and run plan are in [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md).
 
 1. Organisation model; every query scoped by organisation; tests that try to read across tenants.
 2. Per-object access checks, ready for the owner portal.

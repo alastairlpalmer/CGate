@@ -33,414 +33,579 @@
     paint();
 })();
 
-// Scroll reveal: .mk-reveal gets .is-visible once it comes into view.
-// Without IntersectionObserver, or with less motion asked for, all show at once.
+// The Home heading: the kind of yard changes about every 2 seconds, round
+// and round (content.HERO_YARDS). The button beside it pauses and plays it
+// (WCAG 2.2.2), and it also waits while the pointer is on the heading or
+// the tab is hidden. With less motion asked for it does not move, and the
+// button stays hidden.
 (function () {
     'use strict';
-    var items = document.querySelectorAll('.mk-reveal');
+    var word = document.querySelector('[data-rotate]');
+    if (!word) { return; }
+    var words = word.getAttribute('data-rotate').split('|');
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!('IntersectionObserver' in window) || still) {
-        for (var i = 0; i < items.length; i++) { items[i].classList.add('is-visible'); }
-        return;
-    }
-    var seen = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            if (entry.isIntersecting) { entry.target.classList.add('is-visible'); seen.unobserve(entry.target); }
-        });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    for (var j = 0; j < items.length; j++) { seen.observe(items[j]); }
-})();
-
-// Pricing calculator (templates/marketing/pricing.html). The same sum as
-// marketing.content.quote(): (plan price + ticked add-ons) per horse,
-// times the horses; an add-on that is not out yet gives the larger offer.
-(function () {
-    'use strict';
-    var form = document.querySelector('[data-calculator]');
-    if (!form) { return; }
-    var number = form.querySelector('[data-horses]');
-    var slider = form.querySelector('[data-horse-slider]');
-    var plans = form.querySelectorAll('[data-plan]');
-    var addons = form.querySelectorAll('[data-addon]');
-    var months = Number(form.getAttribute('data-months'));
-    var standard = Number(form.getAttribute('data-offer'));
-    var partner = Number(form.getAttribute('data-partner'));
-    var large = Number(slider.max);
-    var most = Number(number.max) || 100000;
-
-    function money(value) {
-        var pence = Math.round(value * 100);
-        var whole = pence % 100 === 0;
-        return '£' + (pence / 100).toLocaleString('en-GB', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
-    }
-    function put(name, text) {
-        var els = document.querySelectorAll('[data-out="' + name + '"]');
-        for (var i = 0; i < els.length; i++) { els[i].textContent = text; }
-    }
-    function horses() {
-        var value = Math.round(Number(number.value));
-        if (!isFinite(value) || value < 1) { value = 1; }
-        return Math.min(value, most);
-    }
-    function update(from) {
-        var count = horses();
-        if (from !== 'number') { number.value = count; }
-        if (from !== 'slider') { slider.value = Math.min(count, large); }
-        var pence = 0;
-        var planName = '';
-        var building = [];
-        var i;
-        for (i = 0; i < plans.length; i++) {
-            if (plans[i].checked) { pence += Math.round(Number(plans[i].getAttribute('data-price')) * 100); planName = plans[i].getAttribute('data-name'); }
-        }
-        for (i = 0; i < addons.length; i++) {
-            if (!addons[i].checked) { continue; }
-            pence += Math.round(Number(addons[i].getAttribute('data-price')) * 100);
-            building.push(addons[i].getAttribute('data-name'));
-        }
-        var monthly = pence * count / 100;
-        var percent = building.length ? partner : standard;
-        var offer = Math.round(monthly * (100 - percent)) / 100;
-        put('plan', planName);
-        put('monthly', money(monthly));
-        put('per-horse', money(pence / 100));
-        put('horses', count);
-        put('offer-monthly', money(offer));
-        put('saving', money((monthly - offer) * months));
-        put('soon', building.join(' and '));
-        put('percent', percent);
-        form.querySelector('[data-offer="standard"]').hidden = building.length > 0;
-        form.querySelector('[data-offer="partner"]').hidden = building.length === 0;
-        slider.style.background = 'linear-gradient(to right, #3D5A63 ' + ((Math.min(count, large) - 1) / (large - 1) * 100) + '%, #E6E1D1 0)';
-        slider.setAttribute('aria-valuetext', count + ' horses');
-    }
-    number.addEventListener('input', function () { update('number'); });
-    number.addEventListener('change', function () { update(); });
-    slider.addEventListener('input', function () { number.value = slider.value; update('slider'); });
-    var steps = form.querySelectorAll('[data-step]');
-    for (var s = 0; s < steps.length; s++) {
-        steps[s].addEventListener('click', function () { number.value = horses() + Number(this.getAttribute('data-step')); update(); });
-    }
-    var inputs = form.querySelectorAll('[data-plan], [data-addon]');
-    for (var m = 0; m < inputs.length; m++) { inputs[m].addEventListener('change', function () { update(); }); }
-
-    // "Work out my price" on a plan card: pick that plan and go to the calculator, without a reload.
-    var choose = document.querySelectorAll('[data-choose-plan]');
-    for (var c = 0; c < choose.length; c++) {
-        choose[c].addEventListener('click', function (e) {
-            var key = this.getAttribute('data-choose-plan');
-            for (var p = 0; p < plans.length; p++) { plans[p].checked = plans[p].value === key; }
-            update();
-            e.preventDefault();
-            var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            document.getElementById('calculator').scrollIntoView({ behavior: still ? 'auto' : 'smooth' });
-        });
-    }
-    update();
-
-    // Phones: a bar with the price while the inputs are on screen and the result is not.
-    var bar = form.querySelector('[data-calc-bar]');
-    var fields = form.querySelector('[data-calc-inputs]');
-    var result = document.getElementById('calc-result');
-    if (bar && fields && result && 'IntersectionObserver' in window) {
-        var fieldsShown = false;
-        var resultShown = false;
-        var watch = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.target === fields) { fieldsShown = entry.isIntersecting; } else { resultShown = entry.isIntersecting; }
-            });
-            bar.hidden = !(fieldsShown && !resultShown);
-        });
-        watch.observe(fields);
-        watch.observe(result);
-    }
-})();
-
-// Home hero: point at a stall (or tap it, or Tab to it) to see that horse's
-// record (marketing/_horse_preview.html). One card at a time.
-(function () {
-    'use strict';
-    var yard = document.querySelector('[data-yard]');
-    if (!yard) { return; }
-    var buttons = yard.querySelectorAll('[data-horse]');
-    var open = null;
-    var pinned = false;
-
-    function show(key, pin) {
-        hide();
-        var card = yard.querySelector('[data-horse-card="' + key + '"]');
-        var button = yard.querySelector('[data-horse="' + key + '"]');
-        if (!card || !button) { return; }
-        card.hidden = false;
-        button.setAttribute('aria-expanded', 'true');
-        open = key;
-        pinned = !!pin;
-    }
-    function hide() {
-        if (!open) { return; }
-        var card = yard.querySelector('[data-horse-card="' + open + '"]');
-        var button = yard.querySelector('[data-horse="' + open + '"]');
-        if (card) { card.hidden = true; }
-        if (button) { button.setAttribute('aria-expanded', 'false'); }
-        open = null;
-        pinned = false;
-    }
-    for (var i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener('mouseenter', function () { if (!pinned) { show(this.getAttribute('data-horse')); } });
-        buttons[i].addEventListener('mouseleave', function () { if (!pinned) { hide(); } });
-        buttons[i].addEventListener('focus', function () { show(this.getAttribute('data-horse')); });
-        buttons[i].addEventListener('blur', function () { if (!pinned) { hide(); } });
-        buttons[i].addEventListener('click', function (e) {
-            var key = this.getAttribute('data-horse');
-            if (open === key && pinned) { hide(); } else { show(key, true); }
-            e.stopPropagation();
-        });
-    }
-    document.addEventListener('click', function (e) { if (open && !e.target.closest('[data-horse-card]')) { hide(); } });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { hide(); } });
-})();
-
-// "See it working" (marketing/_showcase.html). Tabs light the matching
-// side-bar item; [data-go] switches the view inside a tab (a list to a
-// horse, an owner, an invoice; map to cards); [data-sub] switches a horse
-// page's own tabs; the map picks a paddock.
-// It also plays by itself: a pointer moves and clicks through a few
-// seconds of real use in each tab, then the next tab. The first click, tap
-// or key press in it stops that for good. It pauses off screen, has a
-// Pause button, and never plays with less motion asked for.
-(function () {
-    'use strict';
-    var box = document.querySelector('[data-showcase]');
-    if (!box) { return; }
-    var tabs = Array.prototype.slice.call(box.querySelectorAll('[data-tab]'));
-    var navs = box.querySelectorAll('[data-nav]');
-    var fields = box.querySelectorAll('[data-pick-field]');
-
-    function one(sel) { return box.querySelector(sel); }
-    function all(sel) { return Array.prototype.slice.call(box.querySelectorAll(sel)); }
-
-    function select(tab, focus) {
-        var key = tab.getAttribute('data-tab');
-        tabs.forEach(function (t) {
-            var on = t === tab;
-            t.setAttribute('aria-selected', on ? 'true' : 'false');
-            t.tabIndex = on ? 0 : -1;
-            one('[data-panel="' + t.getAttribute('data-tab') + '"]').hidden = !on;
-        });
-        for (var n = 0; n < navs.length; n++) { navs[n].classList.toggle('is-on', navs[n].getAttribute('data-nav') === key); }
-        if (focus) { tab.focus(); }
-    }
-    function go(panel, target, link) {
-        all('[data-panel="' + panel + '"] [data-view]').forEach(function (v) { v.hidden = v.getAttribute('data-view') !== target; });
-        var group = link && link.closest('[role="group"]');
-        if (group) {
-            group.querySelectorAll('[data-go]').forEach(function (p) { p.setAttribute('aria-pressed', p === link ? 'true' : 'false'); });
-        }
-    }
-    function sub(view, name) {
-        view.querySelectorAll('[data-sub]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sub') === name ? 'true' : 'false'); });
-        view.querySelectorAll('[data-subview]').forEach(function (s) { s.hidden = s.getAttribute('data-subview') !== name; });
-    }
-    function send(view, sent) {
-        view.querySelectorAll('[data-demo="draft-badge"]').forEach(function (b) { b.hidden = sent; });
-        view.querySelectorAll('[data-demo="sent-badge"]').forEach(function (b) { b.hidden = !sent; });
-    }
-    function pick(key) {
-        for (var i = 0; i < fields.length; i++) { fields[i].setAttribute('aria-pressed', fields[i].getAttribute('data-pick-field') === key ? 'true' : 'false'); }
-        all('[data-field-info]').forEach(function (info) { info.hidden = info.getAttribute('data-field-info') !== key; });
-    }
-
-    tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () { select(this); });
-        tab.addEventListener('keydown', function (e) {
-            var at = tabs.indexOf(this);
-            if (e.key === 'ArrowRight') { select(tabs[(at + 1) % tabs.length], true); e.preventDefault(); }
-            if (e.key === 'ArrowLeft') { select(tabs[(at - 1 + tabs.length) % tabs.length], true); e.preventDefault(); }
-        });
-    });
-    box.addEventListener('click', function (e) {
-        var link = e.target.closest('[data-go]');
-        if (link) { go(link.closest('[data-panel]').getAttribute('data-panel'), link.getAttribute('data-go'), link); return; }
-        var tabButton = e.target.closest('[data-sub]');
-        if (tabButton) { sub(tabButton.closest('[data-view]'), tabButton.getAttribute('data-sub')); return; }
-        var sendButton = e.target.closest('[data-send]');
-        if (sendButton) { send(sendButton.closest('[data-view]'), true); }
-    });
-    for (var f = 0; f < fields.length; f++) {
-        fields[f].addEventListener('click', function () { pick(this.getAttribute('data-pick-field')); });
-        fields[f].addEventListener('mouseenter', function () { if (!playing) { pick(this.getAttribute('data-pick-field')); } });
-        fields[f].addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') { pick(this.getAttribute('data-pick-field')); e.preventDefault(); }
-        });
-    }
-
-    // ── Playing by itself ──
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var toggle = one('[data-autoplay-toggle]');
-    var label = one('[data-autoplay-label]');
-    var bar = one('[data-demo-progress]');
-    var windowEl = one('[data-demo-window]');
-    var area = one('[data-cursor-area]');
-    var cursor = one('[data-cursor]');
-    var ripple = one('[data-cursor-ripple]');
-    var playing = false;
-    var stopped = false;
-    var onScreen = false;
-    var timers = [];
-    var current = 0;
-
-    function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
-    function clear() { timers.forEach(clearTimeout); timers = []; }
-    function tap(el) { if (!el) { return; } el.classList.remove('mk-tap'); void el.offsetWidth; el.classList.add('mk-tap'); }
-    function seen(el) { return el && el.getClientRects().length > 0; }
-
-    // Move the pointer to an element, click it (a ripple), then do the action.
-    function clickOn(el, action) {
-        if (!seen(el) || !cursor || !area) { if (action) { action(); } return; }
-        var a = area.getBoundingClientRect();
-        var r = el.getBoundingClientRect();
-        var x = r.left - a.left + Math.min(r.width / 2, 40);
-        var y = r.top - a.top + r.height / 2;
-        cursor.classList.add('is-on');
-        cursor.style.transform = 'translate(' + x + 'px,' + y + 'px)';
-        later(750, function () {
-            if (ripple) { ripple.classList.remove('is-click'); void ripple.offsetWidth; ripple.classList.add('is-click'); }
-            tap(el);
-            later(220, function () { if (action) { action(); } });
-        });
-    }
-
-    function countUp(el) {
-        var text = el.getAttribute('data-final') || el.textContent;
-        el.setAttribute('data-final', text);
-        var m = text.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
-        if (!m) { return; }
-        var target = Number(m[2].replace(/,/g, ''));
-        var decimals = (m[2].split('.')[1] || '').length;
-        var start = performance.now();
-        (function step(now) {
-            var t = Math.min(1, (now - start) / 900);
-            var value = (target * (1 - Math.pow(1 - t, 3))).toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
-            el.textContent = m[1] + value + m[3];
-            if (t < 1 && playing) { requestAnimationFrame(step); } else { el.textContent = text; }
-        })(start);
-    }
-
-    // Each scene: how long it plays, a reset to its first state, and its steps.
-    var scenes = {
-        dashboard: { ms: 9000, reset: function () {
-            var fresh = one('[data-demo="timeline-new"]');
-            if (fresh) { fresh.hidden = true; }
-            var rec = one('[data-demo="record"]');
-            if (rec) { rec.textContent = rec.getAttribute('data-text'); rec.classList.remove('bg-meadow'); rec.classList.add('bg-saddle'); }
-        }, steps: function () {
-            all('[data-count]').forEach(countUp);
-            later(2400, function () {
-                var rec = one('[data-demo="record"]');
-                clickOn(rec, function () { rec.textContent = 'Recorded ✓'; rec.classList.remove('bg-saddle'); rec.classList.add('bg-meadow'); });
-            });
-            later(4800, function () { var fresh = one('[data-demo="timeline-new"]'); if (fresh) { fresh.hidden = false; } });
-        } },
-        horses: { ms: 16000, reset: function () {
-            go('horses', 'list');
-            all('[data-panel="horses"] [data-view]').forEach(function (v) { if (v.querySelector('[data-sub]')) { sub(v, 'overview'); } });
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="horses"]')); });
-            later(2000, function () { clickOn(one('[data-view="list"] [data-go="horse-bramble"]'), function () { go('horses', 'horse-bramble'); }); });
-            later(4600, function () { clickOn(one('[data-view="horse-bramble"] [data-go="horse-duke"]'), function () { go('horses', 'horse-duke'); }); });
-            later(6800, function () { clickOn(one('[data-view="horse-duke"] [data-go="horse-pip"]'), function () { go('horses', 'horse-pip'); }); });
-            later(9000, function () { var v = one('[data-view="horse-pip"]'); clickOn(v.querySelector('[data-sub="timeline"]'), function () { sub(v, 'timeline'); }); });
-            later(12400, function () { var v = one('[data-view="horse-pip"]'); clickOn(v.querySelector('[data-sub="breeding"]'), function () { sub(v, 'breeding'); }); });
-        } },
-        maps: { ms: 11000, reset: function () {
-            go('maps', 'map', one('[data-panel="maps"] [data-go="map"]'));
-            pick('top');
-            var mover = one('[data-demo="mover"]');
-            if (mover) { mover.style.transform = ''; }
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="maps"]')); });
-            later(1800, function () { var m = one('[data-demo="mover"]'); if (m) { m.style.transform = 'translate(118px, 22px)'; } });
-            later(3800, function () { clickOn(one('[data-pick-field="meadow"]'), function () { pick('meadow'); }); });
-            later(6200, function () { clickOn(one('[data-pick-field="winter"]'), function () { pick('winter'); }); });
-            later(8600, function () { var b = one('[data-panel="maps"] [data-go="cards"]'); clickOn(b, function () { go('maps', 'cards', b); }); });
-        } },
-        owners: { ms: 15000, reset: function () {
-            go('owners', 'list');
-            all('[data-panel="owners"] [data-view^="new-"]').forEach(function (v) { send(v, false); });
-        }, steps: function () {
-            later(400, function () { clickOn(one('[data-nav="owners"]')); });
-            later(1800, function () { clickOn(one('[data-panel="owners"] [data-view="list"] [data-go="owner-amy"]'), function () { go('owners', 'owner-amy'); }); });
-            later(4800, function () { clickOn(one('[data-view="owner-amy"] [data-go="create-amy"]'), function () { go('owners', 'create-amy'); }); });
-            later(8400, function () { clickOn(one('[data-view="create-amy"] [data-go="new-amy"]'), function () { go('owners', 'new-amy'); }); });
-            later(11200, function () { var v = one('[data-view="new-amy"]'); clickOn(v.querySelector('[data-send]'), function () { send(v, true); }); });
-        } },
-        invoicing: { ms: 11000, reset: function () {
-            go('invoicing', 'list');
-            all('[data-demo-row]').forEach(function (r) { r.hidden = false; r.classList.remove('mk-row-in'); r.style.animationDelay = ''; });
-        }, steps: function () {
-            var rows = all('[data-demo-row]');
-            later(400, function () { clickOn(one('[data-demo="generate"]'), function () { rows.forEach(function (r) { r.hidden = true; }); }); });
-            later(1800, function () {
-                rows.forEach(function (r, i) { r.style.animationDelay = (i * 180) + 'ms'; r.hidden = false; r.classList.add('mk-row-in'); });
-            });
-            later(5200, function () { clickOn(one('[data-panel="invoicing"] [data-go="inv6"]'), function () { go('invoicing', 'inv6'); }); });
-        } }
-    };
-
-    function playScene(index) {
-        clear();
-        current = index % tabs.length;
-        var tab = tabs[current];
-        var scene = scenes[tab.getAttribute('data-tab')];
-        select(tab);
-        scene.reset();
-        if (bar) {
-            bar.style.transition = 'none';
-            bar.style.width = '0';
-            void bar.offsetWidth;
-            bar.style.transition = 'width ' + scene.ms + 'ms linear';
-            bar.style.width = '100%';
-        }
-        scene.steps();
-        later(scene.ms, function () { playScene(current + 1); });
-    }
-    function setLabel() { if (label) { label.textContent = playing ? 'Pause' : 'Play'; } if (toggle) { toggle.setAttribute('aria-pressed', playing ? 'false' : 'true'); } }
-    function start() {
-        if (stopped || playing || !onScreen) { return; }
-        playing = true;
-        setLabel();
-        playScene(current);
-    }
-    function pause() {
-        playing = false;
-        clear();
-        // A scene may have hidden the invoice rows to show them arriving.
-        all('[data-demo-row]').forEach(function (r) { r.hidden = false; });
-        if (cursor) { cursor.classList.remove('is-on'); }
-        if (bar) { bar.style.transition = 'none'; bar.style.width = '0'; }
-        setLabel();
-    }
-    // The visitor takes over: the demo stops for good, everything stays usable.
-    function takeOver() {
-        if (stopped) { return; }
-        stopped = true;
-        pause();
-        if (toggle) { toggle.hidden = true; }
-    }
-
-    if (still || !('IntersectionObserver' in window) || !windowEl) { return; }
+    if (still || words.length < 2) { return; }
+    var heading = word.closest('h1') || word;
+    var toggle = document.querySelector('[data-rotate-toggle]');
+    var hovered = false;
+    var paused = false;
+    var at = 0;
+    heading.addEventListener('mouseenter', function () { hovered = true; });
+    heading.addEventListener('mouseleave', function () { hovered = false; });
     if (toggle) {
         toggle.hidden = false;
-        toggle.addEventListener('click', function (e) {
-            e.stopPropagation();
-            if (playing) { pause(); stopped = true; } else { stopped = false; start(); }
+        toggle.addEventListener('click', function () {
+            paused = !paused;
+            toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+            toggle.querySelector('[data-rotate-label]').textContent = paused ? 'Play the changing words' : 'Pause the changing words';
+            // An <svg> has no "hidden" property: set the attribute.
+            toggle.querySelector('[data-rotate-icon="pause"]').toggleAttribute('hidden', paused);
+            toggle.querySelector('[data-rotate-icon="play"]').toggleAttribute('hidden', !paused);
         });
     }
-    ['pointerdown', 'keydown'].forEach(function (type) {
-        box.addEventListener(type, function (e) { if (e.isTrusted && !e.target.closest('[data-autoplay-toggle]')) { takeOver(); } }, true);
+    window.setInterval(function () {
+        if (paused || hovered || document.hidden) { return; }
+        at = (at + 1) % words.length;
+        word.classList.add('is-out');
+        window.setTimeout(function () {
+            word.textContent = words[at];
+            word.classList.remove('is-out');
+        }, 250);
+    }, 2000);
+})();
+
+// Contact form (marketing/contact.html): after a send with errors, focus
+// moves to the summary of them, so a screen reader reads it out and the
+// keyboard starts there. A link in it puts focus in its field. Both scroll
+// to the middle of the screen, where the fixed header cannot cover them.
+(function () {
+    'use strict';
+    var summary = document.querySelector('[data-error-summary]');
+    if (!summary) { return; }
+    summary.focus({ preventScroll: true });
+    summary.scrollIntoView({ block: 'center' });
+    summary.addEventListener('click', function (e) {
+        var link = e.target.closest('a[href^="#"]');
+        var field = link && document.getElementById(link.getAttribute('href').slice(1));
+        if (!field) { return; }
+        e.preventDefault();
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ block: 'center' });
     });
-    new IntersectionObserver(function (entries) {
-        onScreen = entries[0].isIntersecting;
-        if (onScreen) { start(); } else if (playing) { pause(); }
-    }, { threshold: 0.4 }).observe(windowEl);
+})();
+
+// Films on the feature pages (templates/marketing/feature.html). A film
+// plays, without sound, while most of it is in view, and stops when it is
+// not. When the visitor plays or stops a film, or picks a step, the film is
+// theirs: it is not started or stopped for them again. A step button moves
+// the film to that step, and the step on the screen is marked. With less
+// motion asked for, a film plays only when the visitor starts it.
+(function () {
+    'use strict';
+    var films = document.querySelectorAll('[data-film]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var watch = ('IntersectionObserver' in window) && !still ? new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            var film = entry.target.mkFilm;
+            if (film) { film.inView(entry.isIntersecting); }
+        });
+    }, { threshold: 0.5 }) : null;
+
+    Array.prototype.forEach.call(films, function (article) {
+        var video = article.querySelector('video');
+        if (!video) { return; }
+        var buttons = article.querySelectorAll('[data-start]');
+        var theirs = false;
+        // play() and pause() send their events later: count the ones this
+        // script asked for, so only the visitor's own make the film theirs.
+        var asked = { play: 0, pause: 0 };
+        video.muted = true;
+
+        function run(action) {
+            if (action === 'play' && video.paused) {
+                asked.play += 1;
+                var started = video.play();
+                if (started && started.catch) { started.catch(function () { asked.play = 0; }); }
+            } else if (action === 'pause' && !video.paused) {
+                asked.pause += 1;
+                video.pause();
+            }
+        }
+        ['play', 'pause'].forEach(function (name) {
+            video.addEventListener(name, function () {
+                if (asked[name] > 0) { asked[name] -= 1; } else { theirs = true; }
+            });
+        });
+
+        function mark() {
+            var now = video.currentTime + 0.05;
+            var current = -1;
+            for (var i = 0; i < buttons.length; i++) {
+                if (parseFloat(buttons[i].getAttribute('data-start')) <= now) { current = i; }
+            }
+            for (var j = 0; j < buttons.length; j++) {
+                if (j === current) { buttons[j].setAttribute('aria-current', 'step'); } else { buttons[j].removeAttribute('aria-current'); }
+            }
+        }
+        video.addEventListener('timeupdate', mark);
+        Array.prototype.forEach.call(buttons, function (button) {
+            button.addEventListener('click', function () {
+                theirs = true;
+                video.currentTime = parseFloat(button.getAttribute('data-start'));
+                run('play');
+                mark();
+            });
+        });
+
+        if (watch) {
+            article.mkFilm = { inView: function (seen) { if (!theirs) { run(seen ? 'play' : 'pause'); } } };
+            watch.observe(article);
+        }
+    });
+})();
+
+// "See it working" on Home (templates/marketing/_quick_demo.html): a tab
+// for each part of the app, each with a short video. The open tab's video
+// plays, without sound, while the section is in view; when it ends, the
+// next tab opens. A visitor who picks a tab keeps it: its video plays on a
+// loop. Arrow keys, Home and End move between the tabs. With less motion
+// asked for, a video plays only when the visitor starts it (its controls
+// show then). Without the script every part shows, one under the other.
+// Training and Breeding (data-quick-soon) have a still, not a video: the
+// films do not move on to them, but a visitor can open them.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-quick]');
+    if (!box) { return; }
+    var tablist = box.querySelector('[data-quick-tabs]');
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
+    var panels = Array.prototype.slice.call(box.querySelectorAll('[data-quick-panel]'));
+    if (!tablist || !tabs.length || tabs.length !== panels.length) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var current = 0;
+    var chosen = false;
+    var inView = false;
+
+    function videoAt(i) { return panels[i].querySelector('video'); }
+    // The next tab with a video, round and round.
+    function nextFilm(i) {
+        for (var k = 1; k < tabs.length; k += 1) {
+            var n = (i + k) % tabs.length;
+            if (videoAt(n)) { return n; }
+        }
+        return i;
+    }
+    function play(video) {
+        if (!video || still || !inView) { return; }
+        var started = video.play();
+        // A phone can refuse to start a video by itself (Low Power Mode,
+        // data saver). Then show the controls, so the visitor can start it.
+        if (started && started.catch) { started.catch(function () { video.controls = true; }); }
+    }
+    function select(i, focus) {
+        current = i;
+        tabs.forEach(function (tab, n) {
+            tab.setAttribute('aria-selected', n === i ? 'true' : 'false');
+            if (n === i) { tab.removeAttribute('tabindex'); } else { tab.setAttribute('tabindex', '-1'); }
+            panels[n].hidden = n !== i;
+            var video = videoAt(n);
+            if (video && n !== i) { video.pause(); }
+        });
+        var video = videoAt(i);
+        if (video) { video.loop = chosen; video.currentTime = 0; play(video); }
+        if (focus) { tabs[i].focus(); }
+    }
+
+    panels.forEach(function (panel) {
+        var video = panel.querySelector('video');
+        if (!video) { return; }
+        video.muted = true;
+        if (still) { video.controls = true; }
+        video.addEventListener('ended', function () { if (!chosen) { select(nextFilm(current)); } });
+    });
+    tabs.forEach(function (tab, n) {
+        tab.addEventListener('click', function () { chosen = true; select(n); });
+    });
+    tablist.addEventListener('keydown', function (e) {
+        var next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (next === undefined) { return; }
+        e.preventDefault();
+        chosen = true;
+        select((next + tabs.length) % tabs.length, true);
+    });
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) {
+            inView = entries[0].isIntersecting;
+            var video = videoAt(current);
+            if (!video) { return; }
+            if (inView) { play(video); } else { video.pause(); }
+        }, { threshold: 0.35 }).observe(box);
+    }
+    tablist.hidden = false;
+    select(0);
+})();
+
+// "One record, used everywhere" on Home (templates/marketing/home.html,
+// content.JOINED): each example names the parts of Yard and Office that it
+// uses (data-join). The first time the examples come into view, they light
+// up one after another, once, in under 5 seconds (so no pause button is
+// needed, WCAG 2.2.2). After that, a pointer on an example lights it up.
+// With less motion asked for, only the pointer does.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-joins]');
+    if (!box) { return; }
+    var joins = Array.prototype.slice.call(box.querySelectorAll('[data-join]'));
+    var items = Array.prototype.slice.call(box.querySelectorAll('[data-group]'));
+    if (!joins.length) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var touring = false;
+    function light(join) {
+        var keys = join ? join.getAttribute('data-join').split(' ') : [];
+        joins.forEach(function (el) { el.classList.toggle('is-joined', el === join); });
+        items.forEach(function (el) { el.classList.toggle('is-joined', keys.indexOf(el.getAttribute('data-group')) !== -1); });
+        box.classList.toggle('is-joining', Boolean(join));
+    }
+    joins.forEach(function (join) {
+        join.addEventListener('mouseenter', function () { touring = false; light(join); });
+        join.addEventListener('mouseleave', function () { if (!touring) { light(null); } });
+    });
+    if (still || !('IntersectionObserver' in window)) { return; }
+    var seen = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) { return; }
+        seen.disconnect();
+        touring = true;
+        joins.forEach(function (join, n) {
+            window.setTimeout(function () { if (touring) { light(join); } }, 600 + n * 1000);
+        });
+        window.setTimeout(function () { if (touring) { touring = false; light(null); } }, 600 + joins.length * 1000);
+    }, { threshold: 0.5 });
+    seen.observe(joins[0].parentNode);
+})();
+
+// The pedigree on Home (templates/marketing/_pedigree_build.html): a camera
+// on a small copy of the horse page. Close up on the tree, it builds as the
+// page scrolls: the horse, then its sire and dam, then their sires and dams,
+// each with its lines. Then the camera moves back with the scroll, and the
+// horse's page shows round the tree. Scrolling back takes it back. The build
+// uses most of the time the picture is in the window, so it is slow. With
+// less motion asked for, the whole page shows at once. Without the script,
+// only the tree shows (the markup as it is).
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-ped]');
+    if (!box || !window.requestAnimationFrame) { return; }
+    var cam = box.querySelector('[data-ped-cam]');
+    var screen = box.querySelector('[data-ped-screen]');
+    var focus = box.querySelector('[data-ped-focus]');
+    if (!cam || !screen || !focus) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var parts = Array.prototype.slice.call(box.querySelectorAll('[data-at]'));
+    var WIDE = 860;
+    var HIGH = 560;
+    var near = null;
+    var far = null;
+    var stage = -1;
+    var queued = false;
+
+    // Where the tree is on the screen, in design pixels.
+    function offset(el) {
+        var x = 0;
+        var y = 0;
+        while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+        return { x: x, y: y };
+    }
+    // The two camera places: close on the tree, and back on the whole page.
+    function frame() {
+        var w = cam.clientWidth;
+        var h = cam.clientHeight;
+        var at = offset(focus);
+        var fw = focus.offsetWidth;
+        var fh = focus.offsetHeight;
+        var zn = Math.min(w / (fw + 24), h / (fh + 24));
+        near = { z: zn, x: w / 2 - (at.x + fw / 2) * zn, y: h / 2 - (at.y + fh / 2) * zn };
+        var zf = Math.min(w / WIDE, h / HIGH);
+        far = { z: zf, x: (w - WIDE * zf) / 2, y: (h - HIGH * zf) / 2 };
+    }
+    function place(t) {
+        var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        box.style.setProperty('--z', String(near.z + (far.z - near.z) * e));
+        box.style.setProperty('--x', (near.x + (far.x - near.x) * e) + 'px');
+        box.style.setProperty('--y', (near.y + (far.y - near.y) * e) + 'px');
+        box.style.setProperty('--t', String(e));
+    }
+    function show(next) {
+        if (next === stage) { return; }
+        stage = next;
+        parts.forEach(function (el) { el.classList.toggle('is-on', Number(el.getAttribute('data-at')) <= stage); });
+    }
+    // 0 while the top of the picture is below 95% of the window; the whole
+    // page once it is up at 10%. The tree is built by 62%; then the camera
+    // moves back.
+    function measure() {
+        queued = false;
+        var high = window.innerHeight || document.documentElement.clientHeight;
+        var done = (high * 0.95 - cam.getBoundingClientRect().top) / (high * 0.85);
+        show(done < 0.03 ? 0 : done < 0.22 ? 1 : done < 0.42 ? 2 : 3);
+        place(Math.min(1, Math.max(0, (done - 0.62) / 0.33)));
+    }
+    function later() {
+        if (!queued) { queued = true; window.requestAnimationFrame(measure); }
+    }
+
+    box.classList.add('mk-ped-instant', 'is-ready');
+    frame();
+    if (still) {
+        place(1);
+    } else {
+        box.classList.add('is-live');
+        measure();
+        window.addEventListener('scroll', later, { passive: true });
+    }
+    window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { box.classList.remove('mk-ped-instant'); });
+    });
+    // Measure again when the size changes, and once the fonts are in.
+    function again() {
+        frame();
+        if (still) { place(1); } else { later(); }
+    }
+    window.addEventListener('resize', again);
+    window.addEventListener('load', again);
+})();
+
+// The Home hero's demo (templates/marketing/_hero_flow.html): once the
+// picture is in view, a pointer walks through the app, about 10 seconds,
+// once: it opens Pip, adds the farrier visit as a charge, opens Invoices
+// and makes them; then the invoice, the owner's email and Xero show. The
+// button under it pauses, plays and plays it again (WCAG 2.2.2). It waits
+// while the picture is out of view or the tab is hidden. With less motion
+// asked for it does not start by itself. Without the script the picture is
+// one still (the markup as it is).
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-hero-demo]');
+    if (!box) { return; }
+    var win = box.querySelector('[data-hd-window]');
+    var pointer = box.querySelector('[data-hd-pointer]');
+    var button = box.querySelector('[data-hd-toggle]');
+    if (!win || !pointer || !button) { return; }
+    var label = button.querySelector('[data-hd-label]');
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function q(selector) { return box.querySelector(selector); }
+    function all(selector) { return Array.prototype.slice.call(box.querySelectorAll(selector)); }
+    function off(el, hidden) { if (el) { el.classList.toggle('is-off', hidden); } }
+    var typed = all('[data-hd-type]').map(function (el) { return { el: el, text: el.textContent.trim() }; });
+
+    // A clock that stops when the demo is paused: each step runs when the
+    // time played reaches it.
+    var queue = [];
+    var played = 0;
+    var last = 0;
+    var timer = null;
+    var playing = false;
+    var started = false;
+    var done = false;
+    var inView = false;
+    // SPEED: the times below are at 1; the demo runs at 0.75 of them.
+    var SPEED = 0.75;
+    function later(ms, fn) { queue.push({ t: played + ms * SPEED, fn: fn }); }
+    function tick() {
+        var now = Date.now();
+        played += now - last;
+        last = now;
+        queue.sort(function (a, b) { return a.t - b.t; });
+        while (queue.length && queue[0].t <= played) { queue.shift().fn(); }
+        if (!queue.length) { finish(); }
+    }
+    function run() {
+        if (timer || !playing || !inView || document.hidden) { return; }
+        last = Date.now();
+        timer = setInterval(tick, 40);
+    }
+    function halt() { if (timer) { clearInterval(timer); timer = null; } }
+
+    // The app's parts.
+    function pane(name) {
+        all('[data-hd-pane]').forEach(function (el) { el.classList.toggle('is-current', el.getAttribute('data-hd-pane') === name); });
+    }
+    function nav(name) {
+        all('[data-hd-nav]').forEach(function (el) { el.classList.toggle('is-active', el.getAttribute('data-hd-nav') === name); });
+    }
+    function target(name) {
+        return name.indexOf('nav:') === 0 ? q('[data-hd-nav="' + name.slice(4) + '"]') : q('[data-hd-target="' + name + '"]');
+    }
+    function place(x, y) { pointer.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2.5) + 'px)'; }
+    function moveTo(name) {
+        var el = target(name);
+        if (!el || !el.offsetWidth) { return; }  // The menu is not there on a phone.
+        var w = win.getBoundingClientRect();
+        var r = el.getBoundingClientRect();
+        place(r.left - w.left + r.width * 0.55, r.top - w.top + r.height * 0.6);
+    }
+    function again(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+    function click(name) {
+        var el = target(name);
+        again(pointer, 'is-click');
+        if (el && el.offsetWidth) { again(el, 'is-pressed'); }
+    }
+    function type(n, ms) {
+        var field = typed[n];
+        if (!field) { return; }
+        var shown = 0;
+        var step = Math.max(30, ms / field.text.length);
+        field.el.classList.add('hd-caret');
+        later(step, function next() {
+            shown += 1;
+            field.el.textContent = field.text.slice(0, shown);
+            if (shown < field.text.length) { later(step, next); } else { field.el.classList.remove('hd-caret'); }
+        });
+    }
+    function swap(el, key) { if (el) { el.textContent = el.getAttribute(key); } }
+    function charged(yes) {
+        swap(q('[data-hd-unbilled]'), yes ? 'data-after' : 'data-before');
+        swap(q('[data-hd-total]'), yes ? 'data-after' : 'data-before');
+        var line = q('[data-hd-new]');
+        off(line, !yes);
+        if (line && yes) { line.classList.add('is-fresh'); later(1200, function () { line.classList.remove('is-fresh'); }); }
+    }
+
+    function reset() {
+        // At once, with no fade: the cards must not fade out where the eye sees them.
+        box.classList.add('hd-instant');
+        pane('dashboard');
+        nav('dashboard');
+        all('.hd-row').forEach(function (el) { off(el, true); });
+        all('.hd-pick').forEach(function (el) { el.classList.remove('is-picked'); });
+        charged(false);
+        typed.forEach(function (field) { field.el.textContent = ''; field.el.classList.remove('hd-caret'); });
+        off(q('[data-hd-sheet]'), true);
+        off(q('[data-hd-toast]'), true);
+        all('[data-hd-card]').forEach(function (el) { off(el, true); });
+        var paid = q('[data-hd-paid]');
+        off(paid, true);
+        paid.classList.remove('is-pop');
+        off(pointer, true);
+        place(win.offsetWidth * 0.8, win.offsetHeight * 0.88);
+        void box.offsetWidth;
+        box.classList.remove('hd-instant');
+    }
+    function steps() {
+        var sheet = q('[data-hd-sheet]');
+        var toast = q('[data-hd-toast]');
+        var paid = q('[data-hd-paid]');
+        later(150, function () { all('.hd-row').forEach(function (el) { off(el, false); }); });
+        later(1100, function () { off(pointer, false); moveTo('horse'); });
+        later(1900, function () { click('horse'); target('horse').classList.add('is-picked'); });
+        later(2300, function () { pane('horse'); nav('horses'); });
+        later(3000, function () { moveTo('add'); });
+        later(3800, function () { click('add'); off(sheet, false); });
+        later(4300, function () { type(0, 700); });
+        later(5150, function () { type(1, 400); });
+        later(5700, function () { moveTo('save'); });
+        later(6400, function () { click('save'); });
+        later(6650, function () { off(sheet, true); charged(true); off(toast, false); });
+        later(8100, function () { off(toast, true); moveTo('nav:invoices'); });
+        later(8800, function () { click('nav:invoices'); nav('invoices'); pane('invoices'); });
+        later(9500, function () { moveTo('make'); });
+        later(10200, function () { click('make'); });
+        later(10500, function () { off(q('[data-hd-card="invoice"]'), false); });
+        later(11300, function () { off(q('[data-hd-card="email"]'), false); });
+        later(11900, function () { off(q('[data-hd-card="xero"]'), false); });
+        later(12500, function () { off(paid, false); paid.classList.add('is-pop'); off(pointer, true); });
+        later(13000, function () {});
+    }
+
+    function show() {
+        button.hidden = false;
+        // An <svg> has no "hidden" property: set the attribute.
+        button.querySelector('[data-hd-icon="pause"]').toggleAttribute('hidden', !playing);
+        button.querySelector('[data-hd-icon="play"]').toggleAttribute('hidden', playing);
+        label.textContent = playing ? 'Pause the demo' : (done ? 'Play the demo again' : 'Play the demo');
+    }
+    function start() {
+        halt();
+        queue = [];
+        played = 0;
+        started = true;
+        done = false;
+        playing = true;
+        reset();
+        steps();
+        show();
+        run();
+    }
+    function finish() { halt(); playing = false; done = true; show(); }
+
+    button.addEventListener('click', function () {
+        if (!started || done) { start(); return; }
+        playing = !playing;
+        if (playing) { run(); } else { halt(); }
+        show();
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { halt(); } else { run(); } });
+    function seen(visible) {
+        inView = visible;
+        if (!inView) { halt(); return; }
+        if (!started && !still) { start(); } else { run(); }
+    }
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) { seen(entries[0].isIntersecting); }, { threshold: 0.4 }).observe(box);
+    } else {
+        seen(true);
+    }
+    show();
+})();
+
+// Simple motion (marketing.input.css, "Simple, clean motion"). Each part
+// marked data-reveal, or each child of a data-reveal-group, rises into
+// place once, the first time it scrolls into view; a group's children
+// follow one after another (data-reveal-step, in ms, default 80). Parts
+// already on screen show at once. Nothing is hidden before this runs, nor
+// for a visitor who asks for less motion.
+(function () {
+    'use strict';
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var parts = Array.prototype.slice.call(document.querySelectorAll('[data-reveal], [data-reveal-group]'));
+    if (still || !parts.length || !('IntersectionObserver' in window)) { return; }
+    parts.forEach(function (part) {
+        if (!part.hasAttribute('data-reveal-group')) { return; }
+        var step = Number(part.getAttribute('data-reveal-step')) || 80;
+        Array.prototype.forEach.call(part.children, function (child, n) {
+            child.style.setProperty('--d', Math.min(n, 14) * step + 'ms');
+        });
+    });
+    var watch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) { return; }
+            entry.target.classList.add('is-in');
+            watch.unobserve(entry.target);
+        });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    var fold = window.innerHeight * 0.92;
+    parts.forEach(function (part) {
+        if (part.getBoundingClientRect().top < fold) { part.classList.add('is-in'); } else { watch.observe(part); }
+    });
+    document.documentElement.classList.add('mk-reveal-on');
+})();
+
+// The Contact form: "Sending…" on its button while it goes, and a second
+// press does not send it twice. Back from another page, the button is new.
+(function () {
+    'use strict';
+    var form = document.querySelector('[data-contact-form]');
+    if (!form) { return; }
+    var button = form.querySelector('button[type="submit"]');
+    var label = form.querySelector('[data-send-label]');
+    if (!button || !label) { return; }
+    var words = label.textContent;
+    form.addEventListener('submit', function (e) {
+        if (button.getAttribute('aria-busy') === 'true') { e.preventDefault(); return; }
+        button.setAttribute('aria-busy', 'true');
+        label.textContent = 'Sending\u2026';
+    });
+    window.addEventListener('pageshow', function () {
+        button.removeAttribute('aria-busy');
+        label.textContent = words;
+    });
 })();

@@ -118,7 +118,7 @@ def send_invoice_email_task(self, invoice_pk, already_sent=False):
             invoice.send_queued_at = None
             invoice.save(update_fields=['send_queued_at'])
             return 'skipped'
-        if not invoice.owner.email:
+        if not invoice.owner.billing_email:
             invoice.send_queued_at = None
             invoice.send_error = 'Owner has no email address.'
             invoice.save(update_fields=['send_queued_at', 'send_error'])
@@ -130,7 +130,7 @@ def send_invoice_email_task(self, invoice_pk, already_sent=False):
         Invoice.objects.filter(pk=invoice.pk).update(send_queued_at=None, send_error=EMAIL_NOT_SET_UP)
         return 'failed'
 
-    if not can_email(invoice.owner):
+    if not can_email(invoice.owner, invoice.owner.billing_email):
         # Bounced before: trying again sends nothing (notifications/mail.py).
         Invoice.objects.filter(pk=invoice.pk).update(
             send_queued_at=None,

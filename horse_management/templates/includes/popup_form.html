@@ -89,7 +89,7 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
     <div class="popup-footer">
         {# hx-boost="false": inside this form a boosted link would inherit hx-target="#popup-body" #}
         <a href="{{ request.get_full_path }}" hx-boost="false"
-           class="hidden sm:inline-flex items-center mr-auto text-xs text-sage hover:text-charcoal-light">Open the full form</a>
+           class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         <button type="submit" class="btn-primary">{{ popup_submit_label }}</button>
         {# With "More details", this button is in there: the footer is one row. #}

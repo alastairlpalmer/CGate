@@ -1,4 +1,4 @@
-<a href="/#features" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4" >Features</a>
-<a href="{% url 'marketing:pricing' %}" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4" {% if page == 'pricing' %}aria-current="page"{% endif %}>Pricing</a>
-<a href="/#about" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4" >About</a>
-<a href="{% url 'marketing:contact' %}" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4" {% if page == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+{# Features goes to the Yard page. It is "page" there; on the other feature and search pages it is "true": the part of the site you are in. #}
+<a href="{% url 'marketing:feature' 'yard' %}" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4 aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=true]:underline aria-[current=true]:decoration-2" {% if page == 'features' %}aria-current="{% if area.key == 'yard' %}page{% else %}true{% endif %}"{% endif %}>Features</a>
+<a href="{% url 'marketing:pricing' %}" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4 aria-[current=page]:underline aria-[current=page]:decoration-2" {% if page == 'pricing' %}aria-current="page"{% endif %}>Pricing</a>
+<a href="{% url 'marketing:about' %}" class="{% if menu %}block py-2{% endif %} hover:underline underline-offset-4 aria-[current=page]:underline aria-[current=page]:decoration-2" {% if page == 'about' %}aria-current="page"{% endif %}>About</a>

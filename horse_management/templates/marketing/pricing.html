@@ -1,164 +1,72 @@
 {% extends "marketing/base.html" %}
-{% block title %}Pricing - Cgate{% endblock %}
-{% block og_title %}Pricing - Cgate{% endblock %}
-{% block description %}Cgate pricing: one price per horse, per month. Core from £5, Pro £7. {{ offer_percent }}% off your first {{ offer_months }} months.{% endblock %}
+{% load marketing_search %}
+{% block title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
+{% block og_title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
+{% block description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
+{% block og_description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
+{% block structured_data %}{% faq_json_ld faq %}{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with eyebrow="Pricing" title="One price per horse, per month" intro="Two plans, with onboarding included. All prices exclude VAT." %}
-
-{# ── The two plans ── #}
-<section class="bg-sage-light/15" aria-label="Plans">
-    <div class="mx-auto grid max-w-5xl items-stretch gap-6 px-4 pt-12 sm:px-6 md:grid-cols-2 lg:px-8">
-        {% for plan in plans %}
-        <article class="mk-reveal relative flex flex-col rounded-3xl border bg-white p-6 sm:p-7 transition duration-300 hover:shadow-xl hover:shadow-forest/10 {% if plan.recommended %}border-forest shadow-xl shadow-forest/10{% else %}border-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms" aria-labelledby="plan-{{ plan.key }}">
-            {% if plan.recommended %}<span class="absolute -top-3 left-8 rounded-full bg-forest px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white">Recommended</span>{% endif %}
-            <div class="flex items-baseline justify-between gap-4">
-                <h2 id="plan-{{ plan.key }}" class="font-heading text-3xl font-semibold text-forest">{{ plan.name }}</h2>
-                <span class="rounded-full bg-meadow/10 px-3 py-1 text-xs font-semibold text-meadow">Onboarding included</span>
-            </div>
-            <p class="mt-1 text-sage">{{ plan.for }}</p>
-            <p class="mt-4 flex items-baseline gap-2">
-                <span class="font-heading text-5xl tracking-[-0.02em] text-charcoal">{{ plan.price_label }}</span>
-                <span class="text-sage">per horse, per month</span>
-            </p>
-            <a href="?plan={{ plan.key }}#calculator" data-choose-plan="{{ plan.key }}" class="mt-5 inline-flex h-11 items-center justify-center rounded-full px-6 font-semibold transition {% if plan.recommended %}bg-saddle text-white hover:bg-saddle-dark{% else %}border border-forest text-forest hover:bg-forest hover:text-white{% endif %}">Work out my price</a>
-
-            <div class="mt-6 border-t border-sand pt-5">
-                {% if plan.includes %}<p class="text-xs font-semibold uppercase tracking-wider text-sage">{{ plan.includes }}</p>{% endif %}
-                {% include "marketing/_groups.html" with groups=plan.groups %}
-            </div>
-        </article>
-        {% endfor %}
-    </div>
-    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">{% include "marketing/_every_plan.html" %}</div>
-</section>
+{% include "marketing/_page_intro.html" with title="One price for your yard, with everything in it" intro="Three tiers, by the number of horses. Every tier has every feature, and set-up and moving your data in are included. Prices are plus VAT." %}
 
 {% comment %}
-The calculator. The server fills in the quote, so the page is right without
-the script; js/marketing.js does the same sum as marketing.content.quote().
+Every feature as a short tag (content.PRICING_TAGS), then the three tiers
+(content.BANDS). Each tier's button takes it to Contact (band=...).
+?horses=22 marks that yard's tier ("Your yard").
 {% endcomment %}
-<section id="calculator" class="scroll-mt-20 bg-sage-light/15" aria-labelledby="calc-title">
-    <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-        <div class="mk-reveal mx-auto max-w-2xl text-center">
-            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">Your price</p>
-            <h2 id="calc-title" class="mt-2 font-heading text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-forest">Work out your price</h2>
+<section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="included-title">
+    <div class="mk-container pb-12 pt-8 sm:pb-20 sm:pt-12 lg:pb-24 lg:pt-14">
+        <h2 id="included-title" class="font-heading text-lg font-semibold text-charcoal">Every feature, in every tier</h2>
+        <ul class="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2" data-reveal-group data-reveal-step="35">
+            {% for tag in tags %}
+            <li class="inline-flex items-center gap-1.5 rounded-full bg-parchment px-2.5 py-1 text-[13px] font-medium text-charcoal ring-1 ring-charcoal/10 sm:px-3 sm:py-1.5 sm:text-sm">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 text-meadow" %}{{ tag }}</li>
+            {% endfor %}
+            {% for tag in soon %}
+            <li class="inline-flex items-center gap-1.5 rounded-full bg-forest px-2.5 py-1 text-[13px] font-medium text-sand sm:px-3 sm:py-1.5 sm:text-sm">{{ tag }}<span class="text-xs text-sand">coming very soon</span></li>
+            {% endfor %}
+        </ul>
+
+        <h2 class="sr-only">Prices</h2>
+        <div class="mt-6 grid gap-3 sm:mt-10 sm:gap-5 md:grid-cols-3" data-reveal-group>
+            {% for band in bands %}
+            <article class="mk-band mk-lift {% if quote.band.key == band.key %}is-current{% endif %}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
+                {# On a phone the card is a grid (.mk-band): the name and horses on the left, the price on the right. #}
+                <div class="flex items-start justify-between gap-2 max-sm:col-start-1 max-sm:row-start-1">
+                    <h3 id="band-{{ band.key }}" class="font-heading text-lg font-semibold text-charcoal sm:text-xl">{{ band.name }}</h3>
+                    <span class="mk-band-tag">Your yard</span>
+                </div>
+                <p class="text-charcoal-light max-sm:col-start-1 max-sm:row-start-2 max-sm:text-sm">{{ band.horses_label }}</p>
+                <p class="mt-6 flex items-baseline gap-1.5 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:mt-0 max-sm:self-center">
+                    <span class="font-heading text-4xl font-semibold tracking-[-0.025em] text-charcoal sm:text-5xl">{{ band.price_label }}</span>
+                    <span class="text-charcoal-light max-sm:text-sm">a month</span>
+                </p>
+                <p class="mt-1 text-sm text-charcoal-light max-sm:col-span-2 max-sm:mt-2">or {{ band.year_label }} a year: 2 months free</p>
+                <a href="{% url 'marketing:contact' %}?band={{ band.key }}&amp;topic=offer" class="mk-btn mk-btn-primary mt-8 max-sm:col-span-2 max-sm:mt-3 max-sm:h-11">Start a free trial</a>
+            </article>
+            {% endfor %}
         </div>
-        <form class="mt-8 grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]" data-calculator data-months="{{ offer_months }}" data-offer="{{ offer_percent }}" data-partner="{{ partner_percent }}" action="{% url 'marketing:contact' %}" method="get">
-            <div class="mk-reveal divide-y divide-sand rounded-3xl border border-sand bg-white" data-calc-inputs>
-                {# Plan #}
-                <fieldset class="p-6 sm:p-7">
-                    <legend class="sr-only">Plan</legend>
-                    <p class="font-heading text-lg font-semibold text-charcoal" aria-hidden="true">1. Plan</p>
-                    <div class="mt-4 grid grid-cols-2 gap-3">
-                        {% for plan in plans %}
-                        <label class="cursor-pointer rounded-2xl border border-sand p-4 transition hover:border-forest/50 has-[:checked]:border-forest has-[:checked]:bg-parchment/60 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-forest/30">
-                            <input type="radio" name="plan" value="{{ plan.key }}" data-plan data-price="{{ plan.price }}" data-name="{{ plan.name }}" {% if plan.key == quote.plan.key %}checked{% endif %} class="sr-only">
-                            <span class="block font-heading text-lg font-semibold text-forest">{{ plan.name }}</span>
-                            <span class="block text-sm text-sage">{{ plan.price_label }} per horse</span>
-                        </label>
-                        {% endfor %}
-                    </div>
-                </fieldset>
-
-                {# Horses #}
-                <div class="p-6 sm:p-7">
-                    <div class="flex flex-wrap items-center justify-between gap-4">
-                        <label for="calc-horses" class="font-heading text-lg font-semibold text-charcoal">2. Horses</label>
-                        <div class="flex items-center rounded-full border border-sand">
-                            <button type="button" data-step="-1" class="flex h-11 w-11 items-center justify-center rounded-full text-xl text-forest transition hover:bg-parchment" aria-label="One horse fewer">&minus;</button>
-                            <input id="calc-horses" name="horses" type="number" inputmode="numeric" min="1" max="{{ max_horses }}" value="{{ quote.horses }}" data-horses
-                                   class="h-11 w-20 border-0 bg-transparent text-center font-heading text-2xl text-charcoal focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none">
-                            <button type="button" data-step="1" class="flex h-11 w-11 items-center justify-center rounded-full text-xl text-forest transition hover:bg-parchment" aria-label="One horse more">+</button>
-                        </div>
-                    </div>
-                    <input type="range" min="1" max="{{ slider_max }}" value="{{ quote.horses }}" data-horse-slider aria-label="Number of horses" class="mk-range mt-5 w-full">
-                    <div class="mt-2 flex justify-between text-xs text-sage"><span>1</span><span>{{ slider_max }}+ (type more in the box)</span></div>
-                </div>
-
-                {# Add-ons #}
-                <fieldset class="p-6 sm:p-7">
-                    <legend class="sr-only">Add-ons</legend>
-                    <p class="font-heading text-lg font-semibold text-charcoal" aria-hidden="true">3. Add-ons <span class="text-sm font-normal text-sage">(optional, {{ partner_percent }}% off)</span></p>
-                    <ul class="mt-4 space-y-3">
-                        {% for addon in addons %}
-                        <li>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-2xl border border-dashed border-sand px-4 py-3 transition hover:border-saddle/60 has-[:checked]:border-solid has-[:checked]:border-saddle has-[:checked]:bg-parchment/60 sm:gap-4">
-                                <span class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-parchment text-saddle sm:flex">{% include "marketing/_icon.html" with name=addon.icon %}</span>
-                                <span class="min-w-0 flex-1">
-                                    <span class="flex flex-wrap items-center gap-2 font-semibold text-charcoal">{{ addon.name }}<span class="rounded-full bg-saddle/10 px-2 py-0.5 text-xs font-semibold text-saddle">{{ addon.status }}</span></span>
-                                    <span class="mt-0.5 block text-sm text-sage">{{ addon.line }}</span>
-                                </span>
-                                <span class="shrink-0 text-right"><span class="block font-heading font-semibold text-charcoal">+{{ addon.price_label }}</span><span class="block text-xs text-sage">per horse</span></span>
-                                <input type="checkbox" name="addon" value="{{ addon.key }}" data-addon data-price="{{ addon.price }}" data-name="{{ addon.name }}" {% if addon.key in quote.addon_keys %}checked{% endif %} class="peer sr-only">
-                                <span class="relative h-7 w-12 shrink-0 rounded-full bg-sand transition peer-checked:bg-saddle peer-focus-visible:ring-4 peer-focus-visible:ring-saddle/30 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5" aria-hidden="true"></span>
-                            </label>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </fieldset>
-            </div>
-
-            {# Result and offer #}
-            <div id="calc-result" class="mk-reveal scroll-mt-24 lg:sticky lg:top-28" style="--d:200ms" aria-live="polite">
-                <div class="overflow-hidden rounded-3xl bg-forest text-white shadow-2xl shadow-forest/20">
-                    <div class="relative p-6 sm:p-8">
-                        <div class="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-sage-light/25 blur-3xl" aria-hidden="true"></div>
-                        <p class="relative text-sm font-semibold uppercase tracking-[0.14em] text-sand"><span data-out="plan">{{ quote.plan.name }}</span> plan</p>
-                        <p class="relative mt-3 flex items-baseline gap-2">
-                            <span class="font-heading text-5xl tracking-[-0.02em] sm:text-6xl" data-out="monthly">{{ quote.monthly_label }}</span>
-                            <span class="text-white/75">a month + VAT</span>
-                        </p>
-                        <p class="relative mt-2 text-white/75"><span data-out="horses">{{ quote.horses }}</span> horses &times; <span data-out="per-horse">{{ quote.per_horse_label }}</span> per horse</p>
-
-                        <div class="relative mt-6 rounded-2xl bg-white/10 p-5 ring-1 ring-white/15">
-                            <div data-offer="standard" {% if quote.partner %}hidden{% endif %}>
-                                <p class="flex items-center gap-2 font-heading text-lg font-semibold"><span class="rounded-full bg-saddle px-2.5 py-0.5 text-sm">{{ offer_percent }}% off</span><span>Sign-up offer</span></p>
-                                <p class="mt-2 text-white/80">Your first {{ offer_months }} months at <strong class="text-white" data-out="offer-monthly">{{ quote.offer_label }}</strong> a month.</p>
-                            </div>
-                            <div data-offer="partner" {% if not quote.partner %}hidden{% endif %}>
-                                <p class="flex items-center gap-2 font-heading text-lg font-semibold"><span class="rounded-full bg-saddle px-2.5 py-0.5 text-sm">{{ partner_percent }}% off</span><span>Help us build <span data-out="soon">{{ quote.partner|join:" and " }}</span></span></p>
-                                <p class="mt-2 text-white/80">Shape the new module with us, and get your first {{ offer_months }} months at <strong class="text-white" data-out="offer-monthly">{{ quote.offer_label }}</strong> a month.</p>
-                            </div>
-                            <p class="mt-3 text-sm text-white/70">You save <strong class="text-white" data-out="saving">{{ quote.saving_label }}</strong> over {{ offer_months }} months.</p>
-                        </div>
-
-
-                        <input type="hidden" name="topic" value="offer">
-                        <button type="submit" class="group relative mt-6 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
-                            Claim this offer {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
-                        </button>
-                        <p class="relative mt-3 text-center text-xs text-white/60">No card needed. Onboarding included.</p>
-                    </div>
-                </div>
-            </div>
-
-            <a href="#calc-result" data-calc-bar hidden class="fixed inset-x-3 bottom-3 z-40 flex items-center justify-between gap-3 rounded-2xl bg-forest px-5 py-3 text-white shadow-2xl shadow-black/30 lg:hidden">
-                <span><span class="font-heading text-xl font-semibold" data-out="monthly">{{ quote.monthly_label }}</span> <span class="text-sm text-white/75">a month + VAT</span></span>
-                <span class="rounded-full bg-saddle px-3 py-1.5 text-sm font-semibold"><span data-out="percent">{{ quote.percent }}</span>% off offer</span>
-            </a>
-        </form>
+        <p class="mt-6 text-charcoal-light">Every tier: a free {{ trial_days }}-day trial, month by month with {{ notice }}'s notice, no charge for each member of staff, and set-up and moving your data in included.</p>
     </div>
 </section>
 
-<section class="bg-parchment/60" aria-labelledby="faq-title">
-    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-3 lg:px-8">
-        <div class="mk-reveal">
-            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">FAQ</p>
-            <h2 id="faq-title" class="mt-2 font-heading text-3xl sm:text-4xl font-normal tracking-[-0.02em] text-forest">Questions</h2>
-            <p class="mt-4 text-sage">Another question? <a href="{% url 'marketing:contact' %}?topic=pricing" class="font-semibold text-forest underline">Ask us</a>.</p>
+<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="faq-title">
+    <div class="mk-container mk-section grid gap-5 sm:gap-8 lg:grid-cols-3">
+        <div>
+            <h2 id="faq-title" class="mk-h2">Questions</h2>
+            <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}?topic=pricing" class="mk-link">Get in touch</a>.</p>
         </div>
-        <div class="border-t border-sand lg:col-span-2">
+        <div class="border-t border-charcoal/10 lg:col-span-2">
             {% for question, answer in faq %}
-            <details class="mk-faq mk-reveal group border-b border-sand" style="--d:{{ forloop.counter0 }}00ms">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-4 font-heading text-lg font-semibold text-charcoal hover:text-forest">
+            <details class="mk-faq group border-b border-charcoal/10">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-heading text-base font-semibold text-charcoal sm:py-4 sm:text-lg">
                     {{ question }}
-                    <span class="mk-chevron text-sage transition-transform duration-300">{% include "marketing/_icon.html" with name="chevron" cls="h-5 w-5" %}</span>
+                    <span class="mk-chevron text-charcoal-light transition-transform duration-300">{% include "marketing/_icon.html" with name="chevron" cls="h-5 w-5" %}</span>
                 </summary>
-                <p class="-mt-1 pb-4 pr-10 leading-relaxed text-sage">{{ answer }}</p>
+                <p class="-mt-1 pb-4 pr-10 leading-relaxed text-charcoal-light">{{ answer }}</p>
             </details>
             {% endfor %}
         </div>
     </div>
 </section>
 
-{# No "Book a demo" band here: "Claim this offer" above does that job. #}
+{# No end banner here: each tier has its own button. #}
 {% endblock %}

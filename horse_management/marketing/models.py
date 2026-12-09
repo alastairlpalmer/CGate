@@ -10,9 +10,23 @@ class ContactMessage(models.Model):
     """
 
     class Topic(models.TextChoices):
-        OFFER = 'offer', 'Claim the sign-up offer'
-        DEMO = 'demo', 'Book a demo'
+        OFFER = 'offer', 'Start a free trial'
+        DEMO = 'demo', 'Ask for a demo'
         PRICING = 'pricing', 'A question about pricing'
+        # Training and Breeding, before they are out (content.PARTNER).
+        PARTNER = 'partner', 'Become a design partner'
+        OTHER = 'other', 'Something else'
+
+    class FoundVia(models.TextChoices):
+        # The visitor's own answer. It shows which places bring enquiries,
+        # AI assistants among them (docs/AI_SEARCH_PLAN.md).
+        SEARCH = 'search', 'A search engine, like Google or Bing'
+        AI = 'ai', 'An AI assistant, like ChatGPT, Copilot or Gemini'
+        REVIEW_SITE = 'review_site', 'A software review site, like Capterra'
+        XERO = 'xero', 'Xero, or my accountant'
+        PERSON = 'person', 'A person told me about it'
+        SOCIAL = 'social', 'Social media'
+        EVENT = 'event', 'A show or an event'
         OTHER = 'other', 'Something else'
 
     topic = models.CharField(max_length=20, choices=Topic.choices, default=Topic.DEMO)
@@ -22,6 +36,7 @@ class ContactMessage(models.Model):
     yard_name = models.CharField('yard name', max_length=160, blank=True)
     horses = models.PositiveIntegerField('number of horses', null=True, blank=True)
     message = models.TextField(max_length=4000, blank=True)
+    found_via = models.CharField('how they found Cgate', max_length=20, choices=FoundVia.choices, blank=True)
     # The quote from the Pricing page, worked out again on the server.
     quote = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -1,0 +1,363 @@
+# Marketing site: review and plan
+
+Status: **Built (8 December 2026).** Every part of this plan that Claude can do is done and live on c-gate.app. What is left needs you or your legal adviser (table below). All decisions are made, except D6 (the adviser) and D9 (for now: keep the form).
+
+**What is left**
+
+| What | Who | Where |
+|---|---|---|
+| Check the privacy policy text: cookies, measurement, website enquiries (C1, C3, C4), the consent box (C6), staff session recording (C7), and how long to keep enquiries (D6). Send them [`PRIVACY_ADVISER_PACK.md`](PRIVACY_ADVISER_PACK.md). Staff session recording in the app stays on until they answer (your choice, 8 December 2026). | Legal adviser | Section 4.3 |
+| **Google: done (8 December 2026).** c-gate.app is verified by the HTML tag (`GOOGLE_SITE_VERIFICATION` on the Railway Web service; keep it), added to Search Console with you as owner, and the sitemap is submitted. **Bing: done (8 December 2026)**, by the import from Search Console, and the 9 pages are sent with IndexNow. | Done | `GO_LIVE_CHECKLIST.md` 8.3, 8.4 |
+| Add the outside monitoring: the uptime checks on `/_health/` and Home (Better Stack or UptimeRobot), and a Healthchecks.io ping for each scheduled task (`CRON_HEARTBEAT_URL` on the worker). **Not set up yet (checked 8 December 2026):** nothing outside the app warns you if the worker stops. You will do this later; Claude can make every check if you give it the two API keys. | You | `GO_LIVE_CHECKLIST.md` 1.4, 8.5 |
+| Make the listings. Each needs a company account in your name. | You | [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md) |
+| **AI search (new, 8 December 2026):** do part 2 of [`AI_SEARCH_PLAN.md`](AI_SEARCH_PLAN.md): Capterra, reviews, G2, YouTube (Bing and Brave are done), and answer decisions A1 to A4. | You | `AI_SEARCH_PLAN.md` sections 5 and 11 |
+| Choose more search pages, from Search Console data | You, then Claude, after 4 to 6 weeks of data | Section 3.4 |
+| Add social profiles to the footer and the `Organization` data (S7) | Claude, when you have profiles | Section 3.2 |
+| Delete the Cloudflare, PostHog and Railway keys from the Claude environment, when Claude no longer needs them | You | The environment's settings |
+
+The dated notes below say what was built, and when.
+
+**Built:** M3 (search indexing, #424), M4 (phone and accessibility, #426), and M1 except F9 (the offer per D1, the hero's Pro words, the hero cards that agree with the demo, one "Onboarding included" less). **Built since:** F9 (#427), the demo video tools (#427), the features grouped by the app's areas, Yard, Manage and Office (D12, D13, #428), M6's pages: `/features/yard/`, `/features/manage/` and `/features/office/`, each with its videos, its steps and a `VideoObject` for Google, and S9 (a "not found" page in the site's style).
+
+**M2 built (7 December 2026): C1, C3, C4 and C5.** The public pages count visits with PostHog in memory, with a "Do not measure me" control. The privacy policy has a cookie list and a "Website enquiries" section. Enquiries are deleted after 2 years. A legal adviser checks the wording before launch. The `/ingest/` relay sends PostHog no IP address for a visitor who is not signed in, and PostHog discards IP addresses too. C6 and C7 are not changed.
+
+**Hero, changed on 7 December 2026 (your feedback):** the yard plan drawing is replaced by one invoice in three steps: Cgate makes it from the yard's records, it goes to Xero, and the owner gets it by email and pays (matched in Xero). The words are shorter. The site does not name QuickBooks: the app has no QuickBooks link.
+
+**Checked on 7 December 2026:** backups are on (D3): every night at 02:00 an encrypted copy of the database and the media goes to the R2 bucket `yardway-backup`. PostHog discards IP addresses in the project that the site uses.
+
+**PostHog dashboard, 8 December 2026:** "Website (c-gate.app)" in the PostHog project ([link](https://eu.posthog.com/project/265216/dashboard/1190552)). It has 6 charts:
+
+1. Website visits a day.
+2. New visitors a day: visits minus "Sign in" clicks.
+3. Demo requests, by week: contact forms sent, and "Ask for a demo" clicks (earlier "Book a demo").
+4. Visits by page.
+5. Button clicks, by name.
+6. Where visitors come from.
+
+Each chart counts the public pages only (filter: `properties.$process_person_profile = false`). The app's own events are not in it. A signed-in user is never counted. A signed-out user who opens Home to sign in is counted as a visit, so chart 2 takes "Sign in" clicks away. Chart 2 is an estimate: one page view counts once, and one "Sign in" click takes away one.
+
+**Videos, 7 December 2026:** all 7 made again with British dates, checked frame by frame (invented data only), and in the R2 bucket `cgate-videos`, folder `v1`. Their posters and captions are in `static/marketing/videos/`. `MARKETING_VIDEO_URL` on the Railway Web service is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v1`.
+
+**Videos on phones, fixed on 8 December 2026 (your report):** the short films on Home did not play on phones. Their WebM files were in full-colour 4:4:4 (VP9 profile 1). The cross-fade in `quick.py` made that format, and most phone chips cannot decode it. A browser that picks the WebM does not then try the MP4. The fix: `quick.py` now makes 4:2:0 (profile 0), and the 7 short films are made again. The WebM type now names its codec (`vp9`), so a browser that cannot play it takes the MP4. If a phone refuses to start a film by itself (Low Power Mode, data saver), Home shows the film's controls. All films are in a new folder, `v2`, because a phone can keep a bad file for a year. `MARKETING_VIDEO_URL` is now `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v2`. The `v1` files stay, so pages that are already open still work.
+
+**Videos made larger, 8 December 2026 (finding 29 in `DESIGN_REVIEW.md`):** the app text in the films was too small to read. All 7 films, their short versions and posters are made again: the browser shows the app at 1152 × 720 at 2x, and the app fills the frame (no window or grid). They are in the folder `v3`, and `MARKETING_VIDEO_URL` is now `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev/v3`.
+
+**Speed, measured on 8 December 2026 (S8):** Lighthouse, phone profile, on the live site:
+
+| Page | Speed | Accessibility | Best practice | SEO | Largest paint |
+|---|---|---|---|---|---|
+| Home | 97 | 96, then 100 after a fix | 100 | 100 | 1.4 s |
+| Pricing | 98 | 100 | 100 | 100 | 2.3 s |
+| Yard features | 96 | 100 | 100 | 100 | 2.8 s |
+| Contact | 99 | 100 | 100 | 100 | 2.0 s |
+
+The fix: the hero's green "Paid" chip faded in, and a fade passes through weak contrast (3.4:1). It now pops in at full colour (5.1:1). The server answers in 9 to 150 ms, so a cache in front of the pages (F20) is not needed now. Home is 278 KB of HTML, 24 KB compressed (F19). The only other notes are about PostHog's script: 94 KB unused, and a 5-minute cache set by PostHog.
+
+**Home, 8 December 2026 (your feedback):** "See it working" on Home was a hand-built HTML copy of the app, made before your recordings, and it looked strange next to the real app. It is replaced by the quick versions of the real videos: one tab for each part of the app, Locations first, each 11 to 16 seconds (`tools/demo_videos/quick.py`), with a link to the full video. The Locations video is called "Locations" now, and it is first on the Yard page. Home is lighter too: the old demo was most of its HTML.
+
+**Home, 9 December 2026 (your feedback):** "See it working" has 4 tabs, in this order: Horses, Locations (with arrivals), Finances (charges and invoices) and Health (the vet and the condition tracker). Then Training and Breeding, greyed under "Coming soon": each opens a still, what it does and the design partner sign-up. Each tab plays one short film, 10 to 16 seconds, cut from one or two full films (`content.HOME_FILMS`, `tools/demo_videos/quick.py`, in `v3/home/`). The full films on the feature pages do not change.
+
+**Home and Contact, 9 December 2026 (your feedback):** the film section's lead says what the joined-up records do for a yard. "Better records in the yard" is one screen: one "See all the features" button to `/features/yard/`, Yard and Office side by side with each part by name, and "One record, used everywhere" (`content.JOINED`): 4 jobs in the yard and what each does in the office. On first view they light up once, under 5 seconds, with the parts they use. The menu's Features, `/features/` (301) and About's link go to `/features/yard/`, not to Home. Beside "A horse CRM for your whole yard", an invented racehorse's pedigree (`content.PEDIGREE`) builds as the page scrolls, then opens as its horse page in the app (`_pedigree_build.html`). Later the same day (your feedback): the build is slower (it uses most of the time the picture is in the window), and at the end a camera moves back from the tree to show the whole horse page round it: the side bar, the horse, its owner and box, its timeline and record. Invented data only. Contact is one short screen: the heading and next steps on the left, the form on the right, Send in view on a laptop.
+
+**Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
+- No small capitals above headings.
+- Feature points are plain lists, not small pills.
+- Backgrounds are white or warm parchment only.
+- Borders are crisp; there are no soft coloured shadows and no blurred circles.
+- Every card has the same corners.
+
+The words and layout are the same. axe-core finds 0 violations on Home, Pricing, the three feature pages, Contact and Privacy, on a computer and a phone.
+
+**Share pictures, 8 December 2026 (S6):** each page has its own now: Home, Pricing, Contact, and each feature page with a still from its lead video (`tools/og_image/`). The uptime step in `GO_LIVE_CHECKLIST.md` (8.5) now also looks for the hero's words. The listing text for M6 is ready to paste: [`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md).
+
+**Search pages, 8 December 2026 (3.4, your choice):** two pages, each made for one search: [`/xero-for-livery-yards/`](https://c-gate.app/xero-for-livery-yards/) and [`/livery-yard-invoicing/`](https://c-gate.app/livery-yard-invoicing/). Each has:
+- its own title, description and share picture
+- three steps, its videos and what it includes
+- the questions a yard asks
+
+Every claim comes from the app's code. They are in the sitemap, and the Office page links to them. **How the site places Cgate next to Xero (your point):** Cgate is not accounting software. It does the yard's side: horses, owners and what each owes (the records a yard keeps on its owners), charges, invoices and reminders. Xero stays the accounts, and Cgate keeps it up to date. The Xero page says this first, with a "Who does what" section; the invoicing page and the listing text say it too. Social profiles (S7): none yet. Add more search pages when Search Console shows what people search.
+
+**Next:** see "What is left" at the top.
+
+**The site is live.** A check of `https://c-gate.app` on 7 December 2026 found the marketing pages on (Railway), with no `robots.txt` and no sitemap. So Google can index the current offer (F1) and the backups claim (F3) now. Do M1 and F3 first.
+
+**The request (7 December 2026):** review the public marketing site. Add work for Google indexing, cookies and making the site easy to find. Make the demo videos for the site from screen recordings of the real app in use. Render them, remove all real data from them, and make them look professional. The real actions are the base.
+
+---
+
+## 0. Summary
+
+| Area | State today | Plan |
+|---|---|---|
+| Code and design | Good. The 30 tests pass. No script errors. Works on a phone. | Small fixes (M4). |
+| Offer and claims | The add-on offer makes a bill lower. Some claims need a check. The example data does not agree with itself. | Fix first (M1). |
+| Google indexing | Not ready. No `robots.txt`, no sitemap, no share image. The canonical address follows the request host. Only Home can rank. | M3, M6. |
+| Cookies and privacy | Visitors get no tracking. The contact form is not in the privacy policy. Enquiries are kept for ever. | M2. |
+| Measurement | None on the public pages. | M2. |
+| Demo videos | Not started. | M5: do your recorded actions again in an invented demo yard. |
+
+`MARKETING_SITE_ENABLED` is already on in production (checked live on 7 December 2026).
+
+---
+
+## 1. How the site works
+
+| What | Where |
+|---|---|
+| On/off switch | `MARKETING_SITE_ENABLED` (off by default). When it is off, `/` goes to sign-in and the other pages are "not found". |
+| `/` | `marketing/views.py` `root()`: Home for a visitor, the dashboard for a signed-in user. The response varies by cookie. |
+| Pages | Home (`/`), Pricing (`/pricing/`), Contact (`/contact/`). `/features/` and `/about/` redirect (301) to `/#features` and `/#about`. Privacy (`/privacy/`) uses the app layout. |
+| Prices, plans, add-ons, FAQ, all demo data | `marketing/content.py`. The one place for numbers. |
+| Headings and most other words | The templates: `templates/marketing/home.html`, `pricing.html`, `contact.html`, `_cta.html`, `_page_intro.html`. |
+| Price sum | In two places that must agree: `content.py` `quote()` and `static/js/marketing.js`. |
+| Contact form | Saves the message first, then emails `MARKETING_CONTACT_EMAIL`. Hidden bot field. 5 sends an hour from one IP address (`MARKETING_CONTACT_LIMIT_PER_HOUR`). The team reads messages in the admin. |
+| Styles | `static/css/marketing.input.css`, built to `marketing.css` by `npm run build:css`. Uses the app's Tailwind colours. |
+| Script | `static/js/marketing.js`: header, scroll reveal, calculator, hero horse cards, the "See it working" demo. No app scripts load on these pages. |
+| Tests | `marketing/tests.py` (30 tests). |
+
+---
+
+## 2. Review findings
+
+Checked on a local copy on 7 December 2026: every file read, the tests run, each page loaded on a computer and a phone size, an axe accessibility scan, and each claim checked against the app code.
+
+| ID | Finding | Where | Priority | Phase |
+|---|---|---|---|---|
+| F1 | **The offer makes a bill lower when a yard adds more.** 22 horses on Pro: £115.50 a month (25% off). Add Breeding: £82.50 a month (50% off). A yard saves £198 in 6 months by ticking a module it does not need. | `marketing/content.py:113`, `static/js/marketing.js:102` | High | M1 |
+| F2 | **The add-on status may be old.** The site sells Training as "Coming next" and Breeding as "Coming soon". The app has a Training module (`/training/`, behind `TRAINING_ENABLED`) and Breeding records (`Covering`, `PregnancyScan` in `health/models.py`). The Home demo shows Breeding records with "Foal due". | `content.py:58-68`, `templates/marketing/_showcase.html:178-198` | High | M1 |
+| F3 | **"Daily backups" is a claim in every plan and in the FAQ.** `GO_LIVE_CHECKLIST.md` Phase 2 ("Turn backups on") is not ticked. Two-step sign-in and data export exist. | `content.py:53-56`, `content.py:176-178` | High | M0 |
+| F4 | **No measurement on the public pages.** PostHog loads only for signed-in users. No count of visits, clicks or forms sent. | `templates/marketing/base.html` | High | M2 |
+| F5 | **The privacy policy does not cover website enquiries.** The consent box links to it. No retention rule: messages are kept for ever. | `templates/core/privacy.html`, `docs/DATA_RETENTION.md`, `marketing/models.py` | High | M2 |
+| F6 | On a phone the header shows "Sign in" only. "Book a demo" is hidden. | `templates/marketing/_header.html:25` | Medium | M4 |
+| F7 | The hero sells Pro features (invoices, Xero). The button says "From £5 per horse", which is Core. Core has no invoicing and no Xero. | `templates/marketing/home.html:17-28` | Medium | M1 |
+| F8 | The example data does not agree. Bramble: hero "Barn A, stall 1", invoice £590 Paid; demo "Top Field", invoice £180. Duke: hero £640 Paid; demo two £300 invoices, Sent. Otis: hero £640 Paid; demo £174 Draft. | `content.py:183-204` against `content.py:320-338` | Medium | M1 |
+| F9 | Fixed dates in the demo ("Monday 23 November", November 2026). They will look old in a few months. | `content.py:286-300`, `content.py:320-338` | Medium | M1 |
+| F10 | "Book a demo" opens a message form, not a booking. | `_header.html`, `home.html`, `_cta.html` | Medium | M1 |
+| F11 | Contact form: field borders are about 1.3:1 (3:1 is the minimum). A field with an error gets no red border. No error summary. Focus does not move to the first error. The consent box is required. | `marketing/forms.py:5`, `templates/marketing/contact.html` | Medium | M4 |
+| F12 | Text contrast below 4.5:1 in 7 places: faded white on teal (`text-white/55` to `/70`), the demo side bar labels, the Pricing offer box. | `_showcase.html:54`, `pricing.html:115-129` | Medium | M4 |
+| F13 | Small tap targets on a phone: hero stall buttons 33 px, footer links 20 px, "Help develop Training" 20 px. The app uses 44 px. | `_hero_art.html:110`, `_footer.html`, `home.html:79` | Medium | M4 |
+| F14 | No `robots.txt`, no sitemap, no share image. The canonical address uses the request host. Features and About are `#` sections of Home. | `templates/marketing/base.html:12-18` | Medium | M3, M6 |
+| F15 | The hero drawing text is about 6 px on a phone. | `_hero_art.html` | Low | M4 |
+| F16 | "Onboarding included" shows 5 times on Pricing. | `pricing.html` | Low | M1 |
+| F17 | The look is common on template sites: small tracked capitals above headings, soft-shadow cards, blurred circles. Optional. | All templates | Low | M4 (optional) |
+| F18 | `SiteOffTests` fails when `MARKETING_SITE_ENABLED=True` is in the environment. It does not set the switch off. | `marketing/tests.py:114` | Low | M4 |
+| F19 | Home is 306 KB of HTML (28 KB compressed). The demo is 220 KB of it. Fine now. It grows with each demo screen. | `_showcase.html` | Low | Watch |
+| F20 | Every visit to `/` runs Django. No cache for visitors. | `marketing/views.py` | Low | M3 |
+
+---
+
+## 3. Google indexing and visibility
+
+### 3.1 What Google sees today
+
+- **The site is on in production** (checked on 7 December 2026): `/` is Home for a visitor, so Google can index it now.
+- `/robots.txt` and `/sitemap.xml` give "not found".
+- The canonical address and `og:url` come from the request host (`base.html:12`, `base.html:17`). On `c-gate-ten.vercel.app`, a preview or a Railway address, they name that host. Google can index the same page on more than one host.
+- There are 3 public pages and the privacy page. Features and About are `#` sections of Home. Google does not index the part of an address after `#`, so Home must rank for every search.
+- No share image (`og:image`). A shared link shows no picture.
+- The Home title, "Cgate: run your livery yard from one place", does not contain the words people type, for example "livery yard software".
+- **Already good:** the server sends the full text (Google needs no script to read it), `lang="en-GB"`, one `<h1>` on each page, a meta description, HTTPS with HSTS, self-hosted fonts, and prices as plain text.
+
+### 3.2 On the site (Claude)
+
+| ID | Work |
+|---|---|
+| S1 | **One main address.** Build the canonical address and `og:url` from `SITE_URL` (the setting exists, `settings.py:1005`). On any other host, send public pages to the main address with a 301, or send `X-Robots-Tag: noindex`. This covers Vercel previews and Railway addresses. |
+| S2 | **`robots.txt`.** Allow the public pages and the static files they need (CSS, script, fonts, icons). Block the app paths. Name the sitemap. |
+| S3 | **`sitemap.xml`** with Django's sitemaps framework: `/`, `/pricing/`, `/contact/`, `/privacy/`, and the feature pages from M6. With `lastmod`. |
+| S4 | **`noindex`** on the sign-in page, password reset and every app page (an `X-Robots-Tag` header). |
+| S5 | **Titles and descriptions** with the words people type. Draft for Home: "Livery yard management software \| Cgate". Check the real words first in Google Keyword Planner, then in Search Console after 4 to 6 weeks. |
+| S6 | **A share image** for each page, 1200 × 630 (`og:image`, `twitter:card` = `summary_large_image`). |
+| S7 | **Structured data:** `Organization` (name, logo, address, links to your profiles). Not `FAQPage`: since August 2023 Google shows FAQ results for government and health sites only. `SoftwareApplication` with prices only when you have reviews: Google needs a rating or a review for that result. |
+| S8 | **Speed:** measure with PageSpeed Insights on the live domain. Let a CDN cache the public pages for visitors with no session cookie, so `/` does not run Django each time (F20). |
+| S9 | Optional: a "not found" page in the site style for the public pages. |
+
+### 3.3 Accounts (you; Claude writes the steps)
+
+1. Choose the main domain (decision D4).
+2. **Google Search Console:** add a Domain property. Verify it with a DNS TXT record. Submit the sitemap. Use URL inspection, then "Request indexing", for Home and Pricing. Look at the Pages report each week for the first month.
+3. **Bing Webmaster Tools:** import the site from Search Console. Some AI assistants use Bing's index.
+4. **Uptime:** add a check on `/` next to the `/_health/` check in `GO_LIVE_CHECKLIST.md`.
+
+### 3.4 Beyond the site
+
+- **More pages, each for one search** (M6): Features, Livery invoicing, Xero for livery yards, Health and farrier records, Maps and fields, Training, Breeding. Each has its own title, text and one demo video (M5). This reverses the earlier move of Features into Home. The reason is search only (decision D10).
+- **Listings:** the Xero App Store (Xero's partner rules apply), the free basic listings on software directories (Capterra and GetApp, G2), equestrian business directories and associations.
+- **Links from your yards:** a "Sent with Cgate" link in owner emails (decision D11).
+- **Social profiles:** link them in the footer and in the `Organization` data.
+- **AI assistants:** allow the search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot) in `robots.txt`. Decide about the training crawlers (GPTBot, Google-Extended, CCBot) (decision D8).
+
+### 3.5 Not worth doing now
+
+- `FAQPage` markup (see S7).
+- Lists of keywords in hidden text or meta tags.
+- `llms.txt`. No main search engine says it uses it.
+- Paid links.
+
+---
+
+## 4. Cookies, privacy and measurement
+
+### 4.1 Cookies today
+
+Checked on a local copy on 7 December 2026.
+
+| Where | What is set | Kind |
+|---|---|---|
+| Home, Pricing, Privacy | Nothing | None |
+| Contact, Sign in | `csrftoken`, 1 year | Strictly necessary |
+| Signed-in users (the app) | `sessionid` (7 days idle); two-step "remember this device" (14 days); PostHog (`localStorage+cookie`, session recording when on); browser storage for display settings and drafts | Necessary, and analytics |
+| After M2: Home, Pricing, Contact | No cookie from the measurement (PostHog in memory). `cgate_no_measure`, 1 year, only after "Do not measure me" | Strictly necessary (keeps a refusal) |
+
+### 4.2 The UK rule
+
+PECR asks for consent before you store or read anything on a visitor's device, unless it is strictly necessary. The Data (Use and Access) Act 2025 adds exceptions to PECR (Schedule A1). They started on 5 February 2026. One exception is for analytics: storage used only to make statistics about your own site, to improve it. The conditions are:
+
+- clear information to the visitor,
+- an easy way to object,
+- the data is not used for other purposes, such as ads, and is not shared except to improve the site.
+
+The ICO published its final guidance at the end of April 2026. **Read the ICO guidance and Schedule A1 before launch. A legal adviser checks the final wording.** The sources read for this section are secondary (see section 8).
+
+### 4.3 Plan
+
+| ID | Work | Who |
+|---|---|---|
+| C1 | **Built (7 December 2026).** **Measure the public pages** with PostHog (the EU host is already set). Statistics only: page views, button clicks, forms sent. No session recording, no text capture. Prefer a mode that stores nothing in the browser. If the analytics exception applies, no banner is needed. Add a "Do not measure me" link in the footer that stops it. Built as `marketing/measurement.py` and `static/js/site_measure.js`: `persistence: 'memory'`, no autocapture, no recording, no settings from PostHog's servers, through the `/ingest/` proxy, the main address only. Nothing loads with Global Privacy Control or after "Do not measure me" (cookie `cgate_no_measure`). It uses the app's `POSTHOG_API_KEY`. The `/ingest/` relay sends a visitor's IP address to PostHog for a signed-in user only (`core/views/analytics_proxy.py`), so PostHog sees the server's address for a visitor. PostHog's "Discard client IP data" is also on (checked 7 December 2026), in case the relay is ever off (`POSTHOG_PROXY=False`). | Claude; you make the PostHog project |
+| C2 | **No third-party embeds.** Host the demo videos yourself (M5), not on YouTube or Vimeo, so they set no cookies. Fonts are already self-hosted. | Claude |
+| C3 | **Built (7 December 2026).** **A cookie list** in the privacy policy: each cookie and storage item, its purpose and how long it stays. A "Cookies" link in the footer. Section 6 of `templates/core/privacy.html` (`/privacy/#cookies`). | Claude drafts; adviser checks |
+| C4 | **Built (7 December 2026).** **A "Website enquiries" section** in the privacy policy: what the form collects, why (to answer you), who sees it, how long it is kept. Section 7 of the policy. | Claude drafts; adviser checks |
+| C5 | **Built (7 December 2026).** **A retention rule for enquiries** (decision D6). A scheduled task deletes them after that time. Add the rule to `DATA_RETENTION.md`. 2 years for now (`MARKETING_ENQUIRY_RETENTION_DAYS`, 730), until the adviser answers D6. `marketing.tasks.delete_old_enquiries`, weekly. | Claude |
+| C6 | **The consent box.** Consent is not usually the lawful basis for answering a question that the visitor sent. If the adviser agrees, replace the box with one line of text and a link. This also makes the form shorter. | Adviser decides; Claude changes |
+| C7 | **The app's PostHog for staff** (outside the public site). Check if session recording fits the analytics exception. If it does not, ask staff for consent in the app. **Checked (7 December 2026), not changed:** recording is on by default (`POSTHOG_SESSION_RECORDING=True`) and runs when the PostHog project also allows it, for every signed-in user on the app pages (`templates/base.html`; not the farrier or C-vet pages). It masks all text and all inputs. The app also uses autocapture, heatmaps, `identify` with a user id and role, and `localStorage+cookie` (a 1-year cookie). A replay of one person's actions is more than statistics, so it may not fit the exception. Without consent, the simple choice is `POSTHOG_SESSION_RECORDING=False`. | Adviser decides; Claude changes |
+
+---
+
+## 5. Demo videos from your recordings
+
+### 5.1 Method: do the actions again, do not blur
+
+I will not edit the real recordings. I will use them as a script. A robot does the same actions again in an invented demo yard, and the finished videos come from that.
+
+Why:
+
+- **No real data in any frame.** Blur misses things: names in a drop-down, a toast message, the address bar, an email field. Blur can also be undone, and it looks poor.
+- **Sharp and the same every time.** One window size, one pointer, one pace.
+- **Easy to change.** When the app changes, one command makes all the videos again.
+- **The data agrees with the site.** The demo yard uses the horses, owners and fields from `marketing/content.py` (Bramble, Duke, Pip, Maple, Otis). This also fixes F8.
+
+### 5.1a What is built (7 December 2026)
+
+`horse_management/tools/demo_videos/` holds the tools, and its `README.md` says how to use them. `make.py` makes all 7 videos with one command. Each video is 1920 × 1200, 20 to 50 seconds, under 3 MB as MP4 and as WebM, with a poster and captions. The real recordings were used for the shot lists (`SHOTS.md`) only.
+
+What differs from the recordings:
+
+- Where a recording opened a form and closed it, the video fills it in and saves it, so the result shows.
+- On the invoice's own page, Send sends at once, with no confirmation. So the Office video has no "Email" step.
+
+### 5.2 Steps
+
+| Step | What happens | Who |
+|---|---|---|
+| V1 | **Watch.** I take frames from each recording and write a shot list: each page, click, typed value and wait. | Claude |
+| V2 | **Approve the shot list.** You cut steps, add steps, or change the order. | You |
+| V3 | **Demo yard.** A management command (`seed_demo_yard`) builds an invented yard from `content.py`: horses, owners and shares, fields, barns, livery rates, health records, invoices. Only on a local or demo database. | Claude |
+| V4 | **Record.** Playwright does each shot list in a local copy of the app. A drawn pointer with a click ring. Typing at a person's speed. A short stop on each result. | Claude |
+| V5 | **Finish.** ffmpeg cuts the waits, zooms on the active part of the screen, adds a short label for each step and the same text as a captions file, and encodes the files. | Claude |
+| V6 | **Check.** I look at frames from every finished video for real data. Then you approve. | Claude, then you |
+| V7 | **Place them** on the site (decision D7). | Claude |
+
+### 5.3 What I need from you
+
+- The recordings. Any format (MP4, MOV, WebM), from a phone or a computer. One task in each recording is best.
+- One line for each recording: what it shows, and if it is a phone or a computer.
+- **Send them as attachments in the session chat.** Do not put them in GitHub or behind a shared link: they show real people's data.
+- **Received (7 December 2026):** 7 recordings from a computer, 1920 × 1200: Horses, Locations, Arrival, Health, Training and breeding, Office, Charges and staff. `tools/demo_videos/SHOTS.md` has the shot list of each.
+
+### 5.4 Rules for real data
+
+- The real recordings stay in the session's temporary folder only. They are deleted when the videos are done.
+- No frame, name, email, amount or address from a real recording goes into the repository, the site or an outside service.
+- The finished videos use invented data only.
+
+### 5.5 What each video is
+
+| Item | Value |
+|---|---|
+| Length | 20 to 45 seconds. One task. |
+| Computer | A 1440 × 900 window, drawn at 2×, encoded at 1920 × 1200. |
+| Phone | A 390 × 844 window, encoded at 2×. |
+| Files | MP4 (H.264) for every browser; WebM (VP9 or AV1) as a smaller choice; a poster image; captions (WebVTT). |
+| Size | Less than 3 MB for each video. |
+| Sound | None. |
+| Hosting | Your own storage with a CDN (for example the Cloudflare R2 account in `GO_LIVE_CHECKLIST.md`). Not in `static/`: every deploy would carry them, and on Vercel the function limit is 50 MB. |
+
+### 5.6 On the page
+
+- `<video muted playsinline preload="none" poster="…">`. It plays when on screen, but only if the visitor has not asked for less motion. A Pause button.
+- A captions track.
+- The steps as text next to the video. Screen readers read it, and Google reads it. Google cannot read the actions in a video.
+- Google shows a video in its results only when the video is the main content of its page. A feature page (M6) with one video can get this. A video in a Home section cannot.
+
+### 5.7 What cannot be done again in a local copy
+
+| Part | Plan |
+|---|---|
+| Xero screens | Use the Xero Demo Company, or show the result in Cgate only. Check Xero's brand rules. |
+| An email in an owner's inbox | A drawn inbox frame with the real email layout and invented data. |
+| Phone camera, photos of horses | Your own photos with permission, or drawn stand-ins. |
+| Anything else | A real clip with solid boxes over the data (not blur), only if you approve each frame. |
+
+---
+
+## 6. Phases
+
+Sizes are a rough guide: S = small, M = medium, L = large.
+
+| Phase | What | Who | Size |
+|---|---|---|---|
+| **M0** | Decisions in section 7. Confirm backups are on (F3). Choose the domain. Turn on `MARKETING_SITE_ENABLED` when M1 to M3 are done. | You | S |
+| **M1** | Words and offer: F1, F2, F7, F8, F9, F10, F16. | Claude | S |
+| **M2** | Cookies, privacy and measurement: C1 to C6. C7 as a check. | Claude drafts; adviser checks; you make the PostHog project | M |
+| **M3** | Indexing on the site: S1 to S8. Then Search Console and Bing (3.3). | Claude, then you | M |
+| **M4** | Phone and accessibility: F6, F11, F12, F13, F15, F18. F17 if you want it. | Claude | S |
+| **M5** | Demo videos (section 5). | You send recordings; Claude builds | L |
+| **M6** | Feature pages and listings (3.4). | Claude (pages), you (listings) | M to L |
+
+Do M1 to M4 before the site goes on. M5 and M6 can come after.
+
+---
+
+## 7. Decisions for you
+
+| ID | Question | Options | Recommendation |
+|---|---|---|---|
+| D1 | The build-partner offer (F1) | (a) Keep it. (b) 25% off for every yard; a build partner also gets the add-on free until it is out and for 6 months after. (c) 50% off the add-on price only. | **Decided: (b)** (7 December 2026). **Replaced on 8 December 2026:** one price for each size of yard, with every feature, and no offer (`PRICING_PROPOSAL.md`). |
+| D2 | Are Training and Breeding ready to sell (F2)? | Sell as live add-ons, put them in a plan, or keep "coming". | **Decided: keep "coming" for now** (7 December 2026). |
+| D3 | Are backups on in production (F3)? | Yes, or remove the claim until they are. | **Done: they are on.** Checked on 7 December 2026: an encrypted database and media backup each night at 02:00, in the R2 bucket `yardway-backup`, the newest from that day. So "Daily backups" on the site is true. |
+| D4 | The main domain | Site and app on one domain (today), or the app on `app.<domain>`. | **Decided: one domain, `c-gate.app`** (7 December 2026). Set `SITE_URL=https://c-gate.app`. |
+| D5 | "Book a demo" (F10) | Add a calendar booking, or rename it "Ask for a demo". | **Decided: rename it "Ask for a demo"** (8 December 2026). A calendar can come later. |
+| D6 | How long to keep enquiries | For example 24 months after the last contact. | Ask the adviser. |
+| D7 | Where the videos go | (A) Replace the HTML demo on Home. (B) Keep the HTML demo; one video on each feature page. (C) Help videos in the app. | **Decided: (B)** (7 December 2026). |
+| D8 | AI training crawlers | Allow, or block in `robots.txt`. | **Decided: allow them** (8 December 2026), as today. The search crawlers are allowed in any case. |
+| D9 | Trial sign-up | Contact form only (today), or sign-up without a person. | **For now: keep the form** (as today) until onboarding is quick enough to do without you. |
+| D10 | Separate feature pages again | Yes or no. | **Decided: yes, one page for each of the app's areas** (7 December 2026; see D12). |
+| D11 | "Sent with Cgate" link in owner emails | Yes or no. | **Decided: not now** (8 December 2026). Ask a few yards first. |
+| D12 | How the site groups the features | By plan (as it was), or by the app's areas: Yard, Manage, Office. | **Decided: by area** (7 December 2026). Home and the feature pages group by area, with a Core or Pro tag on each group. Pricing stays by plan, with an area tag on each group. The demo's side bar has the app's groups. |
+| D13 | Which plan has Staff and charge requests | Core, Pro, or not on the site. | **Decided: Staff in Core; charge approvals in Pro**, with invoicing (7 December 2026). |
+| D14 | Where the video files are | (a) A storage bucket with a CDN, for example Cloudflare R2 (no charge to send files out). (b) The app's own static files (about 20 MB more in git each time the videos change). (c) A video host such as Vimeo or YouTube (its player, its cookies). | **Decided: (a) Cloudflare R2** (7 December 2026). The bucket is `cgate-videos` (Western Europe). The DNS of c-gate.app is not on Cloudflare, so the bucket has no custom domain: its public address is `https://pub-241ff4861fd04d038bf6fa96c30d5fbf.r2.dev`, and each set of videos is in its own folder (`v1`, `v2`, then `v3`). Cloudflare limits the speed of an `r2.dev` address. If the site gets much traffic, move the DNS to Cloudflare and give the bucket `videos.c-gate.app`. |
+
+---
+
+## 8. How this was checked
+
+- Every file of the `marketing` app read. `manage.py test marketing`: 30 tests pass.
+- Each page loaded in Chromium at 1440 × 900 and at iPhone 13 size. The calculator, the contact form, the phone menu, the hero cards and each demo tab used by hand.
+- An axe accessibility scan of each page.
+- The cookies of each public page read from the response headers.
+- Each feature claim checked against the app code: two-step sign-in (`core/mfa.py`), horse and owner export (`core/views/exports.py`), Training (`training/`), Breeding records (`health/models.py`).
+- The UK cookie rule (section 4.2), secondary sources only. Read the primary texts before launch:
+  - [Cookiebot: UK Data Use and Access Act 2025](https://www.cookiebot.com/en/uk-data-use-and-access-act-duaa/)
+  - [Bratby Law: DUAA 2025 commencement changes](https://bratby.law/data-use-and-access-act-2025-commencement/)
+  - [Measured Collective: ICO updates cookie consent rules](https://measuredcollective.com/ico-updates-cookie-consent-rules-under-the-data-use-and-access-act-what-organisations-need-to-do-now/)
+  - [Policy Pros: cookie consent changes under the DUAA 2025](https://www.policypros.co.uk/cookie-consent-changes-duaa-guide/)

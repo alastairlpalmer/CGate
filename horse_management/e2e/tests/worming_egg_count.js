@@ -114,7 +114,8 @@ async function run(kind) {
   await page.goto(`${BASE}/health/`);
   await page.waitForLoadState('networkidle');
   const overview = await page.locator('body').innerText();
-  check(t('the Health overview says that the high count has its dose'), new RegExp(`${horse.name}[\\s\\S]{0,80}450 EPG[\\s\\S]{0,20}wormed`).test(overview), (overview.match(/450 EPG[^\n]*/) || [''])[0]);
+  // Egg counts are one line under Active conditions, and only for a count with no dose yet.
+  check(t('the Health overview leaves the count to its list'), !/450 EPG/.test(overview), (overview.match(/450 EPG[^\n]*/) || [''])[0]);
 
   check(t('no error in the browser or from the server'), errors.length === 0, errors.join(' | '));
   await browser.close();

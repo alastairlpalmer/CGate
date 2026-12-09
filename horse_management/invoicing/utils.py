@@ -263,7 +263,7 @@ def invoice_to_xero_rows(invoice, account_code='200'):
         row['*InvoiceDate'] = timezone.localtime(invoice.created_at).strftime('%d/%m/%Y')
         row['*DueDate'] = invoice.due_date.strftime('%d/%m/%Y')
         if idx == 0:
-            row['EmailAddress'] = invoice.owner.email or ''
+            row['EmailAddress'] = invoice.owner.billing_email or ''
             row['POAddressLine1'] = address_lines[0]
             row['POAddressLine2'] = address_lines[1]
             row['POAddressLine3'] = address_lines[2]

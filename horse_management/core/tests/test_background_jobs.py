@@ -73,6 +73,20 @@ class ScheduledOnceADayTests(TestCase):
         get.assert_not_called()
         self.assertEqual(run.status, ScheduledRun.Status.SUCCESS)
 
+    @override_settings(CRON_HEARTBEAT_URL='https://hc.example/ping/{task}')
+    def test_a_task_that_returns_a_dict_succeeds_and_pings(self):
+        # purge_soft_deleted and apply_data_retention return counts in a dict.
+        # A dict cannot be looked up in a set: the check of the result must
+        # not turn a finished run into a failed one.
+        with mock.patch('requests.get') as get:
+            result = purge_soft_deleted.apply()
+        self.assertEqual(result.state, 'SUCCESS')
+        self.assertIsInstance(result.result, dict)
+        run = ScheduledRun.objects.get(task_name='core.tasks.purge_soft_deleted')
+        self.assertEqual(run.status, ScheduledRun.Status.SUCCESS)
+        self.assertFalse(FailedTask.objects.exists())
+        get.assert_called_once_with('https://hc.example/ping/purge_soft_deleted', timeout=5)
+
 
 class RetryTests(TestCase):
     """Eager mode does not run a retry, so each try is driven with

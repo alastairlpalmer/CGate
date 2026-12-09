@@ -1,0 +1,92 @@
+{% comment %}
+The pedigree on Home, beside "A horse CRM for your whole yard": an invented
+racehorse (content.PEDIGREE), drawn as the horse page draws a pedigree
+(templates/pedigree/_tree.html), on a small copy of that page.
+
+js/marketing.js makes it a camera (.is-ready). Close up, the tree builds as
+the page scrolls: the horse (data-at 1), its sire and dam (2), then their
+sires and dams (3). Then the camera moves back and the horse's page shows
+round the tree: the side bar, the horse, its owner and box, its timeline
+and record (.mk-ped-chrome, by --t). Scrolling back takes it back. With
+less motion asked for, the whole page shows at once. Without the script,
+only the tree shows.
+
+The screen is drawn at 860 x 560 (design pixels) and scaled to fit. The
+picture is for the eye only: the caption says what it shows. Needs
+"pedigree".
+{% endcomment %}
+{% with p=pedigree %}
+<figure class="mk-ped mt-10" data-ped aria-labelledby="ped-caption">
+    <div class="mk-ped-cam" data-ped-cam aria-hidden="true">
+        <div class="mk-ped-screen" data-ped-screen>
+            <div class="mk-ped-side mk-ped-chrome">
+                <span class="mk-ped-logo">{% include "marketing/_logo.html" with cls="h-6 w-6" %}</span>
+                <span class="mk-ped-nav is-here">{% include "marketing/_icon.html" with name="horses" cls="h-5 w-5" %}</span>
+                <span class="mk-ped-nav">{% include "marketing/_icon.html" with name="locations" cls="h-5 w-5" %}</span>
+                <span class="mk-ped-nav">{% include "marketing/_icon.html" with name="health" cls="h-5 w-5" %}</span>
+                <span class="mk-ped-nav">{% include "marketing/_icon.html" with name="breeding" cls="h-5 w-5" %}</span>
+                <span class="mk-ped-nav">{% include "marketing/_icon.html" with name="invoicing" cls="h-5 w-5" %}</span>
+            </div>
+            <div class="mk-ped-page">
+                <div class="mk-ped-back mk-ped-chrome"><span>‹ All horses</span><span class="mk-ped-btns"><span>Edit</span><span>More</span></span></div>
+                <div class="mk-ped-head">
+                    <span class="mk-ped-photo mk-ped-chrome">{% include "marketing/_icon.html" with name="horses" cls="h-12 w-12" %}</span>
+                    <div class="mk-ped-info mk-ped-chrome">
+                        <p class="mk-ped-title">{{ p.horse.name }} <span class="mk-ped-badge">On the yard</span></p>
+                        <p class="mk-ped-small">Bay · Filly · 3yo</p>
+                        <p class="mk-ped-small mk-ped-owner">{% include "marketing/_icon.html" with name="owners" cls="h-3.5 w-3.5" %}{{ p.owner }}</p>
+                        <p class="mk-ped-label">Current placement</p>
+                        <p class="mk-ped-place"><strong>{{ p.place }}</strong><span>Since 2 Sep 2026</span></p>
+                    </div>
+                    <div class="mk-ped-focus" data-ped-focus>
+                        <p class="mk-ped-pedtitle"><strong>Pedigree</strong> <span>by {{ p.sire.name }} ({{ p.sire.sfx }}) out of {{ p.dam.name }} ({{ p.dam.sfx }})</span></p>
+                        <div class="mk-ped-tree">
+                            <svg class="mk-ped-lines" style="grid-column: 2; grid-row: 1 / span 4" viewBox="0 0 100 100" preserveAspectRatio="none" data-at="2">
+                                <path pathLength="1" d="M0 50 C50 50 50 25 100 25"/><path pathLength="1" d="M0 50 C50 50 50 75 100 75"/>
+                            </svg>
+                            <svg class="mk-ped-lines" style="grid-column: 4; grid-row: 1 / span 4" viewBox="0 0 100 100" preserveAspectRatio="none" data-at="3">
+                                <path pathLength="1" d="M0 25 C50 25 50 12.5 100 12.5"/><path pathLength="1" d="M0 25 C50 25 50 37.5 100 37.5"/>
+                                <path pathLength="1" d="M0 75 C50 75 50 62.5 100 62.5"/><path pathLength="1" d="M0 75 C50 75 50 87.5 100 87.5"/>
+                            </svg>
+                            <div class="mk-ped-node is-horse" style="grid-column: 1; grid-row: 1 / span 4" data-at="1">
+                                <span class="mk-ped-rel">This horse</span>
+                                <span class="mk-ped-name">{{ p.horse.name }} <span class="mk-ped-sfx">({{ p.horse.sfx }})</span></span>
+                                <span class="mk-ped-meta">{{ p.horse.meta }}</span>
+                            </div>
+                            <div class="mk-ped-node is-sire" style="grid-column: 3; grid-row: 1 / span 2; --d: 180ms" data-at="2">
+                                <span class="mk-ped-rel">{{ p.sire.rel }}</span>
+                                <span class="mk-ped-name">{{ p.sire.name }} <span class="mk-ped-sfx">({{ p.sire.sfx }})</span></span>
+                                <span class="mk-ped-meta">{{ p.sire.meta }}</span>
+                            </div>
+                            <div class="mk-ped-node is-dam" style="grid-column: 3; grid-row: 3 / span 2; --d: 260ms" data-at="2">
+                                <span class="mk-ped-rel">{{ p.dam.rel }}</span>
+                                <span class="mk-ped-name">{{ p.dam.name }} <span class="mk-ped-sfx">({{ p.dam.sfx }})</span></span>
+                                <span class="mk-ped-meta">{{ p.dam.meta }}</span>
+                            </div>
+                            {% for g in p.grand %}
+                            <div class="mk-ped-node is-grand{% cycle ' is-sire' ' is-dam' %}" style="grid-column: 5; grid-row: {{ forloop.counter }}; --d: {% widthratio forloop.counter0 1 70 as step %}{{ step|add:180 }}ms" data-at="3">
+                                <span class="mk-ped-rel">{{ g.rel }}</span>
+                                <span class="mk-ped-name">{{ g.name }} <span class="mk-ped-sfx">({{ g.sfx }})</span></span>
+                                <span class="mk-ped-meta">{{ g.meta }}</span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="mk-ped-lower mk-ped-chrome">
+                    <div class="mk-ped-box">
+                        <p class="mk-ped-boxtitle">Timeline</p>
+                        <p class="mk-ped-row"><span>Placement · {{ p.place }}</span><span>2 Sep 2026</span></p>
+                        <p class="mk-ped-row"><span>Vaccination · Flu and tetanus</span><span>14 Aug 2026</span></p>
+                    </div>
+                    <div class="mk-ped-box">
+                        <p class="mk-ped-boxtitle">Record</p>
+                        <p class="mk-ped-chips"><span>Vet visit</span><span>Vaccination</span><span>Farrier</span><span>Weight</span></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <figcaption id="ped-caption" class="mt-3 text-sm text-charcoal-light">Each horse's page shows its pedigree, two or three generations back, beside its owner and its box. Here: {{ p.horse.name }}, by {{ p.sire.name }} out of {{ p.dam.name }}.</figcaption>
+</figure>
+{% endwith %}

@@ -10,14 +10,14 @@ import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
-from . import content
+from . import content, demo, search, videos
 from .forms import ContactForm
 from .models import ContactMessage
 
@@ -53,50 +53,95 @@ def root(request):
 
         response = dashboard(request)
     else:
+        # The hero's example invoice moves with today (marketing/demo.py).
         response = render(request, 'marketing/home.html', {
-            'page': 'home', 'hero_horses': content.HERO_HORSES, 'showcase_tabs': content.SHOWCASE_TABS,
-            'showcase_fields': content.SHOWCASE_FIELDS, 'showcase_invoices': content.SHOWCASE_INVOICES,
-            'showcase_nav': content.SHOWCASE_NAV, 'showcase_owners': content.SHOWCASE_OWNERS,
-            'horse_tabs': content.HORSE_TABS, 'showcase_stats': content.SHOWCASE_STATS,
-            'showcase_week': content.SHOWCASE_WEEK, 'showcase_timeline': content.SHOWCASE_TIMELINE, 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'steps': content.STEPS,
-            'beliefs': content.BELIEFS, 'partner_percent': content.PARTNER_PERCENT, 'offer_months': content.OFFER_MONTHS,
+            'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
+            'home_films': videos.home_films(), 'coming': content.COMING, 'partner': content.PARTNER,
+            'joined': content.JOINED, 'pedigree': content.PEDIGREE,
+            'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
+            'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
+        search.mark_indexable(response)
     # The same address gives two pages, chosen by the session cookie.
     patch_vary_headers(response, ('Cookie',))
     return response
 
 
-def _home_section(anchor):
-    """The old Features and About pages are sections of Home now."""
-    @require_GET
-    def view(request):
-        if not site_enabled():
-            raise Http404
-        return redirect(f'/#{anchor}', permanent=True)
-    return view
+def not_found(request, exception):
+    """The "not found" page (handler404). A visitor who is not signed in
+    gets it in the site's style, with links to the public pages. Inside
+    the app, it is the app's page, as before."""
+    from django.views.defaults import page_not_found
+
+    if _wants_the_app(request):
+        return page_not_found(request, exception)
+    return render(request, 'marketing/404.html', {'areas': content.AREAS}, status=404)
 
 
-features = _home_section('features')
+@require_GET
+def topic(request, slug):
+    """A page made for one search: /xero-for-livery-yards/, /livery-yard-invoicing/ (content.TOPIC_PAGES)."""
+    page = content.topic_page(slug) if site_enabled() else None
+    if page is None:
+        raise Http404
+    page['videos'] = [videos.film(video) for video in page['videos']]
+    return render(request, 'marketing/topic.html', {
+        'page': 'features', 'topic': page, 'from_price': content.FROM_PRICE,
+        # The share picture (tools/og_image/): a still from its first film.
+        'og_image': f'marketing/og/{slug}.jpg', 'og_image_alt': page['og_image_alt'],
+    })
+
+
+@require_GET
+def features(request):
+    """/features/: the features start on the Yard page (decision of 9 December 2026)."""
+    if not site_enabled():
+        raise Http404
+    return redirect('marketing:feature', area='yard', permanent=True)
+
+
+@require_GET
+def feature(request, area):
+    """A feature page for one area of the app (Yard, Manage, Office), with its films."""
+    page = content.area_page(area) if site_enabled() else None
+    if page is None:
+        raise Http404
+    page['videos'] = [videos.film(video) for video in page['videos']]
+    response = render(request, 'marketing/feature.html', {
+        'page': 'features', 'area': page, 'partner': content.PARTNER,
+        # The share picture (tools/og_image/): a still from the area's lead video.
+        'og_image': f'marketing/og/{area}.jpg', 'og_image_alt': page['og_image_alt'],
+    })
+    return response
 
 
 @require_GET
 def pricing(request):
-    """The Pricing page and its calculator. ``?plan=pro&horses=22&addon=training`` opens it with that quote."""
+    """The Pricing page: every feature as a tag, then the three tiers. ``?horses=22`` marks that yard's tier."""
     if not site_enabled():
         raise Http404
-    addons = request.GET.getlist('addon') or [key for key in request.GET.get('addons', '').split(',') if key]
-    chosen = content.quote(request.GET.get('horses') or content.EXAMPLE_HORSES,
-                           request.GET.get('plan') or content.DEFAULT_PLAN, addons)
+    chosen = content.quote(request.GET['horses']) if request.GET.get('horses') else None
     return render(request, 'marketing/pricing.html', {
-        'page': 'pricing', 'plans': content.PLANS, 'every_plan': content.EVERY_PLAN, 'addons': content.ADDONS, 'quote': chosen,
-        'faq': content.PRICING_FAQ, 'slider_max': content.SLIDER_MAX, 'max_horses': content.MAX_HORSES,
-        'offer_months': content.OFFER_MONTHS, 'offer_percent': content.OFFER_PERCENT,
-        'partner_percent': content.PARTNER_PERCENT,
+        'page': 'pricing', 'bands': content.BANDS, 'quote': chosen, 'tags': content.PRICING_TAGS,
+        'soon': content.PRICING_SOON, 'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
+        'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
+        'og_image': 'marketing/og/pricing.jpg',
+        'og_image_alt': f'Cgate pricing: one price for your size of yard, from {content.FROM_PRICE} a month, '
+                        'with every feature.',
     })
 
 
-about = _home_section('about')
+@require_GET
+def about(request):
+    """The About page: how Cgate started (content.ABOUT)."""
+    if not site_enabled():
+        raise Http404
+    return render(request, 'marketing/about.html', {
+        'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT,
+        'og_image': 'marketing/og/about.jpg',
+        'og_image_alt': 'About Cgate: a horse CRM, built on our own farm.',
+    })
 
 
 @require_http_methods(['GET', 'HEAD', 'POST'])
@@ -116,14 +161,11 @@ def contact(request):
     initial = {}
     if request.GET.get('topic') in ContactMessage.Topic.values:
         initial['topic'] = request.GET['topic']
-    if request.GET.get('horses'):
-        # From the Pricing page form (plan=…&addon=…&addon=…) or a link (addons=a,b).
-        addons = ','.join(request.GET.getlist('addon')) or request.GET.get('addons', '')
-        initial['quote_spec'] = urlencode({
-            'horses': request.GET['horses'], 'plan': request.GET.get('plan', content.DEFAULT_PLAN), 'addons': addons,
-        })
+    if request.GET.get('band') or request.GET.get('horses'):
+        # A tier's button on Pricing (band=medium), or an older link (horses=22).
+        initial['quote_spec'] = urlencode({key: request.GET[key] for key in ('band', 'horses') if request.GET.get(key)})
         chosen = content.quote_from_spec(initial['quote_spec'])
-        if chosen:
+        if chosen and chosen['horses']:
             initial['horses'] = chosen['horses']
     form = ContactForm(initial=initial)
     status = 200
@@ -147,8 +189,10 @@ def contact(request):
             status = 400
     spec = form['quote_spec'].value()
     return render(request, 'marketing/contact.html', {
-        'quote': content.quote_from_spec(spec), 'offer_months': content.OFFER_MONTHS,
-        'page': 'contact', 'form': form, 'sent': sent, 'next_steps': content.CONTACT_STEPS,
+        'quote': content.quote_from_spec(spec),
+        'page': 'contact', 'form': form, 'sent': sent, 'support': content.CONTACT_SUPPORT,
+        'og_image': 'marketing/og/contact.jpg',
+        'og_image_alt': 'Cgate: get in touch. Ask for a demo or a free trial.',
     }, status=status)
 
 
@@ -163,7 +207,7 @@ def _email_team(request, message):
         ('Topic', message.get_topic_display()), ('Name', message.name), ('Email', message.email),
         ('Phone', message.phone), ('Yard', message.yard_name),
         ('Horses', '' if message.horses is None else str(message.horses)),
-        ('Quote', message.quote),
+        ('Quote', message.quote), ('Found us through', message.get_found_via_display()),
     ]
     body = ''.join(f'<p><strong>{label}:</strong> {escape(value)}</p>' for label, value in rows if value)
     if message.message:
@@ -178,3 +222,66 @@ def _email_team(request, message):
         return
     message.emailed_at = timezone.now()
     message.save(update_fields=['emailed_at'])
+
+
+@require_safe
+def robots_txt(request):
+    """``/robots.txt``: the public pages and the static files they use.
+
+    Search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot)
+    follow the ``*`` rules. While the site is off, or on a host that is
+    not the main address, nothing may be crawled.
+    """
+    if site_enabled() and search.on_main_host(request):
+        lines = [
+            'User-agent: *',
+            'Allow: /$',  # Home only: "/" alone would allow every path.
+            'Allow: /features/',
+            *(f'Allow: /{slug}/' for slug in content.TOPIC_PAGES),
+            'Allow: /pricing/',
+            'Allow: /about/',
+            'Allow: /contact/',
+            'Allow: /privacy/',
+            'Allow: /sitemap.xml',  # A crawler may skip a sitemap that these rules block.
+            # The sign-in page is linked from every page. Google must read
+            # its noindex header, or it can list the bare address.
+            'Allow: /accounts/login/',
+            *([f'Allow: /{key}.txt'] if (key := settings.INDEXNOW_KEY.strip()) else []),  # IndexNow
+            'Allow: /static/',
+            'Disallow: /',
+            '',
+            f'Sitemap: {search.base_url(request)}/sitemap.xml',
+        ]
+    else:
+        lines = ['User-agent: *', 'Disallow: /']
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
+
+
+@require_safe
+def indexnow_key(request, key):
+    """``/<key>.txt``: the IndexNow key (INDEXNOW_KEY), on the main address only.
+
+    Bing reads it to check that a list of changed pages comes from this
+    site (docs/AI_SEARCH_PLAN.md). Any other name is not found.
+    """
+    expected = settings.INDEXNOW_KEY.strip()
+    if not (expected and key == expected and site_enabled() and search.on_main_host(request)):
+        raise Http404
+    response = HttpResponse(expected, content_type='text/plain; charset=utf-8')
+    response['X-Robots-Tag'] = 'noindex'
+    return response
+
+
+@require_safe
+def sitemap_xml(request):
+    """``/sitemap.xml``: the public pages, on the main address."""
+    if not site_enabled():
+        raise Http404
+    urls = ''.join(
+        f'  <url><loc>{escape(search.absolute_url(request, path))}</loc></url>\n' for path in search.PUBLIC_PATHS
+    )
+    body = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n'
+    )
+    return HttpResponse(body, content_type='application/xml')

@@ -100,7 +100,9 @@ async function run(kind) {
   await strip().first().locator('a').first().click();
   await page.waitForTimeout(700);
   text = await page.locator('body').innerText();
-  check(t('a tap opens the viewer: 1 of 2, with the visit and its reason'), await viewer().isVisible() && text.includes('1 / 2') && /Vet visit · \w{3} \d+ \w{3} \d{4}: Lame near fore/.test(text), (text.match(/Vet visit ·[^\n]*/) || [''])[0]);
+  // The details panel of the viewer has one row for each fact (core.photo_details).
+  let rows = await page.locator('#lightbox-panel .lb-panel').innerText();
+  check(t('a tap opens the viewer: 1 of 2, with the visit and its reason'), await viewer().isVisible() && text.includes('1 / 2') && /Type\s+Vet visit/.test(rows) && /Date\s+\w{3} \d+ \w{3} \d{4}/.test(rows) && /Reason\s+Lame near fore/.test(rows), rows.replace(/\n+/g, ' | '));
   await shot('4-viewer');
   await page.keyboard.press('ArrowRight');
   await page.waitForTimeout(400);
@@ -204,7 +206,8 @@ async function run(kind) {
   await days.locator('a').first().click();
   await page.waitForTimeout(700);
   text = await page.locator('body').innerText();
-  check(t('in the injury the viewer says the day and "vet visit"'), await viewer().isVisible() && /Day 5 · .* · vet visit/.test(text), (text.match(/Day 5 ·[^\n]*/) || [''])[0]);
+  rows = await page.locator('#lightbox-panel .lb-panel').innerText();
+  check(t('in the injury the viewer says the day and "vet visit"'), await viewer().isVisible() && /Day\s+Day 5/.test(rows) && /From\s+Vet visit/.test(rows), rows.replace(/\n+/g, ' | '));
   await closeViewer();
   // The X of the sheet: on a phone the pop-out has no Close button (docs/INJURY_CARE_PLAN.md, 2.2).
   await page.locator('button[aria-label="Close"]:visible').first().click();

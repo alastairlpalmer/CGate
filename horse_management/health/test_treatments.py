@@ -6,6 +6,7 @@ walking in hand or stretches for an injury. Before, the only records of
 care were a vet visit (which has a vet and a cost) and photos.
 """
 
+import json
 import io
 import shutil
 import tempfile
@@ -251,6 +252,8 @@ class PhotoTests(Base):
         self.assertEqual(groups[0].label, 'Day 4')
         self.assertTrue(photos[0].from_treatment)
         self.assertIn(' · treatment: Changed the bandage', photos[0].viewer_caption)
+        rows = {row['label']: row['value'] for row in json.loads(photos[0].viewer_details)}
+        self.assertEqual((rows['Day'], rows['From'], rows['Note']), ('Day 4', 'Treatment', 'Changed the bandage'))
 
     def test_a_treatment_for_nothing_adds_no_photos_to_an_injury(self):
         cut = self.injury()
@@ -279,6 +282,13 @@ class PhotoTests(Base):
         self.assertEqual(
             treatments.treatment_caption(treatment),
             f"Treatment · {self.today:%a} {self.today.day} {self.today:%b %Y}: Changed the bandage")
+
+    def test_the_viewer_details_of_a_treatment_photo(self):
+        self.add(_photo())
+        treatment = treatments.with_photos(Treatment.objects.all())[0]
+        rows = json.loads(treatment.photos[0].viewer_details)
+        self.assertEqual(rows[0], {'label': 'Type', 'value': 'Treatment'})
+        self.assertIn({'label': 'What was done', 'value': 'Changed the bandage'}, rows)
 
     def test_the_edit_form_shows_the_saved_photos(self):
         self.add(_photo())
@@ -309,6 +319,34 @@ class EditAndDeleteTests(Base):
         self.assertFalse(Treatment.objects.exists())
         self.assertTrue(HorsePhoto.objects.filter(pk=photos[0].pk).exists())
         self.assertIn('Treatment deleted: Changed the bandage.', self.messages_after())
+
+    def test_the_viewer_has_its_actions_in_the_timeline_and_not_in_the_form(self):
+        import json
+        import re
+        from html import unescape
+        treatment = self.treatment()
+        photo, = treatments.attach_photos(treatment, [_photo()], user=self.user)[0]
+        url = reverse('treatment_update', args=[treatment.pk])
+
+        def actions(response):
+            return [json.loads(unescape(raw)) for raw in
+                    re.findall(r'data-lightbox-actions="([^"]*)"', response.content.decode())]
+
+        # Full on Health, View on Horses: no actions.
+        self.assertEqual(actions(self.client.get(self.page)), [])
+        self.client.force_login(make_user_with_access('yard', health='full', horses='full'))
+        # The Timeline row of the treatment has them.
+        strip = [a for a in actions(self.client.get(self.page)) if a.get('next') == self.page]
+        # Delete only: a photo of a treatment has the Injury category.
+        self.assertEqual(strip, [{
+            'delete': reverse('horse_photo_delete', args=[photo.pk]),
+            'next': self.page,
+        }])
+        # The form has none: an action loads the page again, and text
+        # that is not saved would be lost.
+        form = self.client.get(url)
+        self.assertContains(form, f'data-lightbox-group="form-treatment-{treatment.pk}"')
+        self.assertEqual(actions(form), [])
 
     def test_delete_needs_post(self):
         treatment = self.treatment()

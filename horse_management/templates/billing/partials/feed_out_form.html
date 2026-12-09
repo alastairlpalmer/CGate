@@ -68,8 +68,9 @@ logic and the per-horse recharge_horses checkboxes in both shells.
         </div>
     </fieldset>
 
-    <!-- Recharge to Owners -->
-    <fieldset class="px-4 py-3 space-y-3">
+    <!-- Recharge to Owners: only with Full on Charges or Request charges -->
+    {% if form.is_recharged %}
+    <fieldset class="px-4 py-3 space-y-3" data-testid="feed-recharge">
         <legend class="section-title">Recharge to Owners</legend>
         <div class="mt-3">
             <div class="flex items-center gap-3">
@@ -79,6 +80,7 @@ logic and the per-horse recharge_horses checkboxes in both shells.
                     Recharge this cost to horse owners in this location
                 </label>
             </div>
+            {% if recharge_is_request %}<p class="text-xs text-sage mt-1">The Office checks each owner's share before it is billed.</p>{% endif %}
 
             <div x-show="isRecharged" x-transition x-cloak class="mt-4 space-y-3">
                 {% if horses_with_owners %}
@@ -117,6 +119,7 @@ logic and the per-horse recharge_horses checkboxes in both shells.
             </div>
         </div>
     </fieldset>
+    {% endif %}
 
     <!-- Notes -->
     <fieldset class="px-4 py-3 space-y-3">

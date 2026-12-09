@@ -1,0 +1,23 @@
+{% extends "marketing/base.html" %}
+{% comment %}
+"Not found" for a visitor who is not signed in (marketing.views.not_found).
+A signed-in user gets the app's own 404.html.
+{% endcomment %}
+{% block title %}Page not found | Cgate{% endblock %}
+{% block og_title %}Page not found | Cgate{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title="We can't find that page" intro="The link may be out of date, or the address mistyped. Try one of these:" %}
+<section class="bg-white" aria-label="Pages">
+    <div class="mk-container py-12 sm:py-16">
+        <ul class="max-w-xl divide-y divide-charcoal/10 border-y border-charcoal/10">
+            <li><a href="/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Home {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'yard' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Yard: horses, fields and health {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'office' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Office: owners and invoices {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:feature' 'manage' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Training and breeding {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'marketing:contact' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Get in touch {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            <li><a href="{% url 'login' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Sign in to the app {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+        </ul>
+    </div>
+</section>
+{% endblock %}

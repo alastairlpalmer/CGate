@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Quick update - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+A quick update from a phone (docs/OWNER_UPDATES.md, stage 2): one
+message, photos and a voice note, for one horse or many. Each horse gets
+its own update, so each owner gets only their horses.
+{% endcomment %}
+<div class="space-y-4 max-w-2xl">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Quick update</h1>
+            <p class="page-subtitle">One message for one horse or many. Every owner of each horse gets it.</p>
+        </div>
+    </div>
+
+    {% include 'owner_updates/_tabs.html' with tab='quick' %}
+
+    <form method="post" action="{% url 'owner_updates:quick' %}" enctype="multipart/form-data" hx-boost="false"
+          class="card" data-testid="quick-form">
+        {% csrf_token %}
+        <div class="px-4 py-3 space-y-4">
+            <fieldset x-data="{ q: '' }" class="{% if form.horses.errors %}field-invalid{% endif %}">
+                <legend class="block text-sm font-medium text-charcoal">Horses *</legend>
+                <input type="search" x-model="q" class="form-input mt-1" placeholder="Type to find a horse" aria-label="Find a horse" autocomplete="off">
+                <div class="mt-2 max-h-64 overflow-y-auto divide-y divide-light-sage rounded-md border border-light-sage" data-testid="quick-horses">
+                    {% for option in form.horses %}
+                    <label class="flex items-center gap-3 px-3 min-h-[44px] cursor-pointer"
+                           data-name="{{ option.choice_label|lower }}" x-show="!q || $el.dataset.name.includes(q.toLowerCase())">
+                        <input type="checkbox" name="{{ option.data.name }}" value="{{ option.data.value }}" class="form-checkbox"{% if option.data.selected %} checked{% endif %}>
+                        <span class="text-sm text-charcoal">{{ option.choice_label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% if form.horses.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.horses.errors.0 }}</p>{% endif %}
+            </fieldset>
+
+            {% include 'includes/form_field.html' with field=form.comment %}
+            {% include 'includes/form_field.html' with field=form.plans help="For example: aim for Newbury in March." %}
+            {% include 'includes/form_field.html' with field=form.photos help="Take or choose up to 6." %}
+            {% include 'includes/form_field.html' with field=form.voice_note %}
+        </div>
+        <div class="form-footer">
+            <button type="submit" name="then" value="draft" class="btn-secondary" data-testid="quick-draft">Save to Ready to send</button>
+            <button type="submit" class="btn-primary" data-testid="quick-send">Send now</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

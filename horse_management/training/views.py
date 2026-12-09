@@ -1003,12 +1003,22 @@ class VenueUpdateView(TrainingEnabledMixin, SetupFormViewMixin, PopupFormMixin, 
     form_class = VenueForm
 
 
-class RiderCreateView(TrainingEnabledMixin, SetupFormViewMixin, PopupFormMixin, FeatureAccessMixin, CreateView):
+class _RiderFormMixin:
+    def get_form_kwargs(self):
+        # The Staff box only for a person who can see Staff.
+        kwargs = super().get_form_kwargs()
+        kwargs['show_staff'] = has_feature_access(self.request.user, 'staff', LEVEL_VIEW)
+        return kwargs
+
+
+class RiderCreateView(TrainingEnabledMixin, SetupFormViewMixin, _RiderFormMixin, PopupFormMixin, FeatureAccessMixin,
+                      CreateView):
     model = Rider
     form_class = RiderForm
 
 
-class RiderUpdateView(TrainingEnabledMixin, SetupFormViewMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
+class RiderUpdateView(TrainingEnabledMixin, SetupFormViewMixin, _RiderFormMixin, PopupFormMixin, FeatureAccessMixin,
+                      UpdateView):
     model = Rider
     form_class = RiderForm
 

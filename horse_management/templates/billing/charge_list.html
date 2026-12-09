@@ -21,15 +21,28 @@
                 </svg>
                 Providers
             </a>
+            {% comment %}A role with no Yard area has no Yard group, so no Farrier
+            link in the menu (docs/SECTION_DASHBOARDS_PLAN.md R6). The farrier
+            visits are billing work, so this page links to them.{% endcomment %}
+            {% section_visible 'yard' as has_yard %}
+            {% if not has_yard %}
+            <a href="{% url 'farrier_list' %}" class="btn-secondary" data-testid="farrier-visits-link">
+                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-horseshoe"/></svg>
+                Farrier visits
+            </a>
+            {% endif %}
             {% if feature_access.charges.full %}
             <a href="{% url 'charge_margin' %}{% if request.GET.type %}?type={{ request.GET.type|urlencode }}{% endif %}" class="btn-secondary">Add margin</a>
             {% endif %}
-            <a href="{% url 'charge_create' %}" class="btn-primary">
+            {# Add, Edit and Delete need full access to Charges; a role that can only view sees the list. #}
+            {% if feature_access.charges.full %}
+            <a href="{% url 'charge_create' %}" hx-get="{% url 'charge_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add charge" class="btn-primary">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                 </svg>
                 Add Charge
             </a>
+            {% endif %}
         </div>
     </div>
 
@@ -113,9 +126,13 @@
             {% for charge in charges %}
             <li class="list-card">
                 <div class="flex-1 min-w-0">
-                    <a href="{% url 'charge_update' charge.pk %}" class="list-card-link">
+                    {% if feature_access.charges.full %}
+                    <a href="{% url 'charge_update' charge.pk %}" hx-get="{% url 'charge_update' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit charge" class="list-card-link">
                         <span class="list-card-title line-clamp-2">{{ charge.description }}</span>
                     </a>
+                    {% else %}
+                    <span class="list-card-title line-clamp-2">{{ charge.description }}</span>
+                    {% endif %}
                     <div class="list-card-meta">
                         {{ charge.date|date:"j M Y" }} &middot; {{ charge.horse.name }} &middot; {{ charge.owner.name }}
                     </div>
@@ -133,13 +150,13 @@
                 <div class="flex flex-col items-end gap-1 shrink-0">
                     <span class="font-semibold text-charcoal tabular-nums">{{ charge.amount|gbp }}</span>
                     {% if charge.cost_amount is not None and charge.cost_amount != charge.amount %}<span class="list-card-meta">cost {{ charge.cost_amount|gbp }}</span>{% endif %}
-                    {% if not charge.invoiced %}
+                    {% if not charge.invoiced and feature_access.charges.full %}
                     <div class="list-card-actions mt-1">
                         <div class="more-menu" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)">
                                     {% include 'includes/_more_button.html' with compact=True label="More actions for this charge" %}
                                     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak role="menu" aria-label="More actions for this charge"
                                          @keydown="onPanelKey($event)" @click="close(false)">
-                                        <a href="{% url 'charge_delete' charge.pk %}" role="menuitem" class="more-menu-item is-danger">
+                                        <a href="{% url 'charge_delete' charge.pk %}" hx-get="{% url 'charge_delete' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete charge" role="menuitem" class="more-menu-item is-danger">
                                             <svg aria-hidden="true"><use href="#i-trash"/></svg>
                                             Delete charge
                                         </a>
@@ -192,6 +209,7 @@
                             {% endif %}
                         </td>
                         <td>
+                            {% if feature_access.charges.full %}
                             <div class="flex items-center gap-1">
                                 <a href="{% url 'charge_update' charge.pk %}" hx-get="{% url 'charge_update' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit charge" class="btn-ghost btn-xs">Edit</a>
                                 {% if not charge.invoiced %}
@@ -199,7 +217,7 @@
                                     {% include 'includes/_more_button.html' with compact=True label="More actions for this charge" %}
                                     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak role="menu" aria-label="More actions for this charge"
                                          @keydown="onPanelKey($event)" @click="close(false)">
-                                        <a href="{% url 'charge_delete' charge.pk %}" role="menuitem" class="more-menu-item is-danger">
+                                        <a href="{% url 'charge_delete' charge.pk %}" hx-get="{% url 'charge_delete' charge.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete charge" role="menuitem" class="more-menu-item is-danger">
                                             <svg aria-hidden="true"><use href="#i-trash"/></svg>
                                             Delete charge
                                         </a>
@@ -207,6 +225,7 @@
                                 </div>
                                 {% endif %}
                             </div>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}

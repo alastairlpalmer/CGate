@@ -56,9 +56,31 @@ class Owner(models.Model):
     Only an owner nothing points at can be deleted outright.
     """
 
+    class Channel(models.TextChoices):
+        EMAIL = 'email', 'Email'
+        PHONE = 'phone', 'Phone call'
+        TEXT = 'text', 'Text message'
+        WHATSAPP = 'whatsapp', 'WhatsApp'
+
     name = models.CharField(max_length=200)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
+    preferred_channel = models.CharField(
+        'How they like to hear from you',
+        max_length=10, choices=Channel.choices, default=Channel.EMAIL, db_default=Channel.EMAIL,
+    )
+    # Two more addresses, each empty by default: then the main email is
+    # used (``billing_email``, ``updates_address``).
+    invoice_email = models.EmailField(
+        'Send invoices to', blank=True, default='', db_default='',
+        help_text="Invoices, statements and payment reminders, for example their accounts team. "
+                  "Leave empty to use the main email.",
+    )
+    updates_email = models.EmailField(
+        'Send updates to', blank=True, default='', db_default='',
+        help_text="Horse updates and health reminders, for example their racing manager. "
+                  "Leave empty to use the main email.",
+    )
     address = models.TextField(blank=True)
     account_code = models.CharField(
         max_length=20,
@@ -94,6 +116,18 @@ class Owner(models.Model):
     # is sent until the address is changed or marked as working.
     email_bounced_at = models.DateTimeField(null=True, blank=True, editable=False)
     email_bounce_reason = models.CharField(max_length=255, blank=True, editable=False)
+    # Which of the owner's addresses bounced (main, invoices or updates).
+    # Only mail to that address stops. Empty on a bounce recorded before
+    # there were three addresses: that was the main email.
+    email_bounced_address = models.EmailField(blank=True, default='', db_default='', editable=False)
+    # The owner's own sign-in, for the owner portal (roadmap phase 2).
+    # A link alone gives no access to anything: the yard office checks
+    # staff roles, and an owner user has none.
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='owner_record',
+        help_text="This owner's sign-in, for the owner portal. Gives no access to the yard office.",
+    )
     notes = models.TextField(blank=True)
     is_archived = models.BooleanField(
         default=False,
@@ -113,6 +147,29 @@ class Owner(models.Model):
 
     def __str__(self):
         return self.name
+
+    # ── Where mail goes ─────────────────────────────────────────────
+    @property
+    def billing_email(self):
+        """Where invoices, statements and payment reminders go."""
+        return self.invoice_email or self.email
+
+    @property
+    def updates_address(self):
+        """Where horse updates and health reminders go."""
+        return self.updates_email or self.email
+
+    @property
+    def bounced_address(self):
+        """The address that bounced, or '' when none did."""
+        if not self.email_bounced_at:
+            return ''
+        return self.email_bounced_address or self.email
+
+    def address_bounced(self, address):
+        """Whether mail to ``address`` is known not to arrive."""
+        bounced = self.bounced_address
+        return bool(bounced and address and address.strip().lower() == bounced.strip().lower())
 
     def save(self, *args, **kwargs):
         # Keep archived_at in step with is_archived, whichever path archives
@@ -134,6 +191,11 @@ class Owner(models.Model):
         Anything here means the owner can be archived but not deleted:
         deleting would take the stays and invoices with it, or be refused
         by the database.
+
+        Rows in the legacy ``HorseOwnership`` table are not here: nothing
+        reads them, and an owner whose only record is such a row can be
+        deleted, the rows with them (``legacy_ownership_count``; the
+        delete asks first). See docs/OWNERSHIP_WITH_DATES_PLAN.md.
         """
         from billing.models import ExtraCharge
 
@@ -150,11 +212,15 @@ class Owner(models.Model):
             # would fail with a 500.
             'extra charges': ExtraCharge.all_objects.filter(owner=self).count(),
             'documents': Document.all_objects.filter(owner=self).count(),
-            'legacy ownership records': self.horse_ownerships.count(),
         }
         if hasattr(self, 'xero_contact'):
             counts['Xero contact link'] = 1
         return {label: n for label, n in counts.items() if n}
+
+    @property
+    def legacy_ownership_count(self):
+        """Rows about this owner in the legacy dated table (HorseOwnership)."""
+        return self.horse_ownerships.count()
 
     @property
     def has_history(self):
@@ -165,7 +231,7 @@ class Owner(models.Model):
         related = (
             self.placements, self.ownership_shares, self.placement_payers, self.charge_payers, self.invoices,
             ExtraCharge.all_objects.filter(owner=self),
-            Document.all_objects.filter(owner=self), self.horse_ownerships,
+            Document.all_objects.filter(owner=self),
         )
         if any(qs.exists() for qs in related):
             return True
@@ -1209,7 +1275,8 @@ class Horse(models.Model):
 
     @cached_property
     def current_owner(self):
-        """Get the current owner -- prefer OwnershipShare, fall back to Placement."""
+        """The owner of record (``owner_from``): the primary share's owner,
+        else the owner of the open stay."""
         primary = self.primary_owner
         if primary:
             return primary
@@ -1240,10 +1307,14 @@ class Horse(models.Model):
 
     @cached_property
     def primary_owner(self):
-        """Get the primary contact owner, falling back to largest shareholder."""
-        share = self.ownership_shares.filter(is_primary_contact=True).first()
-        if not share:
-            share = self.ownership_shares.order_by('-share_percentage').first()
+        """The owner of the primary share (``primary_share``), or None.
+
+        Reads the prefetched shares when the caller loaded them, else one
+        query for all of them (a horse has one to a few).
+        """
+        prefetched = getattr(self, '_prefetched_objects_cache', {}).get('ownership_shares')
+        shares = prefetched if prefetched is not None else self.ownership_shares.select_related('owner')
+        share = primary_share(shares)
         return share.owner if share else None
 
     @cached_property
@@ -1259,13 +1330,49 @@ class Horse(models.Model):
 
 
 
+# ── Who owns a horse: the one rule ──────────────────────────────────────
+#
+# A horse's owner of record is the owner of its primary share: the share
+# ticked as primary contact, else the largest share, and on a tie the
+# share made first. A horse with no shares falls back to the owner of its
+# open stay (and, for a departed horse on a list, its last stay).
+#
+# The invoice run bills the open stay, and the stay follows this owner
+# (PlacementService.sync_placement_owner), so every page, reminder and
+# bill must read it the same way. It was written out in seven places, and
+# they broke a 50/50 tie differently.
+
+PRIMARY_SHARE_ORDER = ('-is_primary_contact', '-share_percentage', 'pk')
+
+
+def _primary_share_key(share):
+    return (not share.is_primary_contact, -share.share_percentage, share.pk or 0)
+
+
+def primary_share(shares):
+    """The share that names a horse's owner, from shares already in hand
+    (a list, a prefetch or a queryset), or None when there are none."""
+    return min(shares, key=_primary_share_key, default=None)
+
+
+def owner_from(shares, open_placement=None, last_placement=None):
+    """The owner of record from what a caller has loaded: the primary
+    share's owner, else the open stay's owner, else the last stay's."""
+    share = primary_share(shares)
+    if share is not None:
+        return share.owner
+    for placement in (open_placement, last_placement):
+        if placement is not None and placement.owner_id:
+            return placement.owner
+    return None
+
+
 def prime_current_owners(horses):
     """Fill ``horse.current_owner`` for many horses in two queries.
 
     ``current_owner`` costs up to three queries a horse; the reminder jobs
     read it for every record due, which is hundreds of queries on a big
-    yard. Same rule as the property: the primary-contact share, else the
-    largest share, else the open placement's owner.
+    yard. Same rule as the property (``owner_from``).
     """
     horses = [h for h in horses if 'current_owner' not in h.__dict__]
     if not horses:
@@ -1274,7 +1381,7 @@ def prime_current_owners(horses):
     share_owner = {}
     for share in (
         OwnershipShare.objects.filter(horse_id__in=ids).select_related('owner')
-        .order_by('horse_id', '-is_primary_contact', '-share_percentage', 'pk')
+        .order_by('horse_id', *PRIMARY_SHARE_ORDER)
     ):
         share_owner.setdefault(share.horse_id, share.owner)
     placement_owner = {}
@@ -1779,11 +1886,17 @@ class Placement(models.Model):
 
 
 class HorseOwnership(models.Model):
-    """Tracks fractional ownership of a horse by multiple owners.
+    """LEGACY: dated ownership from before ``OwnershipShare``. Read only.
 
-    This allows horses to be owned by multiple owners with different
-    percentage shares. Invoice charges are split according to these
-    ownership percentages.
+    Nothing bills, reminds or shows from this table, and nothing writes to
+    it. Its rows were never copied into the shares (migration 0007 built
+    the shares from open stays), so they can hold the only record of who
+    owned a horse between which dates. They are kept, readable in the
+    admin (read only), in an owner's data export and by
+    ``manage.py check_legacy_ownership``.
+
+    docs/OWNERSHIP_WITH_DATES_PLAN.md says what replaces it: ownership
+    shares with dates, which take these rows in as closed periods.
     """
 
     horse = models.ForeignKey(
@@ -1900,6 +2013,13 @@ class HorseOwnership(models.Model):
         return result
 
 
+class OwnershipShareQuerySet(models.QuerySet):
+    def primary_first(self):
+        """The primary share first (``PRIMARY_SHARE_ORDER``): ``.first()``
+        of this is the share that names the horse's owner."""
+        return self.order_by(*PRIMARY_SHARE_ORDER)
+
+
 class OwnershipShare(models.Model):
     """Fractional ownership of a horse. Shares for a horse must total <= 100%."""
 
@@ -1929,6 +2049,8 @@ class OwnershipShare(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = OwnershipShareQuerySet.as_manager()
 
     class Meta:
         constraints = [

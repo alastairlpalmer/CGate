@@ -120,7 +120,12 @@ class QueryCountTestCase(TestCase):
         # +1 for the Training collector's "is Training set up" check
         # (training/attention.py): a yard with no horse in work pays that
         # one query and nothing more.
-        self.assertMaxQueries(reverse('dashboard'), 34)
+        # +1 for the charge requests collector: one aggregate (count, total,
+        # oldest) for a person with full access to Charges
+        # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
+        # +1 for the staff certificates collector: one query for the
+        # certificates of current staff, with View on Staff (S1).
+        self.assertMaxQueries(reverse('dashboard'), 36)
 
     def test_finances_query_count(self):
         # Measured 9 (revenue, costs union, placements, capacity, two

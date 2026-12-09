@@ -2,6 +2,7 @@
 Horse views — CRUD, move, arrive, depart, ownership.
 """
 
+import json
 import re
 from datetime import date, timedelta
 from pathlib import PurePosixPath
@@ -28,6 +29,7 @@ from django.db.models.functions import ExtractYear
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.formats import date_format
 from django.utils import timezone
 from django.utils.html import format_html
 from django.views.decorators.http import require_POST
@@ -48,6 +50,7 @@ from health.models import (
 from health.visit_photos import with_photos
 from training import horse as training_horse
 
+from core import photo_details
 from ..forms import (
     ArrivalForm,
     HorseForm,
@@ -55,8 +58,11 @@ from ..forms import (
     MoveHorseForm,
     OwnershipShareFormSet,
     SingleArrivalForm,
+    can_add_owners,
+    save_new_owners,
 )
 from ..permissions import (
+    LEVEL_FULL,
     LEVEL_HIDDEN,
     LEVEL_ORDER,
     LEVEL_VIEW,
@@ -65,7 +71,7 @@ from ..permissions import (
     feature_required,
     has_feature_access,
 )
-from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement
+from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement, owner_from
 from .placements import movement_history
 from .locations import (
     USAGE_COLORS,
@@ -641,6 +647,7 @@ class HorseListView(FeatureAccessMixin, ListView):
                 Q(registered_name__icontains=search) |
                 Q(notes__icontains=search) |
                 Q(placements__owner__name__icontains=search) |
+                Q(ownership_shares__owner__name__icontains=search) |
                 Q(placements__location__name__icontains=search)
             )
             # A number read off a chip scanner or a passport finds its horse.
@@ -690,8 +697,13 @@ class HorseListView(FeatureAccessMixin, ListView):
 
         owner = self.request.GET.get('owner')
         if owner and owner.isdigit():
+            # The owner's horses as the owner page lists them: a share in
+            # the horse, or the stay billed to them. The stay alone left out
+            # every co-owner who is not the primary contact, so "See in the
+            # list" on their pane opened an empty list.
             queryset = queryset.filter(
-                Exists(Placement.objects.filter(
+                Exists(OwnershipShare.objects.filter(horse=OuterRef('pk'), owner_id=owner))
+                | Exists(Placement.objects.filter(
                     horse=OuterRef('pk'),
                     owner_id=owner,
                     **placement_filter,
@@ -874,25 +886,16 @@ class HorseListView(FeatureAccessMixin, ListView):
         context['total_current'] = counts['total_current']
         context['total_departed'] = counts['total_departed']
 
-        # Helper: resolve owner - prefer OwnershipShare (canonical), fall back to placement
+        # The owner of record, by the one rule (core.models.owner_from),
+        # from the shares and stays the queryset prefetched.
         def _get_owner(h):
-            # 1. OwnershipShare is the canonical ownership record
             shares = getattr(h, 'ownership_shares_list', None)
             if shares is None:
                 shares = list(h.ownership_shares.all())
                 h.ownership_shares_list = shares
-            if shares:
-                primary = next((s for s in shares if s.is_primary_contact), None)
-                return (primary or shares[0]).owner
-            # 2. Fall back to active placement owner
-            ap = getattr(h, 'active_placements', [])
-            if ap and ap[0].owner:
-                return ap[0].owner
-            # 3. Fall back to last placement owner
-            lp = getattr(h, 'last_placements', [])
-            if lp and lp[0].owner:
-                return lp[0].owner
-            return None
+            active = getattr(h, 'active_placements', None) or [None]
+            last = getattr(h, 'last_placements', None) or [None]
+            return owner_from(shares, active[0], last[0])
 
         # Attach resolved owner to all horses for template use
         horses = list(context['horses'])
@@ -1417,18 +1420,28 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         # that can see Health (training board redesign plan, 9.7). A photo
         # of a vet visit gives the reason of the visit (plan 9.13).
         context['photos'] = list(
-            horse.photos.select_related('condition_link__condition', 'visit_link__visit')[:12])
+            horse.photos.select_related(
+                'condition_link__condition', 'visit_link__visit', 'uploaded_by')[:12])
         can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
         for photo in context['photos']:
             link = getattr(photo, 'condition_link', None)
             photo.injury_name = link.condition.name if link and can_health else ''
+            photo.injury_url = (
+                reverse('injury_detail', args=[link.condition_id]) if link and can_health else '')
             visit_link = getattr(photo, 'visit_link', None)
             photo.visit_reason = visit_link.visit.reason if visit_link and can_health else ''
+            photo.viewer_details = json.dumps(_photo_viewer_details(photo))
         context['photo_count'] = horse.photos.count()
         # The photo the profile picture was made from gets a "Profile" mark
         # and no "Use as profile picture" (UX review B8).
         source = _profile_source(horse.photo.name if horse.photo else '', context['photos'])
         context['profile_photo_pk'] = source.pk if source else None
+        # The viewer has the same two actions as the menu on each photo,
+        # for the same people (photo viewer plan, stage 3).
+        if has_feature_access(self.request.user, 'horses', LEVEL_FULL):
+            for photo in context['photos']:
+                photo.viewer_actions = json.dumps(
+                    photo_details.actions(photo, context['profile_photo_pk']))
         # Any other horse with the same chip or UELN: a warning in the
         # banner's facts. The rest of the identity is in the pop-up
         # (horse_identity, "All details").
@@ -1620,13 +1633,13 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
         context = super().get_context_data(**kwargs)
         if 'ownership_formset' not in context:
             if self.request.POST:
-                context['ownership_formset'] = OwnershipShareFormSet(self.request.POST)
+                context['ownership_formset'] = _ownership_formset(self.request, self.request.POST)
             else:
-                context['ownership_formset'] = OwnershipShareFormSet()
+                context['ownership_formset'] = _ownership_formset(self.request)
         return context
 
     def form_valid(self, form):
-        ownership_formset = OwnershipShareFormSet(self.request.POST)
+        ownership_formset = _ownership_formset(self.request, self.request.POST)
         if not ownership_formset.is_valid():
             return self.render_to_response(
                 self.get_context_data(form=form, ownership_formset=ownership_formset)
@@ -1652,6 +1665,12 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
 
 
 class HorseUpdateView(FeatureAccessMixin, UpdateView):
+    """The full edit page of a horse.
+
+    Owners are not edited here: the page lists them, and "Change owners"
+    opens the Owners pop-up (manage_ownership_shares), the one place that
+    changes who owns a horse.
+    """
     feature = 'horses'
     model = Horse
     form_class = HorseForm
@@ -1662,40 +1681,12 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        if 'ownership_formset' not in context:
-            if self.request.POST:
-                context['ownership_formset'] = OwnershipShareFormSet(
-                    self.request.POST, instance=self.object
-                )
-            else:
-                context['ownership_formset'] = OwnershipShareFormSet(instance=self.object)
+        context['ownership_shares'] = _shares_for_summary(self.object)
         return context
 
     def form_valid(self, form):
-        ownership_formset = OwnershipShareFormSet(
-            self.request.POST, instance=self.object
-        )
-        if not ownership_formset.is_valid():
-            return self.render_to_response(
-                self.get_context_data(form=form, ownership_formset=ownership_formset)
-            )
-        try:
-            with transaction.atomic():
-                self.object = form.save()
-                ownership_formset.instance = self.object
-                # A change of owners applies from a date, as on the
-                # ownership screen (manage_ownership_shares).
-                change = _save_owners(self.request, self.object, ownership_formset)
-        except ValidationError as error:
-            ownership_formset.report(error)
-            return self.render_to_response(
-                self.get_context_data(form=form, ownership_formset=ownership_formset)
-            )
-        _warn_if_incomplete_ownership(self.request, ownership_formset)
-        note = f"Horse '{self.object.name}' updated successfully."
-        if change is not None:
-            note += _owner_change_note(change)
-        messages.success(self.request, note)
+        self.object = form.save()
+        messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
 
@@ -2149,6 +2140,21 @@ def horse_preview(request, pk):
     })
 
 
+def _photo_viewer_details(photo):
+    """The rows the photo viewer's details panel shows for a HorsePhoto
+    (core.photo_details). `injury_name`, `injury_url` and `visit_reason`
+    are set by the view, and are empty for a role that cannot see Health."""
+    user = photo.uploaded_by if photo.uploaded_by_id else None
+    return photo_details.rows(
+        ('Type', photo.get_category_display()),
+        ('Date', date_format(photo.taken_on, 'j M Y')),
+        ('Injury', getattr(photo, 'injury_name', ''), getattr(photo, 'injury_url', '')),
+        ('Vet visit', getattr(photo, 'visit_reason', '')),
+        ('Note', photo.caption),
+        ('Added by', (user.get_full_name() or user.get_username()) if user else ''),
+    )
+
+
 PREVIEW_GALLERY_LIMIT = 10
 
 
@@ -2170,6 +2176,7 @@ def _preview_gallery(horse):
             'title': horse.name,
             'caption': 'Profile photo',
             'href': '',
+            'details': [{'label': 'Type', 'value': 'Profile photo'}],
         })
     # "Use as profile picture" copies a log photo onto Horse.photo, so the
     # same picture is in both places. Show it once, as the profile photo:
@@ -2178,7 +2185,7 @@ def _preview_gallery(horse):
     # sees of a horse, on a shared screen too. They are on the horse page, in
     # the injury and in the Photos card (training board redesign plan, 9.7).
     # The same for the photos of a vet visit (plan 9.13).
-    log = list(horse.photos.exclude(
+    log = list(horse.photos.select_related('uploaded_by').exclude(
         category__in=[HorsePhoto.Category.INJURY, HorsePhoto.Category.VET],
     )[:PREVIEW_GALLERY_LIMIT + 1])
     source = _profile_source(horse.photo.name, log) if horse.photo else None
@@ -2194,6 +2201,7 @@ def _preview_gallery(horse):
             'title': horse.name,
             'caption': caption,
             'href': '',
+            'details': _photo_viewer_details(photo),
         })
     return items
 
@@ -2304,12 +2312,13 @@ def horse_move(request, pk):
     next_url = safe_next(request, '')
 
     if request.method == 'POST':
-        form = MoveHorseForm(request.POST, horse=horse)
+        form = MoveHorseForm(request.POST, horse=horse, new_owners=can_add_owners(request.user))
         if form.is_valid():
             try:
                 # One transaction: a stable that turns out to be taken
                 # undoes the move rather than leaving it half done.
                 with transaction.atomic():
+                    save_new_owners(form)
                     new_placement = PlacementService.move_horse(
                         horse,
                         new_location=form.cleaned_data['new_location'],
@@ -2348,7 +2357,7 @@ def horse_move(request, pk):
                 return redirect(next_url or 'horse_list')
     else:
         today = timezone.localdate()
-        form = MoveHorseForm(horse=horse, initial={
+        form = MoveHorseForm(horse=horse, new_owners=can_add_owners(request.user), initial={
             'move_date': today,
             # A move inside the yard does not change the day the horse
             # leaves it. Before, the box was empty and the date was lost
@@ -2385,7 +2394,8 @@ def new_arrival(request):
     # Other owners, when the horse is split (Dev board, 21 Nov 2026).
     # A post without the rows' count (an older page, a script) has none.
     co_data = request.POST if request.method == 'POST' and 'co-TOTAL_FORMS' in request.POST else None
-    co_owners = CoOwnerFormSet(co_data, prefix='co')
+    new_owners = can_add_owners(request.user)
+    co_owners = CoOwnerFormSet(co_data, prefix='co', form_kwargs={'new_owners': new_owners})
     if request.method == 'POST':
         data = request.POST
         back = None
@@ -2397,7 +2407,7 @@ def new_arrival(request):
                 data['name'] = back.name
             if not data.get('owner') and back.primary_owner:
                 data['owner'] = back.primary_owner.pk  # as Log Arrival does
-        form = NewArrivalForm(data)
+        form = NewArrivalForm(data, new_owners=new_owners)
         if form.is_valid() and back is not None:
             done = _bring_back(request, form, back)
             if done is not None:
@@ -2415,6 +2425,7 @@ def new_arrival(request):
                 # out to be taken, the horse is not left created with no
                 # explanation of where its stable went.
                 with transaction.atomic():
+                    save_new_owners(form, *co_owners.forms)
                     horse, placement = PlacementService.create_new_arrival(
                         name=form.cleaned_data['name'],
                         sex=form.cleaned_data.get('sex') or '',
@@ -2457,7 +2468,7 @@ def new_arrival(request):
         stable_id = request.GET.get('stable')
         if stable_id and stable_id.isdigit():
             initial['stable'] = stable_id
-        form = NewArrivalForm(initial=initial)
+        form = NewArrivalForm(initial=initial, new_owners=new_owners)
 
     if request.method == 'POST':
         # The form came back with an error: keep the panel showing what
@@ -2504,6 +2515,7 @@ def _bring_back(request, form, horse):
     chip = normalise_microchip(data.get('microchip') or '')
     try:
         with transaction.atomic():
+            save_new_owners(form)
             placement = PlacementService.arrive_horse(
                 horse,
                 owner=data['owner'],
@@ -2561,10 +2573,11 @@ def horse_arrive(request, pk):
     in_popup = is_popup_request(request)
 
     if request.method == 'POST':
-        form = SingleArrivalForm(request.POST)
+        form = SingleArrivalForm(request.POST, new_owners=can_add_owners(request.user))
         if form.is_valid():
             try:
                 with transaction.atomic():
+                    save_new_owners(form)
                     placement = PlacementService.arrive_horse(
                         horse,
                         owner=form.cleaned_data['owner'],
@@ -2601,7 +2614,7 @@ def horse_arrive(request, pk):
         primary_owner = horse.primary_owner
         if primary_owner:
             initial['owner'] = primary_owner.pk
-        form = SingleArrivalForm(initial=initial)
+        form = SingleArrivalForm(initial=initial, new_owners=can_add_owners(request.user))
 
     template = 'horses/partials/arrive_form.html' if in_popup else 'horses/horse_arrive.html'
     return render(request, template, {
@@ -2814,17 +2827,24 @@ def confirm_departures_bulk(request):
 
 @feature_required('horses')
 def manage_ownership_shares(request, pk):
-    """Manage fractional ownership shares for a horse.
+    """The Owners pop-up: who owns a horse, and their shares.
 
-    The one place ownership is edited. The open stay follows the primary
-    share on save, so livery is billed to whoever the Ownership card names.
+    The one place ownership is edited. "Set owners" in the hero facts,
+    "Owners" in the More menu and "Change owners" on the edit page all
+    open it. A direct visit gets the same form on a full page. The open
+    stay follows the primary share on save, so livery is billed to whoever
+    the Ownership card names.
+
+    ``?from=edit`` (the edit page): a save answers in the sheet with what
+    changed, and replaces the owners on the edit page out-of-band, so the
+    details typed there are not lost to a refresh.
     """
-    from ..services import PlacementService
-
     horse = get_object_or_404(Horse, pk=pk)
+    in_popup = is_popup_request(request)
+    from_edit = in_popup and request.GET.get('from') == 'edit'
 
     if request.method == 'POST':
-        formset = OwnershipShareFormSet(request.POST, instance=horse)
+        formset = _ownership_formset(request, request.POST, instance=horse)
         saved = False
         if formset.is_valid():
             try:
@@ -2835,18 +2855,40 @@ def manage_ownership_shares(request, pk):
                 formset.report(error)
         if saved:
             _warn_if_incomplete_ownership(request, formset)
-            note = f"Ownership shares for {horse.name} updated."
+            note = f"Owners of {horse.name} saved."
             if change is not None:
                 note += _owner_change_note(change)
+            if from_edit:
+                return render(request, 'horses/partials/ownership_saved.html', {
+                    'horse': horse, 'note': note,
+                    'ownership_shares': _shares_for_summary(horse),
+                })
             messages.success(request, note)
+            if in_popup:
+                return popup_saved_response()
             return redirect('horse_detail', pk=horse.pk)
     else:
-        formset = OwnershipShareFormSet(instance=horse)
+        formset = _ownership_formset(request, instance=horse)
 
-    return render(request, 'horses/horse_ownership.html', {
+    post_url = reverse('horse_ownership', args=[horse.pk]) + ('?from=edit' if from_edit else '')
+    template = 'horses/partials/ownership_form.html' if in_popup else 'horses/horse_ownership.html'
+    return render(request, template, {
         'horse': horse,
         'formset': formset,
+        'in_popup': in_popup,
+        'post_url': post_url,
     })
+
+
+def _shares_for_summary(horse):
+    """The horse's ownership shares for the owners block of the edit page."""
+    return list(horse.ownership_shares.primary_first().select_related('owner'))
+
+
+def _ownership_formset(request, *args, **kwargs):
+    """The ownership rows. A person who may add owners gets "Add new owner"
+    in each row's owner picker."""
+    return OwnershipShareFormSet(*args, form_kwargs={'new_owners': can_add_owners(request.user)}, **kwargs)
 
 
 def _owners_from(request):

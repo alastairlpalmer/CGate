@@ -129,7 +129,9 @@ def finish_scheduled_run(run, result):
     run.finished_at = timezone.now()
     run.result = str(result)[:500]
     run.save(update_fields=['status', 'finished_at', 'result'])
-    if result not in NO_HEARTBEAT_RESULTS:
+    # Only a word can mean "did nothing". A task can return any value (some
+    # return a dict of counts), and a dict cannot be looked up in a set.
+    if not (isinstance(result, str) and result in NO_HEARTBEAT_RESULTS):
         ping_heartbeat(run.task_name)
 
 

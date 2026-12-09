@@ -97,7 +97,7 @@ class OnePrimaryButtonTests(Base):
         main = _main(self.page(foal))
         self.assertEqual(main.count('btn-primary'), 1)
         self.assertIn('class="btn-secondary btn-xs">Wean</a>', main)
-        self.assertIn('Manage ownership', main)
+        self.assertIn('Change owners', main)
         self.assertNotIn('Set Ownership', main)
 
     def test_horse_not_placed_has_one_log_arrival(self):
@@ -129,7 +129,7 @@ class NamesTests(Base):
                                       date_covered=self.today - timedelta(days=16),
                                       status=BreedingRecord.Status.COVERED)
         main = _main(self.page(mare))
-        for name in ('Record covering', 'See all records', 'Edit foal details', 'Manage ownership'):
+        for name in ('Record covering', 'See all records', 'Edit foal details', 'Change owners'):
             self.assertIn(name, main)
         # The Record tiles keep short nouns ("Foaling") under the "Record" heading.
         for old in ('+ Covering', 'btn-xs">Foaling<', '>Details<', '>Manage<', 'All records &rarr;', '+ Condition'):
@@ -354,14 +354,18 @@ class PhotoActionTests(Base):
         horse = self.horse()
         plain = HorsePhoto.objects.create(horse=horse, image=_photo('a.jpg'))
         injury = HorsePhoto.objects.create(horse=horse, image=_photo('b.jpg'), category='injury')
+        marks = HorsePhoto.objects.create(horse=horse, image=_photo('c.jpg'), category='markings')
         self.client.post(reverse('horse_photo_set_profile', args=[plain.pk]))
         main = _main(self.page(horse))
         grid = main.split('>Photos</h2>', 1)[1]
         self.assertEqual(grid.count('data-testid="profile-mark"'), 1)
-        self.assertEqual(grid.count('class="photo-menu-btn'), 2)
-        # The profile photo has no "Use as profile picture"; the other one has.
+        self.assertEqual(grid.count('class="photo-menu-btn'), 3)
+        # The profile photo has no "Use as profile picture"; a different
+        # photo has. A photo of an injury has Delete only: a wound is not
+        # a profile picture (the owner's decision, December 2026).
         self.assertNotIn(reverse('horse_photo_set_profile', args=[plain.pk]), grid)
-        self.assertIn(reverse('horse_photo_set_profile', args=[injury.pk]), grid)
+        self.assertIn(reverse('horse_photo_set_profile', args=[marks.pk]), grid)
+        self.assertNotIn(reverse('horse_photo_set_profile', args=[injury.pk]), grid)
         self.assertIn('>Injury</span>', grid)
         self.assertNotIn('>Condition</span>', grid)
         # Delete has Undo, so no confirm.

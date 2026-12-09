@@ -14,7 +14,6 @@ from decimal import Decimal
 from io import StringIO
 
 from django.core.management import call_command
-from django.forms import FileField
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -254,20 +253,14 @@ class MovingSharesTests(OwnershipSyncTests):
         self.assertContains(response, 'exactly 100%')
         self.assertEqual(self._shares(), [('Milly Hine', Decimal('100.00'))])
 
-    def test_the_horse_edit_page_moves_the_open_stay_to_the_new_primary_owner(self):
-        from core.forms import HorseForm
+    def test_the_owners_pop_up_moves_the_open_stay_to_the_new_primary_owner(self):
+        # The horse edit page no longer has the rows: the Owners pop-up is
+        # the one place that changes owners.
         milly = self._share(self.milly, 60, primary=True)
         maite = self._share(self.maite, 40)
-        form = HorseForm(instance=self.horse)
-        horse_fields = {}
-        for name, field in form.fields.items():
-            value = form[name].value()
-            if value is None or value is False or isinstance(field, FileField):
-                continue
-            horse_fields[name] = 'on' if value is True else value
-        response = self._post(reverse('horse_update', args=[self.horse.pk]), [
+        response = self._post(reverse('horse_ownership', args=[self.horse.pk]), [
             (milly, self.milly, '60', False, False),
             (maite, self.maite, '40', True, False),
-        ], extra=horse_fields)
+        ])
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self._open_stay().owner, self.maite)

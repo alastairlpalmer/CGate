@@ -25,8 +25,10 @@ def owners_csv(request):
     owners = Owner.objects.order_by('is_archived', 'name')
     return csv_response(
         f'owners-{_stamp()}',
-        ['Name', 'Email', 'Phone', 'Address', 'Account code', 'Archived'],
-        ([o.name, o.email, o.phone, o.address, o.account_code, o.is_archived] for o in owners),
+        ['Name', 'Email', 'Phone', 'Address', 'Account code', 'Archived',
+         'Send invoices to', 'Send updates to', 'Prefers'],
+        ([o.name, o.email, o.phone, o.address, o.account_code, o.is_archived,
+          o.invoice_email, o.updates_email, o.get_preferred_channel_display()] for o in owners),
     )
 
 
@@ -140,6 +142,7 @@ def owner_email_ok(request, pk):
     owner = get_object_or_404(Owner, pk=pk)
     owner.email_bounced_at = None
     owner.email_bounce_reason = ''
-    owner.save(update_fields=['email_bounced_at', 'email_bounce_reason'])
+    owner.email_bounced_address = ''
+    owner.save(update_fields=['email_bounced_at', 'email_bounce_reason', 'email_bounced_address'])
     messages.success(request, "Emails to this owner will be sent again.")
     return redirect('owner_detail', pk=owner.pk)

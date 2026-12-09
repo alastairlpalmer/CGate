@@ -10,11 +10,12 @@ viewer), group and key (together one name for each row, so that each row
 is its own set in the viewer), of (what the photos show, for a screen
 reader: "Cut front leg"), day (optional: "Day 2").
 {% endcomment %}
+{% load ui_extras %}
 <div class="flex flex-wrap gap-1.5 mt-1.5" data-testid="photo-strip">
     {% for photo in photos %}
     <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
        data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ title }}"
-       data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="{{ group }}-{{ key }}">
+       data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% photo_viewer_actions photo as viewer_actions %}{% if viewer_actions %}data-lightbox-actions="{{ viewer_actions }}"{% endif %} data-lightbox-group="{{ group }}-{{ key }}">
         <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
              alt="Photo {{ forloop.counter }} of {{ of }}{% if day %}, {{ day|lower }}{% endif %}"
              class="w-12 h-12 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">

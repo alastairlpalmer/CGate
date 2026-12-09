@@ -1,0 +1,15 @@
+{% comment %}
+A feature that is not out yet: a still of it under a sand tint, with
+"Coming very soon". The still is decoration (alt=""): the words beside it
+say what the feature is. Needs "poster" (its URL); "eager" loads it at once.
+{% endcomment %}
+<div class="relative overflow-hidden rounded-xl bg-parchment ring-1 ring-charcoal/10">
+    <img class="block aspect-[8/5] w-full object-cover" src="{{ poster }}" width="1280" height="800" alt="" loading="{% if eager %}eager{% else %}lazy{% endif %}">
+    <div class="absolute inset-0 bg-sand/55" aria-hidden="true"></div>
+    <div class="absolute inset-0 bg-[#C9A45C]/25 mix-blend-multiply" aria-hidden="true"></div>
+    <p class="absolute inset-0 flex items-center justify-center p-4">
+        <span class="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 font-heading text-base font-semibold text-sand shadow-[0_12px_24px_-12px_rgba(0,0,0,0.5)]">
+            <span class="h-2 w-2 rounded-full bg-sand" aria-hidden="true"></span>Coming very soon
+        </span>
+    </p>
+</div>

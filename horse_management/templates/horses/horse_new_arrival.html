@@ -46,7 +46,7 @@
                     </div>
                     <div class="sm:col-span-2 empty:hidden" id="returning-panel" aria-live="polite" data-testid="returning-panel"
                          hx-get="{% url 'horse_new_arrival_check' %}" hx-trigger="input changed delay:500ms from:#id_microchip, input changed delay:500ms from:#id_name, change from:#id_date_of_birth"
-                         hx-include="#id_microchip, #id_name, #id_date_of_birth" hx-target="this" hx-swap="innerHTML" hx-select="unset" hx-push-url="false" hx-sync="this:replace">{% if returning.found %}{% include 'horses/partials/returning_panel.html' %}{% endif %}</div>
+                         hx-include="#id_microchip, #id_name, #id_date_of_birth" hx-target="this" hx-swap="innerHTML" hx-select="unset" hx-push-url="false" hx-sync="this:replace" hx-boost="false">{% if returning.found %}{% include 'horses/partials/returning_panel.html' %}{% endif %}</div>
                     <div>
                         <label for="id_sex" class="block text-sm font-medium text-charcoal">Sex</label>
                         {{ form.sex }}

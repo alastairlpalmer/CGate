@@ -39,6 +39,10 @@ from core.views import (
     user_update,
 )
 
+# A visitor who is not signed in gets the "not found" page in the
+# public site's style (marketing.views.not_found).
+handler404 = 'marketing.views.not_found'
+
 urlpatterns = [
     path('_health/', health_check, name='health_check'),
     path('_health/web/', web_health_check, name='web_health_check'),
@@ -119,8 +123,12 @@ urlpatterns = [
     # C-vet (docs/C_VET_PLAN.md). The prefix is the service worker's scope.
     path('c-vet/', include('cvet.urls')),
     path('training/', include('training.urls')),
+    path('staff/', include('staff.urls')),
     path('pedigree/', include('pedigree.urls')),
     path('xero/', include('xero_integration.urls')),
+    # Owner updates (docs/OWNER_UPDATES.md): /updates/ for the yard, /o/<key>/
+    # for an owner from a link. Every URL is 404 while OWNER_UPDATES_ENABLED is off.
+    path('', include('owner_updates.urls')),
 ]
 
 # Serve uploaded media through Django in production when SERVE_MEDIA=True

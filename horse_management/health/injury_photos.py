@@ -17,6 +17,7 @@ visit, so the link is stored one time.
 To see an injury needs View on Health. To add photos needs Full on Health.
 """
 
+import json
 from dataclasses import dataclass
 
 from django import forms
@@ -29,6 +30,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from core import photo_details
 from core.forms import MultipleFileField
 from core.models import HorsePhoto
 from core.permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_feature_access
@@ -117,6 +119,12 @@ def _mark(photo, start):
     elif photo.from_treatment:
         text += ' · treatment'
     photo.viewer_caption = f'{text}: {photo.caption}' if photo.caption else text
+    photo.viewer_details = photo_details.as_attribute(
+        ('Day', photo.day_label),
+        ('Date', photo_details.day_text(photo.taken_on)),
+        ('From', 'Vet visit' if photo.from_visit else 'Treatment' if photo.from_treatment else ''),
+        ('Note', photo.caption),
+    )
     return photo
 
 
@@ -171,7 +179,7 @@ def timeline_photo_days(conditions):
         return []
     photos = list(HorsePhoto.objects.filter(
         condition_link__condition__in=list(by_pk),
-    ).select_related('condition_link'))
+    ).select_related('condition_link', 'horse'))
     photos.sort(key=lambda photo: (photo.taken_on, photo.pk))
     days = {}
     for photo in photos:
@@ -200,6 +208,20 @@ def detail_context(request, condition, **more):
     # The pair shows a change over time: it needs photos from two days.
     pair = (photos[0], photos[-1]) if len(groups) > 1 else None
     can_change = has_feature_access(request.user, 'health', LEVEL_FULL)
+    in_popup = is_popup_request(request)
+    # The viewer has "Delete" and "Use as profile picture" for a person who
+    # can change the photos of the horse, as in the horse's Photos card.
+    # From the page of the injury, the action comes back to that page; from
+    # the pop-out, it shows the horse page.
+    if has_feature_access(request.user, 'horses', LEVEL_FULL):
+        from core.views.horses import _profile_source
+
+        horse = condition.horse
+        source = _profile_source(horse.photo.name if horse.photo else '', photos)
+        next_url = '' if in_popup else reverse('injury_detail', args=[condition.pk])
+        for photo in photos:
+            photo.viewer_actions = json.dumps(
+                photo_details.actions(photo, source.pk if source else None, next_url))
     return {
         'condition': condition,
         'horse': condition.horse,
@@ -208,7 +230,7 @@ def detail_context(request, condition, **more):
         'photo_count': len(photos),
         'day_now': max((today - condition.start_date).days, 0),
         'can_change': can_change,
-        'in_popup': is_popup_request(request),
+        'in_popup': in_popup,
         # The vet visits of the injury, and the ones that can join it (plan 9.9).
         **visits_context(condition, can_change),
         # The care that the yard gave, newest first (docs/INJURY_CARE_PLAN.md, 2.2).

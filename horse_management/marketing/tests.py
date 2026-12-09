@@ -1,12 +1,15 @@
 """The public marketing pages and the choice at ``/``."""
 
+import re
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils.html import escape
 
 from core.roles_testutils import make_user_with_access
 
-PAGES = ('marketing:pricing', 'marketing:contact')
-OLD_PAGES = ('marketing:features', 'marketing:about')
+PAGES = ('marketing:pricing', 'marketing:about', 'marketing:contact')
+OLD_PAGES = ('marketing:features',)
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
@@ -17,6 +20,11 @@ class SiteOnTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'marketing/home.html')
         self.assertIn('Cookie', response['Vary'])
+
+    def test_the_privacy_page_links_a_visitor_back_to_home(self):
+        # The footer of every public page links to it (Privacy, Cookies).
+        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to Cgate home</a>',
+                      self.client.get(reverse('privacy_policy')).content.decode())
 
     def test_a_signed_in_user_at_the_root_gets_the_dashboard(self):
         user = make_user_with_access('yard', dashboard='full')
@@ -40,42 +48,163 @@ class SiteOnTests(TestCase):
         response = self.client.post('/')
         self.assertNotEqual(response.status_code, 200)
 
-    def test_the_old_features_and_about_pages_go_to_their_home_sections(self):
-        self.assertRedirects(self.client.get(reverse('marketing:features')), '/#features',
+    def test_features_goes_to_the_yard_features_page(self):
+        # Decision of 9 December 2026: /features/ and the menu's Features go to the Yard page, not to Home.
+        self.assertRedirects(self.client.get(reverse('marketing:features')), '/features/yard/',
                              status_code=301, fetch_redirect_response=False)
-        self.assertRedirects(self.client.get(reverse('marketing:about')), '/#about',
-                             status_code=301, fetch_redirect_response=False)
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('href="/#features"', html)
+        # The menu twice (wide and phone), the button, and the footer's Yard.
+        self.assertEqual(html.count('href="/features/yard/" class="'), 4)
+        self.assertIn('See all the features', html)
+        self.assertIn('aria-current="page">Features', self.client.get('/features/yard/').content.decode())
+        self.assertIn('aria-current="true">Features', self.client.get('/features/office/').content.decode())
+
+    def test_home_says_horse_crm_and_its_results(self):
+        from .content import RESULTS
+
+        html = self.client.get('/').content.decode()
+        self.assertIn('The horse CRM for your yard: manage quicker, get paid faster', html)
+        self.assertIn('A horse CRM for your whole yard', html)
+        for _icon, result, short, _how in RESULTS:
+            self.assertIn(result, html)
+            self.assertIn(escape(short), html)
+
+    def test_the_pages_have_their_simple_motion_hooks(self):
+        # js/marketing.js "Simple motion": parts rise into place once; nothing is hidden without the script
+        # (the hiding needs .mk-reveal-on, which only the script adds).
+        home = self.client.get('/').content.decode()
+        self.assertGreaterEqual(home.count('data-reveal-group'), 2)
+        self.assertNotIn('mk-reveal-on', home)
+        pricing = self.client.get(reverse('marketing:pricing')).content.decode()
+        self.assertIn('data-reveal-group data-reveal-step="35"', pricing)
+        self.assertIn('mk-band mk-lift', pricing)
+        contact = self.client.get(reverse('marketing:contact')).content.decode()
+        self.assertIn('data-contact-form', contact)
+        self.assertIn('<span data-send-label>Send</span>', contact)
+
+    def test_training_is_about_work_races_and_fitness_not_charges(self):
+        # Your words of 9 December 2026: Training tracks work, race entries, fitness and condition.
+        for html in (self.client.get('/').content.decode(), self.client.get('/features/manage/').content.decode()):
+            self.assertIn('Enter horses in races', html)
+            self.assertIn('Track fitness and condition', html)
+            self.assertNotIn('Work charged to the owner', html)
+
+    def test_no_page_shows_a_template_note(self):
+        # A {# ... #} note on more than one line shows as text (it did in the footer, 9 December 2026).
+        for path in ('/', '/about/', '/pricing/', '/contact/', '/features/yard/', '/features/manage/',
+                     '/features/office/', '/xero-for-livery-yards/', '/how-to-choose-livery-yard-software/'):
+            html = self.client.get(path).content.decode()
+            self.assertNotIn('{#', html, path)
+            self.assertNotIn('{% comment', html, path)
+
+    def test_the_tab_row_holds_its_hidden_words(self):
+        # The tabs' hidden "(coming soon)" words are absolute: the row must be positioned, or they sit past its
+        # end and make Home wider than a phone (static/css/marketing.input.css, .mk-tabline).
+        from django.conf import settings
+
+        css = (settings.BASE_DIR / 'static' / 'css' / 'marketing.input.css').read_text()
+        self.assertIn('.mk-tabline { position: relative;', css)
+
+    def test_contact_answers_the_worries_about_moving(self):
+        # Your words of 9 December 2026: no numbered steps; how we help with the data move, set-up, a
+        # meeting in person, data safety and help.
+        from .content import CONTACT_SUPPORT
+
+        page = self.client.get('/contact/').content.decode()
+        self.assertIn('We make the move to Cgate easy', page)
+        for _icon, title, _line in CONTACT_SUPPORT:
+            self.assertIn(title, page)
+        self.assertNotIn('What happens next', page)
+        self.assertNotIn('We read your message', page)
+        # A short page: Phone and Number of horses share a row on a phone.
+        self.assertIn('grid grid-cols-2 items-end', page)
+
+    def test_a_design_partner_link_sets_the_topic(self):
+        from .models import ContactMessage
+
+        page = self.client.get('/contact/?topic=partner').content.decode()
+        self.assertIn('Use Training and Breeding first', page)
+        self.assertIn('name="topic" value="partner"', page)
+        self.assertNotIn('Use Training and Breeding first', self.client.get('/contact/').content.decode())
+        self.client.post('/contact/', {'topic': 'partner', 'name': 'Ann Lee', 'email': 'ann@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.PARTNER)
+
+    def test_the_film_section_heading(self):
+        self.assertIn('Automate your office – give them a platform that works', self.client.get('/').content.decode())
+
+    def test_the_hero_has_no_button_or_price(self):
+        # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
+        html = self.client.get('/').content.decode()
+        hero = html[html.index('aria-labelledby="hero-title"'):html.index('</section>', html.index('hero-title'))]
+        self.assertNotIn('mk-btn', hero)
+        self.assertNotIn('/pricing/', hero)
+        self.assertIn('Free 30-day trial', hero)
+
+    def test_the_about_page_tells_how_cgate_started(self):
+        from .content import ABOUT
+
+        html = self.client.get(reverse('marketing:about')).content.decode()
+        self.assertIn('A horse CRM, built on our own farm', html)
+        # Why we built it, in plain words.
+        self.assertIn('We manage a farm across two locations', html)
+        self.assertIn('We could pay someone to do the admin, or build a system to do it.', html)
+        # What it does for a yard: the results.
+        for _icon, result, _short, how in ABOUT['results']:
+            self.assertIn(result, html)
+            self.assertIn(escape(how), html)
+        for result in ('Get paid faster', 'Track expenses', 'Keep the team aligned', 'Keep owners informed'):
+            self.assertIn(result, html)
+        self.assertIn('How we work with you', html)
+        # The menu marks it, and Home links to it.
+        self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
+        self.assertIn('href="/about/"', self.client.get('/').content.decode())
 
     def test_home_holds_the_features_and_about_sections(self):
-        from .content import ADDONS, FEATURES
+        from .content import GROUPS
 
         html = self.client.get('/').content.decode()
-        for key in ['features', 'about'] + [item['key'] for item in FEATURES + ADDONS]:
+        for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
             self.assertIn(f'id="{key}"', html)
-        self.assertIn('Interactive map tracking of horses', html)
-        # The hero's stalls open each example horse's record.
-        for name in ('Bramble', 'Duke', 'Pip', 'Maple', 'Otis'):
-            self.assertIn(f'aria-label="See {name}\'s record"', html)
-        self.assertIn('id="horse-pip"', html)
-        self.assertIn('Dun Harley', html)
+        self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
+        # Training and Breeding are not out: greyed tabs in "See it working", each with a still under a
+        # sand tint, "Coming very soon", the design partner sign-up and their page. No block of their own.
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertIn('/static/marketing/videos/breeding.jpg', html)
+        self.assertIn('Become a design partner', html)
+        self.assertIn('href="/contact/?topic=partner"', html)
+        self.assertIn('href="/features/manage/#training"', html)
+        self.assertNotIn('build partner', html)
+        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
+        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
+        self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
+        self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
+        self.assertIn('Add a charge for Pip', html)
+        # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
+        # shows it; without the script the picture is one still.
+        self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
+        self.assertIn('Pause the demo', html)
+        self.assertIn('The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.', html)
+        self.assertIn('Make invoices', html)
+        self.assertIn('Invoice INV00216', html)
+        # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
+        for old in ('pattern id=', 'mk-reveal', 'mk-fade-in', 'Livery yard management</p>'):
+            self.assertNotIn(old, html)
+        self.assertIn('Emailed to Sarah Jones', html)
+        self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
-    def test_home_shows_the_app_working(self):
+    def test_the_heading_names_each_kind_of_yard(self):
+        from .content import HERO_YARDS
+
         html = self.client.get('/').content.decode()
-        for tab in ('dashboard', 'horses', 'maps', 'owners', 'invoicing'):
-            self.assertIn(f'id="panel-{tab}"', html)
-        for sub in ('overview', 'timeline', 'breeding'):
-            self.assertIn(f'data-subview="{sub}"', html)
-        self.assertIn('Foal due', html)                                      # Pip's breeding records
-        self.assertIn('data-view="create-amy"', html)                        # an owner's Create Invoice
-        self.assertIn('data-cursor', html)
-        self.assertIn('data-go="horse-duke"', html)
-        self.assertIn('data-view="horse-duke"', html)
-        self.assertIn('Owners · co-owned', html)                              # Duke
-        self.assertIn('data-pick-field="winter"', html)
-        self.assertIn('Resting since 1 October', html)
-        self.assertIn('(50.00% share)', html)                                # an invoice line, as in the app
-        self.assertIn('£707.50', html)
-        self.assertIn('id="i-horse"', html)                                  # the app's own icons
+        # A screen reader hears the whole list once; the changing word is hidden from it.
+        self.assertIn('<span class="sr-only">Yard management software for livery yards, racing yards, polo yards and '
+                      'studs</span>', html)
+        self.assertIn(f'data-rotate="{"|".join(HERO_YARDS)}">livery yards</span>', html)
+        # It goes round and round, so it needs a pause button (WCAG 2.2.2). The script shows it.
+        self.assertRegex(html, r'<button type="button" data-rotate-toggle aria-pressed="false" hidden')
+        self.assertIn('Pause the changing words', html)
 
     def test_each_page_opens_for_a_visitor(self):
         for name in PAGES:
@@ -98,11 +227,32 @@ class SiteOnTests(TestCase):
             self.assertIn('property="og:title"', html, url)
             self.assertIn(f'rel="canonical" href="http://testserver{url}"', html, url)
 
+    def test_get_in_touch_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
+        """A phone has room for one button beside the menu: "Get in touch" (the Contact page)."""
+        html = self.client.get(reverse('marketing:pricing')).content.decode()
+        header = html.split('<header', 1)[1].split('</header>', 1)[0]
+        bar, menu = header.split('id="site-menu"', 1)
+        touch = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)" >Get in touch</a>', bar)
+        self.assertEqual(len(touch), 1)
+        self.assertNotIn('hidden', touch[0].split())
+        self.assertIn('h-11', touch[0].split())                             # 44 px, for a finger
+        self.assertIn('bg-sand', touch[0].split())
+        # No "Ask for a demo" and no "Contact" link: the button is the way to the Contact page.
+        self.assertNotIn('Ask for a demo', header)
+        self.assertNotIn('>Contact</a>', header)
+        sign_in = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', bar).group(1).split()
+        self.assertIn('hidden', sign_in)                                    # not on a phone ...
+        self.assertIn('sm:inline-flex', sign_in)                            # ... from 640 px
+        in_menu = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', menu).group(1).split()
+        self.assertIn('sm:hidden', in_menu)                                 # the phone menu has it instead
+
     def test_a_signed_in_user_on_a_marketing_page_is_offered_the_app(self):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('Open Cgate', html)
-        self.assertNotIn('>Sign in</a>', html.split('</header>', 1)[0])
+        header = html.split('</header>', 1)[0]
+        open_app = re.search(r'<a href="/" class="([^"]*)">Open Cgate</a>', header).group(1).split()
+        self.assertNotIn('hidden', open_app)                                # on a phone too
+        self.assertNotIn('>Sign in</a>', header)
 
     def test_the_sign_in_page_links_back_home(self):
         html = self.client.get(reverse('login')).content.decode()
@@ -112,8 +262,12 @@ class SiteOnTests(TestCase):
         self.assertEqual(self.client.post(reverse('marketing:pricing')).status_code, 405)
 
 
+@override_settings(MARKETING_SITE_ENABLED=False)
 class SiteOffTests(TestCase):
-    """Off (the default): everything is as it was before the site."""
+    """Off (the default): everything is as it was before the site.
+
+    The switch is set off here, so these pass when it is on in the environment.
+    """
 
     def test_a_visitor_at_the_root_goes_to_sign_in(self):
         response = self.client.get('/')
@@ -126,11 +280,12 @@ class SiteOffTests(TestCase):
 
     def test_the_sign_in_page_has_no_home_link(self):
         self.assertNotIn('Back to Cgate home', self.client.get(reverse('login')).content.decode())
+        self.assertNotIn('Back to Cgate home', self.client.get(reverse('privacy_policy')).content.decode())
 
 
 GOOD_POST = {
     'topic': 'demo', 'name': 'Sam Rider', 'email': 'sam@example.com', 'phone': '',
-    'yard_name': 'Hill Farm', 'horses': '22', 'message': 'Line one\nLine <two>', 'consent': 'on',
+    'horses': '22', 'message': 'Line one\nLine <two>',
 }
 
 
@@ -152,7 +307,7 @@ class ContactFormTests(TestCase):
         response = self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertRedirects(response, reverse('marketing:contact') + '?sent=1')
         message = ContactMessage.objects.get()
-        self.assertEqual((message.name, message.horses, message.yard_name), ('Sam Rider', 22, 'Hill Farm'))
+        self.assertEqual((message.name, message.horses, message.topic), ('Sam Rider', 22, 'demo'))
         self.assertIsNotNone(message.emailed_at)
         self.assertEqual(len(mail.outbox), 1)
         email = mail.outbox[0]
@@ -160,7 +315,7 @@ class ContactFormTests(TestCase):
         self.assertEqual(email.reply_to, ['sam@example.com'])
         html = email.alternatives[0][0]
         self.assertIn('Line one<br>Line &lt;two&gt;', html)
-        self.assertIn('Thank you', self.client.get(response['Location']).content.decode())
+        self.assertIn("Thanks, we've got your message", self.client.get(response['Location']).content.decode())
 
     def test_without_a_team_address_the_message_is_still_saved(self):
         from django.core import mail
@@ -173,6 +328,36 @@ class ContactFormTests(TestCase):
         self.assertIsNone(ContactMessage.objects.get().emailed_at)
         self.assertEqual(mail.outbox, [])
 
+    def test_the_page_promises_a_reply_within_1_working_day(self):
+        self.assertIn('We reply within 1 working day', self.client.get(reverse('marketing:contact')).content.decode())
+        sent = self.client.get(reverse('marketing:contact') + '?sent=1').content.decode()
+        self.assertIn('We reply by email within 1 working day.', sent)
+
+    def test_how_they_found_cgate_is_saved_and_emailed(self):
+        from django.core import mail
+
+        from .models import ContactMessage
+
+        self.client.post(reverse('marketing:contact'), {**GOOD_POST, 'found_via': 'ai'})
+        self.assertEqual(ContactMessage.objects.get().found_via, 'ai')
+        self.assertIn('<strong>Found us through:</strong> An AI assistant, like ChatGPT, Copilot or Gemini',
+                      mail.outbox[0].alternatives[0][0])
+
+    def test_how_they_found_cgate_is_optional_and_from_the_list(self):
+        from django.core import mail
+
+        from .models import ContactMessage
+
+        html = self.client.get(reverse('marketing:contact')).content.decode()
+        self.assertIn('How did you find Cgate? (optional)', html)
+        self.assertIn('<option value="" selected>Choose one</option>', html)
+        self.client.post(reverse('marketing:contact'), GOOD_POST)
+        self.assertEqual(ContactMessage.objects.get().found_via, '')
+        self.assertNotIn('Found us through', mail.outbox[0].alternatives[0][0])
+        response = self.client.post(reverse('marketing:contact'), {**GOOD_POST, 'found_via': 'a friend'})
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
     def test_a_failed_email_keeps_the_message(self):
         from unittest import mock
 
@@ -184,15 +369,23 @@ class ContactFormTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIsNone(ContactMessage.objects.get().emailed_at)
 
-    def test_consent_and_name_and_email_are_needed(self):
+    def test_only_name_and_email_are_needed(self):
         from .models import ContactMessage
 
-        response = self.client.post(reverse('marketing:contact'), {'topic': 'demo'})
+        response = self.client.post(reverse('marketing:contact'), {})
         self.assertEqual(response.status_code, 400)
         html = response.content.decode()
-        self.assertIn('Tick this box', html)
+        self.assertIn('Enter your name.', html)
         self.assertIn('aria-invalid="true"', html)
         self.assertEqual(ContactMessage.objects.count(), 0)
+        # A short form: no topic question, no yard name and no box to tick.
+        form = self.client.get(reverse('marketing:contact')).content.decode()
+        for gone in ('What can we help with?', 'Yard name', 'type="checkbox"'):
+            self.assertNotIn(gone, form)
+        self.assertIn('We use your details only to reply to you.', form)
+        # With no topic, a message is a demo request.
+        self.client.post(reverse('marketing:contact'), {'name': 'Sam', 'email': 'sam@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, 'demo')
 
     def test_a_bot_that_fills_the_hidden_field_is_thanked_and_ignored(self):
         from django.core import mail
@@ -212,85 +405,123 @@ class ContactFormTests(TestCase):
         response = self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertEqual(response.status_code, 429)
         self.assertEqual(ContactMessage.objects.count(), 3)
+        self.assertNotIn('data-error-summary', response.content.decode())   # no field is wrong
+
+    def test_errors_are_listed_at_the_top_with_a_link_to_each_field(self):
+        html = self.client.post(reverse('marketing:contact'), {'email': 'nope'}).content.decode()
+        opening = re.search(r'<div [^>]*data-error-summary[^>]*>', html).group(0)
+        self.assertIn('tabindex="-1"', opening)                             # js/marketing.js focuses it
+        summary = html.split(opening, 1)[1].split('</div>', 1)[0]
+        self.assertIn('Check these answers', summary)
+        self.assertEqual(re.findall(r'<a href="#([^"]+)"[^>]*>([^<]+)</a>', summary), [
+            ('id_name', 'Enter your name.'),
+            ('id_email', 'Enter an email address like name@example.com.'),
+        ])
+        # It comes first in the form, and the message by each field stays.
+        self.assertLess(html.index(opening), html.index('id="id_name"'))
+        self.assertIn('id="id_name-error"', html)
+
+    def test_a_page_without_errors_has_no_summary(self):
+        self.assertNotIn('data-error-summary', self.client.get(reverse('marketing:contact')).content.decode())
+
+    def test_a_field_with_an_error_has_a_red_edge(self):
+        from .forms import INPUT, INPUT_INVALID
+
+        html = self.client.post(reverse('marketing:contact'), {'topic': 'demo', 'email': 'nope'}).content.decode()
+        name = re.search(r'<input [^>]*id="id_name"[^>]*>', html).group(0)
+        phone = re.search(r'<input [^>]*id="id_phone"[^>]*>', html).group(0)
+        self.assertIn('aria-invalid="true"', name)
+        self.assertIn(f'class="{INPUT_INVALID}"', name)
+        self.assertIn('border-error-red', INPUT_INVALID.split())
+        self.assertNotIn('aria-invalid', phone)
+        self.assertIn(f'class="{INPUT}"', phone)
+        # A field's edge is 3:1 or more on white: sage (5.1:1), not sand (1.3:1).
+        self.assertIn('border-sage', INPUT.split())
+        self.assertNotIn('border-sand', INPUT)
+
+    def test_the_stylesheet_has_the_field_classes(self):
+        """forms.py sets these classes; marketing.input.css reads it, or Tailwind would not build them."""
+        from pathlib import Path
+
+        from django.contrib.staticfiles import finders
+
+        css = Path(finders.find('css/marketing.css')).read_text()
+        for selector in ('.border-sage', '.border-error-red', '.focus\\:border-forest', '.focus\\:ring-forest'):
+            self.assertIn(selector, css)
 
     def test_a_link_can_choose_the_topic(self):
         html = self.client.get(reverse('marketing:contact') + '?topic=pricing').content.decode()
-        self.assertRegex(html, r'value="pricing"[^>]*checked')
+        self.assertRegex(html, r'<input type="hidden" name="topic" value="pricing"')
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
 class PricingTests(TestCase):
+    """Three tiers by the size of the yard, each with every feature (decision of 9 December 2026)."""
 
-    def test_core_and_pro_have_one_price_per_horse(self):
+    def test_each_tier_has_one_price_with_every_feature(self):
         from decimal import Decimal
 
-        from .content import quote
+        from .content import BANDS, quote
 
-        self.assertEqual(quote(1, 'core')['per_horse'], Decimal('5'))
-        self.assertEqual(quote(1, 'pro')['per_horse'], Decimal('7'))     # Core + maps (+1) + invoicing (+1)
-
-    def test_the_quote_adds_the_add_ons_per_horse(self):
-        from decimal import Decimal
-
-        from .content import quote
-
-        q = quote(22, 'pro')
-        self.assertEqual(q['monthly'], Decimal('154'))
-        self.assertEqual(q['percent'], 25)
-        self.assertEqual(q['offer_label'], '£115.50')
-        q = quote(10, 'core', ['training', 'breeding'])                  # 5 + 1.50 + 0.50
-        self.assertEqual(q['monthly'], Decimal('70'))
-        self.assertEqual(q['partner'], ['Training', 'Breeding'])
-        self.assertEqual(q['percent'], 50)
-        self.assertEqual(q['offer_label'], '£35')
+        self.assertEqual([(band['up_to'], band['price']) for band in BANDS],
+                         [(30, Decimal('39')), (99, Decimal('149')), (None, Decimal('279'))])
+        self.assertEqual([band['horses_label'] for band in BANDS],
+                         ['Up to 30 horses', '31 to 99 horses', '100 horses or more'])
+        self.assertEqual([band['year_label'] for band in BANDS], ['£390', '£1,490', '£2,790'])  # 2 months free
+        for horses, key in ((1, 'small'), (30, 'small'), (31, 'medium'), (99, 'medium'), (100, 'large'),
+                            (5000, 'large')):
+            self.assertEqual(quote(horses)['band']['key'], key, horses)
 
     def test_bad_input_is_made_safe(self):
         from .content import EXAMPLE_HORSES, quote, quote_from_spec
 
         self.assertEqual(quote('lots')['horses'], EXAMPLE_HORSES)
         self.assertEqual(quote(-4)['horses'], 1)
-        self.assertEqual(quote(150)['horses'], 150)                      # no size limit
         self.assertEqual(quote(10**9)['horses'], 100_000)
-        self.assertEqual(quote(5, 'gold')['plan']['key'], 'pro')
-        self.assertEqual(quote_from_spec('horses=5&plan=core&addons=nope,training')['addon_keys'], ['training'])
+        self.assertEqual(quote_from_spec('band=medium')['band']['key'], 'medium')
+        self.assertIsNone(quote_from_spec('band=gold'))
+        # An older link with a plan and add-ons: only the horses count now.
+        self.assertEqual(quote_from_spec('horses=5&plan=core&addons=nope,training')['band']['key'], 'small')
         self.assertIsNone(quote_from_spec('plan=core'))
 
-    def test_the_page_opens_on_pro_with_the_default_quote(self):
+    def test_the_page_shows_every_feature_as_a_tag_then_the_tiers(self):
+        from .content import PRICING_TAGS
+
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('data-out="monthly">£140</span>', html)      # 20 x 7
-        self.assertIn('a month + VAT', html)
-        self.assertIn('Onboarding included', html)
-        for worry in ('Can we try it first?', 'Do we have to type in all our data?', 'What support do we get?',
-                      'How does billing work?', 'What if we want to leave?'):
+        self.assertIn('Every feature, in every tier', html)
+        for tag in PRICING_TAGS:
+            self.assertIn(escape(tag), html)
+        self.assertIn('coming very soon', html)
+        for price in ('£39', '£149', '£279'):
+            self.assertIn(f'>{price}</span>', html)
+        self.assertEqual(html.count('Start a free trial'), 3)
+        self.assertIn('href="/contact/?band=medium&amp;topic=offer"', html)
+        for worry in ('Can we try it first?', 'How does billing work?', 'How do you count horses?',
+                      'Do you charge for each member of staff?'):
             self.assertIn(worry, html)
-        self.assertIn('Interactive map tracking of horses', html)
-        self.assertIn('Farrier tracking', html)
-        self.assertIn('Coming next', html)
-        self.assertRegex(html, r'value="pro"[^>]*checked')
-        self.assertNotRegex(html, r'value="training"[^>]*checked')
-        self.assertNotIn('C-vet', html)
+        # No slider, no plans, no add-ons and no sign-up offer.
+        for old in ('type="range"', 'data-bands-form', 'per horse', 'sign-up offer', '% off', 'C-vet'):
+            self.assertNotIn(old, html)
+        self.assertNotRegex(html, r'\b(Core|Pro)\b')
+        self.assertNotIn('class="mk-band mk-lift is-current"', html)
 
-    def test_a_large_yard_gets_a_price_with_no_cut_off(self):
-        html = self.client.get(reverse('marketing:pricing') + '?horses=150').content.decode()
-        self.assertIn('data-out="monthly">£1,050</span>', html)    # 150 x 7
-        self.assertNotIn('More than 60', html)
+    def test_a_link_with_horses_marks_that_yards_tier(self):
+        html = self.client.get(reverse('marketing:pricing') + '?horses=45').content.decode()
+        self.assertEqual(len(re.findall(r'class="mk-band mk-lift is-current"', html)), 1)
+        self.assertRegex(html, r'class="mk-band mk-lift is-current" aria-current="true" aria-labelledby="band-medium"')
 
-    def test_a_link_can_open_the_calculator_with_choices(self):
-        html = self.client.get(reverse('marketing:pricing') + '?plan=core&horses=12&addon=training').content.decode()
-        self.assertIn('data-out="monthly">£78</span>', html)       # 12 x 6.50
-        self.assertRegex(html, r'value="core"[^>]*checked')
-        self.assertRegex(html, r'value="training"[^>]*checked')
-        self.assertIn('50% off', html)
-
-    def test_claim_this_offer_carries_the_quote_to_the_contact_page(self):
-        url = reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding&topic=offer'
-        html = self.client.get(url).content.decode()
-        self.assertIn('Your quote', html)
-        self.assertIn('£121', html)                                # 22 x 5.50
-        self.assertIn('Core + Breeding', html)
-        self.assertIn('50% off your first 6 months: £60.50 a month', html)
-        self.assertRegex(html, r'name="horses" value="22"')
-        self.assertRegex(html, r'value="offer"[^>]*checked')
+    def test_a_tiers_button_carries_it_to_the_contact_page(self):
+        html = self.client.get(reverse('marketing:contact') + '?band=medium&topic=offer').content.decode()
+        self.assertIn('Your price', html)
+        self.assertIn('£149 <span', html)
+        self.assertIn('Medium yard (31 to 99 horses), with every feature', html)
+        self.assertIn('Or £1,490 a year: 2 months free', html)
+        self.assertRegex(html, r'<input type="hidden" name="topic" value="offer"')
+        # An older link with horses gives that yard's tier.
+        old = self.client.get(reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding').content.decode()
+        self.assertIn('£39 <span', old)
+        self.assertIn('22 horses &middot; Small yard', old)
+        self.assertRegex(old, r'name="horses" value="22"')
 
 
 @override_settings(
@@ -306,13 +537,56 @@ class QuoteMessageTests(TestCase):
         from .models import ContactMessage
 
         cache.clear()
-        post = {**GOOD_POST, 'topic': 'offer', 'quote_spec': 'horses=22&plan=pro&addons='}
+        post = {**GOOD_POST, 'topic': 'offer', 'quote_spec': 'band=medium'}
         self.client.post(reverse('marketing:contact'), post)
         message = ContactMessage.objects.get()
-        self.assertIn('22 horses', message.quote)
-        self.assertIn('Pro · £154 a month + VAT', message.quote)
-        self.assertIn('25% off for 6 months (£115.50 a month)', message.quote)
-        self.assertIn('£154 a month + VAT', mail.outbox[0].alternatives[0][0])
+        self.assertEqual(message.quote, 'Medium yard (31 to 99 horses) · £149 a month + VAT, or £1,490 a year')
+        self.assertIn('£149 a month + VAT', mail.outbox[0].alternatives[0][0])
+
+
+class DemoDatesTests(TestCase):
+    """The hero's invoice is for last month, with its real days (docs/MARKETING_SITE_PLAN.md, F9)."""
+
+    def test_the_invoice_is_for_last_month_with_its_real_days(self):
+        from datetime import date
+
+        from .demo import home
+
+        invoice = home(date(2027, 3, 10))['hero_invoice']                    # last month: February, 28 days
+        self.assertEqual((invoice['number'], invoice['owner'], invoice['horse'], invoice['month']),
+                         ('INV00216', 'Sarah Jones', 'Pip', 'February'))
+        self.assertEqual(invoice['lines'], [('Full livery, 28 days', '£560.00'), ('Farrier: shod all round', '£95.00'),
+                                            ('Wormer', '£12.50')])
+        self.assertEqual(invoice['total'], '£667.50')                        # 28 x 20 + 95 + 12.50
+        july = home(date(2027, 8, 3))['hero_invoice']                        # last month: July, 31 days
+        self.assertEqual((july['month'], july['total']), ('July', '£727.50'))
+        january = home(date(2027, 1, 1))['hero_invoice']                     # across the new year
+        self.assertEqual((january['month'], january['lines'][0][0]), ('December', 'Full livery, 31 days'))
+
+
+
+@override_settings(MARKETING_SITE_ENABLED=True)
+class AreaTests(TestCase):
+    """The features are grouped as the app is: Yard, Manage and Office (decision of 7 December 2026)."""
+
+    def test_the_areas_follow_the_app_side_bar(self):
+        from .content import AREAS, areas
+
+        self.assertEqual([area['name'] for area in AREAS], ['Yard', 'Manage', 'Office'])
+        by_key = {area['key']: area for area in areas()}
+        self.assertEqual([g['key'] for g in by_key['yard']['groups']], ['horses', 'health', 'feed', 'maps'])
+        self.assertEqual([item['key'] for item in by_key['manage']['coming']], ['training', 'breeding'])
+        self.assertEqual([g['key'] for g in by_key['office']['groups']], ['owners', 'staff', 'invoicing', 'charges', 'xero'])
+
+    def test_home_shows_yard_and_office_with_no_plan_tags(self):
+        html = self.client.get('/').content.decode()
+        for key in ('yard', 'office', 'staff', 'charges', 'feed'):
+            self.assertIn(f'id="{key}"', html)
+        self.assertIn(escape("Logins, the week's rota, hours and holiday."), html)
+        # Every yard gets every feature: no plan tags.
+        self.assertIn('>Extras, checked by the office</span>', html)
+        self.assertNotIn('<span class="mk-tag">Pro</span>', html)
+        self.assertIn('Every yard gets all of it, from £39 a month, plus VAT.', html)
 
 
 class TrialAndNoticeTests(TestCase):
@@ -320,7 +594,307 @@ class TrialAndNoticeTests(TestCase):
     def test_home_and_faq_state_trial_and_notice(self):
         home = self.client.get('/').content.decode()
         self.assertIn('Free 30-day trial', home)
-        self.assertIn('1 month notice', home)
+        self.assertIn("1 month's notice", home)  # the hero's small print
         pricing = self.client.get('/pricing/').content.decode()
         self.assertIn('a free 30-day trial', pricing)
         self.assertIn('1 month&#x27;s notice', pricing)
+
+
+FILMS = override_settings(MARKETING_VIDEO_URL='https://videos.example.com/cgate/')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class FeaturePageTests(TestCase):
+    """A page for each area of the app, with its films (decision D10)."""
+
+    def html(self, area):
+        response = self.client.get(reverse('marketing:feature', args=[area]))
+        self.assertEqual(response.status_code, 200, area)
+        return response.content.decode()
+
+    def test_each_area_has_a_page_with_its_groups(self):
+        from .content import AREA_PAGES, area_page
+
+        for key in ('yard', 'manage', 'office'):
+            html = self.html(key)
+            self.assertIn('<h1 id="page-title"', html)
+            self.assertIn(escape(AREA_PAGES[key]['heading']), html)
+            # The tabs mark this area only.
+            for other in AREA_PAGES:
+                marked = rf'href="/features/{other}/"[^>]*aria-current="page"'
+                (self.assertRegex if other == key else self.assertNotRegex)(html, marked)
+            for group in area_page(key)['groups']:
+                self.assertIn(f'id="{group["key"]}"', html)
+        self.assertIn('Become a design partner', self.html('manage'))
+        self.assertIn('href="/contact/?topic=partner"', self.html('manage'))
+
+    def test_an_unknown_area_is_not_found(self):
+        self.assertEqual(self.client.get('/features/stud/').status_code, 404)
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_the_pages_are_not_found(self):
+        self.assertEqual(self.client.get('/features/yard/').status_code, 404)
+
+    def test_every_film_has_a_poster_and_its_steps(self):
+        from django.contrib.staticfiles import finders
+
+        from .content import AREAS, VIDEOS
+        from .videos import chapters
+
+        self.assertEqual({video['area'] for video in VIDEOS}, {area['key'] for area in AREAS})
+        for video in VIDEOS:
+            self.assertTrue(finders.find(f'marketing/videos/{video["key"]}.jpg'), video['key'])
+            steps, length = chapters(video['key'])
+            self.assertGreaterEqual(len(steps), 3, video['key'])
+            self.assertGreater(length, steps[-1][0], video['key'])
+            self.assertEqual([start for start, _ in steps], sorted(start for start, _ in steps), video['key'])
+
+    def test_without_the_films_on_line_each_shows_its_poster(self):
+        html = self.html('yard')
+        self.assertNotIn('<video', html)
+        self.assertIn('/static/marketing/videos/horses.jpg', html)
+        self.assertIn('Record a vaccination in two taps', html)
+        self.assertNotIn('data-start', html)
+        self.assertNotIn('VideoObject', html)
+
+    @FILMS
+    def test_with_the_films_on_line_each_plays_with_its_steps(self):
+        html = self.html('office')
+        self.assertIn('<source src="https://videos.example.com/cgate/office.mp4" type="video/mp4">', html)
+        self.assertIn('<source src="https://videos.example.com/cgate/office.webm" type="video/webm; codecs=&quot;vp9&quot;">',
+                      html)
+        self.assertRegex(html, r'<video [^>]*muted[^>]*playsinline[^>]*preload="none"[^>]*poster="/static/marketing/videos/office.jpg"')
+        from .videos import chapters
+
+        steps, _length = chapters('office')
+        first_step = round(steps[0][0], 2)  # From the captions file: it moves with each new render.
+        self.assertIn(f'data-start="{first_step:g}"', html)
+        self.assertNotIn('horses.jpg', html)  # Yard's films are on the Yard page only.
+
+    @FILMS
+    def test_a_film_whose_features_are_not_out_shows_a_still(self):
+        # Training and Breeding are not out: the Manage page shows the still under a sand tint, with
+        # "Coming very soon", and no film, steps or video search data.
+        html = self.html('manage')
+        self.assertIn('Coming very soon', html)
+        self.assertIn('/static/marketing/videos/training.jpg', html)
+        self.assertNotIn('<video', html)
+        self.assertNotIn('data-start', html)
+        self.assertNotIn('VideoObject', html)
+        self.assertIn('in this picture are invented', html)
+
+    @FILMS
+    def test_with_the_films_on_line_search_engines_see_each_film(self):
+        import json
+
+        found = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html('yard'), re.S)
+        films = json.loads(found.group(1))
+        self.assertEqual([film['name'] for film in films],
+                         ['Locations in Cgate', 'Horses in Cgate', 'Health in Cgate', 'A horse comes back in Cgate'])
+        self.assertEqual(films[0]['@type'], 'VideoObject')
+        self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/locations.mp4')
+        self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/locations.jpg'))
+        self.assertRegex(films[0]['duration'], r'^PT\d+S$')
+
+    @FILMS
+    def test_each_film_step_shows_its_time_and_jumps_there(self):
+        from .videos import chapters
+
+        html = self.html('yard')
+        start, label = chapters('locations')[0][0]
+        self.assertIn(f'data-start="{round(start, 2)}"', html)
+        self.assertRegex(html, rf'>{int(start) // 60}:{int(start) % 60:02d}</span>{re.escape(escape(label))}')
+        self.assertNotIn('Shows:', html)
+
+    def test_home_links_to_each_page(self):
+        html = self.client.get('/').content.decode()
+        for key in ('yard', 'manage', 'office'):
+            self.assertIn(f'href="/features/{key}/"', html)
+
+    def test_the_length_of_a_film_for_search_engines(self):
+        from .videos import iso_length
+
+        self.assertEqual(iso_length(46.9), 'PT47S')
+        self.assertEqual(iso_length(75), 'PT1M15S')
+        self.assertEqual(iso_length(0.2), 'PT1S')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True)
+class NotFoundTests(TestCase):
+    """S9: "not found" in the site's style for a visitor, the app's page for a user."""
+
+    def test_a_visitor_gets_the_site_page(self):
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateUsed(response, 'marketing/404.html')
+        html = response.content.decode()
+        self.assertIn("We can't find that page", html)
+        self.assertIn('href="/features/yard/"', html)
+        self.assertIn(f'href="{reverse("login")}"', html)
+
+    def test_a_signed_in_user_gets_the_app_page(self):
+        self.client.force_login(make_user_with_access('yard', dashboard='full'))
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateNotUsed(response, 'marketing/404.html')
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_it_is_the_app_page(self):
+        response = self.client.get('/no-such-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertTemplateNotUsed(response, 'marketing/404.html')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class HomeQuickVideoTests(TestCase):
+    """"See it working" on Home: short films cut from the real ones, Horses first."""
+
+    def test_the_tabs_are_horses_locations_finances_health_then_what_is_coming(self):
+        from .content import HOME_FILMS, VIDEOS
+
+        html = self.client.get('/').content.decode()
+        # Decision of 9 December 2026: 4 tabs, in this order.
+        self.assertEqual([film['tab'] for film in HOME_FILMS], ['Horses', 'Locations', 'Finances', 'Health'])
+        # Every full film that is out is in a Home film: Arrivals in Locations, Charges and Invoices in Finances.
+        used = {key for film in HOME_FILMS for key, _labels in film['parts']}
+        self.assertEqual(used, {video['key'] for video in VIDEOS if not video.get('soon')})
+        tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
+        # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
+        self.assertEqual(tabs, ['horses', 'locations', 'finances', 'health', 'training', 'breeding'])
+        self.assertEqual(html.count('data-quick-soon'), 2)
+        self.assertIn('Coming soon</span>', html)
+        self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
+        self.assertIn('id="quick-breeding" role="tabpanel"', html)
+        # One line under the tabs, with no vertical scroll bar (a negative margin made one).
+        self.assertIn('class="mk-tabline', html)
+        self.assertNotIn('-mb-px inline-flex h-11', html)
+        # A film cut from one full film links to it; a film cut from two links to each.
+        self.assertIn('href="/features/yard/#film-horses" class="mk-link inline-flex min-h-11 items-center">Watch the full video', html)
+        self.assertIn('href="/features/yard/#film-arrival" class="mk-link inline-flex min-h-11 items-center">Full video: A horse comes back', html)
+        self.assertIn('href="/features/office/#film-charges"', html)
+        self.assertIn('href="/features/office/#film-office"', html)
+        # Health shows the vet and the condition tracker.
+        self.assertIn('Vet visits and conditions', html)
+        self.assertIn('<li>Injuries and conditions, followed up</li>', html)
+        self.assertNotIn("<li>What&#x27;s due, and what&#x27;s overdue</li>", html)
+        self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
+
+    def test_without_the_films_on_line_each_tab_shows_its_poster(self):
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('<video', html)
+        # The poster of the first full film each is cut from.
+        for poster in ('horses', 'locations', 'charges', 'health'):
+            self.assertIn(f'/static/marketing/videos/{poster}.jpg', html)
+
+    @FILMS
+    def test_with_the_films_on_line_each_tab_plays_its_home_film(self):
+        from .content import HOME_FILMS
+
+        html = self.client.get('/').content.decode()
+        for film in HOME_FILMS:
+            self.assertIn(f'<source src="https://videos.example.com/cgate/home/{film["key"]}.mp4" type="video/mp4">', html)
+        self.assertNotIn('/quick/', html)
+        self.assertEqual(html.count('<video'), len(HOME_FILMS))  # One for each tab: not Training or Breeding.
+
+    def test_each_home_film_keeps_steps_that_its_full_films_have(self):
+        from .content import HOME_FILMS
+        from .videos import chapters
+
+        for film in HOME_FILMS:
+            self.assertGreater(film['speed'], 1, film['key'])
+            length = 0
+            for key, labels in film['parts']:
+                found, end = chapters(key)
+                starts = [start for start, _text in found] + [end]
+                texts = [text for _start, text in found]
+                for label in labels:
+                    self.assertIn(label, texts, (film['key'], key))
+                    length += starts[texts.index(label) + 1] - starts[texts.index(label)]
+            # About 10 to 16 seconds once faster (quick.py).
+            self.assertLess(length / film['speed'], 17.5, film['key'])
+
+    def test_locations_leads_the_yard_page(self):
+        html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        films = re.findall(r'<article id="film-([a-z]+)"', html)
+        self.assertEqual(films[0], 'locations')
+        self.assertIn('<h3 id="film-locations-title"', html)
+        self.assertRegex(html, r'id="film-locations-title"[^>]*>Locations</h3>')
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class TopicPageTests(TestCase):
+    """Pages made for one search each (docs/MARKETING_SITE_PLAN.md, 3.4)."""
+
+    def test_each_page_answers_its_search(self):
+        from .content import TOPIC_PAGES
+
+        for slug, page in TOPIC_PAGES.items():
+            html = self.client.get(f'/{slug}/').content.decode()
+            self.assertIn(f'<title>{escape(page["title"])}</title>', html, slug)
+            self.assertIn(escape(page['heading']), html, slug)
+            for title, _text in page['steps']:
+                self.assertIn(escape(title), html, slug)
+            for question, _answer in page['faq']:
+                self.assertIn(escape(question), html, slug)
+            for key in page['videos']:
+                self.assertIn(f'id="film-{key}"', html, slug)
+            # The price box shows only on a page with points (the Office pages).
+            self.assertEqual("In every yard's price: one price for your size of yard" in html, bool(page.get('points')),
+                             slug)
+            self.assertIn('Last updated <time datetime="2026-12-08">8 December 2026</time>', html, slug)
+
+    def test_the_buyers_guide_has_its_checks_and_says_when_cgate_is_not_right(self):
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['how-to-choose-livery-yard-software']
+        html = self.client.get('/how-to-choose-livery-yard-software/').content.decode()
+        self.assertIn('>10 checks</h2>', html)
+        for title, _look_for, in_cgate in page['checklist']:
+            self.assertIn(escape(title), html)
+            self.assertIn(escape(in_cgate), html)
+        self.assertIn('When Cgate is not the right choice', html)
+        self.assertIn('Cgate links to Xero only.', html)
+        self.assertIn('Cgate does not do bookings.', html)
+        self.assertIn('£39 a month up to 30 horses, £149 for 31 to 99 and £279 for 100 or more, plus VAT.', html)
+        self.assertIn('href="/features/yard/"', html)  # "Everything in Yard"
+
+    def test_the_spreadsheet_guide_compares_task_by_task(self):
+        from .content import TOPIC_PAGES
+
+        html = self.client.get('/livery-yard-spreadsheet/').content.decode()
+        self.assertIn('Which one fits your yard', html)
+        self.assertIn('Moving from a spreadsheet', html)
+        self.assertIn('>In Cgate</th>', html)
+        for task, sheet, cgate in TOPIC_PAGES['livery-yard-spreadsheet']['compare']:
+            self.assertIn(f'sm:py-3">{escape(task)}</th>', html)
+            self.assertIn(escape(sheet), html)
+            self.assertIn(escape(cgate), html)
+        self.assertNotIn('Who does what', html)
+        self.assertNotIn('When Cgate is not the right choice', html)
+
+    def test_the_xero_page_says_xero_only(self):
+        html = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('Not today. Cgate works with Xero only.', html)
+
+    def test_the_xero_page_says_cgate_is_the_yard_side_not_the_accounts(self):
+        html = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('Cgate is not accounting software.', html)
+        self.assertIn('Who does what', html)
+        self.assertIn(escape("Cgate: the yard's side"), html)
+        self.assertIn('Xero: your accounts', html)
+        self.assertIn('Is Cgate accounting software?', html)
+
+    def test_the_pages_link_to_each_other_and_from_office(self):
+        xero = self.client.get('/xero-for-livery-yards/').content.decode()
+        self.assertIn('href="/livery-yard-invoicing/"', xero)
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/xero-for-livery-yards/"', office)
+        self.assertIn('href="/livery-yard-invoicing/"', office)
+        # The Yard page's own links (the footer links every guide on every page).
+        yard = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        main = yard[yard.index('<main'):yard.index('</main>')]
+        self.assertNotIn('href="/xero-for-livery-yards/"', main)
+
+    @override_settings(MARKETING_SITE_ENABLED=False)
+    def test_with_the_site_off_they_are_not_found(self):
+        self.assertEqual(self.client.get('/xero-for-livery-yards/').status_code, 404)

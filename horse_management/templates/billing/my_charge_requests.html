@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}My Charge Requests - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The person's own charge requests (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+phase C1). Only their own: no other person's requests, no invoices.
+{% endcomment %}
+<div class="max-w-3xl mx-auto space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">My Charge Requests</h1>
+            <p class="page-subtitle">Charges you sent to the Office, and what the Office decided.</p>
+        </div>
+        {% if not can_bill %}
+        <a href="{% url 'charge_request_create' %}" hx-get="{% url 'charge_request_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Ask for a charge" class="btn-primary" data-testid="request-charge-button">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+            </svg>
+            Request a charge
+        </a>
+        {% endif %}
+    </div>
+
+    {% if charge_requests %}
+    <div class="card overflow-hidden">
+        <ul class="divide-y divide-light-sage" data-testid="my-charge-requests">
+            {% for req in charge_requests %}
+            <li class="list-card" data-testid="charge-request-row">
+                <div class="flex-1 min-w-0">
+                    <span class="list-card-title line-clamp-2">{{ req.description }}</span>
+                    <div class="list-card-meta">
+                        {{ req.date|date:"j M Y" }} &middot; {{ req.horse.name }}
+                        {% if req.feed_out_id %} &middot; Feed{% elif req.record_id %} &middot; Health record{% endif %}
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {% if req.status == 'waiting' %}
+                        <span class="badge-warning">Waiting</span>
+                        {% elif req.status == 'approved' %}
+                        <span class="badge-success">Approved</span>
+                        {% elif req.status == 'absorbed' %}
+                        <span class="badge-success">Approved: the yard pays</span>
+                        {% else %}
+                        <span class="badge-danger">Refused</span>
+                        {% endif %}
+                        {% if req.from_price_list %}<span class="badge-neutral">Price list</span>{% endif %}
+                    </div>
+                    {% if req.status != 'waiting' and req.decided_by %}
+                    <p class="list-card-meta mt-1">
+                        {% if req.status == 'refused' %}Refused{% else %}Approved{% endif %} by {{ req.decided_by.get_full_name|default:req.decided_by.get_username }}{% if req.decided_at %} on {{ req.decided_at|date:"j M Y" }}{% endif %}
+                    </p>
+                    {% endif %}
+                    {% if req.status == 'refused' and req.reason %}
+                    <p class="text-sm text-charcoal mt-1">Reason: {{ req.reason }}</p>
+                    {% elif req.status == 'absorbed' and req.reason %}
+                    <p class="text-sm text-charcoal mt-1">Note: {{ req.reason }}</p>
+                    {% endif %}
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="font-semibold text-charcoal tabular-nums">{{ req.amount|gbp }}</span>
+                    {% if req.status == 'approved' and req.charge and req.charge.amount != req.amount %}<span class="list-card-meta" data-testid="approved-amount">Approved at {{ req.charge.amount|gbp }}</span>{% endif %}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% include 'includes/pagination.html' %}
+    {% else %}
+    {% if can_bill %}
+    {% include 'includes/empty_state.html' with icon='pound' title='No charge requests' body='You have full access to Charges, so you add charges directly.' %}
+    {% else %}
+    {% url 'charge_request_create' as charge_request_create_url %}
+    {% include 'includes/empty_state.html' with icon='pound' title='No charge requests yet' body='Charges you send to the Office show here, with what the Office decided.' add_url=charge_request_create_url add_label='Request a charge' add_popup_title='Request charge' %}
+    {% endif %}
+    {% endif %}
+
+</div>
+{% endblock %}

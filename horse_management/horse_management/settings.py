@@ -5,6 +5,7 @@ Django settings for horse_management project.
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import environ
 from celery.schedules import crontab
@@ -104,10 +105,12 @@ INSTALLED_APPS = [
     'billing.apps.BillingConfig',
     'cvet.apps.CvetConfig',
     'training.apps.TrainingConfig',
+    'staff.apps.StaffConfig',
     'pedigree.apps.PedigreeConfig',
     'notifications.apps.NotificationsConfig',
     'xero_integration.apps.XeroIntegrationConfig',
     'marketing.apps.MarketingConfig',
+    'owner_updates.apps.OwnerUpdatesConfig',
 ]
 
 # Only add celery apps when not on Vercel (no worker process there)
@@ -122,6 +125,10 @@ MIDDLEWARE = [
     # First, so an oversized body is refused before anything reads it.
     'core.middleware.RequestSizeLimitMiddleware',
     'core.middleware.PermissionsPolicyMiddleware',
+    # X-Robots-Tag: only the public pages on SITE_URL's host may be in
+    # search results. Near the top, so it sees every answer, even one that
+    # a later middleware gives (a sign-in redirect, a static file).
+    'marketing.middleware.SearchIndexMiddleware',
     # Compress responses: the map pages carry field geometry as JSON and
     # gzip cuts them to a fifth. Django masks the CSRF token per request,
     # which is what makes compressing pages with forms safe (BREACH).
@@ -156,6 +163,9 @@ MIDDLEWARE = [
     # An htmx request that is sent to the sign-in page loads that page in
     # full; before, it left an empty screen. After HtmxMiddleware.
     'core.middleware.SignInRedirectMiddleware',
+    # A page with a form, asked for by the pop-up sheet, is put in the
+    # sheet; its save closes the sheet. Inside SignInRedirectMiddleware.
+    'core.middleware.PopupPageMiddleware',
     # Tells an open page which version the server runs (X-App-Version).
     'core.middleware.AppVersionMiddleware',
     # A tap gets the page without its frame (base.html, slim_page). This
@@ -186,6 +196,7 @@ TEMPLATES = [
                 'core.context_processors.location_maps',
                 'core.context_processors.barns',
                 'core.context_processors.training',
+                'core.context_processors.owner_updates',
                 'core.context_processors.google_sign_in',
                 'core.context_processors.page_frame',
                 'core.user_photos.context',
@@ -615,6 +626,22 @@ BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 # shows and every Training URL answers 404.
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
 
+# Owner updates (docs/OWNER_UPDATES.md): a weekly update drafted for each
+# horse, quick updates from a phone, race news, and a page for each owner
+# from a link. With it off no Updates link shows, nothing is drafted and
+# every Updates URL answers 404.
+OWNER_UPDATES_ENABLED = env.bool('OWNER_UPDATES_ENABLED', default=False)
+# A charge of this much or more holds the weekly update for a personal word.
+OWNER_UPDATES_LARGE_COST = env.int('OWNER_UPDATES_LARGE_COST', default=250)
+# No update email goes between these hours (local time). One sent then
+# waits for the end of them.
+OWNER_UPDATES_QUIET_START = env.int('OWNER_UPDATES_QUIET_START', default=21)
+OWNER_UPDATES_QUIET_END = env.int('OWNER_UPDATES_QUIET_END', default=7)
+# An owner's link runs out this many days after the last update it came with.
+OWNER_UPDATES_LINK_DAYS = env.int('OWNER_UPDATES_LINK_DAYS', default=90)
+# Days with no update before a horse is on the dashboard.
+OWNER_UPDATES_STALE_DAYS = env.int('OWNER_UPDATES_STALE_DAYS', default=14)
+
 # Celery Configuration
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://localhost:6379/0')
 CELERY_RESULT_BACKEND = env('CELERY_RESULT_BACKEND', default='django-db')
@@ -713,6 +740,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'core.tasks.apply_data_retention',
         'schedule': crontab(hour=BACKUP_HOUR, minute=45, day_of_week='sun'),
     },
+    # Delete messages from the public Contact page that are older than
+    # MARKETING_ENQUIRY_RETENTION_DAYS. Weekly, after the retention job
+    # above: the rule is counted in years.
+    'delete-old-enquiries': {
+        'task': 'marketing.tasks.delete_old_enquiries',
+        'schedule': crontab(hour=BACKUP_HOUR, minute=50, day_of_week='sun'),
+    },
     # Poll Xero for payments on pushed invoices. Runs daily before the
     # invoice-status promotion and reminder windows, so freshly-paid
     # invoices are marked paid before any overdue email could go out.
@@ -739,6 +773,17 @@ CELERY_BEAT_SCHEDULE = {
     'cvet-monthly-bills': {
         'task': 'cvet.tasks.bill_monthly',
         'schedule': crontab(day_of_month='1', hour=MONTHLY_INVOICE_HOUR, minute=0),
+    },
+    # Owner updates (docs/OWNER_UPDATES.md). Each does nothing while
+    # OWNER_UPDATES_ENABLED is off. The weekly drafts are ready on Friday
+    # morning; the updates sent in quiet hours go when they end.
+    'draft-owner-updates': {
+        'task': 'owner_updates.tasks.draft_weekly_owner_updates',
+        'schedule': crontab(hour=6, minute=10, day_of_week='fri'),
+    },
+    'send-queued-owner-updates': {
+        'task': 'owner_updates.tasks.send_queued_owner_updates',
+        'schedule': crontab(minute='*/15'),
     },
     # Promote SENT invoices past their due date to OVERDUE. Runs every day
     # (including weekends) before the reminder window.
@@ -882,6 +927,23 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
+# Where the films of the feature pages are (marketing/videos.py): a folder
+# on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:
+# the pages show each film's poster only.
+MARKETING_VIDEO_URL = env('MARKETING_VIDEO_URL', default='')
+# Proof for Google Search Console and Bing Webmaster Tools that the site is
+# yours, by the "HTML tag" method (GO_LIVE_CHECKLIST.md 8.3 and 8.4): the
+# code from each tag. Empty: no tag. The public pages carry the tags.
+GOOGLE_SITE_VERIFICATION = env('GOOGLE_SITE_VERIFICATION', default='')
+BING_SITE_VERIFICATION = env('BING_SITE_VERIFICATION', default='')
+# IndexNow (docs/AI_SEARCH_PLAN.md). Bing and the other IndexNow search
+# engines read this key at /<key>.txt, to check that a list of changed
+# pages comes from this site. Not a secret: anyone can read the file.
+INDEXNOW_KEY = env('INDEXNOW_KEY', default='')
+# Messages from the Contact page are deleted this many days after they
+# arrive (marketing.tasks.delete_old_enquiries, docs/DATA_RETENTION.md).
+# The privacy policy (templates/core/privacy.html) gives the same period.
+MARKETING_ENQUIRY_RETENTION_DAYS = env.int('MARKETING_ENQUIRY_RETENTION_DAYS', default=2 * 365)
 
 # Where the Django admin is mounted.
 # ----------------------------------
@@ -976,6 +1038,16 @@ SOFT_DELETE_RETENTION_DAYS = env.int('SOFT_DELETE_RETENTION_DAYS', default=30)
 # owner is anonymised this many years after their newest invoice: HMRC
 # needs invoices, with the name and address on them, kept for six years.
 OWNER_RETENTION_YEARS = env.int('OWNER_RETENTION_YEARS', default=6)
+# A member of staff who left is deleted this many years after the day they
+# left (staff/gdpr.py). Their emergency contact goes on the day they leave.
+STAFF_RETENTION_YEARS = env.int('STAFF_RETENTION_YEARS', default=6)
+# Hours, holiday and absence days, and the saved weeks of current staff are
+# deleted this many years after the day (staff/gdpr.py): minimum wage
+# records are kept for at least 6 years (staff/rules.py).
+STAFF_RECORDS_YEARS = env.int('STAFF_RECORDS_YEARS', default=6)
+# Rota shifts (a plan, not a record of hours) are deleted this many years
+# after the day (staff/gdpr.py).
+STAFF_ROTA_YEARS = env.int('STAFF_ROTA_YEARS', default=2)
 # Sign-in and account events (core.models.AuditEvent) are kept this long.
 AUDIT_EVENT_RETENTION_DAYS = env.int('AUDIT_EVENT_RETENTION_DAYS', default=2 * 365)
 # Background task records (core/jobs.py), removed by the nightly purge:
@@ -1141,6 +1213,11 @@ CSP_POLICY = {
 if POSTHOG_API_KEY and not POSTHOG_PROXY:
     CSP_POLICY['DIRECTIVES']['connect-src'] += [POSTHOG_HOST, POSTHOG_ASSET_HOST]
     CSP_POLICY['DIRECTIVES']['script-src'] += [POSTHOG_ASSET_HOST]
+
+# The films of the feature pages, when they are on another host.
+if MARKETING_VIDEO_URL.startswith(('https://', 'http://')):
+    _video_host = urlsplit(MARKETING_VIDEO_URL)
+    CSP_POLICY['DIRECTIVES']['media-src'] = ["'self'", f'{_video_host.scheme}://{_video_host.netloc}']
 
 # The "Sign in with Google" button posts a form to this site, which answers
 # with a redirect to Google. Chrome applies form-action to that redirect

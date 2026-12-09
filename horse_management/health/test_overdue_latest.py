@@ -24,6 +24,9 @@ class OverdueLatestOnlyTests(TestCase):
             name='Flu', interval_months=12, reminder_days_before=30,
         )
 
+    def overdue_figure(self, response):
+        return next(m['value'] for m in response.context['metrics'] if m['key'] == 'overdue')
+
     def _pair(self):
         """Superseded overdue record + fresh current one."""
         today = timezone.now().date()
@@ -41,7 +44,7 @@ class OverdueLatestOnlyTests(TestCase):
     def test_overview_ignores_superseded_vaccinations(self):
         self._pair()
         response = self.client.get(reverse('health_dashboard'))
-        self.assertEqual(response.context['stat_overdue_vax'], 0)
+        self.assertEqual(self.overdue_figure(response), 0)
         self.assertEqual(response.context['action_required'], [])
 
     def test_vaccination_list_overdue_filter_ignores_superseded(self):
@@ -59,7 +62,7 @@ class OverdueLatestOnlyTests(TestCase):
             next_due_date=today - timedelta(days=35),
         )
         response = self.client.get(reverse('health_dashboard'))
-        self.assertEqual(response.context['stat_overdue_vax'], 1)
+        self.assertEqual(self.overdue_figure(response), 1)
 
     def test_farrier_overdue_ignores_superseded_visit(self):
         today = timezone.now().date()

@@ -100,7 +100,7 @@ and the pane another.
             {% endif %}
             <a href="{% url 'invoice_pdf' invoice.pk %}" hx-boost="false" class="btn-secondary" {% include 'invoicing/partials/_share_pdf.html' %}>Download PDF</a>
             {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' %}
-            <a href="{% url 'invoice_update' invoice.pk %}" class="btn-secondary">Edit</a>
+            <a href="{% url 'invoice_update' invoice.pk %}" hx-get="{% url 'invoice_update' invoice.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit invoice" class="btn-secondary">Edit</a>
             {% endif %}
         </div>
         {% endwith %}
@@ -233,14 +233,14 @@ and the pane another.
                     <dd class="pane-row-value whitespace-pre-line">{{ invoice.owner.address }}</dd>
                 </div>
                 {% endif %}
-                {% if invoice.owner.email %}
+                {% if invoice.owner.billing_email %}
                 <div class="pane-row">
                     <dt class="pane-row-label">Email</dt>
-                    <dd class="pane-row-value">{{ invoice.owner.email }}</dd>
+                    <dd class="pane-row-value">{{ invoice.owner.billing_email }}</dd>
                 </div>
                 {% endif %}
             </dl>
-            {% if not invoice.owner.address and not invoice.owner.email %}
+            {% if not invoice.owner.address and not invoice.owner.billing_email %}
             <p class="text-sm text-sage py-2">No address or email on the invoice.</p>
             {% endif %}
         </section>

@@ -106,11 +106,32 @@ FEATURES = [
                        "practice. Yard staff do not need it and it shows them no clinical notes.",
     },
     {
+        "key": "staff",
+        "label": "Staff",
+        "group": "Manage",
+        "supports_view": True,
+        "description": "The people who work at the yard. View shows names, jobs, phones and "
+                       "certificates. Full also shows emergency contacts and notes, and can "
+                       "add and change staff.",
+    },
+    {
+        # Kept apart from Staff, so a yard manager can see the phone list
+        # without the pay (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.2).
+        "key": "staff_hours",
+        "label": "Staff hours and pay",
+        "group": "Manage",
+        "supports_view": True,
+        "description": "The hours each person worked, their holiday and days off, and what "
+                       "they were paid. View shows them and the month for payroll. Full can "
+                       "type hours, link payments to a person, and lock a month.",
+    },
+    {
         "key": "finances",
         "label": "Finances overview",
         "group": "Finance",
         "supports_view": False,
-        "description": "Revenue, costs and capacity on the Office page: the figures and the charts.",
+        "description": "Revenue, costs and capacity on the Office page: the figures and the charts. "
+                       "The Office page also needs Dashboard.",
     },
     {
         "key": "invoices",
@@ -132,6 +153,15 @@ FEATURES = [
         "group": "Finance",
         "supports_view": True,
         "description": "Billable extra charges (vet, farrier, feed…).",
+    },
+    {
+        "key": "charge_requests",
+        "label": "Request charges",
+        "group": "Finance",
+        "supports_view": False,
+        "description": "Put in a charge, or a cost on a health record or a feed-out, for a person "
+                       "with full access to Charges to approve. Shows only the person's own "
+                       "requests and the price list. Not needed with full access to Charges.",
     },
     {
         "key": "xero",

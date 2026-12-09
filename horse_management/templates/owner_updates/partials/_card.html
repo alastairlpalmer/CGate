@@ -1,0 +1,65 @@
+{% comment %}
+One draft on Ready to send. Context: card {update, owners, no_email,
+share_text}, can_send.
+{% endcomment %}
+{% with u=card.update %}
+<li class="p-4 space-y-3" data-testid="update-card" data-update="{{ u.pk }}">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 class="font-semibold text-charcoal">
+            <a href="{% url 'horse_detail' u.horse_id %}" class="link">{{ u.horse.name }}</a>
+            <span class="badge-neutral ml-1">{{ u.get_kind_display }}</span>
+        </h3>
+        <p class="text-xs text-sage">
+            To {% for owner in card.owners %}{% if not forloop.first %}, {% endif %}{{ owner.name }}{% if owner in card.no_email %} <span class="text-error-red">(no email)</span>{% endif %}{% empty %}<span class="text-error-red">no owner</span>{% endfor %}
+        </p>
+    </div>
+
+    {% if u.needs_word %}
+    <div class="alert-warning" role="note" data-testid="needs-word">
+        <p class="text-sm"><span class="font-medium">Needs a personal word:</span> {{ u.held_for|join:"; " }}.</p>
+    </div>
+    {% endif %}
+
+    {% if u.summary %}<p class="text-sm text-charcoal whitespace-pre-line">{{ u.summary }}</p>{% endif %}
+    {% if u.comment %}
+    <div><p class="text-xs font-medium text-sage">From the yard</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.comment }}</p></div>
+    {% endif %}
+    {% if u.plans %}
+    <div><p class="text-xs font-medium text-sage">Plans</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.plans }}</p></div>
+    {% endif %}
+    {% with photos=u.photos.all %}
+    {% if photos or u.voice_note %}
+    <div class="flex flex-wrap items-center gap-2">
+        {% for photo in photos %}
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="w-16 h-16 rounded-md object-cover" loading="lazy">
+        {% endfor %}
+        {% if u.voice_note %}<span class="badge-neutral">Voice note</span>{% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if can_send %}
+    <div class="flex flex-wrap items-center gap-2">
+        <a href="{% url 'owner_updates:edit' u.pk %}" hx-get="{% url 'owner_updates:edit' u.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Update for {{ u.horse.name }}" class="{% if u.needs_word %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" data-testid="add-word">
+            {% if u.needs_word %}Add your word{% else %}Add a word, plans, photos{% endif %}
+        </a>
+        {% if u.can_send %}
+        <form method="post" action="{% url 'owner_updates:send' u.pk %}">{% csrf_token %}
+            <button type="submit" class="btn-secondary btn-sm">Send</button>
+        </form>
+        {% endif %}
+        {% if card.share_text and not u.needs_word %}
+        <textarea id="share-update-{{ u.pk }}" hidden readonly>{{ card.share_text }}</textarea>
+        <button type="button" class="btn-secondary btn-sm" data-share-text="#share-update-{{ u.pk }}" data-share-title="{{ u.title }}">Share from phone</button>
+        <form method="post" action="{% url 'owner_updates:shared' u.pk %}">{% csrf_token %}
+            <button type="submit" class="link text-sm tap-pad">I shared it</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'owner_updates:skip' u.pk %}" class="ml-auto">{% csrf_token %}
+            <button type="submit" class="link text-sm text-sage tap-pad">Skip</button>
+        </form>
+    </div>
+    {% endif %}
+</li>
+{% endwith %}

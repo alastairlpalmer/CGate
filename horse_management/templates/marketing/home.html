@@ -1,128 +1,114 @@
 {% extends "marketing/base.html" %}
-{% block title %}Cgate: run your livery yard from one place{% endblock %}
+{% load marketing_search static %}
+{% block title %}Livery yard management software | Cgate{% endblock %}
+{% block og_title %}Livery yard management software | Cgate{% endblock %}
+{% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
+{% block og_description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
+{% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
-{# ── Hero: words at left, the animated yard plan at right (marketing/_hero_art.html) ── #}
-<section class="relative overflow-hidden bg-forest text-white" aria-labelledby="hero-title">
-    <div class="absolute inset-0 bg-gradient-to-br from-forest-light via-forest to-charcoal" aria-hidden="true"></div>
-    <svg class="absolute inset-0 h-full w-full text-white opacity-[0.07]" aria-hidden="true" focusable="false">
-        <defs><pattern id="hero-grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="currentColor" stroke-width="1"/></pattern></defs>
-        <rect width="100%" height="100%" fill="url(#hero-grid)"/>
-    </svg>
-    <div class="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-24 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-8 lg:px-8 lg:pb-16 lg:pt-28">
-        <div>
-            <p class="mk-fade-in inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-sm font-medium text-white/85" style="--d:.05s">
-                <span class="h-1.5 w-1.5 rounded-full bg-sand"></span>Livery yard management
-            </p>
-            <h1 id="hero-title" class="mk-fade-in mt-5 font-heading text-5xl font-normal leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl" style="--d:.15s">Your yard,<br>in one place</h1>
-            <p class="mk-fade-in mt-5 max-w-lg text-lg leading-relaxed text-white/80" style="--d:.3s">Every horse on record in the yard. Invoices and health reminders to every owner, and their payments matched in Xero.</p>
-            <div class="mk-fade-in mt-8 flex flex-wrap gap-3" style="--d:.45s">
-                <a href="{% url 'marketing:contact' %}" class="group inline-flex h-12 items-center gap-2 rounded-full bg-saddle px-6 font-semibold text-white shadow-lg shadow-black/20 transition hover:bg-saddle-dark">
-                    Book a demo {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}
-                </a>
-                <a href="{% url 'marketing:pricing' %}" class="inline-flex h-12 items-center rounded-full border border-white/40 px-6 font-semibold text-white transition hover:border-white hover:bg-white/10">From &pound;5 per horse</a>
+{# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
+<section class="bg-forest text-white" aria-labelledby="hero-title">
+    <div class="mk-container grid items-center gap-8 pb-16 pt-24 sm:gap-12 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-12 lg:pb-24 lg:pt-36">
+        {# On a computer the words start level with the app window, so there is no gap above the heading. #}
+        <div class="lg:pt-10">
+            {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
+            <div class="relative pr-12">
+                <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
+                    <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
+                    <span aria-hidden="true">Software for<br><span class="mk-rotate text-sand" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
+                </h1>
+                <button type="button" data-rotate-toggle aria-pressed="false" hidden
+                        class="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white">
+                    <span class="sr-only" data-rotate-label>Pause the changing words</span>
+                    <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                    <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+                </button>
             </div>
-            <ul class="mk-fade-in mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70" style="--d:.6s">
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Set-up and data transfer done for you</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Works with Xero</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}Free {{ trial_days }}-day trial</li>
-                <li class="flex items-center gap-2">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 text-sand" %}{{ notice }} notice</li>
-            </ul>
+            <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
+            {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
+            <p class="mt-6 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         </div>
-        {% include "marketing/_hero_art.html" %}
+        {% include "marketing/_hero_flow.html" %}
     </div>
 </section>
 
-{% include "marketing/_showcase.html" %}
+{% include "marketing/_quick_demo.html" %}
 
-{# ── Features, by plan (the old Features page) ── #}
-<section id="features" class="scroll-mt-16 bg-sage-light/15" aria-labelledby="features-title">
-    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div class="mk-reveal flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-                <p class="text-sm font-semibold uppercase tracking-[0.14em] text-saddle">Features</p>
-                <h2 id="features-title" class="mt-2 font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Everything a livery yard needs</h2>
+{# ── What's in Cgate: one button to the features, Yard and Office side by side, then "One record, used everywhere" (content.JOINED) ── #}
+<section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title" data-joins>
+    <div class="mk-container py-14 sm:py-16">
+        <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12" data-reveal>
+            <div class="max-w-3xl">
+                <h2 id="features-title" class="mk-h2">Better records in the yard.<br class="hidden sm:block"> Less admin in the office.</h2>
+                <p class="mk-lead mt-4">Yard keeps track of every horse. Office turns that into the right bill for each owner. Every yard gets all of it, from {{ from_price }} a month, plus VAT.</p>
             </div>
-            <a href="{% url 'marketing:pricing' %}" class="group inline-flex shrink-0 items-center gap-2 font-semibold text-forest">See pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+            <a href="{% url 'marketing:feature' 'yard' %}" class="mk-btn mk-btn-primary w-fit">See all the features {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
         </div>
-        <div class="mt-10 grid items-stretch gap-5 lg:grid-cols-3">
-            {% for plan in plans %}
-            <div class="mk-reveal flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 {% if plan.recommended %}ring-forest shadow-xl shadow-forest/10{% else %}ring-sand{% endif %}" style="--d:{{ forloop.counter0 }}00ms">
-                <div class="flex items-baseline justify-between gap-3 px-6 py-5 {% if plan.recommended %}bg-forest text-white{% else %}bg-parchment text-forest{% endif %}">
-                    <div><h3 class="font-heading text-2xl font-semibold">{{ plan.name }}</h3><p class="text-sm {% if plan.recommended %}text-white/75{% else %}text-sage{% endif %}">{{ plan.for }}</p></div>
-                    <p class="text-right text-sm"><strong class="font-heading text-2xl">{{ plan.price_label }}</strong><br><span class="{% if plan.recommended %}text-white/75{% else %}text-sage{% endif %}">per horse</span></p>
-                </div>
-                <div class="px-6 pb-6 pt-1">
-                    {% if plan.includes %}<p class="mt-4 text-xs font-semibold uppercase tracking-wider text-sage">{{ plan.includes }}</p>{% endif %}
-                    {% include "marketing/_groups.html" with groups=plan.groups %}
-                </div>
+
+        {# Yard and Office: the app's dark tile with a sand icon (as in its side bar), then each part by name, in two columns (the details are on the feature pages). #}
+        <div class="mt-8 grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:gap-3" data-reveal-group>
+            {% for area in areas %}{% if area.groups %}
+            {% if not forloop.first %}
+            {# Between the two: the records go from the yard to the office. #}
+            <div class="flex items-center justify-center" aria-hidden="true">
+                <span class="mk-join-arrow flex h-10 w-10 items-center justify-center rounded-full bg-forest text-sand shadow-sm">{% include "marketing/_icon.html" with name="arrow" cls="h-5 w-5 rotate-90 lg:rotate-0" %}</span>
             </div>
-            {% endfor %}
-            <div class="mk-reveal flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-saddle/30" style="--d:200ms">
-                <div class="flex items-baseline justify-between gap-3 bg-saddle/10 px-6 py-5 text-saddle">
-                    <div><h3 class="font-heading text-2xl font-semibold">Coming next</h3><p class="text-sm">Help us build these</p></div>
-                    <p class="rounded-full bg-saddle px-3 py-1 text-sm font-semibold text-white">{{ partner_percent }}% off</p>
-                </div>
-                <div class="flex flex-1 flex-col px-6 pb-6">
-                                        {% for addon in addons %}
-                    <div id="{{ addon.key }}" class="mt-5 scroll-mt-24">
-                        <p class="flex items-center gap-2 font-heading font-semibold text-forest"><span class="flex h-7 w-7 items-center justify-center rounded-lg bg-saddle/10 text-saddle">{% include "marketing/_icon.html" with name=addon.icon cls="h-4 w-4" %}</span>{{ addon.name }} <span class="text-sm font-normal text-sage">+{{ addon.price_label }} · {{ addon.status }}</span></p>
-                        <ul class="mt-2 flex flex-wrap gap-1.5 pl-9">{% for point in addon.points %}<li class="rounded-full bg-saddle/5 px-2.5 py-1 text-xs text-charcoal ring-1 ring-saddle/20">{{ point }}</li>{% endfor %}</ul>
-                    </div>
-                    {% endfor %}
-                    <div class="mt-auto rounded-2xl bg-saddle/5 p-5 ring-1 ring-saddle/15">
-                        <p class="font-heading font-semibold text-saddle">Become a build partner</p>
-                        <ul class="mt-3 space-y-2 text-sm text-charcoal">
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}{{ partner_percent }}% off your first {{ offer_months }} months</li>
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Tell us what your yard needs from it</li>
-                            <li class="flex items-start gap-2">{% include "marketing/_icon.html" with name="check" cls="mt-0.5 h-4 w-4 shrink-0 text-saddle" %}Use each part as soon as it is ready</li>
-                        </ul>
-                        <a href="{% url 'marketing:pricing' %}?addon=training#calculator" class="group mt-4 inline-flex items-center gap-2 text-sm font-semibold text-saddle">Help develop Training {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 transition-transform group-hover:translate-x-1" %}</a>
+            {% endif %}
+            <div id="{{ area.key }}" class="scroll-mt-24 rounded-xl bg-white p-5 ring-1 ring-charcoal/10 sm:p-6">
+                <div class="flex items-center gap-3.5">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=area.icon cls="h-[22px] w-[22px]" %}</span>
+                    <div>
+                        <h3 class="mk-h3 text-2xl">{{ area.name }}</h3>
+                        <p class="text-sm text-charcoal-light">{{ area.outcome }}</p>
                     </div>
                 </div>
-            </div>
-        </div>
-        {% include "marketing/_every_plan.html" with wide=True %}
-    </div>
-</section>
-
-{# ── How it works ── #}
-<section class="bg-white" aria-labelledby="how-title">
-    <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div class="mk-reveal rounded-3xl bg-parchment px-6 py-10 sm:px-10 lg:px-12">
-            <h2 id="how-title" class="font-heading text-3xl font-normal tracking-[-0.02em] text-forest sm:text-4xl">Three steps to less office work</h2>
-            <p class="mt-2 max-w-3xl leading-relaxed text-sage">Invoicing, updating records and keeping owners informed, done from the work you already do in the yard.</p>
-            <div class="relative mt-10">
-                <div class="mk-line absolute left-6 right-6 top-6 hidden h-px bg-forest/30 md:block" aria-hidden="true"></div>
-                <ol class="relative grid gap-8 md:grid-cols-3">
-                    {% for title, text in steps %}
-                    <li>
-                        <span class="flex h-12 w-12 items-center justify-center rounded-full bg-forest font-heading text-lg font-semibold text-white ring-8 ring-parchment">{{ forloop.counter }}</span>
-                        <h3 class="mt-5 font-heading text-xl font-semibold text-forest">{{ title }}</h3>
-                        <p class="mt-1 leading-relaxed text-sage">{{ text }}</p>
+                <ul class="mt-4 grid grid-cols-2 gap-1 sm:gap-1.5">
+                    {% for group in area.groups %}
+                    <li id="{{ group.key }}" class="mk-join-item flex scroll-mt-24 items-center gap-2 rounded-lg p-1.5 [&:last-child:nth-child(odd)]:col-span-2 sm:gap-3 sm:p-2" data-group="{{ group.key }}" title="{{ group.line }}">
+                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-parchment text-forest sm:h-8 sm:w-8">{% include "marketing/_icon.html" with name=group.icon cls="h-4 w-4 sm:h-[18px] sm:w-[18px]" %}</span>
+                        <span class="text-sm font-semibold leading-snug text-charcoal sm:text-base">{{ group.title }}</span>
                     </li>
                     {% endfor %}
-                </ol>
+                </ul>
             </div>
+            {% endif %}{% endfor %}
+        </div>
+
+        {# One record, used everywhere: a job in the yard, and what it does in the office. On first view the script steps through them once (under 5 seconds), and lights up the parts each one uses; a pointer on one does the same. #}
+        <div class="mt-6">
+            <h3 class="font-heading text-lg font-semibold text-charcoal">One record, used everywhere</h3>
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
+                {% for join in joined %}
+                <li class="mk-join rounded-xl bg-white p-4 ring-1 ring-charcoal/10" data-join="{{ join.joins|join:' ' }}">
+                    <p class="flex items-center gap-2 text-sm font-semibold text-charcoal"><span class="rounded bg-forest px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sand">Yard</span>{{ join.yard }}</p>
+                    <p class="mt-2 flex items-start gap-2 text-sm text-charcoal-light"><span class="mt-0.5 rounded bg-sand px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-forest">Office</span><span>{{ join.office }}</span></p>
+                </li>
+                {% endfor %}
+            </ul>
         </div>
     </div>
 </section>
 
-{# ── Why Cgate (the old About page) ── #}
-<section id="about" class="relative scroll-mt-16 overflow-hidden bg-forest text-white" aria-labelledby="about-title">
-    <div class="absolute -bottom-40 -left-40 h-[420px] w-[420px] rounded-full bg-sage-light/15 blur-3xl" aria-hidden="true"></div>
-    <div class="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.6fr] lg:gap-16 lg:px-8 lg:py-20">
-        <div class="mk-reveal">
-            <p class="text-sm font-semibold uppercase tracking-[0.14em] text-sand">Why Cgate</p>
-            <h2 id="about-title" class="mt-2 font-heading text-3xl font-normal leading-[1.1] tracking-[-0.02em] sm:text-4xl">Yards run on paper, spreadsheets and memory</h2>
-            <p class="mt-4 leading-relaxed text-white/80">Invoices take days. Health dates get missed. Money is lost when a stay or an extra is not billed. We built one place for all of it.</p>
+{# ── A horse CRM: what Cgate does for a yard (content.RESULTS, as on About) ── #}
+<section id="about" class="scroll-mt-16 bg-white" aria-labelledby="about-title">
+    <div class="mk-container mk-section grid gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
+        <div data-reveal>
+            <h2 id="about-title" class="mk-h2">A horse CRM for your whole yard</h2>
+            <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. Cgate keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
+            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
+            {% include "marketing/_pedigree_build.html" %}
         </div>
-        <div class="grid gap-4 sm:grid-cols-2">
-            {% for icon, title, text in beliefs %}
-            <div class="mk-reveal rounded-2xl border border-white/10 bg-white/5 p-5" style="--d:{{ forloop.counter0 }}00ms">
-                <p class="flex items-center gap-3 font-heading text-lg font-semibold"><span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>{{ title }}</p>
-                <p class="mt-2 text-sm leading-relaxed text-white/75">{{ text }}</p>
+        <div class="grid gap-x-10 gap-y-8 sm:grid-cols-2" data-reveal-group>
+            {% for icon, result, short, how in results %}
+            <div class="flex gap-4 border-t border-charcoal/15 pt-5">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                <div>
+                    <h3 class="font-heading text-lg font-semibold text-charcoal">{{ result }}</h3>
+                    <p class="mt-1 leading-relaxed text-charcoal-light">{{ short }}</p>
+                </div>
             </div>
             {% endfor %}
+            <div class="sm:self-start">{% include "marketing/_coming_next.html" %}</div>
         </div>
     </div>
 </section>

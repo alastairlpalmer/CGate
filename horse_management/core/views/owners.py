@@ -4,7 +4,7 @@ Owner views — CRUD and detail.
 
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
@@ -19,6 +19,53 @@ from ..permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required, has_
 from ..models import Horse, Owner, OwnershipShare, Placement
 
 
+def with_balance(queryset):
+    """Annotate ``balance`` (what the owner owes) and ``has_overdue``.
+
+    The rule of the owner page and Aged Debtors: sent and overdue
+    invoices, less their live payments, counting only invoices with money
+    still owed. In the database, so the list can filter and sort on it.
+    """
+    from decimal import Decimal
+
+    from django.db.models import DecimalField, Exists, ExpressionWrapper, F, OuterRef, Subquery, Sum, Value
+    from django.db.models.functions import Coalesce
+
+    from invoicing.models import Invoice, Payment
+
+    money = DecimalField(max_digits=12, decimal_places=2)
+    zero = Value(Decimal('0.00'), output_field=money)
+    # Payment.objects hides voided payments.
+    paid = (
+        Payment.objects.filter(invoice=OuterRef('pk')).order_by()
+        .values('invoice').annotate(total=Sum('amount')).values('total')
+    )
+    owing = (
+        Invoice.objects.filter(owner=OuterRef('pk'), status__in=[Invoice.Status.SENT, Invoice.Status.OVERDUE])
+        .annotate(owed=ExpressionWrapper(F('total') - Coalesce(Subquery(paid, output_field=money), zero),
+                                         output_field=money))
+        .filter(owed__gt=0)
+    )
+    return queryset.annotate(
+        balance=Coalesce(
+            Subquery(owing.order_by().values('owner').annotate(sum=Sum('owed')).values('sum'),
+                     output_field=money),
+            zero,
+        ),
+        has_overdue=Exists(owing.filter(status=Invoice.Status.OVERDUE)),
+    )
+
+
+# The owner list's filters: (key, label, needs money access). A manager
+# opens the list to see who to chase, and whose email is not arriving.
+OWNER_FILTERS = (
+    ('owes', 'Owes money', True),
+    ('overdue', 'Overdue', True),
+    ('bounced', 'Email not arriving', False),
+    ('no-email', 'No email', False),
+)
+
+
 class OwnerListView(FeatureAccessMixin, ListView):
     feature = 'owners'
     access_level = LEVEL_VIEW
@@ -31,6 +78,22 @@ class OwnerListView(FeatureAccessMixin, ListView):
     @property
     def showing_archived(self):
         return self.request.GET.get('archived') == '1'
+
+    @property
+    def shows_money(self):
+        return has_feature_access(self.request.user, 'invoices', LEVEL_VIEW)
+
+    @property
+    def active_filter(self):
+        key = self.request.GET.get('show', '')
+        for name, _, needs_money in OWNER_FILTERS:
+            if name == key and (self.shows_money or not needs_money):
+                return key
+        return ''
+
+    @property
+    def sort(self):
+        return 'balance' if self.request.GET.get('sort') == 'balance' and self.shows_money else 'name'
 
     def get_queryset(self):
         queryset = Owner.objects.archived() if self.showing_archived else Owner.objects.active()
@@ -49,15 +112,66 @@ class OwnerListView(FeatureAccessMixin, ListView):
             queryset = queryset.filter(
                 Q(name__icontains=search)
                 | Q(email__icontains=search)
+                | Q(invoice_email__icontains=search)
+                | Q(updates_email__icontains=search)
                 | Q(phone__icontains=search)
             )
+        if self.shows_money:
+            queryset = with_balance(queryset)
+        show = self.active_filter
+        if show == 'owes':
+            queryset = queryset.filter(balance__gt=0)
+        elif show == 'overdue':
+            queryset = queryset.filter(has_overdue=True)
+        elif show == 'bounced':
+            queryset = queryset.filter(email_bounced_at__isnull=False)
+        elif show == 'no-email':
+            queryset = queryset.filter(email='', invoice_email='', updates_email='')
+        if self.sort == 'balance':
+            return queryset.order_by('-balance', 'name')
         return queryset.order_by('name')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['showing_archived'] = self.showing_archived
         context['archived_count'] = Owner.objects.archived().count()
+        context['shows_money'] = self.shows_money
+        context['active_filter'] = self.active_filter
+        context['owner_sort'] = self.sort
+        context.update(self._filter_links())
         return context
+
+    def _filter_links(self):
+        """The filter chips and the sort link, each a URL that keeps the
+        search and the archived tab, and starts again at page 1."""
+        def url(show, sort):
+            params = self.request.GET.copy()
+            for key in ('show', 'sort', 'page'):
+                params.pop(key, None)
+            if show:
+                params['show'] = show
+            if sort == 'balance':
+                params['sort'] = 'balance'
+            query = params.urlencode()
+            return f'?{query}' if query else self.request.path
+
+        show, sort = self.active_filter, self.sort
+        links = [{'label': 'All', 'url': url('', sort), 'active': not show}]
+        links += [
+            {'label': label, 'url': url(key, sort), 'active': key == show}
+            for key, label, needs_money in OWNER_FILTERS if self.shows_money or not needs_money
+        ]
+        sort_link = None
+        if self.shows_money:
+            sort_link = {
+                'label': 'Sort A–Z' if sort == 'balance' else 'Largest balance first',
+                'url': url(show, 'name' if sort == 'balance' else 'balance'),
+            }
+        return {
+            'owner_filter_links': links,
+            'owner_sort_link': sort_link,
+            'active_filter_label': next((link['label'] for link in links[1:] if link['active']), ''),
+        }
 
 
 class OwnerDetailView(FeatureAccessMixin, DetailView):
@@ -82,8 +196,17 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context['archive_blockers'] = [] if owner.is_archived else owner.archive_blockers()
         context['history_entries'] = audit.history_for(owner)
         context['owner_has_invoices'] = owner.invoices.exists()
+        if not context['owner_has_history']:
+            context['legacy_ownership_count'] = owner.legacy_ownership_count
         context['owner_retention_years'] = settings.OWNER_RETENTION_YEARS
         context['money'] = _owner_money(self.request.user, owner, context['extra_charges'])
+        if settings.OWNER_UPDATES_ENABLED:
+            from owner_updates.models import OwnerLink
+            links = OwnerLink.objects.live().filter(owner=owner)
+            context['owner_links'] = {
+                'live': links.count(),
+                'last_opened': links.aggregate(last=Max('last_opened_at'))['last'],
+            }
         return context
 
 
@@ -215,7 +338,30 @@ def _owner_money(user, owner, unbilled_charges):
     return money
 
 
-class OwnerCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
+# The owner form's groups after Contact, as the full page draws them
+# (owners/owner_form.html). The pop-up's grid draws Contact; these follow
+# it under their own headings (owners/partials/_form_groups.html).
+OWNER_FORM_GROUPS = (
+    ('Invoices and payments', ('invoice_email', 'account_code', 'invoice_reference',
+                               'invoice_per_horse', 'pause_reminders')),
+    ('Updates and reminders', ('updates_email', 'email_health_reminders')),
+    ('Notes', ('notes',)),
+)
+
+
+class OwnerFormGroups:
+    """The pop-up sheet shows the owner form in the page's four groups."""
+
+    popup_extra_template = 'owners/partials/_form_groups.html'
+    popup_deferred_fields = tuple(name for _, names in OWNER_FORM_GROUPS for name in names)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['owner_form_groups'] = OWNER_FORM_GROUPS
+        return context
+
+
+class OwnerCreateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, CreateView):
     feature = 'owners'
     model = Owner
     form_class = OwnerForm
@@ -223,7 +369,7 @@ class OwnerCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
     success_url = reverse_lazy('owner_list')
 
 
-class OwnerUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView):
+class OwnerUpdateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, UpdateView):
     feature = 'owners'
     model = Owner
     form_class = OwnerForm
@@ -326,6 +472,9 @@ def owner_delete(request, pk):
     try:
         with transaction.atomic():
             gdpr.delete_documents(owner)
+            # Legacy dated ownership rows go with the owner: the delete
+            # confirmation names them (docs/OWNERSHIP_WITH_DATES_PLAN.md).
+            owner.horse_ownerships.all().delete()
             owner_pk = owner.pk
             owner.delete()
             # After the delete: it writes a last history row of its own.

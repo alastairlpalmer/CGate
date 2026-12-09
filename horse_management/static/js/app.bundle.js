@@ -312,6 +312,7 @@
             accent: false,  // outlined panel (trigger has data-popup-accent)
             opener: null,   // the trigger element, for focus return + abort
             href: '',       // full-page fallback URL, shown if the load fails
+            fullHref: '',   // the full page of the form in the sheet (the icon in the header)
             flashId: '',    // id of the row the trigger sat in, flashed after a save
 
             show: function (title, opener) {
@@ -358,6 +359,7 @@
                 this.open = false;
                 this.dirty = false;
                 this.accent = false;
+                this.fullHref = '';
                 this.opener = null;
                 document.documentElement.classList.remove('overflow-hidden');
                 var body = document.getElementById('popup-body');
@@ -487,6 +489,9 @@
     // (Closing on request start would remove the link mid-request.)
     document.body.addEventListener('htmx:afterSwap', function (e) {
         if (!e.detail.boosted) { return; }
+        // A form of a page in the sheet (.popup-page) is sent by hx-boost
+        // and answers in the sheet: that is not a new page.
+        if (isPopupTarget(e.detail.target)) { return; }
         var s = store();
         if (s && s.open) { s.close(true); }
     });
@@ -527,6 +532,14 @@
         var verb = e.detail.requestConfig && e.detail.requestConfig.verb;
         var fresh = !!e.detail.target.querySelector('[data-popup-fresh]');
         if (s) { s.dirty = !!verb && verb !== 'get' && !fresh; }
+        // The form's link to its full page: the header shows it as an icon.
+        var full = e.detail.target.querySelector('a.popup-full-link');
+        if (s) {
+            // A page in the sheet has no such link: its page is the address
+            // that the button asked for.
+            var page = e.detail.target.querySelector('.popup-page');
+            s.fullHref = full ? full.getAttribute('href') : (page ? (s.fullHref || s.href) : '');
+        }
         // A new view starts at its top. A trigger inside the sheet (the
         // stable panel's "Bring a horse from another location") swaps the
         // next view into the same body, and the body kept the scroll of
@@ -547,6 +560,31 @@
         );
         if (first) { first.focus({ preventScroll: true }); }
     });
+
+    // A page with a form in the sheet (.popup-page, core.middleware
+    // .PopupPageMiddleware). Cancel in its footer closes the sheet. Any
+    // other plain link opens its page in the browser: left to hx-boost,
+    // it would load that page into the sheet.
+    document.addEventListener('click', function (e) {
+        var link = e.target.closest ? e.target.closest('a[href]') : null;
+        if (!link || !link.closest('.popup-page')) { return; }
+        if (link.hasAttribute('hx-get') || link.hasAttribute('hx-post')) { return; }
+        if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+        e.stopPropagation();
+        var s = store();
+        if (link.closest('.form-footer') && /^(cancel|back|close)$/i.test((link.textContent || '').trim())) {
+            e.preventDefault();
+            if (s) { s.close(); }
+            return;
+        }
+        var href = link.getAttribute('href') || '';
+        if (href.charAt(0) === '#' || link.target === '_blank' || link.hasAttribute('download')) { return; }
+        if (s && s.dirty) {
+            e.preventDefault();
+            Alpine.store('confirm').ask({ text: 'Discard your changes?', label: 'Discard', danger: true })
+                .then(function (ok) { if (ok) { window.location.assign(link.href); } });
+        }
+    }, true);
 
     // Keep Tab inside the open sheet (it is aria-modal): from the last
     // control Tab went on to the sidebar and page behind the scrim.
@@ -2226,6 +2264,18 @@
  *                          arrow buttons). Triggers with the same name, in
  *                          page order, make one gallery; a trigger with no
  *                          group stands alone.
+ *   data-lightbox-thumb    small image for the strip in the viewer. Without
+ *                          it, the trigger's own <img> is used, then the
+ *                          photo itself.
+ *   data-lightbox-details  JSON list of {label, value, href} rows for the
+ *                          details panel (href optional, same site only).
+ *                          Without it, the panel shows the caption.
+ *   data-lightbox-actions  JSON object {delete, profile, next}: the
+ *                          addresses the buttons in the panel post to, and
+ *                          the page to show after (same site only).
+ *                          Without it, the panel has no such buttons.
+ *
+ * Zoom, drag, pinch and swipe are in static/js/lightbox_zoom.js.
  *
  * The listeners run in the capture phase and stop the event, so a trigger
  * inside a boosted <a> (a horse-list row) shows the photo instead of
@@ -2235,15 +2285,57 @@
 (function () {
     'use strict';
 
-    var SWIPE_MIN_PX = 45;      // shorter drags are a tap or a stray finger
-    var SWIPE_MAX_MS = 800;     // slower drags are a hold, not a swipe
+    // Rows for the details panel. Text only: the template shows each value
+    // with x-text. A link must stay on this site.
+    function detailsFrom(raw) {
+        var rows;
+        if (!raw) { return []; }
+        try { rows = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return []; }
+        if (!Array.isArray(rows)) { return []; }
+        return rows.filter(function (row) {
+            return row && row.label && row.value !== undefined && row.value !== null && row.value !== '';
+        }).map(function (row) {
+            return { label: String(row.label), value: String(row.value), href: local(row.href) };
+        });
+    }
+
+    // A link or a form address must stay on this site: one "/" at the start.
+    function local(url) {
+        return typeof url === 'string' && url.charAt(0) === '/' && url.charAt(1) !== '/' ? url : '';
+    }
+
+    // The addresses that "Delete" and "Use as profile picture" post to.
+    function actionsFrom(raw) {
+        var set = null;
+        if (raw) {
+            try { set = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { set = null; }
+        }
+        set = set && typeof set === 'object' ? set : {};
+        return { 'delete': local(set['delete']), profile: local(set.profile), next: local(set.next) };
+    }
+
+    // The second part of the viewer, once.
+    var moreAsked = false;
+    function loadMore() {
+        var src = window.YARDWAY_LIGHTBOX_ZOOM;
+        if (moreAsked || !src) { return; }
+        moreAsked = true;
+        var tag = document.createElement('script');
+        tag.src = src;
+        document.head.appendChild(tag);
+    }
 
     function photoFrom(el) {
+        var img = el.querySelector ? el.querySelector('img') : null;
         return {
             src: el.getAttribute('data-lightbox-src'),
+            thumb: el.getAttribute('data-lightbox-thumb') ||
+                   (img ? (img.currentSrc || img.getAttribute('src')) : '') || '',
             title: el.getAttribute('data-lightbox-title') || '',
             caption: el.getAttribute('data-lightbox-caption') || '',
-            href: el.getAttribute('data-lightbox-href') || ''
+            href: el.getAttribute('data-lightbox-href') || '',
+            details: detailsFrom(el.getAttribute('data-lightbox-details')),
+            actions: actionsFrom(el.getAttribute('data-lightbox-actions'))
         };
     }
 
@@ -2276,15 +2368,35 @@
             href: '',
             loading: true,
             failed: false,
+            shownSrc: '',   // the photo the <img> has now
+            details: [],
+            actions: actionsFrom(null),
             opener: null,   // the trigger element, for focus return
-            touch: null,    // where the finger currently down went down
-            swiped: 0,      // time of the last swipe, to swallow its click
+            // Zoom, drag, pinch, swipe and the Tab trap are in
+            // static/js/lightbox_zoom.js, which loads when the viewer first
+            // opens (so each page does not pay for it). Until then these do
+            // nothing, and the photo is at its normal size.
+            scale: 1,
+            maxScale: 4,
+            zoomed: false,
+            dragging: false,
+            transform: '',
+            resetZoom: function () {},
+            zoomTo: function () {},
+            zoomStep: function () {},
+            wheel: function () {},
+            pointerDown: function () {},
+            pointerMove: function () {},
+            pointerUp: function () {},
+            pointerCancel: function () {},
+            trapTab: function () {},
 
             show: function (gallery, opener) {
                 var self = this;
                 this.photos = gallery.photos;
                 this.opener = opener || null;
                 this.open = true;
+                loadMore();
                 // The phone's Back button closes the viewer (overlay_back.js).
                 if (window.Yardway && Yardway.overlay) {
                     Yardway.overlay.opened('lightbox', function () { self.close(); }, function () { return self.open; });
@@ -2306,9 +2418,25 @@
                 this.title = photo.title;
                 this.caption = photo.caption;
                 this.href = photo.href;
-                this.loading = true;
+                this.details = detailsFrom(photo.details);
+                this.actions = actionsFrom(photo.actions);
+                // The same photo again (a click on the lit small photo) is
+                // already loaded: no load event will come.
+                this.loading = photo.src !== this.shownSrc;
+                this.shownSrc = photo.src;
                 this.failed = false;
+                this.resetZoom();
                 this.preload();
+                this.showThumb();
+            },
+
+            // Keeps the lit small photo in view in a long strip.
+            showThumb: function () {
+                if (!window.Alpine) { return; }
+                Alpine.nextTick(function () {
+                    var lit = document.querySelector('#lightbox-panel .lb-thumb.is-active');
+                    if (lit && lit.scrollIntoView) { lit.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+                });
             },
 
             // The photo either side is fetched now, so a swipe shows it at once.
@@ -2333,40 +2461,14 @@
             next: function () { this.step(1); },
             prev: function () { this.step(-1); },
 
-            swipeBegin: function (e) {
-                if (!e.touches || e.touches.length !== 1) { this.touch = null; return; }
-                this.touch = { x: e.touches[0].clientX, y: e.touches[0].clientY,
-                               at: Date.now() };
-            },
-
-            swipeEnd: function (e) {
-                var start = this.touch;
-                this.touch = null;
-                if (!start || !e.changedTouches || !e.changedTouches.length) { return; }
-                var dx = e.changedTouches[0].clientX - start.x;
-                var dy = e.changedTouches[0].clientY - start.y;
-                // A swipe is long, quick, and more sideways than up or down.
-                if (Math.abs(dx) < SWIPE_MIN_PX ||
-                    Math.abs(dx) < Math.abs(dy) * 1.5 ||
-                    Date.now() - start.at > SWIPE_MAX_MS) { return; }
-                this.swiped = Date.now();
-                this.step(dx < 0 ? 1 : -1);
-            },
-
-            // A tap on the photo closes the viewer. The tail of a swipe can
-            // also arrive as a click, which must not close it.
-            tap: function () {
-                if (Date.now() - this.swiped < 500) { return; }
-                this.close();
-            },
-
             close: function () {
                 if (!this.open) { return; }
                 this.open = false;
                 if (window.Yardway && Yardway.overlay) { Yardway.overlay.closed('lightbox'); }
                 var opener = this.opener;
                 this.opener = null;
-                this.touch = null;
+                this.shownSrc = '';
+                this.resetZoom();
                 // The pop-up sheet locks scrolling too — leave its lock alone.
                 var popup = window.Alpine ? Alpine.store('popup') : null;
                 if (!popup || !popup.open) {
@@ -3572,6 +3674,122 @@
     } else {
         initWithin(document);
     }
+})(typeof window !== 'undefined' ? window : this);
+
+;
+/* ── js/owner_picker.js ── */
+/* Owner picker: see core.forms.OwnerPickerWidget and templates/widgets/owner_picker.html. */
+(function (root) {
+    'use strict';
+    var NEW = '__new__';
+    var count = 0;
+
+    function fold(text) {
+        var s = String(text == null ? '' : text).toLowerCase();
+        return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    }
+
+    function match(options, query, limit) {
+        var q = fold(query), words = q.split(' '), found = [];
+        if (!q) return options.slice(0, limit || 50);
+        options.forEach(function (opt, i) {
+            var label = fold(opt.label);
+            if (words.some(function (w) { return label.indexOf(w) === -1; })) return;
+            var rank = label.indexOf(q) === 0 ? 0 : (' ' + label).indexOf(' ' + words[0]) !== -1 ? 1 : 2;
+            found.push({ opt: opt, rank: rank, i: i });
+        });
+        found.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+        return found.slice(0, limit || 50).map(function (f) { return f.opt; });
+    }
+
+    function exact(options, query) {
+        var q = fold(query);
+        return (q && options.filter(function (o) { return fold(o.label) === q; })[0]) || null;
+    }
+
+    function isNewName(options, query) {
+        return fold(query) !== '' && !exact(options, query);
+    }
+
+    var api = { fold: fold, match: match, exact: exact, isNewName: isNewName, NEW: NEW };
+    if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+    if (typeof document === 'undefined') return;
+
+    function component() {
+        count += 1;
+        return {
+            ready: false, open: false, query: '', value: '', newName: '', active: 0,
+            options: [], allowNew: false, listId: 'owner-picker-' + count,
+
+            init: function () {
+                var select = this.$refs.select, box = this.$refs.box;
+                this.allowNew = select.getAttribute('data-allow-new') === 'true';
+                this.options = Array.prototype.filter.call(select.options, function (o) {
+                    return o.value && o.value !== NEW;
+                }).map(function (o) { return { value: o.value, label: o.text.trim() }; });
+                this.newName = this.$refs.newName ? this.$refs.newName.value : '';
+                if (select.id) { box.id = select.id; select.id += '_select'; }
+                select.setAttribute('tabindex', '-1');
+                this.syncFromSelect();
+                this.ready = true;
+            },
+            syncFromSelect: function () {
+                this.value = this.$refs.select.value;
+                this.query = this.chosenLabel();
+            },
+            chosenLabel: function () {
+                var v = this.value;
+                if (v === NEW) return this.newName;
+                var opt = this.options.filter(function (o) { return o.value === v; })[0];
+                return opt ? opt.label : '';
+            },
+            get matches() { return match(this.options, this.query === this.chosenLabel() ? '' : this.query); },
+            offerNew: function () {
+                return this.allowNew && this.query !== this.chosenLabel() && isNewName(this.options, this.query);
+            },
+            isNew: function () { return this.value === NEW && this.newName !== ''; },
+            set: function (value) {
+                var select = this.$refs.select;
+                select.value = this.value = value;
+                if (this.$refs.newName) this.$refs.newName.value = this.newName;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            },
+            show: function () { this.open = true; this.active = 0; },
+            typed: function () {
+                this.show();
+                if (!fold(this.query) && this.value) { this.newName = ''; this.set(''); }
+            },
+            choose: function (opt) { this.newName = ''; this.query = opt.label; this.set(opt.value); this.open = false; },
+            chooseNew: function () {
+                this.query = this.newName = this.query.replace(/\s+/g, ' ').trim();
+                this.set(NEW);
+                this.open = false;
+            },
+            step: function (by) {
+                var rows = this.matches.length + (this.offerNew() ? 1 : 0);
+                if (!this.open) { this.open = true; return; }
+                if (rows) this.active = (this.active + by + rows) % rows;
+            },
+            enter: function (event) {
+                if (!this.open) return;
+                event.preventDefault();
+                if (this.active < this.matches.length) this.choose(this.matches[this.active]);
+                else if (this.offerNew()) this.chooseNew();
+            },
+            escape: function (event) { if (this.open) event.stopPropagation(); this.open = false; },
+            leave: function () {
+                this.open = false;
+                if (this.query === this.chosenLabel()) return;
+                var opt = exact(this.options, this.query);
+                if (opt) this.choose(opt);
+                else if (!fold(this.query)) { this.newName = ''; this.set(''); }
+                else if (this.allowNew) this.chooseNew();
+                else this.query = this.chosenLabel();
+            }
+        };
+    }
+
+    document.addEventListener('alpine:init', function () { root.Alpine.data('ownerPicker', component); });
 })(typeof window !== 'undefined' ? window : this);
 
 ;

@@ -8,6 +8,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 
+from billing import charge_requests
 from core.downloads import attachment_header
 from core.views._popup import is_popup_request, popup_saved_response
 from core.permissions import (
@@ -299,8 +300,15 @@ class InvoiceUpdateView(FeatureAccessMixin, UpdateView):
 
 @feature_required('invoices')
 def invoice_create(request):
-    """Create a new invoice."""
+    """Create a new invoice.
+
+    The page, and the same form in the pop-up sheet (opened from the
+    invoice list and from an owner). In the sheet the preview is below
+    the form, an error shows in the sheet, and a save opens the new
+    invoice."""
     initial = {}
+    in_popup = is_popup_request(request)
+    template = 'invoicing/partials/invoice_create_popup.html' if in_popup else 'invoicing/invoice_create.html'
 
     # Pre-fill owner if provided
     owner_id = request.GET.get('owner')
@@ -339,13 +347,14 @@ def invoice_create(request):
                 owner, period_start, period_end
             )
             if preview['total'] <= 0:
-                messages.error(
-                    request,
+                error = (
                     f"{owner.name} has nothing to bill for "
-                    f"{period_start:%d/%m/%Y} – {period_end:%d/%m/%Y}.",
+                    f"{period_start:%d/%m/%Y} – {period_end:%d/%m/%Y}."
                 )
-                return render(request, 'invoicing/invoice_create.html', {
-                    'form': form, 'preview': preview,
+                if not in_popup:
+                    messages.error(request, error)
+                return render(request, template, {
+                    'form': form, 'preview': preview, 'popup_error': error,
                 })
 
             try:
@@ -353,9 +362,10 @@ def invoice_create(request):
                     owner, period_start, period_end, notes
                 )
             except (DuplicateInvoiceError, NothingToInvoiceError) as e:
-                messages.error(request, str(e))
-                return render(request, 'invoicing/invoice_create.html', {
-                    'form': form, 'preview': None,
+                if not in_popup:
+                    messages.error(request, str(e))
+                return render(request, template, {
+                    'form': form, 'preview': None, 'popup_error': str(e),
                 })
 
             if len(invoices) == 1:
@@ -375,8 +385,13 @@ def invoice_create(request):
                 )
             messages.success(request, msg)
             if len(invoices) == 1:
-                return redirect('invoice_detail', pk=invoices[0].pk)
-            return redirect(f"{reverse('invoice_list')}?owner={owner.pk}")
+                done_url = reverse('invoice_detail', args=[invoices[0].pk])
+            else:
+                done_url = f"{reverse('invoice_list')}?owner={owner.pk}"
+            if in_popup:
+                # The sheet closes and the browser opens the new invoice.
+                return HttpResponse(status=204, headers={'HX-Redirect': done_url})
+            return redirect(done_url)
     else:
         form = InvoiceCreateForm(initial=initial)
 
@@ -393,7 +408,7 @@ def invoice_create(request):
         except (Owner.DoesNotExist, ValueError):
             pass
 
-    return render(request, 'invoicing/invoice_create.html', {
+    return render(request, template, {
         'form': form,
         'preview': preview,
     })
@@ -513,7 +528,7 @@ def invoice_send(request, pk):
         messages.error(request, "This invoice cannot be sent.")
         return redirect(back)
 
-    if not invoice.owner.email:
+    if not invoice.owner.billing_email:
         messages.error(request, "Owner doesn't have an email address.")
         return redirect(back)
 
@@ -534,7 +549,7 @@ def invoice_send(request, pk):
             return redirect(back)
         outcome = send_invoice_email_task(invoice.pk)
         if outcome == 'sent':
-            messages.success(request, f"Invoice sent to {invoice.owner.email}")
+            messages.success(request, f"Invoice sent to {invoice.owner.billing_email}")
         else:
             invoice.refresh_from_db(fields=['send_error'])
             messages.error(
@@ -558,7 +573,7 @@ def invoice_send(request, pk):
 
     if success:
         invoice.mark_as_sent()
-        messages.success(request, f"Invoice sent to {invoice.owner.email}")
+        messages.success(request, f"Invoice sent to {invoice.owner.billing_email}")
     else:
         messages.error(request, "Failed to send invoice. Check email configuration.")
 
@@ -586,9 +601,9 @@ def invoice_send_reminder(request, pk):
     else:
         stage = send_now(invoice)
         if stage:
-            messages.success(request, f"Reminder {stage} sent to {invoice.owner.email}.")
+            messages.success(request, f"Reminder {stage} sent to {invoice.owner.billing_email}.")
         else:
-            messages.error(request, f"The reminder to {invoice.owner.email} could not be sent. Try again later.")
+            messages.error(request, f"The reminder to {invoice.owner.billing_email} could not be sent. Try again later.")
     return redirect('invoice_detail', pk=pk)
 
 
@@ -731,25 +746,25 @@ def owner_statement_email(request, owner_pk):
         return redirect('owner_statement', owner_pk=owner_pk)
 
     owner = get_object_or_404(Owner, pk=owner_pk)
-    if not owner.email:
+    if not owner.billing_email:
         messages.error(request, f"{owner.name} has no email address on file.")
         return redirect('owner_statement', owner_pk=owner_pk)
 
     from notifications.emails import send_owner_statement
     from notifications.mail import can_email
 
-    if not can_email(owner):
+    if not can_email(owner, owner.billing_email):
         # A bounced address: "check email configuration" sent staff to the
         # wrong place.
         messages.error(
             request,
-            f"Emails to {owner.email} are not arriving (the address bounced). "
+            f"Emails to {owner.billing_email} are not arriving (the address bounced). "
             "Check the address on the owner page, then send again.",
         )
         return redirect('owner_statement', owner_pk=owner_pk)
 
     if send_owner_statement(owner):
-        messages.success(request, f"Statement emailed to {owner.email}.")
+        messages.success(request, f"Statement emailed to {owner.billing_email}.")
     else:
         messages.error(request, "Failed to send statement. Check email configuration.")
     return redirect('owner_statement', owner_pk=owner_pk)
@@ -958,7 +973,7 @@ def invoice_bulk_action(request):
             if invoice.status != Invoice.Status.DRAFT:
                 skipped += 1
                 continue
-            if not invoice.owner.email:
+            if not invoice.owner.billing_email:
                 no_email.append(invoice.invoice_number)
                 continue
             if not claim_invoice_for_sending(invoice.pk):
@@ -1125,12 +1140,25 @@ def invoice_generate_monthly(request):
                 names = ', '.join(o.name for o in skipped)
                 msg += f" Skipped {len(skipped)} (already invoiced): {names}."
             messages.success(request, msg)
+            # Charge requests are not charges until someone approves them,
+            # so these invoices do not have them
+            # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
+            still_waiting = charge_requests.waiting_in_month(year, month)
+            if still_waiting:
+                messages.warning(
+                    request,
+                    f"{still_waiting} charge request{'s' if still_waiting != 1 else ''} for this month "
+                    f"still wait{'s' if still_waiting == 1 else ''} for approval, so "
+                    f"{'they are' if still_waiting != 1 else 'it is'} not on these invoices. "
+                    "Approve them on Charges, To approve. They go on the next invoice.",
+                )
             return redirect('invoice_list')
     else:
         form = MonthlyInvoiceForm()
 
     return render(request, 'invoicing/invoice_generate.html', {
         'form': form,
+        'waiting_requests': charge_requests.waiting_by_month(),
     })
 
 

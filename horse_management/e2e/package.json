@@ -2,6 +2,6 @@
   "private": true,
   "description": "The browser tests of the app. See README.md.",
   "devDependencies": {
-    "playwright": "1.63.0"
+    "playwright": "1.65.2"
   }
 }

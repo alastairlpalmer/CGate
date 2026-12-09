@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load ui_extras %}
 
 {% block title %}Owners - Cgate{% endblock %}
 
@@ -9,7 +10,18 @@
     section, so a title row would cost a screen line for nothing; on a wide
     screen the page needs a title to say where you are (UX plan B1).
     {% endcomment %}
+    <div class="flex items-center justify-between gap-3">
     <h1 class="page-title page-title-list">Owners</h1>
+    {% if feature_access.owners.full %}
+    {# Always here from `sm`, not only on an empty list (December 2026). A phone has the + in the app bar on the same screen; two plus buttons there read as a mistake. #}
+    <a href="{% url 'owner_create' %}" hx-get="{% url 'owner_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add owner"
+       class="btn-primary page-add-btn shrink-0 max-sm:hidden" data-testid="owner-add" aria-label="Add owner" title="Add owner">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+    </a>
+    {% endif %}
+    </div>
 
     {% comment %}The split view, as on the horse list. The list keeps its
     own id so a search can still swap it on its own; the pane sits outside
@@ -24,13 +36,32 @@
 
     <div id="list-results" class="space-y-4">
 
+    {% comment %}Filters a manager opens the list for: who owes money, who
+    is overdue, whose email is not arriving (owners review, December 2026).
+    The money ones show only to a role that may see invoices.{% endcomment %}
+    <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
+        {% for link in owner_filter_links %}
+        <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
+        {% endfor %}
+        {% if owner_sort_link %}
+        <a href="{{ owner_sort_link.url }}" class="ml-auto text-sm link tap-pad" data-testid="owner-sort">{{ owner_sort_link.label }}</a>
+        {% endif %}
+    </nav>
+
     <!-- Owners Table -->
     {% if owners %}
     <div class="card overflow-hidden">
         <div class="section-header">
-            <h2 class="section-title">{{ owners|length }} {% if showing_archived %}archived {% endif %}owner{{ owners|length|pluralize }}</h2>
+            {% comment %}The total, not the rows on this page: the list shows
+            50 a page, and "50 owners" on a yard of 120 was wrong.{% endcomment %}
+            {% with total=paginator.count %}
+            <h2 class="section-title">{{ total }} {% if showing_archived %}archived {% endif %}owner{{ total|pluralize }}</h2>
+            {% endwith %}
             {% if request.GET.search %}
             <span class="text-xs text-sage">matching "<span class="text-charcoal font-medium">{{ request.GET.search }}</span>"</span>
+            {% endif %}
+            {% if active_filter_label %}
+            <span class="text-xs text-sage">{{ active_filter_label }}</span>
             {% endif %}
         </div>
         <!-- Mobile cards -->
@@ -41,6 +72,9 @@
                     <a href="{% url 'owner_detail' owner.pk %}" class="list-card-link" data-split-link>
                         <span class="list-card-title text-base">{{ owner.name }}</span>
                         <span class="badge-info ml-1.5 align-middle">{{ owner.horse_count }}</span>
+                        {% if shows_money and owner.balance %}
+                        <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owes money, some overdue{% else %}Owes money, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
+                        {% endif %}
                     </a>
                     {% comment %}One line under the name: the number to call,
                     then Email (item C5). Each was a line of its own, with the
@@ -66,7 +100,7 @@
                     <a href="{% url 'owner_update' owner.pk %}" hx-get="{% url 'owner_update' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ owner.name }}" class="btn-icon" title="Edit" aria-label="Edit {{ owner.name }}">
                         <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
                     </a>
-                    <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" class="btn-icon" title="New invoice" aria-label="New invoice for {{ owner.name }}">
+                    <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-get="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Create invoice" class="btn-icon" title="New invoice" aria-label="New invoice for {{ owner.name }}">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
                     </a>
                 </div>
@@ -83,6 +117,7 @@
                         {# The pane shows the contact details and the actions, so the list gives their width back. #}
                         <th class="split-optional">Contact</th>
                         <th>Horses</th>
+                        {% if shows_money %}<th class="text-right">Balance</th>{% endif %}
                         <th class="split-optional">Actions</th>
                     </tr>
                 </thead>
@@ -99,13 +134,18 @@
                         <td>
                             <span class="badge-info">{{ owner.horse_count }}</span>
                         </td>
+                        {% if shows_money %}
+                        <td class="text-right tabular-nums{% if owner.has_overdue %} text-error-red font-medium{% endif %}" data-testid="owner-balance">
+                            {% if owner.balance %}{{ owner.balance|gbp }}{% if owner.has_overdue %} <span class="sr-only">(some overdue)</span>{% endif %}{% else %}<span class="text-sage">&mdash;</span>{% endif %}
+                        </td>
+                        {% endif %}
                         <td class="split-optional">
                             <div class="flex items-center gap-1">
                                 <a href="{% url 'owner_update' owner.pk %}" hx-get="{% url 'owner_update' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ owner.name }}" class="btn-ghost btn-xs">
                                     <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#i-pencil"/></svg>
                                     Edit
                                 </a>
-                                <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" class="btn-ghost btn-xs">
+                                <a href="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-get="{% url 'invoice_create' %}?owner={{ owner.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Create invoice" class="btn-ghost btn-xs">
                                     <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m3.75 9v6m3-3H9m1.5-12H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/>
                                     </svg>
@@ -126,6 +166,9 @@
     {% elif request.GET.search %}
     {% url 'owner_list' as owner_list_url %}
     {% include 'includes/empty_state.html' with variant='filtered' title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
+    {% elif active_filter %}
+    {% url 'owner_list' as owner_list_url %}
+    {% include 'includes/empty_state.html' with variant='filtered' title='No owners here' body='No owner matches this filter.' clear_url=owner_list_url clear_label='Show all owners' %}
     {% elif feature_access.owners.full %}
     {% url 'owner_create' as owner_create_url %}
     {% include 'includes/empty_state.html' with icon='horse' title='No owners yet' body='Add the first owner. Their horses, invoices and statements link to them from here.' add_url=owner_create_url add_label='Add an owner' add_popup_title='Add owner' %}

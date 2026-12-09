@@ -220,6 +220,47 @@ class InjuryPopOutTests(Base):
         self.assertContains(response, f'data-lightbox-group="injury-{cut.pk}"', count=3)
         self.assertContains(response, 'On the day')
 
+    def _actions(self, response):
+        import json
+        import re
+        from html import unescape
+        return [json.loads(unescape(raw)) for raw in
+                re.findall(r'data-lightbox-actions="([^"]*)"', response.content.decode())]
+
+    def test_the_viewer_has_no_actions_for_a_person_who_cannot_change_the_horse(self):
+        cut = self.injury()
+        self.add(cut, back=2)
+        self.assertEqual(self._actions(self.client.get(self.url(cut))), [])
+
+    def test_the_page_gives_the_actions_and_comes_back_to_the_injury(self):
+        cut = self.injury()
+        photo, = self.add(cut, back=2)
+        self.as_user('yard', health='view', horses='full')
+        # Delete only: a photo of an injury is not a profile picture.
+        self.assertEqual(self._actions(self.client.get(self.url(cut))), [{
+            'delete': reverse('horse_photo_delete', args=[photo.pk]),
+            'next': self.url(cut),
+        }])
+
+    def test_the_pop_out_gives_the_actions_with_no_next_page(self):
+        cut = self.injury()
+        self.add(cut, back=4)
+        self.add(cut, back=1)
+        self.as_user('yard', health='view', horses='full')
+        actions = self._actions(self.client.get(self.url(cut), **POPUP))
+        # Two photos by day, and the same two in "First and latest".
+        self.assertEqual(len(actions), 4)
+        self.assertTrue(all(list(action) == ['delete'] for action in actions))
+
+    def test_delete_from_the_viewer_comes_back_to_the_injury(self):
+        cut = self.injury()
+        photo, = self.add(cut, back=2)
+        self.as_user('yard', health='view', horses='full')
+        response = self.client.post(
+            reverse('horse_photo_delete', args=[photo.pk]), {'next': self.url(cut)})
+        self.assertRedirects(response, self.url(cut), fetch_redirect_response=False)
+        self.assertEqual(self.client.get(self.url(cut)).context['photo_count'], 0)
+
     def test_photos_from_one_day_have_no_first_and_latest(self):
         cut = self.injury()
         self.add(cut, back=2, count=2)

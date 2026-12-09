@@ -1,0 +1,173 @@
+{% extends "marketing/base.html" %}
+{% load marketing_search %}
+{% comment %}
+A page made for one search (marketing.views.topic, content.TOPIC_PAGES):
+/xero-for-livery-yards/, /livery-yard-invoicing/, and the guides
+/how-to-choose-livery-yard-software/ and /livery-yard-spreadsheet/. It
+answers the search with the part of the app that does it: the steps, the
+films, what is in it, and the questions a yard asks. The parts that a
+page does not have (content.py says which) are left out.
+{% endcomment %}
+{% block title %}{{ topic.title }}{% endblock %}
+{% block og_title %}{{ topic.title }}{% endblock %}
+{% block description %}{{ topic.description }}{% endblock %}
+{% block og_description %}{{ topic.description }}{% endblock %}
+{% block structured_data %}{% videos_json_ld topic.videos %}{% faq_json_ld topic.faq %}{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title=topic.heading intro=topic.intro checked=topic.updated %}
+
+{# The steps: how it works, or how to choose #}
+<section class="bg-white" aria-labelledby="steps-title">
+    <div class="mk-container mk-section">
+        <h2 id="steps-title" class="mk-h2">{{ topic.steps_title|default:"How it works" }}</h2>
+        <ol class="mt-6 grid gap-5 sm:mt-10 sm:gap-8 md:grid-cols-3 md:gap-10" data-reveal-group>
+            {% for title, text in topic.steps %}
+            <li class="border-t border-charcoal/15 pt-5">
+                <p class="text-sm font-semibold text-charcoal-light">Step {{ forloop.counter }}</p>
+                <h3 class="mk-h3 mt-1">{{ title }}</h3>
+                <p class="mt-2 leading-relaxed text-charcoal-light">{{ text }}</p>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+
+{# The checks (a guide): what to look for, and what Cgate does #}
+{% if topic.checklist %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="checks-title">
+    <div class="mk-container mk-section">
+        <h2 id="checks-title" class="mk-h2">{{ topic.checklist|length }} checks</h2>
+        <ol class="mt-8 divide-y divide-charcoal/10 border-y border-charcoal/10" data-reveal-group data-reveal-step="50">
+            {% for title, look_for, in_cgate in topic.checklist %}
+            <li class="grid gap-2 py-4 sm:py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-8">
+                <span class="font-heading text-lg font-semibold tabular-nums text-charcoal-light">{{ forloop.counter }}</span>
+                <div>
+                    <h3 class="mk-h3">{{ title }}</h3>
+                    <p class="mt-1 leading-relaxed text-charcoal-light">{{ look_for }}</p>
+                </div>
+                <p class="leading-relaxed text-charcoal"><span class="font-semibold">In Cgate:</span> {{ in_cgate }}</p>
+            </li>
+            {% endfor %}
+        </ol>
+    </div>
+</section>
+{% endif %}
+
+{# Task by task (the spreadsheet guide). On a phone each row is a card with its labels; from sm up, a table. #}
+{% if topic.compare %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="compare-title">
+    <div class="mk-container mk-section">
+        <h2 id="compare-title" class="mk-h2">{{ topic.compare_title }}</h2>
+        <div class="mt-8 overflow-hidden rounded-xl border border-charcoal/10">
+            <table class="w-full text-left">
+                <thead class="hidden bg-parchment text-sm text-charcoal sm:table-header-group">
+                    <tr><th scope="col" class="px-4 py-3 font-semibold">Task</th><th scope="col" class="px-4 py-3 font-semibold">In a spreadsheet</th><th scope="col" class="px-4 py-3 font-semibold">In Cgate</th></tr>
+                </thead>
+                <tbody class="divide-y divide-charcoal/10 bg-white">
+                    {% for task, sheet, cgate in topic.compare %}
+                    <tr class="block px-4 py-3 sm:table-row sm:p-0">
+                        <th scope="row" class="block font-semibold text-charcoal sm:table-cell sm:px-4 sm:py-3">{{ task }}</th>
+                        <td class="mt-1 block text-charcoal-light sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In a spreadsheet: </span>{{ sheet }}</td>
+                        <td class="mt-1 block text-charcoal sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In Cgate: </span>{{ cgate }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# Two lists side by side: who does what (Xero), or which one fits (spreadsheet) #}
+{% if topic.roles %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="roles-title">
+    <div class="mk-container mk-section">
+        <h2 id="roles-title" class="mk-h2">{{ topic.roles_title|default:"Who does what" }}</h2>
+        <div class="mt-6 grid gap-6 sm:mt-10 sm:gap-10 md:grid-cols-2" data-reveal-group>
+            {% for title, points in topic.roles %}
+            <div class="border-t-2 pt-5 {% if forloop.first %}border-forest{% else %}border-charcoal/15{% endif %}">
+                <h3 class="mk-h3">{{ title }}</h3>
+                <ul class="mt-3 space-y-2 leading-relaxed text-charcoal-light">
+                    {% for point in points %}<li>{{ point }}</li>{% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# When Cgate is not the right choice (a guide): honest limits #}
+{% if topic.not_for %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="not-for-title">
+    <div class="mk-container mk-section">
+        <h2 id="not-for-title" class="mk-h2">When Cgate is not the right choice</h2>
+        <ul class="mt-8 max-w-3xl divide-y divide-charcoal/10 border-y border-charcoal/10">
+            {% for line in topic.not_for %}<li class="py-3 leading-relaxed text-charcoal sm:py-4">{{ line }}</li>{% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+
+{# The films #}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="films-title">
+    <div class="mk-container mk-section">
+        <h2 id="films-title" class="mk-h2">See it in the app</h2>
+        <div class="mt-6 sm:mt-10">
+            {% for film in topic.videos %}
+            {% include "marketing/_film.html" with first=forloop.first flip=forloop.counter|divisibleby:2 %}
+            {% endfor %}
+        </div>
+        <p class="mt-8 text-sm text-charcoal-light sm:mt-12">The horses, owners and amounts in these videos are invented.</p>
+    </div>
+</section>
+
+{# What is in it, and the price #}
+{% if topic.points %}
+<section class="border-y border-charcoal/10 bg-parchment" aria-labelledby="points-title">
+    <div class="mk-container mk-section grid gap-6 sm:gap-10 lg:grid-cols-12">
+        <div class="lg:col-span-5">
+            <h2 id="points-title" class="mk-h2">{{ topic.points_title }}</h2>
+            <p class="mt-4 leading-relaxed text-charcoal-light">In every yard's price: one price for your size of yard, from {{ from_price }} a month, plus VAT. Set-up and moving your data in are included.</p>
+            <a href="{% url 'marketing:pricing' %}#prices" class="mk-link mt-4 inline-flex min-h-11 items-center">See the price for your yard</a>
+        </div>
+        <ul class="space-y-2.5 self-center text-charcoal lg:col-span-7">
+            {% for point in topic.points %}<li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+
+{# Questions, then more on this #}
+<section class="bg-white" aria-labelledby="faq-title">
+    <div class="mk-container mk-section grid gap-5 sm:gap-8 lg:grid-cols-3">
+        <div>
+            <h2 id="faq-title" class="mk-h2">Questions</h2>
+            <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}" class="mk-link">Ask us</a>.</p>
+        </div>
+        <div class="lg:col-span-2">
+            <div class="border-t border-charcoal/10">
+                {% for question, answer in topic.faq %}
+                <details class="mk-faq group border-b border-charcoal/10">
+                    <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-heading text-base font-semibold text-charcoal sm:py-4 sm:text-lg">
+                        {{ question }}
+                        <span class="mk-chevron text-charcoal-light transition-transform duration-300">{% include "marketing/_icon.html" with name="chevron" cls="h-5 w-5" %}</span>
+                    </summary>
+                    <p class="-mt-1 pb-4 pr-10 leading-relaxed text-charcoal-light">{{ answer }}</p>
+                </details>
+                {% endfor %}
+            </div>
+            <nav class="mt-8 sm:mt-12" aria-label="Read next">
+                <h3 class="font-semibold text-charcoal">Read next</h3>
+                <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
+                    {% for other in topic.related %}
+                    <li><a href="/{{ other.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ other.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                    {% endfor %}
+                    <li><a href="{% url 'marketing:feature' topic.area %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+</section>
+{% include "marketing/_cta.html" with cta_title=topic.cta_title cta_line=topic.cta_line %}
+{% endblock %}

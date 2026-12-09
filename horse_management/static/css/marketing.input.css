@@ -4,6 +4,8 @@
 @import "tailwindcss" source(none);
 @config "../../tailwind.config.js";
 @source "../../templates/marketing";
+/* The contact form's field classes are set in Python. */
+@source "../../marketing/forms.py";
 
 @font-face {
     font-family: "DM Sans";
@@ -44,69 +46,255 @@
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
-/* ── Marketing site (templates/marketing, js/marketing.js) ────────────────
-   Animations for the public pages only; the app never uses these classes.
-   Each one stops for a reader who asks for less motion (last block). */
-@keyframes mk-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes mk-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@keyframes mk-pulse { 0% { transform: scale(0.6); opacity: 0.8; } 100% { transform: scale(2.6); opacity: 0; } }
+/* ── Marketing site (templates/marketing) ─────────────────────────────────
+   The design system of the public pages (docs/DESIGN_REVIEW.md). One type
+   scale, one container, one section spacing, one button and one tag. Use
+   these classes, not long class lists, so that every page stays the same.
+   - Surfaces: white and parchment; forest for the hero and the footer only.
+   - Text: charcoal; charcoal-light for secondary text. Headings DM Sans 600.
+   - Saddle (the accent) only for the main button and the offer.
+   - No scroll effects and no grid patterns: motion is for the films only. */
+@layer components {
+    .mk-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
+    .mk-section { @apply py-10 sm:py-24; }
+    /* On a phone (decision of 9 December 2026): smaller headings and leads, and
+       shorter sections, so each page fits the screen better. Wide screens do
+       not change. */
+    .mk-h1 { @apply font-heading text-[2rem] font-semibold leading-[1.08] tracking-[-0.025em] text-charcoal sm:text-5xl lg:text-[3.5rem]; }
+    .mk-h2 { @apply font-heading text-[1.625rem] font-semibold leading-tight tracking-[-0.02em] text-charcoal sm:text-[2.5rem]; }
+    .mk-h3 { @apply font-heading text-xl font-semibold leading-snug text-charcoal; }
+    .mk-lead { @apply text-[1.0625rem] leading-relaxed text-charcoal-light sm:text-lg; }
+    .mk-btn { @apply inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 font-semibold transition-colors; }
+    .mk-btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark; }
+    .mk-btn-secondary { @apply border border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40; }
+    .mk-btn-light { @apply border border-white/40 text-white hover:border-white hover:bg-white/10; }
+    .mk-tag { @apply inline-flex items-center rounded-md bg-sand px-1.5 py-0.5 font-body text-xs font-semibold text-charcoal; }
+    .mk-link { @apply font-semibold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
+}
+
+/* A row of tabs that scrolls sideways on a phone. Its line is a shadow,
+   not a border, so the tabs need no negative margin and the row has no
+   vertical scroll bar (a classic scroll bar showed one on Windows). */
+/* position: relative keeps a tab's hidden words (sr-only, absolute) inside
+   the row: without it they sat past the row's end and made Home wider than
+   a phone (9 December 2026). */
+.mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(44 44 44 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+
+/* The Home heading's changing word (js/marketing.js): it fades and moves up
+   a little as it changes. Without the script, or with less motion asked
+   for, it stays as the first word. */
+.mk-rotate { display: inline-block; transition: opacity .25s ease, transform .25s ease; }
+.mk-rotate.is-out { opacity: 0; transform: translateY(.2em); }
+@media (prefers-reduced-motion: reduce) { .mk-rotate { transition: none; } }
+
+/* Two moves of the Home hero's demo (below): a button pressed, and "Paid"
+   popping in at full colour (a fade would pass through weak contrast). */
+@keyframes mk-press { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgb(61 90 99 / 0); } 45% { transform: scale(.92); box-shadow: 0 0 0 6px rgb(61 90 99 / .25); } }
+@keyframes mk-pop { 0% { visibility: hidden; transform: scale(.7); } 1% { visibility: visible; } 70% { transform: scale(1.1); } 100% { visibility: visible; transform: none; } }
+
+/* The Home hero's demo (_hero_flow.html, js/marketing.js "The Home hero's
+   demo"). Without the script, and with less motion asked for, the markup is
+   one still: the dashboard (.is-current) and the three cards. The script
+   hides the parts (.is-off) and shows them in turn; a pointer moves between
+   them and "clicks" (.is-click, .is-pressed). */
+.hd-nav { @apply text-charcoal-light transition-colors duration-200; }
+.hd-nav.is-active { @apply bg-white font-semibold text-forest shadow-sm; }
+.hd-pane { transition: opacity .35s ease, transform .35s ease, visibility 0s; }
+.hd-pane:not(.is-current) {
+    opacity: 0; transform: translateX(16px); visibility: hidden; pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease, visibility 0s .25s;
+}
+.hd-row { transition: opacity .4s ease calc(var(--i, 0) * .12s), transform .4s ease calc(var(--i, 0) * .12s); }
+.hd-row.is-off { opacity: 0; transform: translateY(8px); }
+.hd-pick { transition: background-color .25s ease, box-shadow .25s ease; }
+.hd-pick.is-picked { background-color: #FDF5F0; box-shadow: inset 0 0 0 1px rgb(160 82 45 / .35); }
+.hd-new { transition: background-color 1.2s ease; }
+.hd-new.is-off { display: none; }
+.hd-new.is-fresh { background-color: #FDF5F0; }
+.hd-sheet { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.hd-sheet.is-off { transform: translateX(105%); }
+.hd-toast { transition: opacity .3s ease, transform .3s ease; }
+.hd-toast.is-off { opacity: 0; transform: translateY(8px); }
+.hd-card { transition: opacity .5s cubic-bezier(.2,.7,.2,1), transform .5s cubic-bezier(.2,.7,.2,1); }
+.hd-card.is-off { opacity: 0; transform: translateY(-24px) scale(.97); }
+.hd-paid.is-off { visibility: hidden; }
+.hd-paid.is-pop { animation: mk-pop .45s cubic-bezier(.2,.9,.3,1.2) both; }
+.hd-pointer {
+    position: absolute; left: 0; top: 0; z-index: 30; pointer-events: none;
+    transition: transform .5s cubic-bezier(.45,0,.2,1), opacity .25s ease;
+    filter: drop-shadow(0 2px 3px rgb(0 0 0 / .3));
+}
+.hd-pointer.is-off { opacity: 0; }
+.hd-pointer svg { position: relative; display: block; }
+/* A ring at the tip (3, 2.5) when it clicks. */
+.hd-ring {
+    position: absolute; left: -9px; top: -9.5px; width: 24px; height: 24px; border-radius: 9999px;
+    border: 2px solid rgb(160 82 45 / .7); opacity: 0;
+}
+.hd-pointer.is-click .hd-ring { animation: hd-ring .45s ease-out; }
+@keyframes hd-ring { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.5); } }
+[data-hd-target].is-pressed { animation: mk-press .4s ease; }
+.hd-caret::after {
+    content: ''; display: inline-block; width: 1px; height: 1em; margin-left: 1px; vertical-align: -2px;
+    background: currentColor; animation: hd-blink 1s steps(1) infinite;
+}
+@keyframes hd-blink { 50% { opacity: 0; } }
+/* The script's reset: everything goes back at once. */
+.hd-instant, .hd-instant * { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+    .hd-pane, .hd-pane:not(.is-current), .hd-row, .hd-sheet, .hd-toast, .hd-card, .hd-pointer { transition: none; }
+}
+
+/* Simple, clean motion (decision of 9 December 2026). Each part moves once,
+   a short way, quickly. Nothing moves for a visitor who asks for less
+   motion. Nothing is hidden unless js/marketing.js ("Simple motion") runs:
+   it adds .mk-reveal-on to <html> only after it marks what is on screen.
+   1. A part (data-reveal) rises into place the first time it scrolls into
+      view; the children of a group (data-reveal-group) follow one after
+      another (--d, set by the script). The lift of a card on hover (2)
+      keeps its own quick timing. */
+.mk-reveal-on [data-reveal],
+.mk-reveal-on [data-reveal-group] > * {
+    opacity: 0; transform: translateY(16px);
+    transition-property: opacity, transform, translate, box-shadow;
+    transition-duration: .55s, .55s, .2s, .2s;
+    transition-timing-function: cubic-bezier(.2,.7,.2,1);
+    transition-delay: var(--d, 0ms), var(--d, 0ms), 0s, 0s;
+}
+.mk-reveal-on [data-reveal].is-in,
+.mk-reveal-on [data-reveal-group].is-in > * { opacity: 1; transform: none; }
+/* 2. A card lifts a little under the pointer. */
+.mk-lift { transition: translate .2s ease, box-shadow .2s ease; }
+/* 3. The arrow of a button or a link nudges forward. */
+.mk-btn > svg:last-child, .mk-link > svg:last-child { transition: translate .2s ease; }
+@media (hover: hover) {
+    .mk-lift:hover { translate: 0 -3px; box-shadow: 0 18px 36px -22px rgb(44 44 44 / .4); }
+    .mk-btn:hover > svg:last-child, .mk-link:hover > svg:last-child { translate: 3px 0; }
+}
+/* 4. An answer opens smoothly, where the browser can size to "auto". */
+@supports (interpolate-size: allow-keywords) {
+    :root { interpolate-size: allow-keywords; }
+    .mk-faq::details-content {
+        block-size: 0; overflow-y: clip;
+        transition: block-size .3s ease, content-visibility .3s allow-discrete;
+    }
+    .mk-faq[open]::details-content { block-size: auto; }
+}
+/* 5. A film tab's panel fades in. 6. The phone menu drops in. */
+[data-quick-panel]:not([hidden]) { animation: mk-fade .3s ease both; }
+#site-menu:not([hidden]) { animation: mk-drop .2s ease both; }
+/* 7. After a message is sent, the tick draws itself. */
+.mk-tick { animation: mk-pop .4s cubic-bezier(.2,.9,.3,1.2) both; }
+.mk-tick path { stroke-dasharray: 22; stroke-dashoffset: 22; animation: mk-draw .45s .2s ease forwards; }
+/* 8. "Sending…" while the Contact form goes (js/marketing.js). */
+.mk-btn[aria-busy="true"] { opacity: .8; cursor: progress; }
+@keyframes mk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes mk-draw { to { stroke-dashoffset: 0; } }
-@keyframes mk-flow { to { stroke-dashoffset: -24; } }
-@keyframes mk-fill { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .mk-lift, .mk-btn > svg:last-child, .mk-link > svg:last-child { transition: none; }
+    .mk-lift:hover, .mk-btn:hover > svg:last-child, .mk-link:hover > svg:last-child { translate: none; }
+    [data-quick-panel]:not([hidden]), #site-menu:not([hidden]), .mk-tick { animation: none; }
+    .mk-tick path { animation: none; stroke-dashoffset: 0; }
+    .mk-faq::details-content { transition: none; }
+}
+@media print {
+    .mk-reveal-on [data-reveal], .mk-reveal-on [data-reveal-group] > * { opacity: 1; transform: none; }
+}
 
-.mk-fade-in { opacity: 0; animation: mk-in 0.8s cubic-bezier(.2,.7,.2,1) forwards; animation-delay: var(--d, 0s); }
-.mk-card { opacity: 0; animation: mk-in 0.7s cubic-bezier(.2,.7,.2,1) forwards, mk-float 7s ease-in-out infinite;
-           animation-delay: var(--d, 0s), calc(var(--d, 0s) + 0.7s); }
-.mk-draw { stroke-dasharray: var(--len, 1200); stroke-dashoffset: var(--len, 1200);
-           animation: mk-draw 1.8s cubic-bezier(.4,0,.2,1) forwards; animation-delay: var(--d, 0s); }
-.mk-fill { opacity: 0; animation: mk-fill 1s ease-out forwards; animation-delay: var(--d, 0s); }
-.mk-flow { stroke-dasharray: 4 8; animation: mk-flow 1.4s linear infinite; }
-.mk-pulse { transform-box: fill-box; transform-origin: center; animation: mk-pulse 2.4s ease-out infinite; animation-delay: var(--d, 0s); }
+/* "One record, used everywhere" on Home (content.JOINED): js/marketing.js
+   marks an example and the parts of Yard and Office it uses (.is-joined),
+   once on first view and under the pointer. */
+.mk-join-item { transition: background-color .25s ease, box-shadow .25s ease; }
+.mk-join-item.is-joined { background-color: rgb(230 225 209 / .7); box-shadow: inset 0 0 0 1px rgb(61 90 99 / .25); }
+.mk-join { transition: box-shadow .25s ease, transform .25s ease; }
+.mk-join.is-joined { box-shadow: 0 0 0 2px #3D5A63, 0 12px 24px -16px rgb(61 90 99 / .5); transform: translateY(-2px); }
+.mk-join-arrow { transition: transform .3s ease; }
+[data-joins].is-joining .mk-join-arrow { transform: scale(1.12); }
 
-/* Scroll reveal: only once the script has run (html.js), so the page
-   still shows everything without it. */
-.js .mk-reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.8s cubic-bezier(.2,.7,.2,1), transform 0.8s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
-.js .mk-reveal.is-visible { opacity: 1; transform: none; }
-/* A bar that grows to its width (--w) when it comes into view. */
-.mk-bar { width: var(--w); }
-.js .mk-bar { width: 0; transition: width 1.4s cubic-bezier(.2,.7,.2,1) 0.3s; }
-.js .is-visible .mk-bar { width: var(--w); }
-/* A line that draws across when it comes into view (How it works). */
-.js .mk-line { transform: scaleX(0); transform-origin: left; transition: transform 1.2s cubic-bezier(.4,0,.2,1) 0.2s; }
-.js .is-visible .mk-line { transform: scaleX(1); }
+/* The pedigree on Home (_pedigree_build.html), drawn as the app draws one
+   (templates/pedigree/_tree.html): a box for each horse, curved lines
+   between, on a small copy of the horse page. Without the script only the
+   tree shows (in a card). js/marketing.js adds .is-ready: the screen is
+   drawn at 860 x 560 and moved and scaled (--x, --y, --z) like a camera;
+   the page round the tree shows by --t (0 to 1). With .is-live, each part
+   of the tree shows at its stage (.is-on). */
+.mk-ped-cam { position: relative; overflow: hidden; border-radius: .875rem; background: #F5F2EA; box-shadow: 0 0 0 1px rgb(44 44 44 / .1), 0 28px 48px -28px rgb(61 90 99 / .45); }
+.mk-ped:not(.is-ready) .mk-ped-chrome { display: none; }
+.mk-ped:not(.is-ready) .mk-ped-head { padding: .875rem; }
+.mk-ped-head { background: #fff; }
+.mk-ped-pedtitle { padding-bottom: .5rem; font-size: .875rem; color: #4A4A4A; }
+.mk-ped-pedtitle strong { color: #2C2C2C; }
+.mk-ped-tree { display: grid; grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1fr) 1rem minmax(0, 1fr); grid-template-rows: repeat(4, auto); }
+.mk-ped-lines { width: 100%; height: 100%; overflow: visible; transition: opacity .2s ease; }
+.mk-ped-lines path { fill: none; stroke: rgb(44 44 44 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .6s ease; }
+.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .12); border-left: 3px solid transparent; transition: opacity .5s ease var(--d, 0ms), transform .5s ease var(--d, 0ms); }
+.mk-ped-node.is-sire { border-left-color: #3D5A63; }
+.mk-ped-node.is-dam { border-left-color: #C9A45C; }
+.mk-ped-node.is-horse { background: #3D5A63; box-shadow: none; }
+.mk-ped-rel { font-size: .625rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #4A4A4A; }
+.mk-ped-name { font-size: .8125rem; font-weight: 600; line-height: 1.25; color: #2C2C2C; overflow-wrap: anywhere; }
+.mk-ped-sfx, .mk-ped-meta { font-size: .6875rem; font-weight: 400; color: #4A4A4A; }
+.mk-ped-node.is-horse .mk-ped-rel { color: #E6E1D1; }
+.mk-ped-node.is-horse .mk-ped-name { font-size: .9375rem; color: #fff; }
+.mk-ped-node.is-horse .mk-ped-sfx, .mk-ped-node.is-horse .mk-ped-meta { color: rgb(255 255 255 / .8); }
+.mk-ped.is-live [data-at]:not(.is-on) { opacity: 0; transform: translateX(-12px); }
+.mk-ped.is-live .mk-ped-lines:not(.is-on) { opacity: 0; transform: none; }
+.mk-ped.is-live .mk-ped-lines:not(.is-on) path { stroke-dashoffset: 1; }
+.mk-ped-instant, .mk-ped-instant * { transition: none !important; animation: none !important; }
+
+/* The camera (.is-ready): a box of fixed shape, and the screen in it. */
+.mk-ped.is-ready .mk-ped-cam { aspect-ratio: 1 / .82; }
+@media (min-width: 640px) { .mk-ped.is-ready .mk-ped-cam { aspect-ratio: 1 / .68; } }
+.mk-ped.is-ready .mk-ped-cam { background: #fff; }
+/* Close up, the tree sits on plain white: the page's background, the card's
+   edge and the line beside the tree show with the page (--t). */
+.mk-ped.is-ready .mk-ped-screen::before { content: ''; position: absolute; inset: 0; background: #F5F2EA; opacity: var(--t, 1); }
+.mk-ped.is-ready .mk-ped-side, .mk-ped.is-ready .mk-ped-page { position: relative; }
+.mk-ped.is-ready .mk-ped-screen { position: absolute; left: 0; top: 0; display: flex; width: 860px; height: 560px; transform-origin: 0 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)); transition: transform .15s linear; }
+.mk-ped.is-ready .mk-ped-chrome { opacity: var(--t, 1); }
+.mk-ped-side { display: flex; width: 64px; flex: none; flex-direction: column; align-items: center; gap: 14px; background: #3D5A63; padding-top: 16px; color: #E6E1D1; }
+.mk-ped-logo { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; margin-bottom: 8px; color: #fff; }
+.mk-ped-nav { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; border-radius: 8px; opacity: .75; }
+.mk-ped-nav.is-here { background: rgb(230 225 209 / .18); opacity: 1; }
+.mk-ped-page { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 12px; padding: 14px 20px 16px; }
+.mk-ped-back { display: flex; justify-content: space-between; font-size: 13px; color: #4A4A4A; }
+.mk-ped-btns { display: flex; gap: 8px; }
+.mk-ped-btns span { border-radius: 6px; padding: 2px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .15); background: #fff; color: #2C2C2C; }
+.mk-ped.is-ready .mk-ped-head { display: flex; gap: 16px; border-radius: 12px; padding: 16px; box-shadow: 0 0 0 1px rgb(44 44 44 / calc(.08 * var(--t, 1))); }
+.mk-ped-photo { display: flex; height: 120px; width: 120px; flex: none; align-items: center; justify-content: center; border-radius: 10px; background: #A0522D; color: #fff; }
+.mk-ped-info { width: 196px; flex: none; }
+.mk-ped-title { @apply font-heading; font-size: 21px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-badge { display: inline-block; margin-top: 4px; white-space: nowrap; border-radius: 999px; background: #E6E1D1; padding: 2px 8px; font-family: inherit; font-size: 11px; font-weight: 600; color: #3D5A63; vertical-align: middle; }
+.mk-ped-small { margin-top: 4px; font-size: 13px; color: #4A4A4A; }
+.mk-ped-owner { display: flex; align-items: center; gap: 6px; }
+.mk-ped-label { margin-top: 14px; font-size: 12px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-place { margin-top: 6px; display: flex; flex-direction: column; border-radius: 8px; background: #F5F2EA; padding: 8px 10px; font-size: 13px; color: #4A4A4A; }
+.mk-ped-place strong { color: #2C2C2C; }
+.mk-ped.is-ready .mk-ped-focus { min-width: 0; flex: 1; border-left: 1px solid rgb(44 44 44 / calc(.1 * var(--t, 1))); padding-left: 16px; }
+.mk-ped-lower { display: grid; min-height: 0; flex: 1; grid-template-columns: 1.5fr 1fr; gap: 12px; }
+.mk-ped-box { border-radius: 12px; background: #fff; padding: 12px 14px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); }
+.mk-ped-boxtitle { font-size: 14px; font-weight: 600; color: #2C2C2C; }
+.mk-ped-row { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); font-size: 12px; color: #4A4A4A; }
+.mk-ped-chips { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.mk-ped-chips span { border-radius: 8px; padding: 7px 8px; box-shadow: 0 0 0 1px rgb(44 44 44 / .1); font-size: 12px; color: #2C2C2C; }
+@media (prefers-reduced-motion: reduce) {
+    .mk-join, .mk-join-item, .mk-join-arrow { transition: none; }
+    .mk-join.is-joined { transform: none; }
+}
 
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
 .mk-faq[open] .mk-chevron { transform: rotate(180deg); }
 
-/* The horse-count slider on the Pricing page. */
-.mk-range { appearance: none; height: 6px; border-radius: 9999px; background: #E6E1D1; accent-color: #3D5A63; }
-.mk-range::-webkit-slider-thumb { appearance: none; width: 24px; height: 24px; border-radius: 9999px; background: #3D5A63; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
-.mk-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 9999px; background: #3D5A63; border: 3px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.25); cursor: pointer; }
-.mk-range:focus-visible { outline: 3px solid rgb(61 90 99 / 0.4); outline-offset: 4px; }
-
-/* "See it working" playing by itself (js/marketing.js). */
-@keyframes mk-tap { 0% { box-shadow: 0 0 0 0 rgb(160 82 45 / 0.55); } 100% { box-shadow: 0 0 0 10px rgb(160 82 45 / 0); } }
-.mk-tap { animation: mk-tap 0.7s ease-out 2; }
-.mk-new { animation: mk-in 0.6s cubic-bezier(.2,.7,.2,1); }
-.mk-row-in { animation: mk-in 0.45s cubic-bezier(.2,.7,.2,1) both; }
-.mk-lit { box-shadow: inset 0 0 0 2px rgb(61 90 99 / 0.45); background: rgb(245 242 234 / 0.8); }
-.mk-mover { transition: transform 1.8s cubic-bezier(.4,0,.2,1); }
-
-/* The demo's pointer: glides to a button, then a ripple shows the click. */
-.mk-cursor { opacity: 0; transform: translate(60%, 60%); transition: transform 0.7s cubic-bezier(.45,0,.2,1), opacity 0.3s; }
-.mk-cursor.is-on { opacity: 1; }
-.mk-cursor-ripple { opacity: 0; transform: scale(0.3); }
-@keyframes mk-click { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(2.2); } }
-.mk-cursor-ripple.is-click { animation: mk-click 0.55s ease-out; }
-
-@media (prefers-reduced-motion: reduce) {
-    .mk-fade-in, .mk-card, .mk-fill { animation: none; opacity: 1; }
-    .mk-draw { animation: none; stroke-dashoffset: 0; }
-    .mk-flow, .mk-pulse { animation: none; }
-    .mk-pulse { opacity: 0; }
-    .mk-moving { display: none; }
-    .js .mk-reveal { opacity: 1; transform: none; transition: none; }
-    .js .mk-bar { width: var(--w); transition: none; }
-    .js .mk-line { transform: none; transition: none; }
-}
+/* The horse-count slider on the Pricing page. The input is 44 px high, for
+   a finger; its track is the 6 px line in the middle, filled up to the
+   thumb (--fill, set by js/marketing.js). */
+/* Pricing: a tier (content.BANDS). With ?horses=, that yard's tier has a
+   forest edge and a "Your yard" tag. */
+/* On a phone a tier is a short grid: name and horses on the left, the
+   price on the right, then the year price and the button (pricing.html). */
+.mk-band { @apply grid grid-cols-[1fr_auto] gap-x-3 rounded-xl border border-charcoal/15 bg-white p-4 transition-colors duration-200 sm:flex sm:flex-col sm:p-6; }
+.mk-band.is-current { @apply border-forest ring-1 ring-forest; }
+.mk-band-tag { @apply hidden shrink-0 rounded-full bg-forest px-2 py-0.5 text-xs font-semibold text-sand; }
+.mk-band.is-current .mk-band-tag { @apply inline-flex; }

@@ -1,58 +1,36 @@
 {% load ui_extras %}
 
-<!-- Stat Cards -->
-<div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-    <div class="card p-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full {% if stat_overdue_vax > 0 %}bg-error-red-50{% else %}bg-light-sage{% endif %} flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5 {% if stat_overdue_vax > 0 %}text-error-red{% else %}text-sage{% endif %}" aria-hidden="true"><use href="#i-syringe"/></svg>
-            </div>
-            <div>
-                <p class="text-2xl font-bold {% if stat_overdue_vax > 0 %}text-error-red{% else %}text-charcoal{% endif %}">{{ stat_overdue_vax }}</p>
-                <p class="text-xs text-sage">Overdue Vaccinations</p>
-            </div>
-        </div>
-    </div>
-    <div class="card p-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full {% if stat_vet_followups > 0 %}bg-info-blue-50{% else %}bg-light-sage{% endif %} flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5 {% if stat_vet_followups > 0 %}text-info-blue{% else %}text-sage{% endif %}" aria-hidden="true"><use href="#i-stethoscope"/></svg>
-            </div>
-            <div>
-                <p class="text-2xl font-bold {% if stat_vet_followups > 0 %}text-info-blue{% else %}text-charcoal{% endif %}">{{ stat_vet_followups }}</p>
-                <p class="text-xs text-sage">Vet Follow-ups</p>
-            </div>
-        </div>
-    </div>
-    <div class="card p-4">
-        <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full {% if stat_high_eggs > 0 %}bg-error-red-50{% else %}bg-light-sage{% endif %} flex items-center justify-center shrink-0">
-                <svg class="w-5 h-5 {% if stat_high_eggs > 0 %}text-error-red{% else %}text-sage{% endif %}" aria-hidden="true"><use href="#i-egg"/></svg>
-            </div>
-            <div>
-                <p class="text-2xl font-bold {% if stat_high_eggs > 0 %}text-error-red{% else %}text-charcoal{% endif %}">{{ stat_high_eggs }}</p>
-                <p class="text-xs text-sage">High Egg Counts</p>
-            </div>
-        </div>
-    </div>
-</div>
+{% comment %}
+The Health overview. The vet work comes first: what is overdue, what is
+due in the next 30 days, and the Vet timeline of what the vet did.
+Active conditions are beside the timeline. Egg counts and routine
+worming are one line under the conditions, as they are routine tracking.
+Farrier work has its own page: here it is one figure that opens it.
 
-<div class="space-y-4 mt-4">
+Each number shows once (UX plan D2): the figures say how many, the
+cards list them. Context: health.views._overview_context.
+{% endcomment %}
+{% include 'partials/dashboard/metrics.html' %}
+{# On a phone, the other figures are one line of links under the alerts: #}
+{# below the lists they were out of reach, after a long Overdue list.    #}
+<div class="mt-3 sm:hidden">{% include 'partials/dashboard/_yard_counts.html' with counts_label="Health in numbers" %}</div>
 
-    <!-- Action Required -->
+<div class="mt-4 grid gap-4 xl:grid-cols-3 xl:items-start">
+<div class="min-w-0 space-y-4 xl:col-span-2">
+
+    <!-- Overdue -->
     {% comment %}One heading for each job (docs/MOBILE_APP_PLAN.md, item C6):
     the same vaccination for many horses is one visit by the vet, so the
     group has one "Record for all". On a phone each horse is one compact
     row of two lines (item C5, .data-table-compact in input.css); before,
     each was a card 190px high, and 27 items were 9.8 screens.{% endcomment %}
     {% if action_required %}
-    <div class="card overflow-hidden">
+    <div class="card overflow-hidden scroll-mt-20" id="overdue" data-testid="overdue-card">
         <div class="section-header">
             <div class="flex items-center gap-2">
                 <span class="w-2 h-2 rounded-full bg-error-red animate-pulse"></span>
-                <h2 class="section-title">Action Required</h2>
+                <h2 class="section-title">Overdue</h2>
             </div>
-            <span class="badge-danger">{{ action_required|length }}</span>
         </div>
         <div class="overflow-x-auto">
             <table class="data-table data-table-compact">
@@ -109,12 +87,11 @@
     </div>
     {% endif %}
 
-    <!-- Coming Up -->
+    <!-- Due in the next 30 days -->
     {% if coming_up %}
-    <div class="card overflow-hidden">
+    <div class="card overflow-hidden scroll-mt-20" id="coming-up" data-testid="coming-up-card">
         <div class="section-header">
-            <h2 class="section-title">Coming Up</h2>
-            <span class="badge-info">{{ coming_up|length }}</span>
+            <h2 class="section-title">Due in the next 30 days</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="data-table data-table-compact">
@@ -154,66 +131,51 @@
     </div>
     {% endif %}
 
-    <!-- Monitoring -->
-    {% if active_conditions or high_egg_counts %}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Active Conditions -->
-        <div class="card overflow-hidden">
-            <div class="section-header">
-                <h3 class="section-title">Active Conditions</h3>
-                {% if active_conditions %}<span class="badge-warning">{{ active_conditions|length }}</span>{% endif %}
-            </div>
-            {% if active_conditions %}
-            <ul class="divide-y divide-light-sage">
-                {% for c in active_conditions %}
-                <li class="px-4 py-3 flex items-center justify-between">
-                    <div>
-                        <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=c.horse %}<a href="{% url 'horse_detail' c.horse.pk %}" class="link text-sm font-medium tap-pad">{{ c.horse.name }}</a></span>
-                        <p class="text-xs text-sage mt-0.5">{{ c.name }}</p>
-                    </div>
-                    <a href="{% url 'condition_update' c.pk %}" hx-get="{% url 'condition_update' c.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit condition" class="btn-ghost btn-xs">Edit</a>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="px-4 py-4 text-sm text-sage text-center">No active conditions</p>
-            {% endif %}
-        </div>
-
-        <!-- High Egg Counts -->
-        <div class="card overflow-hidden">
-            <div class="section-header">
-                <h3 class="section-title">High Egg Counts</h3>
-                {% if high_egg_counts %}<span class="badge-danger">{{ high_egg_counts|length }}</span>{% endif %}
-            </div>
-            {% if high_egg_counts %}
-            <ul class="divide-y divide-light-sage">
-                {% for ec in high_egg_counts %}
-                <li class="px-4 py-3 flex items-center justify-between">
-                    <div>
-                        <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=ec.horse %}<a href="{% url 'horse_detail' ec.horse.pk %}" class="link text-sm font-medium tap-pad">{{ ec.horse.name }}</a></span>
-                        <p class="text-xs text-sage mt-0.5">{{ ec.date|ago_label }} &middot; <span class="text-error-red font-semibold">{{ ec.count }} EPG</span>{% for dose in ec.treatments.all %} &middot; <span data-testid="count-dose">wormed {{ dose.date|date:"j M" }}</span>{% endfor %}</p>
-                    </div>
-                    <a href="{% url 'worming_create' %}?horse={{ ec.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'worming_create' %}?horse={{ ec.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Worming for {{ ec.horse.name }}" class="btn-ghost btn-xs">Record Worming</a>
-                </li>
-                {% endfor %}
-            </ul>
-            {% else %}
-            <p class="px-4 py-4 text-sm text-sage text-center">No high counts in last 90 days</p>
-            {% endif %}
-        </div>
+    {% if not action_required and not coming_up %}
+    <div class="card px-4 py-6 text-center" data-testid="health-clear">
+        <svg class="mx-auto h-10 w-10 text-sage" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        <p class="mt-2 text-sm font-medium text-charcoal-light">No vaccinations or vet follow-ups are overdue or due in the next 30 days.</p>
     </div>
     {% endif %}
+</div>
 
-    {% if not action_required and not coming_up and not active_conditions and not high_egg_counts %}
-    <div class="card">
-        <div class="px-4 py-8 text-center">
-            <svg class="mx-auto h-12 w-12 text-sage" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <p class="mt-3 text-sm font-medium text-charcoal-light">All clear! No overdue or upcoming health items.</p>
+{# Beside the lists on a wide screen; side by side under them on a laptop. #}
+<div class="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start xl:grid-cols-1">
+    <!-- Vet timeline: what the vet did, newest first. -->
+    <section aria-labelledby="timeline-title" data-testid="vet-timeline">
+        {% include 'partials/dashboard/activity.html' with timeline_title="Vet timeline" timeline_link=vet_link timeline_empty="No vet visits or vaccinations yet." card_class="lg:max-h-[32rem]" %}
+    </section>
+
+    <!-- Active conditions, with the worming that is due under them. -->
+    <div class="card overflow-hidden" data-testid="conditions-card">
+        <div class="section-header">
+            <h2 class="section-title">Active conditions</h2>
+            <a href="{% url 'conditions_hub' %}" class="text-xs link tap-pad">Conditions &rarr;</a>
         </div>
+        {% if active_conditions %}
+        <ul class="divide-y divide-light-sage">
+            {% for c in active_conditions %}
+            <li class="px-4 py-3 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=c.horse %}<a href="{% url 'horse_detail' c.horse.pk %}" class="link text-sm font-medium tap-pad">{{ c.horse.name }}</a></span>
+                    <p class="text-xs text-sage mt-0.5">{{ c.name }}</p>
+                </div>
+                <a href="{% url 'condition_update' c.pk %}" hx-get="{% url 'condition_update' c.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit condition" class="btn-ghost btn-xs shrink-0">Edit</a>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="px-4 py-4 text-sm text-sage text-center">No active conditions.</p>
+        {% endif %}
+        {% if worming_horses %}
+        {# Egg counts and routine worming: routine tracking, so one line here, not a headline. #}
+        <a href="{% url 'conditions_hub' %}?type=worming" class="flex items-center justify-between gap-3 border-t border-light-sage px-4 py-3 text-sm text-charcoal no-underline hover:bg-hover-tint min-h-[2.75rem]" data-testid="worming-due">
+            <span class="min-w-0">Worming due for {{ worming_horses }} horse{{ worming_horses|pluralize }}{% if worming_after_count %} <span class="text-sage">&middot; {{ worming_after_count }} after a high egg count</span>{% endif %}</span>
+            <span class="shrink-0 text-sage" aria-hidden="true">&rarr;</span>
+        </a>
+        {% endif %}
     </div>
-    {% endif %}
-
+</div>
 </div>

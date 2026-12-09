@@ -18,15 +18,21 @@ its list scrolls and shows every row. On a phone the first rows show and
 the rest fold behind "Show N earlier changes"
 (core.views.dashboard._fold_activity). A filter shows
 every row of its group.
+
+The Health page includes it as its Vet timeline, with: timeline_title,
+timeline_link ({'url', 'label'}: the header link, in place of
+Movements), timeline_empty (the text when there are no rows) and
+card_class (for example a height limit on a wide screen).
 {% endcomment %}
-<div class="card overflow-hidden h-full flex flex-col" x-data="{ all: window.matchMedia('(min-width: 1024px)').matches, kind: 'all', kindLabel: '' }">
+<div class="card overflow-hidden h-full flex flex-col{% if card_class %} {{ card_class }}{% endif %}" x-data="{ all: window.matchMedia('(min-width: 1024px)').matches, kind: 'all', kindLabel: '' }">
     <div class="section-header">
         <div class="flex min-w-0 items-center gap-2">
-            <h2 class="section-title" id="timeline-title">Timeline</h2>
+            <h2 class="section-title" id="timeline-title">{{ timeline_title|default:"Timeline" }}</h2>
             <span class="truncate text-xs text-sage" x-show="kind !== 'all'" x-cloak x-text="'· ' + kindLabel"></span>
         </div>
         <div class="flex shrink-0 items-center gap-2">
-            {% if feature_access.horses.view %}<a href="{% url 'horse_list' %}?tab=movements" class="text-xs link tap-pad">Movements &rarr;</a>{% endif %}
+            {% if timeline_link %}<a href="{{ timeline_link.url }}" class="text-xs link tap-pad">{{ timeline_link.label }} &rarr;</a>
+            {% elif feature_access.horses.view %}<a href="{% url 'horse_list' %}?tab=movements" class="text-xs link tap-pad">Movements &rarr;</a>{% endif %}
             {% if groups|length > 1 %}
             {% comment %}The filter: the funnel the list pages use, opening
             the app's menu (static/js/more_menu.js). Only the kinds this
@@ -92,6 +98,6 @@ every row of its group.
     {% endif %}
     </div>
     {% else %}
-    <p class="px-4 py-6 text-center text-sm text-sage">Nothing on the timeline yet{% if site %} at {{ site }}{% endif %}.</p>
+    <p class="px-4 py-6 text-center text-sm text-sage">{% if timeline_empty %}{{ timeline_empty }}{% else %}Nothing on the timeline yet{% if site %} at {{ site }}{% endif %}.{% endif %}</p>
     {% endif %}
 </div>

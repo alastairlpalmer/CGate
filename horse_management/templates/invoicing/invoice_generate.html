@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load ui_extras %}
 
 {% block title %}Generate Monthly Invoices - Cgate{% endblock %}
 
@@ -41,6 +42,19 @@
                         </p>
                     </div>
                 </div>
+
+                {% if waiting_requests %}
+                {# Charge requests are not on invoices until approved (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2). #}
+                <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3 text-sm text-charcoal" role="status" data-testid="waiting-requests-warning">
+                    <p class="font-medium">Charge requests still wait for approval:</p>
+                    <ul class="mt-1 space-y-0.5">
+                        {% for month, count, total in waiting_requests %}
+                        <li>{{ month|date:"F Y" }}: {{ count }} request{{ count|pluralize }}, {{ total|gbp }}</li>
+                        {% endfor %}
+                    </ul>
+                    <p class="mt-1">They are not on these invoices until someone approves them.{% if feature_access.charges.full %} <a href="{% url 'charge_approvals' %}" class="link">Approve them first</a>.{% endif %}</p>
+                </div>
+                {% endif %}
             </div>
 
             <div class="form-footer">

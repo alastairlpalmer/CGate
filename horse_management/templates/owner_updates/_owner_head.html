@@ -1,0 +1,14 @@
+{% load static cache_bust %}
+{% comment %}
+The <head> of the owner's pages (no sign-in). The app's stylesheet and
+fonts, with no app scripts and no manifest: the page is not the app.
+{% endcomment %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="{% static_v 'css/styles.css' %}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/SourceSans3-Variable.woff2' %}">
+<meta name="theme-color" content="#3D5A63">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">

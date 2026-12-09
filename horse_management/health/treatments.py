@@ -34,6 +34,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from core import photo_details
 from core.forms import MultipleFileField
 from core.models import Horse, HorsePhoto
 from core.permissions import feature_required
@@ -188,14 +189,22 @@ def with_photos(treatments):
     if treatments:
         photos = HorsePhoto.objects.filter(
             treatment_link__treatment__in=[t.pk for t in treatments],
-        ).select_related('treatment_link').order_by('pk')
+        ).select_related('treatment_link', 'horse').order_by('pk')
         for photo in photos:
             by_treatment[photo.treatment_link.treatment_id].append(photo)
     for treatment in treatments:
         treatment.photos = by_treatment.get(treatment.pk, [])
         caption = treatment_caption(treatment)
+        details = photo_details.as_attribute(
+            ('Type', 'Treatment'),
+            ('Date', photo_details.day_text(treatment.date)),
+            ('What was done', treatment.what),
+            ('Time', f'{treatment.minutes} min' if treatment.minutes else ''),
+            ('Notes', treatment.notes),
+        )
         for photo in treatment.photos:
             photo.viewer_caption = caption
+            photo.viewer_details = details
     return treatments
 
 

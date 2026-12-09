@@ -31,7 +31,9 @@ class DismissTests(DashboardDataTestCase):
         self.client.force_login(self.admin)
 
     def keys_on_dashboard(self, client=None):
-        response = (client or self.client).get(reverse('dashboard'))
+        # A one-section role (a groom: Yard only) opens on its section's
+        # page (docs/SECTION_DASHBOARDS_PLAN.md 8), which lists the same rows.
+        response = (client or self.client).get(reverse('dashboard'), follow=True)
         return {item.key for row in response.context['rows'] for item in row.items}
 
     def dismiss(self, client=None, item=None):
@@ -75,6 +77,29 @@ class DismissTests(DashboardDataTestCase):
         self.vax.save(update_fields=['next_due_date'])
         self.assertIn(self.item.key, self.keys_on_dashboard())
 
+    def test_dismissing_on_a_section_page_goes_back_to_it(self):
+        # The calendar's Dismiss button is on the Yard and Office pages too
+        # (docs/SECTION_DASHBOARDS_PLAN.md): the reader stays on that page.
+        response = self.client.post(
+            reverse('attention_dismiss'), {'item': dismissals.token(self.item), 'section': 'yard'})
+        self.assertRedirects(response, reverse('yard_dashboard'), fetch_redirect_response=False)
+        self.assertNotIn(self.item.key, self.keys_on_dashboard())
+
+    def test_a_section_that_is_not_one_goes_to_the_dashboard(self):
+        response = self.client.post(
+            reverse('attention_dismiss'), {'item': dismissals.token(self.item), 'section': 'nowhere'})
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+
+    def test_the_calendar_button_names_its_section_page(self):
+        due = self.item.due_date
+        query = {'month': f'{due:%Y-%m}', 'day': due.isoformat()}
+        on_yard = self.client.get(reverse('dashboard_calendar'), {**query, 'section': 'yard'})
+        self.assertContains(on_yard, dismissals.token(self.item))
+        self.assertContains(on_yard, '<input type="hidden" name="section" value="yard">')
+        on_main = self.client.get(reverse('dashboard_calendar'), query)
+        self.assertContains(on_main, dismissals.token(self.item))
+        self.assertNotContains(on_main, 'name="section"')
+
     def test_dismissing_twice_is_one_row(self):
         self.dismiss()
         self.dismiss()
@@ -92,7 +117,7 @@ class DismissTests(DashboardDataTestCase):
     def test_someone_who_is_not_an_administrator_cannot_dismiss(self):
         other = make_user_with_access('groom', password='pw', dashboard='full', health='full')
         self.client.force_login(other)
-        response = self.client.get(reverse('dashboard'))
+        response = self.client.get(reverse('dashboard'), follow=True)
         self.assertNotContains(response, reverse('attention_dismiss'))
         self.assertEqual(self.dismiss().status_code, 403)
         self.assertEqual(self.client.post(reverse('attention_restore')).status_code, 403)

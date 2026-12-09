@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}Hours settings - {{ object.name }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}The full page of a person's hours settings (S2). The pop-up sheet uses includes/popup_form.html.{% endcomment %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Hours settings</h1>
+            <p class="page-subtitle">{{ object.name }}</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% include 'includes/form_errors.html' %}
+            <fieldset class="px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">The usual week</legend>
+                <p class="text-xs text-sage">The week sheet starts from these hours. Empty: no work that day.</p>
+                <div class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                    {% include "includes/form_field.html" with field=form.usual_0 %}
+                    {% include "includes/form_field.html" with field=form.usual_1 %}
+                    {% include "includes/form_field.html" with field=form.usual_2 %}
+                    {% include "includes/form_field.html" with field=form.usual_3 %}
+                    {% include "includes/form_field.html" with field=form.usual_4 %}
+                    {% include "includes/form_field.html" with field=form.usual_5 %}
+                    {% include "includes/form_field.html" with field=form.usual_6 %}
+                </div>
+            </fieldset>
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Holiday</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.irregular_hours span="2" %}
+                    {% include "includes/form_field.html" with field=form.holiday_allowance %}
+                    {% include "includes/form_field.html" with field=form.leave_year_start %}
+                </div>
+            </fieldset>
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">The 48-hour week</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.opted_out_48h span="2" %}
+                    {% include "includes/form_field.html" with field=form.opt_out_date %}
+                    {% include "includes/form_field.html" with field=form.opt_out_file %}
+                </div>
+            </fieldset>
+            <div class="form-footer">
+                <a href="{% url 'staff_person_hours' object.pk %}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

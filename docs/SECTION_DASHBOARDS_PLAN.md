@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phases 0 and 1 are built (alastairlpalmer/CGate#409, merged). Phase 2 is built. Phases 3 and 4 are planned.
+Status: Phases 0 and 1 (alastairlpalmer/CGate#409), Phase 2 (alastairlpalmer/CGate#411) and Phase 3 (alastairlpalmer/CGate#412) are merged. Phase 4 and the bug review (8.1) are built.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -46,8 +46,8 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 | R3 | **Feed is under Health.** Feed is yard stock, not health. | 0 |
 | R4 | Health has a third level (Yard › Health › Farrier, Vet, Conditions). R3 makes it smaller. | — |
 | R5 | Manage holds only Breeding when Training is off. | 3 (the Manage page shows only what the yard uses) |
-| R6 | A role that can see only Charges gets a Yard group with only Farrier in it. | Later |
-| R7 | "Vet" is the yard's vet visits and also the vet's app (C-vet). "Vet visits" is clearer. | Later |
+| R6 | A role that can see only Charges gets a Yard group with only Farrier in it. | Fixed: the Yard group needs a Yard area (Horses, Locations, Health or Feed). A role without one opens the farrier visits from the Charges page (**Farrier visits**). |
+| R7 | "Vet" is the yard's vet visits and also the vet's app (C-vet). "Vet visits" is clearer. | Kept as "Vet" (decision, 7 December 2026). |
 
 ---
 
@@ -196,11 +196,50 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 - **Access:** a role with Training or Breeding.
 - **Later, if yards ask:** a calendar of training reviews and foal dates, and breeding events on the Timeline (there are none today).
 
+**Built (7 December 2026):** `core/dashboard/manage.py` and `templates/manage.html`. The figures are one strip (D2): Horses in work and Today's lots for Training; In foal, Next foal due, and Scans and checks for Breeding; then Notifications. Training's "Needs attention" is not a figure of its own, because Notifications counts it (a number shows once). The Training Overview's Today rows are a shared partial (`training/partials/_today_lots.html`, D5). The "Show on" choice of a calendar item does not offer Manage, because the page has no calendar.
+
+**Fixed with Phase 3:** the site picker and the GPS chip linked to the main dashboard (`/?site=…`), so a site chosen on the Yard or Office page left that page. They now stay on the page they are on.
+
 ## 8. Phase 4: the home page for a one-section role (decision 5)
 
 - A role that can see one section only (for example a bookkeeper: Office only) opens on that section's page. `/` sends it there.
 - Every other role opens on the main dashboard, as today.
 - The "access denied" redirect goes to the same home page.
+
+**Built (7 December 2026):** `core.sections.home_section(user)` is the one rule: the role can view the dashboard, and exactly one section is visible to it. `/` sends such a role to its section's page (a `?site=` choice goes with it), and so do signing in (`LOGIN_REDIRECT_URL` is `/`) and `deny()`. For such a role the sidebar has no Dashboard link (its home is under its group's header), the phone's first tab is the section's page with the section's name, and the More sheet shows that section's name as a label, so the same page is not linked twice. A role that can open two or more sections, or none, is not changed.
+
+### 8.1 Bug review of Phases 0 to 4 (7 December 2026)
+
+| # | Fault | Fix |
+|---|---|---|
+| B1 | **Dismiss** in the calendar's day list on the Yard or Office page sent the reader to the main dashboard. | The button sends the page's section. After a dismiss, the reader goes back to that section page. |
+| B2 | The "Use Cgate as an app" card showed on the main dashboard only. A one-section role (Phase 4) never opens the main dashboard, so it never saw the card. | The card shows on the person's home page: the main dashboard, or the one section page (Manage too). |
+| B3 | Since Phase 2 the Finances overview is the Office page, which needs **Dashboard**. A custom role with Finances and no Dashboard does not get the charts. No built-in role has this mix. | The role editor's text for Finances says that the Office page also needs Dashboard. |
+
+R6 is fixed and R7 is kept as it is (decisions, 7 December 2026).
+
+### 8.2 Phone check (7 December 2026)
+
+A 390 × 844 touch screen, with the phone review seed (`tools/qa/phone_yard_seed.py`). Roles: the administrator, a groom (Yard only), a bookkeeper (Office only), a breeder (Manage only), and a role with Charges only.
+
+- **Good:** no page scrolls sideways. Each one-section role opens on its own page. The first tab and the More sheet name the right section. The Charges-only role has no Yard group, and the **Farrier visits** button fits on the Charges page.
+- **Fixed:**
+  - The Manage page had its site picker on the left. The other pages have it on the right. It now uses the same site tools (`site_tools.html`, D1).
+  - The Charges page showed **Add Charge**, **Edit** and **Delete** to a role that can only view Charges. Each one opened "access denied". They now show only with full access.
+- **Fixed after the check (Timeline, shared with the main dashboard):** a horse's name was a 32 px target and a record link (for example "Veterinary charge") was a 20 px target. A phone target is 44 px. An empty box around each one now takes the tap across 44 px, so the rows look the same. The rows of names are 12 px apart (were 8 px), so no box covers a name above or below it. A browser check found every link reachable at ±21 px from its centre, and no link covered.
+- **Not changed:** the site picker button is 36 px tall.
+
+### 8.3 The Health overview (7 December 2026)
+
+The request: egg counts were a headline part of `/health/`, but they are routine tracking. Vet work is the important part. Keep Active conditions. Farrier: our decision.
+
+- **Figures at the top** (the dashboard's figure strip, D2): **Overdue**, **Due in 30 days**, **Farrier due** and **Active conditions**. No egg count figure. On a phone, only the alert figures show; the others are one line of links under them.
+- **Overdue** and **Due in the next 30 days:** the vaccination and vet lists, as before. The count badges are gone: the figures give the counts.
+- **Vet timeline** (new): the vet visits and vaccinations, newest first. It is the dashboard's Timeline with `kinds={'vet', 'vaccination'}` (`core/dashboard/activity.recent`).
+- **Active conditions:** kept. Under the list, one line shows the horses with worming due ("Worming due for 3 horses · 1 after a high egg count"). It opens the worming list. The **High Egg Counts** card is gone.
+- **Farrier (decision):** one figure that opens the Farrier page. Farrier work has its own page with its own Due list, so a second list here would repeat it.
+- **Layout:** on a wide screen (xl) the lists are on the left and the Vet timeline and conditions are on the right. On a laptop the timeline and conditions are side by side under the lists.
+- **Queries:** one `collect` for all the kinds on the page, and one read of the conditions. The page stays at its limit of 15 queries.
 
 ---
 
@@ -217,5 +256,5 @@ The section pages and the main dashboard use **one set of parts**, so a person w
 - **The pages repeat parts of the existing overview pages** (Health overview, Finances overview). To keep the work small, the pages share the dashboard's parts and link to the full pages.
 - **The rail changes:** a click on a group icon now also opens a page.
 - **Phase 2 moves pages.** Old links to `/finances/` must keep working, and the help guides that say "Finances" must change.
-- **The stylesheet is nearly at its size limit:** 44,992 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). Phase 1 reused existing classes to stay under it. Phases 2 and 3 will need the same care, or a decision to raise the limit.
+- **The stylesheet was nearly at its size limit:** 44,869 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). The phases reused existing classes to stay under it. **Decision (7 December 2026):** the limit is now 48,000 bytes.
 - **The Manage page can be almost empty** for a yard that has started neither Training nor Breeding. The Set up card is for that case.

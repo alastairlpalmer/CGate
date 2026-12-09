@@ -365,3 +365,228 @@ class OfficePageTests(YardFixture):
             self.client.get(reverse('dashboard'))
         self.assertLessEqual(len(office), len(main))
         self.assertLessEqual(len(office), 34)
+
+
+# ── Phase 3: the light Manage page (docs/SECTION_DASHBOARDS_PLAN.md 7) ──
+
+MANAGE = reverse('manage_dashboard')
+
+
+class ManagePageTests(TestCase):
+
+    def setUp(self):
+        from training.models import Lot, TrainingSettings, WorkType
+        self.today = timezone.localdate()
+        self.admin = make_admin(username='manage-admin')
+        self.client.force_login(self.admin)
+        canter = WorkType.objects.create(name='Canter', kind='ridden', effort=2)
+        self.lot = Lot.objects.create(name='1st lot', usual_work_type=canter, position=0)
+        TrainingSettings.load().save()
+
+    def put_in_work(self, *names):
+        from training import services
+        services.add_to_lot(self.lot, [Horse.objects.create(name=n) for n in names])
+
+    def mare_in_foal(self, name='Mabel'):
+        from health.models import BreedingRecord
+        mare = Horse.objects.create(name=name, sex='mare')
+        return BreedingRecord.objects.create(
+            mare=mare, stallion_name='Sire', date_covered=self.today - timedelta(days=200),
+            status=BreedingRecord.Status.CONFIRMED,
+        )
+
+    def page(self):
+        return self.client.get(MANAGE)
+
+    def keys(self, response):
+        return [m['key'] for m in response.context['metrics']]
+
+    def test_the_page_is_named_manage(self):
+        response = self.page()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, '<title>Manage - Cgate</title>', html=False)
+        self.assertContains(response, '<h1 class="page-title">Manage</h1>', html=False)
+        # Light: no calendar, Timeline or map.
+        self.assertNotContains(response, 'id="dash-calendar"')
+        self.assertNotContains(response, reverse('dashboard_activity'))
+        self.assertNotContains(response, 'data-testid="near-you-zone"')
+
+    def test_neither_in_use_is_one_set_up_card(self):
+        response = self.page()
+        self.assertEqual(self.keys(response), [])
+        self.assertContains(response, 'data-testid="manage-setup"')
+        self.assertContains(response, reverse('training_home'))
+        self.assertContains(response, reverse('breeding_list'))
+
+    def test_training_only(self):
+        self.put_in_work('Ballybrook', 'Saltire')
+        response = self.page()
+        self.assertEqual(self.keys(response), ['in_work', 'lots', 'action'])
+        self.assertEqual(response.context['metrics'][0]['value'], 2)
+        self.assertContains(response, 'data-testid="manage-training"')
+        self.assertContains(response, "board is not started")
+        self.assertNotContains(response, 'data-testid="manage-breeding"')
+        self.assertNotContains(response, 'data-testid="manage-setup"')
+
+    def test_todays_lots_use_the_training_overviews_rows(self):
+        from training import board
+        self.put_in_work('Ballybrook')
+        board.start_board(self.today, user=self.admin)
+        response = self.page()
+        self.assertContains(response, '1st lot')
+        self.assertContains(response, f'{reverse("training_board")}#lot-day-')
+        lots = next(m for m in response.context['metrics'] if m['key'] == 'lots')
+        self.assertEqual(lots['value'], '0 of 1')
+
+    def test_breeding_only(self):
+        self.mare_in_foal()
+        response = self.page()
+        self.assertEqual(self.keys(response), ['in_foal', 'next_foal', 'checks', 'action'])
+        self.assertContains(response, 'data-testid="manage-breeding"')
+        self.assertContains(response, 'Mabel')
+        self.assertNotContains(response, 'data-testid="manage-training"')
+
+    def test_both_training_first(self):
+        self.put_in_work('Ballybrook')
+        self.mare_in_foal()
+        response = self.page()
+        self.assertEqual(self.keys(response), ['in_work', 'lots', 'in_foal', 'next_foal', 'checks', 'action'])
+        body = response.content.decode()
+        self.assertLess(body.index('data-testid="manage-training"'), body.index('data-testid="manage-breeding"'))
+
+    def test_training_switched_off(self):
+        self.put_in_work('Ballybrook')
+        self.mare_in_foal()
+        with self.settings(TRAINING_ENABLED=False):
+            response = self.page()
+        self.assertEqual(self.keys(response), ['in_foal', 'next_foal', 'checks', 'action'])
+        self.assertNotContains(response, 'data-testid="manage-training"')
+
+    def test_who_opens_it(self):
+        breeder = make_user_with_access('breeder', dashboard='full', breeding='view')
+        self.client.force_login(breeder)
+        self.assertEqual(self.page().status_code, 200)
+        groom = make_user_with_access('groom-m', dashboard='full', horses='view')
+        self.client.force_login(groom)
+        self.assertEqual(self.page().status_code, 302)
+        # With Training off, a Training-only role has no Manage page.
+        trainer = make_user_with_access('trainer-m', dashboard='full', training='full')
+        self.client.force_login(trainer)
+        self.assertEqual(self.page().status_code, 200)
+        with self.settings(TRAINING_ENABLED=False):
+            self.assertEqual(self.page().status_code, 302)
+
+    def test_the_sidebar_and_the_phone_menu_link_it(self):
+        html = self.client.get(reverse('horse_list')).content.decode()
+        sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
+        self.assertRegex(sidebar, rf'<a href="{MANAGE}" data-nav="manage"\s+class="nav-link" title="Manage"')
+        sheet = html[html.index('id="more-sheet"'):]
+        self.assertIn(f'<a href="{MANAGE}" data-nav="manage" data-label="Manage"', sheet)
+        on_page = self.page().content.decode()
+        self.assertRegex(on_page, rf'<a href="{MANAGE}" data-nav="manage"\s+class="nav-link-active"')
+
+    def test_no_calendar_item_can_be_put_on_it(self):
+        self.assertNotIn('manage', [key for key, _label in sections.CALENDAR_CHOICES])
+
+
+class SitePickerTests(YardFixture):
+    """A site choice stays on the page it is made on."""
+
+    def test_the_picker_links_to_the_page_it_is_on(self):
+        Location.objects.create(name='Low', site='Somerford', capacity=4)
+        self.client.force_login(self.admin)
+        for url in (YARD, reverse('dashboard'), reverse('manage_dashboard')):
+            with self.subTest(page=url):
+                body = self.client.get(url).content.decode()
+                self.assertIn(f'href="{url}?site=Somerford"', body)
+        response = self.client.get(YARD + '?site=Somerford')
+        self.assertEqual(response.context['site'], 'Somerford')
+
+
+# ── Phase 4: the home page of a one-section role (plan section 8) ──
+
+class HomePageTests(TestCase):
+
+    def login(self, user):
+        self.client.force_login(user)
+        return user
+
+    def test_where_each_role_lands(self):
+        cases = (
+            (make_admin(username='home-admin'), None),
+            (make_user_with_access('home-books', dashboard='full', invoices='full', owners='view'), 'office_dashboard'),
+            (make_user_with_access('home-groom', dashboard='full', horses='view', health='full'), 'yard_dashboard'),
+            (make_user_with_access('home-breeder', dashboard='full', breeding='full'), 'manage_dashboard'),
+            (make_user_with_access('home-two', dashboard='full', horses='view', invoices='view'), None),
+        )
+        for user, home in cases:
+            with self.subTest(user=user.username):
+                self.login(user)
+                response = self.client.get(reverse('dashboard'))
+                if home is None:
+                    self.assertEqual(response.status_code, 200)
+                else:
+                    self.assertRedirects(response, reverse(home), fetch_redirect_response=False)
+                    self.assertEqual(sections.home_url(user), reverse(home))
+
+    def test_a_site_choice_goes_with_the_redirect(self):
+        self.login(make_user_with_access('home-books2', dashboard='full', invoices='full'))
+        response = self.client.get(reverse('dashboard') + '?site=Colgate')
+        self.assertRedirects(response, reverse('office_dashboard') + '?site=Colgate',
+                             fetch_redirect_response=False)
+
+    def test_access_denied_goes_home(self):
+        self.login(make_user_with_access('home-books3', dashboard='full', invoices='full'))
+        response = self.client.get(reverse('horse_list'))
+        self.assertRedirects(response, reverse('office_dashboard'), fetch_redirect_response=False)
+
+    def test_signing_in_lands_on_the_section_page(self):
+        user = make_user_with_access('home-books4', password='pw', dashboard='full', invoices='full')
+        response = self.client.post(reverse('login'), {'username': user.username, 'password': 'pw'}, follow=True)
+        self.assertEqual(response.request['PATH_INFO'], reverse('office_dashboard'))
+
+    def test_the_nav_names_the_section_as_home(self):
+        self.login(make_user_with_access('home-books5', dashboard='full', invoices='full', owners='view'))
+        html = self.client.get(reverse('office_dashboard')).content.decode()
+        sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
+        self.assertNotIn('data-nav="dashboard"', sidebar)
+        bar = html[html.index('id="mobile-tab-bar"'):html.index('id="more-sheet"')]
+        self.assertIn(f'<a href="{reverse("office_dashboard")}" data-nav="office"', bar)
+        self.assertIn('<span class="tab-bar-label">Office</span>', bar)
+        self.assertRegex(bar, r'data-nav="office"\s+class="tab-bar-item active"')
+        # The More sheet does not link the same page twice: Office is a label.
+        sheet = html[html.index('id="more-sheet"'):]
+        self.assertNotIn('data-nav="office"', sheet)
+        self.assertIn('pb-2">Office</p>', sheet)
+
+    def test_an_administrator_keeps_the_dashboard(self):
+        self.login(make_admin(username='home-admin2'))
+        html = self.client.get(reverse('dashboard')).content.decode()
+        self.assertIn('data-nav="dashboard"', html[html.index('<aside class="app-sidebar'):html.index('</aside>')])
+        bar = html[html.index('id="mobile-tab-bar"'):html.index('id="more-sheet"')]
+        self.assertIn('<span class="tab-bar-label">Dashboard</span>', bar)
+
+    def test_no_dashboard_no_section_home(self):
+        user = make_user_with_access('home-nodash', invoices='full')
+        self.assertIsNone(sections.home_section(user))
+        self.assertEqual(sections.home_url(user), reverse('dashboard'))
+
+    def test_the_install_help_is_on_the_home_page(self):
+        # The "Use Cgate as an app" card was on the main dashboard only, which
+        # a one-section role never sees now: it goes on the person's home page.
+        card = 'data-testid="install-card"'
+        cases = (
+            (make_admin(username='home-admin3'), reverse('dashboard'), True),
+            (make_admin(username='home-admin4'), YARD, False),
+            (make_user_with_access('home-groom2', dashboard='full', horses='view'), YARD, True),
+            (make_user_with_access('home-books6', dashboard='full', invoices='full'), reverse('office_dashboard'), True),
+            (make_user_with_access('home-breeder2', dashboard='full', breeding='full'), reverse('manage_dashboard'), True),
+            (make_user_with_access('home-two2', dashboard='full', horses='view', breeding='full'),
+             reverse('manage_dashboard'), False),
+        )
+        for user, url, shown in cases:
+            with self.subTest(user=user.username, page=url):
+                self.login(user)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(card in response.content.decode(), shown)

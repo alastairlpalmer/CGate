@@ -30,6 +30,8 @@ visit_reason in the same way.
                    data-lightbox-title="{{ horse.name }}"
                    data-lightbox-caption="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})"
                    data-lightbox-group="horse-photos"
+                   {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %}
+                   {% if photo.viewer_actions %}data-lightbox-actions="{{ photo.viewer_actions }}"{% endif %}
                    title="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})">
                     <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                          alt="{{ photo.get_category_display }} photo of {{ horse.name }}"
@@ -58,7 +60,9 @@ visit_reason in the same way.
                     </button>
                     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak x-transition.opacity
                          role="menu" aria-label="Photo actions" @keydown="onPanelKey($event)" @click="close(false)">
-                        {% if photo.pk != profile_photo_pk %}
+                        {% comment %}A photo of an injury (a wound, a bandage) is
+                        not a profile picture: Delete only, as in the viewer.{% endcomment %}
+                        {% if photo.pk != profile_photo_pk and photo.category != 'injury' %}
                         <form method="post" action="{% url 'horse_photo_set_profile' photo.pk %}">
                             {% csrf_token %}
                             <button type="submit" role="menuitem" class="more-menu-item">

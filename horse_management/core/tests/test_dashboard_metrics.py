@@ -139,6 +139,23 @@ class TimelineTests(YardTestCase):
         self.assertContains(response, 'role="menuitem" class="more-menu-item" data-group="yard"')
         self.assertNotContains(response, 'data-group="money"')
 
+    def test_the_loader_replaces_itself(self):
+        # Kept as the Timeline's parent (innerHTML), the loader's
+        # hx-target="this" was taken by each link in the Timeline: a tap on
+        # a horse loaded the horse's page inside the Timeline box
+        # (e2e/tests/timeline_links.js taps them).
+        self.client.force_login(self.admin)
+        for url in (reverse('dashboard'), reverse('yard_dashboard'), reverse('office_dashboard')):
+            with self.subTest(url=url):
+                body = self.client.get(url).content.decode()
+                start = body.index('data-testid="timeline-loader"')
+                tag = body[body.rindex('<', 0, start):body.index('>', start)]
+                self.assertIn(f'hx-get="{reverse("dashboard_activity")}', tag)
+                self.assertIn('hx-swap="outerHTML"', tag)
+                # No other element in the zone loads into itself.
+                zone = body[body.index('data-testid="timeline-zone"'):start]
+                self.assertNotIn('hx-target', zone)
+
     def test_one_group_shows_no_filter(self):
         groom = make_user_with_access(username='groom3', dashboard='full', horses='view')
         self.client.force_login(groom)

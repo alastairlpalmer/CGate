@@ -37,11 +37,22 @@ def page_frame(request):
     whole page, as before.
     """
     return {
-        'slim_page': request.headers.get('HX-Boosted') == 'true',
+        'slim_page': (
+            request.headers.get('HX-Boosted') == 'true'
+            # The pop-up sheet reads the content of the page only
+            # (core.middleware.PopupPageMiddleware).
+            or request.headers.get('HX-Target') == 'popup-body'
+        ),
         # The address of the service worker, or '' when it is switched off
         # (settings.APP_WORKER_ENABLED). js/app_install.js registers it.
         'app_worker_url': reverse('service_worker') if settings.APP_WORKER_ENABLED else '',
     }
+
+
+def owner_updates(request):
+    """``owner_updates_enabled``: whether to show Owner updates in the
+    menus (docs/OWNER_UPDATES.md)."""
+    return {'owner_updates_enabled': settings.OWNER_UPDATES_ENABLED}
 
 
 def google_sign_in(request):

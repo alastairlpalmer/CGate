@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!--
+The share picture of the public site (static/marketing/og-image.png): what
+a link to the site shows in a message or a social post. 1200 x 630.
+make_og_image.js renders this page. Brand colours from tailwind.config.js:
+forest #3D5A63, forest-light #4F727D, sage-light #88A6AD, saddle #A0522D.
+The logo is the one in templates/marketing/_logo.html. No names, no photos.
+A page's own picture sets ?title=, ?line= and, for a still from a demo
+video, ?shot=<poster path> (make_og_image.js lists the pages). Without
+them it is Home's picture. The demo stills show invented data only.
+-->
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<title>Cgate share picture</title>
+<style>
+    @font-face {
+        font-family: "DM Sans";
+        src: url("../../static/fonts/DMSans-Variable.woff2") format("woff2");
+        font-weight: 400 700;
+    }
+    @font-face {
+        font-family: "Source Sans 3";
+        src: url("../../static/fonts/SourceSans3-Variable.woff2") format("woff2");
+        font-weight: 400 700;
+    }
+    html, body { margin: 0; }
+    .card {
+        position: relative;
+        box-sizing: border-box;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        padding: 64px 80px 72px;
+        display: flex;
+        flex-direction: column;
+        color: #fff;
+        background: #3D5A63;
+        font-family: "Source Sans 3", sans-serif;
+    }
+    .yard { position: absolute; }
+    .yard { right: -40px; top: 86px; width: 520px; }
+    .shot {
+        position: absolute; right: -60px; top: 120px; width: 640px; border-radius: 18px;
+        box-shadow: 0 30px 60px rgba(0, 0, 0, .35); border: 1px solid rgba(255, 255, 255, .2);
+    }
+    .has-title .words { max-width: 640px; }
+    .has-title h1 { font-size: 72px; }
+    .has-shot h1 { font-size: 68px; max-width: 520px; }
+    .has-shot p { max-width: 500px; font-size: 30px; }
+    .brand, .words { position: relative; }
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: "DM Sans", sans-serif;
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+    .brand svg { width: 56px; height: 56px; }
+    .words { margin-top: auto; }
+    .accent { width: 88px; height: 8px; border-radius: 4px; background: #A0522D; }
+    h1 {
+        margin: 28px 0 0;
+        font-family: "DM Sans", sans-serif;
+        font-size: 80px;
+        font-weight: 600;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+        max-width: 640px;
+    }
+    p {
+        margin: 28px 0 0;
+        font-size: 34px;
+        line-height: 1.3;
+        color: rgba(255, 255, 255, 0.9);
+    }
+</style>
+</head>
+<body>
+<div class="card">
+    <!-- A yard from above, as in the Home hero, with no words: three fields and a barn of stalls. -->
+    <svg class="yard" viewBox="0 0 400 300" fill="none" aria-hidden="true">
+        <path d="M20 30Q80 18 142 16L262 14 374 20Q380 90 372 158L140 162Q80 164 24 165Q14 97 20 30Z" fill="#88A6AD" fill-opacity=".1" stroke="#88A6AD" stroke-opacity=".55" stroke-width="2.5"/>
+        <path d="M142 16Q147 92 140 162M262 14Q257 90 264 160" stroke="#88A6AD" stroke-opacity=".45" stroke-width="2"/>
+        <rect x="24" y="196" width="296" height="72" rx="12" fill="#fff" fill-opacity=".05" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+        <path d="M83 196V268M142 196V268M202 196V268M261 196V268" stroke="#fff" stroke-opacity=".22" stroke-width="2"/>
+        <circle cx="112" cy="232" r="7" fill="#A0522D"/>
+    </svg>
+    <div class="brand">
+        <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path d="M22 16c0 5.523-3.134 10-7 10s-7-4.477-7-10S11.134 6 15 6s7 4.477 7 10z" stroke="currentColor" stroke-width="2.2" fill="none"/>
+            <line x1="15" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="15" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="15" y1="20" x2="21" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span>Cgate</span>
+    </div>
+    <div class="words">
+        <div class="accent"></div>
+        <h1>Yard management<br>software</h1>
+        <p>For UK livery, racing, polo and stud yards. Less admin, better records.</p>
+    </div>
+</div>
+<script>
+    // A page's own words and still (make_og_image.js).
+    var query = new URLSearchParams(location.search);
+    var card = document.querySelector('.card');
+    if (query.get('title')) { card.querySelector('h1').textContent = query.get('title'); card.classList.add('has-title'); }
+    if (query.get('line')) { card.querySelector('p').textContent = query.get('line'); }
+    if (query.get('shot')) {
+        var shot = document.createElement('img');
+        shot.className = 'shot';
+        shot.alt = '';
+        shot.src = query.get('shot');
+        card.querySelector('.yard').replaceWith(shot);
+        card.classList.add('has-shot');
+    }
+</script>
+</body>
+</html>

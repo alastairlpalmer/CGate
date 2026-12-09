@@ -1,0 +1,11 @@
+{% load cache_bust marketing_measure %}{% site_measurement as measure %}
+{% comment %}
+Measurement of the public pages (marketing/measurement.py). Nothing here
+for a signed-in user, without POSTHOG_API_KEY, or on a host that is not the
+main address. The script also runs the "Do not measure me" control in the
+footer, so it loads when the settings are left out for a visitor who said no.
+{% endcomment %}
+{% if measure.available %}
+{% if measure.config %}{{ measure.config|json_script:"site-measure-config" }}{% endif %}
+<script defer src="{% static_v 'js/site_measure.js' %}"></script>
+{% endif %}

@@ -4,15 +4,22 @@ The Home page has no URL here: it is ``/``, and ``marketing.views.root``
 picks Home or the dashboard (core/urls.py).
 """
 
-from django.urls import path
+from django.urls import path, re_path
 
-from . import views
+from . import content, views
 
 app_name = 'marketing'
 
 urlpatterns = [
     path('features/', views.features, name='features'),
+    path('features/<slug:area>/', views.feature, name='feature'),
+    # Pages made for one search each (content.TOPIC_PAGES).
+    *[path(f'{slug}/', views.topic, {'slug': slug}, name=f'topic-{slug}') for slug in content.TOPIC_PAGES],
     path('pricing/', views.pricing, name='pricing'),
     path('about/', views.about, name='about'),
     path('contact/', views.contact, name='contact'),
+    # For search engines (marketing/search.py).
+    path('robots.txt', views.robots_txt, name='robots_txt'),
+    path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
+    re_path(r'^(?P<key>[A-Za-z0-9-]{8,128})\.txt$', views.indexnow_key, name='indexnow_key'),
 ]

@@ -58,11 +58,32 @@ SECTIONS = {
         key='office',
         label='Office',
         url_name='office_dashboard',
-        features=('owners', 'invoices', 'charges', 'costs', 'finances'),
-        collectors=frozenset({'invoice', 'rate', 'document', 'calendar'}),
-        kinds=frozenset({'invoice', 'rate', 'document', 'calendar'}),
+        # Staff and Staff hours (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1
+        # and S2). Never
+        # charge_requests: a groom with Request charges would see Office.
+        features=('owners', 'invoices', 'charges', 'costs', 'finances', 'staff', 'staff_hours'),
+        collectors=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
+                              'owner_update'}),
+        kinds=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
+                         'owner_update'}),
         timeline=frozenset({'charges', 'invoices'}),
         widgets=('metrics', 'upcoming', 'activity', 'charts'),
+    ),
+    # Phase 3: a light page with only what the yard uses: Training,
+    # Breeding, or both (docs/SECTION_DASHBOARDS_PLAN.md 7). It has its own
+    # template (manage.html), not the dashboard's grid, so no widgets.
+    'manage': Section(
+        key='manage',
+        label='Manage',
+        url_name='manage_dashboard',
+        features=('training', 'breeding'),
+        collectors=frozenset({'training', 'breeding'}),
+        kinds=frozenset({
+            'training_board', 'training_unconfirmed', 'training_no_work', 'training_review',
+            'foal', 'scan', 'ehv', 'foal_check', 'foal_passport', 'calendar',
+        }),
+        timeline=frozenset({'training'}),
+        widgets=(),
     ),
 }
 
@@ -72,7 +93,9 @@ PAGE_PARTS = {'charts': 'finances'}
 
 # The choices of CalendarEntry.section: where a general calendar item shows.
 # Blank: on the main dashboard and every section page.
-CALENDAR_CHOICES = (('', 'Every page'),) + tuple((key, s.label) for key, s in SECTIONS.items())
+# Only a page with a calendar can show an item (the light Manage page has none).
+CALENDAR_CHOICES = (('', 'Every page'),) + tuple(
+    (key, s.label) for key, s in SECTIONS.items() if 'upcoming' in s.widgets)
 
 
 def get(key):
@@ -80,9 +103,19 @@ def get(key):
     return SECTIONS.get(key or '')
 
 
+def feature_on(user, feature):
+    """The role can view the area, and the area is switched on: Training
+    has a yard-wide switch (TRAINING_ENABLED)."""
+    if feature == 'training':
+        from training.access import training_on
+        if not training_on():
+            return False
+    return has_feature_access(user, feature, LEVEL_VIEW)
+
+
 def visible_to(user, section):
     """True when the role can view at least one area of the section."""
-    return any(has_feature_access(user, feature, LEVEL_VIEW) for feature in section.features)
+    return any(feature_on(user, feature) for feature in section.features)
 
 
 def holds(section, item):
@@ -96,3 +129,30 @@ def holds(section, item):
         # A horse's document is Yard; an owner's (no horse) is Office.
         return (item.horse_id is not None) == (section.key == 'yard')
     return item.kind in section.kinds
+
+
+# ── Phase 4: the home page (docs/SECTION_DASHBOARDS_PLAN.md 8) ──
+
+def home_section(user):
+    """The one section a role can open, or None.
+
+    A role that can see exactly one section (a bookkeeper: Office only; a
+    groom: Yard only) opens on that section's page: ``/``, signing in and
+    "access denied" all go there. Every other role keeps the main
+    dashboard. A role without the dashboard has no section page either.
+    """
+    if not getattr(user, 'is_authenticated', False):
+        return None
+    if not has_feature_access(user, 'dashboard', LEVEL_VIEW):
+        return None
+    shown = [section for section in SECTIONS.values() if visible_to(user, section)]
+    return shown[0] if len(shown) == 1 else None
+
+
+def home_url(user):
+    """The address of the person's home page: their one section's page, or
+    the main dashboard."""
+    from django.urls import reverse
+
+    section = home_section(user)
+    return reverse(section.url_name) if section else reverse('dashboard')

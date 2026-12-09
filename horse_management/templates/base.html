@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="{% static_v 'css/styles.css' %}">
     <!-- Alpine.js + Collapse plugin (vendored locally — no CDN round trip) -->
     {# Every page's scripts, in one file, in the order of static/js/bundle.txt (npm run build:js). #}
-    <script>window.YARDWAY_DRAFTS_OFFER = '{% static_v "js/drafts_offer.js" %}';</script>
+    <script>window.YARDWAY_DRAFTS_OFFER = '{% static_v "js/drafts_offer.js" %}'; window.YARDWAY_LIGHTBOX_ZOOM = '{% static_v "js/lightbox_zoom.js" %}';</script>
     <script defer src="{% static_v 'js/app.bundle.js' %}"></script>
     <!-- HTMX -->
     {# No page copies in the browser's storage (pre-launch review): each was a #}
@@ -237,7 +237,18 @@
     <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-light-sage lg:hidden tab-bar-safe"
          id="mobile-tab-bar" hx-sync="closest body:replace">
         <div class="flex items-stretch justify-around h-16">
-            {% if feature_access.dashboard.view %}
+            {% comment %}A role that can open one section only: the first tab is
+            that section's page, its home (docs/SECTION_DASHBOARDS_PLAN.md 8).{% endcomment %}
+            {% home_section as home %}
+            {% if home %}
+            <a href="{% url home.url_name %}" data-nav="{{ home.key }}"
+               class="tab-bar-item {% if nav == home.key %}active{% endif %}">
+                <span class="tab-bar-icon">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+                </span>
+                <span class="tab-bar-label">{{ home.label }}</span>
+            </a>
+            {% elif feature_access.dashboard.view %}
             <a href="{% url 'dashboard' %}" data-nav="dashboard"
                class="tab-bar-item {% if nav == 'dashboard' %}active{% endif %}">
                 <span class="tab-bar-icon">
@@ -333,12 +344,13 @@
                 open it (docs/SECTION_DASHBOARDS_PLAN.md D10). syncNav marks
                 it with is-active; data-label is the More tab's word for it.{% endcomment %}
                 {% section_url 'yard' as yard_url %}
-                {% if yard_url %}
+                {% section_visible 'yard' as has_yard %}
+                {% if yard_url and home.key != 'yard' %}
                 <a href="{{ yard_url }}" data-nav="yard" data-label="Yard" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-1 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'yard' %} is-active{% endif %}">
                     <span>Yard</span>
                     <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                 </a>
-                {% elif feature_access.health.view or feature_access.charges.view or feature_access.feed.view %}
+                {% elif feature_access.health.view or feature_access.feed.view or has_yard and feature_access.charges.view %}
                 <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-3 pb-2">Yard</p>
                 {% endif %}
                 {# Health is here only when Training has its place on the tab bar (see the bar). #}
@@ -348,7 +360,8 @@
                     Health
                 </a>
                 {% endif %}
-                {% if feature_access.health.view or feature_access.charges.view %}
+                {# Charges alone gives the farrier visits, but no Yard group (R6): the Charges page links to them. #}
+                {% if feature_access.health.view or has_yard and feature_access.charges.view %}
                 <a href="{% url 'farrier_list' %}" data-nav="farrier" class="{% if nav == 'farrier' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-horseshoe"/></svg>
                     Farrier
@@ -372,8 +385,16 @@
                 {% endif %}
 
                 <!-- Manage. Training has its own tab on the bar (TRAINING_MODULE_PLAN 8.0). -->
-                {% if feature_access.breeding.view %}
+                {% section_url 'manage' as manage_url %}
+                {% if manage_url and home.key != 'manage' %}
+                <a href="{{ manage_url }}" data-nav="manage" data-label="Manage" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'manage' %} is-active{% endif %}">
+                    <span>Manage</span>
+                    <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
+                </a>
+                {% elif feature_access.breeding.view %}
                 <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-4 pb-2">Manage</p>
+                {% endif %}
+                {% if feature_access.breeding.view %}
                 <a href="{% url 'breeding_list' %}" data-nav="breeding" class="{% if nav == 'breeding' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-foal"/></svg>
                     Breeding
@@ -382,12 +403,12 @@
 
                 <!-- Office: the Office page, Owners, Invoices and Charges, as in the desktop nav. -->
                 {% section_url 'office' as office_url %}
-                {% if office_url %}
+                {% if office_url and home.key != 'office' %}
                 <a href="{{ office_url }}" data-nav="office" data-label="Office" class="sheet-group-link flex items-center justify-between gap-3 px-3 mt-3 mb-1 min-h-[44px] rounded-btn text-xs font-semibold text-sage uppercase tracking-widest hover:bg-hover-tint{% if nav == 'office' %} is-active{% endif %}">
                     <span>Office</span>
                     <span class="inline-flex items-center gap-1 font-medium normal-case tracking-normal text-forest">Overview <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></span>
                 </a>
-                {% elif feature_access.owners.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view %}
+                {% elif feature_access.owners.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view or feature_access.staff.view or feature_access.staff_hours.view %}
                 <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-4 pb-2">Office</p>
                 {% endif %}
                 {% if feature_access.owners.view %}
@@ -395,6 +416,12 @@
                     <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
                     Owners
                 </a>
+                {% if owner_updates_enabled %}
+                <a href="{% url 'owner_updates:inbox' %}" data-nav="owner_updates" class="{% if nav == 'owner_updates' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
+                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-share"/></svg>
+                    Owner updates
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if feature_access.invoices.view %}
                 <a href="{% url 'invoice_list' %}" data-nav="invoices" class="{% if nav == 'invoices' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
@@ -407,6 +434,12 @@
                 <a href="{% if feature_access.charges.view %}{% url 'charge_list' %}{% else %}{% url 'costs_list' %}{% endif %}" data-nav="charges" class="{% if nav == 'charges' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-pound"/></svg>
                     Charges
+                </a>
+                {% endif %}
+                {% if feature_access.staff.view or feature_access.staff_hours.view %}
+                <a href="{% if feature_access.staff.view %}{% url 'staff_list' %}{% else %}{% url 'staff_hours' %}{% endif %}" data-nav="staff" class="{% if nav == 'staff' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
+                    <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z"/></svg>
+                    Staff
                 </a>
                 {% endif %}
 
@@ -422,6 +455,12 @@
                             <span class="block text-xs text-sage">{{ current_role_name }} &middot; Your profile</span>
                         </span>
                     </a>
+                    {% if feature_access.charge_requests.full and not feature_access.charges.full %}
+                    <a href="{% url 'my_charge_requests' %}" class="sheet-nav-item" data-testid="my-charge-requests-sheet-link">
+                        <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z"/></svg>
+                        My charge requests
+                    </a>
+                    {% endif %}
                     <a href="{% url 'app_settings' %}" data-nav="settings" class="{% if nav == 'settings' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                         <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                         Settings

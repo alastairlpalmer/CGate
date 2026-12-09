@@ -1,0 +1,13 @@
+{% comment %}
+A film whose features are not out yet (content.VIDEOS "soon"): the still
+under a sand tint, and its words. The same layout as _film.html.
+{% endcomment %}
+<article id="film-{{ film.key }}" class="grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-12 {% if not first %}mt-10 sm:mt-16 lg:mt-24{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-reveal>
+    <div class="lg:col-span-8 {% if flip %}lg:order-2{% endif %}">
+        {% include "marketing/_soon_still.html" with poster=film.poster eager=first %}
+    </div>
+    <div class="lg:col-span-4">
+        <h3 id="film-{{ film.key }}-title" class="mk-h3 text-2xl">{{ film.title }}</h3>
+        <p class="mt-3 leading-relaxed text-charcoal-light">{{ film.line }}</p>
+    </div>
+</article>

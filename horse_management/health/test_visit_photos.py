@@ -6,6 +6,7 @@ a photo of the horse with a link to the visit: it is in the row of the
 visit, in the horse's Photos card, and in the injury that the visit is for.
 """
 
+import json
 import io
 import shutil
 import tempfile
@@ -153,6 +154,11 @@ class DataTests(Base):
         self.assertEqual(len(queries), 1)
         self.assertEqual([len(visit.photos) for visit in visits], [2, 1, 0])
         self.assertEqual(visits[1].photos[0].viewer_caption, f"Vet visit · {self.day(2):%a} {self.day(2).day} {self.day(2):%b %Y}: Recheck")
+        # The rows of the viewer's details panel (core.photo_details).
+        rows = json.loads(visits[1].photos[0].viewer_details)
+        self.assertEqual(rows[0], {'label': 'Type', 'value': 'Vet visit'})
+        self.assertIn({'label': 'Reason', 'value': 'Recheck'}, rows)
+        self.assertEqual(rows[1]['label'], 'Date')
 
     def test_with_photos_and_no_visit_makes_no_query(self):
         with CaptureQueriesContext(connection) as queries:
@@ -360,6 +366,46 @@ class WhereTests(Base):
         day = f"{self.today:%a} {self.today.day} {self.today:%b %Y}"
         self.assertContains(response, f'data-lightbox-caption="Vet visit · {day}: Lame near fore"', count=2)
         self.assertContains(response, f'alt="Photo 2 of the vet visit of {self.today.day} {self.today:%b %Y}"')
+
+    def _actions(self, response):
+        import json
+        import re
+        from html import unescape
+        return [json.loads(unescape(raw)) for raw in
+                re.findall(r'data-lightbox-actions="([^"]*)"', response.content.decode())]
+
+    def test_the_viewer_has_no_actions_for_a_person_who_cannot_change_the_horse(self):
+        self.give(self.visit(), 1)
+        self.assertEqual(self._actions(self.client.get(self.page)), [])
+
+    def test_the_timeline_gives_the_viewer_its_actions(self):
+        photo, = self.give(self.visit(), 1)
+        self.as_user('yard', health='view', horses='full')
+        # The Photos card has the photo too, with no page to come back to.
+        strip = [a for a in self._actions(self.client.get(self.page)) if 'next' in a]
+        self.assertEqual(strip, [{
+            'delete': reverse('horse_photo_delete', args=[photo.pk]),
+            'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
+            'next': self.page,
+        }])
+
+    def test_the_edit_form_has_no_actions_in_the_viewer(self):
+        # An action loads the page again: text that is not saved would be lost.
+        visit = self.visit()
+        self.give(visit, 1)
+        self.as_user('yard', health='full', horses='full')
+        url = reverse('vet_visit_update', args=[visit.pk])
+        for response in (self.client.get(url), self.client.get(url, **POPUP)):
+            self.assertContains(response, f'data-lightbox-group="form-visit-{visit.pk}"')
+            self.assertEqual(self._actions(response), [])
+
+    def test_the_profile_photo_has_delete_only(self):
+        photo, = self.give(self.visit(), 1)
+        self.as_user('yard', health='view', horses='full')
+        self.client.post(reverse('horse_photo_set_profile', args=[photo.pk]))
+        strip = [a for a in self._actions(self.client.get(self.page)) if 'next' in a]
+        self.assertEqual(strip, [{
+            'delete': reverse('horse_photo_delete', args=[photo.pk]), 'next': self.page}])
 
     def test_view_on_health_sees_the_photos_in_the_timeline(self):
         self.give(self.visit(), 1)

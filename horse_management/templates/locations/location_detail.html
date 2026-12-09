@@ -94,7 +94,7 @@
                        class="block px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint transition-colors" data-testid="location-add-horses">
                         Horse on the yard
                     </a>
-                    <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" class="block px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint transition-colors border-t border-light-sage">
+                    <a href="{% url 'horse_new_arrival' %}?location={{ location.pk }}" hx-get="{% url 'horse_new_arrival' %}?location={{ location.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="New arrival" class="block px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint transition-colors border-t border-light-sage">
                         New horse
                     </a>
                 </div>

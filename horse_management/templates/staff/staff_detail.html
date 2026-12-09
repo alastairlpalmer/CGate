@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ person.name }} - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+One member of staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1). The
+emergency contact, the notes, the certificate numbers and copies show
+with Full on Staff only.
+{% endcomment %}
+<div class="max-w-3xl mx-auto space-y-4">
+
+    <p class="text-sm"><a href="{% url 'staff_list' %}{% if not person.is_active %}?left=1{% endif %}" class="link tap-pad">&larr; Staff</a></p>
+
+    <div class="page-header">
+        <div class="flex items-center gap-3 min-w-0">
+            {% if person.photo %}
+            <img src="{{ person.photo.url }}" alt="" class="w-14 h-14 rounded-full object-cover shrink-0">
+            {% endif %}
+            <div class="min-w-0">
+                <h1 class="page-title">{{ person.name }}</h1>
+                <p class="page-subtitle">{{ person.job_title|default:"No job given" }}{% if not person.is_active %} &middot; Left on {{ person.end_date|date:"j M Y" }}{% endif %}</p>
+            </div>
+        </div>
+        {% if can_edit %}
+        <a href="{% url 'staff_update' person.pk %}" hx-get="{% url 'staff_update' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ person.name }}" class="btn-secondary" data-testid="edit-staff">
+            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
+            Edit
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <div class="section-header"><h2 class="section-title">Details</h2></div>
+        <dl class="divide-y divide-light-sage text-sm" data-testid="staff-details">
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Phone</dt>
+                <dd>{% if person.phone %}<a href="tel:{{ person.phone }}" class="link tap-pad">{{ person.phone }}</a>{% else %}<span class="text-sage">None</span>{% endif %}</dd>
+            </div>
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Email</dt>
+                <dd class="min-w-0 truncate">{% if person.email %}<a href="mailto:{{ person.email }}" class="link tap-pad">{{ person.email }}</a>{% else %}<span class="text-sage">None</span>{% endif %}</dd>
+            </div>
+            {% if person.sites %}
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Works at</dt>
+                <dd>{{ person.sites|join:", " }}</dd>
+            </div>
+            {% endif %}
+            {% if person.start_date %}
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Started</dt>
+                <dd>{{ person.start_date|date:"j M Y" }}</dd>
+            </div>
+            {% endif %}
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Login</dt>
+                <dd data-testid="staff-login">{% if person.user_id %}{% if can_edit %}{{ person.user.get_username }} &middot; {{ login_role }}{% else %}Yes{% endif %}{% else %}No login{% endif %}</dd>
+            </div>
+            {% if rider %}
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Training</dt>
+                <dd data-testid="staff-rider">Also a rider{% if not rider.is_active %} (archived){% endif %}</dd>
+            </div>
+            {% endif %}
+        </dl>
+    </div>
+
+    {% if can_edit %}
+    <div class="card" data-testid="emergency-contact">
+        <div class="section-header"><h2 class="section-title">Emergency contact</h2></div>
+        {% if person.has_emergency_contact %}
+        <dl class="divide-y divide-light-sage text-sm">
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Name</dt>
+                <dd>{{ person.emergency_name }}{% if person.emergency_relationship %} <span class="text-sage">({{ person.emergency_relationship }})</span>{% endif %}</dd>
+            </div>
+            <div class="flex justify-between gap-4 px-4 py-3">
+                <dt class="text-sage">Phone</dt>
+                <dd>{% if person.emergency_phone %}<a href="tel:{{ person.emergency_phone }}" class="link tap-pad">{{ person.emergency_phone }}</a>{% else %}<span class="text-sage">None</span>{% endif %}</dd>
+            </div>
+        </dl>
+        {% elif person.is_active %}
+        <p class="px-4 py-3 text-sm text-sage">No emergency contact. Select Edit to add one.</p>
+        {% else %}
+        <p class="px-4 py-3 text-sm text-sage">Deleted when the person left.</p>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="card" data-testid="certificates">
+        <div class="section-header">
+            <h2 class="section-title">Certificates</h2>
+            {% if can_edit %}
+            <a href="{% url 'certificate_create' person.pk %}" hx-get="{% url 'certificate_create' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add a certificate: {{ person.name }}" class="btn-ghost btn-xs" data-testid="add-certificate">
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                Add
+            </a>
+            {% endif %}
+        </div>
+        {% if certificates %}
+        <ul class="divide-y divide-light-sage">
+            {% for cert in certificates %}
+            <li class="list-card{% if cert.is_replaced %} opacity-60{% endif %}" data-testid="certificate-row">
+                <div class="flex-1 min-w-0">
+                    <span class="list-card-title">{{ cert.label }}</span>
+                    <div class="list-card-meta">
+                        {% if cert.title %}{{ cert.get_kind_display }} &middot; {% endif %}
+                        {% if cert.expiry_date %}Expires {{ cert.expiry_date|date:"j M Y" }}{% else %}Does not expire{% endif %}
+                        {% if can_edit and cert.number %} &middot; No. {{ cert.number }}{% endif %}
+                    </div>
+                    <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                        {% if cert.is_replaced %}
+                        <span class="badge-neutral">Replaced by a newer one</span>
+                        {% elif cert.current_state == 'expired' %}
+                        <span class="badge-danger">Expired</span>
+                        {% elif cert.current_state == 'due' %}
+                        <span class="badge-warning">Expires within 30 days</span>
+                        {% else %}
+                        <span class="badge-success">In date</span>
+                        {% endif %}
+                        {% if can_edit and cert.file %}
+                        <a href="{% url 'certificate_open' cert.pk %}" hx-boost="false" target="_blank" rel="noopener" class="link text-xs tap-pad">Open the copy</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if can_edit %}
+                <div class="list-card-actions">
+                    <a href="{% url 'certificate_update' cert.pk %}" hx-get="{% url 'certificate_update' cert.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="{{ cert.label }}: {{ person.name }}" class="btn-icon" title="Edit" aria-label="Edit {{ cert.label }}">
+                        <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
+                    </a>
+                    <form method="post" action="{% url 'certificate_delete' cert.pk %}" hx-confirm="Delete {{ cert.label }} for {{ person.name }}? The copy is deleted too.">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-icon-danger" title="Delete" aria-label="Delete {{ cert.label }}">
+                            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-trash"/></svg>
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="px-4 py-3 text-sm text-sage">No certificates. Add first aid, a trailer licence or a BHS stage, with the date it expires. The yard is told 30 days before.</p>
+        {% endif %}
+    </div>
+
+    {% if show_hours %}
+    {% include 'staff/partials/_person_hours.html' %}
+    {% endif %}
+
+    {% if can_edit %}
+    {% if person.notes %}
+    <div class="card">
+        <div class="section-header"><h2 class="section-title">Notes</h2></div>
+        <p class="px-4 py-3 text-sm whitespace-pre-line">{{ person.notes }}</p>
+    </div>
+    {% endif %}
+
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <a href="{% url 'staff_export' person.pk %}" hx-boost="false" class="link tap-pad" data-testid="staff-export">Download all data about {{ person.name }} (ZIP)</a>
+        <a href="{% url 'staff_delete' person.pk %}" hx-get="{% url 'staff_delete' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Delete person" class="text-error-red hover:underline tap-pad" data-testid="staff-delete">Delete {{ person.name }}</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

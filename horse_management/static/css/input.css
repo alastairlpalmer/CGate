@@ -231,9 +231,11 @@
     .nav-link { @apply flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-btn text-white/70 ring-1 ring-inset ring-transparent hover:text-white hover:bg-white/[0.05] hover:ring-white/[0.08] transition-all duration-100 active:scale-[0.98]; }
     .nav-link > svg { @apply transition-colors duration-100; }
     .nav-link:hover > svg { @apply text-[#E6E1D1]/80; }
-    /* Active item: a quiet, crisp tile (soft fill + hairline ring), brighter
-       text and a cream icon. No edge bar, so it reads clean and calm. */
-    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-white bg-white/[0.08] ring-1 ring-inset ring-white/[0.12] transition-all duration-100 active:scale-[0.98]; }
+    /* Active item: a sand tile (a 10% fill, a hairline ring and a thin edge)
+       with sand text and a sand icon: the gold of the public site's heading.
+       Sand is for the dark sidebar only: 4.5:1 on this tile, 1.3:1 on white.
+       Actions stay saddle. */
+    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-sand bg-sand/10 ring-1 ring-inset ring-sand/25 shadow-[inset_3px_0_0_#E6E1D1] transition-all duration-100 active:scale-[0.98]; }
     .nav-link-active > svg { @apply text-[#E6E1D1]; }
     .nav-group-label { @apply px-3 pt-5 pb-1 text-[11px] font-semibold text-white/70 uppercase tracking-widest; }
 
@@ -299,6 +301,9 @@
     /* Previous / next horse on the horse page. */
     .horse-step { @apply inline-flex items-center gap-1 min-w-0 max-w-[9.5rem] rounded-btn px-2 text-sage no-underline transition-colors hover:text-forest hover:bg-hover-tint min-h-[44px]; }
     .app-bar-add-item { @apply flex items-center gap-2.5 px-4 py-2.5 text-sm text-charcoal hover:bg-hover-tint focus:bg-hover-tint focus:outline-hidden transition-colors duration-100; }
+    /* A list page's own Add button: a square with a plus, no words. */
+    .page-add-btn { @apply w-10 h-10 p-0 justify-center; }
+    .app-bar-add-hint { @apply block text-xs text-sage leading-snug; }
 
     /* Horse page record shortcuts (templates/horses/_quick_actions.html):
        one quiet style for every tile, so no record looks more urgent than
@@ -944,11 +949,152 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .popup-footer {
     @apply sticky bottom-0 border-t border-light-sage px-4 py-2 bg-parchment flex justify-end gap-2 z-10;
 }
+/* The link to the full page of a form. The header of the sheet shows it as
+   an icon (popup.js reads its address), so the footer has buttons only. */
+.popup-full-link { display: none; }
 @media (max-width: 639px) {
     .popup-footer { flex-wrap: wrap; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
     .popup-footer > a, .popup-footer > button { flex: 1 1 0%; }
     /* "Save & add another" takes its own row under Cancel / Save */
     .popup-footer > .popup-add-another { flex-basis: 100%; order: 3; }
+}
+
+/* A tinted box in a sheet for a part that is not a field: the preview of
+   an invoice's charges. */
+.popup-section { @apply rounded-xl bg-parchment p-4; }
+.popup-section-title { @apply text-sm font-semibold text-charcoal; }
+
+/* A page with a form, shown in the sheet (core.middleware
+   .PopupPageMiddleware). The sheet has the title and Close, so the
+   heading of the page does not show. A card of the page is a plain part
+   of the sheet. The footer of the form stays at the bottom of the sheet,
+   as .popup-footer does. A panel is narrow, so a grid for a wide screen
+   has one column (two for a grid of four). */
+.popup-page { @apply pb-0; }
+/* margin: a page centres its content with auto margins. In the column of
+   the sheet those would make the content as narrow as its text. */
+.popup-page > * { max-width: none !important; margin-inline: 0 !important; }
+/* A heading of a part of the form is plain text in the sheet: on a page
+   some have a tinted band and some do not. */
+.popup-page .section-header { @apply bg-transparent border-0 rounded-none pt-3 pb-0; }
+.popup-page .page-title, .popup-page .page-subtitle, .popup-page .breadcrumbs, .popup-page .settings-back { display: none; }
+.popup-page .page-header:not(:has(a, button, form)) { display: none; }
+.popup-page .page-header { @apply px-4 pt-2 mb-0; }
+.popup-page .card { @apply border-0 shadow-none rounded-none bg-transparent; overflow: visible; }
+.popup-page .form-footer {
+    @apply sticky bottom-0 bg-parchment rounded-none px-4 py-2 z-10;
+}
+.popup-page :is([class*="lg:grid-cols-"], [class*="xl:grid-cols-"], [class*="md:grid-cols-"]) { grid-template-columns: minmax(0, 1fr); }
+.popup-page :is([class*="lg:col-span-"], [class*="xl:col-span-"], [class*="md:col-span-"]) { grid-column: auto; }
+.popup-page :is([class*="lg:sticky"], [class*="md:sticky"]) { position: static; }
+@media (max-width: 639px) {
+    .popup-page .form-footer { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (min-width: 640px) {
+    /* A short form: its buttons are at the bottom of the panel, as in a
+       form made for the sheet. Each box from the page down to the footer
+       fills the height, when it is the last one in its parent. */
+    .popup-page { min-height: 100%; }
+    .popup-page, .popup-page :has(.form-footer):last-child:not(.grid) { display: flex; flex-direction: column; flex: 1 1 auto; }
+    .popup-page .form-footer { margin-top: auto; }
+    .popup-page :is(.form-footer, .page-header) { @apply px-5; }
+    .popup-page .form-footer { @apply py-3 bg-white; }
+    .popup-page form > div:not(.form-footer), .popup-page .section-header { @apply px-5; }
+}
+
+/* ── Photo viewer (includes/_photo_lightbox.html, static/js/lightbox.js) ──
+   Two parts: a dark stage that the photo fills, and a details panel in the
+   style of the pop-up panel. From `md` the panel is at the right; on a
+   phone the stage is the whole screen and the panel is a sheet at the
+   bottom. The controls belong to the stage and the panel, so they do not
+   move when a tall photo follows a wide one. */
+.lb-wrap { @apply fixed inset-0 z-[70] flex; }
+.lb-scrim { @apply absolute inset-0; background: #151c1e; }
+.lb-dialog { @apply relative flex flex-col w-full h-full min-h-0 focus:outline-hidden; }
+.lb-stage { @apply relative flex flex-col flex-1 min-w-0 min-h-0 text-white; background: #151c1e; }
+.lb-bar { @apply flex items-center gap-2 px-3 pt-3 pb-2 shrink-0; padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+.lb-count { @apply text-sm tabular-nums text-white/80 px-1; }
+.lb-tools { @apply flex items-center gap-2 ml-auto; }
+.lb-btn { @apply w-10 h-10 rounded-[10px] flex items-center justify-center text-white bg-white/10 transition-colors duration-100; }
+.lb-btn:hover { @apply bg-white/20; }
+.lb-btn:focus-visible, .lb-nav:focus-visible, .lb-thumb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lb-btn:disabled { @apply opacity-40 cursor-default bg-white/10; }
+.lb-pic { @apply relative flex flex-1 min-h-0 items-center justify-center overflow-hidden; touch-action: none; }
+.lb-img { @apply max-w-full max-h-full object-contain select-none transition-opacity; border-radius: 6px; cursor: zoom-in; transform-origin: center; will-change: transform; transition: opacity 150ms, transform 120ms ease-out; -webkit-user-drag: none; }
+.lb-img.is-zoomed { cursor: grab; }
+.lb-img.is-dragging { cursor: grabbing; transition: opacity 150ms; }
+.lb-nav { @apply absolute hidden w-11 h-11 rounded-full items-center justify-center text-white bg-white/10 transition-colors duration-100; top: 50%; margin-top: -1.375rem; }
+.lb-nav:hover { @apply bg-white/25; }
+.lb-nav-prev { left: 1rem; }
+.lb-nav-next { right: 1rem; }
+.lb-thumbs { @apply flex gap-2 px-3 pt-2 pb-3 shrink-0 overflow-x-auto; justify-content: safe center; scrollbar-width: none; }
+.lb-thumbs::-webkit-scrollbar { display: none; }
+.lb-thumb { @apply block w-12 h-12 rounded-lg overflow-hidden opacity-55 transition-opacity duration-100 shrink-0; }
+.lb-thumb:hover { @apply opacity-90; }
+.lb-thumb.is-active { @apply opacity-100; outline: 2px solid #fff; outline-offset: 2px; }
+.lb-thumb img { @apply w-full h-full object-cover; }
+
+.lb-panel { @apply flex flex-col shrink-0 bg-white rounded-t-2xl; max-height: 40dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.lb-panel-head { @apply px-5 pt-4 pb-2; }
+.lb-panel-head h2 { @apply text-lg font-semibold text-charcoal truncate font-heading; }
+.lb-panel-close { display: none; }
+.lb-panel-sub { @apply text-sm text-sage; }
+.lb-panel-body { @apply px-5 pb-4 min-h-0 overflow-y-auto overscroll-contain; }
+.lb-details { @apply grid grid-cols-2 gap-x-4 gap-y-3; }
+.lb-details dt { @apply text-[13px] text-charcoal-light; }
+.lb-details dd { @apply text-sm font-medium text-charcoal break-words; }
+.lb-caption { @apply text-sm text-charcoal; }
+.lb-panel-foot { @apply flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-light-sage; }
+/* Delete is at the left, away from the other buttons. */
+.lb-act-delete { @apply mr-auto; }
+.lb-danger, .lb-danger:hover { @apply text-error-red; }
+.lb-danger:hover { @apply bg-error-red-50; }
+
+@media (min-width: 768px) {
+    .lb-wrap { @apply p-3; }
+    .lb-scrim { background: rgb(47 58 61 / 0.45); }
+    .lb-dialog { @apply flex-row gap-3; }
+    .lb-stage { @apply rounded-2xl overflow-hidden shadow-2xl; }
+    .lb-bar { @apply px-4 pt-4; }
+    .lb-pic { @apply px-20; }
+    .lb-nav { @apply flex; }
+    .lb-thumbs { @apply pb-4; }
+    .lb-thumb { @apply w-16 h-12; }
+    .lb-panel { @apply rounded-2xl shadow-2xl; width: 22rem; max-height: none; padding-bottom: 0; }
+    .lb-panel-head { @apply px-5 pt-3 pb-3; }
+    .lb-panel-head h2 { @apply mt-2; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
+    .lb-panel-close { @apply inline-flex -ml-2; }
+    .lb-stage-close { display: none; }
+    .lb-panel-body { @apply flex-1 pt-2; }
+    .lb-details { @apply grid-cols-1 gap-y-4; }
+}
+@media (prefers-reduced-motion: reduce) { .lb-img { transition: none; } }
+
+/* The header of the sheet (includes/_popup_sheet.html). */
+.popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr) auto; }
+.popup-header h2 { @apply text-lg font-semibold text-charcoal truncate; }
+.popup-tools { display: none; }
+.popup-close { @apply -mr-2; }
+
+/* From `sm`: a panel at the right side, as tall as the screen. Close is
+   at the top left and the title is large, below it. The footer of a
+   short form stays at the bottom of the panel, with the main button at
+   the right end. */
+@media (min-width: 640px) {
+    .popup-header {
+        @apply px-5 pt-3 pb-3 border-b-0;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        grid-template-areas: "close . tools" "title title title";
+        row-gap: 0.5rem;
+    }
+    .popup-header h2 { grid-area: title; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
+    .popup-tools { grid-area: tools; @apply flex items-center gap-1 -mr-2; }
+    .popup-close { grid-area: close; @apply -ml-2 mr-0; }
+    #popup-body > form { min-height: 100%; display: flex; flex-direction: column; }
+    #popup-body > form > .popup-footer { margin-top: auto; }
+    #popup-body > form > div:not(.popup-footer) { @apply px-5; }
+    .popup-footer { @apply px-5 py-3 bg-white; }
+    .popup-footer > .popup-add-another { order: -1; margin-right: auto; }
 }
 
 /* Accent outline for the pop-up panel (trigger has data-popup-accent):
@@ -1620,9 +1766,17 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         .log-body.is-many:not(.show-names) .log-name { display: none; }
         .log-body.is-many .log-count { display: none; }
         .log-more { @apply inline-flex items-center min-h-[2.75rem] -my-2.5 text-sm text-forest underline decoration-forest/30 underline-offset-2; }
-        /* A name is a target: 32px high and 8px apart (C10). It was 20px. */
-        .log-name { @apply min-h-[2rem] px-2.5 text-sm; }
-        .log-body { @apply gap-y-2; }
+        /* A name is a target: 32px high (C10). It was 20px. */
+        .log-name { @apply relative min-h-[2rem] px-2.5 text-sm; }
+        /* A 44px touch area for a name (32px) and a record link (20px), as on
+           the rest of the phone app (phone check, 7 December 2026). An empty
+           box takes the tap, so the row looks the same. Rows of names are
+           12px apart, so no box covers the name above or below it. (.link
+           uses ::after for its underline.) */
+        .log-name::before, a.log-what::before { content: ""; @apply absolute inset-x-0; }
+        .log-name::before { @apply -inset-y-1.5; }
+        a.log-what::before { @apply -inset-y-3; }
+        .log-body { @apply gap-y-3; }
     }
     .log-amount { @apply pt-1 text-xs text-sage tabular-nums; }
 }
@@ -2186,8 +2340,9 @@ a.pane-item-title:hover { @apply text-forest; }
 
 /* The nav: Dashboard, a divider, then the Yard, Manage and Office
    drop-downs. A group's button is a nav-link with a chevron; the group that
-   holds the current page has white text and a cream icon. Its pages hang
-   from a tree line under the icon, and the current one has a cream dot.
+   holds the current page has white text and a sand icon. Its pages hang
+   from a tree line under the icon, and the current one has sand text and a
+   sand dot.
    syncNav (base.html) rewrites each link's class to nav-link or
    nav-link-active, so the tree is styled from .nav-tree, not on the <a>. */
 .nav-divider { @apply my-2 mx-3 border-t border-white/10; }
@@ -2227,17 +2382,17 @@ a.pane-item-title:hover { @apply text-forest; }
    button) that opens its branch: Farrier, Feed, Vet and Conditions. The
    chevron is not a .nav-group-chev, which turns with the Yard group. */
 .nav-branch-row > a { flex: 1; min-width: 0; }
-/* The pages: no icon, a quiet row, a cream dot on the current one. */
+/* The pages: no icon, a quiet row; the current one in sand, with a dot. */
 .nav-tree a.nav-link,
 .nav-tree a.nav-link-active {
     @apply min-h-9 py-1.5 pr-2 gap-2 rounded-btn ring-0 shadow-none;
     padding-left: 1.75rem;
 }
 .nav-tree a.nav-link-active {
-    @apply bg-transparent text-white font-semibold;
-    background-image: radial-gradient(circle, #E6E1D1 0 3px, transparent 3.5px);
+    @apply bg-transparent text-sand font-semibold;
+    background-image: radial-gradient(circle, #E6E1D1 0 3.5px, transparent 4px);
     background-repeat: no-repeat;
-    background-size: 8px 8px;
+    background-size: 9px 9px;
     background-position: 0.875rem 50%;
 }
 .nav-tree a.nav-link:hover { @apply bg-white/[0.05]; }
@@ -2326,9 +2481,11 @@ a.pane-item-title:hover { @apply text-forest; }
    A drawer beside the sidebar on a computer (it follows the rail when
    collapsed), the whole screen on a phone. Below the pop-up sheet (z-60),
    so an action opened from a row shows on top of it. */
+/* The sidebar's count is sand with forest text (5.7:1); the phone's dot
+   below is saddle, on the light bar. */
 .notif-count {
     @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full
-           bg-white/15 text-[11px] font-semibold leading-none text-white;
+           bg-sand text-[11px] font-semibold leading-none text-forest;
 }
 .notif-count.hidden { display: none; }
 .notif-count-dot {
@@ -2453,9 +2610,9 @@ a.pane-item-title:hover { @apply text-forest; }
    current page gets the active tile, so the rail still says where you are. */
 .sidebar-collapsed .nav-group-chev { display: none; }
 .sidebar-collapsed .app-sidebar .nav-group > .nav-tree { display: none !important; }
-.sidebar-collapsed .nav-group.has-active > .nav-group-btn { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
+.sidebar-collapsed .nav-group.has-active > .nav-group-btn { @apply text-white bg-sand/10 ring-sand/25; }
 .sidebar-collapsed .nav-group-toggle { display: none; }
-.sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-white/[0.08] ring-white/[0.12]; }
+.sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-sand/10 ring-sand/25; }
 .sidebar-collapsed .nav-divider { @apply mx-1; }
 
 /* The logo and the expand button share one square: side by side they
@@ -3218,15 +3375,21 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
        screen reader work, and the choice is a word (5.13). */
     .choice-seg { @apply grid grid-flow-col auto-cols-fr rounded-lg border border-sage-200 bg-white overflow-hidden; }
     .choice-seg-item { @apply relative cursor-pointer; }
-    .choice-seg-item + .choice-seg-item { @apply border-l border-light-sage; }
-    .choice-seg-item > span { @apply flex items-center justify-center min-h-[44px] px-2 text-sm font-semibold text-sage text-center; }
-    .choice-seg-item > span:hover { @apply bg-hover-tint; }
-    .choice-seg-item > input:focus-visible + span { outline: 2px solid currentColor; outline-offset: -5px; }
+    .choice-seg-item + .choice-seg-item, .choice-seg-btn + .choice-seg-btn { @apply border-l border-light-sage; }
+    .choice-seg-item > span, .choice-seg-btn { @apply flex items-center justify-center min-h-[44px] px-2 text-sm font-semibold text-sage text-center; }
+    .choice-seg-btn { @apply cursor-pointer; }
+    .choice-seg-item > span:hover, .choice-seg-btn:hover { @apply bg-hover-tint; }
+    .choice-seg-item > input:focus-visible + span, .choice-seg-btn:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
     .choice-chips { @apply flex flex-wrap gap-1.5; }
     .choice-chip { @apply cursor-pointer; }
     .choice-chip > span, .choice-chip-btn { @apply inline-flex items-center min-h-[44px] px-3.5 rounded-full border border-sage-200 bg-white text-sm text-charcoal cursor-pointer hover:bg-hover-tint; --chosen-edge: 1px; }
     .choice-chip > input:checked + span, .choice-chip-btn.is-on { @apply font-medium; }
     .choice-chip > input:focus-visible + span, .choice-chip-btn:focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
+    /* A computer has a pointer: the rows are the height of a text box. */
+    @media (min-width: 640px) and (pointer: fine) {
+        .choice-seg-item > span, .choice-seg-btn { min-height: 38px; }
+        .choice-chip > span, .choice-chip-btn { min-height: 34px; }
+    }
     .record-more { @apply border-t border-light-sage; }
     .record-more > summary { @apply flex items-center gap-2 min-h-[44px] cursor-pointer text-sm font-medium text-charcoal list-none; }
     .record-more > summary::-webkit-details-marker { display: none; }
@@ -3612,6 +3775,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .loc-card.is-selected,
 .training-lot-chip.is-on,
 .choice-seg-item > input:checked + span,
+.choice-seg-btn.is-on,
 .choice-chip > input:checked + span,
 .choice-chip-btn.is-on,
 .date-quick-btn[aria-pressed="true"],

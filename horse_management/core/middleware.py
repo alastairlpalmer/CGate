@@ -509,3 +509,98 @@ class MainOnlyMiddleware:
         if response.has_header('Content-Length'):
             response['Content-Length'] = str(len(response.content))
         return response
+
+
+class PopupPageMiddleware:
+    """Show a page that has a form in the pop-up sheet.
+
+    A button that opens the sheet asks for its form with
+    ``HX-Target: popup-body`` (js/popup.js). Many views answer that with a
+    short form made for the sheet (core/views/_popup.py). A view that does
+    not know the sheet answers with its page. This takes the content of
+    that page (``#main-content``) and puts it in a ``popup-page`` box, so
+    that each form of the app can open in the sheet with no change to its
+    view. A form of the page that names no address gets the address of the
+    page. The styles of ``.popup-page`` (input.css) hide the heading of
+    the page and keep its buttons at the bottom of the sheet.
+
+    A form in that box sends ``X-Popup-Page: 1``. When the view then
+    answers with a redirect, the save is done:
+
+    * to the page that the person is on: the sheet closes and that page
+      is read again (``popup:saved``), with the messages of the view;
+    * to a different page: the browser opens that page.
+
+    Must come after HtmxMiddleware and inside SignInRedirectMiddleware,
+    which deals with a redirect to the sign-in page.
+    """
+
+    WRAP = (
+        '<div class="popup-page" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" '
+        'hx-push-url="false" hx-headers=\'{"X-Popup-Page": "1"}\'>'
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.headers.get('HX-Target') != 'popup-body':
+            return response
+        if response.status_code in (301, 302, 303):
+            return self.saved(request, response)
+        if (
+            response.status_code != 200
+            or getattr(response, 'streaming', False)
+            or 'text/html' not in response.get('Content-Type', '')
+        ):
+            return response
+        html = response.content.decode(response.charset or 'utf-8')
+        if 'id="main-content"' not in html:
+            return response
+        main = extract_element(html, 'main-content')
+        if main is None:
+            return response
+        inner = main[main.index('>') + 1:main.rindex('</')]
+        # A form with no address sends to the address of its page. In the
+        # sheet that would be the page beneath, so name the address.
+        import re
+
+        from django.utils.html import escape
+        here = escape(request.get_full_path())
+        inner = re.sub(
+            r'<form\b(?![^>]*\saction=)',
+            lambda match: f'<form action="{here}"',
+            inner,
+        )
+        toasts = extract_element(html, 'toast-container') or ''
+        if toasts:
+            # The messages of the view go to the place of the messages.
+            toasts = toasts.replace('id="toast-container"', 'id="toast-container" hx-swap-oob="innerHTML"', 1)
+        response.content = (self.WRAP + inner + '</div>' + toasts).encode(response.charset or 'utf-8')
+        # The same address gives the page to a page load: a browser must
+        # not show this part for one.
+        from django.utils.cache import patch_vary_headers
+        patch_vary_headers(response, ['HX-Target'])
+        response['Cache-Control'] = 'no-store'
+        if response.has_header('Content-Length'):
+            response['Content-Length'] = str(len(response.content))
+        return response
+
+    def saved(self, request, response):
+        from urllib.parse import urlsplit
+
+        from django.conf import settings
+        from django.http import HttpResponse
+        from django.shortcuts import resolve_url
+
+        if request.headers.get('X-Popup-Page') != '1':
+            return response
+        target = response.get('Location', '')
+        to = urlsplit(target)
+        if to.path == resolve_url(settings.LOGIN_URL):
+            return response
+        here = urlsplit(request.headers.get('HX-Current-URL', ''))
+        if to.path == here.path and not to.netloc.replace(request.get_host(), ''):
+            return HttpResponse(status=204, headers={'HX-Trigger': 'popup:saved'})
+        return HttpResponse(status=204, headers={'HX-Redirect': target})

@@ -1,20 +1,26 @@
 {% comment %}
-Full-screen photo viewer — rendered once in base.html.
+Photo viewer — rendered once in base.html.
 
 Any element with `data-lightbox-src` opens it (see static/js/lightbox.js), so
-a horse photo can be seen large from the list without leaving the page.
-Triggers that share a `data-lightbox-group` make a gallery: swipe sideways,
-press the arrow keys, or use the arrow buttons to step through it. The
-overlay is `touch-none`, which keeps a sideways swipe for the gallery —
-without it the browser reads one as its own back gesture and leaves the page.
+a photo can be seen large without leaving the page. Triggers that share a
+`data-lightbox-group` make a gallery: swipe sideways, press the arrow keys,
+select a small photo in the strip, or use the arrow buttons.
 
-It sits above the pop-up sheet (z-70 > z-60). Escape, the scrim, the close
-button and a tap on the photo all close it.
+Two parts (December 2026), in the style of the pop-up panel:
+  - the stage: a dark area that the photo fills. A click (a double tap on a
+    phone), the mouse wheel or a pinch makes the photo larger; a drag moves it.
+  - the details panel: Close at the top left, the title, then what is known
+    about the photo. From `md` it is at the right; on a phone it is a sheet
+    at the bottom.
+
+The controls do not move when the photo changes: they belong to the stage
+and the panel, not to the photo.
+
+It sits above the pop-up sheet (z-70 > z-60). Escape, the area outside, and
+the Close button close it. Styles: `.lb-*` in static/css/input.css.
 {% endcomment %}
 <div x-data x-show="$store.lightbox.open" x-cloak
-     class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6 touch-none"
-     @touchstart.passive="$store.lightbox.swipeBegin($event)"
-     @touchend.passive="$store.lightbox.swipeEnd($event)"
+     class="lb-wrap"
      x-transition:enter="transition ease-out duration-150"
      x-transition:enter-start="opacity-0"
      x-transition:enter-end="opacity-100"
@@ -24,72 +30,153 @@ button and a tap on the photo all close it.
      @keydown.escape.window="if ($store.lightbox.open) { $event.preventDefault(); $store.lightbox.close() }">
 
     <!-- Scrim -->
-    <div class="absolute inset-0 bg-charcoal/90" @click="$store.lightbox.tap()"></div>
+    <div class="lb-scrim" @click="$store.lightbox.close()"></div>
 
-    <!-- Panel -->
+    <!-- The dialog: the stage and the details panel -->
     <div id="lightbox-panel" role="dialog" aria-modal="true" aria-labelledby="lightbox-title" tabindex="-1"
-         x-show="$store.lightbox.open"
-         x-transition:enter="transition ease-out duration-150 motion-reduce:transition-none"
-         x-transition:enter-start="scale-95"
-         x-transition:enter-end="scale-100"
-         class="relative flex flex-col items-center gap-3 w-full max-w-4xl max-h-full focus:outline-hidden">
+         class="lb-dialog" @keydown.tab="$store.lightbox.trapTab($event)">
 
-        <!-- Header -->
-        <div class="flex items-center gap-3 w-full shrink-0">
-            <h2 id="lightbox-title" class="text-base font-semibold text-white truncate font-heading"
-                x-text="$store.lightbox.title"></h2>
-            <span x-show="$store.lightbox.photos.length > 1"
-                  class="text-xs text-white/80 tabular-nums shrink-0"
-                  x-text="($store.lightbox.index + 1) + ' / ' + $store.lightbox.photos.length"></span>
-            <template x-if="$store.lightbox.href">
-                <a :href="$store.lightbox.href" @click="$store.lightbox.close()"
-                   class="text-sm text-white/80 underline underline-offset-2 hover:text-white shrink-0">Horse page</a>
-            </template>
-            <button type="button" @click="$store.lightbox.close()" aria-label="Close photo"
-                    class="ml-auto shrink-0 w-11 h-11 -mr-2 rounded-full flex items-center justify-center text-white hover:bg-white/15 transition-colors">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-
-        <!-- Photo -->
-        <div class="relative flex items-center justify-center min-h-0 w-full">
-            <div x-show="$store.lightbox.loading && !$store.lightbox.failed"
-                 class="absolute inset-x-0 flex items-center justify-center" aria-hidden="true">
-                <div class="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
+        <!-- ── Stage ── -->
+        <div class="lb-stage">
+            <div class="lb-bar">
+                {# A phone has no panel header, so Close is on the stage there. #}
+                <button type="button" class="lb-btn lb-stage-close" aria-label="Close photo" @click="$store.lightbox.close()">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+                <span x-show="$store.lightbox.photos.length > 1" class="lb-count"
+                      x-text="($store.lightbox.index + 1) + ' / ' + $store.lightbox.photos.length"></span>
+                <div class="lb-tools">
+                    <button type="button" class="lb-btn" @click="$store.lightbox.zoomStep(-1)"
+                            :disabled="!$store.lightbox.zoomed" aria-label="Make the photo smaller" title="Smaller">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6zM13.5 10.5h-6"/>
+                        </svg>
+                    </button>
+                    <button type="button" class="lb-btn" @click="$store.lightbox.zoomStep(1)"
+                            :disabled="$store.lightbox.scale >= $store.lightbox.maxScale" aria-label="Make the photo larger" title="Larger">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.2-5.2m0 0A7.5 7.5 0 105.2 5.2a7.5 7.5 0 0010.6 10.6zM10.5 7.5v6m3-3h-6"/>
+                        </svg>
+                    </button>
+                    <a class="lb-btn" :href="$store.lightbox.src" download target="_blank" rel="noopener" hx-boost="false"
+                       aria-label="Download the photo" title="Download">
+                        <svg class="w-5 h-5" aria-hidden="true"><use href="#i-download"/></svg>
+                    </a>
+                </div>
             </div>
-            <p x-show="$store.lightbox.failed" class="text-sm text-white/80" role="alert">
-                That photo could not be loaded.
-            </p>
-            <img :src="$store.lightbox.src" :alt="$store.lightbox.title"
-                 x-show="!$store.lightbox.failed"
-                 @load="$store.lightbox.loading = false"
-                 @error="$store.lightbox.loading = false; $store.lightbox.failed = true"
-                 @click="$store.lightbox.tap()"
-                 :class="$store.lightbox.loading ? 'opacity-0' : 'opacity-100'"
-                 class="max-w-full max-h-[75dvh] object-contain rounded-card shadow-xl cursor-zoom-out transition-opacity select-none"
-                 draggable="false">
 
-            <!-- Step through the gallery (swipe does the same on a phone) -->
+            <!-- Photo. touch-action is none here (CSS), so a sideways swipe
+                 is for the gallery and not the browser's Back gesture. -->
+            <div class="lb-pic" x-ref="pic" data-lightbox-pic
+                 @pointerdown="$store.lightbox.pointerDown($event)"
+                 @pointermove="$store.lightbox.pointerMove($event)"
+                 @pointerup="$store.lightbox.pointerUp($event)"
+                 @pointercancel="$store.lightbox.pointerCancel($event)"
+                 @wheel.prevent="$store.lightbox.wheel($event)">
+                <div x-show="$store.lightbox.loading && !$store.lightbox.failed"
+                     class="absolute inset-0 flex items-center justify-center" aria-hidden="true">
+                    <div class="w-8 h-8 rounded-full border-2 border-white/30 border-t-white animate-spin"></div>
+                </div>
+                <p x-show="$store.lightbox.failed" class="text-sm text-white/80" role="alert">
+                    That photo could not be loaded.
+                </p>
+                <img :src="$store.lightbox.src" :alt="$store.lightbox.title"
+                     x-show="!$store.lightbox.failed"
+                     @load="$store.lightbox.loading = false"
+                     @error="$store.lightbox.loading = false; $store.lightbox.failed = true"
+                     :class="[$store.lightbox.loading ? 'opacity-0' : 'opacity-100',
+                              $store.lightbox.zoomed ? 'is-zoomed' : '',
+                              $store.lightbox.dragging ? 'is-dragging' : '']"
+                     :style="$store.lightbox.transform"
+                     class="lb-img" draggable="false">
+            </div>
+
+            <!-- Step through the gallery (a swipe does the same on a phone) -->
             <button type="button" x-show="$store.lightbox.photos.length > 1"
-                    @click="$store.lightbox.prev()" aria-label="Previous photo"
-                    class="absolute left-0 w-11 h-11 rounded-full flex items-center justify-center bg-charcoal/60 text-white hover:bg-charcoal transition-colors">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    @click="$store.lightbox.prev()" aria-label="Previous photo" class="lb-nav lb-nav-prev">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/>
                 </svg>
             </button>
             <button type="button" x-show="$store.lightbox.photos.length > 1"
-                    @click="$store.lightbox.next()" aria-label="Next photo"
-                    class="absolute right-0 w-11 h-11 rounded-full flex items-center justify-center bg-charcoal/60 text-white hover:bg-charcoal transition-colors">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                    @click="$store.lightbox.next()" aria-label="Next photo" class="lb-nav lb-nav-next">
+                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/>
                 </svg>
             </button>
+
+            <!-- The strip of small photos -->
+            <ul class="lb-thumbs" x-show="$store.lightbox.photos.length > 1" aria-label="Photos">
+                <template x-for="(photo, i) in $store.lightbox.photos" :key="i">
+                    <li>
+                        <button type="button" class="lb-thumb" :class="i === $store.lightbox.index && 'is-active'"
+                                :aria-label="'Photo ' + (i + 1)" :aria-current="i === $store.lightbox.index ? 'true' : 'false'"
+                                @click="$store.lightbox.at(i)">
+                            <img :src="photo.thumb || photo.src" alt="" loading="lazy" decoding="async" draggable="false">
+                        </button>
+                    </li>
+                </template>
+            </ul>
         </div>
 
-        <!-- Caption -->
-        <p x-show="$store.lightbox.caption" class="text-xs text-white/70 text-center shrink-0"
-           x-text="$store.lightbox.caption"></p>
+        <!-- ── Details panel ── -->
+        <aside class="lb-panel" aria-label="About this photo">
+            <div class="lb-panel-head">
+                <button type="button" class="btn-icon lb-panel-close" aria-label="Close" @click="$store.lightbox.close()">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+                <h2 id="lightbox-title" x-text="$store.lightbox.title"></h2>
+                <p class="lb-panel-sub" x-show="$store.lightbox.photos.length > 1"
+                   x-text="'Photo ' + ($store.lightbox.index + 1) + ' of ' + $store.lightbox.photos.length"></p>
+            </div>
+            <div class="lb-panel-body">
+                {# Details, when the trigger gives them; else the one-line caption. #}
+                <dl class="lb-details" x-show="$store.lightbox.details.length">
+                    <template x-for="(row, i) in $store.lightbox.details" :key="i">
+                        <div>
+                            <dt x-text="row.label"></dt>
+                            <dd>
+                                <template x-if="row.href"><a :href="row.href" class="link" x-text="row.value" @click="$store.lightbox.close()"></a></template>
+                                <template x-if="!row.href"><span x-text="row.value"></span></template>
+                            </dd>
+                        </div>
+                    </template>
+                </dl>
+                <p class="lb-caption" x-show="!$store.lightbox.details.length && $store.lightbox.caption"
+                   x-text="$store.lightbox.caption"></p>
+            </div>
+            {% comment %}Actions, when the trigger gives their addresses (the
+            Photos card of a horse, for a person who can change horses).
+            Delete has Undo on its message, so there is no confirm step.{% endcomment %}
+            <div class="lb-panel-foot"
+                 x-show="$store.lightbox.href || $store.lightbox.actions.delete || $store.lightbox.actions.profile">
+                <template x-if="$store.lightbox.actions.delete">
+                    <form method="post" :action="$store.lightbox.actions.delete" class="lb-act-delete"
+                          @submit="$store.lightbox.close()">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" :value="$store.lightbox.actions.next">
+                        <button type="submit" class="btn-ghost lb-danger" data-testid="viewer-delete">
+                            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-trash"/></svg>
+                            Delete
+                        </button>
+                    </form>
+                </template>
+                <template x-if="$store.lightbox.actions.profile">
+                    <form method="post" :action="$store.lightbox.actions.profile"
+                          @submit="$store.lightbox.close()">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" :value="$store.lightbox.actions.next">
+                        <button type="submit" class="btn-secondary" data-testid="viewer-profile">Use as profile picture</button>
+                    </form>
+                </template>
+                <template x-if="$store.lightbox.href">
+                    <a :href="$store.lightbox.href" @click="$store.lightbox.close()" class="btn-secondary">Horse page</a>
+                </template>
+            </div>
+        </aside>
     </div>
 </div>

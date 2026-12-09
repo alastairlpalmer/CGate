@@ -1,0 +1,46 @@
+{% extends "notifications/email/_base.html" %}
+{% comment %}
+An owner update (owner_updates.sending). One email for each owner, with
+the update of each of their horses. Photos come inline (cid:), and the
+link opens the owner's page for the horse, with every update and photo.
+Context: owner, items [{update, link, inline [{photo, cid}]}], business.
+{% endcomment %}
+
+{% block extra_styles %}
+        .update { margin: 24px 0; padding-bottom: 8px; border-bottom: 1px solid #E5E0D5; }
+        .update h2 { color: #3D5A63; font-size: 18px; margin: 0 0 8px; }
+        .update h3 { color: #3D5A63; font-size: 14px; margin: 16px 0 4px; }
+        .update p { margin: 4px 0; }
+        .photos img { width: 180px; height: 180px; border-radius: 6px; margin: 4px 4px 0 0; }
+        .link { display: inline-block; margin-top: 12px; color: #3D5A63; font-weight: bold; }
+{% endblock %}
+
+{% block content %}
+    <p>Dear {{ owner.name }},</p>
+    {% for item in items %}
+    <div class="update">
+        <h2>{{ item.update.title }}</h2>
+        {% if item.update.summary %}<p>{{ item.update.summary|linebreaksbr }}</p>{% endif %}
+        {% if item.update.comment %}
+        <h3>From the yard</h3>
+        <p>{{ item.update.comment|linebreaksbr }}</p>
+        {% endif %}
+        {% if item.update.plans %}
+        <h3>Plans</h3>
+        <p>{{ item.update.plans|linebreaksbr }}</p>
+        {% endif %}
+        {% if item.inline %}
+        <div class="photos">{% for shot in item.inline %}<img src="cid:{{ shot.cid }}" alt="Photo of {{ item.update.horse.name }}">{% endfor %}</div>
+        {% endif %}
+        {% if item.link %}
+        <a class="link" href="{{ item.link }}">{% if item.update.voice_note %}Listen to the voice note, see{% else %}See{% endif %} the photos and every update for {{ item.update.horse.name }}</a>
+        {% endif %}
+    </div>
+    {% endfor %}
+    <p>{{ business.business_name }}</p>
+{% endblock %}
+
+{% block footer %}
+    You get this email because you own {% for item in items %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ item.update.horse.name }}{% endfor %} at {{ business.business_name }}.{% if business.email %} Reply to this email to answer the yard.{% endif %}<br>
+    {{ block.super }}
+{% endblock %}

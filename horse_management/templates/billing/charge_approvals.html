@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}To approve - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The Charges page's To approve tab (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+C2): charge requests from yard staff, and finished farrier visits that
+nobody has checked. Full on Charges only.
+{% endcomment %}
+<div class="space-y-4">
+
+    {% include 'includes/_charges_tabs.html' with charges_tab='approve' %}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title page-title-list">To approve</h1>
+            <p class="page-subtitle">Charges that yard staff asked for, and farrier visits to check. A request goes on an invoice only after you approve it.</p>
+        </div>
+    </div>
+
+    <!-- Charge requests -->
+    <section class="card overflow-hidden" aria-labelledby="requests-title">
+        <div class="section-header">
+            <h2 id="requests-title" class="section-title">Charge requests{% if charge_requests %} ({{ charge_requests|length }}){% endif %}</h2>
+        </div>
+        {% if charge_requests %}
+        <ul class="divide-y divide-light-sage" data-testid="approval-requests">
+            {% for req in charge_requests %}
+            <li class="list-card" data-testid="approval-request-row">
+                <div class="flex-1 min-w-0">
+                    <span class="list-card-title line-clamp-2">{{ req.description }}</span>
+                    <div class="list-card-meta">
+                        {{ req.date|date:"j M Y" }} &middot; <a href="{% url 'horse_detail' req.horse.pk %}" class="link">{{ req.horse.name }}</a>
+                        &middot; {{ req.owner.name|default:"No owner" }}
+                    </div>
+                    <div class="list-card-meta">
+                        Asked by {{ req.requested_by.get_full_name|default:req.requested_by.get_username|default:"Unknown" }},
+                        {% if req.days_waiting == 0 %}today{% elif req.days_waiting == 1 %}1 day ago{% else %}{{ req.days_waiting }} days ago{% endif %}
+                    </div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {% if req.is_old %}<span class="badge-danger" data-testid="request-old">Waiting over {{ old_days }} days</span>{% endif %}
+                        {% if req.from_price_list %}<span class="badge-success">Price list</span>{% else %}<span class="badge-warning">Typed price</span>{% endif %}
+                        {% if req.feed_out_id %}<span class="badge-neutral">Feed</span>{% elif req.record_url %}<a href="{{ req.record_url }}" class="badge-neutral">Health record</a>{% endif %}
+                        {% if req.receipt_image %}<a href="{{ req.receipt_image.url }}" class="badge-neutral" target="_blank">Receipt</a>{% endif %}
+                    </div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="font-semibold text-charcoal tabular-nums">{{ req.amount|gbp }}</span>
+                    {% if req.list_price is not None and not req.from_price_list %}<span class="list-card-meta">list {{ req.list_price|gbp }}</span>{% endif %}
+                    <div class="flex items-center gap-1 mt-1">
+                        <a href="{% url 'charge_request_refuse' req.pk %}" hx-get="{% url 'charge_request_refuse' req.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Refuse: {{ req.horse.name }}" class="btn-ghost btn-xs" data-testid="refuse-request">Refuse</a>
+                        <a href="{% url 'charge_request_approve' req.pk %}" hx-get="{% url 'charge_request_approve' req.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Approve: {{ req.horse.name }}" class="btn-primary btn-xs" data-testid="approve-request">Approve</a>
+                    </div>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        {% include 'includes/empty_state.html' with icon='pound' title='No charge requests wait' body='When yard staff ask for a charge, it shows here for you to approve or refuse.' compact=True %}
+        {% endif %}
+    </section>
+
+    <!-- Farrier visits to check -->
+    <section class="card overflow-hidden" aria-labelledby="farrier-check-title">
+        <div class="section-header">
+            <h2 id="farrier-check-title" class="section-title">Farrier visits to check{% if farrier_visits %} ({{ farrier_visits|length }}){% endif %}</h2>
+        </div>
+        {% if farrier_visits %}
+        <ul class="divide-y divide-light-sage" data-testid="approval-farrier-visits">
+            {% for visit in farrier_visits %}
+            <li class="list-card">
+                <div class="flex-1 min-w-0">
+                    <a href="{% url 'provider_visit_detail' visit.pk %}" class="list-card-link">
+                        <span class="list-card-title">{{ visit.provider.name }}</span>
+                    </a>
+                    <div class="list-card-meta">{{ visit.date|date:"j M Y" }} &middot; {{ visit.line_count }} horse{{ visit.line_count|pluralize }}</div>
+                </div>
+                <div class="flex flex-col items-end gap-1 shrink-0">
+                    <span class="font-semibold text-charcoal tabular-nums">{{ visit.line_total|gbp }}</span>
+                    <a href="{% url 'provider_visit_detail' visit.pk %}" class="btn-ghost btn-xs">Check</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        {% include 'includes/empty_state.html' with icon='horseshoe' title='No farrier visits to check' body='A visit the farrier finishes on their page shows here until you check it.' compact=True %}
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}

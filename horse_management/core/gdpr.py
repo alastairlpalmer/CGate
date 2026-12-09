@@ -7,7 +7,8 @@ Three operations:
   plus their uploaded documents (a subject access request).
 * ``erase_contact_details`` — a request to be forgotten, for an archived
   owner. Removes email, phone, notes, account code and every document,
-  from the live row **and** from the record history. Name and postal
+  from the live row **and** from the record history, and the notes on
+  their ownership shares. Name and postal
   address stay, because they are on invoices that the yard must keep for
   ``OWNER_RETENTION_YEARS`` (HMRC: six years) and UK GDPR article
   17(3)(b) allows keeping what a legal duty requires.
@@ -39,7 +40,8 @@ logger = logging.getLogger(__name__)
 # Fields on Owner that hold personal data, by what may be kept.
 # email_bounce_reason too: a mail server's bounce text usually quotes the
 # address it refused.
-CONTACT_FIELDS = ('email', 'phone', 'notes', 'account_code', 'email_bounce_reason')
+CONTACT_FIELDS = ('email', 'invoice_email', 'updates_email', 'phone', 'notes', 'account_code',
+                  'email_bounce_reason', 'email_bounced_address')
 INVOICE_FIELDS = ('name', 'address')
 
 
@@ -63,9 +65,11 @@ def export_owner(owner) -> bytes:
 
     files = {}
     files['owner.csv'] = csv_bytes(
-        ['Name', 'Email', 'Phone', 'Address', 'Account code', 'Notes', 'Archived', 'Created'],
-        [[owner.name, owner.email, owner.phone, owner.address, owner.account_code,
-          owner.notes, owner.is_archived, owner.created_at]],
+        ['Name', 'Email', 'Send invoices to', 'Send updates to', 'Phone', 'Prefers', 'Address',
+         'Account code', 'Notes', 'Archived', 'Created', 'Has a sign-in'],
+        [[owner.name, owner.email, owner.invoice_email, owner.updates_email, owner.phone,
+          owner.get_preferred_channel_display(), owner.address, owner.account_code,
+          owner.notes, owner.is_archived, owner.created_at, bool(owner.user_id)]],
     )
     files['owner_history.csv'] = csv_bytes(
         ['Changed at', 'Change', 'Name', 'Email', 'Phone', 'Address', 'Notes'],
@@ -74,9 +78,17 @@ def export_owner(owner) -> bytes:
          for h in owner.history.order_by('history_date')],
     )
     files['horses_owned.csv'] = csv_bytes(
-        ['Horse', 'Share %'],
-        [[s.horse.name, s.share_percentage]
+        ['Horse', 'Share %', 'Primary contact', 'Notes'],
+        [[s.horse.name, s.share_percentage, s.is_primary_contact, s.notes]
          for s in OwnershipShare.objects.filter(owner=owner).select_related('horse')],
+    )
+    # The legacy dated table (core.models.HorseOwnership): nothing shows it
+    # in the app, but it is held, so a subject access request includes it.
+    files['earlier_ownership.csv'] = csv_bytes(
+        ['Horse', 'Share %', 'From', 'To', 'Billing contact', 'Notes'],
+        [[o.horse.name, o.share_percentage, o.effective_from, o.effective_to,
+          o.is_billing_contact, o.notes]
+         for o in owner.horse_ownerships.select_related('horse').order_by('effective_from')],
     )
     files['stays.csv'] = csv_bytes(
         ['Horse', 'Location', 'From', 'To', 'Rate'],
@@ -102,6 +114,8 @@ def export_owner(owner) -> bytes:
         [[c.date, c.horse.name, c.get_charge_type_display(), c.description, c.amount, c.invoiced]
          for c in ExtraCharge.all_objects.filter(owner=owner).select_related('horse').order_by('date')],
     )
+    from owner_updates.privacy import EXPORT_HEADER, export_rows
+    files['owner_updates.csv'] = csv_bytes(EXPORT_HEADER, export_rows(owner))
     # all_objects: a document in Recently Deleted is still held (for 30
     # days), so a subject access request must include it.
     documents = list(Document.all_objects.filter(owner=owner))
@@ -141,10 +155,12 @@ def _readme(owner) -> str:
         'owner.csv          Contact details as they are now.\n'
         'owner_history.csv  Earlier versions of those details.\n'
         'horses_owned.csv   Horses and ownership shares.\n'
+        'earlier_ownership.csv  Dated ownership records from an older part of the system.\n'
         'stays.csv          Where each horse was kept, and at what rate.\n'
         'invoices.csv       Invoices.\n'
         'payments.csv       Payments recorded against those invoices.\n'
         'charges.csv        Extra charges (vet, farrier and similar).\n'
+        'owner_updates.csv  The updates about their horses that were emailed to them.\n'
         'documents.csv      Uploaded documents. The files are in documents/.\n'
     )
 
@@ -170,7 +186,10 @@ def erase_contact_details(owner, user=None) -> None:
     if blockers:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS)
+    _clear_share_notes(owner)
+    _unlink_sign_in(owner)
     _delete_documents(owner)
+    _forget_owner_updates(owner)
     _record(owner, AuditEvent.Action.OWNER_ERASED, user, 'Contact details and documents erased')
 
 
@@ -183,7 +202,10 @@ def anonymise_owner(owner, user=None, reason='') -> None:
     if blockers:
         raise ErasureRefused(' '.join(blockers))
     _clear(owner, CONTACT_FIELDS + INVOICE_FIELDS)
+    _clear_share_notes(owner)
+    _unlink_sign_in(owner)
     _delete_documents(owner)
+    _forget_owner_updates(owner)
     from xero_integration.models import XeroContactMapping
     XeroContactMapping.objects.filter(owner=owner).delete()
     _record(owner, AuditEvent.Action.OWNER_ANONYMISED, user, reason or 'Name, address and contact details removed')
@@ -202,6 +224,29 @@ def _clear(owner, fields) -> None:
     owner.skip_history_when_saving = True
     owner.save(update_fields=list(blank))
     _clear_invoice_copies(owner, blank)
+
+
+def _forget_owner_updates(owner) -> None:
+    """Their links to the horses' updates stop, and the address each
+    update went to is taken out (owner_updates.privacy)."""
+    from owner_updates.privacy import forget
+    forget(owner)
+
+
+def _unlink_sign_in(owner) -> None:
+    """An erased owner is no longer tied to a sign-in (Owner.user). The
+    account itself is a staff matter: Settings, Users."""
+    if owner.user_id:
+        type(owner).objects.filter(pk=owner.pk).update(user=None)
+        owner.user = None
+
+
+def _clear_share_notes(owner) -> None:
+    """Free-text notes on the owner's shares ("paid by her brother"), in
+    the current and the legacy ownership tables. Notes like the owner's
+    own, so they go with them."""
+    owner.ownership_shares.exclude(notes='').update(notes='')
+    owner.horse_ownerships.exclude(notes='').update(notes='')
 
 
 def _clear_invoice_copies(owner, blank) -> None:
@@ -317,7 +362,9 @@ def owners_past_retention():
 
 
 def apply_retention() -> dict:
-    """Anonymise owners past retention, and drop old account events."""
+    """Anonymise owners past retention, drop old account events, and
+    delete staff who left more than STAFF_RETENTION_YEARS ago and hours
+    older than STAFF_RECORDS_YEARS (staff/gdpr.py)."""
     from .models import AuditEvent
 
     anonymised = 0
@@ -326,6 +373,12 @@ def apply_retention() -> dict:
         anonymised += 1
     event_cutoff = timezone.now() - timedelta(days=settings.AUDIT_EVENT_RETENTION_DAYS)
     events, _ = AuditEvent.objects.filter(created_at__lt=event_cutoff).delete()
-    result = {'owners_anonymised': anonymised, 'audit_events_deleted': events}
+    from staff.gdpr import apply_hours_retention
+    from staff.gdpr import apply_retention as apply_staff_retention
+    result = {
+        'owners_anonymised': anonymised, 'audit_events_deleted': events,
+        'staff_deleted': apply_staff_retention(),
+        'staff_hours_deleted': apply_hours_retention(),
+    }
     logger.info('Retention: %s', result)
     return result
