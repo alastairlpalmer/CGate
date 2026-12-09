@@ -64,16 +64,15 @@ class SiteOnTests(TestCase):
         from .content import ABOUT
 
         html = self.client.get(reverse('marketing:about')).content.decode()
-        self.assertIn('Built on our own farm, for yards like yours', html)
-        # The story, then the choice.
-        for heading, _paragraphs in ABOUT['story']:
-            self.assertIn(escape(heading), html)
-        self.assertIn('We manage a farm across two locations.', html)
-        self.assertIn('We could pay someone to do the admin.', html)
-        self.assertIn('We chose to build it. That system is Cgate.', html)
-        # The questions a yard asks, each with how Cgate answers it.
-        for question, _answer in ABOUT['pains']:
-            self.assertIn(question, html)
+        self.assertIn('A horse CRM, built on our own farm', html)
+        # Why we built it, in plain words.
+        self.assertIn('We manage a farm across two locations', html)
+        self.assertIn('We could pay someone to do the admin, or build a system to do it.', html)
+        # What it does for a yard: the results.
+        for _icon, result, _how in ABOUT['results']:
+            self.assertIn(result, html)
+        for result in ('Get paid faster', 'Track expenses', 'Keep the team aligned', 'Keep owners informed'):
+            self.assertIn(result, html)
         self.assertIn('How we work with you', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')

@@ -27,7 +27,7 @@ const POSTERS = '/static/marketing/videos/';
 const PAGES = [
     { out: 'og-image.png' },
     { out: 'og/pricing.jpg', title: 'One price for your yard', line: 'From £39 a month, with every feature. Set-up included.' },
-    { out: 'og/about.jpg', title: 'Built on our own farm', line: 'Two sites, many owners and horses, and the admin by hand. So we built Cgate.' },
+    { out: 'og/about.jpg', title: 'A horse CRM, built on our own farm', line: 'Manage quicker, get paid faster, track costs, and keep staff and owners informed.' },
     { out: 'og/contact.jpg', title: 'Ask for a demo or a free trial', line: 'We\'ll show you Cgate with your own horses and owners.' },
     { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
     { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },

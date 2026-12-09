@@ -330,55 +330,46 @@ CONTACT_STEPS = [
     ('Your demo', 'With your own horses and owners, at a time that suits you.'),
 ]
 
-# The About page (/about/): how Cgate started, as a story, and how it fixes
-# the same problems for other yards. The facts are the founder's (9 December
-# 2026). No name, company or place yet: add them when they are given
+# The About page (/about/): what Cgate is (a horse CRM), why we built it,
+# and what it does for a yard. The facts are the founder's (9 December
+# 2026); each result is true of the app today (templates/help/articles/).
+# No name, company or place yet: add them when they are given
 # (docs/DESIGN_REVIEW.md, batch E).
 ABOUT = {
-    'heading': 'Built on our own farm, for yards like yours',
-    'intro': 'Cgate did not start as a software idea. It started as a problem on our own farm.',
-    # The story: (heading, paragraphs).
-    'story': [
-        ('It started on our own farm', [
-            'We manage a farm across two locations. Horses move between the sites, and each site has its own '
-            'fields, stables and staff. On any day, someone needs to know where a horse is, what it eats and what '
-            'it is due.',
-            'There are many owners and many horses, and almost every horse has its own feeding regime. Each one '
-            'also has its own vaccination, worming and farrier dates. We kept track of all of it by hand.',
-        ]),
-        ('The admin behind every horse', [
-            'Then there was the money. Every vet bill and every farrier visit was done by hand, and each one had '
-            'to go on the right owner\'s bill. In a busy yard the paperwork waits, and an extra is easy to miss.',
-            'The work with the horses was never the problem. The admin around it was.',
-        ]),
-        ('Pay someone, or build it', [
-            'So we had a choice. We could pay someone to do the admin. Or we could build a system that does it '
-            'for us, from the work that the yard already does.',
-        ]),
+    'heading': 'A horse CRM, built on our own farm',
+    'intro': 'Cgate keeps every horse, owner, job and bill in one place. We built it to run our own farm, '
+             'across two sites.',
+    'why_title': 'Why we built it',
+    'why': [
+        'We manage a farm across two locations, with many owners, many horses and many different feeding '
+        'regimes. Vet bills, farrier visits and extras were all done by hand, and then added to each owner\'s '
+        'bill.',
+        'We could pay someone to do the admin, or build a system to do it. We built Cgate, and now we offer it '
+        'to other yards.',
     ],
-    'quote': 'We chose to build it. That system is Cgate.',
-    'pains_title': 'The problems we set out to fix',
-    'pains_intro': 'We built Cgate around the problems we had. If you run a yard, you know them too.',
-    # (the question a yard asks, how Cgate answers it)
-    'pains': [
-        ('Where is every horse?',
-         'Every site, field and stable is in Cgate, with who is where. Staff move a horse, or a whole group, in '
-         'one step, and the move stays on record.'),
-        ('What does each horse need?',
-         'Each horse has one record: its owners, its feed and its health dates. A due list shows what is due '
-         'across the yard, and owners get a reminder by email.'),
-        ('Has every job been billed?',
-         'Staff record the vet, the farrier and the extras on their phones as the work happens. The office '
-         'checks each one, and it goes on the right owner\'s next invoice.'),
-        ('How long will month end take?',
-         'The month\'s invoices are made from the records, emailed to each owner and sent to Xero. Nothing is '
-         'typed twice.'),
+    'results_title': 'What Cgate does for your yard',
+    # (icon, result, how)
+    'results': [
+        ('horses', 'Manage the yard quicker and easier',
+         'Every horse has one record: its owners, where it is, its feed and its health dates. Move a horse, or a '
+         'whole group, in one step. The dashboard and the due list show what needs doing today.'),
+        ('invoicing', 'Get paid faster',
+         'The month\'s invoices are made from the records and emailed to owners in one batch. Cgate emails a '
+         'reminder when an invoice is overdue, and payments in Xero are marked paid each night.'),
+        ('receipt', 'Track expenses',
+         'Record yard costs, such as hay and rent, with the supplier, the VAT and a photo of the receipt. A cost '
+         'that an owner pays goes on their next invoice. The Office page shows revenue against costs each month.'),
+        ('staff', 'Keep the team aligned',
+         'Each person has their own login, with access to suit their job. Staff see what is due, and record the '
+         'work on their phones as they do it. The office sees it at once. The rota shows who is on.'),
+        ('mail', 'Keep owners informed',
+         'Owners get an email before a vaccination or a farrier visit is due. Their invoices and statements '
+         'come by email. Each owner\'s record shows their horses, what they owe and what they paid.'),
     ],
     'work_title': 'How we work with you',
     'work': [
-        'We know what it is like to change how a yard works, because we did it on our own farm. So we set Cgate '
-        'up with you, and we move your data in from your spreadsheets or paper lists. Then we help you with your '
-        'first invoice run, and with any question after it.',
+        'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
+        'with your first invoice run, and with any question after it.',
         'Cgate is for livery, racing, polo and stud yards. Every yard gets every feature, at one price for its '
         'size.',
     ],
