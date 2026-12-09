@@ -30,7 +30,7 @@ const PAGES = [
     { out: 'og/about.jpg', title: 'A horse CRM, built on our own farm', line: 'Manage quicker, get paid faster, track costs, and keep staff and owners informed.' },
     { out: 'og/contact.jpg', title: 'Get in touch', line: 'Ask for a demo or a free trial. We reply within 1 working day.' },
     { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
-    { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },
+    { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a design partner.', shot: 'training.jpg' },
     { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },
     { out: 'og/xero-for-livery-yards.jpg', title: 'Xero for livery yards', line: 'Invoices to Xero in one click. Payments matched back each night.', shot: 'office.jpg' },
     { out: 'og/livery-yard-invoicing.jpg', title: 'Livery yard invoicing', line: 'Monthly invoices from your records, in one click.', shot: 'charges.jpg' },

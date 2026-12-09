@@ -13,6 +13,8 @@ class ContactMessage(models.Model):
         OFFER = 'offer', 'Start a free trial'
         DEMO = 'demo', 'Ask for a demo'
         PRICING = 'pricing', 'A question about pricing'
+        # Training and Breeding, before they are out (content.PARTNER).
+        PARTNER = 'partner', 'Become a design partner'
         OTHER = 'other', 'Something else'
 
     class FoundVia(models.TextChoices):

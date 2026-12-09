@@ -5,7 +5,7 @@ the poster loads at once); "flip" puts the film on the right on a big
 screen. Each step shows its time in the film; a button jumps there, and
 js/marketing.js marks the step that is playing (aria-current="step").
 {% endcomment %}
-<article id="film-{{ film.key }}" class="grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-12 {% if not first %}mt-16 lg:mt-24{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-film>
+<article id="film-{{ film.key }}" class="grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-12 {% if not first %}mt-16 lg:mt-24{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-film data-reveal>
     <div class="lg:col-span-8 {% if flip %}lg:order-2{% endif %}">
         <div class="overflow-hidden rounded-xl bg-parchment ring-1 ring-charcoal/10">
             {% if film.sources %}

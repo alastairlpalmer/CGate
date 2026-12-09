@@ -56,7 +56,7 @@ def root(request):
         # The hero's example invoice moves with today (marketing/demo.py).
         response = render(request, 'marketing/home.html', {
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
-            'home_films': videos.home_films(),
+            'home_films': videos.home_films(), 'coming': content.COMING, 'partner': content.PARTNER,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
@@ -113,7 +113,7 @@ def feature(request, area):
         raise Http404
     page['videos'] = [videos.film(video) for video in page['videos']]
     response = render(request, 'marketing/feature.html', {
-        'page': 'features', 'area': page,
+        'page': 'features', 'area': page, 'partner': content.PARTNER,
         # The share picture (tools/og_image/): a still from the area's lead video.
         'og_image': f'marketing/og/{area}.jpg', 'og_image_alt': page['og_image_alt'],
     })

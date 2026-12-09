@@ -62,6 +62,32 @@ class SiteOnTests(TestCase):
             self.assertIn(result, html)
             self.assertIn(escape(short), html)
 
+    def test_the_pages_have_their_simple_motion_hooks(self):
+        # js/marketing.js "Simple motion": parts rise into place once; nothing is hidden without the script
+        # (the hiding needs .mk-reveal-on, which only the script adds).
+        home = self.client.get('/').content.decode()
+        self.assertGreaterEqual(home.count('data-reveal-group'), 2)
+        self.assertNotIn('mk-reveal-on', home)
+        pricing = self.client.get(reverse('marketing:pricing')).content.decode()
+        self.assertIn('data-reveal-group data-reveal-step="35"', pricing)
+        self.assertIn('mk-band mk-lift', pricing)
+        contact = self.client.get(reverse('marketing:contact')).content.decode()
+        self.assertIn('data-contact-form', contact)
+        self.assertIn('<span data-send-label>Send</span>', contact)
+
+    def test_a_design_partner_link_sets_the_topic(self):
+        from .models import ContactMessage
+
+        page = self.client.get('/contact/?topic=partner').content.decode()
+        self.assertIn('Use Training and Breeding first', page)
+        self.assertIn('name="topic" value="partner"', page)
+        self.assertNotIn('Use Training and Breeding first', self.client.get('/contact/').content.decode())
+        self.client.post('/contact/', {'topic': 'partner', 'name': 'Ann Lee', 'email': 'ann@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.PARTNER)
+
+    def test_the_film_section_heading(self):
+        self.assertIn('Automate your office – give me a platform that works', self.client.get('/').content.decode())
+
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
         html = self.client.get('/').content.decode()
@@ -96,11 +122,15 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
-        # Training and Breeding are not out: a still under a sand tint, "Coming very soon", with their page.
+        # Training and Breeding are not out: greyed tabs in "See it working", each with a still under a
+        # sand tint, "Coming very soon", the design partner sign-up and their page. No block of their own.
         self.assertIn('Coming very soon', html)
         self.assertIn('/static/marketing/videos/training.jpg', html)
-        self.assertIn('Become a build partner', html)
-        self.assertIn('href="/features/manage/"', html)
+        self.assertIn('/static/marketing/videos/breeding.jpg', html)
+        self.assertIn('Become a design partner', html)
+        self.assertIn('href="/contact/?topic=partner"', html)
+        self.assertIn('href="/features/manage/#training"', html)
+        self.assertNotIn('build partner', html)
         # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
         # invoice out of it, to the owner and to Xero, in words for a screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
@@ -428,12 +458,12 @@ class PricingTests(TestCase):
         for old in ('type="range"', 'data-bands-form', 'per horse', 'sign-up offer', '% off', 'C-vet'):
             self.assertNotIn(old, html)
         self.assertNotRegex(html, r'\b(Core|Pro)\b')
-        self.assertNotIn('class="mk-band is-current"', html)
+        self.assertNotIn('class="mk-band mk-lift is-current"', html)
 
     def test_a_link_with_horses_marks_that_yards_tier(self):
         html = self.client.get(reverse('marketing:pricing') + '?horses=45').content.decode()
-        self.assertEqual(len(re.findall(r'class="mk-band is-current"', html)), 1)
-        self.assertRegex(html, r'class="mk-band is-current" aria-current="true" aria-labelledby="band-medium"')
+        self.assertEqual(len(re.findall(r'class="mk-band mk-lift is-current"', html)), 1)
+        self.assertRegex(html, r'class="mk-band mk-lift is-current" aria-current="true" aria-labelledby="band-medium"')
 
     def test_a_tiers_button_carries_it_to_the_contact_page(self):
         html = self.client.get(reverse('marketing:contact') + '?band=medium&topic=offer').content.decode()
@@ -550,7 +580,8 @@ class FeaturePageTests(TestCase):
                 (self.assertRegex if other == key else self.assertNotRegex)(html, marked)
             for group in area_page(key)['groups']:
                 self.assertIn(f'id="{group["key"]}"', html)
-        self.assertIn('Become a build partner', self.html('manage'))
+        self.assertIn('Become a design partner', self.html('manage'))
+        self.assertIn('href="/contact/?topic=partner"', self.html('manage'))
 
     def test_an_unknown_area_is_not_found(self):
         self.assertEqual(self.client.get('/features/stud/').status_code, 404)
@@ -680,9 +711,16 @@ class HomeQuickVideoTests(TestCase):
         self.assertEqual(HOME_VIDEOS[0], 'locations')
         # Every film has a tab, but a film whose features are not out yet ("soon").
         self.assertEqual(sorted(HOME_VIDEOS), sorted(video['key'] for video in VIDEOS if not video.get('soon')))
-        self.assertNotIn('quick-tab-training', html)
         tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
-        self.assertEqual(tabs, HOME_VIDEOS)
+        # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
+        self.assertEqual(tabs, HOME_VIDEOS + ['training', 'breeding'])
+        self.assertEqual(html.count('data-quick-soon'), 2)
+        self.assertIn('Coming soon</span>', html)
+        self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
+        self.assertIn('id="quick-breeding" role="tabpanel"', html)
+        # One line under the tabs, with no vertical scroll bar (a negative margin made one).
+        self.assertIn('class="mk-tabline', html)
+        self.assertNotIn('-mb-px inline-flex h-11', html)
         self.assertIn('href="/features/yard/#film-locations"', html)
         self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
 

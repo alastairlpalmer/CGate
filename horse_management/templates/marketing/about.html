@@ -13,7 +13,7 @@ with a yard.
 {% endcomment %}
 <section class="bg-white" aria-labelledby="why-title">
     <div class="mk-container mk-section">
-        <div class="max-w-2xl">
+        <div class="max-w-2xl" data-reveal>
             <h2 id="why-title" class="mk-h2">{{ about.why_title }}</h2>
             {% for paragraph in about.why %}
             <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>
@@ -25,9 +25,9 @@ with a yard.
 <section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="results-title">
     <div class="mk-container mk-section">
         <h2 id="results-title" class="mk-h2">{{ about.results_title }}</h2>
-        <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3" data-reveal-group>
             {% for icon, result, short, how in about.results %}
-            <div class="rounded-xl bg-white p-6 ring-1 ring-charcoal/10 sm:p-7">
+            <div class="mk-lift rounded-xl bg-white p-6 ring-1 ring-charcoal/10 sm:p-7">
                 <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
                 <h3 class="mt-4 font-heading text-xl font-semibold text-charcoal">{{ result }}</h3>
                 <p class="mt-2 leading-relaxed text-charcoal-light">{{ how }}</p>
@@ -40,7 +40,7 @@ with a yard.
 
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="work-title">
     <div class="mk-container mk-section">
-        <div class="max-w-2xl">
+        <div class="max-w-2xl" data-reveal>
             <h2 id="work-title" class="mk-h2">{{ about.work_title }}</h2>
             {% for paragraph in about.work %}
             <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>

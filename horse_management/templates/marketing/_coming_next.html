@@ -6,9 +6,9 @@ Needs "coming_next"; "card" gives it the padding of About's cards.
 <div class="flex flex-col rounded-xl bg-forest text-white {% if card %}p-6 sm:p-7{% else %}p-6{% endif %}">
     <span class="inline-flex w-fit rounded-full bg-sand px-2.5 py-0.5 text-xs font-semibold text-forest">{{ coming_next.tag }}</span>
     <p class="mt-4 font-heading text-xl font-semibold">{{ coming_next.title }}</p>
-    <ul class="mt-3 space-y-1.5 text-white/90">
+    <ul class="mt-3 space-y-1.5 text-white/90" data-reveal-group data-reveal-step="90">
         {% for item in coming_next.items %}<li class="flex items-center gap-2.5"><span class="h-1.5 w-1.5 shrink-0 rounded-full bg-sand" aria-hidden="true"></span>{{ item }}</li>{% endfor %}
     </ul>
     <p class="mt-4 text-white/80">{{ coming_next.line }}</p>
-    <a href="{% url 'marketing:contact' %}?topic=demo" class="mt-2 inline-flex min-h-11 w-fit items-center font-semibold text-sand underline decoration-sand/50 underline-offset-4 hover:decoration-sand">{{ coming_next.link }}</a>
+    <a href="{% url 'marketing:contact' %}?topic=partner" class="mt-2 inline-flex min-h-11 w-fit items-center font-semibold text-sand underline decoration-sand/50 underline-offset-4 hover:decoration-sand">{{ coming_next.link }}</a>
 </div>
