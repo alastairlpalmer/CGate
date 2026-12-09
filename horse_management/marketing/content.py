@@ -76,6 +76,40 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
+# "One record, used everywhere" under Yard and Office on Home: a job in the
+# yard, and what it does in the office. "joins" are the feature groups each
+# one uses (GROUPS keys): js/marketing.js lights them up. All true of the
+# app today: a vet or farrier visit's own button bills the owner, an arrival
+# sets the livery rate, owners get health reminders by email, and Xero
+# payments come back each night.
+JOINED = [
+    {'yard': 'A vet or farrier visit is logged', 'office': 'It\'s on the owner\'s next invoice',
+     'joins': ['health', 'invoicing']},
+    {'yard': 'A horse arrives on the yard', 'office': 'Its livery is on the owner\'s bill from that day',
+     'joins': ['horses', 'maps', 'invoicing']},
+    {'yard': 'A vaccination is nearly due', 'office': 'The owner gets a reminder by email',
+     'joins': ['health', 'owners']},
+    {'yard': 'An owner pays in Xero', 'office': 'The invoice is marked paid in Cgate',
+     'joins': ['xero', 'invoicing']},
+]
+
+# The pedigree on Home (_pedigree_build.html): an invented racehorse and
+# its family, with racing-style names, as the horse page shows a pedigree
+# (templates/pedigree/_tree.html). None is a real horse we know of.
+PEDIGREE = {
+    'horse': {'name': 'Copper Comet', 'sfx': 'IRE', 'meta': '2023 · Bay filly'},
+    'sire': {'name': 'Kilbrook Star', 'sfx': 'IRE', 'meta': '2014 · Bay', 'rel': 'Sire'},
+    'dam': {'name': 'Silver Lark', 'sfx': 'GB', 'meta': '2015 · Chestnut', 'rel': 'Dam'},
+    'grand': [
+        {'name': 'Northern Ember', 'sfx': 'GB', 'meta': '2006 · Bay', 'rel': 'Sire\'s sire'},
+        {'name': 'Hollow Bay', 'sfx': 'IRE', 'meta': '2008 · Brown', 'rel': 'Sire\'s dam'},
+        {'name': 'Harbour Light', 'sfx': 'FR', 'meta': '2005 · Grey', 'rel': 'Dam\'s sire'},
+        {'name': 'Wild Meadow', 'sfx': 'GB', 'meta': '2009 · Bay', 'rel': 'Dam\'s dam'},
+    ],
+    'owner': 'Helen Marsh',
+    'place': 'Barn A, box 4',
+}
+
 # The Manage area: not out yet. When they are out, they are in every
 # yard's price too. A design partner uses them first and helps shape them.
 # On Home each is a greyed tab after the films ("Coming soon"): a still of

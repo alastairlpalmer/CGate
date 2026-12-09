@@ -57,6 +57,7 @@ def root(request):
         response = render(request, 'marketing/home.html', {
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(), 'coming': content.COMING, 'partner': content.PARTNER,
+            'joined': content.JOINED, 'pedigree': content.PEDIGREE,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
@@ -92,17 +93,12 @@ def topic(request, slug):
     })
 
 
-def _home_section(anchor):
-    """The old Features and About pages are sections of Home now."""
-    @require_GET
-    def view(request):
-        if not site_enabled():
-            raise Http404
-        return redirect(f'/#{anchor}', permanent=True)
-    return view
-
-
-features = _home_section('features')
+@require_GET
+def features(request):
+    """/features/: the features start on the Yard page (decision of 9 December 2026)."""
+    if not site_enabled():
+        raise Http404
+    return redirect('marketing:feature', area='yard', permanent=True)
 
 
 @require_GET

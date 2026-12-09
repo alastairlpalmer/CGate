@@ -245,6 +245,86 @@
     select(0);
 })();
 
+// "One record, used everywhere" on Home (templates/marketing/home.html,
+// content.JOINED): each example names the parts of Yard and Office that it
+// uses (data-join). The first time the examples come into view, they light
+// up one after another, once, in under 5 seconds (so no pause button is
+// needed, WCAG 2.2.2). After that, a pointer on an example lights it up.
+// With less motion asked for, only the pointer does.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-joins]');
+    if (!box) { return; }
+    var joins = Array.prototype.slice.call(box.querySelectorAll('[data-join]'));
+    var items = Array.prototype.slice.call(box.querySelectorAll('[data-group]'));
+    if (!joins.length) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var touring = false;
+    function light(join) {
+        var keys = join ? join.getAttribute('data-join').split(' ') : [];
+        joins.forEach(function (el) { el.classList.toggle('is-joined', el === join); });
+        items.forEach(function (el) { el.classList.toggle('is-joined', keys.indexOf(el.getAttribute('data-group')) !== -1); });
+        box.classList.toggle('is-joining', Boolean(join));
+    }
+    joins.forEach(function (join) {
+        join.addEventListener('mouseenter', function () { touring = false; light(join); });
+        join.addEventListener('mouseleave', function () { if (!touring) { light(null); } });
+    });
+    if (still || !('IntersectionObserver' in window)) { return; }
+    var seen = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) { return; }
+        seen.disconnect();
+        touring = true;
+        joins.forEach(function (join, n) {
+            window.setTimeout(function () { if (touring) { light(join); } }, 600 + n * 1000);
+        });
+        window.setTimeout(function () { if (touring) { touring = false; light(null); } }, 600 + joins.length * 1000);
+    }, { threshold: 0.5 });
+    seen.observe(joins[0].parentNode);
+})();
+
+// The pedigree on Home (templates/marketing/_pedigree_build.html): it builds
+// as the page scrolls. The horse, then its sire and dam, then their sires
+// and dams, each with its lines; then it opens as the horse's page in the
+// app. Scrolling back takes it back. The stage comes from where the picture
+// is in the window. With less motion asked for, or without the script, the
+// horse's page shows whole (the markup as it is).
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-ped]');
+    if (!box || !window.requestAnimationFrame) { return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var parts = Array.prototype.slice.call(box.querySelectorAll('[data-at]'));
+    var stage = -1;
+    var queued = false;
+    function show(next) {
+        if (next === stage) { return; }
+        stage = next;
+        parts.forEach(function (el) { el.classList.toggle('is-on', Number(el.getAttribute('data-at')) <= stage); });
+        box.classList.toggle('is-app', stage >= 4);
+    }
+    // 0 while the top of the picture is below 90% of the window; the whole
+    // horse's page once it is above about 45%.
+    function measure() {
+        queued = false;
+        var high = window.innerHeight || document.documentElement.clientHeight;
+        var done = (high * 0.9 - box.getBoundingClientRect().top) / (high * 0.55);
+        show(done < 0.02 ? 0 : done < 0.3 ? 1 : done < 0.55 ? 2 : done < 0.82 ? 3 : 4);
+    }
+    function later() {
+        if (!queued) { queued = true; window.requestAnimationFrame(measure); }
+    }
+    // The first stage shows at once, with no movement: a picture already in
+    // view does not flash.
+    box.classList.add('mk-ped-instant', 'is-live');
+    measure();
+    window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { box.classList.remove('mk-ped-instant'); });
+    });
+    window.addEventListener('scroll', later, { passive: true });
+    window.addEventListener('resize', later);
+})();
+
 // The Home hero's demo (templates/marketing/_hero_flow.html): once the
 // picture is in view, a pointer walks through the app, about 10 seconds,
 // once: it opens Pip, adds the farrier visit as a charge, opens Invoices

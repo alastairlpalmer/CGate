@@ -196,6 +196,52 @@
     .mk-reveal-on [data-reveal], .mk-reveal-on [data-reveal-group] > * { opacity: 1; transform: none; }
 }
 
+/* "One record, used everywhere" on Home (content.JOINED): js/marketing.js
+   marks an example and the parts of Yard and Office it uses (.is-joined),
+   once on first view and under the pointer. */
+.mk-join-item { transition: background-color .25s ease, box-shadow .25s ease; }
+.mk-join-item.is-joined { background-color: rgb(230 225 209 / .7); box-shadow: inset 0 0 0 1px rgb(61 90 99 / .25); }
+.mk-join { transition: box-shadow .25s ease, transform .25s ease; }
+.mk-join.is-joined { box-shadow: 0 0 0 2px #3D5A63, 0 12px 24px -16px rgb(61 90 99 / .5); transform: translateY(-2px); }
+.mk-join-arrow { transition: transform .3s ease; }
+[data-joins].is-joining .mk-join-arrow { transform: scale(1.12); }
+
+/* The pedigree on Home (_pedigree_build.html), drawn as the app draws one
+   (templates/pedigree/_tree.html): a box for each horse, curved lines
+   between. As it is in the markup, it is the horse's page in the app.
+   js/marketing.js adds .is-live: then each part shows at its stage
+   (.is-on), and the page around it at the end (.is-app). */
+.mk-ped-frame { border-radius: .875rem; background: #fff; padding: .875rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .1), 0 28px 48px -28px rgb(61 90 99 / .45); transition: background-color .4s ease, box-shadow .4s ease, padding .4s ease; }
+.mk-ped-card { border-radius: .625rem; background: #F5F2EA; padding: .75rem; transition: background-color .4s ease, padding .4s ease; }
+.mk-ped-chrome { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .45s ease, opacity .35s ease; }
+.mk-ped-chrome > div { min-height: 0; overflow: hidden; }
+.mk-ped-tree { display: grid; grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1fr) 1rem minmax(0, 1fr); grid-template-rows: repeat(4, auto); }
+.mk-ped-lines { width: 100%; height: 100%; overflow: visible; }
+.mk-ped-lines path { fill: none; stroke: rgb(44 44 44 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .45s ease; }
+.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .12); border-left: 3px solid transparent; transition: opacity .35s ease var(--d, 0ms), transform .35s ease var(--d, 0ms); }
+.mk-ped-node.is-sire { border-left-color: #3D5A63; }
+.mk-ped-node.is-dam { border-left-color: #C9A45C; }
+.mk-ped-node.is-horse { background: #3D5A63; box-shadow: none; }
+.mk-ped-rel { font-size: .625rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #4A4A4A; }
+.mk-ped-name { font-size: .8125rem; font-weight: 600; line-height: 1.25; color: #2C2C2C; overflow-wrap: anywhere; }
+.mk-ped-sfx, .mk-ped-meta { font-size: .6875rem; font-weight: 400; color: #4A4A4A; }
+.mk-ped-node.is-horse .mk-ped-rel { color: #E6E1D1; }
+.mk-ped-node.is-horse .mk-ped-name { font-size: .9375rem; color: #fff; }
+.mk-ped-node.is-horse .mk-ped-sfx, .mk-ped-node.is-horse .mk-ped-meta { color: rgb(255 255 255 / .8); }
+.mk-ped.is-live [data-at]:not(.is-on) { opacity: 0; transform: translateX(-12px); }
+.mk-ped.is-live .mk-ped-lines:not(.is-on) { opacity: 1; transform: none; }
+.mk-ped.is-live .mk-ped-lines:not(.is-on) path { stroke-dashoffset: 1; }
+.mk-ped.is-live:not(.is-app) .mk-ped-frame { background-color: transparent; box-shadow: none; padding: 0; }
+.mk-ped.is-live:not(.is-app) .mk-ped-card { background-color: transparent; padding: 0; }
+.mk-ped.is-live:not(.is-app) .mk-ped-chrome { grid-template-rows: 0fr; opacity: 0; }
+.mk-ped.is-live.is-app .mk-ped-frame { animation: mk-ped-pop .5s cubic-bezier(.2, .8, .2, 1.15); }
+.mk-ped-instant, .mk-ped-instant * { transition: none !important; animation: none !important; }
+@keyframes mk-ped-pop { from { transform: scale(.95); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .mk-join, .mk-join-item, .mk-join-arrow { transition: none; }
+    .mk-join.is-joined { transform: none; }
+}
+
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
 .mk-faq[open] .mk-chevron { transform: rotate(180deg); }
