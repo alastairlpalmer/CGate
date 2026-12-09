@@ -296,6 +296,10 @@ The work is in three stages:
    (`photo_details.page_now`). The form of a visit and the form of a
    treatment have no actions in the viewer: an action loads the page
    again, and text that is not saved would be lost.
+6. **Done:** a photo with the Injury category (a photo of an injury or of
+   a treatment) has Delete only in the viewer, in each place. A wound is
+   not a profile picture. The menu on such a photo in the Photos card has
+   Delete only too.
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).

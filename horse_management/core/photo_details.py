@@ -43,13 +43,14 @@ def actions(photo, profile_photo_pk=None, next_url=''):
     ``json.dumps``).
 
     The photo that the profile picture came from has no "Use as profile
-    picture". ``next_url`` is the page to show after the action; without
+    picture", and a photo with the Injury category has none. ``next_url`` is the page to show after the action; without
     it, that is the horse page.
     """
     from django.urls import reverse
 
     result = {'delete': reverse('horse_photo_delete', args=[photo.pk])}
-    if photo.pk != profile_photo_pk:
+    # A photo of an injury (a wound, a bandage) is not a profile picture.
+    if photo.pk != profile_photo_pk and photo.category != 'injury':
         result['profile'] = reverse('horse_photo_set_profile', args=[photo.pk])
     if next_url:
         result['next'] = next_url

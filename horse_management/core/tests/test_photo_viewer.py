@@ -139,6 +139,23 @@ class PhotoDetailsTests(TestCase):
             photo_details.actions(self.photo, self.photo.pk),
             {'delete': reverse('horse_photo_delete', args=[self.photo.pk])})
 
+    def test_an_injury_photo_has_delete_only(self):
+        wound = HorsePhoto(pk=99, horse=self.horse, category=HorsePhoto.Category.INJURY)
+        self.assertEqual(photo_details.actions(wound),
+                         {'delete': reverse('horse_photo_delete', args=[99])})
+
+    def test_the_menu_of_an_injury_photo_has_delete_only(self):
+        wound = HorsePhoto.objects.create(
+            horse=self.horse, image=jpeg('wound.jpg'), category=HorsePhoto.Category.INJURY,
+            uploaded_by=self.user)
+        self.client.force_login(self.user)
+        body = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
+        self.assertIn(reverse('horse_photo_delete', args=[wound.pk]), body)
+        self.assertNotIn(reverse('horse_photo_set_profile', args=[wound.pk]), body)
+        # A photo with a different category keeps the menu item.
+        self.assertIn(f'action="{reverse("horse_photo_set_profile", args=[self.photo.pk])}"', body)
+        wound.delete()
+
     def test_the_page_to_show_after_an_action(self):
         self.assertEqual(photo_details.actions(self.photo, next_url='/health/injuries/3/')['next'],
                          '/health/injuries/3/')

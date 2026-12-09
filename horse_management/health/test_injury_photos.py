@@ -236,9 +236,9 @@ class InjuryPopOutTests(Base):
         cut = self.injury()
         photo, = self.add(cut, back=2)
         self.as_user('yard', health='view', horses='full')
+        # Delete only: a photo of an injury is not a profile picture.
         self.assertEqual(self._actions(self.client.get(self.url(cut))), [{
             'delete': reverse('horse_photo_delete', args=[photo.pk]),
-            'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
             'next': self.url(cut),
         }])
 
@@ -250,7 +250,7 @@ class InjuryPopOutTests(Base):
         actions = self._actions(self.client.get(self.url(cut), **POPUP))
         # Two photos by day, and the same two in "First and latest".
         self.assertEqual(len(actions), 4)
-        self.assertTrue(all('next' not in action and 'delete' in action for action in actions))
+        self.assertTrue(all(list(action) == ['delete'] for action in actions))
 
     def test_delete_from_the_viewer_comes_back_to_the_injury(self):
         cut = self.injury()
