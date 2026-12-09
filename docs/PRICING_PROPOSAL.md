@@ -1,7 +1,7 @@
 # Pricing proposal: one price for each size of yard
 
-Status: **chosen on 8 December 2026, and live on the site:** Option A,
-with the recommendations in section 4 (section 7).
+Status: **live on the site:** three tiers, chosen on 9 December 2026
+(section 8). Option A (section 7) was live from 8 to 9 December 2026.
 
 ## 1. The idea
 
@@ -136,3 +136,19 @@ On the site: `marketing/content.py` (`BANDS`, `quote`, `PRICING_FAQ`), the
 Pricing page, the Contact quote, Home, the search pages and guides, and the
 Pricing share picture. The contact topic "offer" is now "Start a free
 trial".
+
+## 8. Three tiers (9 December 2026)
+
+The four bands were changed to three tiers, simpler to read:
+
+| Tier | Horses | A month | A year (2 months free) |
+|---|---|---|---|
+| Small yard | up to 30 | £39 | £390 |
+| Medium yard | 31 to 99 | £149 | £1,490 |
+| Large yard | 100 or more | £279 | £2,790 |
+
+Prices plus VAT. Every tier has every feature. The Large tier has no top
+limit, so there is no "we agree a price" any more. The Pricing page has no
+slider: it shows each feature as a tag, then the three tiers, each with a
+"Start a free trial" button (Contact gets `band=small`, `medium` or `large`).
+

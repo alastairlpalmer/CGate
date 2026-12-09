@@ -28,7 +28,7 @@ const PAGES = [
     { out: 'og-image.png' },
     { out: 'og/pricing.jpg', title: 'One price for your yard', line: 'From £39 a month, with every feature. Set-up included.' },
     { out: 'og/about.jpg', title: 'A horse CRM, built on our own farm', line: 'Manage quicker, get paid faster, track costs, and keep staff and owners informed.' },
-    { out: 'og/contact.jpg', title: 'Ask for a demo or a free trial', line: 'We\'ll show you Cgate with your own horses and owners.' },
+    { out: 'og/contact.jpg', title: 'Get in touch', line: 'Ask for a demo or a free trial. We reply within 1 working day.' },
     { out: 'og/yard.jpg', title: 'Every horse, field and health job', line: 'Horses, fields on a map, health and feed.', shot: 'locations.jpg' },
     { out: 'og/manage.jpg', title: 'Training and breeding', line: 'Built with yards: join as a build partner.', shot: 'training.jpg' },
     { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },

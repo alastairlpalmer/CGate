@@ -63,7 +63,7 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(short), html)
 
     def test_the_hero_has_no_button_or_price(self):
-        # On a phone, the walk through the app comes up sooner: the header has "Ask for a demo".
+        # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
         html = self.client.get('/').content.decode()
         hero = html[html.index('aria-labelledby="hero-title"'):html.index('</section>', html.index('hero-title'))]
         self.assertNotIn('mk-btn', hero)
@@ -152,21 +152,24 @@ class SiteOnTests(TestCase):
             self.assertIn('property="og:title"', html, url)
             self.assertIn(f'rel="canonical" href="http://testserver{url}"', html, url)
 
-    def test_ask_for_a_demo_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
-        """A phone has room for one button beside the menu: "Ask for a demo"."""
+    def test_get_in_touch_shows_at_every_width_and_sign_in_moves_to_the_phone_menu(self):
+        """A phone has room for one button beside the menu: "Get in touch" (the Contact page)."""
         html = self.client.get(reverse('marketing:pricing')).content.decode()
         header = html.split('<header', 1)[1].split('</header>', 1)[0]
         bar, menu = header.split('id="site-menu"', 1)
-        demo = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)">Ask for a demo</a>', bar)
-        self.assertEqual(len(demo), 1)
-        self.assertNotIn('hidden', demo[0].split())
-        self.assertIn('h-11', demo[0].split())                              # 44 px, for a finger
+        touch = re.findall(rf'<a href="{reverse("marketing:contact")}" class="([^"]*)" >Get in touch</a>', bar)
+        self.assertEqual(len(touch), 1)
+        self.assertNotIn('hidden', touch[0].split())
+        self.assertIn('h-11', touch[0].split())                             # 44 px, for a finger
+        self.assertIn('bg-sand', touch[0].split())
+        # No "Ask for a demo" and no "Contact" link: the button is the way to the Contact page.
+        self.assertNotIn('Ask for a demo', header)
+        self.assertNotIn('>Contact</a>', header)
         sign_in = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', bar).group(1).split()
         self.assertIn('hidden', sign_in)                                    # not on a phone ...
         self.assertIn('sm:inline-flex', sign_in)                            # ... from 640 px
         in_menu = re.search(rf'<a href="{reverse("login")}" class="([^"]*)">Sign in</a>', menu).group(1).split()
         self.assertIn('sm:hidden', in_menu)                                 # the phone menu has it instead
-        self.assertNotIn('Ask for a demo', menu)
 
     def test_a_signed_in_user_on_a_marketing_page_is_offered_the_app(self):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
@@ -207,7 +210,7 @@ class SiteOffTests(TestCase):
 
 GOOD_POST = {
     'topic': 'demo', 'name': 'Sam Rider', 'email': 'sam@example.com', 'phone': '',
-    'yard_name': 'Hill Farm', 'horses': '22', 'message': 'Line one\nLine <two>', 'consent': 'on',
+    'horses': '22', 'message': 'Line one\nLine <two>',
 }
 
 
@@ -229,7 +232,7 @@ class ContactFormTests(TestCase):
         response = self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertRedirects(response, reverse('marketing:contact') + '?sent=1')
         message = ContactMessage.objects.get()
-        self.assertEqual((message.name, message.horses, message.yard_name), ('Sam Rider', 22, 'Hill Farm'))
+        self.assertEqual((message.name, message.horses, message.topic), ('Sam Rider', 22, 'demo'))
         self.assertIsNotNone(message.emailed_at)
         self.assertEqual(len(mail.outbox), 1)
         email = mail.outbox[0]
@@ -291,15 +294,23 @@ class ContactFormTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertIsNone(ContactMessage.objects.get().emailed_at)
 
-    def test_consent_and_name_and_email_are_needed(self):
+    def test_only_name_and_email_are_needed(self):
         from .models import ContactMessage
 
-        response = self.client.post(reverse('marketing:contact'), {'topic': 'demo'})
+        response = self.client.post(reverse('marketing:contact'), {})
         self.assertEqual(response.status_code, 400)
         html = response.content.decode()
-        self.assertIn('Tick this box', html)
+        self.assertIn('Enter your name.', html)
         self.assertIn('aria-invalid="true"', html)
         self.assertEqual(ContactMessage.objects.count(), 0)
+        # A short form: no topic question, no yard name and no box to tick.
+        form = self.client.get(reverse('marketing:contact')).content.decode()
+        for gone in ('What can we help with?', 'Yard name', 'type="checkbox"'):
+            self.assertNotIn(gone, form)
+        self.assertIn('We use your details only to reply to you.', form)
+        # With no topic, a message is a demo request.
+        self.client.post(reverse('marketing:contact'), {'name': 'Sam', 'email': 'sam@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, 'demo')
 
     def test_a_bot_that_fills_the_hidden_field_is_thanked_and_ignored(self):
         from django.core import mail
@@ -322,7 +333,7 @@ class ContactFormTests(TestCase):
         self.assertNotIn('data-error-summary', response.content.decode())   # no field is wrong
 
     def test_errors_are_listed_at_the_top_with_a_link_to_each_field(self):
-        html = self.client.post(reverse('marketing:contact'), {'topic': 'demo', 'email': 'nope'}).content.decode()
+        html = self.client.post(reverse('marketing:contact'), {'email': 'nope'}).content.decode()
         opening = re.search(r'<div [^>]*data-error-summary[^>]*>', html).group(0)
         self.assertIn('tabindex="-1"', opening)                             # js/marketing.js focuses it
         summary = html.split(opening, 1)[1].split('</div>', 1)[0]
@@ -330,19 +341,10 @@ class ContactFormTests(TestCase):
         self.assertEqual(re.findall(r'<a href="#([^"]+)"[^>]*>([^<]+)</a>', summary), [
             ('id_name', 'Enter your name.'),
             ('id_email', 'Enter an email address like name@example.com.'),
-            ('id_consent', 'Tick this box, so we can reply to you.'),
         ])
         # It comes first in the form, and the message by each field stays.
-        self.assertLess(html.index(opening), html.index('id="id_topic_0"'))
+        self.assertLess(html.index(opening), html.index('id="id_name"'))
         self.assertIn('id="id_name-error"', html)
-        self.assertIn('id="id_consent-error"', html)
-
-    def test_a_missing_topic_links_to_the_first_choice(self):
-        post = {key: value for key, value in GOOD_POST.items() if key != 'topic'}
-        html = self.client.post(reverse('marketing:contact'), post).content.decode()
-        self.assertIn('href="#id_topic_0"', html)
-        self.assertIn('id="id_topic-error"', html)
-        self.assertIn('aria-describedby="id_topic-error"', html)
 
     def test_a_page_without_errors_has_no_summary(self):
         self.assertNotIn('data-error-summary', self.client.get(reverse('marketing:contact')).content.decode())
@@ -374,29 +376,26 @@ class ContactFormTests(TestCase):
 
     def test_a_link_can_choose_the_topic(self):
         html = self.client.get(reverse('marketing:contact') + '?topic=pricing').content.decode()
-        self.assertRegex(html, r'value="pricing"[^>]*checked')
+        self.assertRegex(html, r'<input type="hidden" name="topic" value="pricing"')
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
 class PricingTests(TestCase):
-    """One price for each size of yard, with every feature (docs/PRICING_PROPOSAL.md, Option A)."""
+    """Three tiers by the size of the yard, each with every feature (decision of 9 December 2026)."""
 
-    def test_each_band_has_one_price_with_every_feature(self):
+    def test_each_tier_has_one_price_with_every_feature(self):
         from decimal import Decimal
 
         from .content import BANDS, quote
 
         self.assertEqual([(band['up_to'], band['price']) for band in BANDS],
-                         [(15, Decimal('39')), (40, Decimal('99')), (80, Decimal('179')), (150, Decimal('279'))])
+                         [(30, Decimal('39')), (99, Decimal('149')), (None, Decimal('279'))])
         self.assertEqual([band['horses_label'] for band in BANDS],
-                         ['Up to 15 horses', '16 to 40 horses', '41 to 80 horses', '81 to 150 horses'])
-        self.assertEqual([band['year_label'] for band in BANDS], ['£390', '£990', '£1,790', '£2,790'])  # 2 months free
-        for horses, key in ((1, 'small'), (15, 'small'), (16, 'medium'), (40, 'medium'), (41, 'large'), (80, 'large'),
-                            (81, 'very-large'), (150, 'very-large')):
+                         ['Up to 30 horses', '31 to 99 horses', '100 horses or more'])
+        self.assertEqual([band['year_label'] for band in BANDS], ['£390', '£1,490', '£2,790'])  # 2 months free
+        for horses, key in ((1, 'small'), (30, 'small'), (31, 'medium'), (99, 'medium'), (100, 'large'),
+                            (5000, 'large')):
             self.assertEqual(quote(horses)['band']['key'], key, horses)
-        # Above the last band we agree a price.
-        self.assertTrue(quote(151)['custom'])
-        self.assertIsNone(quote(151)['band'])
 
     def test_bad_input_is_made_safe(self):
         from .content import EXAMPLE_HORSES, quote, quote_from_spec
@@ -404,52 +403,50 @@ class PricingTests(TestCase):
         self.assertEqual(quote('lots')['horses'], EXAMPLE_HORSES)
         self.assertEqual(quote(-4)['horses'], 1)
         self.assertEqual(quote(10**9)['horses'], 100_000)
+        self.assertEqual(quote_from_spec('band=medium')['band']['key'], 'medium')
+        self.assertIsNone(quote_from_spec('band=gold'))
         # An older link with a plan and add-ons: only the horses count now.
         self.assertEqual(quote_from_spec('horses=5&plan=core&addons=nope,training')['band']['key'], 'small')
         self.assertIsNone(quote_from_spec('plan=core'))
 
-    def test_the_page_opens_on_the_band_of_the_example_yard(self):
+    def test_the_page_shows_every_feature_as_a_tag_then_the_tiers(self):
+        from .content import PRICING_TAGS
+
         html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('data-out="monthly">£99</span>', html)                  # 20 horses: Medium yard
-        self.assertRegex(html, r'class="mk-band is-current" data-band data-up-to="40"')
-        self.assertEqual(len(re.findall(r'class="mk-band is-current"', html)), 1)
-        self.assertIn('a month + VAT', html)
-        for worry in ('Can we try it first?', 'Do we have to type in all our data?', 'What support do we get?',
-                      'How does billing work?', 'What if we want to leave?', 'How do you count horses?',
+        self.assertIn('Every feature, in every tier', html)
+        for tag in PRICING_TAGS:
+            self.assertIn(escape(tag), html)
+        self.assertIn('coming very soon', html)
+        for price in ('£39', '£149', '£279'):
+            self.assertIn(f'>{price}</span>', html)
+        self.assertEqual(html.count('Start a free trial'), 3)
+        self.assertIn('href="/contact/?band=medium&amp;topic=offer"', html)
+        for worry in ('Can we try it first?', 'How does billing work?', 'How do you count horses?',
                       'Do you charge for each member of staff?'):
             self.assertIn(worry, html)
-        # Every feature, for every yard: no plans, no add-ons and no sign-up offer.
-        self.assertIn('Every feature, for every yard', html)
-        self.assertIn('Fields and stables', html)
-        self.assertIn('Set up with you', html)
-        self.assertIn('Coming very soon', html)
-        self.assertNotRegex(html, r'\b(Core|Pro)\b')
-        for old in ('per horse', 'sign-up offer', '% off', 'C-vet'):
+        # No slider, no plans, no add-ons and no sign-up offer.
+        for old in ('type="range"', 'data-bands-form', 'per horse', 'sign-up offer', '% off', 'C-vet'):
             self.assertNotIn(old, html)
-
-    def test_a_yard_over_the_last_band_is_asked_to_agree_a_price(self):
-        html = self.client.get(reverse('marketing:pricing') + '?horses=150').content.decode()
-        self.assertIn('data-out="monthly">£279</span>', html)
-        html = self.client.get(reverse('marketing:pricing') + '?horses=151').content.decode()
-        self.assertIn("More than 150 horses? We'll agree a price with you.", html)
-        self.assertRegex(html, r'<p data-out-priced hidden>')
+        self.assertNotRegex(html, r'\b(Core|Pro)\b')
         self.assertNotIn('class="mk-band is-current"', html)
 
-    def test_the_trial_button_carries_the_horses_to_the_contact_page(self):
-        html = self.client.get(reverse('marketing:contact') + '?horses=22&topic=offer').content.decode()
+    def test_a_link_with_horses_marks_that_yards_tier(self):
+        html = self.client.get(reverse('marketing:pricing') + '?horses=45').content.decode()
+        self.assertEqual(len(re.findall(r'class="mk-band is-current"', html)), 1)
+        self.assertRegex(html, r'class="mk-band is-current" aria-current="true" aria-labelledby="band-medium"')
+
+    def test_a_tiers_button_carries_it_to_the_contact_page(self):
+        html = self.client.get(reverse('marketing:contact') + '?band=medium&topic=offer').content.decode()
         self.assertIn('Your price', html)
-        self.assertIn('£99 <span', html)
-        self.assertIn('22 horses &middot; Medium yard, with every feature', html)
-        self.assertIn('Or £990 a year: 2 months free', html)
-        self.assertRegex(html, r'name="horses" value="22"')
-        self.assertRegex(html, r'value="offer"[^>]*checked')
-        self.assertIn('Start a free trial', html)
-        # An older link with a plan and an add-on gives the same price.
+        self.assertIn('£149 <span', html)
+        self.assertIn('Medium yard (31 to 99 horses), with every feature', html)
+        self.assertIn('Or £1,490 a year: 2 months free', html)
+        self.assertRegex(html, r'<input type="hidden" name="topic" value="offer"')
+        # An older link with horses gives that yard's tier.
         old = self.client.get(reverse('marketing:contact') + '?plan=core&horses=22&addon=breeding').content.decode()
-        self.assertIn('£99 <span', old)
-        big = self.client.get(reverse('marketing:contact') + '?horses=400').content.decode()
-        self.assertIn("We'll agree a price with you", big)
-        self.assertIn('400 horses: more than 150', big)
+        self.assertIn('£39 <span', old)
+        self.assertIn('22 horses &middot; Small yard', old)
+        self.assertRegex(old, r'name="horses" value="22"')
 
 
 @override_settings(
@@ -465,11 +462,11 @@ class QuoteMessageTests(TestCase):
         from .models import ContactMessage
 
         cache.clear()
-        post = {**GOOD_POST, 'topic': 'offer', 'quote_spec': 'horses=22&plan=pro&addons='}
+        post = {**GOOD_POST, 'topic': 'offer', 'quote_spec': 'band=medium'}
         self.client.post(reverse('marketing:contact'), post)
         message = ContactMessage.objects.get()
-        self.assertEqual(message.quote, '22 horses · Medium yard (16 to 40 horses) · £99 a month + VAT, or £990 a year')
-        self.assertIn('£99 a month + VAT', mail.outbox[0].alternatives[0][0])
+        self.assertEqual(message.quote, 'Medium yard (31 to 99 horses) · £149 a month + VAT, or £1,490 a year')
+        self.assertIn('£149 a month + VAT', mail.outbox[0].alternatives[0][0])
 
 
 class DemoDatesTests(TestCase):
@@ -515,13 +512,6 @@ class AreaTests(TestCase):
         self.assertIn('>Extras, checked by the office</dt>', html)
         self.assertNotIn('<span class="mk-tag">Pro</span>', html)
         self.assertIn('Every yard gets all of it, from £39 a month, plus VAT.', html)
-
-    def test_pricing_lists_every_feature_by_area(self):
-        html = self.client.get(reverse('marketing:pricing')).content.decode()
-        self.assertIn('<h3 class="mk-h3">Yard</h3>', html)
-        self.assertIn('<h3 class="mk-h3">Office</h3>', html)
-        self.assertIn('id="xero"', html)
-        self.assertIn('Included for every yard', html)
 
 
 class TrialAndNoticeTests(TestCase):
@@ -762,7 +752,7 @@ class TopicPageTests(TestCase):
         self.assertIn('When Cgate is not the right choice', html)
         self.assertIn('Cgate links to Xero only.', html)
         self.assertIn('Cgate does not do bookings.', html)
-        self.assertIn('£39 up to 15, £99 up to 40, £179 up to 80 and £279 up to 150 horses a month, plus VAT.', html)
+        self.assertIn('£39 a month up to 30 horses, £149 for 31 to 99 and £279 for 100 or more, plus VAT.', html)
         self.assertIn('href="/features/yard/"', html)  # "Everything in Yard"
 
     def test_the_spreadsheet_guide_compares_task_by_task(self):

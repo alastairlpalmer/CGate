@@ -28,9 +28,10 @@ test('refusalCookie: a year on this site, Lax, Secure on https', () => {
 });
 
 test('buttonName: the main buttons by their words, and nothing else', () => {
-    assert.equal(m.buttonName({ textContent: '\n   Ask for a demo  \n ' }), 'Ask for a demo');
-    assert.equal(m.buttonName({ textContent: 'Claim this offer' }), 'Claim this offer');
-    assert.equal(m.buttonName({ textContent: 'Work out my price' }), 'Work out my price');
+    assert.equal(m.buttonName({ textContent: '\n   Get in touch  \n ' }), 'Get in touch');
+    assert.equal(m.buttonName({ textContent: 'Start a free trial' }), 'Start a free trial');
+    // The buttons that went on 9 December 2026 are not counted.
+    assert.equal(m.buttonName({ textContent: 'Ask for a demo' }), null);
     assert.equal(m.buttonName({ textContent: 'Sign in' }), 'Sign in');
     assert.equal(m.buttonName({ textContent: 'See Bramble\'s record' }), null);
     assert.equal(m.buttonName({ textContent: 'Do not measure me' }), null);

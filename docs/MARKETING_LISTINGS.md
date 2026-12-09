@@ -37,16 +37,15 @@ page.
 
 ## 2. Pricing
 
-One price a month for each size of yard. Every yard gets every feature
-(chosen on 8 December 2026: `docs/PRICING_PROPOSAL.md`, Option A).
+One price a month for each size of yard, in three tiers. Every tier has
+every feature (chosen on 9 December 2026: `docs/PRICING_PROPOSAL.md`,
+section 8).
 
-| Band | Horses | Price a month | Price a year (2 months free) |
+| Tier | Horses | Price a month | Price a year (2 months free) |
 |---|---|---|---|
-| Small yard | Up to 15 | £39 | £390 |
-| Medium yard | 16 to 40 | £99 | £990 |
-| Large yard | 41 to 80 | £179 | £1,790 |
-| Very large yard | 81 to 150 | £279 | £2,790 |
-| More than 150 | | We agree a price | |
+| Small yard | Up to 30 | £39 | £390 |
+| Medium yard | 31 to 99 | £149 | £1,490 |
+| Large yard | 100 or more | £279 | £2,790 |
 
 - Prices do not include VAT.
 - No plans, no add-ons and no charge for each member of staff.

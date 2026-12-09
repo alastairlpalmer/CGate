@@ -8,8 +8,9 @@
 {% block content %}
 {# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
 <section class="bg-forest text-white" aria-labelledby="hero-title">
-    <div class="mk-container grid items-center gap-8 pb-16 pt-24 sm:gap-12 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:gap-12 lg:pb-24 lg:pt-36">
-        <div>
+    <div class="mk-container grid items-center gap-8 pb-16 pt-24 sm:gap-12 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-12 lg:pb-24 lg:pt-36">
+        {# On a computer the words start level with the app window, so there is no gap above the heading. #}
+        <div class="lg:pt-10">
             {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
             <div class="relative pr-12">
                 <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
@@ -24,7 +25,7 @@
                 </button>
             </div>
             <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
-            {# No button here: the header has "Ask for a demo", so on a phone the walk through the app comes up sooner. #}
+            {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
             <p class="mt-6 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         </div>
         {% include "marketing/_hero_flow.html" %}
@@ -89,17 +90,18 @@
             <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. Cgate keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
             <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
         </div>
-        <dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
+        <div class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
             {% for icon, result, short, how in results %}
             <div class="flex gap-4 border-t border-charcoal/15 pt-5">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
                 <div>
-                    <dt class="font-heading text-lg font-semibold text-charcoal">{{ result }}</dt>
-                    <dd class="mt-1 leading-relaxed text-charcoal-light">{{ short }}</dd>
+                    <h3 class="font-heading text-lg font-semibold text-charcoal">{{ result }}</h3>
+                    <p class="mt-1 leading-relaxed text-charcoal-light">{{ short }}</p>
                 </div>
             </div>
             {% endfor %}
-        </dl>
+            <div class="sm:self-start">{% include "marketing/_coming_next.html" %}</div>
+        </div>
     </div>
 </section>
 

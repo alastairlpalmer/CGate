@@ -133,7 +133,7 @@ goes live, Claude sends it to IndexNow (part 1.5).
 **Rules for every page.** They help people and AI assistants:
 
 - Answer the question in the first 2 sentences.
-- Give facts with numbers: from £39 a month for up to 15 horses, a 30-day
+- Give facts with numbers: from £39 a month for up to 30 horses, a 30-day
   trial, 1 month's notice.
 - Use one heading for each question, in the words that a buyer uses.
 - Show the date of the last change. Change the date when a fact changes.

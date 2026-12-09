@@ -74,60 +74,6 @@
     }, 2000);
 })();
 
-// Pricing (templates/marketing/pricing.html): the number of horses picks a
-// band, as marketing.content.band_for() does. The server marks the same
-// band, so the page is right without the script. Above the last band the
-// page says that we agree a price.
-(function () {
-    'use strict';
-    var form = document.querySelector('[data-bands-form]');
-    if (!form) { return; }
-    var number = form.querySelector('[data-horses]');
-    var slider = form.querySelector('[data-horse-slider]');
-    var bands = Array.prototype.slice.call(form.querySelectorAll('[data-band]'));
-    var priced = form.querySelector('[data-out-priced]');
-    var custom = form.querySelector('[data-out-custom]');
-    var large = Number(slider.max);
-    var most = Number(number.max) || 100000;
-
-    function put(name, text) {
-        var els = form.querySelectorAll('[data-out="' + name + '"]');
-        for (var i = 0; i < els.length; i++) { els[i].textContent = text; }
-    }
-    function horses() {
-        var value = Math.round(Number(number.value));
-        if (!isFinite(value) || value < 1) { value = 1; }
-        return Math.min(value, most);
-    }
-    function update(from) {
-        var count = horses();
-        if (from !== 'number') { number.value = count; }
-        if (from !== 'slider') { slider.value = Math.min(count, large); }
-        var match = null;
-        bands.forEach(function (band) {
-            var on = !match && count <= Number(band.getAttribute('data-up-to'));
-            if (on) { match = band; }
-            band.classList.toggle('is-current', on);
-            if (on) { band.setAttribute('aria-current', 'true'); } else { band.removeAttribute('aria-current'); }
-        });
-        priced.hidden = !match;
-        custom.hidden = !!match;
-        if (match) { put('monthly', match.getAttribute('data-price')); }
-        put('horses', count);
-        // How much of the track is filled (marketing.input.css, .mk-range).
-        slider.style.setProperty('--fill', ((Math.min(count, large) - 1) / (large - 1) * 100) + '%');
-        slider.setAttribute('aria-valuetext', count + ' horses');
-    }
-    number.addEventListener('input', function () { update('number'); });
-    number.addEventListener('change', function () { update(); });
-    slider.addEventListener('input', function () { number.value = slider.value; update('slider'); });
-    var steps = form.querySelectorAll('[data-step]');
-    for (var s = 0; s < steps.length; s++) {
-        steps[s].addEventListener('click', function () { number.value = horses() + Number(this.getAttribute('data-step')); update(); });
-    }
-    update();
-})();
-
 // Contact form (marketing/contact.html): after a send with errors, focus
 // moves to the summary of them, so a screen reader reads it out and the
 // keyboard starts there. A link in it puts focus in its field. Both scroll
@@ -290,7 +236,7 @@
 })();
 
 // The Home hero's demo (templates/marketing/_hero_flow.html): once the
-// picture is in view, a pointer walks through the app, about 13 seconds,
+// picture is in view, a pointer walks through the app, about 10 seconds,
 // once: it opens Pip, adds the farrier visit as a charge, opens Invoices
 // and makes them; then the invoice, the owner's email and Xero show. The
 // button under it pauses, plays and plays it again (WCAG 2.2.2). It waits
@@ -322,7 +268,9 @@
     var started = false;
     var done = false;
     var inView = false;
-    function later(ms, fn) { queue.push({ t: played + ms, fn: fn }); }
+    // SPEED: the times below are at 1; the demo runs at 0.75 of them.
+    var SPEED = 0.75;
+    function later(ms, fn) { queue.push({ t: played + ms * SPEED, fn: fn }); }
     function tick() {
         var now = Date.now();
         played += now - last;
@@ -384,6 +332,8 @@
     }
 
     function reset() {
+        // At once, with no fade: the cards must not fade out where the eye sees them.
+        box.classList.add('hd-instant');
         pane('dashboard');
         nav('dashboard');
         all('.hd-row').forEach(function (el) { off(el, true); });
@@ -398,6 +348,8 @@
         paid.classList.remove('is-pop');
         off(pointer, true);
         place(win.offsetWidth * 0.8, win.offsetHeight * 0.88);
+        void box.offsetWidth;
+        box.classList.remove('hd-instant');
     }
     function steps() {
         var sheet = q('[data-hd-sheet]');
