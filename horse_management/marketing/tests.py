@@ -52,6 +52,16 @@ class SiteOnTests(TestCase):
         self.assertRedirects(self.client.get(reverse('marketing:features')), '/#features',
                              status_code=301, fetch_redirect_response=False)
 
+    def test_home_says_horse_crm_and_its_results(self):
+        from .content import RESULTS
+
+        html = self.client.get('/').content.decode()
+        self.assertIn('The horse CRM for your yard: manage quicker, get paid faster', html)
+        self.assertIn('A horse CRM for your whole yard', html)
+        for _icon, result, short, _how in RESULTS:
+            self.assertIn(result, html)
+            self.assertIn(escape(short), html)
+
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Ask for a demo".
         html = self.client.get('/').content.decode()
@@ -64,16 +74,16 @@ class SiteOnTests(TestCase):
         from .content import ABOUT
 
         html = self.client.get(reverse('marketing:about')).content.decode()
-        self.assertIn('Built on our own farm, for yards like yours', html)
-        # The story, then the choice.
-        for heading, _paragraphs in ABOUT['story']:
-            self.assertIn(escape(heading), html)
-        self.assertIn('We manage a farm across two locations.', html)
-        self.assertIn('We could pay someone to do the admin.', html)
-        self.assertIn('We chose to build it. That system is Cgate.', html)
-        # The questions a yard asks, each with how Cgate answers it.
-        for question, _answer in ABOUT['pains']:
-            self.assertIn(question, html)
+        self.assertIn('A horse CRM, built on our own farm', html)
+        # Why we built it, in plain words.
+        self.assertIn('We manage a farm across two locations', html)
+        self.assertIn('We could pay someone to do the admin, or build a system to do it.', html)
+        # What it does for a yard: the results.
+        for _icon, result, _short, how in ABOUT['results']:
+            self.assertIn(result, html)
+            self.assertIn(escape(how), html)
+        for result in ('Get paid faster', 'Track expenses', 'Keep the team aligned', 'Keep owners informed'):
+            self.assertIn(result, html)
         self.assertIn('How we work with you', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
@@ -100,7 +110,7 @@ class SiteOnTests(TestCase):
         # shows it; without the script the picture is one still.
         self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
         self.assertIn('Pause the demo', html)
-        self.assertIn('Less admin, better records, and every extra billed to the right owner.', html)
+        self.assertIn('The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.', html)
         self.assertIn('Make invoices', html)
         self.assertIn('Invoice INV00216', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).

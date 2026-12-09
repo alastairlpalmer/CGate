@@ -1,46 +1,36 @@
 {% extends "marketing/base.html" %}
-{% block title %}About Cgate: built on our own farm, for yards like yours | Cgate{% endblock %}
-{% block og_title %}About Cgate: built on our own farm, for yards like yours | Cgate{% endblock %}
-{% block description %}How Cgate started on a farm on two sites, with many owners, horses and feeds and all the admin done by hand, and how it fixes the same problems for your yard.{% endblock %}
-{% block og_description %}How Cgate started on a farm on two sites, with many owners, horses and feeds and all the admin done by hand, and how it fixes the same problems for your yard.{% endblock %}
+{% block title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
+{% block og_title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
+{% block description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
+{% block og_description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
 {% block content %}
 {% include "marketing/_page_intro.html" with title=about.heading intro=about.intro %}
 
 {% comment %}
-The story (content.ABOUT): read as prose, in one narrow column, then the
-choice as a quote. Then the questions a yard asks, each with how Cgate
-answers it, and how we work with a yard.
+content.ABOUT: why we built it, in a few plain lines; then what Cgate does
+for a yard, as results, each with how the app does it; then how we work
+with a yard.
 {% endcomment %}
-<section class="bg-white" aria-label="Our story">
+<section class="bg-white" aria-labelledby="why-title">
     <div class="mk-container mk-section">
         <div class="max-w-2xl">
-            {% for heading, paragraphs in about.story %}
-            <h2 class="mk-h3 text-2xl sm:text-3xl {% if not forloop.first %}mt-12{% endif %}">{{ heading }}</h2>
-            {% for paragraph in paragraphs %}
+            <h2 id="why-title" class="mk-h2">{{ about.why_title }}</h2>
+            {% for paragraph in about.why %}
             <p class="mt-4 text-lg leading-relaxed text-charcoal-light">{{ paragraph }}</p>
             {% endfor %}
-            {% endfor %}
-            <blockquote class="mt-10 border-l-4 border-sand pl-6">
-                <p class="font-heading text-2xl font-semibold leading-snug text-charcoal sm:text-3xl">{{ about.quote }}</p>
-            </blockquote>
         </div>
     </div>
 </section>
 
-<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="pains-title">
+<section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="results-title">
     <div class="mk-container mk-section">
-        <div class="max-w-2xl">
-            <h2 id="pains-title" class="mk-h2">{{ about.pains_title }}</h2>
-            <p class="mk-lead mt-4">{{ about.pains_intro }}</p>
-        </div>
-        <div class="mt-10 grid gap-5 md:grid-cols-2">
-            {% for question, answer in about.pains %}
+        <h2 id="results-title" class="mk-h2">{{ about.results_title }}</h2>
+        <div class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {% for icon, result, short, how in about.results %}
             <div class="rounded-xl bg-white p-6 ring-1 ring-charcoal/10 sm:p-7">
-                <h3 class="flex items-start gap-3 font-heading text-xl font-semibold text-charcoal">
-                    <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-forest text-sm text-sand" aria-hidden="true">{{ forloop.counter }}</span>
-                    {{ question }}
-                </h3>
-                <p class="mt-3 leading-relaxed text-charcoal-light sm:pl-11">{{ answer }}</p>
+                <span class="flex h-11 w-11 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                <h3 class="mt-4 font-heading text-xl font-semibold text-charcoal">{{ result }}</h3>
+                <p class="mt-2 leading-relaxed text-charcoal-light">{{ how }}</p>
             </div>
             {% endfor %}
         </div>

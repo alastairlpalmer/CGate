@@ -2,8 +2,8 @@
 {% load marketing_search static %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
-{% block description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From {{ from_price }} a month, with every feature.{% endblock %}
-{% block og_description %}Yard management software for UK livery, racing, polo and stud yards: horses, health, fields, owner invoices and Xero. From {{ from_price }} a month, with every feature.{% endblock %}
+{% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
+{% block og_description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
 {# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
@@ -23,7 +23,7 @@
                     <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
                 </button>
             </div>
-            <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">Less admin, better records, and every extra billed to the right owner.</p>
+            <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
             {# No button here: the header has "Ask for a demo", so on a phone the walk through the app comes up sooner. #}
             <p class="mt-6 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         </div>
@@ -81,19 +81,22 @@
     </div>
 </section>
 
-{# ── Why yards move to Cgate (the "About" link in the menu) ── #}
+{# ── A horse CRM: what Cgate does for a yard (content.RESULTS, as on About) ── #}
 <section id="about" class="scroll-mt-16 bg-white" aria-labelledby="about-title">
     <div class="mk-container mk-section grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
         <div>
-            <h2 id="about-title" class="mk-h2">Yards run on paper, spreadsheets and memory</h2>
-            <p class="mk-lead mt-5">That costs time and money: a farrier visit goes unbilled, a vaccination slips past its date, and month end takes an evening. Cgate keeps the records where the work is done, and does the admin from them.</p>
-            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">How Cgate started</a>
+            <h2 id="about-title" class="mk-h2">A horse CRM for your whole yard</h2>
+            <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. Cgate keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
+            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
         </div>
         <dl class="grid gap-x-10 gap-y-8 sm:grid-cols-2">
-            {% for title, text in beliefs %}
-            <div class="border-t border-charcoal/15 pt-5">
-                <dt class="mk-h3">{{ title }}</dt>
-                <dd class="mt-2 leading-relaxed text-charcoal-light">{{ text }}</dd>
+            {% for icon, result, short, how in results %}
+            <div class="flex gap-4 border-t border-charcoal/15 pt-5">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                <div>
+                    <dt class="font-heading text-lg font-semibold text-charcoal">{{ result }}</dt>
+                    <dd class="mt-1 leading-relaxed text-charcoal-light">{{ short }}</dd>
+                </div>
             </div>
             {% endfor %}
         </dl>
