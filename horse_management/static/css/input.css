@@ -1002,6 +1002,70 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .popup-page form > div:not(.form-footer), .popup-page .section-header { @apply px-5; }
 }
 
+/* ── Photo viewer (includes/_photo_lightbox.html, static/js/lightbox.js) ──
+   Two parts: a dark stage that the photo fills, and a details panel in the
+   style of the pop-up panel. From `md` the panel is at the right; on a
+   phone the stage is the whole screen and the panel is a sheet at the
+   bottom. The controls belong to the stage and the panel, so they do not
+   move when a tall photo follows a wide one. */
+.lb-wrap { @apply fixed inset-0 z-[70] flex; }
+.lb-scrim { @apply absolute inset-0; background: #151c1e; }
+.lb-dialog { @apply relative flex flex-col w-full h-full min-h-0 focus:outline-hidden; }
+.lb-stage { @apply relative flex flex-col flex-1 min-w-0 min-h-0 text-white; background: #151c1e; }
+.lb-bar { @apply flex items-center gap-2 px-3 pt-3 pb-2 shrink-0; padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+.lb-count { @apply text-sm tabular-nums text-white/80 px-1; }
+.lb-tools { @apply flex items-center gap-2 ml-auto; }
+.lb-btn { @apply w-10 h-10 rounded-[10px] flex items-center justify-center text-white bg-white/10 transition-colors duration-100; }
+.lb-btn:hover { @apply bg-white/20; }
+.lb-btn:focus-visible, .lb-nav:focus-visible, .lb-thumb:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lb-btn:disabled { @apply opacity-40 cursor-default bg-white/10; }
+.lb-pic { @apply relative flex flex-1 min-h-0 items-center justify-center overflow-hidden; touch-action: none; }
+.lb-img { @apply max-w-full max-h-full object-contain select-none transition-opacity; border-radius: 6px; cursor: zoom-in; transform-origin: center; will-change: transform; transition: opacity 150ms, transform 120ms ease-out; -webkit-user-drag: none; }
+.lb-img.is-zoomed { cursor: grab; }
+.lb-img.is-dragging { cursor: grabbing; transition: opacity 150ms; }
+.lb-nav { @apply absolute hidden w-11 h-11 rounded-full items-center justify-center text-white bg-white/10 transition-colors duration-100; top: 50%; margin-top: -1.375rem; }
+.lb-nav:hover { @apply bg-white/25; }
+.lb-nav-prev { left: 1rem; }
+.lb-nav-next { right: 1rem; }
+.lb-thumbs { @apply flex gap-2 px-3 pt-2 pb-3 shrink-0 overflow-x-auto; justify-content: safe center; scrollbar-width: none; }
+.lb-thumbs::-webkit-scrollbar { display: none; }
+.lb-thumb { @apply block w-12 h-12 rounded-lg overflow-hidden opacity-55 transition-opacity duration-100 shrink-0; }
+.lb-thumb:hover { @apply opacity-90; }
+.lb-thumb.is-active { @apply opacity-100; outline: 2px solid #fff; outline-offset: 2px; }
+.lb-thumb img { @apply w-full h-full object-cover; }
+
+.lb-panel { @apply flex flex-col shrink-0 bg-white rounded-t-2xl; max-height: 40dvh; padding-bottom: env(safe-area-inset-bottom, 0px); }
+.lb-panel-head { @apply px-5 pt-4 pb-2; }
+.lb-panel-head h2 { @apply text-lg font-semibold text-charcoal truncate font-heading; }
+.lb-panel-close { display: none; }
+.lb-panel-sub { @apply text-sm text-sage; }
+.lb-panel-body { @apply px-5 pb-4 min-h-0 overflow-y-auto overscroll-contain; }
+.lb-details { @apply grid grid-cols-2 gap-x-4 gap-y-3; }
+.lb-details dt { @apply text-[13px] text-charcoal-light; }
+.lb-details dd { @apply text-sm font-medium text-charcoal break-words; }
+.lb-caption { @apply text-sm text-charcoal; }
+.lb-panel-foot { @apply flex justify-end gap-2 px-5 py-3 border-t border-light-sage; }
+
+@media (min-width: 768px) {
+    .lb-wrap { @apply p-3; }
+    .lb-scrim { background: rgb(47 58 61 / 0.45); }
+    .lb-dialog { @apply flex-row gap-3; }
+    .lb-stage { @apply rounded-2xl overflow-hidden shadow-2xl; }
+    .lb-bar { @apply px-4 pt-4; }
+    .lb-pic { @apply px-20; }
+    .lb-nav { @apply flex; }
+    .lb-thumbs { @apply pb-4; }
+    .lb-thumb { @apply w-16 h-12; }
+    .lb-panel { @apply rounded-2xl shadow-2xl; width: 22rem; max-height: none; padding-bottom: 0; }
+    .lb-panel-head { @apply px-5 pt-3 pb-3; }
+    .lb-panel-head h2 { @apply mt-2; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
+    .lb-panel-close { @apply inline-flex -ml-2; }
+    .lb-stage-close { display: none; }
+    .lb-panel-body { @apply flex-1 pt-2; }
+    .lb-details { @apply grid-cols-1 gap-y-4; }
+}
+@media (prefers-reduced-motion: reduce) { .lb-img { transition: none; } }
+
 /* The header of the sheet (includes/_popup_sheet.html). */
 .popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr) auto; }
 .popup-header h2 { @apply text-lg font-semibold text-charcoal truncate; }
