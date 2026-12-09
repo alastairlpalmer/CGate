@@ -83,10 +83,11 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
 # the points.
 COMING = [
     {'key': 'training', 'icon': 'training', 'name': 'Training', 'status': 'Coming very soon',
-     'line': 'Plan and record the work for each horse and rider.',
-     'explainer': 'Plan each horse\'s work, lot by lot, and see the day and the week at a glance.',
+     'line': 'Track each horse\'s work, fitness and race entries.',
+     'explainer': 'Track each horse\'s work, lot by lot. Enter horses in races, and track their fitness and '
+                  'condition.',
      'still': 'training.jpg',
-     'points': ['A training log for each horse', 'Riders and work types', 'Work charged to the owner']},
+     'points': ['Track each horse\'s work', 'Enter horses in races', 'Track fitness and condition']},
     {'key': 'breeding', 'icon': 'breeding', 'name': 'Breeding', 'status': 'Coming very soon',
      'line': 'Coverings, scans, foaling and pedigree, for studs.',
      'explainer': 'Keep every mare, covering, scan and foal in one place, with what is due next.',
@@ -126,8 +127,9 @@ AREA_PAGES = {
              'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
              'cta_title': 'See your own horses in Cgate'},
     'manage': {'title': 'Training and breeding records for a yard | Cgate',
-               'description': 'Training lots, the week\'s work, mares and coverings. Training and Breeding are coming '
-                              'very soon, in every yard\'s price. Join as a design partner and use them first.',
+               'description': 'Training lots, work, fitness and race entries, mares and coverings. Training and '
+                              'Breeding are coming very soon, in every yard\'s price. Join as a design partner and '
+                              'use them first.',
                'heading': 'Training and Breeding, coming very soon',
                'og_image_alt': 'Cgate: Training and Breeding, coming very soon.',
                'cta_title': 'Help shape Training and Breeding',

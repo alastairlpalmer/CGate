@@ -75,6 +75,13 @@ class SiteOnTests(TestCase):
         self.assertIn('data-contact-form', contact)
         self.assertIn('<span data-send-label>Send</span>', contact)
 
+    def test_training_is_about_work_races_and_fitness_not_charges(self):
+        # Your words of 9 December 2026: Training tracks work, race entries, fitness and condition.
+        for html in (self.client.get('/').content.decode(), self.client.get('/features/manage/').content.decode()):
+            self.assertIn('Enter horses in races', html)
+            self.assertIn('Track fitness and condition', html)
+            self.assertNotIn('Work charged to the owner', html)
+
     def test_a_design_partner_link_sets_the_topic(self):
         from .models import ContactMessage
 
