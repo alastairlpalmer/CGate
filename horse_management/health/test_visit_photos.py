@@ -389,18 +389,15 @@ class WhereTests(Base):
             'next': self.page,
         }])
 
-    def test_the_edit_form_in_the_pop_up_comes_back_to_the_page_beneath(self):
+    def test_the_edit_form_has_no_actions_in_the_viewer(self):
+        # An action loads the page again: text that is not saved would be lost.
         visit = self.visit()
-        photo, = self.give(visit, 1)
+        self.give(visit, 1)
         self.as_user('yard', health='full', horses='full')
-        response = self.client.get(
-            reverse('vet_visit_update', args=[visit.pk]),
-            HTTP_HX_CURRENT_URL='https://testserver/health/vet-visits/?horse=3', **POPUP)
-        self.assertEqual(self._actions(response), [{
-            'delete': reverse('horse_photo_delete', args=[photo.pk]),
-            'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
-            'next': '/health/vet-visits/?horse=3',
-        }])
+        url = reverse('vet_visit_update', args=[visit.pk])
+        for response in (self.client.get(url), self.client.get(url, **POPUP)):
+            self.assertContains(response, f'data-lightbox-group="form-visit-{visit.pk}"')
+            self.assertEqual(self._actions(response), [])
 
     def test_the_profile_photo_has_delete_only(self):
         photo, = self.give(self.visit(), 1)
