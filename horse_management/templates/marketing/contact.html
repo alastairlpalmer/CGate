@@ -10,13 +10,13 @@
     <div class="mk-container grid gap-12 py-12 sm:py-16 lg:grid-cols-[1.5fr_1fr] lg:gap-16">
     <div>
         {% if sent %}
-        <div class="rounded-xl bg-parchment p-8" role="status"><span class="flex h-12 w-12 items-center justify-center rounded-full bg-meadow text-white">{% include "marketing/_icon.html" with name="check" %}</span>
+        <div class="rounded-xl bg-parchment p-8" role="status"><span class="mk-tick flex h-12 w-12 items-center justify-center rounded-full bg-meadow text-white">{% include "marketing/_icon.html" with name="check" %}</span>
             <h2 class="mk-h3 mt-6 text-2xl">Thanks, we've got your message</h2>
             <p class="mt-2 text-lg text-charcoal-light">We reply by email within 1 working day.</p>
             <a href="/" class="mk-link mt-3.5 inline-flex min-h-11 items-center">Back to the home page</a>
         </div>
         {% else %}
-        <form method="post" novalidate class="space-y-6 accent-forest">
+        <form method="post" novalidate class="space-y-6 accent-forest" data-contact-form>
             {% csrf_token %}
             {{ form.quote_spec }}
             {% with links=form.error_links %}{% if links %}
@@ -57,7 +57,7 @@
             </div>
 
             <p class="text-sm text-charcoal-light">We use your details only to reply to you. <a href="{% url 'privacy_policy' %}" class="mk-link">Privacy policy</a></p>
-            <button type="submit" class="mk-btn mk-btn-primary px-8">Send {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
+            <button type="submit" class="mk-btn mk-btn-primary px-8"><span data-send-label>Send</span> {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
         </form>
         {% endif %}
     </div>

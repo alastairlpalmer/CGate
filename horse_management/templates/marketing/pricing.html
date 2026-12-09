@@ -16,7 +16,7 @@ Every feature as a short tag (content.PRICING_TAGS), then the three tiers
 <section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="included-title">
     <div class="mk-container pb-20 pt-12 lg:pb-24 lg:pt-14">
         <h2 id="included-title" class="font-heading text-lg font-semibold text-charcoal">Every feature, in every tier</h2>
-        <ul class="mt-4 flex flex-wrap gap-2">
+        <ul class="mt-4 flex flex-wrap gap-2" data-reveal-group data-reveal-step="35">
             {% for tag in tags %}
             <li class="inline-flex items-center gap-1.5 rounded-full bg-parchment px-3 py-1.5 text-sm font-medium text-charcoal ring-1 ring-charcoal/10">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 text-meadow" %}{{ tag }}</li>
             {% endfor %}
@@ -26,9 +26,9 @@ Every feature as a short tag (content.PRICING_TAGS), then the three tiers
         </ul>
 
         <h2 class="sr-only">Prices</h2>
-        <div class="mt-10 grid gap-5 md:grid-cols-3">
+        <div class="mt-10 grid gap-5 md:grid-cols-3" data-reveal-group>
             {% for band in bands %}
-            <article class="mk-band {% if quote.band.key == band.key %}is-current{% endif %}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
+            <article class="mk-band mk-lift {% if quote.band.key == band.key %}is-current{% endif %}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
                 <div class="flex items-start justify-between gap-2">
                     <h3 id="band-{{ band.key }}" class="font-heading text-xl font-semibold text-charcoal">{{ band.name }}</h3>
                     <span class="mk-band-tag">Your yard</span>

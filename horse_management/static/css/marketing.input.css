@@ -134,6 +134,63 @@
     .hd-pane, .hd-pane:not(.is-current), .hd-row, .hd-sheet, .hd-toast, .hd-card, .hd-pointer { transition: none; }
 }
 
+/* Simple, clean motion (decision of 9 December 2026). Each part moves once,
+   a short way, quickly. Nothing moves for a visitor who asks for less
+   motion. Nothing is hidden unless js/marketing.js ("Simple motion") runs:
+   it adds .mk-reveal-on to <html> only after it marks what is on screen.
+   1. A part (data-reveal) rises into place the first time it scrolls into
+      view; the children of a group (data-reveal-group) follow one after
+      another (--d, set by the script). The lift of a card on hover (2)
+      keeps its own quick timing. */
+.mk-reveal-on [data-reveal],
+.mk-reveal-on [data-reveal-group] > * {
+    opacity: 0; transform: translateY(16px);
+    transition-property: opacity, transform, translate, box-shadow;
+    transition-duration: .55s, .55s, .2s, .2s;
+    transition-timing-function: cubic-bezier(.2,.7,.2,1);
+    transition-delay: var(--d, 0ms), var(--d, 0ms), 0s, 0s;
+}
+.mk-reveal-on [data-reveal].is-in,
+.mk-reveal-on [data-reveal-group].is-in > * { opacity: 1; transform: none; }
+/* 2. A card lifts a little under the pointer. */
+.mk-lift { transition: translate .2s ease, box-shadow .2s ease; }
+/* 3. The arrow of a button or a link nudges forward. */
+.mk-btn > svg:last-child, .mk-link > svg:last-child { transition: translate .2s ease; }
+@media (hover: hover) {
+    .mk-lift:hover { translate: 0 -3px; box-shadow: 0 18px 36px -22px rgb(44 44 44 / .4); }
+    .mk-btn:hover > svg:last-child, .mk-link:hover > svg:last-child { translate: 3px 0; }
+}
+/* 4. An answer opens smoothly, where the browser can size to "auto". */
+@supports (interpolate-size: allow-keywords) {
+    :root { interpolate-size: allow-keywords; }
+    .mk-faq::details-content {
+        block-size: 0; overflow-y: clip;
+        transition: block-size .3s ease, content-visibility .3s allow-discrete;
+    }
+    .mk-faq[open]::details-content { block-size: auto; }
+}
+/* 5. A film tab's panel fades in. 6. The phone menu drops in. */
+[data-quick-panel]:not([hidden]) { animation: mk-fade .3s ease both; }
+#site-menu:not([hidden]) { animation: mk-drop .2s ease both; }
+/* 7. After a message is sent, the tick draws itself. */
+.mk-tick { animation: mk-pop .4s cubic-bezier(.2,.9,.3,1.2) both; }
+.mk-tick path { stroke-dasharray: 22; stroke-dashoffset: 22; animation: mk-draw .45s .2s ease forwards; }
+/* 8. "Sending…" while the Contact form goes (js/marketing.js). */
+.mk-btn[aria-busy="true"] { opacity: .8; cursor: progress; }
+@keyframes mk-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mk-drop { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes mk-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .mk-lift, .mk-btn > svg:last-child, .mk-link > svg:last-child { transition: none; }
+    .mk-lift:hover, .mk-btn:hover > svg:last-child, .mk-link:hover > svg:last-child { translate: none; }
+    [data-quick-panel]:not([hidden]), #site-menu:not([hidden]), .mk-tick { animation: none; }
+    .mk-tick path { animation: none; stroke-dashoffset: 0; }
+    .mk-faq::details-content { transition: none; }
+}
+@media print {
+    .mk-reveal-on [data-reveal], .mk-reveal-on [data-reveal-group] > * { opacity: 1; transform: none; }
+}
+
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
 .mk-faq[open] .mk-chevron { transform: rotate(180deg); }

@@ -3,7 +3,7 @@ Training and Breeding (coming very soon) and the build partner offer, on
 the Manage feature page. When they are out, they are in every yard's
 price. Needs "coming" (content.COMING).
 {% endcomment %}
-<div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2">
+<div class="mt-8 grid gap-x-10 gap-y-8 sm:grid-cols-2" data-reveal-group>
     {% for item in coming %}
     <div id="{{ item.key }}" class="scroll-mt-24 border-t border-charcoal/15 pt-5">
         <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-charcoal">{{ item.name }}<span class="mk-tag">{{ item.status }}</span></h3>

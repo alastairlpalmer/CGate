@@ -417,3 +417,56 @@
     }
     show();
 })();
+
+// Simple motion (marketing.input.css, "Simple, clean motion"). Each part
+// marked data-reveal, or each child of a data-reveal-group, rises into
+// place once, the first time it scrolls into view; a group's children
+// follow one after another (data-reveal-step, in ms, default 80). Parts
+// already on screen show at once. Nothing is hidden before this runs, nor
+// for a visitor who asks for less motion.
+(function () {
+    'use strict';
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var parts = Array.prototype.slice.call(document.querySelectorAll('[data-reveal], [data-reveal-group]'));
+    if (still || !parts.length || !('IntersectionObserver' in window)) { return; }
+    parts.forEach(function (part) {
+        if (!part.hasAttribute('data-reveal-group')) { return; }
+        var step = Number(part.getAttribute('data-reveal-step')) || 80;
+        Array.prototype.forEach.call(part.children, function (child, n) {
+            child.style.setProperty('--d', Math.min(n, 14) * step + 'ms');
+        });
+    });
+    var watch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) { return; }
+            entry.target.classList.add('is-in');
+            watch.unobserve(entry.target);
+        });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
+    var fold = window.innerHeight * 0.92;
+    parts.forEach(function (part) {
+        if (part.getBoundingClientRect().top < fold) { part.classList.add('is-in'); } else { watch.observe(part); }
+    });
+    document.documentElement.classList.add('mk-reveal-on');
+})();
+
+// The Contact form: "Sending…" on its button while it goes, and a second
+// press does not send it twice. Back from another page, the button is new.
+(function () {
+    'use strict';
+    var form = document.querySelector('[data-contact-form]');
+    if (!form) { return; }
+    var button = form.querySelector('button[type="submit"]');
+    var label = form.querySelector('[data-send-label]');
+    if (!button || !label) { return; }
+    var words = label.textContent;
+    form.addEventListener('submit', function (e) {
+        if (button.getAttribute('aria-busy') === 'true') { e.preventDefault(); return; }
+        button.setAttribute('aria-busy', 'true');
+        label.textContent = 'Sending\u2026';
+    });
+    window.addEventListener('pageshow', function () {
+        button.removeAttribute('aria-busy');
+        label.textContent = words;
+    });
+})();

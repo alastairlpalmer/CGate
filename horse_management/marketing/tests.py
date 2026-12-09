@@ -62,6 +62,19 @@ class SiteOnTests(TestCase):
             self.assertIn(result, html)
             self.assertIn(escape(short), html)
 
+    def test_the_pages_have_their_simple_motion_hooks(self):
+        # js/marketing.js "Simple motion": parts rise into place once; nothing is hidden without the script
+        # (the hiding needs .mk-reveal-on, which only the script adds).
+        home = self.client.get('/').content.decode()
+        self.assertGreaterEqual(home.count('data-reveal-group'), 2)
+        self.assertNotIn('mk-reveal-on', home)
+        pricing = self.client.get(reverse('marketing:pricing')).content.decode()
+        self.assertIn('data-reveal-group data-reveal-step="35"', pricing)
+        self.assertIn('mk-band mk-lift', pricing)
+        contact = self.client.get(reverse('marketing:contact')).content.decode()
+        self.assertIn('data-contact-form', contact)
+        self.assertIn('<span data-send-label>Send</span>', contact)
+
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
         html = self.client.get('/').content.decode()
@@ -428,12 +441,12 @@ class PricingTests(TestCase):
         for old in ('type="range"', 'data-bands-form', 'per horse', 'sign-up offer', '% off', 'C-vet'):
             self.assertNotIn(old, html)
         self.assertNotRegex(html, r'\b(Core|Pro)\b')
-        self.assertNotIn('class="mk-band is-current"', html)
+        self.assertNotIn('class="mk-band mk-lift is-current"', html)
 
     def test_a_link_with_horses_marks_that_yards_tier(self):
         html = self.client.get(reverse('marketing:pricing') + '?horses=45').content.decode()
-        self.assertEqual(len(re.findall(r'class="mk-band is-current"', html)), 1)
-        self.assertRegex(html, r'class="mk-band is-current" aria-current="true" aria-labelledby="band-medium"')
+        self.assertEqual(len(re.findall(r'class="mk-band mk-lift is-current"', html)), 1)
+        self.assertRegex(html, r'class="mk-band mk-lift is-current" aria-current="true" aria-labelledby="band-medium"')
 
     def test_a_tiers_button_carries_it_to_the_contact_page(self):
         html = self.client.get(reverse('marketing:contact') + '?band=medium&topic=offer').content.decode()

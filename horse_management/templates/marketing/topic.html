@@ -20,7 +20,7 @@ page does not have (content.py says which) are left out.
 <section class="bg-white" aria-labelledby="steps-title">
     <div class="mk-container mk-section">
         <h2 id="steps-title" class="mk-h2">{{ topic.steps_title|default:"How it works" }}</h2>
-        <ol class="mt-10 grid gap-8 md:grid-cols-3 md:gap-10">
+        <ol class="mt-10 grid gap-8 md:grid-cols-3 md:gap-10" data-reveal-group>
             {% for title, text in topic.steps %}
             <li class="border-t border-charcoal/15 pt-5">
                 <p class="text-sm font-semibold text-charcoal-light">Step {{ forloop.counter }}</p>
@@ -37,7 +37,7 @@ page does not have (content.py says which) are left out.
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="checks-title">
     <div class="mk-container mk-section">
         <h2 id="checks-title" class="mk-h2">{{ topic.checklist|length }} checks</h2>
-        <ol class="mt-8 divide-y divide-charcoal/10 border-y border-charcoal/10">
+        <ol class="mt-8 divide-y divide-charcoal/10 border-y border-charcoal/10" data-reveal-group data-reveal-step="50">
             {% for title, look_for, in_cgate in topic.checklist %}
             <li class="grid gap-2 py-6 md:grid-cols-[2.5rem_1fr_1fr] md:gap-8">
                 <span class="font-heading text-lg font-semibold tabular-nums text-charcoal-light">{{ forloop.counter }}</span>
@@ -83,7 +83,7 @@ page does not have (content.py says which) are left out.
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="roles-title">
     <div class="mk-container mk-section">
         <h2 id="roles-title" class="mk-h2">{{ topic.roles_title|default:"Who does what" }}</h2>
-        <div class="mt-10 grid gap-10 md:grid-cols-2">
+        <div class="mt-10 grid gap-10 md:grid-cols-2" data-reveal-group>
             {% for title, points in topic.roles %}
             <div class="border-t-2 pt-5 {% if forloop.first %}border-forest{% else %}border-charcoal/15{% endif %}">
                 <h3 class="mk-h3">{{ title }}</h3>

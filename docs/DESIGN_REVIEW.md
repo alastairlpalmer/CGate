@@ -95,7 +95,10 @@ Both reviewers asked to keep these:
   secondary, light), `mk-tag`, `mk-link`.
 - Headings DM Sans 600 in charcoal; body text charcoal (no grey-teal).
 - No grid patterns, no gradient, no labels above headings, no scroll or
-  fade-in effects, no moving arrows.
+  fade-in effects, no moving arrows. (Changed on 9 December 2026, at your
+  request: a set of simple, clean motion, once and quick, none for a
+  visitor who asks for less motion. See `marketing.input.css`, "Simple,
+  clean motion".)
 - Two surfaces (white and parchment); 12 px corners; one container width.
 - Saddle only for the main button.
 - The end banner is light, and its words change with the page.
