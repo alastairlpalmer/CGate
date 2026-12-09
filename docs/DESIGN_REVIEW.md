@@ -144,5 +144,9 @@ Both reviewers asked to keep these:
 - The new files are in the R2 folder `v3`. The `v1` and `v2` files stay,
   so pages that are already open still work.
 
+**The story (9 December 2026):** `/about/` tells how Cgate started, with each
+part beside what Cgate does now. Finding 1 still needs a name, a place and a
+photo.
+
 **Still to do:** finding 1, 15 (company details), 25 (a person on
 Contact), 28 (privacy text) and 30 (logo) need you (batch E).

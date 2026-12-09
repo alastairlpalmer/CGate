@@ -330,6 +330,38 @@ CONTACT_STEPS = [
     ('Your demo', 'With your own horses and owners, at a time that suits you.'),
 ]
 
+# The About page (/about/): how Cgate started, in the founder's facts
+# (9 December 2026). Each part of the story is beside what Cgate does about
+# it. No name, company or place yet: add them when they are given
+# (docs/DESIGN_REVIEW.md, batch E).
+ABOUT = {
+    'heading': 'Built for our own farm first',
+    'intro': 'Cgate started as the system for our own farm. We needed it, so we built it.',
+    'story': [
+        ('A farm on two sites',
+         'We manage a farm across two locations. Horses move between them, and each site has its own fields, '
+         'stables and staff.',
+         'Every site, field and stable is in one place, with who is where. A move is one tap, and it is on '
+         'record.'),
+        ('Many owners, many horses, many feeds',
+         'Many owners and many horses, and a different feeding regime for almost every horse. Each horse also '
+         'has its own vaccination, worming and farrier dates.',
+         'Each horse has one record: its owners, its feed and what it is due. A due list shows the whole yard, '
+         'and owners get reminders by email.'),
+        ('Vet bills and the farrier, by hand',
+         'Vet bills, farrier visits and extras were all done by hand, then added to each owner\'s bill. It took '
+         'time, and it was easy to miss one.',
+         'Staff record the work on their phones as it happens. The office checks each extra, and it goes on the '
+         'right owner\'s bill.'),
+        ('Pay someone, or build it',
+         'We had a choice: pay someone to do the admin, or build a system that does it for us.',
+         'We built Cgate. Each month the invoices are made from the records, emailed to each owner and sent '
+         'to Xero.'),
+    ],
+    'now': 'Now we offer Cgate to other yards: livery, racing, polo and stud yards. We set it up with you, and we '
+           'move your data in.',
+}
+
 # The hero's example invoice on Home is in marketing/demo.py: its dates
 # move with today. "See it working" on Home shows the quick videos
 # (HOME_VIDEOS, below).

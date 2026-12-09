@@ -1,0 +1,43 @@
+{% extends "marketing/base.html" %}
+{% block title %}About Cgate: built for our own farm first | Cgate{% endblock %}
+{% block og_title %}About Cgate: built for our own farm first | Cgate{% endblock %}
+{% block description %}How Cgate started: a farm on two sites, many owners, horses and feeding regimes, and vet and farrier bills done by hand. So we built a system to do the admin.{% endblock %}
+{% block og_description %}How Cgate started: a farm on two sites, many owners, horses and feeding regimes, and vet and farrier bills done by hand. So we built a system to do the admin.{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title=about.heading intro=about.intro %}
+
+{% comment %}
+How Cgate started (content.ABOUT): each part of the story, and beside it
+what Cgate does about it. Numbered in the app's forest and sand.
+{% endcomment %}
+<section class="bg-white" aria-labelledby="story-title">
+    <div class="mk-container mk-section">
+        <h2 id="story-title" class="mk-h2">How Cgate started</h2>
+        <div class="mt-10 hidden gap-10 text-sm font-semibold text-charcoal-light lg:grid lg:grid-cols-12" aria-hidden="true">
+            <p class="lg:col-span-6">On our farm</p>
+            <p class="lg:col-span-6">What Cgate does now</p>
+        </div>
+        <ol class="mt-6 divide-y divide-charcoal/10 border-y border-charcoal/10">
+            {% for title, then, now in about.story %}
+            <li class="grid gap-5 py-8 lg:grid-cols-12 lg:gap-10">
+                <div class="flex gap-4 lg:col-span-6">
+                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-forest font-heading text-sm font-semibold text-sand">{{ forloop.counter }}</span>
+                    <div>
+                        <h3 class="mk-h3">{{ title }}</h3>
+                        <p class="mt-2 leading-relaxed text-charcoal-light">{{ then }}</p>
+                    </div>
+                </div>
+                <div class="rounded-xl bg-parchment p-5 lg:col-span-6 lg:self-start">
+                    <p class="text-sm font-semibold text-forest lg:sr-only">What Cgate does now</p>
+                    <p class="mt-1 leading-relaxed text-charcoal lg:mt-0">{{ now }}</p>
+                </div>
+            </li>
+            {% endfor %}
+        </ol>
+        <p class="mk-lead mt-10 max-w-2xl">{{ about.now }}</p>
+        <a href="/#features" class="mk-link mt-5 inline-flex min-h-11 items-center">See what's in Cgate</a>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" with cta_title="See Cgate with your own yard" %}
+{% endblock %}

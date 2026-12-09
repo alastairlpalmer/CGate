@@ -8,8 +8,8 @@ from django.utils.html import escape
 
 from core.roles_testutils import make_user_with_access
 
-PAGES = ('marketing:pricing', 'marketing:contact')
-OLD_PAGES = ('marketing:features', 'marketing:about')
+PAGES = ('marketing:pricing', 'marketing:about', 'marketing:contact')
+OLD_PAGES = ('marketing:features',)
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
@@ -48,11 +48,31 @@ class SiteOnTests(TestCase):
         response = self.client.post('/')
         self.assertNotEqual(response.status_code, 200)
 
-    def test_the_old_features_and_about_pages_go_to_their_home_sections(self):
+    def test_the_old_features_page_goes_to_its_home_section(self):
         self.assertRedirects(self.client.get(reverse('marketing:features')), '/#features',
                              status_code=301, fetch_redirect_response=False)
-        self.assertRedirects(self.client.get(reverse('marketing:about')), '/#about',
-                             status_code=301, fetch_redirect_response=False)
+
+    def test_the_hero_has_no_button_or_price(self):
+        # On a phone, the walk through the app comes up sooner: the header has "Ask for a demo".
+        html = self.client.get('/').content.decode()
+        hero = html[html.index('aria-labelledby="hero-title"'):html.index('</section>', html.index('hero-title'))]
+        self.assertNotIn('mk-btn', hero)
+        self.assertNotIn('/pricing/', hero)
+        self.assertIn('Free 30-day trial', hero)
+
+    def test_the_about_page_tells_how_cgate_started(self):
+        from .content import ABOUT
+
+        html = self.client.get(reverse('marketing:about')).content.decode()
+        self.assertIn('Built for our own farm first', html)
+        for title, _then, _now in ABOUT['story']:
+            self.assertIn(escape(title), html)
+        self.assertIn('We manage a farm across two locations.', html)
+        self.assertIn('pay someone to do the admin, or build a system that does it for us.', html)
+        self.assertIn('What Cgate does now', html)
+        # The menu marks it, and Home links to it.
+        self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
+        self.assertIn('href="/about/"', self.client.get('/').content.decode())
 
     def test_home_holds_the_features_and_about_sections(self):
         from .content import GROUPS

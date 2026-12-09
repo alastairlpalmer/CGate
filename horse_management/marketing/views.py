@@ -138,7 +138,16 @@ def pricing(request):
     })
 
 
-about = _home_section('about')
+@require_GET
+def about(request):
+    """The About page: how Cgate started (content.ABOUT)."""
+    if not site_enabled():
+        raise Http404
+    return render(request, 'marketing/about.html', {
+        'page': 'about', 'about': content.ABOUT,
+        'og_image': 'marketing/og/about.jpg',
+        'og_image_alt': 'About Cgate: built for our own farm first.',
+    })
 
 
 @require_http_methods(['GET', 'HEAD', 'POST'])
@@ -236,6 +245,7 @@ def robots_txt(request):
             'Allow: /features/',
             *(f'Allow: /{slug}/' for slug in content.TOPIC_PAGES),
             'Allow: /pricing/',
+            'Allow: /about/',
             'Allow: /contact/',
             'Allow: /privacy/',
             'Allow: /sitemap.xml',  # A crawler may skip a sitemap that these rules block.
