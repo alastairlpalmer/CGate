@@ -49,13 +49,15 @@ class InvoiceCreateForm(forms.Form):
     period_start = forms.DateField(
         widget=forms.DateInput(
             format='%Y-%m-%d',
-            attrs={'class': 'form-input', 'type': 'date', **PREVIEW_HTMX_ATTRS},
+            # A period, not one day: no Yesterday, Today and Tomorrow (date_quick.js).
+            attrs={'class': 'form-input', 'type': 'date', 'data-date-quick': 'off', **PREVIEW_HTMX_ATTRS},
         )
     )
     period_end = forms.DateField(
         widget=forms.DateInput(
             format='%Y-%m-%d',
-            attrs={'class': 'form-input', 'type': 'date', **PREVIEW_HTMX_ATTRS},
+            # A period, not one day: no Yesterday, Today and Tomorrow (date_quick.js).
+            attrs={'class': 'form-input', 'type': 'date', 'data-date-quick': 'off', **PREVIEW_HTMX_ATTRS},
         )
     )
     notes = forms.CharField(

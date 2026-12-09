@@ -41,6 +41,7 @@ async function run(kind) {
   check(t('the heading of the page does not show in the sheet'), await page.locator('#popup-body .page-title').isHidden());
   check(t('the link back to Settings does not show in the sheet'), (await page.locator('#popup-body .settings-back:visible').count()) === 0);
   const footer = await page.locator('#popup-body .form-footer').boundingBox();
+  if (kind === 'desktop') check(t('the buttons of a short form are at the bottom of the panel'), box.y + box.height - (footer.y + footer.height) <= 2, JSON.stringify([footer, box]));
   check(t('the buttons of the form are in the sheet'), footer && footer.y + footer.height <= box.y + box.height + 1, JSON.stringify(footer));
 
   // 2. An error stays in the sheet.
@@ -73,6 +74,7 @@ async function run(kind) {
   const owners = await page.locator('#popup-body select[name="owner"] option').evaluateAll((os) => os.map((o) => o.value).filter(Boolean));
   await page.locator('#popup-body select[name="owner"]').selectOption(owners[0]);
   await page.waitForTimeout(800);
+  check(t('a period has no Yesterday, Today and Tomorrow buttons'), (await page.locator('#popup-body .date-quick-btn').count()) === 0);
   check(t('the sheet stays open when the owner changes'), await page.locator('#popup-body select[name="owner"]').isVisible());
   await page.screenshot({ path: `${OUT}/panel-${kind}-invoice.png` });
   await page.keyboard.press('Escape');

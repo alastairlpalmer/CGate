@@ -83,7 +83,7 @@ class OneSelectedLookTests(SimpleTestCase):
             '.segmented-thumb', '.chip-on', '.chip-count.is-active', '.needs-chip.is-active',
             '.pane-tab.is-active', '.pane-chip.is-active', '.settings-nav-link.is-active',
             '.help-nav-link.is-active', '.site-menu-item.is-active', '.cal-day.is-selected',
-            '.choice-chip-btn.is-on', '.date-quick-btn[aria-pressed="true"]', '.show-chip.is-active',
+            '.choice-chip-btn.is-on', '.choice-seg-btn.is-on', '.date-quick-btn[aria-pressed="true"]', '.show-chip.is-active',
         ):
             with self.subTest(selector=selector):
                 self.assertIn(selector, selectors)
