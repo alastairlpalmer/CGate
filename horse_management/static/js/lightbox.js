@@ -10,6 +10,14 @@
  *                          arrow buttons). Triggers with the same name, in
  *                          page order, make one gallery; a trigger with no
  *                          group stands alone.
+ *   data-lightbox-thumb    small image for the strip in the viewer. Without
+ *                          it, the trigger's own <img> is used, then the
+ *                          photo itself.
+ *   data-lightbox-details  JSON list of {label, value, href} rows for the
+ *                          details panel (href optional, same site only).
+ *                          Without it, the panel shows the caption.
+ *
+ * Zoom, drag, pinch and swipe are in static/js/lightbox_zoom.js.
  *
  * The listeners run in the capture phase and stop the event, so a trigger
  * inside a boosted <a> (a horse-list row) shows the photo instead of
@@ -19,15 +27,43 @@
 (function () {
     'use strict';
 
-    var SWIPE_MIN_PX = 45;      // shorter drags are a tap or a stray finger
-    var SWIPE_MAX_MS = 800;     // slower drags are a hold, not a swipe
+    // Rows for the details panel. Text only: the template shows each value
+    // with x-text. A link must stay on this site.
+    function detailsFrom(raw) {
+        var rows;
+        if (!raw) { return []; }
+        try { rows = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return []; }
+        if (!Array.isArray(rows)) { return []; }
+        return rows.filter(function (row) {
+            return row && row.label && row.value !== undefined && row.value !== null && row.value !== '';
+        }).map(function (row) {
+            var href = typeof row.href === 'string' ? row.href : '';
+            if (href.charAt(0) !== '/' || href.charAt(1) === '/') { href = ''; }
+            return { label: String(row.label), value: String(row.value), href: href };
+        });
+    }
+
+    // The second part of the viewer, once.
+    var moreAsked = false;
+    function loadMore() {
+        var src = window.YARDWAY_LIGHTBOX_ZOOM;
+        if (moreAsked || !src) { return; }
+        moreAsked = true;
+        var tag = document.createElement('script');
+        tag.src = src;
+        document.head.appendChild(tag);
+    }
 
     function photoFrom(el) {
+        var img = el.querySelector ? el.querySelector('img') : null;
         return {
             src: el.getAttribute('data-lightbox-src'),
+            thumb: el.getAttribute('data-lightbox-thumb') ||
+                   (img ? (img.currentSrc || img.getAttribute('src')) : '') || '',
             title: el.getAttribute('data-lightbox-title') || '',
             caption: el.getAttribute('data-lightbox-caption') || '',
-            href: el.getAttribute('data-lightbox-href') || ''
+            href: el.getAttribute('data-lightbox-href') || '',
+            details: detailsFrom(el.getAttribute('data-lightbox-details'))
         };
     }
 
@@ -60,15 +96,34 @@
             href: '',
             loading: true,
             failed: false,
+            shownSrc: '',   // the photo the <img> has now
+            details: [],
             opener: null,   // the trigger element, for focus return
-            touch: null,    // where the finger currently down went down
-            swiped: 0,      // time of the last swipe, to swallow its click
+            // Zoom, drag, pinch, swipe and the Tab trap are in
+            // static/js/lightbox_zoom.js, which loads when the viewer first
+            // opens (so each page does not pay for it). Until then these do
+            // nothing, and the photo is at its normal size.
+            scale: 1,
+            maxScale: 4,
+            zoomed: false,
+            dragging: false,
+            transform: '',
+            resetZoom: function () {},
+            zoomTo: function () {},
+            zoomStep: function () {},
+            wheel: function () {},
+            pointerDown: function () {},
+            pointerMove: function () {},
+            pointerUp: function () {},
+            pointerCancel: function () {},
+            trapTab: function () {},
 
             show: function (gallery, opener) {
                 var self = this;
                 this.photos = gallery.photos;
                 this.opener = opener || null;
                 this.open = true;
+                loadMore();
                 // The phone's Back button closes the viewer (overlay_back.js).
                 if (window.Yardway && Yardway.overlay) {
                     Yardway.overlay.opened('lightbox', function () { self.close(); }, function () { return self.open; });
@@ -90,9 +145,24 @@
                 this.title = photo.title;
                 this.caption = photo.caption;
                 this.href = photo.href;
-                this.loading = true;
+                this.details = detailsFrom(photo.details);
+                // The same photo again (a click on the lit small photo) is
+                // already loaded: no load event will come.
+                this.loading = photo.src !== this.shownSrc;
+                this.shownSrc = photo.src;
                 this.failed = false;
+                this.resetZoom();
                 this.preload();
+                this.showThumb();
+            },
+
+            // Keeps the lit small photo in view in a long strip.
+            showThumb: function () {
+                if (!window.Alpine) { return; }
+                Alpine.nextTick(function () {
+                    var lit = document.querySelector('#lightbox-panel .lb-thumb.is-active');
+                    if (lit && lit.scrollIntoView) { lit.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+                });
             },
 
             // The photo either side is fetched now, so a swipe shows it at once.
@@ -117,40 +187,14 @@
             next: function () { this.step(1); },
             prev: function () { this.step(-1); },
 
-            swipeBegin: function (e) {
-                if (!e.touches || e.touches.length !== 1) { this.touch = null; return; }
-                this.touch = { x: e.touches[0].clientX, y: e.touches[0].clientY,
-                               at: Date.now() };
-            },
-
-            swipeEnd: function (e) {
-                var start = this.touch;
-                this.touch = null;
-                if (!start || !e.changedTouches || !e.changedTouches.length) { return; }
-                var dx = e.changedTouches[0].clientX - start.x;
-                var dy = e.changedTouches[0].clientY - start.y;
-                // A swipe is long, quick, and more sideways than up or down.
-                if (Math.abs(dx) < SWIPE_MIN_PX ||
-                    Math.abs(dx) < Math.abs(dy) * 1.5 ||
-                    Date.now() - start.at > SWIPE_MAX_MS) { return; }
-                this.swiped = Date.now();
-                this.step(dx < 0 ? 1 : -1);
-            },
-
-            // A tap on the photo closes the viewer. The tail of a swipe can
-            // also arrive as a click, which must not close it.
-            tap: function () {
-                if (Date.now() - this.swiped < 500) { return; }
-                this.close();
-            },
-
             close: function () {
                 if (!this.open) { return; }
                 this.open = false;
                 if (window.Yardway && Yardway.overlay) { Yardway.overlay.closed('lightbox'); }
                 var opener = this.opener;
                 this.opener = null;
-                this.touch = null;
+                this.shownSrc = '';
+                this.resetZoom();
                 // The pop-up sheet locks scrolling too — leave its lock alone.
                 var popup = window.Alpine ? Alpine.store('popup') : null;
                 if (!popup || !popup.open) {

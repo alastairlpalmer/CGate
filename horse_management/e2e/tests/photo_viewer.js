@@ -1,0 +1,145 @@
+// The photo viewer (templates/includes/_photo_lightbox.html): a dark stage
+// that the photo fills, and a details panel. On a computer the panel is at
+// the right side; on a phone it is a sheet at the bottom.
+const { A, BASE, OUT, db, open, check, summary } = require('../lib.js');
+
+// A horse that no other test of the lane changes, with three photos: one
+// wide, two of the same size as each other.
+const HORSE = Number(db('from core.models import Horse; print(Horse.objects.order_by("-pk").first().pk)'));
+db(`
+from django.core.files import File
+from core.models import HorsePhoto
+HorsePhoto.all_objects.filter(horse_id=${HORSE}).delete()
+for name, category, note in (('day2.jpg', 'arrival', 'Near <i>fore</i>'), ('small.jpg', 'markings', ''), ('many1.jpg', 'other', '')):
+    photo = HorsePhoto(horse_id=${HORSE}, category=category, caption=note)
+    with open('${A}/' + name, 'rb') as source:
+        photo.image.save(name, File(source), save=False)
+    photo.save()
+print('ok')
+`);
+
+const store = (page, expr) => page.evaluate(`(() => { const s = Alpine.store('lightbox'); return ${expr}; })()`);
+
+async function run(kind) {
+  const t = (name) => `[${kind}] ${name}`;
+  const { browser, context, page, errors } = await open(kind);
+  const act = (locator) => (kind === 'phone' ? locator.tap() : locator.click());
+  await page.goto(`${BASE}/horses/${HORSE}/`);
+  await page.waitForLoadState('networkidle');
+  const triggers = page.locator('[data-lightbox-group="horse-photos"]:visible');
+  check(t('the horse page has the three photos'), (await triggers.count()) === 3, await triggers.count());
+
+  // 1. Open: the parts and where they are.
+  await triggers.first().scrollIntoViewIfNeeded();
+  await act(triggers.first());
+  await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+  await page.waitForFunction(() => !Alpine.store('lightbox').loading && Alpine.store('lightbox').transform !== '');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${OUT}/viewer-${kind}-1.png` });
+  const view = page.viewportSize();
+  const stage = await page.locator('.lb-stage').boundingBox();
+  const panel = await page.locator('.lb-panel').boundingBox();
+  if (kind === 'phone') {
+    check(t('the stage is as wide as the screen, with the panel below it'), stage.width >= view.width - 1 && panel.y >= stage.y + stage.height - 1 && panel.width >= view.width - 1, JSON.stringify([stage, panel]));
+    check(t('Close is on the stage, at the top left'), await page.locator('.lb-stage-close').isVisible() && !(await page.locator('.lb-panel-close').isVisible()));
+    check(t('there are no arrow buttons: a swipe does that'), !(await page.locator('.lb-nav-next').isVisible()));
+  } else {
+    check(t('the panel is at the right of the stage'), panel.x >= stage.x + stage.width && view.width - (panel.x + panel.width) <= 16, JSON.stringify([stage, panel]));
+    check(t('the stage and the panel are as tall as the screen'), stage.height >= view.height - 32 && panel.height >= view.height - 32, JSON.stringify([stage, panel]));
+    check(t('Close is in the panel only, at the top left'), await page.locator('.lb-panel-close').isVisible() && !(await page.locator('.lb-stage-close').isVisible()));
+    check(t('the arrow buttons show'), await page.locator('.lb-nav-prev').isVisible() && await page.locator('.lb-nav-next').isVisible());
+  }
+  const text = await page.locator('.lb-panel').innerText();
+  check(t('the panel names the horse and says "Photo 1 of 3"'), text.includes('Photo 1 of 3'), text.slice(0, 120));
+  check(t('the panel shows the type and the date as rows'), /Type\s+Other/.test(text) && /Date\s+\d{1,2} \w{3} \d{4}/.test(text), text.slice(0, 160));
+  check(t('the stage shows "1 / 3"'), (await page.locator('.lb-count').innerText()).trim() === '1 / 3');
+  check(t('there is one small photo for each photo, and the first is lit'), (await page.locator('.lb-thumb').count()) === 3 && (await page.locator('.lb-thumb.is-active').count()) === 1);
+
+  // 2. The photo fills the stage, and the controls do not move.
+  const pic = await page.locator('.lb-pic').boundingBox();
+  const img1 = await page.locator('.lb-img').boundingBox();
+  const padX = await page.locator('.lb-pic').evaluate((el) => { const c = getComputedStyle(el); return parseFloat(c.paddingLeft) + parseFloat(c.paddingRight); });
+  check(t('the photo is as large as the stage lets it be'), Math.abs(img1.width - (pic.width - padX)) <= 2 || Math.abs(img1.height - pic.height) <= 2, JSON.stringify([pic, img1]));
+  const closeSel = kind === 'phone' ? '.lb-stage-close' : '.lb-panel-close';
+  const before = [await page.locator(closeSel).boundingBox(), await page.locator('.lb-tools').boundingBox()];
+  await act(page.locator('.lb-thumb').nth(2));
+  await page.waitForFunction(() => !Alpine.store('lightbox').loading);
+  await page.waitForTimeout(300);
+  const after = [await page.locator(closeSel).boundingBox(), await page.locator('.lb-tools').boundingBox()];
+  check(t('a small photo opens that photo'), (await store(page, 's.index')) === 2 && (await page.locator('.lb-count').innerText()).trim() === '3 / 3');
+  check(t('Close and the tools stay where they were'), JSON.stringify(before) === JSON.stringify(after), JSON.stringify([before, after]));
+  const note = await page.locator('.lb-panel').innerText();
+  check(t('a note shows as text, not as HTML'), note.includes('Near <i>fore</i>') && (await page.locator('.lb-panel i').count()) === 0, note.slice(0, 200));
+
+  // 3. Zoom.
+  const img = await page.locator('.lb-img').boundingBox();
+  const at = { x: img.x + img.width * 0.7, y: img.y + img.height * 0.4 };
+  if (kind === 'phone') {
+    const cdp = await context.newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await touch('touchStart', at.x, at.y); await touch('touchEnd');
+    await page.waitForTimeout(500);
+    check(t('one tap does not zoom and does not close'), (await store(page, 's.scale')) === 1 && (await store(page, 's.open')) === true);
+    await touch('touchStart', at.x, at.y); await touch('touchEnd'); await page.waitForTimeout(90);
+    await touch('touchStart', at.x, at.y); await touch('touchEnd'); await page.waitForTimeout(400);
+    check(t('a double tap makes the photo larger'), (await store(page, 's.scale')) === 2.5, await store(page, 's.scale'));
+    await touch('touchStart', pic.x + 300, pic.y + 200); await touch('touchMove', pic.x + 180, pic.y + 204); await touch('touchMove', pic.x + 60, pic.y + 204); await touch('touchEnd');
+    await page.waitForTimeout(400);
+    check(t('a drag on a large photo moves it and does not change the photo'), (await store(page, 's.index')) === 2 && (await store(page, 's.tx')) < 0, await store(page, '[s.index, s.tx]'));
+    await act(page.locator('[aria-label="Make the photo smaller"]'));
+    await act(page.locator('[aria-label="Make the photo smaller"]'));
+    await page.waitForTimeout(300);
+    check(t('the - button puts the photo back'), (await store(page, 's.scale')) === 1 && (await store(page, 's.tx')) === 0);
+    await touch('touchStart', pic.x + 300, pic.y + 200); await touch('touchMove', pic.x + 180, pic.y + 204); await touch('touchMove', pic.x + 60, pic.y + 204); await touch('touchEnd');
+    await page.waitForTimeout(500);
+    check(t('a swipe at the normal size goes to the next photo'), (await store(page, 's.index')) === 0, await store(page, 's.index'));
+  } else {
+    await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(400);
+    check(t('a click makes the photo larger and does not close the viewer'), (await store(page, 's.scale')) === 2.5 && (await store(page, 's.open')) === true, await store(page, 's.scale'));
+    const big = await page.locator('.lb-img').boundingBox();
+    check(t('the photo is larger than the stage, and the stage hides the rest'), big.width > pic.width && (await page.locator('.lb-panel').boundingBox()).x === panel.x, JSON.stringify(big));
+    await page.screenshot({ path: `${OUT}/viewer-${kind}-zoom.png` });
+    const tx = await store(page, 's.tx');
+    await page.mouse.move(pic.x + 500, pic.y + 400); await page.mouse.down(); await page.mouse.move(pic.x + 620, pic.y + 430, { steps: 5 }); await page.mouse.up();
+    await page.waitForTimeout(200);
+    check(t('a drag moves the large photo'), (await store(page, 's.tx')) > tx && (await store(page, 's.scale')) === 2.5, await store(page, '[s.tx, s.scale]'));
+    await page.mouse.move(pic.x + 300, pic.y + 300); await page.mouse.down(); await page.mouse.move(pic.x + 9000, pic.y + 9000, { steps: 3 }); await page.mouse.up();
+    const far = await page.locator('.lb-img').boundingBox();
+    check(t('the photo cannot go off the stage'), far.x <= pic.x + 1 && far.y <= pic.y + 1, JSON.stringify(far));
+    await page.keyboard.press('0');
+    await page.waitForTimeout(300);
+    check(t('the 0 key puts the photo back'), (await store(page, 's.scale')) === 1);
+    await page.mouse.move(at.x, at.y); await page.mouse.wheel(0, -600);
+    await page.waitForTimeout(300);
+    check(t('the wheel makes the photo larger'), (await store(page, 's.scale')) > 1.5, await store(page, 's.scale'));
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => !Alpine.store('lightbox').loading);
+    check(t('the next photo starts at the normal size'), (await store(page, 's.index')) === 0 && (await store(page, 's.scale')) === 1, await store(page, '[s.index, s.scale]'));
+    for (let i = 0; i < 12; i += 1) { await page.keyboard.press('Tab'); }
+    check(t('Tab stays in the viewer'), await page.evaluate(() => !!document.activeElement.closest('#lightbox-panel')));
+  }
+
+  // 4. Download, and close.
+  const link = page.locator('.lb-tools a[download]');
+  check(t('Download has the address of the photo on show'), (await link.getAttribute('href')) === (await store(page, 's.src')) && !!(await store(page, 's.src')));
+  if (kind === 'phone') { await act(page.locator('.lb-stage-close')); } else { await page.keyboard.press('Escape'); }
+  await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
+  check(t('the viewer closes, and the page can scroll again'), await page.evaluate(() => !document.documentElement.classList.contains('overflow-hidden')));
+  if (kind !== 'phone') {
+    await triggers.nth(1).click();
+    await page.waitForSelector('#lightbox-panel', { state: 'visible' });
+    await page.mouse.click(4, view.height / 2);
+    await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
+    check(t('a click outside the stage and the panel closes the viewer'), true);
+  }
+  check(t('no script error and no server error'), errors.length === 0, errors.join(' | '));
+  await browser.close();
+}
+
+(async () => {
+  for (const kind of (process.argv[2] ? [process.argv[2]] : ['phone', 'desktop'])) {
+    try { await run(kind); } catch (e) { check(`[${kind}] the test ran to its end`, false, e.message.split('\n')[0]); }
+  }
+  process.exit(summary() ? 1 : 0);
+})();

@@ -54,7 +54,7 @@
     <link rel="stylesheet" href="{% static_v 'css/styles.css' %}">
     <!-- Alpine.js + Collapse plugin (vendored locally — no CDN round trip) -->
     {# Every page's scripts, in one file, in the order of static/js/bundle.txt (npm run build:js). #}
-    <script>window.YARDWAY_DRAFTS_OFFER = '{% static_v "js/drafts_offer.js" %}';</script>
+    <script>window.YARDWAY_DRAFTS_OFFER = '{% static_v "js/drafts_offer.js" %}'; window.YARDWAY_LIGHTBOX_ZOOM = '{% static_v "js/lightbox_zoom.js" %}';</script>
     <script defer src="{% static_v 'js/app.bundle.js' %}"></script>
     <!-- HTMX -->
     {# No page copies in the browser's storage (pre-launch review): each was a #}

@@ -30,6 +30,7 @@ visit_reason in the same way.
                    data-lightbox-title="{{ horse.name }}"
                    data-lightbox-caption="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})"
                    data-lightbox-group="horse-photos"
+                   {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %}
                    title="{{ photo.get_category_display }}{% if photo.injury_name %}: {{ photo.injury_name }}{% elif photo.visit_reason %}: {{ photo.visit_reason }}{% endif %}{% if photo.caption %} — {{ photo.caption }}{% endif %} ({{ photo.taken_on|date:"j M Y" }})">
                     <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
                          alt="{{ photo.get_category_display }} photo of {{ horse.name }}"

@@ -2,6 +2,7 @@
 Horse views — CRUD, move, arrive, depart, ownership.
 """
 
+import json
 import re
 from datetime import date, timedelta
 from pathlib import PurePosixPath
@@ -28,6 +29,7 @@ from django.db.models.functions import ExtractYear
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils.formats import date_format
 from django.utils import timezone
 from django.utils.html import format_html
 from django.views.decorators.http import require_POST
@@ -1416,13 +1418,15 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         # that can see Health (training board redesign plan, 9.7). A photo
         # of a vet visit gives the reason of the visit (plan 9.13).
         context['photos'] = list(
-            horse.photos.select_related('condition_link__condition', 'visit_link__visit')[:12])
+            horse.photos.select_related(
+                'condition_link__condition', 'visit_link__visit', 'uploaded_by')[:12])
         can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
         for photo in context['photos']:
             link = getattr(photo, 'condition_link', None)
             photo.injury_name = link.condition.name if link and can_health else ''
             visit_link = getattr(photo, 'visit_link', None)
             photo.visit_reason = visit_link.visit.reason if visit_link and can_health else ''
+            photo.viewer_details = json.dumps(_photo_viewer_details(photo))
         context['photo_count'] = horse.photos.count()
         # The photo the profile picture was made from gets a "Profile" mark
         # and no "Use as profile picture" (UX review B8).
@@ -2116,6 +2120,27 @@ def horse_preview(request, pk):
     })
 
 
+def _photo_viewer_details(photo):
+    """The rows the photo viewer's details panel shows for a HorsePhoto
+    (static/js/lightbox.js, data-lightbox-details). `injury_name` and
+    `visit_reason` are set by the view, and are empty for a role that
+    cannot see Health."""
+    rows = [
+        {'label': 'Type', 'value': photo.get_category_display()},
+        {'label': 'Date', 'value': date_format(photo.taken_on, 'j M Y')},
+    ]
+    if getattr(photo, 'injury_name', ''):
+        rows.append({'label': 'Injury', 'value': photo.injury_name})
+    if getattr(photo, 'visit_reason', ''):
+        rows.append({'label': 'Vet visit', 'value': photo.visit_reason})
+    if photo.caption:
+        rows.append({'label': 'Note', 'value': photo.caption})
+    if photo.uploaded_by_id:
+        user = photo.uploaded_by
+        rows.append({'label': 'Added by', 'value': user.get_full_name() or user.get_username()})
+    return rows
+
+
 PREVIEW_GALLERY_LIMIT = 10
 
 
@@ -2137,6 +2162,7 @@ def _preview_gallery(horse):
             'title': horse.name,
             'caption': 'Profile photo',
             'href': '',
+            'details': [{'label': 'Type', 'value': 'Profile photo'}],
         })
     # "Use as profile picture" copies a log photo onto Horse.photo, so the
     # same picture is in both places. Show it once, as the profile photo:
@@ -2145,7 +2171,7 @@ def _preview_gallery(horse):
     # sees of a horse, on a shared screen too. They are on the horse page, in
     # the injury and in the Photos card (training board redesign plan, 9.7).
     # The same for the photos of a vet visit (plan 9.13).
-    log = list(horse.photos.exclude(
+    log = list(horse.photos.select_related('uploaded_by').exclude(
         category__in=[HorsePhoto.Category.INJURY, HorsePhoto.Category.VET],
     )[:PREVIEW_GALLERY_LIMIT + 1])
     source = _profile_source(horse.photo.name, log) if horse.photo else None
@@ -2161,6 +2187,7 @@ def _preview_gallery(horse):
             'title': horse.name,
             'caption': caption,
             'href': '',
+            'details': _photo_viewer_details(photo),
         })
     return items
 

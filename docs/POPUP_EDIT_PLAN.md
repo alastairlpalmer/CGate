@@ -235,3 +235,41 @@ a panel at the right side of the screen.
   from), and the pages of an account (password, sign-in security).
 - Tests: `core/tests/test_popup_page.py`, `e2e/tests/popup_panel.js`.
 
+
+## The photo viewer: a stage and a details panel (December 2026)
+
+The viewer that opens when a person selects a photo
+(`templates/includes/_photo_lightbox.html`, `static/js/lightbox.js`) had a
+small photo, controls that moved with each photo, and no zoom. It now has
+two parts, in the style of the pop-up panel.
+
+| Part | What it does |
+|---|---|
+| Stage | A dark area that the photo fills. The count ("2 / 6"), the zoom buttons and Download are at its top. A strip of small photos is at its bottom. Arrow buttons show from `md`; a phone uses a swipe. |
+| Details panel | Close at the top left, the title, "Photo 2 of 6", then rows of details. From `md` it is at the right (22rem). On a phone it is a sheet at the bottom (40% of the height at most), and Close is on the stage. |
+
+Rules:
+
+- The controls belong to the stage and the panel. They do not move when a
+  tall photo follows a wide one.
+- A click on the photo makes it larger (a double tap on a phone). It does
+  not close the viewer. Escape, Close, the Back button of a phone and a click
+  outside the two parts close it.
+- A trigger gives details with `data-lightbox-details`: a JSON list of
+  `{label, value, href}`. The panel shows each value as text. A link must
+  start with one `/`. Without details the panel shows the caption.
+- Zoom, drag, pinch, swipe and the Tab trap are in
+  `static/js/lightbox_zoom.js`. It loads when the viewer first opens, so the
+  script that each page loads stays under its limit
+  (`core/tests/test_phone_speed.py`).
+
+The work is in three stages:
+
+1. **Done:** the stage, the panel, zoom, the strip, Download. Details for the
+   photos of a horse (type, date, injury, vet visit, note, added by).
+2. Details for the photos of an injury, a vet visit and a treatment, with a
+   link to the record. Details for the profile photo in a list.
+3. Actions in the panel: use as profile picture, delete.
+
+Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
+`visits`).
