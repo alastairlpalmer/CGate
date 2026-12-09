@@ -14,7 +14,7 @@ above that link to get the tap).
     {% for photo in visit.photos %}
     <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
        data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ title }}"
-       data-lightbox-caption="{{ photo.viewer_caption }}" data-lightbox-group="{{ where }}-visit-{{ visit.pk }}">
+       data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="{{ where }}-visit-{{ visit.pk }}">
         <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
              alt="Photo {{ forloop.counter }} of the vet visit of {{ visit.date|date:'j M Y' }}"
              class="w-12 h-12 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">

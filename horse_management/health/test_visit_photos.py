@@ -6,6 +6,7 @@ a photo of the horse with a link to the visit: it is in the row of the
 visit, in the horse's Photos card, and in the injury that the visit is for.
 """
 
+import json
 import io
 import shutil
 import tempfile
@@ -153,6 +154,11 @@ class DataTests(Base):
         self.assertEqual(len(queries), 1)
         self.assertEqual([len(visit.photos) for visit in visits], [2, 1, 0])
         self.assertEqual(visits[1].photos[0].viewer_caption, f"Vet visit · {self.day(2):%a} {self.day(2).day} {self.day(2):%b %Y}: Recheck")
+        # The rows of the viewer's details panel (core.photo_details).
+        rows = json.loads(visits[1].photos[0].viewer_details)
+        self.assertEqual(rows[0], {'label': 'Type', 'value': 'Vet visit'})
+        self.assertIn({'label': 'Reason', 'value': 'Recheck'}, rows)
+        self.assertEqual(rows[1]['label'], 'Date')
 
     def test_with_photos_and_no_visit_makes_no_query(self):
         with CaptureQueriesContext(connection) as queries:

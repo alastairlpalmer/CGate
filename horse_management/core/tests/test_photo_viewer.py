@@ -17,6 +17,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
+from core import photo_details
 from core.models import Horse, HorsePhoto
 from core.roles_testutils import make_admin
 from core.views.horses import _photo_viewer_details, _preview_gallery
@@ -127,3 +128,24 @@ class PhotoDetailsTests(TestCase):
         gallery = _preview_gallery(self.horse)
         self.assertEqual(len(gallery), 1)
         self.assertEqual(gallery[0]['details'][0], {'label': 'Type', 'value': 'Arrival / check-in'})
+
+
+class RowsTests(SimpleTestCase):
+    def test_a_pair_with_no_value_is_left_out(self):
+        self.assertEqual(
+            photo_details.rows(('Type', 'Vet visit'), ('Note', ''), ('Time', None)),
+            [{'label': 'Type', 'value': 'Vet visit'}])
+
+    def test_a_link_is_kept_only_when_it_is_given(self):
+        self.assertEqual(
+            photo_details.rows(('Injury', 'Cut', '/health/injuries/3/'), ('Day', 'Day 2', '')),
+            [{'label': 'Injury', 'value': 'Cut', 'href': '/health/injuries/3/'}, {'label': 'Day', 'value': 'Day 2'}])
+
+
+class ProfilePhotoDetailsTests(SimpleTestCase):
+    def test_rows_for_the_profile_photo(self):
+        from core.templatetags.ui_extras import horse_viewer_details
+        horse = Horse(name='Row Horse', color=Horse.Color.choices[0][0], sex=Horse.Sex.choices[0][0])
+        rows = json.loads(horse_viewer_details(horse))
+        self.assertEqual([row['label'] for row in rows], ['Colour', 'Sex'])
+        self.assertEqual(rows[0]['value'], Horse.Color.choices[0][1])
