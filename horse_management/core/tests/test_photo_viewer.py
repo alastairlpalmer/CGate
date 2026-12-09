@@ -139,6 +139,11 @@ class PhotoDetailsTests(TestCase):
             photo_details.actions(self.photo, self.photo.pk),
             {'delete': reverse('horse_photo_delete', args=[self.photo.pk])})
 
+    def test_an_injury_photo_has_delete_only(self):
+        wound = HorsePhoto(pk=99, horse=self.horse, category=HorsePhoto.Category.INJURY)
+        self.assertEqual(photo_details.actions(wound),
+                         {'delete': reverse('horse_photo_delete', args=[99])})
+
     def test_the_page_to_show_after_an_action(self):
         self.assertEqual(photo_details.actions(self.photo, next_url='/health/injuries/3/')['next'],
                          '/health/injuries/3/')

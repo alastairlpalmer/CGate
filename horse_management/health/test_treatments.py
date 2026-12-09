@@ -337,9 +337,9 @@ class EditAndDeleteTests(Base):
         self.client.force_login(make_user_with_access('yard', health='full', horses='full'))
         # The Timeline row of the treatment has them.
         strip = [a for a in actions(self.client.get(self.page)) if a.get('next') == self.page]
+        # Delete only: a photo of a treatment has the Injury category.
         self.assertEqual(strip, [{
             'delete': reverse('horse_photo_delete', args=[photo.pk]),
-            'profile': reverse('horse_photo_set_profile', args=[photo.pk]),
             'next': self.page,
         }])
         # The form has none: an action loads the page again, and text

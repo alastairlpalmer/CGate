@@ -186,7 +186,7 @@ async function run(kind) {
   await page.waitForTimeout(400);
   check(t('Back after the actions does not open the viewer again'), !(await page.locator('#lightbox-panel').isVisible()));
 
-  // 6. The same actions for the photos of an injury. From the page of the
+  // 6. Delete for the photos of an injury (no "Use as profile picture"). From the page of the
   // injury, an action comes back to that page.
   const INJURY = Number(db(`
 from datetime import timedelta
@@ -217,7 +217,7 @@ print(cut.pk)
     await page.waitForFunction(() => !Alpine.store('lightbox').loading);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${OUT}/viewer-${kind}-injury.png` });
-    check(t('the viewer of an injury photo has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+    check(t('the viewer of an injury photo has Delete, and no "Use as profile picture"'), await del.isVisible() && (await prof.count()) === 0);
     await act(del);
     await page.waitForSelector('[data-testid="toast-undo"]');
     await page.waitForLoadState('networkidle');
@@ -226,13 +226,6 @@ print(cut.pk)
     await act(page.locator('[data-testid="toast-undo"]').first());
     await page.waitForFunction((sel) => Array.from(document.querySelectorAll(sel)).filter((el) => el.getClientRects().length).length === 2, `[data-lightbox-group="injury-${INJURY}"]`);
     check(t('Undo puts the injury photo back, on the page of the injury'), new URL(page.url()).pathname === path, page.url());
-    await cuts.first().scrollIntoViewIfNeeded();
-    await act(cuts.first());
-    await page.waitForSelector('#lightbox-panel', { state: 'visible' });
-    await act(prof);
-    await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
-    await page.waitForLoadState('networkidle');
-    check(t('"Use as profile picture" from the injury comes back to the page of the injury'), new URL(page.url()).pathname === path && /profile picture updated/.test(await page.locator('body').innerText()), page.url());
 
     // The pop-out on the horse page: the action shows the horse page.
     await page.goto(`${BASE}/horses/${HORSE}/`);
@@ -248,7 +241,7 @@ print(cut.pk)
       await inPop.last().scrollIntoViewIfNeeded();
       await act(inPop.last());
       await page.waitForSelector('#lightbox-panel', { state: 'visible' });
-      check(t('in the pop-out, the viewer has Delete'), await del.isVisible());
+      check(t('in the pop-out, the viewer has Delete only'), await del.isVisible() && (await prof.count()) === 0);
       await act(del);
       await page.waitForSelector('[data-testid="toast-undo"]');
       await page.waitForLoadState('networkidle');
@@ -300,7 +293,7 @@ print(visit.pk, care.pk)
     };
     check(t('the Timeline shows the photo of the vet visit and of the treatment'), (await visible(`timeline-visit-${VISIT}`).count()) === 1 && (await visible(`timeline-treatment-${TREATMENT}`).count()) === 1);
     await openStrip(`timeline-treatment-${TREATMENT}`);
-    check(t('the viewer of a treatment photo has Delete and "Use as profile picture"'), await del.isVisible() && await prof.isVisible());
+    check(t('the viewer of a treatment photo (the Injury category) has Delete only'), await del.isVisible() && (await prof.count()) === 0);
     await page.keyboard.press('Escape');
     await page.waitForSelector('#lightbox-panel', { state: 'hidden' });
     await openStrip(`timeline-visit-${VISIT}`);
