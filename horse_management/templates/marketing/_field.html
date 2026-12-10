@@ -1,5 +1,5 @@
 <div{% if cls %} class="{{ cls }}"{% endif %}>
-    <label for="{{ field.id_for_label }}" class="mb-1 block text-sm font-semibold text-charcoal sm:mb-2 sm:text-base">{{ field.label }}</label>
+    <label for="{{ field.id_for_label }}" class="mb-0.5 block text-sm font-semibold text-charcoal sm:mb-2 sm:text-base">{{ field.label }}</label>
     {{ field }}
     {% if field.errors %}<p class="mt-2 text-sm text-error-red" id="{{ field.id_for_label }}-error">{{ field.errors|join:" " }}</p>{% endif %}
 </div>
