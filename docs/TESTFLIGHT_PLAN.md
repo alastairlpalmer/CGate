@@ -226,7 +226,7 @@ to make the first build correct. "For the App Store" is the full fix.
 
 | # | Part | What happens in the shell | For TestFlight | For the App Store |
 |---|---|---|---|---|
-| N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | Hide the Google button in the app. Email and password, with the two-step code, work. | Open Google in the system sign-in sheet (`ASWebAuthenticationSession`) and come back by a universal link. 2 to 3 days. |
+| N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | Hide the Google button in the app. Email and password, with the two-step code, work. **But a person who signs in with Google only has no password, and cannot get into the app** (see the note under the table). | Open Google in the system sign-in sheet (`ASWebAuthenticationSession`) and come back to the app with a one-time code. 2 to 3 days. |
 | N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | Hide the Phone column in the app. Email and the notifications in the app still work. | Native push through Apple (APNs): a push plugin in the shell, an APNs key, and a second sender next to `push.py` that uses the same topics. About 1 week. |
 | N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | Do not register the worker in the app. The shell shows its own "No signal" screen. | The same. |
 | N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | One check, `isNativeApp()`. The shell adds `CgateApp/<version>` to its user agent; the server and the scripts read it. It only changes what shows. It is not a security check. Half a day. | The same, plus `app_display: native` in the usage events. |
@@ -236,6 +236,40 @@ to make the first build correct. "For the App Store" is the full fix.
 | N8 | **How long a sign-in lasts** (`SESSION_COOKIE_AGE` 7 days, `SESSION_ABSOLUTE_AGE` 30 days) | The same as now, but it feels worse in an app. The app keeps its own sign-in, apart from Safari's, so each person signs in one more time. | No change. | Decision D1 of `MOBILE_APP_PLAN.md`: longer for a phone, then Face ID or passkeys. |
 | N9 | **Xero connection and other set-up** | Xero's sign-in inside the app may not work. | Do the set-up on a computer. Hide **Connect Xero** in the app. | The same. |
 | N10 | **Links in emails** (invitations, invoices) | They open in Safari, not in the app. | No change: a new person sets a password in Safari, then signs in to the app. | Universal links (`apple-app-site-association` on each install). 1 to 2 days. |
+
+Note on N1, people with no password. A person who was invited to sign
+in with Google, and never chose a password, has no password. That person
+cannot help themselves today:
+
+- **Forgot password** sends no email. Django's `PasswordResetForm`
+  skips an account with no password, and the page says nothing
+  (`core/views/account.py`, `RateLimitedPasswordResetView`).
+- **Account Security** has no "Set a password" for that person
+  (`templates/account/security.html`, `core/views/profile.py`).
+- Only an Administrator can help: **Resend invitation** (the person
+  chooses a password) or a password set on Settings → Users.
+
+Before the first build: look at Settings → Users for people with Google
+and no password, and give each one a password. A small change (half a
+day) lets a signed-in person set a password on Account Security, after
+the re-check of `core/reauth.py`.
+
+How the system sign-in sheet works (the App Store fix):
+
+1. The person taps **Sign in with Google** in the app.
+2. iOS asks one time: "Cgate wants to use google.com to sign in".
+   **Continue** or **Cancel**.
+3. A sheet slides up over the app with Google's page. It is Safari, so
+   a person who is signed in to Google in Safari taps their account.
+4. The sheet closes by itself. The app is signed in.
+
+The sheet does not share cookies with the app. So the server finishes
+the Google steps in the sheet (`core/views/google.py`, as now), then
+gives the sheet a one-time code that expires after about 1 minute. The
+sheet gives the code to the app, and the app gives it to the server,
+which signs the app in. At the start the app makes a secret and sends
+only its hash, and the code works only with that secret, so a copied
+code is of no use. The Google redirect address does not change.
 
 ### 4.3 The shell
 
@@ -298,7 +332,8 @@ time that those tests run on a real phone.
 2. Type a wrong code. Does the app say so, and stay on the code screen?
 3. Sign in with a password and the two-step code. Close the app and open
    it again. Are you still signed in? After 1 day? After 8 days?
-4. Is there a Google button? (There must not be one in the app.)
+4. Is there a Google button? (There must not be one in the app.) Sign
+   in as a person who used Google before and now has a password.
 5. Look at the top and bottom edges: the notch, the status bar and the
    home bar.
 6. Take a photo with the camera on 4G and save it. Choose a photo from
