@@ -218,7 +218,9 @@ Also:
 Section 3 was sized for 66 to 69 models. The code now has 111. Estimate:
 **9 to 12 weeks elapsed**, with Christmas, so the platform is live in
 about **March 2027**. Wave 0 ends with a list of every model (yard data,
-shared data, platform data) and a new size.
+shared data, platform data) and a new size. The list is
+[`MULTI_TENANCY_MODELS.md`](MULTI_TENANCY_MODELS.md): 87 of the 111
+models get the key.
 
 Not every model needs the key. For example, `marketing.ContactMessage`
 is platform data. `pedigree.PedigreeHorse` is shared by the horses of
