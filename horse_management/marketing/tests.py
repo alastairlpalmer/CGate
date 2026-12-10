@@ -813,6 +813,15 @@ class HomeQuickVideoTests(TestCase):
             # About 10 to 16 seconds once faster (quick.py).
             self.assertLess(length / film['speed'], 17.5, film['key'])
 
+    @FILMS
+    def test_on_a_phone_the_steps_fold_and_the_points_run_on(self):
+        # Decision of 10 December 2026: the feature pages fit a phone. The steps are open in the markup (a wide
+        # screen, no script); js/marketing.js folds them on a phone, under "Steps in this video (n)".
+        html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        self.assertIn('<details class="group/steps mt-3 sm:mt-5" open data-steps>', html)
+        self.assertRegex(html, r'sm:hidden[^"]*">Steps in this video \(\d+\)')
+        self.assertIn("max-sm:inline max-sm:not-last:after:mx-1.5", html)
+
     def test_locations_leads_the_yard_page(self):
         html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
         films = re.findall(r'<article id="film-([a-z]+)"', html)

@@ -4,6 +4,9 @@ and on a search page. "first" is the first film of the page (no space above,
 the poster loads at once); "flip" puts the film on the right on a big
 screen. Each step shows its time in the film; a button jumps there, and
 js/marketing.js marks the step that is playing (aria-current="step").
+On a phone the steps are folded under "Steps in this video" (js/marketing.js
+closes them there; the markup has them open, for a wide screen and without
+the script).
 {% endcomment %}
 <article id="film-{{ film.key }}" class="grid scroll-mt-24 items-center gap-6 lg:grid-cols-12 lg:gap-12 {% if not first %}mt-10 sm:mt-16 lg:mt-24{% endif %}" aria-labelledby="film-{{ film.key }}-title" data-film data-reveal>
     <div class="lg:col-span-8 {% if flip %}lg:order-2{% endif %}">
@@ -21,7 +24,9 @@ js/marketing.js marks the step that is playing (aria-current="step").
         <h3 id="film-{{ film.key }}-title" class="mk-h3 text-xl sm:text-2xl">{{ film.title }}</h3>
         <p id="film-{{ film.key }}-line" class="mt-3 leading-relaxed text-charcoal-light">{{ film.line }}</p>
         {% if film.steps %}
-        <ol class="mt-3 border-l-2 border-sand sm:mt-5">
+        <details class="group/steps mt-3 sm:mt-5" open data-steps>
+        <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-forest sm:hidden [&::-webkit-details-marker]:hidden">Steps in this video ({{ film.steps|length }}){% include "marketing/_icon.html" with name="chevron" cls="h-4 w-4 transition-transform group-open/steps:rotate-180" %}</summary>
+        <ol class="border-l-2 border-sand">
             {% for step in film.steps %}
             <li>
                 {% if film.sources %}
@@ -34,6 +39,7 @@ js/marketing.js marks the step that is playing (aria-current="step").
             </li>
             {% endfor %}
         </ol>
+        </details>
         {% endif %}
     </div>
 </article>
