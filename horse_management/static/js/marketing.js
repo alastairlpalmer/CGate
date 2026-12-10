@@ -94,6 +94,22 @@
     });
 })();
 
+// On a phone a film's steps are folded under "Steps in this video"
+// (templates/marketing/_film.html): the markup has them open, for a wide
+// screen and without the script. On a wide screen they open again, as the
+// button to open them shows only on a phone.
+(function () {
+    'use strict';
+    var folds = document.querySelectorAll('[data-steps]');
+    if (!folds.length || !window.matchMedia) { return; }
+    var phone = window.matchMedia('(max-width: 639px)');
+    function fit() {
+        Array.prototype.forEach.call(folds, function (fold) { fold.open = !phone.matches; });
+    }
+    fit();
+    if (phone.addEventListener) { phone.addEventListener('change', fit); }
+})();
+
 // Films on the feature pages (templates/marketing/feature.html). A film
 // plays, without sound, while most of it is in view, and stops when it is
 // not. When the visitor plays or stops a film, or picks a step, the film is
