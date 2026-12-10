@@ -62,17 +62,54 @@ In the pop-up:
 - `core/tests/test_horse_popup.py`: the pop-up gets the record, the foot,
   no empty photo block, actions in the same sheet, Depart back to the page
   under the sheet (never to a different host), the side pane as before,
-  and every horse link on the Locations screens.
+  every horse link on the Locations screens, and the lists of the arrows.
+- `static/js/tests/horse_step.test.js`: the ← and → keys in the sheet.
 - `core/tests/test_horse_preview.py`: the side pane, unchanged.
 - `e2e/tests/horse_popup.js` (browser test, on a computer and on a
-  phone): the title, the foot, the URL does not change, Close, Move in the
-  same sheet, and Back on a phone. `e2e/lib.js` now gives every test a
+  phone): the title, the foot, the URL does not change, the arrows and the
+  → key through three horses, Close, Move in the same sheet with no
+  arrows, and Back on a phone. `e2e/lib.js` now gives every test a
   stand-in for the map tiles before sign-in, because the dashboard can
   show a map.
 - Checked by hand in a browser: a horse from a stable sheet, and Depart
   back to the Locations page.
 
-## 5. Next steps (not built)
+## 5. Previous and next (Dec 2026, built)
 
-- Previous and next arrows in the sheet, to step through the horses of
-  the open field without closing the sheet.
+The header of the sheet has two arrows and a count, for example
+"‹ Ziggy  2 of 3  Willow ›". They open the horse before and after this one
+in the list the horse was opened from. The sheet stays open.
+
+| Where | The list of the arrows |
+|---|---|
+| A field or a barn on the Locations page (rail and phone sheet) | "Horses here", then "Out here by day", as on the screen |
+| A location's own page | The horses table, then "Out here by day", as on the screen (also when the table is sorted) |
+| The History tab, a stable's sheet | No arrows: they are not a list of the horses here |
+
+- A phone: the arrows and "2 of 3", beside Close. From `sm`: the names of
+  the horses before and after are on the arrows too.
+- The first horse has no "previous" and the last has no "next" (the arrow
+  is grey). The list does not wrap round.
+- The ← and → keys press the arrows, as on the horse page
+  (`static/js/horse_step.js`). Not while you type in a field.
+- An action (Move, Record) loads its form into the sheet: the form has no
+  arrows.
+- **Close** returns focus to the row of the horse that is in the sheet.
+- If you typed in the record (the date of Depart), an arrow asks first:
+  "Discard your changes?".
+
+How it works:
+
+- A list has `data-popup-steps`. Each horse link in it has
+  `data-popup-step`. `static/js/popup.js` (`setSteps`) reads the links of
+  the list when the sheet opens, in page order. It reads only the links
+  that show, so a filtered list steps through what you see.
+- An arrow clicks the next link of the list in the page, so the request is
+  the same as a tap on that row. The sheet keeps its one history entry:
+  Back on a phone still closes it.
+- The arrows are in `templates/includes/_popup_sheet.html`, so any list
+  can have them: add the two attributes.
+
+Size: the scripts every page loads are 121,898 of 122,000 bytes (gzip)
+with this change. The next script change needs a decision on the limit
+(`core/tests/test_phone_speed.py`).

@@ -31,3 +31,20 @@ test('stepFor: not while typing, in a menu or in the pedigree diagram', () => {
 test('stepFor: a key another handler took is left alone', () => {
     assert.equal(stepFor(key('ArrowLeft', { defaultPrevented: true })), null);
 });
+
+// A target that is inside the pop-up sheet ([role="dialog"]) and nothing else.
+const inDialog = { closest: (sel) => (sel.includes('[role="dialog"]') ? {} : null) };
+
+test('stepFor: in the pop-up sheet the keys step its arrows', () => {
+    assert.equal(stepFor(key('ArrowRight', { target: inDialog }), true), 'next');
+    assert.equal(stepFor(key('ArrowLeft', { target: inDialog }), true), 'prev');
+});
+
+test('stepFor: on the page, a key inside a dialog does not step the page', () => {
+    assert.equal(stepFor(key('ArrowRight', { target: inDialog })), null);
+});
+
+test('stepFor: in the pop-up sheet, not while typing', () => {
+    const field = { closest: (sel) => (sel.includes('input') ? {} : null) };
+    assert.equal(stepFor(key('ArrowLeft', { target: field }), true), null);
+});
