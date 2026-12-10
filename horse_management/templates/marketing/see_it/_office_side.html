@@ -1,0 +1,24 @@
+{% comment %}
+The app's side bar with Office open, for the Owners and Finances demos
+(_owners.html, _finances.html). "at" is the page the demo opens: owners or
+invoices. In the Owners demo, Office is the page until the list opens
+(.at-list).
+{% endcomment %}
+<div class="l2h-side sdo-side">
+    <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-6 w-6" %}<span>Cgate</span></p>
+    <p class="l2h-search"><span>Search</span><b>+</b></p>
+    <p class="l2h-nav">Dashboard</p>
+    <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard<span class="sdh-chev">›</span></p>
+    <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage<span class="sdh-chev">›</span></p>
+    <p class="l2h-nav is-group{% if at == 'owners' %} sdo-navoffice{% endif %}">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office<span class="sdh-chev sdo-open">›</span></p>
+    <p class="l2h-nav is-sub{% if at == 'owners' %} sdo-navowners{% endif %}"{% if at == 'owners' %} data-sd-at="nav-owners"{% endif %}>Owners</p>
+    <p class="l2h-nav is-sub{% if at == 'invoices' %} sdl-navloc{% endif %}">Invoices</p>
+    <p class="l2h-nav is-sub">Charges</p>
+    <p class="l2h-nav is-sub">Staff</p>
+    <div class="sdh-sidefoot">
+        <p class="l2h-nav">Notifications<i>7</i></p>
+        <p class="l2h-nav">Settings</p>
+        <p class="l2h-nav">Support</p>
+    </div>
+    <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+</div>

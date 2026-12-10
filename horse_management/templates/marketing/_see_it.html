@@ -1,0 +1,79 @@
+{% comment %}
+"See it working" on Home, moved by the scroll (decision of 10 December
+2026, docs/MARKETING_SITE_PLAN.md). A teal section: the tabs (content.
+SCROLL_DEMOS, then Training and Breeding, content.COMING) and the open
+tab's demo, the app in a browser window, rebuilt in HTML from screenshots
+(real pictures, invented words). js/marketing.js holds the section in
+place (CSS sticky) while the visitor scrolls past it: about one screen of
+scroll for each demo, half a screen for each part that is coming. The
+scroll moves each demo on, and back; a click on a tab goes to its start.
+Nothing moves by itself, so there is no pause button. With less motion
+asked for, the tabs work as plain tabs and each demo shows its last step.
+Without the script, a still of each shows, one under the other.
+data-sd-* are the script's hooks.
+{% endcomment %}
+{% load static %}
+<section id="see-it" class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: {{ see_it.total }}" aria-labelledby="see-it-title" data-sd>
+    <div class="sd-track" data-sd-track>
+        <div class="sd-pin" data-sd-pin>
+            {# The heading stays in view while the demos move (your request of 10 December 2026). #}
+            <div class="mk-container sd-head">
+                <div>
+                    <h2 id="see-it-title" class="mk-h2 sd-h2 text-white">Automate your office – give them a platform that works</h2>
+                    <p class="sd-lead">Each part of Cgate uses the same records, so you enter a job only once.</p>
+                </div>
+                <a href="#features" class="sd-skip">Skip the demos</a>
+            </div>
+            <div class="mk-container sd-grid">
+                {# The tabs: one under the other on a wide screen, one row above the demo on a phone. #}
+                <div class="sd-tabs" role="tablist" aria-label="Parts of the app" data-sd-tabs hidden>
+                    {% for demo in see_it.demos %}
+                    <button type="button" role="tab" id="sd-tab-{{ demo.key }}" aria-controls="sd-{{ demo.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" {% if not forloop.first %}tabindex="-1"{% endif %} class="sd-tab" data-sd-tab>
+                        {% include "marketing/_icon.html" with name=demo.icon cls="sd-tab-icon" %}<span>{{ demo.tab }}</span><span class="sd-bar" aria-hidden="true"><i></i></span>
+                    </button>
+                    {% endfor %}
+                    <span class="sd-soon-label" aria-hidden="true"><i></i>Coming soon</span>
+                    {% for item in see_it.soon %}
+                    <button type="button" role="tab" id="sd-tab-{{ item.key }}" aria-controls="sd-{{ item.key }}" aria-selected="false" tabindex="-1" class="sd-tab is-soon" data-sd-tab>
+                        {% include "marketing/_icon.html" with name=item.icon cls="sd-tab-icon" %}<span>{{ item.name }}<span class="sr-only"> (coming soon)</span></span><span class="sd-bar" aria-hidden="true"><i></i></span>
+                    </button>
+                    {% endfor %}
+                </div>
+
+                <div class="sd-stage">
+                    {% for demo in see_it.demos %}
+                    <div id="sd-{{ demo.key }}" role="tabpanel" aria-labelledby="sd-tab-{{ demo.key }}" class="sd-panel{% if forloop.first %} is-on{% endif %}" data-sd-panel data-sd-length="{{ demo.length }}">
+                        <h3 class="sr-only">{{ demo.title }}</h3>
+                        <figure class="sd-demo" aria-label="{{ demo.title }}: {{ demo.caption }}" data-sd-demo>
+                            <div class="sd-win" data-sd-window aria-hidden="true">
+                                <img class="sd-still" src="{{ demo.still }}" width="1280" height="800" alt="" loading="lazy">
+                                {% with screen="marketing/see_it/_"|add:demo.key|add:".html" %}{% if demo.engine %}{% include screen %}{% endif %}{% endwith %}
+                            </div>
+                            {% if demo.engine %}{% with steps_id="sd-steps-"|add:demo.key %}{{ demo.engine|json_script:steps_id }}{% endwith %}{% endif %}
+                        </figure>
+                        <div class="sd-text">
+                            <p>{{ demo.line }}</p>
+                            {% if demo.film %}<a href="{% url 'marketing:feature' demo.area %}#film-{{ demo.film }}" class="sd-link">Watch the full video {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% for item in see_it.soon %}
+                    <div id="sd-{{ item.key }}" role="tabpanel" aria-labelledby="sd-tab-{{ item.key }}" class="sd-panel is-soon" data-sd-panel data-sd-length="{{ item.length }}">
+                        <h3 class="sr-only">{{ item.name }} (coming soon)</h3>
+                        <div class="sd-win" aria-hidden="true">
+                            <img class="sd-still" src="{{ item.still }}" width="1280" height="800" alt="" loading="lazy">
+                            <span class="sd-tint"></span>
+                            <span class="sd-banner"><i></i>Coming very soon</span>
+                        </div>
+                        <div class="sd-text">
+                            <p>{{ item.explainer }} {{ partner.line }}</p>
+                            <span class="flex flex-wrap gap-x-6"><a href="{% url 'marketing:contact' %}?topic={{ partner.topic }}" class="sd-link">{{ partner.button }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a><a href="{% url 'marketing:feature' 'manage' %}#{{ item.key }}" class="sd-link">More on {{ item.name }}</a></span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="h-10 sm:h-16" aria-hidden="true"></div>
+</section>

@@ -1071,10 +1071,16 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 @media (prefers-reduced-motion: reduce) { .lb-img { transition: none; } }
 
 /* The header of the sheet (includes/_popup_sheet.html). */
-.popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr) auto; }
+.popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; }
 .popup-header h2 { @apply text-lg font-semibold text-charcoal truncate; }
 .popup-tools { display: none; }
 .popup-close { @apply -mr-2; }
+/* The arrows to the record before and after (includes/_popup_sheet.html).
+   A phone: the arrows and "2 of 5", beside Close. From `sm`: the names too. */
+.popup-stepper { @apply flex items-center gap-1; }
+.popup-step { @apply inline-flex items-center justify-center gap-1 min-w-[44px] min-h-[44px] px-2 rounded-btn text-sage transition-colors hover:text-forest hover:bg-hover-tint disabled:opacity-35 disabled:pointer-events-none; }
+.popup-step-name { @apply hidden truncate max-w-[8rem] text-sm; }
+.popup-step-place { @apply px-1 text-xs text-sage tabular-nums whitespace-nowrap; }
 
 /* From `sm`: a panel at the right side, as tall as the screen. Close is
    at the top left and the title is large, below it. The footer of a
@@ -1084,12 +1090,14 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .popup-header {
         @apply px-5 pt-3 pb-3 border-b-0;
         grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: "close . tools" "title title title";
+        grid-template-areas: "close steps tools" "title title title";
         row-gap: 0.5rem;
     }
     .popup-header h2 { grid-area: title; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
     .popup-tools { grid-area: tools; @apply flex items-center gap-1 -mr-2; }
     .popup-close { grid-area: close; @apply -ml-2 mr-0; }
+    .popup-stepper { grid-area: steps; justify-self: start; }
+    .popup-step-name { display: inline; }
     #popup-body > form { min-height: 100%; display: flex; flex-direction: column; }
     #popup-body > form > .popup-footer { margin-top: auto; }
     #popup-body > form > div:not(.popup-footer) { @apply px-5; }

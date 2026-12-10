@@ -94,6 +94,22 @@
     });
 })();
 
+// On a phone a film's steps are folded under "Steps in this video"
+// (templates/marketing/_film.html): the markup has them open, for a wide
+// screen and without the script. On a wide screen they open again, as the
+// button to open them shows only on a phone.
+(function () {
+    'use strict';
+    var folds = document.querySelectorAll('[data-steps]');
+    if (!folds.length || !window.matchMedia) { return; }
+    var phone = window.matchMedia('(max-width: 639px)');
+    function fit() {
+        Array.prototype.forEach.call(folds, function (fold) { fold.open = !phone.matches; });
+    }
+    fit();
+    if (phone.addEventListener) { phone.addEventListener('change', fit); }
+})();
+
 // Films on the feature pages (templates/marketing/feature.html). A film
 // plays, without sound, while most of it is in view, and stops when it is
 // not. When the visitor plays or stops a film, or picks a step, the film is
@@ -164,85 +180,196 @@
     });
 })();
 
-// "See it working" on Home (templates/marketing/_quick_demo.html): a tab
-// for each part of the app, each with a short video. The open tab's video
-// plays, without sound, while the section is in view; when it ends, the
-// next tab opens. A visitor who picks a tab keeps it: its video plays on a
-// loop. Arrow keys, Home and End move between the tabs. With less motion
-// asked for, a video plays only when the visitor starts it (its controls
-// show then). Without the script every part shows, one under the other.
-// Training and Breeding (data-quick-soon) have a still, not a video: the
-// films do not move on to them, but a visitor can open them.
+// "See it working" on Home, moved by the scroll (templates/marketing/_see_it.html).
+// The section stays at the top of the screen (CSS sticky) while the visitor
+// scrolls past it: about one screen of scroll for each demo, half a screen
+// for each part that is coming. How far the visitor has scrolled picks the
+// open tab and moves its demo on; scrolling up moves it back. Nothing moves
+// by itself. A click on a tab, or an arrow key, goes to the start of its
+// demo. A demo's steps come from content.SCROLL_DEMOS (a JSON script in the
+// panel): "at" (0 to 1), the classes it sets ("on", "off"), where the
+// pointer goes ("move", data-sd-at), "click", and "cam", the part of the
+// 1280 x 836 screen to show on a phone. With less motion asked for, the
+// tabs are plain tabs and each demo shows its last step.
 (function () {
     'use strict';
-    var box = document.querySelector('[data-quick]');
+    var box = document.querySelector('[data-sd]');
     if (!box) { return; }
-    var tablist = box.querySelector('[data-quick-tabs]');
-    var tabs = Array.prototype.slice.call(box.querySelectorAll('[role="tab"]'));
-    var panels = Array.prototype.slice.call(box.querySelectorAll('[data-quick-panel]'));
-    if (!tablist || !tabs.length || tabs.length !== panels.length) { return; }
+    var track = box.querySelector('[data-sd-track]');
+    var pin = box.querySelector('[data-sd-pin]');
+    var tablist = box.querySelector('[data-sd-tabs]');
+    var tabs = Array.prototype.slice.call(box.querySelectorAll('[data-sd-tab]'));
+    var panels = Array.prototype.slice.call(box.querySelectorAll('[data-sd-panel]'));
+    if (!track || !pin || !tablist || !tabs.length || tabs.length !== panels.length) { return; }
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var current = 0;
-    var chosen = false;
-    var inView = false;
+    var WIDE = 1280;
+    var HIGH = 836;
+    var current = -1;
 
-    function videoAt(i) { return panels[i].querySelector('video'); }
-    // The next tab with a video, round and round.
-    function nextFilm(i) {
-        for (var k = 1; k < tabs.length; k += 1) {
-            var n = (i + k) % tabs.length;
-            if (videoAt(n)) { return n; }
-        }
-        return i;
-    }
-    function play(video) {
-        if (!video || still || !inView) { return; }
-        var started = video.play();
-        // A phone can refuse to start a video by itself (Low Power Mode,
-        // data saver). Then show the controls, so the visitor can start it.
-        if (started && started.catch) { started.catch(function () { video.controls = true; }); }
-    }
-    function select(i, focus) {
-        current = i;
-        tabs.forEach(function (tab, n) {
-            tab.setAttribute('aria-selected', n === i ? 'true' : 'false');
-            if (n === i) { tab.removeAttribute('tabindex'); } else { tab.setAttribute('tabindex', '-1'); }
-            panels[n].hidden = n !== i;
-            var video = videoAt(n);
-            if (video && n !== i) { video.pause(); }
+    // One demo: its screen, scaled to the window, and its steps.
+    function makeDemo(panel) {
+        var demo = panel.querySelector('[data-sd-demo]');
+        var data = panel.querySelector('script[type="application/json"]');
+        var win = panel.querySelector('[data-sd-window]');
+        var screen = panel.querySelector('[data-sd-screen]');
+        var pointer = panel.querySelector('[data-sd-pointer]');
+        if (!demo || !data || !win || !screen) { return null; }
+        var engine;
+        try { engine = JSON.parse(data.textContent); } catch (e) { return null; }
+        var steps = (engine.steps || []).slice().sort(function (a, b) { return a.at - b.at; });
+        var parts = engine.parts || {};
+        var names = {};
+        steps.forEach(function (step) {
+            (step.on || []).concat(step.off || []).forEach(function (name) { names[name] = true; });
         });
-        var video = videoAt(i);
-        if (video) { video.loop = chosen; video.currentTime = 0; play(video); }
-        if (focus) { tabs[i].focus(); }
+        var shown = { cam: undefined, move: undefined };
+        var hot = null;
+        demo.classList.add('has-screen');
+
+        function offset(el) {
+            var x = 0;
+            var y = 0;
+            while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+            return { x: x, y: y };
+        }
+        function camera(name) {
+            var w = win.clientWidth;
+            var h = win.clientHeight;
+            if (!w || !h) { return; }
+            var r = w >= 600 || !parts[name] ? [0, 0, WIDE, HIGH] : parts[name];
+            var z = Math.min(w / r[2], h / r[3]);
+            var x = (w - r[2] * z) / 2 - r[0] * z;
+            var y = (h - r[3] * z) / 2 - r[1] * z;
+            // Never past the edge of the screen; in the middle if it is smaller than the window.
+            x = WIDE * z <= w ? (w - WIDE * z) / 2 : Math.min(0, Math.max(w - WIDE * z, x));
+            y = HIGH * z <= h ? (h - HIGH * z) / 2 : Math.min(0, Math.max(h - HIGH * z, y));
+            demo.style.setProperty('--z', String(z));
+            demo.style.setProperty('--x', x + 'px');
+            demo.style.setProperty('--y', y + 'px');
+        }
+        function point(name) {
+            if (hot) { hot.classList.remove('is-hot'); hot = null; }
+            var el = name && demo.querySelector('[data-sd-at="' + name + '"]');
+            if (!pointer) { return; }
+            pointer.classList.toggle('is-off', !el);
+            if (!el) { return; }
+            var o = offset(el);
+            // The tip of the 48px arrow is 8px right of and 5px below its corner.
+            pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 8) + 'px');
+            pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 5) + 'px');
+            el.classList.add('is-hot');
+            hot = el;
+        }
+        function render(q) {
+            var on = {};
+            var cam = engine.start || 'start';
+            var move = null;
+            var click = -1;
+            steps.forEach(function (step) {
+                if (step.at > q) { return; }
+                (step.on || []).forEach(function (name) { on[name] = true; });
+                (step.off || []).forEach(function (name) { on[name] = false; });
+                if (step.cam) { cam = step.cam; }
+                if ('move' in step) { move = step.move; }
+                if (step.click) { click = step.at; }
+            });
+            Object.keys(names).forEach(function (name) { demo.classList.toggle(name, !!on[name]); });
+            if (cam !== shown.cam) { shown.cam = cam; camera(cam); }
+            if (move !== shown.move) { shown.move = move; point(move); }
+            demo.classList.toggle('is-click', click >= 0 && q - click < 0.04);
+        }
+        return { render: render, resize: function () { camera(shown.cam); } };
     }
 
-    panels.forEach(function (panel) {
-        var video = panel.querySelector('video');
-        if (!video) { return; }
-        video.muted = true;
-        if (still) { video.controls = true; }
-        video.addEventListener('ended', function () { if (!chosen) { select(nextFilm(current)); } });
+    var stops = panels.map(function (panel, n) {
+        return { tab: tabs[n], panel: panel, length: parseFloat(panel.getAttribute('data-sd-length')) || 1, demo: makeDemo(panel) };
     });
-    tabs.forEach(function (tab, n) {
-        tab.addEventListener('click', function () { chosen = true; select(n); });
-    });
-    tablist.addEventListener('keydown', function (e) {
-        var next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 }[e.key];
+
+    function select(i) {
+        if (i === current) { return; }
+        current = i;
+        stops.forEach(function (stop, n) {
+            var on = n === i;
+            stop.tab.setAttribute('aria-selected', on ? 'true' : 'false');
+            if (on) { stop.tab.removeAttribute('tabindex'); } else { stop.tab.setAttribute('tabindex', '-1'); }
+            stop.panel.classList.toggle('is-on', on);
+        });
+        // On a phone the tabs are one row: keep the open one in sight, without moving the page.
+        if (tablist.scrollWidth > tablist.clientWidth) {
+            var tab = tabs[i];
+            var left = tab.offsetLeft - (tablist.clientWidth - tab.offsetWidth) / 2;
+            if (tablist.scrollTo) { tablist.scrollTo({ left: left, behavior: still ? 'auto' : 'smooth' }); } else { tablist.scrollLeft = left; }
+        }
+    }
+    function show(i, q) {
+        select(i);
+        stops.forEach(function (stop, n) {
+            stop.tab.style.setProperty('--q', String(n < i ? 1 : n > i ? 0 : q));
+        });
+        // Each demo ends a little before its scroll does, so its last step can be seen.
+        if (stops[i].demo) { stops[i].demo.render(Math.min(1, q / 0.85)); }
+    }
+    function keys(e, go) {
+        var i = tabs.indexOf(document.activeElement);
+        if (i < 0) { return; }
+        var next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
         if (next === undefined) { return; }
         e.preventDefault();
-        chosen = true;
-        select((next + tabs.length) % tabs.length, true);
-    });
-    if ('IntersectionObserver' in window) {
-        new IntersectionObserver(function (entries) {
-            inView = entries[0].isIntersecting;
-            var video = videoAt(current);
-            if (!video) { return; }
-            if (inView) { play(video); } else { video.pause(); }
-        }, { threshold: 0.35 }).observe(box);
+        next = Math.max(0, Math.min(tabs.length - 1, next));
+        tabs[next].focus();
+        go(next);
     }
+
+    box.classList.add('is-ready');
     tablist.hidden = false;
-    select(0);
+    if (still) {
+        box.classList.add('is-still');
+        stops.forEach(function (stop) { if (stop.demo) { stop.demo.render(1); } });
+        select(0);
+        tabs.forEach(function (tab, n) { tab.addEventListener('click', function () { select(n); }); });
+        tablist.addEventListener('keydown', function (e) { keys(e, select); });
+        window.addEventListener('resize', function () {
+            stops.forEach(function (stop) { if (stop.demo) { stop.demo.resize(); } });
+        });
+        return;
+    }
+
+    box.classList.add('is-moving');
+    // Where the section starts to stay in place, and one screen of scroll.
+    function start() { return track.getBoundingClientRect().top + window.pageYOffset - (parseFloat(window.getComputedStyle(pin).top) || 0); }
+    function unit() { return pin.offsetHeight || window.innerHeight; }
+    function update() {
+        ticking = false;
+        var u = unit();
+        var y = window.pageYOffset - start();
+        var at = 0;
+        for (var n = 0; n < stops.length; n += 1) {
+            var length = stops[n].length * u;
+            if (y < at + length || n === stops.length - 1) {
+                show(n, Math.max(0, Math.min(1, (y - at) / length)));
+                return;
+            }
+            at += length;
+        }
+    }
+    function goTo(i) {
+        var u = unit();
+        var at = 0;
+        for (var n = 0; n < i; n += 1) { at += stops[n].length * u; }
+        window.scrollTo({ top: start() + at + 2, behavior: 'smooth' });
+    }
+    var ticking = false;
+    function onScroll() {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+    }
+    tabs.forEach(function (tab, n) { tab.addEventListener('click', function () { goTo(n); }); });
+    tablist.addEventListener('keydown', function (e) { keys(e, goTo); });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', function () {
+        stops.forEach(function (stop) { if (stop.demo) { stop.demo.resize(); } });
+        onScroll();
+    });
+    update();
 })();
 
 // "One record, used everywhere" on Home (templates/marketing/home.html,
@@ -260,6 +387,13 @@
     if (!joins.length) { return; }
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touring = false;
+    var row = box.querySelector('[data-join-row]');
+    // On a phone the examples are a row to swipe: the tour brings each one into view.
+    function bring(join) {
+        if (!row || !join || row.scrollWidth <= row.clientWidth + 1) { return; }
+        var left = row.scrollLeft + join.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
+        row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
     function light(join) {
         var keys = join ? join.getAttribute('data-join').split(' ') : [];
         joins.forEach(function (el) { el.classList.toggle('is-joined', el === join); });
@@ -276,9 +410,9 @@
         seen.disconnect();
         touring = true;
         joins.forEach(function (join, n) {
-            window.setTimeout(function () { if (touring) { light(join); } }, 600 + n * 1000);
+            window.setTimeout(function () { if (touring) { light(join); bring(join); } }, 600 + n * 1000);
         });
-        window.setTimeout(function () { if (touring) { touring = false; light(null); } }, 600 + joins.length * 1000);
+        window.setTimeout(function () { if (touring) { touring = false; light(null); bring(joins[0]); } }, 600 + joins.length * 1000);
     }, { threshold: 0.5 });
     seen.observe(joins[0].parentNode);
 })();
@@ -372,6 +506,170 @@
     }
     window.addEventListener('resize', again);
     window.addEventListener('load', again);
+})();
+
+// "Location to Horse View", the Home hero's demo
+// (templates/marketing/_location_to_horse.html): a pointer goes from the map
+// of the yard to a field, a horse's quick view, its page, and records a
+// treatment; about 20 seconds, round and round. The screen is drawn at
+// 1280 x 836 and scaled to fit; on a phone the camera moves to the part in
+// use, so the words can be read. It plays only while it is in view and the
+// tab shows; the button pauses and plays it (WCAG 2.2.2). With less motion
+// asked for, the horse's page shows, still, with the treatment on it.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-l2h]');
+    if (!box) { return; }
+    var win = box.querySelector('[data-l2h-window]');
+    var screen = box.querySelector('[data-l2h-screen]');
+    var pointer = box.querySelector('[data-l2h-pointer]');
+    var button = box.querySelector('[data-l2h-toggle]');
+    if (!win || !screen || !pointer || !window.requestAnimationFrame) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var WIDE = 1280;
+    var HIGH = 836;
+    var STATES = ['at-field', 'at-quick', 'at-horse', 'at-treat', 'typed', 'timed', 'done', 'toast'];
+    // On a phone, the part of the screen to show at each step: [x, y, width, height].
+    var PARTS = {
+        loc: [208, 44, 520, 650], quick: [822, 40, 460, 560], quickfoot: [822, 400, 460, 440],
+        horse: [212, 44, 468, 585], record: [920, 340, 360, 470], treat: [822, 40, 460, 560],
+        treatfoot: [822, 400, 460, 440], timeline: [208, 340, 520, 480]
+    };
+    var part = 'loc';
+    var hot = null;
+
+    function at(name) { return box.querySelector('[data-l2h-at="' + name + '"]'); }
+    function offset(el) {
+        var x = 0;
+        var y = 0;
+        while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+        return { x: x, y: y };
+    }
+    function camera(name) {
+        part = name;
+        var w = win.clientWidth;
+        var h = win.clientHeight;
+        var r = w >= 600 ? [0, 0, WIDE, HIGH] : PARTS[name];
+        var z = Math.min(w / r[2], h / r[3]);
+        var x = (w - r[2] * z) / 2 - r[0] * z;
+        var y = (h - r[3] * z) / 2 - r[1] * z;
+        // Never show past the edge of the screen.
+        x = Math.min(0, Math.max(w - WIDE * z, x));
+        y = Math.min(0, Math.max(h - HIGH * z, y));
+        box.style.setProperty('--z', String(z));
+        box.style.setProperty('--x', x + 'px');
+        box.style.setProperty('--y', y + 'px');
+    }
+    function set(name, on) { box.classList.toggle(name, on !== false); }
+    function move(el) {
+        if (!el) { return; }
+        if (hot) { hot.classList.remove('is-hot'); }
+        hot = el;
+        var o = offset(el);
+        // The tip of the 44px arrow is 7px right of and 5px below its corner.
+        pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 7) + 'px');
+        pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 5) + 'px');
+        window.setTimeout(function () { if (hot === el) { el.classList.add('is-hot'); } }, 700);
+    }
+    function click() {
+        pointer.classList.remove('is-click');
+        void pointer.offsetWidth;
+        pointer.classList.add('is-click');
+    }
+    function reset() {
+        STATES.forEach(function (name) { set(name, false); });
+        if (hot) { hot.classList.remove('is-hot'); hot = null; }
+        pointer.style.setProperty('--px', '1040px');
+        pointer.style.setProperty('--py', '560px');
+        camera('loc');
+    }
+
+    box.classList.add('is-ready', 'is-instant');
+    reset();
+    window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { box.classList.remove('is-instant'); });
+    });
+    window.addEventListener('resize', function () { camera(part); });
+    if (still) {
+        set('at-horse');
+        set('done');
+        pointer.hidden = true;
+        camera('horse');
+        return;
+    }
+
+    // A clock that stops when paused, out of view, or in a hidden tab.
+    var queue = [];
+    var played = 0;
+    var last = 0;
+    var playing = false;
+    var paused = false;
+    var inView = false;
+    function script() {
+        var t = 0;
+        queue = [];
+        played = 0;
+        function step(ms, fn) { t += ms; queue.push({ t: t, fn: fn }); }
+        step(0, reset);
+        step(900, function () { move(at('field')); });
+        step(1000, click);
+        step(200, function () { set('at-field'); });
+        step(1100, function () { move(at('horse')); });
+        step(1000, click);
+        step(200, function () { set('at-quick'); camera('quick'); });
+        step(1600, function () { camera('quickfoot'); move(at('profile')); });
+        step(1000, click);
+        step(200, function () { set('at-quick', false); set('at-horse'); camera('horse'); });
+        step(1800, function () { camera('record'); move(at('treatment')); });
+        step(1100, click);
+        step(200, function () { set('at-treat'); camera('treat'); });
+        step(900, function () { move(at('chip')); });
+        step(850, function () { click(); set('typed'); });
+        step(500, function () { move(at('minutes')); });
+        step(850, function () { click(); set('timed'); });
+        step(500, function () { camera('treatfoot'); move(at('save')); });
+        step(900, click);
+        step(200, function () { set('at-treat', false); set('done'); set('toast'); camera('timeline'); });
+        step(2600, function () { set('toast', false); });
+        step(1600, script);
+    }
+    function tick(now) {
+        if (!playing) { return; }
+        played += now - last;
+        last = now;
+        while (queue.length && queue[0].t <= played) { queue.shift().fn(); }
+        window.requestAnimationFrame(tick);
+    }
+    function run() {
+        var go = inView && !paused && !document.hidden;
+        if (go === playing) { return; }
+        playing = go;
+        if (go) {
+            last = performance.now();
+            window.requestAnimationFrame(tick);
+        }
+    }
+    function label() {
+        if (!button) { return; }
+        button.setAttribute('aria-pressed', String(paused));
+        var text = button.querySelector('[data-l2h-label]');
+        if (text) { text.textContent = paused ? 'Play the demo' : 'Pause the demo'; }
+        button.querySelector('[data-l2h-icon="pause"]').toggleAttribute('hidden', paused);
+        button.querySelector('[data-l2h-icon="play"]').toggleAttribute('hidden', !paused);
+    }
+    if (button) {
+        button.hidden = false;
+        button.addEventListener('click', function () { paused = !paused; label(); run(); });
+        label();
+    }
+    script();
+    document.addEventListener('visibilitychange', run);
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; run(); }, { threshold: 0.25 }).observe(win);
+    } else {
+        inView = true;
+        run();
+    }
 })();
 
 // The Home hero's demo (templates/marketing/_hero_flow.html): once the

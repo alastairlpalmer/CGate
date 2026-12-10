@@ -143,6 +143,47 @@ class LocationsLinksTests(BarnTestCase):
         self.assertEqual(links, body.count(popup_link(self.horse)))
 
 
+class ArrowsTests(BarnTestCase):
+    """The arrows in the sheet step through the list the horse came from
+    (docs/HORSE_POPUP_PLAN.md 5, static/js/popup.js setSteps)."""
+
+    def setUp(self):
+        super().setUp()
+        self.field = Location.objects.create(name='Long Meadow', site='Manor Farm')
+        self.horses = [self.place(self.field, name=name) for name in ('Flora', 'Ginger', 'Hazel')]
+
+    def test_the_fields_list_is_one_list_of_steps(self):
+        barn = make_barn(stables=2)
+        stabled = self.place(barn, name='Ivy')
+        Turnout.objects.create(horse=stabled, location=self.field, start_date=self.today)
+        body = self.client.get(reverse('location_preview', args=[self.field.pk]), **RAIL).content.decode()
+        self.assertEqual(body.count('data-popup-steps'), 1)
+        self.assertIn('<div class="loc-sheet-body" data-popup-steps>', body)
+        # Each horse, the one turned out too, is a step.
+        self.assertEqual(body.count('data-popup-step>'), 4)
+
+    def test_the_location_page_lists_its_horses_as_steps(self):
+        body = self.client.get(reverse('location_detail', args=[self.field.pk])).content.decode()
+        self.assertIn('data-popup-steps data-testid="horses-here"', body)
+        self.assertEqual(body.count('data-popup-step>'), 3)
+        # Move and Add photos also open the sheet, but they are not steps.
+        for horse in self.horses:
+            self.assertRegex(body, rf'data-popup-title="Move {horse.name}"(?! data-popup-step)')
+
+    def test_the_history_tab_has_no_steps(self):
+        body = self.client.get(
+            reverse('location_detail', args=[self.field.pk]) + '?tab=history').content.decode()
+        self.assertNotIn('data-popup-step', body)
+
+    def test_every_page_has_the_arrows_in_the_sheet(self):
+        body = self.client.get(reverse('location_detail', args=[self.field.pk])).content.decode()
+        self.assertIn('data-testid="popup-stepper"', body)
+        self.assertIn('data-step="prev"', body)
+        self.assertIn('data-step="next"', body)
+        self.assertIn('$store.popup.step(-1)', body)
+        self.assertIn('$store.popup.step(1)', body)
+
+
 class RowHoverTests(BarnTestCase):
     def test_the_row_has_the_app_hover(self):
         css = (Path(settings.BASE_DIR) / 'static' / 'css' / 'input.css').read_text()

@@ -8,7 +8,7 @@ price. Needs "coming" (content.COMING).
     <div id="{{ item.key }}" class="scroll-mt-24 border-t border-charcoal/15 pt-5">
         <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg font-semibold text-charcoal">{{ item.name }}<span class="mk-tag">{{ item.status }}</span></h3>
         <p class="mt-1 text-sm text-charcoal-light">In every yard's price, when it's out</p>
-        <ul class="mt-2 space-y-1 text-charcoal-light">{% for point in item.points %}<li>{{ point }}</li>{% endfor %}</ul>
+        <ul class="mt-2 leading-relaxed text-charcoal-light sm:space-y-1 sm:leading-normal">{% for point in item.points %}<li class="max-sm:inline max-sm:not-last:after:mx-1.5 max-sm:not-last:after:text-charcoal/40 max-sm:not-last:after:content-['·']">{{ point }}</li>{% endfor %}</ul>
     </div>
     {% endfor %}
 </div>

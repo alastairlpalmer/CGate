@@ -1,38 +1,61 @@
 {% extends "marketing/base.html" %}
-{% load marketing_search static %}
+{% load cache_bust marketing_search static %}
+{% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">{% endblock %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
 {% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block og_description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
-{# ── Hero: words at left; at right, the yard in the app, then one invoice out of it to the owner and to Xero (_hero_flow.html) ── #}
-<section class="bg-forest text-white" aria-labelledby="hero-title">
-    <div class="mk-container grid items-center gap-8 pb-16 pt-24 sm:gap-12 sm:pt-28 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-12 lg:pb-24 lg:pt-36">
-        {# On a computer the words start level with the app window, so there is no gap above the heading. #}
-        <div class="lg:pt-10">
-            {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
-            <div class="relative pr-12">
-                <h1 id="hero-title" class="mk-h1 text-white lg:text-[4rem]">
-                    <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
-                    <span aria-hidden="true">Software for<br><span class="mk-rotate text-sand" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
-                </h1>
-                <button type="button" data-rotate-toggle aria-pressed="false" hidden
-                        class="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-lg text-white/60 transition-colors hover:bg-white/10 hover:text-white">
-                    <span class="sr-only" data-rotate-label>Pause the changing words</span>
-                    <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-                    <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
-                </button>
-            </div>
-            <p class="mt-6 max-w-xl text-balance text-lg leading-relaxed text-white/85">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
-            {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
-            <p class="mt-6 text-sm text-white/75">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
+{# ── Hero (decision of 10 December 2026, as notion.com): the words in the centre, then "Location to Horse View": the app in a browser window on a painted backdrop (_location_to_horse.html) ── #}
+<section class="bg-white" aria-labelledby="hero-title">
+    <div class="mk-container pb-10 pt-24 text-center sm:pb-14 sm:pt-32 lg:pt-36">
+        {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
+        <div class="relative mx-auto w-fit px-12">
+            <h1 id="hero-title" class="mk-h1 lg:text-[4.25rem]">
+                <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
+                <span aria-hidden="true">Software for<br><span class="mk-rotate text-forest" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
+            </h1>
+            <button type="button" data-rotate-toggle aria-pressed="false" hidden
+                    class="absolute right-0 top-0 inline-flex h-11 w-11 items-center justify-center rounded-lg text-charcoal/50 transition-colors hover:bg-charcoal/5 hover:text-charcoal">
+                <span class="sr-only" data-rotate-label>Pause the changing words</span>
+                <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            </button>
         </div>
-        {% include "marketing/_hero_flow.html" %}
+        <p class="mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
+        {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
+        <p class="mt-3 text-sm text-charcoal-light sm:mt-4">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
+    </div>
+    <div class="mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
+</section>
+
+{# ── From the yard to a paid invoice (as Notion's second section): the animation that was in the hero, in the centre, then three short columns (content.INVOICE_POINTS) ── #}
+<section id="invoices" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="invoices-title">
+    <div class="mk-container mk-section">
+        <h2 id="invoices-title" class="mk-h2 text-center" data-reveal>From a farrier visit to a paid invoice</h2>
+        <div class="relative mx-auto mt-8 max-w-[620px] sm:mt-12">
+            {# A few small parts of the job round the animation; each settles in once (marketing.input.css). #}
+            <span class="mk-float is-a" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="horses" cls="h-5 w-5" %}</span>
+            <span class="mk-float is-b" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="mail" cls="h-5 w-5" %}</span>
+            <span class="mk-float is-c" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="xero" cls="h-5 w-5" %}</span>
+            <span class="mk-float is-d" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="owners" cls="h-5 w-5" %}</span>
+            <span class="mk-float is-e" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="phone" cls="h-5 w-5" %}</span>
+            <span class="mk-float is-f" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="invoicing" cls="h-5 w-5" %}</span>
+            {% include "marketing/_hero_flow.html" %}
+        </div>
+        <div class="mt-10 grid gap-6 sm:mt-14 sm:grid-cols-3 sm:gap-10" data-reveal-group>
+            {% for title, line in invoice_points %}
+            <div>
+                <h3 class="font-heading text-lg font-semibold text-charcoal">{{ title }}</h3>
+                <p class="mt-2 leading-relaxed text-charcoal-light">{{ line }}</p>
+            </div>
+            {% endfor %}
+        </div>
     </div>
 </section>
 
-{% include "marketing/_quick_demo.html" %}
+{% include "marketing/_see_it.html" %}
 
 {# ── What's in Cgate: one button to the features, Yard and Office side by side, then "One record, used everywhere" (content.JOINED) ── #}
 <section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title" data-joins>
@@ -77,9 +100,10 @@
         {# One record, used everywhere: a job in the yard, and what it does in the office. On first view the script steps through them once (under 5 seconds), and lights up the parts each one uses; a pointer on one does the same. #}
         <div class="mt-6">
             <h3 class="font-heading text-lg font-semibold text-charcoal">One record, used everywhere</h3>
-            <ul class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
+            {# On a phone the examples are a row to swipe (the first view steps through it); from 640 px a grid. #}
+            <ul class="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" tabindex="0" aria-label="One record, used everywhere" data-join-row data-reveal-group>
                 {% for join in joined %}
-                <li class="mk-join rounded-xl bg-white p-4 ring-1 ring-charcoal/10" data-join="{{ join.joins|join:' ' }}">
+                <li class="mk-join w-[78%] shrink-0 snap-start rounded-xl bg-white p-4 ring-1 ring-charcoal/10 sm:w-auto" data-join="{{ join.joins|join:' ' }}">
                     <p class="flex items-center gap-2 text-sm font-semibold text-charcoal"><span class="rounded bg-forest px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sand">Yard</span>{{ join.yard }}</p>
                     <p class="mt-2 flex items-start gap-2 text-sm text-charcoal-light"><span class="mt-0.5 rounded bg-sand px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-forest">Office</span><span>{{ join.office }}</span></p>
                 </li>
@@ -98,9 +122,9 @@
             <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
             {% include "marketing/_pedigree_build.html" %}
         </div>
-        <div class="grid gap-x-10 gap-y-8 sm:grid-cols-2" data-reveal-group>
+        <div class="grid gap-x-10 gap-y-5 sm:grid-cols-2 sm:gap-y-8" data-reveal-group>
             {% for icon, result, short, how in results %}
-            <div class="flex gap-4 border-t border-charcoal/15 pt-5">
+            <div class="flex gap-4 border-t border-charcoal/15 pt-4 sm:pt-5">
                 <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
                 <div>
                     <h3 class="font-heading text-lg font-semibold text-charcoal">{{ result }}</h3>

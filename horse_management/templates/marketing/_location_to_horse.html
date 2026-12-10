@@ -1,0 +1,181 @@
+{% load static %}{% comment %}
+"Location to Horse View" (decision of 10 December 2026): the Home hero's demo.
+A browser window with the app in it, on a painted backdrop (our own, made
+with tools/; not Notion's). The map is real, from the yard (the road and
+farm names are taken out of it). The horse photos are your two bay horses
+(10 December 2026), with a light colour grade. Every name on the screen is
+invented.
+
+js/marketing.js plays it, about 20 seconds, round and round, with a pause
+button (WCAG 2.2.2): Locations → The Big Field (the map zooms, the panel
+shows its horses) → a horse's quick view → its full page → Treatment:
+"Cold hosed", 15 minutes → recorded, at the top of its timeline. The screen
+is drawn at 1280 x 836 (design pixels) and scaled to fit; on a phone the
+camera moves to the part in use. The script sets the steps as classes on
+the figure (at-field, at-quick, at-horse, at-treat, typed, timed, done).
+With less motion asked for, the horse's page shows, still. Without the
+script, the map shows. The window is for the eye only: the caption says
+what it shows.
+{% endcomment %}
+<figure class="l2h" data-l2h aria-labelledby="l2h-caption">
+    <div class="l2h-stage">
+        <picture>
+            <source media="(max-width: 639px)" srcset="{% static 'marketing/l2h/backdrop-small.webp' %}">
+            <img class="l2h-backdrop" src="{% static 'marketing/l2h/backdrop.webp' %}" alt="" width="1600" height="978" fetchpriority="high">
+        </picture>
+        <div class="l2h-window" data-l2h-window aria-hidden="true">
+            <img class="l2h-fallback" src="{% static 'marketing/l2h/map-yard.webp' %}" alt="" width="1034" height="894">
+            <p class="l2h-osm l2h-fallback">© OpenStreetMap contributors</p>
+            <div class="l2h-screen" data-l2h-screen>
+                <div class="l2h-chrome">
+                    <span class="l2h-dots"><i></i><i></i><i></i></span>
+                    <span class="l2h-url"><span data-l2h-url="loc">c-gate.app/locations</span><span data-l2h-url="horse">c-gate.app/horses/24</span></span>
+                </div>
+                <div class="l2h-app">
+                    <div class="l2h-side">
+                        <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-6 w-6" %}<span>Cgate</span></p>
+                        <p class="l2h-search"><span>Search</span><b>+</b></p>
+                        <p class="l2h-nav">Dashboard</p>
+                        <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard</p>
+                        <p class="l2h-nav is-sub" data-l2h-nav="horse">Horses</p>
+                        <p class="l2h-nav is-sub" data-l2h-nav="loc">Locations</p>
+                        <p class="l2h-nav is-sub">Health</p>
+                        <p class="l2h-nav is-sub">Feed</p>
+                        <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage</p>
+                        <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office</p>
+                        <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+                    </div>
+                    <div class="l2h-main">
+                        {# ── Locations, then The Big Field ── #}
+                        <div class="l2h-loc">
+                            <div class="l2h-top"><b>Locations</b><span class="l2h-pill">{% include "marketing/_icon.html" with name="locations" cls="h-3.5 w-3.5" %}Hill Farm ▾</span><span class="l2h-seg"><i class="is-on">Map</i><i>Cards</i><i>Usage</i></span></div>
+                            <div class="l2h-locbody">
+                                <div class="l2h-panel">
+                                    <div class="l2h-list">
+                                        <p class="l2h-tabs"><i class="is-on">Fields 7</i><i>Barns 1</i><i>All 8</i></p>
+                                        <p class="l2h-sum"><span>7 fields · 6 on the map · 3 ready</span><b>10 horses</b></p>
+                                        <p class="l2h-filter"><span>Filter fields…</span><i class="is-on">Most horses</i><i>Longest rested</i></p>
+                                        {% for name, state, count, fill in l2h_fields %}
+                                        <div class="l2h-card"{% if forloop.first %} data-l2h-at="field"{% endif %}>
+                                            <p><b>{{ name }}</b><span>{{ state }}</span></p>
+                                            <p class="l2h-count"><b>{{ count }}</b><span>horses</span></p>
+                                            {% if fill %}<i class="l2h-bar" style="--fill: {{ fill }}%"></i>{% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    <div class="l2h-field">
+                                        <p class="l2h-back">‹ All locations</p>
+                                        <div class="l2h-fieldhead"><div><b>The Big Field</b><p><i>Grazing</i><i>9.2 ha</i></p></div><span class="l2h-ring" style="--fill: 33"><b>6/18</b></span></div>
+                                        <i class="l2h-bar is-wide" style="--fill: 33%"></i>
+                                        <p class="l2h-free">12 spaces free</p>
+                                        <p class="l2h-acts"><i class="is-dark">Move horses</i><i>Feed out</i><i>Mark rested</i><i>Edit location</i></p>
+                                        <p class="l2h-label">Nearest ready ground</p>
+                                        <p class="l2h-chips"><i>Pony Paddocks · 219 m</i><i>Sheep race field · 389 m</i></p>
+                                        <p class="l2h-label">Horses here</p>
+                                        {% for name, owner, since, photo in l2h_horses %}
+                                        <div class="l2h-row"{% if forloop.counter == 2 %} data-l2h-at="horse"{% endif %}>
+                                            {% if photo %}<img src="{% static photo %}" alt="" width="26" height="26">{% else %}<span class="l2h-noimg">{% include "marketing/_icon.html" with name="horses" cls="h-3.5 w-3.5" %}</span>{% endif %}
+                                            <p><b>{{ name }}</b><span>{{ owner }}</span></p><em>{{ since }}</em>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div class="l2h-map">
+                                    <img class="l2h-map-yard" src="{% static 'marketing/l2h/map-yard.webp' %}" alt="" width="1034" height="894" loading="lazy">
+                                    <img class="l2h-map-field" src="{% static 'marketing/l2h/map-field.webp' %}" alt="" width="1034" height="894" loading="lazy">
+                                    <p class="l2h-zoom"><i>+</i><i>−</i></p>
+                                    <p class="l2h-key"><i class="g">Grazing</i><i class="r">Rested</i><i class="y">Recovering</i><i class="o">Over capacity</i></p>
+                                    <p class="l2h-osm">© OpenStreetMap contributors</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        {# ── The horse's page ── #}
+                        <div class="l2h-horse">
+                            <p class="l2h-hnav"><span>‹ All horses</span><span>‹ Juniper&nbsp;&nbsp;&nbsp;Kestrel ›</span></p>
+                            <div class="l2h-hcard">
+                                <img class="l2h-hphoto" src="{% static 'marketing/l2h/horse-tall.webp' %}" alt="" width="245" height="283" loading="lazy">
+                                <div class="l2h-hinfo">
+                                    <b class="l2h-hname">Ember Lad</b>
+                                    <p class="l2h-muted">2yo · Bay · Gelding</p>
+                                    <p class="l2h-owner">{% include "marketing/_icon.html" with name="owners" cls="h-3.5 w-3.5" %}Helen Marsh</p>
+                                    <p class="l2h-place"><b>● Current placement</b><span>2 months 3 weeks on site</span></p>
+                                    <p class="l2h-kv"><span>Location<b>The Big Field</b></span><span>Arrived<b>19 Sep 2026</b></span></p>
+                                    <p class="l2h-kv"><span>Rate<b>Horse grazing incl hay · £6.00/day</b></span></p>
+                                </div>
+                                <div class="l2h-ped">
+                                    <p class="l2h-pedtitle"><b>Pedigree</b><span>Edit</span></p>
+                                    <div class="l2h-pedgrid">
+                                        <span class="l2h-pb is-s"><i>Sire</i>Kilbrook Star</span><span class="l2h-add">+ Add</span><span class="l2h-add">+ Add</span>
+                                        <span class="l2h-pb is-d"><i>Dam</i>Silver Lark</span><span class="l2h-pb is-g">Harbour Light</span><span class="l2h-add">+ Add</span>
+                                    </div>
+                                </div>
+                                <div class="l2h-hacts"><p><i class="is-rust">⇄ Move</i><i>Edit</i><i>··· More</i></p><p class="l2h-muted">Foaled 3 May 2024</p><p class="l2h-muted">Missing: microchip, UELN. <u>Add</u></p></div>
+                            </div>
+                            <p class="l2h-due"><span>Due</span><i>● Egg count 275 EPG on 19 Sep</i><u>Record worming</u></p>
+                            <div class="l2h-lower">
+                                <div class="l2h-box">
+                                    <p class="l2h-boxtitle">Timeline</p>
+                                    <p class="l2h-tchips"><i class="is-on">All 5</i><i>Placements 1</i><i>Farrier 2</i><i>Vet visits 1</i><i>Worming 1</i></p>
+                                    <div class="l2h-entry is-new"><p><b>Treatment</b><span>Today</span></p><p class="l2h-etitle">Cold hosed</p><p class="l2h-muted">15 minutes · Sam Carter</p></div>
+                                    <div class="l2h-entry is-warn"><p><b>Farrier</b><span>13 Oct 2026</span></p><p class="l2h-etitle">Trim only</p><p class="l2h-red">£20.00 · Next: 24 Nov 2026 · Overdue</p></div>
+                                    <div class="l2h-entry"><p><b>Placement</b><span>19 Sep 2026</span></p><p class="l2h-etitle">The Big Field</p><p class="l2h-muted">£6.00/day · 19 Sep 2026 – Present</p></div>
+                                </div>
+                                <div class="l2h-box">
+                                    <p class="l2h-boxtitle">Record</p>
+                                    <p class="l2h-label">Vet and health</p>
+                                    <p class="l2h-rec"><i>Vet visit</i><i>Vaccination</i><i>Injury</i><i>Condition</i><i data-l2h-at="treatment">Treatment</i></p>
+                                    <p class="l2h-label">Other</p>
+                                    <p class="l2h-rec"><i>Farrier</i><i>Weight</i></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="l2h-dim"></div>
+
+                        {# ── The horse's quick view ── #}
+                        <div class="l2h-drawer l2h-quick">
+                            <p class="l2h-dnav"><span>✕</span><span>‹ Juniper &nbsp;2 of 6&nbsp; Kestrel ›</span></p>
+                            <img class="l2h-qphoto" src="{% static 'marketing/l2h/horse.webp' %}" alt="" width="1000" height="730" loading="lazy">
+                            <b class="l2h-hname">Ember Lad</b>
+                            <p><i class="l2h-active">● Active</i></p>
+                            <p class="l2h-muted">2yo · Bay · Gelding · born 3 May 2024</p>
+                            <p>Helen Marsh <span class="l2h-muted">· Primary · 100%</span></p>
+                            <p class="l2h-grid3"><span><i>Location</i>The Big Field</span><span><i>Rate</i>£6.00/day</span><span><i>On site</i>2 months 3 weeks</span></p>
+                            <p class="l2h-qacts"><i class="is-rust">Move</i><i class="is-green">+ Record</i><i class="is-red">Depart</i><i>Edit</i></p>
+                            <p class="l2h-label">Credentials</p>
+                            <p class="l2h-creds"><span>Passport<b>On record</b></span><span>Microchip<b>Not recorded</b></span><span>Farrier<b class="l2h-red">24 Nov 2026</b></span><span>Worming<b>Not recorded</b></span></p>
+                            <p class="l2h-dfoot"><i>Close</i><i class="is-rust" data-l2h-at="profile">Open full profile →</i></p>
+                        </div>
+
+                        {# ── Treatment ── #}
+                        <div class="l2h-drawer l2h-treat">
+                            <p class="l2h-dnav"><span>✕</span></p>
+                            <b class="l2h-dtitle">Treatment for Ember Lad</b>
+                            <p class="l2h-muted">Care that you give the horse yourself: a bandage, walking in hand, stretches. For the work of the vet, use Vet visit.</p>
+                            <p class="l2h-flabel">What did you do? *</p>
+                            <p class="l2h-input"><span class="l2h-ph">For example: changed the bandage</span><span class="l2h-val">Cold hosed</span></p>
+                            <p class="l2h-tchips"><i>Changed the bandage</i><i class="l2h-pick" data-l2h-at="chip">Cold hosed</i><i>Walked in hand</i><i>Stretches</i><i>Poultice</i></p>
+                            <div class="l2h-two">
+                                <div><p class="l2h-flabel">Date *</p><p class="l2h-input">{% now "d/m/Y" %}</p><p class="l2h-tchips is-small"><i>Yesterday</i><i class="is-on">Today</i></p></div>
+                                <div><p class="l2h-flabel">How long (minutes)</p><p class="l2h-input" data-l2h-at="minutes"><span class="l2h-ph"></span><span class="l2h-val l2h-mins">15</span></p></div>
+                            </div>
+                            <p class="l2h-flabel">Notes</p>
+                            <p class="l2h-input is-tall"><span class="l2h-ph">Optional. For example: swelling is down</span></p>
+                            <p class="l2h-dfoot"><i>Cancel</i><i class="is-rust" data-l2h-at="save">Record the treatment</i></p>
+                        </div>
+
+                        <p class="l2h-toast">✓ Treatment recorded for Ember Lad</p>
+                    </div>
+                </div>
+                <span class="l2h-pointer" data-l2h-pointer><svg viewBox="0 0 24 24" width="44" height="44"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+            </div>
+        </div>
+        <button type="button" class="l2h-toggle" data-l2h-toggle hidden aria-pressed="false">
+            <span class="sr-only" data-l2h-label>Pause the demo</span>
+            <svg data-l2h-icon="pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg>
+            <svg data-l2h-icon="play" hidden viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+        </button>
+    </div>
+    <figcaption id="l2h-caption" class="sr-only">An example yard in Cgate. On the map of the yard, The Big Field is opened: six horses graze there. Ember Lad's quick view opens, then its full page, with its placement, pedigree and timeline. A treatment, cold hosed for 15 minutes, is recorded, and it shows at the top of the timeline.</figcaption>
+</figure>

@@ -85,10 +85,13 @@ class SiteOnTests(TestCase):
 
     def test_training_is_about_work_races_and_fitness_not_charges(self):
         # Your words of 9 December 2026: Training tracks work, race entries, fitness and condition.
-        for html in (self.client.get('/').content.decode(), self.client.get('/features/manage/').content.decode()):
+        home = self.client.get('/').content.decode()
+        manage = self.client.get('/features/manage/').content.decode()
+        self.assertIn('Enter horses in races, and track their fitness and condition.', home)
+        for html in (home, manage):
             self.assertIn('Enter horses in races', html)
-            self.assertIn('Track fitness and condition', html)
             self.assertNotIn('Work charged to the owner', html)
+        self.assertIn('Track fitness and condition', manage)
 
     def test_no_page_shows_a_template_note(self):
         # A {# ... #} note on more than one line shows as text (it did in the footer, 9 December 2026).
@@ -176,8 +179,9 @@ class SiteOnTests(TestCase):
         self.assertIn('href="/contact/?topic=partner"', html)
         self.assertIn('href="/features/manage/#training"', html)
         self.assertNotIn('build partner', html)
-        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
-        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
+        # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
+        # charge added to Pip, then one invoice out of it, to the owner and to Xero, in words for a
+        # screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
         self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
         self.assertIn('Add a charge for Pip', html)
@@ -193,6 +197,46 @@ class SiteOnTests(TestCase):
             self.assertNotIn(old, html)
         self.assertIn('Emailed to Sarah Jones', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
+
+    def test_the_hero_shows_location_to_horse_view(self):
+        from .content import INVOICE_POINTS, L2H_FIELDS, L2H_HORSES
+
+        html = self.client.get('/').content.decode()
+        hero = html[html.index('id="hero-title"'):html.index('id="invoices"')]
+        # The app in a browser window on a painted backdrop: the map of the yard, a field, a horse.
+        self.assertIn('data-l2h aria-labelledby="l2h-caption"', hero)
+        self.assertIn('/static/marketing/l2h/backdrop.webp', hero)
+        self.assertIn('/static/marketing/l2h/map-yard.webp', hero)
+        for name, *_ in L2H_FIELDS:
+            self.assertIn(escape(name), hero)
+        for name, owner, *_ in L2H_HORSES:
+            self.assertIn(escape(name), hero)
+            self.assertIn(escape(owner), hero)
+        # A screen reader hears what it shows; the window itself is for the eye only.
+        self.assertIn('data-l2h-window aria-hidden="true"', hero)
+        self.assertIn("Ember Lad's quick view opens, then its full page", hero)
+        # It moves for about 20 seconds, so it has a pause button (WCAG 2.2.2). The script shows it.
+        self.assertRegex(hero, r'<button type="button" class="l2h-toggle" data-l2h-toggle hidden')
+        # The map is from OpenStreetMap: its credit shows, with the script and without it.
+        self.assertEqual(hero.count('© OpenStreetMap contributors'), 2)
+        # The map and the photos are real; every word on the screen is invented. No name from the
+        # yard's own screens: its horses, owners, farm, roads, villages or the person signed in.
+        for real in ('Lightening', 'Punk Rock', 'Ainsley', 'Snoop', 'Melinda', 'Indigo', 'Connor', 'Tamara',
+                     'Nick May', 'Osbourne', 'Menard', 'Land Force', 'Holy Roman', 'Colgate', 'Ham Road',
+                     'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
+                     'Palmer', 'gmail'):
+            self.assertNotIn(real, html, real)
+        # The invoice walk-through that was in the hero is now the next section, centred, with three
+        # short columns under it (as the second section of notion.com).
+        invoices = html[html.index('id="invoices"'):]
+        self.assertIn('From a farrier visit to a paid invoice', invoices)
+        self.assertIn('data-hero-demo', invoices)
+        self.assertNotIn('data-hero-demo', hero)
+        for title, line in INVOICE_POINTS:
+            self.assertIn(escape(title), invoices)
+            self.assertIn(escape(line), invoices)
+        # The header is white on every page now: there is no dark hero for it to sit on.
+        self.assertNotIn('data-over-hero', html)
 
     def test_the_heading_names_each_kind_of_yard(self):
         from .content import HERO_YARDS
@@ -747,37 +791,151 @@ class NotFoundTests(TestCase):
 
 @override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
 class HomeQuickVideoTests(TestCase):
-    """"See it working" on Home: short films cut from the real ones, Horses first."""
+    """"See it working" on Home: demos that move with the scroll, Horses first."""
 
-    def test_the_tabs_are_horses_locations_finances_health_then_what_is_coming(self):
-        from .content import HOME_FILMS, VIDEOS
+    def test_the_tabs_are_horses_locations_owners_finances_health_then_what_is_coming(self):
+        from .content import SCROLL_DEMOS
 
         html = self.client.get('/').content.decode()
-        # Decision of 9 December 2026: 4 tabs, in this order.
-        self.assertEqual([film['tab'] for film in HOME_FILMS], ['Horses', 'Locations', 'Finances', 'Health'])
-        # Every full film that is out is in a Home film: Arrivals in Locations, Charges and Invoices in Finances.
-        used = {key for film in HOME_FILMS for key, _labels in film['parts']}
-        self.assertEqual(used, {video['key'] for video in VIDEOS if not video.get('soon')})
-        tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
-        # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
-        self.assertEqual(tabs, ['horses', 'locations', 'finances', 'health', 'training', 'breeding'])
-        self.assertEqual(html.count('data-quick-soon'), 2)
+        # Decision of 10 December 2026: the demos move with the scroll, in a teal section, in this order.
+        # Notifications ("Never miss a thing") is the sixth (your request of the same day).
+        self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS],
+                         ['Horses', 'Locations', 'Owners', 'Finances', 'Health', 'Notifications'])
+        # Each demo takes 1.6 screens of scroll, each part that is coming 0.6 (your request: more resistance).
+        from .content import SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH
+        self.assertEqual((SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH), (1.6, 0.6))
+        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 10.8"', html)
+        tabs = re.findall(r'role="tab" id="sd-tab-([a-z]+)"', html)
+        # Training and Breeding come last, greyed under "Coming soon", each with a still.
+        self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'notifications', 'training',
+                                'breeding'])
         self.assertIn('Coming soon</span>', html)
         self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
-        self.assertIn('id="quick-breeding" role="tabpanel"', html)
-        # One line under the tabs, with no vertical scroll bar (a negative margin made one).
-        self.assertIn('class="mk-tabline', html)
-        self.assertNotIn('-mb-px inline-flex h-11', html)
-        # A film cut from one full film links to it; a film cut from two links to each.
-        self.assertIn('href="/features/yard/#film-horses" class="mk-link inline-flex min-h-11 items-center">Watch the full video', html)
-        self.assertIn('href="/features/yard/#film-arrival" class="mk-link inline-flex min-h-11 items-center">Full video: A horse comes back', html)
-        self.assertIn('href="/features/office/#film-charges"', html)
-        self.assertIn('href="/features/office/#film-office"', html)
-        # Health shows the vet and the condition tracker.
-        self.assertIn('Vet visits and conditions', html)
-        self.assertIn('<li>Injuries and conditions, followed up</li>', html)
-        self.assertNotIn("<li>What&#x27;s due, and what&#x27;s overdue</li>", html)
-        self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
+        self.assertIn('id="sd-breeding" role="tabpanel"', html)
+        self.assertEqual(html.count('Coming very soon</span>'), 2)
+        # A visitor can skip the demos, and each one links its full film on its area's page.
+        self.assertIn('href="#features"', html)
+        self.assertIn('Skip the demos', html)
+        self.assertIn('href="/features/yard/#film-horses" class="sd-link">Watch the full video', html)
+        self.assertIn('href="/features/office/#film-office" class="sd-link">Watch the full video', html)
+        # The tabs (and their hidden words) stay in their row: it is positioned (see the test above).
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'home.input.css').read_text()
+        self.assertIn('.sd-tabs { position: relative;', css)
+        self.assertNotIn('data-quick', html)  # The film tabs are gone.
+
+    def test_dashboard_to_horses(self):
+        from .content import SCROLL_DEMOS, SD_HORSES
+
+        html = self.client.get('/').content.decode()
+        # The Horses demo, built from screenshots of the app: its steps go to the page as JSON.
+        self.assertIn('<script id="sd-steps-horses" type="application/json">', html)
+        self.assertIn('Good morning, Sam', html)
+        self.assertIn('Vet visit for Fern – 1 white sock', html)
+        self.assertIn('Vet visit recorded for Fern', html)
+        for name, _about, owner, *_rest in SD_HORSES['rows']:
+            self.assertIn(escape(name), html)
+            self.assertIn(escape(owner), html)
+        # The calendar of December 2026 has more on it (your request), from Monday 30 November.
+        self.assertEqual(len(SD_HORSES['calendar']), 35)
+        self.assertGreaterEqual(len(SD_HORSES['events']), 12)
+        self.assertEqual([cell['day'] for cell in SD_HORSES['calendar'] if cell['today']], [10])
+        # Every place the pointer goes is on the screen.
+        horses = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'horses')
+        for step in horses['steps']:
+            if step.get('move'):
+                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
+        # Every name is invented: none from the yard's own screens.
+        for real in ('Macpherson', 'Hine', 'Darpoe', 'Maite', 'Hawkhill', 'Sandhills', 'Little Hatches', 'Grain store',
+                     'Fanny', 'Alaska', 'Antoinette', 'Assassen', 'Avicii', 'Ballerina', 'Caraluna', 'Chicane',
+                     'Distinta', 'Timbalund', 'Garrapata', 'Humpty', 'Shujaha', 'Apperelli'):
+            self.assertNotIn(real, html, real)
+
+    def test_locations_move_horse(self):
+        from .content import SCROLL_DEMOS, SD_LOCATIONS
+
+        html = self.client.get('/').content.decode()
+        self.assertIn('<script id="sd-steps-locations" type="application/json">', html)
+        self.assertIn('Move Saffron', html)
+        self.assertIn('Saffron moved successfully.', html)
+        # The stables keep horses after the move (your request): five, then four.
+        self.assertEqual(len(SD_LOCATIONS['stabled']), 5)
+        self.assertIn('<b class="sdl-before">5/8</b><b class="sdl-after">4/8</b>', html)
+        for _letter, name, _about, _horses in SD_LOCATIONS['sites']:
+            self.assertIn(escape(name), html)
+        # The real map and photo, with the place names taken off the map; the map keeps its credit.
+        self.assertIn('/static/marketing/see_it/loc-barn.webp', html)
+        self.assertIn('/static/marketing/see_it/horse-saffron.webp', html)
+        locations = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'locations')
+        for step in locations['steps']:
+            if step.get('move'):
+                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
+        for real in ('Ginger', 'Charlie', 'Stables top yard', 'Alicky', 'Annies', 'Somerford', 'Colgate'):
+            self.assertNotIn(real, html, real)
+
+    def test_office_often_invoices(self):
+        from .content import SCROLL_DEMOS, SD_OFFICE
+
+        html = self.client.get('/').content.decode()
+        # Your flow "Office Often Invoices", in two parts: Owners makes the invoice, Finances sends it.
+        for key in ('owners', 'finances'):
+            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
+        self.assertIn('Invoice INV00074 made for Mrs Helen Marsh', html)
+        self.assertIn('Sending INV00074 to Xero…', html)
+        self.assertIn('Invoice INV00074 sent to Mrs Helen Marsh and to Xero.', html)
+        self.assertEqual(SD_OFFICE['invoices'][0][0], 'INV00074')
+        for name, *_rest in SD_OFFICE['owners']:
+            self.assertIn(escape(name), html)
+        # Every place the pointer goes, in every demo, is on the screen.
+        for demo in SCROLL_DEMOS:
+            for step in demo.get('steps', []):
+                if step.get('move'):
+                    self.assertIn(f'data-sd-at="{step["move"]}"', html, (demo['key'], step['move']))
+        # No name, address, phone, email or bank detail from the yard's own screens: the PDF is drawn again.
+        for real in ('Maite', 'Marre', 'Osbourne', 'Darpoe', 'polofix', 'Coronation', 'Prestbury', 'GL52', 'GL54',
+                     'ifac', 'Panizzon', 'Buchanan', 'Menard', 'Howes', 'McKenna', 'Pelikana', 'Pasiva', 'Electra',
+                     'Prusia', 'Chopper', 'KingBob', 'Mal De Mer', 'malibu', 'stripe.com', '07793', '07980'):
+            self.assertNotIn(real, html, real)
+
+    def test_health_actions_and_notifications(self):
+        from .content import SD_HEALTH, SD_NOTES
+
+        html = self.client.get('/').content.decode()
+        for key in ('health', 'notifications'):
+            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
+        # Health: a farrier visit takes a horse off the due list; a vet visit's photo opens (your request).
+        self.assertIn('Add farrier visit', html)
+        self.assertEqual(len(SD_HEALTH['due']), 6)
+        self.assertIn('Farrier visit saved for Bramble', html)
+        self.assertIn('class="sdhe-viewer"', html)
+        # Notifications: "Never miss a thing", with reminders by email and WhatsApp (your request).
+        self.assertIn('Never miss a thing.', html)
+        # The reminder comes from Cgate to the yard team; the reply YES marks it as done (your words).
+        self.assertIn('Reminder: 3 horses need their vaccination', html)
+        self.assertIn('Reply YES to mark it as done.', html)
+        self.assertIn('WhatsApp to Sam Carter', html)
+        self.assertIn('Marked as done on WhatsApp', html)
+        for _icon, title, *_rest in SD_NOTES:
+            self.assertIn(escape(title), html)
+        # Notifications has no film: no link to one.
+        self.assertNotIn('#film-None', html)
+        for real in ('Chandra', 'Charlies', 'Gloria', 'Martini', 'Nelly', 'Viana', 'Jenga', 'Pinkie', 'TLP',
+                     'AG Pivars', 'alex the farrier', 'Majeem', 'Nesma', 'Sabina', 'Noropraz', 'Banks-Barn'):
+            self.assertNotIn(real, html, real)
+
+    def test_only_home_loads_the_demo_styles(self):
+        import gzip
+
+        from django.conf import settings
+
+        # The demos' styles are in their own file, so the other pages do not download them, and the
+        # shared marketing.css stays under its limit (core/tests/test_phone_speed.py).
+        self.assertIn('css/home.css', self.client.get('/').content.decode())
+        for name in ('marketing:pricing', 'marketing:about', 'marketing:contact'):
+            self.assertNotIn('css/home.css', self.client.get(reverse(name)).content.decode(), name)
+        static = settings.BASE_DIR / 'static' / 'css'
+        self.assertNotIn('.sd-tabs', (static / 'marketing.input.css').read_text())
+        self.assertLess(len(gzip.compress((static / 'home.css').read_bytes(), 9)), 20_000)
 
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
@@ -787,14 +945,10 @@ class HomeQuickVideoTests(TestCase):
             self.assertIn(f'/static/marketing/videos/{poster}.jpg', html)
 
     @FILMS
-    def test_with_the_films_on_line_each_tab_plays_its_home_film(self):
-        from .content import HOME_FILMS
-
-        html = self.client.get('/').content.decode()
-        for film in HOME_FILMS:
-            self.assertIn(f'<source src="https://videos.example.com/cgate/home/{film["key"]}.mp4" type="video/mp4">', html)
-        self.assertNotIn('/quick/', html)
-        self.assertEqual(html.count('<video'), len(HOME_FILMS))  # One for each tab: not Training or Breeding.
+    def test_with_the_films_on_line_home_shows_the_demos_not_films(self):
+        # The films are on the feature pages; Home shows the demos, which move with the scroll.
+        self.assertNotIn('<video', self.client.get('/').content.decode())
+        self.assertIn('<video', self.client.get(reverse('marketing:feature', args=['yard'])).content.decode())
 
     def test_each_home_film_keeps_steps_that_its_full_films_have(self):
         from .content import HOME_FILMS
@@ -812,6 +966,15 @@ class HomeQuickVideoTests(TestCase):
                     length += starts[texts.index(label) + 1] - starts[texts.index(label)]
             # About 10 to 16 seconds once faster (quick.py).
             self.assertLess(length / film['speed'], 17.5, film['key'])
+
+    @FILMS
+    def test_on_a_phone_the_steps_fold_and_the_points_run_on(self):
+        # Decision of 10 December 2026: the feature pages fit a phone. The steps are open in the markup (a wide
+        # screen, no script); js/marketing.js folds them on a phone, under "Steps in this video (n)".
+        html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        self.assertIn('<details class="group/steps mt-3 sm:mt-5" open data-steps>', html)
+        self.assertRegex(html, r'sm:hidden[^"]*">Steps in this video \(\d+\)')
+        self.assertIn("max-sm:inline max-sm:not-last:after:mx-1.5", html)
 
     def test_locations_leads_the_yard_page(self):
         html = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()

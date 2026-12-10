@@ -617,6 +617,9 @@
     {% include 'locations/_barn_plan.html' %}
     {% endif %}
 
+    {% comment %}The horses here. The pop-up's arrows step through them in
+    this order (data-popup-steps, includes/_popup_sheet.html).{% endcomment %}
+    <div class="space-y-4" data-popup-steps data-testid="horses-here">
     <div class="card overflow-hidden">
         {% if barn_tray %}
         {# The tray: in the barn, in no stable. #}
@@ -655,7 +658,7 @@
                         <td data-label="Name" data-slot="name">
                             <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad"
                    hx-get="{% url 'horse_preview' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                   data-popup-title="{{ horse.name }}">
+                   data-popup-title="{{ horse.name }}" data-popup-step>
                                 {{ horse.name }}
                             </a>
                         </td>
@@ -718,13 +721,14 @@
             <li class="flex items-center justify-between gap-3 px-4 py-3">
                 <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad truncate"
                    hx-get="{% url 'horse_preview' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                   data-popup-title="{{ horse.name }}">{{ horse.name }}</a>
+                   data-popup-title="{{ horse.name }}" data-popup-step>{{ horse.name }}</a>
                 <span class="text-sm text-sage shrink-0">{% if horse.home_name %}Lives in {{ horse.home_name }} &middot; {% endif %}since {{ horse.turnout_since|date:"j M Y" }}</span>
             </li>
             {% endfor %}
         </ul>
     </div>
     {% endif %}
+    </div>
 
     {% comment %}Same bulk bar as the Horses list: tick horses, pick any
     action (move, departure dates, health records) and apply it in the

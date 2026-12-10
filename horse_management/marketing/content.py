@@ -110,6 +110,40 @@ PEDIGREE = {
     'place': 'Barn A, box 4',
 }
 
+# "Location to Horse View", the Home hero's demo (_location_to_horse.html):
+# the fields on its map (the yard's own field names, with their state) and
+# the horses in The Big Field. The horses' names and owners are invented;
+# four rows have real photos (static/marketing/l2h/avatar-n.webp), the
+# second the horse of the quick view. (name, state, count, fill % or None)
+L2H_FIELDS = [
+    ('The Big Field', 'Grazing · in use · 9.2 ha', '6/18', 33),
+    ('Front field', 'Grazing · rested 98 days · 1.6 ha', '3', None),
+    ('Top Left of Drive', 'Grazing · in use · 1.4 ha', '1/6', 17),
+    ('Bottom field', 'Empty · 4.8 ha', '0/12', None),
+    ('Pony Paddocks', 'Rested · 17 days · 0.5 ha', '0', None),
+    ('Sheep race field', 'Rested · 94 days · 2.6 ha', '0', None),
+]
+L2H_HORSES = [
+    ('Juniper', 'Tom Hart', '10 Aug', ''),
+    ('Ember Lad', 'Helen Marsh', '19 Sep', 'marketing/l2h/avatar-1.webp'),
+    ('Kestrel', 'Raj Patel', '22 Sep', 'marketing/l2h/avatar-2.webp'),
+    ('Domino', 'Claire Moss', '25 Sep', 'marketing/l2h/avatar-3.webp'),
+    ('Maple', 'Amy Cole', '23 Nov', 'marketing/l2h/avatar-4.webp'),
+    ('Otis', 'Sarah Jones', '25 Nov', ''),
+]
+
+# The section under the hero (decision of 10 December 2026, as Notion's
+# second section): the invoice animation that was in the hero, then three
+# short columns. True of the app today (RESULTS).
+INVOICE_POINTS = [
+    ('Record it in the yard', 'Staff add a farrier visit or an extra to a horse from their phone. It goes on the '
+     'owner\'s next invoice.'),
+    ('Bill every owner in one batch', 'The month\'s invoices are made from the records: livery days, extras and '
+     'each co-owner\'s share.'),
+    ('Paid in Xero, paid in Cgate', 'Invoices go to the owner by email and to Xero. When an owner pays in Xero, the '
+     'invoice is marked paid in Cgate.'),
+]
+
 # The Manage area: not out yet. When they are out, they are in every
 # yard's price too. A design partner uses them first and helps shape them.
 # On Home each is a greyed tab after the films ("Coming soon"): a still of
@@ -240,6 +274,384 @@ HOME_FILMS = [
              'each one up.',
      'parts': [('health', ['Vet visits, with the reason and the cost', 'Injuries and conditions, followed up'])]},
 ]
+# "See it working" on Home, moved by the scroll (decision of 10 December
+# 2026; templates/marketing/_see_it.html). A tab for each, in this order,
+# then Training and Breeding (COMING). "film" is the full film (VIDEOS) that
+# "Watch the full video" opens, on its area's page; its poster is the
+# still without the script. "steps" (made from the screenshots of each
+# flow) moves the demo: each step has "at", how far through the demo's
+# scroll it happens (0 to 1); "on" and "off", the classes it sets on the
+# demo; "move", where the pointer goes (data-sd-at); "click"; and "cam",
+# the part of the screen to show on a phone (PARTS). Without steps, the
+# demo is its still.
+SCROLL_DEMOS = [
+    # "Dashboard to Horses" (templates/marketing/see_it/_horses.html).
+    {'key': 'horses', 'tab': 'Horses', 'icon': 'horses', 'film': 'horses',
+     'title': 'Horses',
+     'line': 'From the dashboard to any horse in two clicks. Record a vet visit, and it\'s on the horse\'s '
+             'timeline straight away.',
+     'caption': 'The dashboard shows the month\'s calendar and the yard\'s latest news. Horses opens the list of '
+                'horses. Fern\'s quick view opens, and a vet visit is recorded: Meadow Vets, an annual check, '
+                '£65.00. It shows at the top of Fern\'s timeline.',
+     'steps': [
+         {'at': .05, 'move': 'yard', 'cam': 'nav'},
+         {'at': .11, 'click': True, 'on': ['yard-open']},
+         {'at': .15, 'move': 'nav-horses'},
+         {'at': .21, 'click': True, 'on': ['at-list'], 'cam': 'list'},
+         {'at': .27, 'move': 'row'},
+         {'at': .33, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .40, 'move': 'record'},
+         {'at': .45, 'click': True, 'on': ['menu']},
+         {'at': .50, 'move': 'vet'},
+         {'at': .55, 'click': True, 'off': ['menu'], 'on': ['at-form'], 'cam': 'form'},
+         {'at': .60, 'move': 'vetpick'},
+         {'at': .64, 'click': True, 'on': ['vet-picked']},
+         {'at': .68, 'move': 'reason'},
+         {'at': .71, 'click': True, 'on': ['typed']},
+         {'at': .75, 'move': 'cost'},
+         {'at': .78, 'click': True, 'on': ['costed'], 'cam': 'formfoot'},
+         {'at': .82, 'move': 'save'},
+         {'at': .87, 'click': True, 'off': ['at-form'], 'on': ['done', 'toast'], 'cam': 'quickline', 'move': None},
+     ],
+     # On a phone, the part of the 1280 x 836 screen to show: [x, y, width, height].
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710], 'formfoot': [712, 126, 568, 710],
+               'quickline': [826, 268, 454, 568]}},
+    # "Locations Move Horse" (templates/marketing/see_it/_locations.html).
+    {'key': 'locations', 'tab': 'Locations', 'icon': 'locations', 'film': 'locations',
+     'title': 'Locations',
+     'line': 'Every field and stable on a map, with who\'s in each. Move a horse in a few clicks, and the whole '
+             'team sees it.',
+     'caption': 'The map of Hill Farm shows each field. Barns zooms in to the stables: five horses are there. '
+                'Saffron\'s quick view opens, and Saffron is moved to The Big Field. The stables then show four '
+                'horses.',
+     'steps': [
+         {'at': .04, 'move': 'site', 'cam': 'top'},
+         {'at': .09, 'click': True, 'on': ['sites']},
+         {'at': .13, 'move': 'site-hill'},
+         {'at': .17, 'click': True, 'off': ['sites']},
+         {'at': .21, 'move': 'barns', 'cam': 'panel'},
+         {'at': .25, 'click': True, 'on': ['at-barns'], 'cam': 'map'},
+         {'at': .31, 'move': 'barn', 'cam': 'panel'},
+         {'at': .35, 'click': True, 'on': ['at-barn']},
+         {'at': .40, 'move': 'horse'},
+         {'at': .44, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .50, 'move': 'move'},
+         {'at': .54, 'click': True, 'off': ['at-quick'], 'on': ['at-form'], 'cam': 'form'},
+         {'at': .58, 'move': 'newloc'},
+         {'at': .61, 'click': True, 'on': ['opts']},
+         {'at': .65, 'move': 'opt'},
+         {'at': .68, 'click': True, 'off': ['opts'], 'on': ['picked']},
+         {'at': .72, 'move': 'more'},
+         {'at': .75, 'click': True, 'on': ['more'], 'cam': 'formfoot'},
+         {'at': .80, 'move': 'go'},
+         {'at': .86, 'click': True, 'off': ['at-form'], 'on': ['moved', 'toast'], 'cam': 'panel', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'top': [200, 36, 520, 650], 'panel': [206, 86, 392, 490],
+               'map': [560, 86, 560, 700], 'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710],
+               'formfoot': [712, 126, 568, 710]}},
+    # "Office Often Invoices", your label (read as Office → Owner → Invoices), in two parts:
+    # Owners makes the invoice (see_it/_owners.html), Finances sends it (see_it/_finances.html).
+    {'key': 'owners', 'tab': 'Owners', 'icon': 'owners', 'film': 'office',
+     'title': 'Owners',
+     'line': 'Each owner\'s horses, charges and invoices in one place. Make the month\'s invoice from the '
+             'records in two clicks.',
+     'caption': 'The Office dashboard, then the list of owners. Helen Marsh\'s quick view shows her five horses '
+                'and one charge not billed yet. Create invoice shows each horse\'s livery and the farrier '
+                'visit, £920.00, and the invoice is made.',
+     'steps': [
+         {'at': .05, 'move': 'nav-owners', 'cam': 'nav'},
+         {'at': .12, 'click': True, 'on': ['at-list'], 'cam': 'list'},
+         {'at': .19, 'move': 'row'},
+         {'at': .25, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .33, 'move': 'create'},
+         {'at': .38, 'click': True, 'on': ['at-form'], 'cam': 'form'},
+         {'at': .47, 'move': 'preview', 'on': ['preview'], 'cam': 'formmid'},
+         {'at': .58, 'move': 'make', 'cam': 'formfoot'},
+         {'at': .65, 'click': True, 'off': ['at-form'], 'on': ['made', 'toast'], 'cam': 'quickfoot', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'quick': [826, 36, 454, 568], 'quickfoot': [826, 268, 454, 568], 'form': [712, 36, 568, 710],
+               'formmid': [712, 126, 568, 710], 'formfoot': [712, 126, 568, 710]}},
+    {'key': 'finances', 'tab': 'Finances', 'icon': 'invoicing', 'film': 'charges',
+     'title': 'Finances',
+     'line': 'Check each invoice, the owner and the PDF in one place. Send it, and it goes to the owner and to '
+             'Xero.',
+     'caption': 'The list of invoices: INV00074 for Helen Marsh is at the top, not sent yet. Its quick view shows '
+                'the invoice, the owner and the PDF. Send invoice emails it to Helen Marsh and sends it to Xero.',
+     'steps': [
+         {'at': .04, 'move': 'row', 'cam': 'list'},
+         {'at': .10, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .17, 'move': 'tab-owner'},
+         {'at': .21, 'click': True, 'on': ['tab-owner']},
+         {'at': .28, 'move': 'tab-pdf'},
+         {'at': .32, 'click': True, 'off': ['tab-owner'], 'on': ['tab-pdf']},
+         {'at': .40, 'move': 'tab-inv'},
+         {'at': .44, 'click': True, 'off': ['tab-pdf']},
+         {'at': .50, 'move': 'send'},
+         {'at': .55, 'click': True, 'on': ['sending'], 'cam': 'send', 'move': None},
+         {'at': .61, 'on': ['flying']},
+         {'at': .69, 'on': ['sent']},
+         {'at': .78, 'off': ['sending', 'flying'], 'on': ['synced', 'toast'], 'cam': 'quick'},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'list': [200, 36, 560, 700], 'quick': [826, 36, 454, 568],
+               'send': [466, 100, 548, 685]}},
+    # "Health Actions" (templates/marketing/see_it/_health.html).
+    {'key': 'health', 'tab': 'Health', 'icon': 'health', 'film': 'health',
+     'title': 'Health',
+     'line': 'See what\'s due and what\'s overdue. Log the farrier and the vet in seconds, with photos of '
+             'each injury.',
+     'caption': 'The Health page shows what is due. Farrier: six horses are due; a visit for Bramble is added, '
+                'and Bramble is no longer due. Vet: a visit for a cut leg has three photos; the first opens.',
+     'steps': [
+         {'at': .01, 'on': ['live']},
+         {'at': .04, 'move': 'nav-farrier', 'cam': 'nav'},
+         {'at': .09, 'click': True, 'on': ['at-farrier'], 'cam': 'list'},
+         {'at': .14, 'move': 'add'},
+         {'at': .18, 'click': True, 'on': ['at-form'], 'cam': 'form'},
+         {'at': .23, 'move': 'fhorse'},
+         {'at': .26, 'click': True, 'on': ['hopts']},
+         {'at': .30, 'move': 'hopt'},
+         {'at': .33, 'click': True, 'off': ['hopts'], 'on': ['hpicked']},
+         {'at': .37, 'move': 'fwork'},
+         {'at': .40, 'click': True, 'on': ['worked']},
+         {'at': .44, 'move': 'fcost'},
+         {'at': .47, 'click': True, 'on': ['priced']},
+         {'at': .51, 'move': 'fsave'},
+         {'at': .55, 'click': True, 'off': ['at-form'], 'on': ['saved', 'toast'], 'cam': 'list', 'move': None},
+         {'at': .62, 'move': 'nav-vet', 'off': ['toast'], 'cam': 'nav'},
+         {'at': .66, 'click': True, 'on': ['at-vet'], 'cam': 'list'},
+         {'at': .72, 'move': 'photo'},
+         {'at': .76, 'click': True, 'on': ['at-photo'], 'cam': 'photo', 'move': None},
+         {'at': .84, 'on': ['zoom']},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'form': [712, 36, 568, 710], 'photo': [236, 60, 560, 700]}},
+    # "Notifications", tagline "Never miss a thing" (templates/marketing/see_it/_notifications.html).
+    {'key': 'notifications', 'tab': 'Notifications', 'icon': 'bell', 'film': None,
+     'title': 'Notifications',
+     'line': 'Never miss a thing. What needs doing comes to you, with reminders by email and WhatsApp. Reply '
+             'YES, and it\'s done.',
+     'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, a lot board not '
+                'started. Needs action shows a vaccination that is five days overdue for three horses. Cgate sends '
+                'a reminder by email and WhatsApp; the reply YES marks the vaccination as done.',
+     'steps': [
+         {'at': .05, 'move': 'nav-notes', 'cam': 'nav'},
+         {'at': .11, 'click': True, 'on': ['at-notes'], 'cam': 'panel'},
+         {'at': .21, 'move': 'tab-need'},
+         {'at': .26, 'click': True, 'on': ['need']},
+         {'at': .34, 'move': 'remind'},
+         {'at': .39, 'click': True, 'on': ['reminding'], 'cam': 'cards', 'move': None},
+         {'at': .48, 'on': ['delivered']},
+         {'at': .57, 'on': ['replied']},
+         {'at': .66, 'on': ['recorded']},
+         {'at': .76, 'on': ['toast'], 'cam': 'panel'},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 300, 470, 536], 'panel': [200, 36, 460, 575],
+               'cards': [650, 100, 600, 750]}},
+]
+# "Dashboard to Horses": what the screens show. Every name is invented;
+# the photos are real (static/marketing/see_it/).
+SD_HORSES = {
+    # The calendar: (day of December 2026, kind, words). Kinds: health, farrier, yard, office.
+    'events': [
+        (1, 'farrier', 'Farrier · 4'), (3, 'health', 'Vet · Clover'), (7, 'health', 'Worming · 12'),
+        (8, 'health', 'Dentist · 3'), (10, 'yard', 'Lot board'), (10, 'farrier', 'Farrier · 2'),
+        (11, 'health', 'Egg counts'), (14, 'health', 'Vaccinations · 6'), (16, 'yard', 'Hay delivery'),
+        (18, 'farrier', 'Farrier · 5'), (21, 'yard', 'Arrival · Copper'), (23, 'office', 'Invoices out'),
+        (28, 'health', 'Worming · 9'), (30, 'health', 'Physio · Briar'),
+    ],
+    # The yard's timeline: (date, kind, horses, words).
+    'timeline': [
+        ('Sunday · 6 Dec', 'stable', ['Copper'], 'Given a stable in Barn A'),
+        ('Friday · 4 Dec', 'vet', ['Clover'], 'Vet visit · Lame front left'),
+        ('Thu 3 Dec', 'vet', ['Blue Moon'], 'Vet visit · Check up'),
+        ('Tue 1 Dec', 'vet', ['Briar'], 'Vet visit · Cut front leg'),
+        ('Sat 28 Nov', 'stable', ['Gale'], 'Left Long Meadow'),
+        ('Wed 25 Nov', 'stable', ['Hazel'], 'Moved from Barn A to Top Field'),
+        ('Mon 23 Nov', 'stable', ['Holly', 'Indie'], 'Moved from Mare Paddock to Top Field'),
+    ],
+    # The list of horses: (name, about, owner, no passport, location, photo under static/marketing/, 'icon' or '').
+    'rows': [
+        ('Aurora – 2 white socks', '13yo · Bay · Mare', 'Mrs Helen Marsh', True, 'Top Field', 'l2h/avatar-1.webp'),
+        ('Ballad – 4 white socks', '15yo · Chestnut · Mare', 'Mrs Helen Marsh', True, 'Top Field', 'l2h/avatar-2.webp'),
+        ('Beacon', 'Gelding', 'Tom Hart', False, 'Barn A', ''),
+        ('Blue Moon', '7yo · Bay · Gelding', 'Mr Raj Patel', True, 'Long Meadow', 'l2h/avatar-3.webp'),
+        ('Bramble', '18yo · Bay · Mare', 'Ms Claire Moss', False, 'Barn A', 'icon'),
+        ('Briar', '8yo · Bay · Mare', 'Amy Cole', True, 'River Field', 'l2h/avatar-4.webp'),
+        ('Caspian', '14yo · Bay · Gelding', 'Mrs Helen Marsh', True, 'Top Field', 'icon'),
+        ('Clover – 1 white sock', '15yo · Bay · Mare', 'Mrs Helen Marsh', True, 'Top Field', 'l2h/avatar-1.webp'),
+        ('Copper', '8yo · Brown · Mare', 'Olivia Reed', False, 'Orchard Field', 'l2h/avatar-2.webp'),
+        ('Fern – 1 white sock', '10yo · Brown · Mare', 'Olivia Reed', False, 'Orchard Field', 'see_it/avatar-bay.webp'),
+        ('Flint', 'Grey · Gelding', 'Mr Peter Lowe', False, 'Mare Paddock', 'l2h/avatar-4.webp'),
+        ('Gale', '9yo · Chestnut · Mare', 'Ms Nina Shah', False, 'River Field', 'l2h/avatar-1.webp'),
+        ('Hazel', '17yo · Chestnut · Gelding', 'Mr Mark Ellis', False, 'Barn A', 'icon'),
+        ('Holly', '12yo · Bay · Gelding', 'Mr Mark Ellis', False, 'Top Field', 'l2h/avatar-2.webp'),
+        ('Indie', '8yo · Bay · Mare', 'Ms Nina Shah', True, 'Mare Paddock', 'l2h/avatar-3.webp'),
+    ],
+}
+
+
+def _sd_calendar():
+    """December 2026 for the dashboard, from Monday 30 November: one dict a day, with its events."""
+    events = {}
+    for day, kind, words in SD_HORSES['events']:
+        events.setdefault(day, []).append((kind, words))
+    days = [(30, False)] + [(day, True) for day in range(1, 32)] + [(day, False) for day in (1, 2, 3)]
+    return [{'day': day, 'out': not here, 'weekend': n % 7 >= 5, 'today': here and day == 10,
+             'events': events.get(day, []) if here else []} for n, (day, here) in enumerate(days)]
+
+
+SD_HORSES['calendar'] = _sd_calendar()
+
+# "Locations Move Horse": what the screens show. Every name is invented;
+# the map and the photo are real (the place names are taken off the map).
+SD_LOCATIONS = {
+    # The site menu: (letter, name, about, horses).
+    'sites': [
+        ('', 'All sites', '40 fields · 1 barn · 37 on the map', 60),
+        ('A', 'Ash Farm', '9 fields · 8 on the map', 0),
+        ('B', 'Brook Lodge', '8 fields · 6 on the map', 0),
+        ('H', 'Hill Farm', '7 fields · 1 barn · 7 on the map', 11),
+        ('M', 'Meadow End', '16 fields · 16 on the map', 49),
+    ],
+    # The fields: (name, state, about, horses, of, fill).
+    'fields': [
+        ('The Big Field', 'Grazing', 'in use · 9.2 ha', 6, 18, 33),
+        ('Front field', 'Grazing', 'rested 98 days · 1.6 ha', 3, 0, 0),
+        ('Top Left of Drive', 'Grazing', 'in use · 1.4 ha', 1, 6, 17),
+        ('Bottom field', 'Empty', '4.8 ha', 0, 12, 0),
+        ('Pony Paddocks', 'Rested', 'rested 17 days · 0.5 ha', 0, 0, 0),
+        ('Sheep race field', 'Rested', 'rested 94 days · 2.6 ha', 0, 0, 0),
+    ],
+    'barn': 'Main Yard Stables',
+    # The horses in the stables: (name, owner, since, photo). The first is moved.
+    'stabled': [
+        ('Saffron', 'Mr Tom Hart', '1 Nov', 'see_it/avatar-saffron.webp'),
+        ('Bramble', 'Ms Claire Moss', '14 Oct', 'l2h/avatar-1.webp'),
+        ('Copper', 'Olivia Reed', '2 Oct', 'l2h/avatar-2.webp'),
+        ('Juniper', 'Mr Raj Patel', '20 Sep', 'l2h/avatar-3.webp'),
+        ('Maple', 'Amy Cole', '4 Sep', 'l2h/avatar-4.webp'),
+    ],
+    # Where Saffron can go: (name, spaces free).
+    'to': [('The Big Field', 12), ('Top Left of Drive', 5), ('Bottom field', 12), ('Front field', 3)],
+}
+# "Office Often Invoices": what the screens show. Every name, number and
+# address is invented: none comes from the yard's own screens.
+SD_OFFICE = {
+    'events': [
+        (1, 'office', 'Invoices out'), (5, 'office', 'Xero sync'), (9, 'health', 'Vet bills · 3'),
+        (12, 'office', 'Payments due'), (18, 'farrier', 'Farrier bills'), (23, 'office', 'Statements'),
+        (30, 'office', 'Month end'),
+    ],
+    # The timeline of charges: (date, horses, words, amount).
+    'timeline': [
+        ('Wed 9 Dec', ['Clover'], 'Farrier charge', '£95.00'),
+        ('Mon 7 Dec', ['Aurora', 'Ballad', 'Caspian'], 'Vaccination charge', '£180.00'),
+        ('Fri 4 Dec', ['Copper'], 'Vet visit · Lame front left', '£65.00'),
+        ('Tue 1 Dec', ['Mr Raj Patel'], 'Payment received · INV00061', '£516.90'),
+        ('Fri 27 Nov', ['Briar'], 'Farrier charge', '£25.00'),
+        ('Mon 23 Nov', ['Holly', 'Indie'], 'Hay delivery', '£60.00'),
+    ],
+    # The owners: (name, contact, horses, balance).
+    'owners': [
+        ('Amy Cole', 'amy.cole@example.com', 2, '—'), ('Ben Fisher', '', 0, '—'),
+        ('Ms Claire Moss', '07700 900321', 1, '—'), ('Dan Price', '', 3, '£120.00'),
+        ('Emma Lloyd', 'emma@example.com', 1, '—'), ('Mrs Helen Marsh', 'helen.marsh@example.com', 5, '—'),
+        ('Isla Grant', '', 0, '—'), ('James Whitlock', 'james@example.com', 3, '£340.00'),
+        ('Lucy Grant', '07700 900654', 2, '—'), ('Mr Mark Ellis', '', 2, '—'),
+        ('Ms Nina Shah', 'nina.shah@example.com', 3, '£400.00'), ('Olivia Reed', '', 2, '—'),
+        ('Mr Peter Lowe', '07700 900987', 1, '—'), ('Mr Raj Patel', 'raj@example.com', 1, '—'),
+        ('Sarah Jones', 'sarah.jones@example.com', 4, '—'), ('Tom Hart', '', 2, '—'),
+    ],
+    # Helen Marsh's horses: (name, age, colour, sex, location).
+    'horses': [
+        ('Aurora', '13yo', 'Bay', 'Mare', 'Top Field'), ('Ballad', '15yo', 'Chestnut', 'Mare', 'Top Field'),
+        ('Caspian', '14yo', 'Bay', 'Gelding', 'Top Field'), ('Clover', '15yo', 'Bay', 'Mare', 'Top Field'),
+        ('Dancer', '18yo', 'Chestnut', 'Gelding', 'Long Meadow'),
+    ],
+    # The invoices: (number, owner, period, total, sent, due).
+    'invoices': [
+        ('INV00074', 'Mrs Helen Marsh', '1 Nov – 30 Nov 2026', '£920.00', False, '30 Dec 2026'),
+        ('INV00073', 'James Whitlock', '1 Nov – 30 Nov 2026', '£340.00', True, '30 Dec 2026'),
+        ('INV00072', 'Ms Nina Shah', '1 Nov – 30 Nov 2026', '£400.00', True, '30 Dec 2026'),
+        ('INV00071', 'Dan Price', '1 Nov – 30 Nov 2026', '£733.00', True, '30 Dec 2026'),
+        ('INV00070', 'Sarah Jones', '1 Oct – 31 Oct 2026', '£1,280.00', True, '30 Nov 2026'),
+        ('INV00069', 'Mr Mark Ellis', '1 Oct – 31 Oct 2026', '£671.00', True, '30 Nov 2026'),
+        ('INV00068', 'Lucy Grant', '1 Oct – 31 Oct 2026', '£1,397.00', True, '30 Nov 2026'),
+        ('INV00067', 'Olivia Reed', '1 Oct – 31 Oct 2026', '£1,672.50', True, '30 Nov 2026'),
+        ('INV00066', 'Tom Hart', '1 Oct – 31 Oct 2026', '£861.50', True, '30 Nov 2026'),
+        ('INV00065', 'Amy Cole', '1 Oct – 31 Oct 2026', '£705.00', True, '30 Nov 2026'),
+        ('INV00064', 'Mr Raj Patel', '1 Oct – 31 Oct 2026', '£516.90', True, '30 Nov 2026'),
+    ],
+    # The new invoice's lines: (horse, words, amount).
+    'lines': [
+        ('Aurora', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Ballad', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Caspian', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Clover', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('', '18 Nov 2026: Farrier · shod all round', '£95.00'),
+        ('Dancer', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+    ],
+}
+SD_OFFICE['calendar'] = [
+    {**cell, 'events': [(kind, words) for day, kind, words in SD_OFFICE['events'] if day == cell['day'] and not cell['out']]}
+    for cell in SD_HORSES['calendar']
+]
+# "Health Actions": what the screens show. Every name is invented; the
+# photo is real.
+SD_HEALTH = {
+    # Farrier due: (horse, days overdue). The first gets its visit.
+    'due': [('Bramble', 87), ('Copper', 87), ('Hazel', 56), ('Juniper', 56), ('Maple and Otis', 56), ('Briar', 16)],
+    # Farrier records: (horse, date, work done, farrier, next due, cost).
+    'farrier': [
+        ('Clover', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Caspian', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Dancer', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Flint', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Gale', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Holly', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Indie', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Fern', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Saffron', '13 Oct 2026', 'Trim only', '–', '24 Nov 2026', '£20.00'),
+        ('Saffron', '19 Sep 2026', 'Trim only', 'J. Wright', '31 Oct 2026', '£10.00'),
+        ('Briar', '3 Sep 2026', 'Trim only', 'J. Wright', '15 Oct 2026', '£45.00'),
+        ('Juniper', '3 Sep 2026', 'Trim only', 'J. Wright', '15 Oct 2026', '£45.00'),
+    ],
+    # Vet visits: (horse, date, reason, for, vet, follow-up, cost, photos).
+    'vet': [
+        ('Saffron', '4 Dec 2026', 'Check up', '', '–', '–', '£0.00', False),
+        ('Bramble', '3 Dec 2026', 'Teeth rasp', '', 'Meadow Vets', '–', '£45.00', False),
+        ('Saffron', '1 Dec 2026', 'Cut front leg', '', 'Meadow Vets', '2 Dec 2026', '£85.00', False),
+        ('Saffron', '28 Nov 2026', 'Cut leg out hacking', 'For Cut to left hind hock', '–', '–', '£0.00', True),
+        ('Copper', '27 Oct 2026', 'Medication', '', 'Meadow Vets', '–', '£60.10', False),
+        ('Fern', '8 Oct 2026', 'Field injury', '', 'Meadow Vets', '–', '£100.77', False),
+        ('Gale', '6 Oct 2026', 'Teeth', '', 'Dental Care', '–', '£22.00', False),
+        ('Hazel', '19 Sep 2026', 'Sedation', '', 'Meadow Vets', '–', '£10.00', False),
+    ],
+    # What is due soon, on the Health page: (what, horses, when, overdue).
+    'soon': [
+        ('Vaccination · flu and tetanus', 'Holly, Indie, Gale', '5 days overdue', True),
+        ('Farrier', 'Bramble, Copper and 4 more', '87 days overdue', True),
+        ('Worming', 'Aurora, Ballad', 'Due 14 Dec', False),
+        ('Dentist', 'Copper', 'Due 18 Dec', False),
+        ('Vet follow-up · cut front leg', 'Saffron', 'Due 21 Dec', False),
+    ],
+}
+# "Notifications": (icon, title, line, when, kind). Kinds: need (needs action), overdue, plain.
+SD_NOTES = [
+    ('training', 'Today\'s lot board is not started', '1 lot with horses', 'Today', 'need'),
+    ('invoicing', 'INV00074 sent', 'Emailed to Mrs Helen Marsh, and in Xero', 'Just now', 'plain'),
+    ('health', 'Vet visit recorded for Fern', 'Annual check · Meadow Vets · £65.00', '1 hour ago', 'plain'),
+    ('locations', 'Saffron moved', 'To The Big Field, Hill Farm · 10 Dec', '2 hours ago', 'plain'),
+    ('health', 'Holly, Indie, Gale', 'Vaccination · flu and tetanus booster · 3 horses, one visit', '5 days overdue',
+     'overdue'),
+    ('locations', 'Copper arrived', 'At Main Yard Stables, Hill Farm · 5 Dec', '3 days ago', 'plain'),
+]
+# How much scroll each stop takes, in screens: a demo, and a part that is coming. Raised from 1 and
+# 0.5 on 10 December 2026 (your request: more resistance).
+SCROLL_DEMO_LENGTH = 1.6
+SCROLL_SOON_LENGTH = 0.6
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it
 # (js/marketing.js). Screen readers hear the whole list once.

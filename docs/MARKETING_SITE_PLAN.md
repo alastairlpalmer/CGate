@@ -59,6 +59,49 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home and Contact, 9 December 2026 (your feedback):** the film section's lead says what the joined-up records do for a yard. "Better records in the yard" is one screen: one "See all the features" button to `/features/yard/`, Yard and Office side by side with each part by name, and "One record, used everywhere" (`content.JOINED`): 4 jobs in the yard and what each does in the office. On first view they light up once, under 5 seconds, with the parts they use. The menu's Features, `/features/` (301) and About's link go to `/features/yard/`, not to Home. Beside "A horse CRM for your whole yard", an invented racehorse's pedigree (`content.PEDIGREE`) builds as the page scrolls, then opens as its horse page in the app (`_pedigree_build.html`). Later the same day (your feedback): the build is slower (it uses most of the time the picture is in the window), and at the end a camera moves back from the tree to show the whole horse page round it: the side bar, the horse, its owner and box, its timeline and record. Invented data only. Contact is one short screen: the heading and next steps on the left, the form on the right, Send in view on a laptop.
 
+### Home like Notion: "Location to Horse View" (your request of 10 December 2026)
+
+What you like on notion.com: the centred heading, and the demo of the app in a window on a painted background, so it looks like the app on someone's screen.
+
+1. **Hero.** Centred heading and lead on a light background. Under them, a browser window with the app in it, on a painted background in our own colours (made for us; not Notion's picture). Internal name of the flow: **Location to Horse View**.
+2. **The flow**, animated with a pointer, about 20 seconds, with a pause button:
+   1. Locations: the map of the yard, and the list of fields.
+   2. A click on The Big Field: the map zooms in, and the field's panel shows its horses.
+   3. A click on a horse: its quick view slides in, with its photo.
+   4. Open full profile: the horse's page, with its placement, pedigree, due list, timeline and record.
+   5. Treatment: "Cold hosed" is chosen and recorded; it shows at the top of the timeline.
+3. **Real pictures, invented words.** The map and the horse photos are real (from your yard). Every name on the screen is invented: horses, owners, the site ("Hill Farm"), the pedigree, the user ("Sam Carter"). The road and farm names on the map are taken out, so the picture does not show where the yard is. The map keeps "© OpenStreetMap contributors".
+4. **On a phone**, the camera moves to the part in use, so the words can be read. With less motion asked for, one still of the horse's page shows.
+5. **The section below the hero** (as Notion's second section): a centred heading, the invoice animation that was in the hero (a farrier visit to a paid invoice in Xero) in the middle, with a few small icons round it, and three short columns under it.
+6. **The header** is white on every page: there is no dark hero for it to sit on now.
+
+Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home.
+
+### "See it working", moved by the scroll (your request of 10 December 2026)
+
+The section "Automate your office – give them a platform that works" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.
+
+1. **Look.** The full section is teal (forest). The tabs are on the left, one under the other: Horses, Locations, Owners, Finances, Health, Notifications. Then "Coming soon", with Training and Breeding greyed. The app in a browser window is on the right.
+2. **Scroll.** When the section reaches the top of the screen, it stays in place, and only the demo moves. Each demo takes about 1.6 screens of scroll, each part that is coming 0.6 (your choice 4A was 1 screen; raised the same day: more resistance). Scroll faster and it moves faster; scroll up and it goes back. Training and Breeding are the last stops: a still picture, a "Coming soon" banner and the design partner link. After them, the page scrolls on. The section stays in place with CSS "sticky": the page does not take control of the mouse wheel.
+3. **The open tab** shows one line and a thin progress bar, and one "Watch the full video" link (your choice 3A). The 4 points go.
+4. **A click on a tab** goes to the start of that demo. A "Skip the demos" link is at the top.
+5. **Phones (your choice 1A):** the same scroll. A short row of tabs is above the demo, and the view moves to the part in use, as in the hero.
+6. **The flows:** new flows from your screenshots, so they do not repeat the hero or the invoice section. The invoice section stays.
+7. **Less motion asked for:** the section does not stay in place; each tab shows the last step of its demo, still. **Without the script:** the stills, one under the other.
+8. **The films** go out of this section. They stay on the feature pages.
+
+Flows built from your screenshots (every name invented; real map and photos, with place names and a number plate taken out):
+- **Horses: "Dashboard to Horses".** The dashboard (more on the calendar) → Yard → Horses → a horse's quick view → + Record → Vet visit → saved, at the top of its timeline.
+- **Locations: "Locations Move Horse".** The map → the site menu → Barns (the map zooms in) → the stables, 5 of 8 in use → a horse's quick view → Move → The Big Field, More options → Move Horse. The stables then show 4 horses, not an empty page (your request).
+- **Owners and Finances: "Office Often Invoices"** (your label, read as Office → Owner → Invoices), in two parts. Owners: the Office dashboard → Owners → an owner's quick view → Create invoice, with the preview → made. Finances: the invoices → the new one's quick view (Invoice, Owner, PDF) → Send invoice: an animation shows it go from Cgate to Xero; it is emailed to the owner too. The PDF is drawn again with invented details: no real address or bank details.
+- **Health: "Health Actions"**, with more moving (your request): the Health page (what is due) → Farrier: six horses due → a visit is added, and the horse leaves the due list → Vet → a visit's photo opens and zooms in (your request: a photo in the scroll).
+- **Notifications: "Never miss a thing"** (a new tab, your request): the notifications open over the Office page → Needs action → Remind owners: an email and a WhatsApp message go out (to develop) → Record for 3.
+- **Photos (your request of 10 December 2026):** your two bay horse photos are every horse picture in the demos (the hero, Fern, Saffron mirrored, the small round photos), and your photo of the stitched leg is in Health. All have a light colour grade. Check that you may use the bay photos on the site if they come from another website.
+- **WhatsApp (your correction):** the reminder comes from the Cgate app to the yard team: "Reminder: Holly, Indie and Gale need their flu and tetanus vaccination. Reply YES to mark it as done." The reply YES records it.
+- **The pointer** in the demos is about twice as large (your request).
+- **The heading stays in view** when the section freezes (your request): the heading and a one-line subheading are part of the frozen view, the side tabs line up with the top of the demo, and the demo fills the rest of the screen. Checked on 7 screen sizes, from a small phone to 1920 × 1080.
+
+
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
 - No small capitals above headings.
 - Feature points are plain lists, not small pills.
