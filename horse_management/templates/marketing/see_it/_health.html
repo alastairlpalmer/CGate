@@ -1,0 +1,151 @@
+{% load static %}{% comment %}
+"Health Actions" (decision of 10 December 2026): the Health demo of "See it
+working" (_see_it.html), made from screenshots of the app, with more moving
+(your request): the Health page → Farrier: six horses due → Add a record:
+Bramble, shod all round, £95.00 → saved: Bramble leaves the due list and is
+at the top of the records → Vet: a visit with three photos → the first photo
+opens and zooms in (your request: a photo in the scroll). Every name is
+invented (content.SD_HEALTH); the photo is real. The steps
+(content.SCROLL_DEMOS) are classes on the figure: at-farrier, at-form,
+hopts, hpicked, worked, priced, saved, toast, at-vet, at-photo, zoom.
+{% endcomment %}
+<div class="sd-screen sdh sdhe" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url"><span class="sdhe-u1">c-gate.app/health</span><span class="sdhe-u2">c-gate.app/health/farrier</span><span class="sdhe-u3">c-gate.app/health/vet</span></span>
+    </div>
+    <div class="l2h-app">
+        <div class="l2h-side">
+            <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-6 w-6" %}<span>Cgate</span></p>
+            <p class="l2h-search"><span>Search</span><b>+</b></p>
+            <p class="l2h-nav">Dashboard</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard<span class="sdh-chev sdo-open">›</span></p>
+            <p class="l2h-nav is-sub">Horses</p>
+            <p class="l2h-nav is-sub">Locations</p>
+            <p class="l2h-nav is-sub sdhe-navhealth">Health<span class="sdh-chev sdo-open">›</span></p>
+            <p class="l2h-nav is-sub sdhe-sub2 sdhe-navfarrier" data-sd-at="nav-farrier">Farrier</p>
+            <p class="l2h-nav is-sub sdhe-sub2 sdhe-navvet" data-sd-at="nav-vet">Vet</p>
+            <p class="l2h-nav is-sub sdhe-sub2">Conditions</p>
+            <p class="l2h-nav is-sub">Feed</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage<span class="sdh-chev">›</span></p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office<span class="sdh-chev">›</span></p>
+            <div class="sdh-sidefoot">
+                <p class="l2h-nav">Notifications<i>7</i></p>
+                <p class="l2h-nav">Settings</p>
+                <p class="l2h-nav">Support</p>
+            </div>
+            <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+        </div>
+
+        <div class="l2h-main">
+            {# ── Health ── #}
+            <div class="sdh-dash sdhe-over">
+                <p class="sdh-hello">Health</p>
+                <p class="sdh-sub2">Health records across all horses</p>
+                <div class="sdh-stats sdhe-stats">
+                    <p class="is-alert"><span>Overdue</span><b>2</b><small>Worming and farrier</small></p>
+                    <p><span>Due in 30 days</span><b>5</b><small>Vaccinations and vet</small></p>
+                    <p class="is-alert"><span>Farrier due</span><b>6</b><small>6 overdue</small></p>
+                    <p><span>Active conditions</span><b>2</b><small>Not resolved</small></p>
+                </div>
+                <div class="sdh-cols sdhe-cols">
+                    <div class="sdh-card sdhe-soon">
+                        <p class="sdh-nearhead"><b>Due soon</b><span>Next 30 days</span></p>
+                        {% for what, horses, when, overdue in sd_health.soon %}
+                        <p class="sdhe-soonrow{% if overdue %} is-over{% endif %}" style="--i: {{ forloop.counter0 }}"><span class="sdh-tlicon {% if overdue %}k-stable{% else %}k-vet{% endif %}">{% include "marketing/_icon.html" with name="health" cls="h-3.5 w-3.5" %}</span><span><b>{{ what }}</b><small>{{ horses }}</small></span><em>{{ when }}</em></p>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <div class="sdh-card sdhe-vtl">
+                            <p class="sdh-tlhead"><b>Vet timeline</b><span>Vet →</span></p>
+                            <p class="sdh-tldate">Friday · 4 Dec</p><p class="sdh-tlrow"><span class="sdh-tlicon k-vet">{% include "marketing/_icon.html" with name="health" cls="h-3.5 w-3.5" %}</span><span><i>Saffron</i> Vet visit · Check up</span></p>
+                            <p class="sdh-tldate">Thu 3 Dec</p><p class="sdh-tlrow"><span class="sdh-tlicon k-vet">{% include "marketing/_icon.html" with name="health" cls="h-3.5 w-3.5" %}</span><span><i>Bramble</i> Vet visit · Teeth rasp</span></p>
+                            <p class="sdh-tldate">Tue 1 Dec</p><p class="sdh-tlrow"><span class="sdh-tlicon k-vet">{% include "marketing/_icon.html" with name="health" cls="h-3.5 w-3.5" %}</span><span><i>Saffron</i> Vet visit · Cut front leg</span></p>
+                        </div>
+                        <div class="sdh-card sdhe-cond">
+                            <p class="sdh-tlhead"><b>Active conditions</b><span>Conditions →</span></p>
+                            <p class="sdhe-condrow"><span><b>Saffron</b><small>Cut front leg</small></span><i>Active</i></p>
+                            <p class="sdhe-condrow"><span><b>Fern</b><small>Wound near the withers</small></span><i class="is-watch">Monitoring</i></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# ── Farrier ── #}
+            <div class="sdh-list sdhe-farrier">
+                <p class="sdh-listhead"><span><b>Farrier</b><span class="sdh-sub2">Farrier records, the visits from the farrier's phone, and the list for the farrier.</span></span><span class="sdf-btns"><i>Print QR code</i><i class="is-make" data-sd-at="add">+&ensp;Add a record</i></span></p>
+                <p class="sdhe-tabs"><i class="is-on">Records</i><i>Visits from the farrier's phone</i><i>Farrier's list</i></p>
+                <div class="sdh-card sdhe-due">
+                    <p class="sdhe-duehead"><b>Due</b><i><span class="sdhe-n6">6</span><span class="sdhe-n5">5</span></i></p>
+                    <p class="sdhe-chips">{% for horse, days in sd_health.due %}<span class="sdhe-chip{% if forloop.first %} is-done{% endif %}"><b>{{ horse }}</b> {{ days }} days overdue</span>{% endfor %}</p>
+                </div>
+                <div class="sdh-card sdh-table">
+                    <p class="sdt-row sdh-colhead" style="--cols: minmax(0, 1fr) 110px 120px 110px 110px 74px 40px"><span>Horse</span><span>Date</span><span>Work done</span><span>Farrier</span><span>Next due</span><span>Cost</span><span></span></p>
+                    <p class="sdt-row sdhe-newrow" style="--cols: minmax(0, 1fr) 110px 120px 110px 110px 74px 40px"><b>Bramble</b><span>10 Dec 2026</span><span>Shod all round</span><span>J. Wright</span><span>21 Jan 2027</span><span>£95.00</span><span class="sdt-acts">Edit</span></p>
+                    {% for horse, date, work, farrier, next, cost in sd_health.farrier %}
+                    <p class="sdt-row" style="--cols: minmax(0, 1fr) 110px 120px 110px 110px 74px 40px"><b>{{ horse }}</b><span>{{ date }}</span><span>{{ work }}</span><span>{{ farrier }}</span><span>{{ next }}</span><span>{{ cost }}</span><span class="sdt-acts">Edit</span></p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {# ── Vet ── #}
+            <div class="sdh-list sdhe-vet">
+                <p class="sdh-listhead"><span><b>Vet</b><span class="sdh-sub2">Vet visits and vaccinations for all horses</span></span><span class="sdf-btns"><i class="is-make">+&ensp;Add vet visit</i></span></p>
+                <p class="sdhe-tabs"><i class="is-on">Vet visits</i><i>Vaccinations</i></p>
+                <div class="sdh-card sdh-table">
+                    <p class="sdt-row sdh-colhead" style="--cols: 130px 110px minmax(0, 1fr) 120px 100px 80px 40px"><span>Horse</span><span>Date</span><span>Reason</span><span>Vet</span><span>Follow-up</span><span>Cost</span><span></span></p>
+                    {% for horse, date, reason, note, vet, follow, cost, photos in sd_health.vet %}
+                    <div class="sdt-row{% if photos %} sdhe-photorow{% endif %}" style="--cols: 130px 110px minmax(0, 1fr) 120px 100px 80px 40px"><b>{{ horse }}</b><span>{{ date }}</span><span class="sdhe-reason">{{ reason }}{% if note %}<small>{{ note }}</small>{% endif %}{% if photos %}<span class="sdhe-thumbs"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" data-sd-at="photo"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" class="is-b"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" class="is-c"></span>{% endif %}</span><span>{{ vet }}</span><span>{{ follow }}</span><span>{{ cost }}</span><span class="sdt-acts">Edit</span></div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="l2h-dim sdh-dim"></div>
+
+            {# ── Add farrier visit ── #}
+            <div class="sdh-form sdhe-form">
+                <p class="sdh-fbar"><span>✕</span><span>⤢</span></p>
+                <p class="sdh-ftitle">Add farrier visit</p>
+                <p class="sdh-label">Horse *</p>
+                <p class="sdh-in is-select sdl-newloc" data-sd-at="fhorse"><span class="sdhe-h0">Choose a horse…</span><span class="sdhe-h1">Bramble · 87 days overdue</span></p>
+                <div class="sdl-opts sdhe-opts">
+                    {% for horse, days in sd_health.due|slice:":4" %}<p{% if forloop.first %} data-sd-at="hopt"{% endif %}><b>{{ horse }}</b><small>{{ days }} days overdue</small></p>{% endfor %}
+                </div>
+                <div class="sdh-fgrid">
+                    <div><p class="sdh-label">Service</p><p class="sdh-in is-select">Shoeing</p></div>
+                    <div><p class="sdh-label">Date *</p><p class="sdh-in">10/12/2026</p><p class="sdh-dchips"><i>Yesterday</i><i class="is-on">Today</i><i>Tomorrow</i></p></div>
+                </div>
+                <div class="sdh-fgrid">
+                    <div><p class="sdh-label">Work done *</p><p class="sdh-in is-select" data-sd-at="fwork"><span class="sdhe-w0">Trim only</span><span class="sdhe-w1">Shod all round</span></p></div>
+                    <div><p class="sdh-label">Cost *</p><p class="sdh-in" data-sd-at="fcost">£&ensp;<span class="sdhe-c0">0.00</span><span class="sdhe-c1">95.00</span></p></div>
+                </div>
+                <p class="sdh-more"><b>›&ensp;More details</b> farrier, next due date, notes</p>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="fsave">Save</i></p>
+            </div>
+
+            <p class="l2h-toast sdh-toast sdhe-toast">✓ Farrier visit saved for Bramble · next due 21 Jan 2027</p>
+        </div>
+
+        {# ── The photo ── #}
+        <div class="sdhe-viewer">
+            <div class="sdhe-stage">
+                <p class="sdhe-vbar"><span>1 / 3</span><span class="sdhe-vtools"><i>−</i><i>+</i><i>↓</i></span></p>
+                <span class="sdhe-arrow">‹</span>
+                <div class="sdhe-photo"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"></div>
+                <span class="sdhe-arrow is-r">›</span>
+                <p class="sdhe-strip"><img class="is-on" src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"></p>
+            </div>
+            <div class="sdhe-info">
+                <p class="sdh-fbar"><span>✕</span></p>
+                <p class="sdhe-iname">Saffron</p>
+                <p class="sdhe-isub">Photo 1 of 3</p>
+                <p class="sdhe-ik">Type</p><p class="sdhe-iv">Vet visit</p>
+                <p class="sdhe-ik">Date</p><p class="sdhe-iv">Sat 28 Nov 2026</p>
+                <p class="sdhe-ik">Reason</p><p class="sdhe-iv">Cut leg out hacking</p>
+                <p class="sdhe-ik">For</p><p class="sdhe-iv">Cut to left hind hock</p>
+                <p class="sdhe-ifoot"><i class="is-del">Delete</i><i>Use as profile picture</i></p>
+            </div>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

@@ -1,5 +1,6 @@
 {% extends "marketing/base.html" %}
-{% load marketing_search static %}
+{% load cache_bust marketing_search static %}
+{% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">{% endblock %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
 {% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
@@ -54,7 +55,7 @@
     </div>
 </section>
 
-{% include "marketing/_quick_demo.html" %}
+{% include "marketing/_see_it.html" %}
 
 {# ── What's in Cgate: one button to the features, Yard and Office side by side, then "One record, used everywhere" (content.JOINED) ── #}
 <section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title" data-joins>

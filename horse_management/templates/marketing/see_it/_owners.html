@@ -1,0 +1,86 @@
+{% load static %}{% comment %}
+"Office Often Invoices", part 1 (decision of 10 December 2026): the Owners
+demo of "See it working" (_see_it.html), made from screenshots of the app.
+The Office dashboard → Owners → Helen Marsh's quick view → Create invoice
+(the preview of each horse's livery and the farrier visit) → the invoice is
+made. Part 2 sends it (_finances.html). Every name, number and address is
+invented (content.SD_OFFICE). It uses the hero's app parts (.l2h-*), the
+Horses demo's parts (.sdh-*) and the tables (.sdt-*). The steps
+(content.SCROLL_DEMOS) are classes on the figure: at-list, at-quick,
+at-form, preview, made, toast.
+{% endcomment %}
+<div class="sd-screen sdh sdo" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url"><span class="sdo-u1">c-gate.app/office</span><span class="sdo-u2">c-gate.app/owners</span></span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_office_side.html" with at="owners" %}
+
+        <div class="l2h-main">
+            {# ── The Office dashboard ── #}
+            {% include "marketing/see_it/_office_dash.html" %}
+
+            {# ── The owners ── #}
+            <div class="sdh-list">
+                <p class="sdh-listhead"><b>Owners</b><span class="sdh-plus">+</span></p>
+                <p class="sdh-views sdo-chips"><span class="sdh-seg"><i class="is-on">All</i><i>Owes money</i><i>Overdue</i><i>Email not arriving</i><i>No email</i></span><span class="sdo-sort">Largest balance first</span></p>
+                <div class="sdh-card sdh-table">
+                    <p class="sdh-thead"><b>31 owners</b></p>
+                    <p class="sdt-row sdh-colhead" style="--cols: 220px minmax(0, 1fr) 80px 90px 130px"><span>Name</span><span>Contact</span><span>Horses</span><span>Balance</span><span>Actions</span></p>
+                    {% for name, contact, horses, balance in sd_office.owners %}
+                    <p class="sdt-row{% if name == 'Mrs Helen Marsh' %} is-pick{% endif %}" style="--cols: 220px minmax(0, 1fr) 80px 90px 130px"{% if name == 'Mrs Helen Marsh' %} data-sd-at="row"{% endif %}><b>{{ name }}</b><span>{{ contact }}</span><span><i class="sdt-count">{{ horses }}</i></span><span>{{ balance }}</span><span class="sdt-acts">Edit&ensp;&ensp;Invoice</span></p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="l2h-dim sdh-dim"></div>
+
+            {# ── Helen Marsh's quick view ── #}
+            <div class="sdh-quick sdo-quick">
+                <p class="sdh-qbar"><span>˄&ensp;˅</span><span>6 of 31</span><span class="sdh-qopen">Open full page</span><span>✕</span></p>
+                <div class="sdh-qbody">
+                    <p class="sdh-qname">Mrs Helen Marsh</p>
+                    <div class="sdh-qbox"><p><span>Outstanding</span><b>£0.00</b><small>Nothing owed</small></p><p><span>Unbilled</span><b><em class="sdo-before">£95.00</em><em class="sdo-after">£0.00</em></b><small><em class="sdo-before">1 charge</em><em class="sdo-after">Nothing to bill</em></small></p><p><span>Horses</span><b>5</b><small>On the yard</small></p></div>
+                    <p class="sdh-qacts"><i class="is-move" data-sd-at="create">Create invoice</i><i>Statement</i><i>Edit</i></p>
+                    <div class="sdo-box"><p class="sdo-boxhead">Contact</p><p class="sdo-kv"><span>Prefers</span><b>Email</b></p><p class="sdo-kv"><span>Email</span><b>helen.marsh@example.com</b></p></div>
+                    <div class="sdo-box"><p class="sdo-boxhead">Horses on the yard<span>See in the list</span></p>
+                        <p class="sdt-row sdo-mini sdh-colhead" style="--cols: minmax(0, 1fr) 50px 66px 60px 90px"><span>Name</span><span>Age</span><span>Colour</span><span>Sex</span><span>Location</span></p>
+                        {% for name, age, colour, sex, where in sd_office.horses %}<p class="sdt-row sdo-mini" style="--cols: minmax(0, 1fr) 50px 66px 60px 90px"><b>{{ name }}</b><span>{{ age }}</span><span>{{ colour }}</span><span>{{ sex }}</span><span>{{ where }}</span></p>{% endfor %}
+                    </div>
+                    <div class="sdo-box sdo-unbilled"><p class="sdo-boxhead">Unbilled charges<span>£95.00</span></p><p class="sdo-charge"><span><b>Farrier · shod all round</b><small>18 Nov 2026 · Clover · Farrier</small></span><b>£95.00</b></p></div>
+                    <div class="sdo-box"><p class="sdo-boxhead">Recent invoices</p>
+                        <p class="sdo-charge sdo-new"><span><b>INV00074</b><small>1 Nov – 30 Nov 2026 · due 30 Dec 2026</small></span><span class="sdo-amt"><b>£920.00</b><i>Draft</i></span></p>
+                        <p class="sdo-charge"><span><b>INV00058</b><small>1 Oct – 31 Oct 2026 · paid 12 Nov 2026</small></span><span class="sdo-amt"><b>£890.00</b><i class="is-paid">Paid</i></span></p>
+                    </div>
+                </div>
+            </div>
+
+            {# ── Create invoice ── #}
+            <div class="sdh-form sdo-form">
+                <p class="sdh-fbar"><span>✕</span><span>⤢</span></p>
+                <p class="sdh-ftitle">Create invoice</p>
+                <p class="sdh-label">Owner *</p>
+                <p class="sdh-in is-select sdo-sel">Mrs Helen Marsh</p>
+                <div class="sdh-fgrid"><div><p class="sdh-label">Period start *</p><p class="sdh-in">01/11/2026</p></div><div><p class="sdh-label">Period end *</p><p class="sdh-in">30/11/2026</p></div></div>
+                <p class="sdh-label">Notes</p>
+                <p class="sdh-in sdl-notes"></p>
+                <div class="sdo-preview" data-sd-at="preview">
+                    <p class="sdo-ptitle">Preview</p>
+                    <p class="sdo-pnote">The charges that the invoice will include. Last invoice ends 31 Oct 2026.</p>
+                    <div class="sdo-pwin"><div class="sdo-plines">
+                        {% for horse, words, amount in sd_office.lines %}
+                        {% if horse %}<p class="sdo-phorse">{{ horse }}</p>{% endif %}
+                        <p class="sdo-pline{% if not horse %} is-extra{% endif %}"><span>{{ words }}</span><b>{{ amount }}</b></p>
+                        {% endfor %}
+                        <p class="sdo-ptotal"><span>Total</span><b>£920.00</b></p>
+                    </div></div>
+                </div>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="make">Create invoice</i></p>
+            </div>
+
+            <p class="l2h-toast sdh-toast">✓ Invoice INV00074 made for Mrs Helen Marsh</p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

@@ -1,0 +1,97 @@
+{% load static %}{% comment %}
+"Office Often Invoices", part 2 (decision of 10 December 2026): the
+Finances demo of "See it working" (_see_it.html), made from screenshots of
+the app. The invoices, with INV00074 (made in part 1, _owners.html) at the
+top → its quick view: Invoice, Owner, PDF → Send invoice: it goes from
+Cgate to Xero, and to the owner by email (your request: show it go to
+Xero). Every name, number and address is invented (content.SD_OFFICE); the
+PDF is drawn here, not copied. The steps (content.SCROLL_DEMOS) are classes
+on the figure: at-quick, tab-owner, tab-pdf, sending, flying, sent, synced,
+toast.
+{% endcomment %}
+<div class="sd-screen sdh sdo sdf" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/invoices</span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_office_side.html" with at="invoices" %}
+
+        <div class="l2h-main">
+            <div class="sdh-list sdf-list">
+                <p class="sdh-listhead"><b>Invoices</b><span class="sdf-btns"><i>Aged debtors</i><i>Livery check (3)</i><i>⟳&ensp;Generate monthly</i><i class="is-make">+&ensp;Create invoice</i></span></p>
+                <p class="sdf-banner">3 stays changed after their invoice was made, so some livery is not billed. <b>Open Livery check.</b></p>
+                <p class="sdf-filter"><span>Filter invoices by owner or number…</span><i>Filters</i></p>
+                <p class="sdf-sum"><span>18 invoices</span><span>Invoiced: <b>£27,180.90</b></span><span class="is-due">Outstanding: <b>£4,410.00</b></span></p>
+                <div class="sdh-card sdh-table">
+                    <p class="sdt-row sdh-colhead" style="--cols: 18px 90px minmax(0, 1fr) 160px 90px 150px 110px 96px"><span class="sdf-box"></span><span>Invoice</span><span>Owner</span><span>Period</span><span>Total</span><span>Status</span><span>Due date</span><span>Actions</span></p>
+                    {% for number, owner, period, total, sent, due in sd_office.invoices %}
+                    <p class="sdt-row sdf-row{% if not sent %} is-pick sdf-new{% endif %}" style="--cols: 18px 90px minmax(0, 1fr) 160px 90px 150px 110px 96px"{% if not sent %} data-sd-at="row"{% endif %}><span class="sdf-box"></span><span>{{ number }}</span><span>{{ owner }}</span><span>{{ period }}</span><b>{{ total }}</b>{% if sent %}<span class="sdf-status"><i class="is-sent">Sent</i><small>In Xero</small></span>{% else %}<span class="sdf-status"><span class="sdf-before"><i>Draft</i><small class="is-red">Not sent</small></span><span class="sdf-after"><i class="is-sent">Sent</i><small>In Xero</small></span></span>{% endif %}<span>{{ due }}</span><span class="sdt-acts">PDF&ensp;&ensp;Send</span></p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {# ── INV00074's quick view ── #}
+            <div class="sdh-quick sdf-quick">
+                <p class="sdh-qbar"><span>˄&ensp;˅</span><span>1 of 18</span><span class="sdh-qopen">Open full page</span><span>✕</span></p>
+                <p class="sdf-tabs"><i class="sdf-t-inv" data-sd-at="tab-inv">Invoice</i><i class="sdf-t-owner" data-sd-at="tab-owner">Owner</i><i class="sdf-t-pdf" data-sd-at="tab-pdf">PDF</i></p>
+                <div class="sdf-panes">
+                    <div class="sdf-pane sdf-p-inv">
+                        <p class="sdh-qname">Invoice INV00074</p>
+                        <p class="sdf-state"><span class="sdf-before"><i class="sdf-chip">Draft</i><small class="is-red">Not sent</small></span><span class="sdf-after"><i class="sdf-chip is-sent">Sent</i><i class="sdf-xero">{% include "marketing/_icon.html" with name="xero" cls="h-3 w-3" %}In Xero</i></span></p>
+                        <p class="sdh-qabout">Mrs Helen Marsh · 1 Nov – 30 Nov 2026</p>
+                        <div class="sdh-qbox"><p><span>Total</span><b>£920.00</b></p><p><span>Paid</span><b>£0.00</b></p><p><span>Amount due</span><b>£920.00</b></p></div>
+                        <p class="sdh-qacts"><i class="is-move sdf-send-btn" data-sd-at="send"><span class="sdf-before">Send invoice</span><span class="sdf-after">✓ Sent</span></i><i>Download PDF</i><i>Edit</i></p>
+                        <p class="sdh-qlabel">Details</p>
+                        <p class="sdo-kv"><span>Due date</span><b>30 Dec 2026</b></p>
+                        <p class="sdo-kv"><span>Created</span><b>10 Dec 2026</b></p>
+                        <p class="sdo-kv"><span>Sent</span><b><span class="sdf-before">Not sent</span><span class="sdf-after">10 Dec 2026 · by email</span></b></p>
+                        <p class="sdh-qlabel">Line items</p>
+                        {% for horse, words, amount in sd_office.lines|slice:":3" %}
+                        <p class="sdf-line">{% if horse %}<b>{{ horse }}</b>{% endif %}<span>{{ words }}</span><em>{{ amount }}</em></p>
+                        {% endfor %}
+                    </div>
+                    <div class="sdf-pane sdf-p-owner">
+                        <p class="sdh-qname">Mrs Helen Marsh</p>
+                        <p class="sdf-ownlink">Open owner page</p>
+                        <div class="sdh-qbox"><p><span>Outstanding</span><b>£0.00</b><small>Nothing owed</small></p><p><span>Unbilled</span><b>£0.00</b><small>Nothing to bill</small></p><p><span>Horses</span><b>5</b><small>On the yard</small></p></div>
+                        <p class="sdh-qacts"><i class="is-move">Create invoice</i><i>Statement</i><i>Edit</i></p>
+                        <div class="sdo-box"><p class="sdo-boxhead">Contact</p><p class="sdo-kv"><span>Prefers</span><b>Email</b></p><p class="sdo-kv"><span>Email</span><b>helen.marsh@example.com</b></p><p class="sdo-kv"><span>Phone</span><b>07700 900123</b></p><p class="sdo-kv"><span>Address</span><b>Hill Cottage, Long Lane,<br>Anytown AB1 2CD</b></p></div>
+                    </div>
+                    <div class="sdf-pane sdf-p-pdf">
+                        <p class="sdf-pdfbar"><span>INV00074.pdf · as the owner gets it</span><i>Open in a new tab</i><i>Download</i></p>
+                        <div class="sdf-paperbox">
+                            <div class="sdf-sheet">
+                                <p class="sdf-sh-yard">Hill Farm Livery</p>
+                                <p class="sdf-sh-small">Long Lane, Anytown AB1 2CD · hello@example.com</p>
+                                <p class="sdf-sh-h">Invoice</p>
+                                <div class="sdf-sh-top"><p><b>Mrs Helen Marsh</b><br>Hill Cottage, Long Lane<br>Anytown AB1 2CD</p><p class="sdf-sh-meta">Invoice: INV00074<br>Date: 10/12/2026<br>Period: 01/11/2026 – 30/11/2026<br>Due: 30/12/2026</p></div>
+                                <p class="sdf-sh-th"><span>Item</span><span>Amount</span></p>
+                                {% for horse, words, amount in sd_office.lines %}
+                                <p class="sdf-sh-tr">{% if horse %}<b>{{ horse }}</b>{% endif %}<span>{{ words }}</span><span>{{ amount }}</span></p>
+                                {% endfor %}
+                                <p class="sdf-sh-total"><span>Amount due</span><b>£920.00</b></p>
+                                <p class="sdf-sh-small">Payment: by bank transfer to Hill Farm Livery. Please use INV00074 as the reference.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# ── Send: from Cgate to Xero, and to the owner ── #}
+            <div class="sdf-send">
+                <div class="sdf-card">
+                    <p class="sdf-way">
+                        <span class="sdf-end is-cgate">{% include "marketing/_logo.html" with cls="h-9 w-9" %}<small>Cgate</small></span>
+                        <span class="sdf-track"><i class="sdf-paper"><b></b><b></b><b></b><em>£920</em></i></span>
+                        <span class="sdf-end is-xero">{% include "marketing/_icon.html" with name="xero" cls="h-9 w-9" %}<small>Xero</small><i class="sdf-tick">✓</i></span>
+                    </p>
+                    <p class="sdf-say"><span class="sdf-going">Sending INV00074 to Xero…</span><span class="sdf-done">In Xero, and emailed to Mrs Helen Marsh</span></p>
+                </div>
+            </div>
+
+            <p class="sdl-toast sdf-toast"><span>✓</span>Invoice INV00074 sent to Mrs Helen Marsh and to Xero.<span class="sdl-x">✕</span></p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

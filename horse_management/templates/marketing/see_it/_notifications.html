@@ -1,0 +1,85 @@
+{% load static %}{% comment %}
+"Notifications", tagline "Never miss a thing" (decision of 10 December
+2026): the sixth demo of "See it working" (_see_it.html), made from
+screenshots of the app. The notifications open over the Office page (news
+from the other demos: Fern's vet visit, Saffron's move, INV00074) → Needs
+action → Remind owners: an email and a WhatsApp message go out (your
+request: show the email and WhatsApp reminders; we can develop this) →
+Record for 3. Every name is invented (content.SD_NOTES). The steps
+(content.SCROLL_DEMOS) are classes on the figure: at-notes, need,
+reminding, delivered, recorded, toast.
+{% endcomment %}
+<div class="sd-screen sdh sdo sdn" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/office</span>
+    </div>
+    <div class="l2h-app">
+        <div class="l2h-side">
+            <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-6 w-6" %}<span>Cgate</span></p>
+            <p class="l2h-search"><span>Search</span><b>+</b></p>
+            <p class="l2h-nav">Dashboard</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard<span class="sdh-chev">›</span></p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage<span class="sdh-chev">›</span></p>
+            <p class="l2h-nav is-group sdo-navoffice">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office<span class="sdh-chev sdo-open">›</span></p>
+            <p class="l2h-nav is-sub">Owners</p>
+            <p class="l2h-nav is-sub">Invoices</p>
+            <p class="l2h-nav is-sub">Charges</p>
+            <p class="l2h-nav is-sub">Staff</p>
+            <div class="sdh-sidefoot">
+                <p class="l2h-nav sdn-nav" data-sd-at="nav-notes">{% include "marketing/_icon.html" with name="bell" cls="h-4 w-4" %}Notifications<i>{{ sd_notes|length }}</i></p>
+                <p class="l2h-nav">Settings</p>
+                <p class="l2h-nav">Support</p>
+            </div>
+            <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+        </div>
+
+        <div class="l2h-main">
+            {% include "marketing/see_it/_office_dash.html" %}
+            <div class="l2h-dim sdn-dim"></div>
+
+            {# ── The reminders that go out: an email and a WhatsApp message ── #}
+            <div class="sdn-email">
+                <p class="sdn-chan">{% include "marketing/_icon.html" with name="mail" cls="h-4 w-4" %}Email<span class="sdn-sent"><span class="sdn-s0">Sending…</span><span class="sdn-s1">✓ Delivered</span></span></p>
+                <p class="sdn-mhead"><span>From</span><b>Hill Farm Livery</b></p>
+                <p class="sdn-mhead"><span>To</span><b>Ms Nina Shah</b></p>
+                <p class="sdn-mhead"><span>Subject</span><b>Worming due for Indie and Gale</b></p>
+                <p class="sdn-mbody">Hi Nina, worming for Indie and Gale is 5 days overdue. We can do it on Saturday with the yard's visit. Reply to this email to book it.</p>
+            </div>
+            <div class="sdn-phone">
+                <p class="sdn-pbar"><span class="sdn-pdot">{% include "marketing/_logo.html" with cls="h-4 w-4" %}</span><b>Hill Farm Livery</b><small>WhatsApp</small></p>
+                <div class="sdn-chat">
+                    <p class="sdn-day">Today</p>
+                    <p class="sdn-bubble">Hi Mark, worming for Holly is 5 days overdue. Reply YES and we will do it this Saturday.<small>09:41 <span class="sdn-ticks">✓✓</span></small></p>
+                    <p class="sdn-bubble is-them">YES please, thank you!<small>09:43</small></p>
+                </div>
+            </div>
+
+            {# ── The notifications ── #}
+            <div class="sdn-panel">
+                <p class="sdn-head"><b>Notifications</b><span>⚙&ensp;✕</span></p>
+                <p class="sdn-tabs"><i class="sdn-t-new">New <em>{{ sd_notes|length }}</em></i><i class="sdn-t-need" data-sd-at="tab-need">Needs action <em><span class="sdn-b2">2</span><span class="sdn-b1">1</span></em></i><i>All</i></p>
+                <p class="sdn-chips"><i class="is-on">All</i><i class="is-red">Overdue</i><i>Health</i><i>Yard</i><i>Money</i><i>Movements</i><span>Mark all as read</span></p>
+                <div class="sdn-list">
+                    {% for icon, title, line, when, kind in sd_notes %}
+                    <div class="sdn-item k-{{ kind }}">
+                        <span class="sdn-icon">{% include "marketing/_icon.html" with name=icon cls="h-4 w-4" %}</span>
+                        <div class="sdn-body">
+                            <p class="sdn-title"><b>{{ title }}</b>{% if kind == 'overdue' %}<i class="sdn-over">{{ when }}</i>{% elif kind == 'need' %}<i class="sdn-today">{{ when }}</i><small>Needs action</small>{% else %}<small>{{ when }}</small>{% endif %}<span class="sdn-dot"></span></p>
+                            <p class="sdn-line">{{ line }}</p>
+                            {% if kind == 'overdue' %}
+                            <p class="sdn-acts"><i class="is-rec" data-sd-at="record"><span class="sdn-r0">Record for 3</span><span class="sdn-r1">✓ Recorded for 3</span></i><i class="is-remind" data-sd-at="remind">{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}Remind owners</i><i>Dismiss</i></p>
+                            <p class="sdn-sentto"><span>{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}Email to Nina Shah ✓</span><span class="is-wa">{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}WhatsApp to Mark Ellis ✓</span></p>
+                            {% elif kind == 'need' %}<p class="sdn-acts"><i>Dismiss</i></p>{% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <p class="sdn-foot">3 dismissed · <u>Restore</u></p>
+            </div>
+
+            <p class="sdl-toast sdn-toast"><span>✓</span>Worming recorded for Holly, Indie and Gale.<span class="sdl-x">✕</span></p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

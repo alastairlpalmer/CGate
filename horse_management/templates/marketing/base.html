@@ -7,6 +7,8 @@
     <meta name="description" content="{% block description %}Yard management software for UK yards: horse records, health reminders, fields, owner invoices and Xero.{% endblock %}">
     {# No app script bundle, htmx or Alpine on these pages: CSS and one small script only. #}
     <link rel="stylesheet" href="{% static_v 'css/marketing.css' %}">
+    {# A page's own styles, after the shared ones: Home has its demos (css/home.css). #}
+    {% block page_styles %}{% endblock %}
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/SourceSans3-Variable.woff2' %}">
     {# One main address (SITE_URL) for every host: previews must not compete with it (marketing/search.py). #}
