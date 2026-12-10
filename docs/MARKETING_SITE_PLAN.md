@@ -99,6 +99,7 @@ Flows built from your screenshots (every name invented; real map and photos, wit
 - **Photos (your request of 10 December 2026):** your two bay horse photos are every horse picture in the demos (the hero, Fern, Saffron mirrored, the small round photos), and your photo of the stitched leg is in Health. All have a light colour grade. Check that you may use the bay photos on the site if they come from another website.
 - **WhatsApp (your correction):** the reminder comes from the Cgate app to the yard team: "Reminder: Holly, Indie and Gale need their flu and tetanus vaccination. Reply YES to mark it as done." The reply YES records it.
 - **The pointer** in the demos is about twice as large (your request).
+- **The heading stays in view** when the section freezes (your request): the heading and a one-line subheading are part of the frozen view, the side tabs line up with the top of the demo, and the demo fills the rest of the screen. Checked on 7 screen sizes, from a small phone to 1920 × 1080.
 
 
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:

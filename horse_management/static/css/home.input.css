@@ -204,8 +204,12 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
    .is-still (less motion asked for): no sticky, plain tabs. */
 .sd { --hh: 4rem; }
 @media (min-width: 1024px) { .sd { --hh: 5rem; } }
+.sd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .25rem 2rem; padding-top: 3.5rem; }
+.sd-lead { margin-top: .5rem; font-size: 1.0625rem; line-height: 1.5; color: rgb(255 255 255 / .85); }
+.sd-skip { display: inline-flex; min-height: 2.75rem; flex: none; align-items: center; font-size: .875rem; font-weight: 600; color: rgb(255 255 255 / .85); text-decoration: underline; text-decoration-color: rgb(255 255 255 / .4); text-underline-offset: 4px; }
+.sd-skip:hover { color: #fff; text-decoration-color: #fff; }
 .sd-grid { padding-top: 2.5rem; }
-.sd .sd-grid { max-width: 84rem; }
+.sd .sd-grid, .sd .sd-head { max-width: 84rem; }
 .sd-panel + .sd-panel { margin-top: 3rem; }
 .sd-title { margin-bottom: .75rem; font-family: var(--font-heading, inherit); font-size: 1.25rem; font-weight: 600; }
 .sd-win { position: relative; overflow: hidden; border-radius: .75rem; background: #F5F2EA; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 30px 60px -24px rgb(0 0 0 / .6); aspect-ratio: 1280 / 836; }
@@ -247,20 +251,25 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 @keyframes sd-click { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
 
 .sd.is-moving .sd-track { height: calc((100vh - var(--hh)) * (1 + var(--sd-total))); }
-.sd.is-moving .sd-pin { position: sticky; top: var(--hh); display: flex; height: calc(100vh - var(--hh)); flex-direction: column; justify-content: center; overflow: hidden; }
+.sd.is-moving .sd-pin { position: sticky; top: var(--hh); display: flex; height: calc(100vh - var(--hh)); flex-direction: column; justify-content: flex-start; overflow: hidden; }
 @supports (height: 100svh) {
     .sd.is-moving .sd-track { height: calc((100svh - var(--hh)) * (1 + var(--sd-total))); }
     .sd.is-moving .sd-pin { height: calc(100svh - var(--hh)); }
 }
-.sd.is-moving .sd-grid { width: 100%; padding-top: 0; }
+.sd.is-moving .sd-head { width: 100%; padding-top: 1.25rem; }
+.sd.is-moving .sd-grid { width: 100%; flex: 1 1 auto; min-height: 0; padding-top: 1rem; padding-bottom: 1rem; }
 
 @media (min-width: 1024px) {
-    .sd.is-ready .sd-grid { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; gap: 2.5rem; }
+    .sd-h2 { font-size: 2.25rem; }
+    .sd.is-ready .sd-grid { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: 2.5rem; }
+    .sd.is-moving .sd-text { margin-top: .75rem; }
+    .sd.is-moving .sd-link { min-height: 2.25rem; }
     .sd-tabs { flex-direction: column; align-items: stretch; }
     .sd-tab { padding: .625rem .875rem; font-size: 1.0625rem; }
     .sd-soon-label { margin: 1.25rem 0 .25rem; padding: 0 .875rem; }
-    .sd.is-moving .sd-win { width: min(100%, calc((100vh - var(--hh) - 8rem) * 1.531)); }
-    @supports (height: 100svh) { .sd.is-moving .sd-win { width: min(100%, calc((100svh - var(--hh) - 8rem) * 1.531)); } }
+    /* The heading, the line under the demo and the gaps take about 12.25rem: the window fills the rest of the screen. */
+    .sd.is-moving .sd-win { width: min(100%, calc((100vh - var(--hh) - 12.25rem) * 1.531)); }
+    @supports (height: 100svh) { .sd.is-moving .sd-win { width: min(100%, calc((100svh - var(--hh) - 12.25rem) * 1.531)); } }
 }
 @media (max-width: 1023px) {
     .sd-tabs { margin: 0 -1rem; overflow-x: auto; padding: 0 1rem; scrollbar-width: none; }
@@ -268,11 +277,19 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .sd-soon-label { padding-left: .75rem; }
     .sd.is-ready .sd-grid { display: flex; flex-direction: column; gap: .75rem; }
 }
+/* Narrow screens: "Skip the demos" shows when a keyboard reaches it, so the heading stays one row. */
+@media (max-width: 1279px) {
+    .sd-skip:not(:focus) { position: absolute; height: 1px; width: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (max-width: 639px) {
     .sd-text { margin-top: .75rem; font-size: .9375rem; }
     .sd-text p { line-height: 1.5; }
     .sd-link { min-height: 2.5rem; }
-    .sd.is-moving .sd-grid { flex: 1 1 auto; min-height: 0; padding-top: .75rem; padding-bottom: .75rem; }
+    .sd-head { padding-top: 2.5rem; }
+    .sd-h2 { font-size: 1.25rem; line-height: 1.25; }
+    .sd.is-moving .sd-head { padding-top: .75rem; }
+    .sd.is-moving .sd-lead { display: none; }
+    .sd.is-moving .sd-grid { flex: 1 1 auto; min-height: 0; padding-top: .5rem; padding-bottom: .75rem; }
     .sd.is-moving .sd-stage { flex: 1 1 auto; min-height: 0; }
     .sd.is-moving .sd-panel { display: flex; flex-direction: column; }
     .sd.is-moving .sd-demo, .sd.is-moving .sd-panel > .sd-win { flex: 1 1 0; min-height: 0; }
