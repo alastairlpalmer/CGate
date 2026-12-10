@@ -20,6 +20,7 @@ that one test does not change what another test counts:
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 | none | push_settings (it changes only the notification choices and devices of the administrator) |
 | none | locations_filters (two sites of its own, Brook Farm and Hilltop, with no horse) |
+| the last horse with a place on the yard, from 22 up | horse_popup (it moves the horse to a field of its own, Popup Paddock on Popup Farm, then reads the screens) |
 """
 
 from django.contrib.auth import get_user_model

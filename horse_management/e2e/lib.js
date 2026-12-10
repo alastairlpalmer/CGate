@@ -30,6 +30,9 @@ function db(code) {
   return out.toString().trim().split('\n').pop().trim();
 }
 
+// A map tile of one clear pixel.
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+
 // A browser that is signed in. `kind` is 'phone' (iPhone 13) or 'desktop'
 // (1440 x 900). `errors` collects each script error, each error line in
 // the console and each answer of 500 or more.
@@ -38,6 +41,9 @@ async function open(kind, user = 'admin', password = 'AdminPass123!') {
   const context = kind === 'phone'
     ? await browser.newContext({ ...devices['iPhone 13'] })
     : await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  // No test needs the internet: each map tile is one clear pixel. The
+  // dashboard after sign-in can show a map, so this comes before it.
+  await context.route('**/tile.openstreetmap.org/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }));
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

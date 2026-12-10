@@ -53,7 +53,7 @@ SEEDS = ('tools/qa/seed_qa.py', 'tools/qa/mobile_seed.py', 'tools/qa/phone_yard_
 LANES = (
     ('injury', ('injury_flow', 'injury_more', 'injury_tile', 'worming_egg_count', 'timeline_links')),
     ('visits', ('injury_edge', 'visit_injury_link', 'visit_vaccinations', 'push_settings', 'popup_panel', 'photo_viewer')),
-    ('photos', ('visit_photos', 'record_tiles', 'phone_screens', 'locations_filters')),
+    ('photos', ('visit_photos', 'record_tiles', 'phone_screens', 'locations_filters', 'horse_popup')),
 )
 
 # A test that reads what another test made. The other test runs first, in

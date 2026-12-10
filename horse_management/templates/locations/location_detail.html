@@ -214,7 +214,9 @@
                     {% for placement in history_placements %}
                     <tr>
                         <td data-label="Horse">
-                            <a href="{% url 'horse_detail' placement.horse.pk %}" class="link tap-pad">{{ placement.horse.name }}</a>
+                            <a href="{% url 'horse_detail' placement.horse.pk %}" class="link tap-pad"
+                   hx-get="{% url 'horse_preview' placement.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ placement.horse.name }}">{{ placement.horse.name }}</a>
                         </td>
                         <td data-label="Owner">
                             <a href="{% url 'owner_detail' placement.owner.pk %}" class="link tap-pad">{{ placement.owner.name }}</a>
@@ -651,7 +653,9 @@
                             </label>
                         </td>
                         <td data-label="Name" data-slot="name">
-                            <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad">
+                            <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad"
+                   hx-get="{% url 'horse_preview' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ horse.name }}">
                                 {{ horse.name }}
                             </a>
                         </td>
@@ -712,7 +716,9 @@
         <ul class="divide-y divide-light-sage">
             {% for horse in out_here %}
             <li class="flex items-center justify-between gap-3 px-4 py-3">
-                <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad truncate">{{ horse.name }}</a>
+                <a href="{% url 'horse_detail' horse.pk %}" class="link font-medium tap-pad truncate"
+                   hx-get="{% url 'horse_preview' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ horse.name }}">{{ horse.name }}</a>
                 <span class="text-sm text-sage shrink-0">{% if horse.home_name %}Lives in {{ horse.home_name }} &middot; {% endif %}since {{ horse.turnout_since|date:"j M Y" }}</span>
             </li>
             {% endfor %}
