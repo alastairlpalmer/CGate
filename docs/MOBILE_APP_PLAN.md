@@ -18,7 +18,7 @@ it ready to launch as an app.
 | 3. Key information first | Done in this branch: C1 to C12, and B4 from phase 2 (see the notes below the table) |
 | 4. Installed app | Done in this branch: D2, D3, D4, D6, D7 (see the notes below the table). Not done: the tests on real phones (section 8) |
 | 5. Push notifications | Done in this branch: D5 (see the notes below the table). Not done: the tests on real phones (section 8, tests 17 to 22) |
-| 6. App stores | Later: the installed web app comes first (section 9, decision 6) |
+| 6. App stores | Later: the installed web app comes first (section 9, decision 6). The iPhone route through TestFlight is planned in [`TESTFLIGHT_PLAN.md`](TESTFLIGHT_PLAN.md) (proposal, 10 Dec 2026) |
 
 Phase 1 notes:
 
