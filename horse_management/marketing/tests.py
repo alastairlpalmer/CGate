@@ -817,7 +817,7 @@ class HomeQuickVideoTests(TestCase):
         self.assertIn('href="/features/office/#film-office" class="sd-link">Watch the full video', html)
         # The tabs (and their hidden words) stay in their row: it is positioned (see the test above).
         from django.conf import settings
-        css = (settings.BASE_DIR / 'static' / 'css' / 'marketing.input.css').read_text()
+        css = (settings.BASE_DIR / 'static' / 'css' / 'home.input.css').read_text()
         self.assertIn('.sd-tabs { position: relative;', css)
         self.assertNotIn('data-quick', html)  # The film tabs are gone.
 
@@ -916,6 +916,20 @@ class HomeQuickVideoTests(TestCase):
         for real in ('Chandra', 'Charlies', 'Gloria', 'Martini', 'Nelly', 'Viana', 'Jenga', 'Pinkie', 'TLP',
                      'AG Pivars', 'alex the farrier', 'Majeem', 'Nesma', 'Sabina', 'Noropraz', 'Banks-Barn'):
             self.assertNotIn(real, html, real)
+
+    def test_only_home_loads_the_demo_styles(self):
+        import gzip
+
+        from django.conf import settings
+
+        # The demos' styles are in their own file, so the other pages do not download them, and the
+        # shared marketing.css stays under its limit (core/tests/test_phone_speed.py).
+        self.assertIn('css/home.css', self.client.get('/').content.decode())
+        for name in ('marketing:pricing', 'marketing:about', 'marketing:contact'):
+            self.assertNotIn('css/home.css', self.client.get(reverse(name)).content.decode(), name)
+        static = settings.BASE_DIR / 'static' / 'css'
+        self.assertNotIn('.sd-tabs', (static / 'marketing.input.css').read_text())
+        self.assertLess(len(gzip.compress((static / 'home.css').read_bytes(), 9)), 20_000)
 
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
