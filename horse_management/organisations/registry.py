@@ -7,6 +7,10 @@ on the day it is added.
 
 A history table (django-simple-history) and a proxy model follow the model
 they copy, so they are not in the list.
+
+An app can keep the list for its own models: a dict ``organisation_groups``
+on its AppConfig, from model name to group. C-vet does this (cvet/apps.py),
+so that no code outside cvet names its clinical models.
 """
 
 from django.apps import apps
@@ -46,7 +50,7 @@ KEY_GROUPS = REQUIRED_KEY_GROUPS | OPTIONAL_KEY_GROUPS
 KEY_FIELD = 'organisation'
 
 MODEL_GROUPS = {
-    # YARD_DATA: 81
+    # YARD_DATA (C-vet's link to a yard is in cvet/apps.py)
     'billing.ChargePayer': YARD_DATA,
     'billing.ChargeRequest': YARD_DATA,
     'billing.ExtraCharge': YARD_DATA,
@@ -76,7 +80,6 @@ MODEL_GROUPS = {
     'core.Stable': YARD_DATA,
     'core.StableStay': YARD_DATA,
     'core.Turnout': YARD_DATA,
-    'cvet.PracticeYardLink': YARD_DATA,
     'health.BreedingRecord': YARD_DATA,
     'health.ConditionPhoto': YARD_DATA,
     'health.Covering': YARD_DATA,
@@ -128,28 +131,15 @@ MODEL_GROUPS = {
     'training.WorkType': YARD_DATA,
     'xero_integration.XeroContactMapping': YARD_DATA,
     'xero_integration.XeroInvoiceSync': YARD_DATA,
-    # YARD_SETTINGS: 4
+    # YARD_SETTINGS
     'core.BusinessSettings': YARD_SETTINGS,
     'core.SiteSettings': YARD_SETTINGS,
     'training.TrainingSettings': YARD_SETTINGS,
     'xero_integration.XeroConnection': YARD_SETTINGS,
-    # PLATFORM_WITH_YARD: 2
+    # PLATFORM_WITH_YARD
     'core.AuditEvent': PLATFORM_WITH_YARD,
     'core.FailedTask': PLATFORM_WITH_YARD,
-    # PRACTICE: 12
-    'cvet.Bill': PRACTICE,
-    'cvet.BillLine': PRACTICE,
-    'cvet.Client': PRACTICE,
-    'cvet.ClientHorse': PRACTICE,
-    'cvet.ClinicalFile': PRACTICE,
-    'cvet.ClinicalNote': PRACTICE,
-    'cvet.NoteLine': PRACTICE,
-    'cvet.Practice': PRACTICE,
-    'cvet.PracticeMember': PRACTICE,
-    'cvet.PriceItem': PRACTICE,
-    'cvet.SyncReceipt': PRACTICE,
-    'cvet.Visit': PRACTICE,
-    # PERSON: 7
+    # PERSON
     'core.GoogleIdentity': PERSON,
     'core.MFAExemption': PERSON,
     'core.UserProfile': PERSON,
@@ -157,14 +147,14 @@ MODEL_GROUPS = {
     'notifications.NotificationTopicPreference': PERSON,
     'notifications.PushSettings': PERSON,
     'notifications.PushSubscription': PERSON,
-    # REPLACED: 1
+    # REPLACED
     'core.UserRole': REPLACED,
-    # PLATFORM: 4
+    # PLATFORM
     'core.BackupRun': PLATFORM,
     'core.ScheduledRun': PLATFORM,
     'marketing.ContactMessage': PLATFORM,
     'notifications.PushKey': PLATFORM,
-    # TENANCY: 2
+    # TENANCY
     'organisations.Membership': TENANCY,
     'organisations.Organisation': TENANCY,
 }
@@ -276,9 +266,27 @@ def source_model(model):
     return model._meta.concrete_model
 
 
+def app_model_groups():
+    """The groups that apps keep for their own models (``organisation_groups``)."""
+    groups = {}
+    for app_config in apps.get_app_configs():
+        for model_name, group in getattr(app_config, 'organisation_groups', {}).items():
+            groups[f'{app_config.label}.{model_name}'] = group
+    return groups
+
+
+def all_model_groups():
+    """MODEL_GROUPS with the groups that apps keep. A model in both is an error."""
+    from_apps = app_model_groups()
+    both = sorted(set(MODEL_GROUPS) & set(from_apps))
+    if both:
+        raise ValueError(f"In MODEL_GROUPS and in an app's organisation_groups: {both}")
+    return {**MODEL_GROUPS, **from_apps}
+
+
 def group_of(model):
     """The group of a model, or None if it is not in the list."""
-    return MODEL_GROUPS.get(label(source_model(model)))
+    return all_model_groups().get(label(source_model(model)))
 
 
 def is_project_app(app_config):

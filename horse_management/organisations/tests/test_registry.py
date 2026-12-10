@@ -11,6 +11,8 @@ A yard model needs the key from the day it is made:
     )
 """
 
+from unittest.mock import patch
+
 from django.apps import apps
 from django.core.exceptions import FieldDoesNotExist
 from django.db import models
@@ -44,7 +46,7 @@ class ModelGroupTests(SimpleTestCase):
 
     def test_every_listed_model_exists(self):
         unknown = []
-        for name in registry.MODEL_GROUPS:
+        for name in registry.all_model_groups():
             app_label, model_name = name.split('.')
             try:
                 apps.get_model(app_label, model_name)
@@ -53,7 +55,20 @@ class ModelGroupTests(SimpleTestCase):
         self.assertEqual(unknown, [], "Take these names out of organisations/registry.py.")
 
     def test_every_group_is_known(self):
-        self.assertEqual(set(registry.MODEL_GROUPS.values()) - set(registry.GROUPS), set())
+        self.assertEqual(set(registry.all_model_groups().values()) - set(registry.GROUPS), set())
+
+    def test_an_app_keeps_the_list_for_its_own_models(self):
+        # C-vet keeps its list in cvet/apps.py (its tripwire test: no code
+        # outside cvet names the clinical models).
+        from_apps = registry.app_model_groups()
+        self.assertEqual(from_apps['cvet.Practice'], registry.PRACTICE)
+        self.assertEqual(from_apps['cvet.PracticeYardLink'], registry.YARD_DATA)
+        self.assertFalse(any(name.startswith('cvet.') for name in registry.MODEL_GROUPS))
+
+    def test_a_model_in_both_lists_is_an_error(self):
+        with patch.dict(registry.MODEL_GROUPS, {'cvet.Practice': registry.PRACTICE}):
+            with self.assertRaises(ValueError):
+                registry.all_model_groups()
 
     def test_history_tables_follow_their_model(self):
         horse = apps.get_model('core', 'Horse')
@@ -108,7 +123,7 @@ class OrganisationKeyTests(SimpleTestCase):
     def test_models_waiting_for_the_key_are_yard_models(self):
         wrong = sorted(
             name for name in registry.KEY_NOT_YET_ADDED
-            if registry.MODEL_GROUPS.get(name) not in registry.KEY_GROUPS
+            if registry.all_model_groups().get(name) not in registry.KEY_GROUPS
         )
         self.assertEqual(wrong, [])
 
