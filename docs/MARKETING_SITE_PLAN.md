@@ -90,6 +90,11 @@ The section "Automate your office – give them a platform that works" shows the
 7. **Less motion asked for:** the section does not stay in place; each tab shows the last step of its demo, still. **Without the script:** the stills, one under the other.
 8. **The films** go out of this section. They stay on the feature pages.
 
+Flows built from your screenshots (every name invented; real map and photos, with place names and a number plate taken out):
+- **Horses: "Dashboard to Horses".** The dashboard (more on the calendar) → Yard → Horses → a horse's quick view → + Record → Vet visit → saved, at the top of its timeline.
+- **Locations: "Locations Move Horse".** The map → the site menu → Barns (the map zooms in) → the stables, 5 of 8 in use → a horse's quick view → Move → The Big Field, More options → Move Horse. The stables then show 4 horses, not an empty page (your request).
+- Owners, Finances, Health: waiting for your screenshots.
+
 
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
 - No small capitals above headings.

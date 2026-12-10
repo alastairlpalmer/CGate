@@ -845,6 +845,28 @@ class HomeQuickVideoTests(TestCase):
                      'Distinta', 'Timbalund', 'Garrapata', 'Humpty', 'Shujaha', 'Apperelli'):
             self.assertNotIn(real, html, real)
 
+    def test_locations_move_horse(self):
+        from .content import SCROLL_DEMOS, SD_LOCATIONS
+
+        html = self.client.get('/').content.decode()
+        self.assertIn('<script id="sd-steps-locations" type="application/json">', html)
+        self.assertIn('Move Saffron', html)
+        self.assertIn('Saffron moved successfully.', html)
+        # The stables keep horses after the move (your request): five, then four.
+        self.assertEqual(len(SD_LOCATIONS['stabled']), 5)
+        self.assertIn('<b class="sdl-before">5/8</b><b class="sdl-after">4/8</b>', html)
+        for _letter, name, _about, _horses in SD_LOCATIONS['sites']:
+            self.assertIn(escape(name), html)
+        # The real map and photo, with the place names taken off the map; the map keeps its credit.
+        self.assertIn('/static/marketing/see_it/loc-barn.webp', html)
+        self.assertIn('/static/marketing/see_it/horse-chestnut.webp', html)
+        locations = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'locations')
+        for step in locations['steps']:
+            if step.get('move'):
+                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
+        for real in ('Ginger', 'Charlie', 'Stables top yard', 'Alicky', 'Annies', 'Somerford', 'Colgate'):
+            self.assertNotIn(real, html, real)
+
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
         self.assertNotIn('<video', html)

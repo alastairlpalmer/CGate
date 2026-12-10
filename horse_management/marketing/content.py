@@ -317,10 +317,39 @@ SCROLL_DEMOS = [
      'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
                'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710], 'formfoot': [712, 126, 568, 710],
                'quickline': [826, 268, 454, 568]}},
+    # "Locations Move Horse" (templates/marketing/see_it/_locations.html).
     {'key': 'locations', 'tab': 'Locations', 'icon': 'locations', 'film': 'locations',
      'title': 'Locations',
-     'line': 'Every field on a map, and who\'s in each. Move a group of horses in one step.',
-     'caption': 'The map of the yard shows each field and the horses in it. A group of horses is moved.'},
+     'line': 'Every field and stable on a map, with who\'s in each. Move a horse in a few clicks, and the whole '
+             'team sees it.',
+     'caption': 'The map of Hill Farm shows each field. Barns zooms in to the stables: five horses are there. '
+                'Saffron\'s quick view opens, and Saffron is moved to The Big Field. The stables then show four '
+                'horses.',
+     'steps': [
+         {'at': .04, 'move': 'site', 'cam': 'top'},
+         {'at': .09, 'click': True, 'on': ['sites']},
+         {'at': .13, 'move': 'site-hill'},
+         {'at': .17, 'click': True, 'off': ['sites']},
+         {'at': .21, 'move': 'barns', 'cam': 'panel'},
+         {'at': .25, 'click': True, 'on': ['at-barns'], 'cam': 'map'},
+         {'at': .31, 'move': 'barn', 'cam': 'panel'},
+         {'at': .35, 'click': True, 'on': ['at-barn']},
+         {'at': .40, 'move': 'horse'},
+         {'at': .44, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .50, 'move': 'move'},
+         {'at': .54, 'click': True, 'off': ['at-quick'], 'on': ['at-form'], 'cam': 'form'},
+         {'at': .58, 'move': 'newloc'},
+         {'at': .61, 'click': True, 'on': ['opts']},
+         {'at': .65, 'move': 'opt'},
+         {'at': .68, 'click': True, 'off': ['opts'], 'on': ['picked']},
+         {'at': .72, 'move': 'more'},
+         {'at': .75, 'click': True, 'on': ['more'], 'cam': 'formfoot'},
+         {'at': .80, 'move': 'go'},
+         {'at': .86, 'click': True, 'off': ['at-form'], 'on': ['moved', 'toast'], 'cam': 'panel', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'top': [200, 36, 520, 650], 'panel': [206, 86, 392, 490],
+               'map': [560, 86, 560, 700], 'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710],
+               'formfoot': [712, 126, 568, 710]}},
     {'key': 'owners', 'tab': 'Owners', 'icon': 'owners', 'film': 'office',
      'title': 'Owners',
      'line': 'Each owner\'s horses, extras and invoices in one place.',
@@ -388,6 +417,38 @@ def _sd_calendar():
 
 SD_HORSES['calendar'] = _sd_calendar()
 
+# "Locations Move Horse": what the screens show. Every name is invented;
+# the map and the photo are real (the place names are taken off the map).
+SD_LOCATIONS = {
+    # The site menu: (letter, name, about, horses).
+    'sites': [
+        ('', 'All sites', '40 fields · 1 barn · 37 on the map', 60),
+        ('A', 'Ash Farm', '9 fields · 8 on the map', 0),
+        ('B', 'Brook Lodge', '8 fields · 6 on the map', 0),
+        ('H', 'Hill Farm', '7 fields · 1 barn · 7 on the map', 11),
+        ('M', 'Meadow End', '16 fields · 16 on the map', 49),
+    ],
+    # The fields: (name, state, about, horses, of, fill).
+    'fields': [
+        ('The Big Field', 'Grazing', 'in use · 9.2 ha', 6, 18, 33),
+        ('Front field', 'Grazing', 'rested 98 days · 1.6 ha', 3, 0, 0),
+        ('Top Left of Drive', 'Grazing', 'in use · 1.4 ha', 1, 6, 17),
+        ('Bottom field', 'Empty', '4.8 ha', 0, 12, 0),
+        ('Pony Paddocks', 'Rested', 'rested 17 days · 0.5 ha', 0, 0, 0),
+        ('Sheep race field', 'Rested', 'rested 94 days · 2.6 ha', 0, 0, 0),
+    ],
+    'barn': 'Main Yard Stables',
+    # The horses in the stables: (name, owner, since, photo). The first is moved.
+    'stabled': [
+        ('Saffron', 'Mr Tom Hart', '1 Nov', 'see_it/avatar-chestnut.webp'),
+        ('Bramble', 'Ms Claire Moss', '14 Oct', 'l2h/avatar-1.webp'),
+        ('Copper', 'Olivia Reed', '2 Oct', 'l2h/avatar-2.webp'),
+        ('Juniper', 'Mr Raj Patel', '20 Sep', 'l2h/avatar-3.webp'),
+        ('Maple', 'Amy Cole', '4 Sep', 'l2h/avatar-4.webp'),
+    ],
+    # Where Saffron can go: (name, spaces free).
+    'to': [('The Big Field', 12), ('Top Left of Drive', 5), ('Bottom field', 12), ('Front field', 3)],
+}
 # How much scroll each stop takes, in screens: a demo, and a part that is coming.
 SCROLL_DEMO_LENGTH = 1
 SCROLL_SOON_LENGTH = 0.5

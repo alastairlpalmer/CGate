@@ -1,0 +1,157 @@
+{% load static %}{% comment %}
+"Locations Move Horse" (decision of 10 December 2026): the Locations demo of
+"See it working" (_see_it.html), made from screenshots of the app. The map
+of Hill Farm → the site menu → Barns (the map zooms in to the stables) →
+Main Yard Stables, five horses → Saffron's quick view → Move → The Big
+Field, More options → Move Horse: the stables show four horses. Every name
+is invented (content.SD_LOCATIONS); the map and the photo are real, with
+the place names taken off the map. It uses the hero's app parts (.l2h-*)
+and the Horses demo's drawers (.sdh-*). The steps (content.SCROLL_DEMOS)
+are classes on the figure: sites, at-barns, at-barn, at-quick, at-form,
+opts, picked, more, moved, toast.
+{% endcomment %}
+<div class="sd-screen sdh sdl" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/locations</span>
+    </div>
+    <div class="l2h-app">
+        <div class="l2h-side">
+            <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-6 w-6" %}<span>Cgate</span></p>
+            <p class="l2h-search"><span>Search</span><b>+</b></p>
+            <p class="l2h-nav">Dashboard</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard</p>
+            <p class="l2h-nav is-sub">Horses</p>
+            <p class="l2h-nav is-sub sdl-navloc">Locations</p>
+            <p class="l2h-nav is-sub">Health</p>
+            <p class="l2h-nav is-sub">Feed</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage</p>
+            <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office</p>
+            <div class="sdh-sidefoot">
+                <p class="l2h-nav">Notifications<i>7</i></p>
+                <p class="l2h-nav">Settings</p>
+                <p class="l2h-nav">Support</p>
+            </div>
+            <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+        </div>
+
+        <div class="l2h-main sdl-main">
+            <div class="l2h-top"><b>Locations</b><span class="l2h-pill sdl-site" data-sd-at="site">{% include "marketing/_icon.html" with name="locations" cls="h-3.5 w-3.5" %}Hill Farm ▾</span><span class="l2h-seg"><i class="is-on">Map</i><i>Cards</i><i>Usage</i></span></div>
+
+            <div class="l2h-locbody">
+                <div class="l2h-panel">
+                    {# The fields #}
+                    <div class="sdl-pane sdl-fields">
+                        <p class="l2h-tabs"><i class="is-on">Fields 7</i><i data-sd-at="barns">Barns 1</i><i>All 8</i></p>
+                        <p class="l2h-sum"><span>7 fields · 6 on the map · 3 ready</span><b>10 horses</b></p>
+                        <p class="l2h-filter"><span>Filter fields…</span><i class="is-on">Most horses</i><i>Longest rested</i></p>
+                        {% for name, state, about, count, of, fill in sd_locations.fields %}
+                        <div class="l2h-card">
+                            <p><b>{{ name }}</b><span>{{ state }} · {{ about }}</span></p>
+                            <p class="l2h-count"><b>{{ count }}{% if of %}/{{ of }}{% endif %}</b><span>horses</span></p>
+                            {% if fill %}<i class="l2h-bar" style="--fill: {{ fill }}%"></i>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {# The barns #}
+                    <div class="sdl-pane sdl-barns">
+                        <p class="l2h-tabs"><i>Fields 7</i><i class="is-on">Barns 1</i><i>All 8</i></p>
+                        <p class="l2h-sum"><span>1 barn · 5 of 8 stables in use</span><b>5 horses</b></p>
+                        <p class="l2h-filter"><span>Filter barns…</span><i class="is-on">Most horses</i></p>
+                        <div class="l2h-card" data-sd-at="barn">
+                            <p><b>{{ sd_locations.barn }}</b><span>Barn · 5 of 8 stables</span></p>
+                            <p class="l2h-count"><b>5/8</b><span>horses</span></p>
+                            <i class="l2h-bar" style="--fill: 62%"></i>
+                        </div>
+                    </div>
+                    {# The stables #}
+                    <div class="sdl-pane sdl-barn">
+                        <p class="l2h-back">‹ All locations</p>
+                        <div class="l2h-fieldhead"><div><b>{{ sd_locations.barn }}</b><p><i>In use</i><i>Barn</i></p></div><span class="l2h-ring sdl-ring"><b class="sdl-before">5/8</b><b class="sdl-after">4/8</b></span></div>
+                        <i class="l2h-bar is-wide sdl-fill"></i>
+                        <p class="l2h-free"><span class="sdl-before">3 spaces free</span><span class="sdl-after">4 spaces free</span></p>
+                        <p class="l2h-acts"><i class="is-dark">Move horses</i><i>Feed out</i><i>Stables</i><i>Edit location</i></p>
+                        <p class="l2h-label">Horses here</p>
+                        {% for name, owner, since, photo in sd_locations.stabled %}
+                        <div class="l2h-row{% if forloop.first %} sdl-moving{% endif %}"{% if forloop.first %} data-sd-at="horse"{% endif %}><img src="{% static 'marketing/'|add:photo %}" alt="" width="26" height="26" loading="lazy"><p><b>{{ name }}</b><span>{{ owner }}</span></p><em>{{ since }}</em></div>
+                        {% endfor %}
+                        <p class="sdl-link">Add horses here →</p>
+                        <p class="sdl-link">Open the location page →</p>
+                    </div>
+                </div>
+                <div class="l2h-map">
+                    <img class="sdl-map-yard" src="{% static 'marketing/l2h/map-yard.webp' %}" alt="" width="1034" height="894" loading="lazy">
+                    <img class="sdl-map-barn" src="{% static 'marketing/see_it/loc-barn.webp' %}" alt="" width="1024" height="888" loading="lazy">
+                    <span class="sdl-box"></span>
+                    <span class="sdl-pin"><span class="l2h-ring sdl-ring"><b class="sdl-before">5/8</b><b class="sdl-after">4/8</b></span><i>{{ sd_locations.barn }}</i></span>
+                    <p class="l2h-zoom"><i>+</i><i>−</i></p>
+                    <p class="sdl-mapbtn"><i>Fit</i><i class="is-on">Map</i></p>
+                    <p class="l2h-key sdl-key"><i>Grazing</i><i class="r">Rested</i><i class="y">Recovering</i><i class="o">Over capacity</i></p>
+                    <p class="l2h-osm">© OpenStreetMap contributors</p>
+                </div>
+            </div>
+
+            {# The site menu #}
+            <div class="sdl-sites">
+                {% for letter, name, about, horses in sd_locations.sites %}
+                <p class="sdl-siterow{% if name == 'Hill Farm' %} is-on{% endif %}"{% if name == 'Hill Farm' %} data-sd-at="site-hill"{% endif %}><span class="sdl-letter">{% if letter %}{{ letter }}{% else %}{% include "marketing/_icon.html" with name="locations" cls="h-3.5 w-3.5" %}{% endif %}</span><span class="sdl-sitename"><b>{{ name }}</b><small>{{ about }}</small></span><span class="sdl-sitecount"><b>{{ horses }}</b><small>horses</small></span></p>
+                {% endfor %}
+            </div>
+
+            <div class="l2h-dim sdh-dim sdl-dim"></div>
+
+            {# Saffron's quick view #}
+            <div class="sdh-quick sdl-quick">
+                <p class="sdh-fbar"><span>✕</span></p>
+                <p class="sdl-qtitle">Saffron</p>
+                <div class="sdl-qbody">
+                    <img class="sdh-qphoto" src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy">
+                    <p class="sdh-qname">Saffron</p>
+                    <p><span class="sdh-active">● Active</span></p>
+                    <p class="sdh-qabout">15yo · Chestnut · Gelding · foaled c. 2011</p>
+                    <p class="sdh-qabout">Mr Tom Hart · Primary · 100% · <span class="sdl-call">Call</span></p>
+                    <div class="sdh-qbox"><p><span>Location</span><b>{{ sd_locations.barn }} · Stable 6</b></p><p><span>Rate</span><b>£5.50/day</b><small>Grass livery incl hay</small></p><p><span>On site</span><b>5 weeks 4 days</b><small>from 1 Nov 2026</small></p></div>
+                    <p class="sdh-qacts"><i class="is-move" data-sd-at="move">Move</i><i class="is-rec">+ Record</i><i class="is-dep">Depart</i><i>Edit</i></p>
+                    <p class="sdh-qlabel">Credentials</p>
+                    <div class="sdh-cred"><span>Passport</span><b>On record</b><span>Microchip</span><b>Not recorded</b><span>Farrier</span><b>Not recorded</b><span>Worming</span><b>Not recorded</b></div>
+                </div>
+                <p class="sdh-ffoot"><i>Close</i><i class="is-save">Open full profile →</i></p>
+            </div>
+
+            {# Move Saffron #}
+            <div class="sdh-form sdl-form">
+                <p class="sdh-fbar"><span>✕</span></p>
+                <p class="sdh-ftitle">Move Saffron</p>
+                <p class="sdl-now">Now at <b>{{ sd_locations.barn }}</b> · Mr Tom Hart · Grass livery incl hay £5.50/day</p>
+                <p class="sdh-label">New location *</p>
+                <p class="sdh-in is-select sdl-newloc" data-sd-at="newloc"><span class="sdl-choose">Choose…</span><span class="sdl-chosen">The Big Field · 12 spaces free</span></p>
+                <div class="sdl-opts">
+                    {% for name, spaces in sd_locations.to %}
+                    <p{% if forloop.first %} data-sd-at="opt"{% endif %}><b>{{ name }}</b><small>{{ spaces }} spaces free</small></p>
+                    {% endfor %}
+                </div>
+                <p class="sdh-label">Move date *</p>
+                <p class="sdh-dchips sdl-dates"><i class="is-on">Today</i><i>Pick a date</i></p>
+                <p class="sdh-label">Notes</p>
+                <p class="sdh-in sdl-notes"></p>
+                <p class="sdl-more" data-sd-at="more"><b><span class="sdl-chev">›</span>&ensp;More options</b> · owner, rate, expected departure</p>
+                <div class="sdl-extra">
+                    <p class="sdh-label">New owner</p>
+                    <p class="sdh-in"><span class="sdh-v0">Type a name</span></p>
+                    <p class="sdh-help sdl-wide">Leave empty to keep the current owner</p>
+                    <p class="sdh-label">New rate</p>
+                    <p class="sdh-in is-select">Keep the current rate</p>
+                    <p class="sdh-help sdl-wide">Leave empty to keep the current rate</p>
+                    <p class="sdh-label">Expected departure</p>
+                    <p class="sdh-in"><span class="sdh-v0">dd/mm/yyyy</span></p>
+                    <p class="sdh-dchips"><i>Yesterday</i><i>Today</i><i>Tomorrow</i></p>
+                    <p class="sdh-help sdl-wide">The day the horse leaves the yard. A move keeps the date of the stay now. Change it if the plan changed.</p>
+                </div>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="go">⇄&ensp;Move Horse</i></p>
+            </div>
+
+            <p class="sdl-toast"><span>✓</span>Saffron moved successfully.<u>Undo</u><span class="sdl-x">✕</span></p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>
