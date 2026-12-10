@@ -53,7 +53,7 @@ data-sd-* are the script's hooks.
                         </figure>
                         <div class="sd-text">
                             <p>{{ demo.line }}</p>
-                            <a href="{% url 'marketing:feature' demo.area %}#film-{{ demo.film }}" class="sd-link">Watch the full video {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+                            {% if demo.film %}<a href="{% url 'marketing:feature' demo.area %}#film-{{ demo.film }}" class="sd-link">Watch the full video {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>{% endif %}
                         </div>
                     </div>
                     {% endfor %}

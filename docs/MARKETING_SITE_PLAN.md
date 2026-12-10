@@ -81,7 +81,7 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 
 The section "Automate your office – give them a platform that works" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.
 
-1. **Look.** The full section is teal (forest). The tabs are on the left, one under the other: Horses, Locations, Owners, Finances, Health. Then "Coming soon", with Training and Breeding greyed. The app in a browser window is on the right.
+1. **Look.** The full section is teal (forest). The tabs are on the left, one under the other: Horses, Locations, Owners, Finances, Health, Notifications. Then "Coming soon", with Training and Breeding greyed. The app in a browser window is on the right.
 2. **Scroll.** When the section reaches the top of the screen, it stays in place, and only the demo moves. Each demo takes about 1 screen of scroll (your choice 4A). Scroll faster and it moves faster; scroll up and it goes back. Training and Breeding are the last stops: a still picture, a "Coming soon" banner and the design partner link. After them, the page scrolls on. The section stays in place with CSS "sticky": the page does not take control of the mouse wheel.
 3. **The open tab** shows one line and a thin progress bar, and one "Watch the full video" link (your choice 3A). The 4 points go.
 4. **A click on a tab** goes to the start of that demo. A "Skip the demos" link is at the top.
@@ -93,7 +93,10 @@ The section "Automate your office – give them a platform that works" shows the
 Flows built from your screenshots (every name invented; real map and photos, with place names and a number plate taken out):
 - **Horses: "Dashboard to Horses".** The dashboard (more on the calendar) → Yard → Horses → a horse's quick view → + Record → Vet visit → saved, at the top of its timeline.
 - **Locations: "Locations Move Horse".** The map → the site menu → Barns (the map zooms in) → the stables, 5 of 8 in use → a horse's quick view → Move → The Big Field, More options → Move Horse. The stables then show 4 horses, not an empty page (your request).
-- Owners, Finances, Health: waiting for your screenshots.
+- **Owners and Finances: "Office Often Invoices"** (your label, read as Office → Owner → Invoices), in two parts. Owners: the Office dashboard → Owners → an owner's quick view → Create invoice, with the preview → made. Finances: the invoices → the new one's quick view (Invoice, Owner, PDF) → Send invoice: an animation shows it go from Cgate to Xero; it is emailed to the owner too. The PDF is drawn again with invented details: no real address or bank details.
+- **Health: "Health Actions"**, with more moving (your request): the Health page (what is due) → Farrier: six horses due → a visit is added, and the horse leaves the due list → Vet → a visit's photo opens and zooms in (your request: a photo in the scroll).
+- **Notifications: "Never miss a thing"** (a new tab, your request): the notifications open over the Office page → Needs action → Remind owners: an email and a WhatsApp message go out (to develop) → Record for 3.
+- Still to do: your real photos for the Horses demo (Fern) and the Health demo (the cut leg). Their screenshots did not arrive as files; the demos use another real photo until they do.
 
 
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:

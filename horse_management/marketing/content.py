@@ -395,11 +395,59 @@ SCROLL_DEMOS = [
          {'at': .78, 'off': ['sending', 'flying'], 'on': ['synced', 'toast'], 'cam': 'quick'},
      ],
      'parts': {'start': [200, 36, 560, 700], 'list': [200, 36, 560, 700], 'quick': [826, 36, 454, 568],
-               'send': [380, 150, 520, 650]}},
+               'send': [466, 100, 548, 685]}},
+    # "Health Actions" (templates/marketing/see_it/_health.html).
     {'key': 'health', 'tab': 'Health', 'icon': 'health', 'film': 'health',
      'title': 'Health',
-     'line': 'See what\'s due and what\'s overdue. Log each vet visit, and follow up each injury.',
-     'caption': 'The list of health jobs that are due, then a vet visit is logged.'},
+     'line': 'See what\'s due and what\'s overdue. Log the farrier and the vet in seconds, with photos of '
+             'each injury.',
+     'caption': 'The Health page shows what is due. Farrier: six horses are due; a visit for Bramble is added, '
+                'and Bramble is no longer due. Vet: a visit for a cut leg has three photos; the first opens.',
+     'steps': [
+         {'at': .01, 'on': ['live']},
+         {'at': .04, 'move': 'nav-farrier', 'cam': 'nav'},
+         {'at': .09, 'click': True, 'on': ['at-farrier'], 'cam': 'list'},
+         {'at': .14, 'move': 'add'},
+         {'at': .18, 'click': True, 'on': ['at-form'], 'cam': 'form'},
+         {'at': .23, 'move': 'fhorse'},
+         {'at': .26, 'click': True, 'on': ['hopts']},
+         {'at': .30, 'move': 'hopt'},
+         {'at': .33, 'click': True, 'off': ['hopts'], 'on': ['hpicked']},
+         {'at': .37, 'move': 'fwork'},
+         {'at': .40, 'click': True, 'on': ['worked']},
+         {'at': .44, 'move': 'fcost'},
+         {'at': .47, 'click': True, 'on': ['priced']},
+         {'at': .51, 'move': 'fsave'},
+         {'at': .55, 'click': True, 'off': ['at-form'], 'on': ['saved', 'toast'], 'cam': 'list', 'move': None},
+         {'at': .62, 'move': 'nav-vet', 'off': ['toast'], 'cam': 'nav'},
+         {'at': .66, 'click': True, 'on': ['at-vet'], 'cam': 'list'},
+         {'at': .72, 'move': 'photo'},
+         {'at': .76, 'click': True, 'on': ['at-photo'], 'cam': 'photo', 'move': None},
+         {'at': .84, 'on': ['zoom']},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'form': [712, 36, 568, 710], 'photo': [236, 60, 560, 700]}},
+    # "Notifications", tagline "Never miss a thing" (templates/marketing/see_it/_notifications.html).
+    {'key': 'notifications', 'tab': 'Notifications', 'icon': 'bell', 'film': None,
+     'title': 'Notifications',
+     'line': 'Never miss a thing. What needs doing comes to you, and reminders go to owners by email and '
+             'WhatsApp.',
+     'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, a lot board not '
+                'started. Needs action shows worming that is five days overdue. A reminder goes by email and '
+                'WhatsApp, then the worming is recorded for the three horses.',
+     'steps': [
+         {'at': .05, 'move': 'nav-notes', 'cam': 'nav'},
+         {'at': .11, 'click': True, 'on': ['at-notes'], 'cam': 'panel'},
+         {'at': .21, 'move': 'tab-need'},
+         {'at': .26, 'click': True, 'on': ['need']},
+         {'at': .34, 'move': 'remind'},
+         {'at': .39, 'click': True, 'on': ['reminding'], 'cam': 'cards', 'move': None},
+         {'at': .50, 'on': ['delivered']},
+         {'at': .60, 'move': 'record', 'cam': 'panel'},
+         {'at': .65, 'click': True, 'on': ['recorded', 'toast']},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 300, 470, 536], 'panel': [200, 36, 460, 575],
+               'cards': [650, 100, 600, 750]}},
 ]
 # "Dashboard to Horses": what the screens show. Every name is invented;
 # the photos are real (static/marketing/see_it/).
@@ -548,6 +596,56 @@ SD_OFFICE = {
 SD_OFFICE['calendar'] = [
     {**cell, 'events': [(kind, words) for day, kind, words in SD_OFFICE['events'] if day == cell['day'] and not cell['out']]}
     for cell in SD_HORSES['calendar']
+]
+# "Health Actions": what the screens show. Every name is invented; the
+# photo is real.
+SD_HEALTH = {
+    # Farrier due: (horse, days overdue). The first gets its visit.
+    'due': [('Bramble', 87), ('Copper', 87), ('Hazel', 56), ('Juniper', 56), ('Maple and Otis', 56), ('Briar', 16)],
+    # Farrier records: (horse, date, work done, farrier, next due, cost).
+    'farrier': [
+        ('Clover', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Caspian', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Dancer', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Flint', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Gale', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Holly', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Indie', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Fern', '4 Dec 2026', 'Trim only', '–', '15 Jan 2027', '£45.00'),
+        ('Saffron', '13 Oct 2026', 'Trim only', '–', '24 Nov 2026', '£20.00'),
+        ('Saffron', '19 Sep 2026', 'Trim only', 'J. Wright', '31 Oct 2026', '£10.00'),
+        ('Briar', '3 Sep 2026', 'Trim only', 'J. Wright', '15 Oct 2026', '£45.00'),
+        ('Juniper', '3 Sep 2026', 'Trim only', 'J. Wright', '15 Oct 2026', '£45.00'),
+    ],
+    # Vet visits: (horse, date, reason, for, vet, follow-up, cost, photos).
+    'vet': [
+        ('Saffron', '4 Dec 2026', 'Check up', '', '–', '–', '£0.00', False),
+        ('Bramble', '3 Dec 2026', 'Teeth rasp', '', 'Meadow Vets', '–', '£45.00', False),
+        ('Saffron', '1 Dec 2026', 'Cut front leg', '', 'Meadow Vets', '2 Dec 2026', '£85.00', False),
+        ('Saffron', '28 Nov 2026', 'Cut leg out hacking', 'For Cut to left hind hock', '–', '–', '£0.00', True),
+        ('Copper', '27 Oct 2026', 'Medication', '', 'Meadow Vets', '–', '£60.10', False),
+        ('Fern', '8 Oct 2026', 'Field injury', '', 'Meadow Vets', '–', '£100.77', False),
+        ('Gale', '6 Oct 2026', 'Teeth', '', 'Dental Care', '–', '£22.00', False),
+        ('Hazel', '19 Sep 2026', 'Sedation', '', 'Meadow Vets', '–', '£10.00', False),
+    ],
+    # What is due soon, on the Health page: (what, horses, when, overdue).
+    'soon': [
+        ('Worming', 'Holly, Indie, Gale', '5 days overdue', True),
+        ('Farrier', 'Bramble, Copper and 4 more', '87 days overdue', True),
+        ('Vaccination · flu and tetanus', 'Aurora, Ballad', 'Due 14 Dec', False),
+        ('Dentist', 'Copper', 'Due 18 Dec', False),
+        ('Vet follow-up · cut front leg', 'Saffron', 'Due 21 Dec', False),
+    ],
+}
+# "Notifications": (icon, title, line, when, kind). Kinds: need (needs action), overdue, plain.
+SD_NOTES = [
+    ('training', 'Today\'s lot board is not started', '1 lot with horses', 'Today', 'need'),
+    ('invoicing', 'INV00074 sent', 'Emailed to Mrs Helen Marsh, and in Xero', 'Just now', 'plain'),
+    ('health', 'Vet visit recorded for Fern', 'Annual check · Meadow Vets · £65.00', '1 hour ago', 'plain'),
+    ('locations', 'Saffron moved', 'To The Big Field, Hill Farm · 10 Dec', '2 hours ago', 'plain'),
+    ('health', 'Holly, Indie, Gale', 'Worming · last was a paste wormer · 3 horses, one visit', '5 days overdue',
+     'overdue'),
+    ('locations', 'Copper arrived', 'At Main Yard Stables, Hill Farm · 5 Dec', '3 days ago', 'plain'),
 ]
 # How much scroll each stop takes, in screens: a demo, and a part that is coming.
 SCROLL_DEMO_LENGTH = 1

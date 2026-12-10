@@ -1,0 +1,43 @@
+{% comment %}
+The Office dashboard, for the Owners and Notifications demos (_owners.html,
+_notifications.html). Every name and number is invented (content.SD_OFFICE).
+{% endcomment %}
+            <div class="sdh-dash sdo-dash">
+                <p class="sdo-head"><span><b class="sdh-hello">Office</b><span class="sdh-sub2">Thursday 10 December 2026 · Hill Farm</span></span><span class="sdo-loc">Use my location</span><span class="l2h-pill">Hill Farm ▾</span></p>
+                <div class="sdh-stats sdo-stats">
+                    <p><span>Owners</span><b>16</b><small>31 on the books</small></p>
+                    <p><span>Outstanding</span><b>£860.00</b><small>3 invoices due</small></p>
+                    <p><span>Unbilled</span><b>£3,776.14</b><small>Not yet on an invoice</small></p>
+                    <p><span>Revenue this month</span><b>£8,420.00</b><small>Invoiced (paid and sent)</small></p>
+                    <p><span>Costs this month</span><b>£1,810.01</b><small>Charges and yard costs</small></p>
+                    <p><span>Notifications</span><b>0</b><small>All clear</small></p>
+                    <p class="is-xero"><span>Xero</span><b>✓</b><small>Synced 2 min ago</small></p>
+                </div>
+                <div class="sdh-cols">
+                    <div>
+                        <div class="sdh-card sdh-cal">
+                            <p class="sdh-calhead"><b>December 2026</b><i>{{ sd_office.events|length }}</i><span>‹&ensp;›</span></p>
+                            <p class="sdh-week"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></p>
+                            <div class="sdh-days">
+                                {% for cell in sd_office.calendar %}
+                                <div class="sdh-day{% if cell.out %} is-out{% endif %}{% if cell.weekend %} is-wk{% endif %}{% if cell.today %} is-today{% endif %}"><b>{{ cell.day }}</b>{% for kind, words in cell.events %}<i class="k-{{ kind }}">{{ words }}</i>{% endfor %}</div>
+                                {% endfor %}
+                            </div>
+                            <p class="sdh-todayhead"><b>Today</b><span>+ Add</span></p>
+                            <p class="sdo-none">Nothing is due today.</p>
+                        </div>
+                        <div class="sdh-card sdo-chart">
+                            <p class="sdh-nearhead"><b>Revenue vs Costs</b><span>Reconciliation →</span></p>
+                            <svg viewBox="0 0 640 150" aria-hidden="true"><rect x="430" y="8" width="200" height="132" fill="#EEF2F2"/><path d="M20 120 L90 96 L160 104 L230 70 L300 82 L370 48 L430 56" fill="none" stroke="#3D5A63" stroke-width="2.5"/><path d="M430 56 L500 44 L570 36 L630 28" fill="none" stroke="#3D5A63" stroke-width="2" stroke-dasharray="5 5"/><path d="M20 132 L90 124 L160 128 L230 116 L300 122 L370 110 L430 114" fill="none" stroke="#C0392B" stroke-width="2"/><text x="436" y="22" font-size="10" fill="#4A4A4A">Forecast →</text></svg>
+                        </div>
+                    </div>
+                    <div class="sdh-card sdh-tl">
+                        <p class="sdh-tlhead"><b>Timeline</b><span>Movements →</span></p>
+                        {% for date, horses, words, amount in sd_office.timeline %}
+                        <p class="sdh-tldate">{{ date }}</p>
+                        <p class="sdh-tlrow sdo-tlrow"><span class="sdh-tlicon k-vet">£</span><span>{% for horse in horses %}<i>{{ horse }}</i>{% endfor %} {{ words }}</span><em>{{ amount }}</em></p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+

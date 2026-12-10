@@ -131,8 +131,8 @@ def see_it():
     demos = [{
         **demo,
         'length': content.SCROLL_DEMO_LENGTH,
-        'still': static(f'{FOLDER}/{demo["film"]}.jpg'),
-        'area': by_key[demo['film']]['area'],
+        'still': static(f'{FOLDER}/{demo["film"] or "office"}.jpg'),
+        'area': by_key[demo['film']]['area'] if demo['film'] else None,
         'engine': {'steps': demo['steps'], 'parts': demo.get('parts', {})} if demo.get('steps') else None,
     } for demo in content.SCROLL_DEMOS]
     soon = [{**item, 'length': content.SCROLL_SOON_LENGTH, 'still': static(f'{FOLDER}/{item["still"]}')}

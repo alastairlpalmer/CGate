@@ -798,11 +798,14 @@ class HomeQuickVideoTests(TestCase):
 
         html = self.client.get('/').content.decode()
         # Decision of 10 December 2026: the demos move with the scroll, in a teal section, in this order.
-        self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS], ['Horses', 'Locations', 'Owners', 'Finances', 'Health'])
-        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 6"', html)
+        # Notifications ("Never miss a thing") is the sixth (your request of the same day).
+        self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS],
+                         ['Horses', 'Locations', 'Owners', 'Finances', 'Health', 'Notifications'])
+        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 7"', html)
         tabs = re.findall(r'role="tab" id="sd-tab-([a-z]+)"', html)
         # Training and Breeding come last, greyed under "Coming soon", each with a still.
-        self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'training', 'breeding'])
+        self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'notifications', 'training',
+                                'breeding'])
         self.assertIn('Coming soon</span>', html)
         self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
         self.assertIn('id="sd-breeding" role="tabpanel"', html)
@@ -889,6 +892,29 @@ class HomeQuickVideoTests(TestCase):
         for real in ('Maite', 'Marre', 'Osbourne', 'Darpoe', 'polofix', 'Coronation', 'Prestbury', 'GL52', 'GL54',
                      'ifac', 'Panizzon', 'Buchanan', 'Menard', 'Howes', 'McKenna', 'Pelikana', 'Pasiva', 'Electra',
                      'Prusia', 'Chopper', 'KingBob', 'Mal De Mer', 'malibu', 'stripe.com', '07793', '07980'):
+            self.assertNotIn(real, html, real)
+
+    def test_health_actions_and_notifications(self):
+        from .content import SD_HEALTH, SD_NOTES
+
+        html = self.client.get('/').content.decode()
+        for key in ('health', 'notifications'):
+            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
+        # Health: a farrier visit takes a horse off the due list; a vet visit's photo opens (your request).
+        self.assertIn('Add farrier visit', html)
+        self.assertEqual(len(SD_HEALTH['due']), 6)
+        self.assertIn('Farrier visit saved for Bramble', html)
+        self.assertIn('class="sdhe-viewer"', html)
+        # Notifications: "Never miss a thing", with reminders by email and WhatsApp (your request).
+        self.assertIn('Never miss a thing.', html)
+        self.assertIn('Worming due for Indie and Gale', html)
+        self.assertIn('WhatsApp to Mark Ellis', html)
+        for _icon, title, *_rest in SD_NOTES:
+            self.assertIn(escape(title), html)
+        # Notifications has no film: no link to one.
+        self.assertNotIn('#film-None', html)
+        for real in ('Chandra', 'Charlies', 'Gloria', 'Martini', 'Nelly', 'Viana', 'Jenga', 'Pinkie', 'TLP',
+                     'AG Pivars', 'alex the farrier', 'Majeem', 'Nesma', 'Sabina', 'Noropraz', 'Banks-Barn'):
             self.assertNotIn(real, html, real)
 
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
