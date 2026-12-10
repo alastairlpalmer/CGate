@@ -274,6 +274,123 @@ HOME_FILMS = [
              'each one up.',
      'parts': [('health', ['Vet visits, with the reason and the cost', 'Injuries and conditions, followed up'])]},
 ]
+# "See it working" on Home, moved by the scroll (decision of 10 December
+# 2026; templates/marketing/_see_it.html). A tab for each, in this order,
+# then Training and Breeding (COMING). "film" is the full film (VIDEOS) that
+# "Watch the full video" opens, on its area's page; its poster is the
+# still without the script. "steps" (made from the screenshots of each
+# flow) moves the demo: each step has "at", how far through the demo's
+# scroll it happens (0 to 1); "on" and "off", the classes it sets on the
+# demo; "move", where the pointer goes (data-sd-at); "click"; and "cam",
+# the part of the screen to show on a phone (PARTS). Without steps, the
+# demo is its still.
+SCROLL_DEMOS = [
+    # "Dashboard to Horses" (templates/marketing/see_it/_horses.html).
+    {'key': 'horses', 'tab': 'Horses', 'icon': 'horses', 'film': 'horses',
+     'title': 'Horses',
+     'line': 'From the dashboard to any horse in two clicks. Record a vet visit, and it\'s on the horse\'s '
+             'timeline straight away.',
+     'caption': 'The dashboard shows the month\'s calendar and the yard\'s latest news. Horses opens the list of '
+                'horses. Fern\'s quick view opens, and a vet visit is recorded: Meadow Vets, an annual check, '
+                '£65.00. It shows at the top of Fern\'s timeline.',
+     'steps': [
+         {'at': .05, 'move': 'yard', 'cam': 'nav'},
+         {'at': .11, 'click': True, 'on': ['yard-open']},
+         {'at': .15, 'move': 'nav-horses'},
+         {'at': .21, 'click': True, 'on': ['at-list'], 'cam': 'list'},
+         {'at': .27, 'move': 'row'},
+         {'at': .33, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .40, 'move': 'record'},
+         {'at': .45, 'click': True, 'on': ['menu']},
+         {'at': .50, 'move': 'vet'},
+         {'at': .55, 'click': True, 'off': ['menu'], 'on': ['at-form'], 'cam': 'form'},
+         {'at': .60, 'move': 'vetpick'},
+         {'at': .64, 'click': True, 'on': ['vet-picked']},
+         {'at': .68, 'move': 'reason'},
+         {'at': .71, 'click': True, 'on': ['typed']},
+         {'at': .75, 'move': 'cost'},
+         {'at': .78, 'click': True, 'on': ['costed'], 'cam': 'formfoot'},
+         {'at': .82, 'move': 'save'},
+         {'at': .87, 'click': True, 'off': ['at-form'], 'on': ['done', 'toast'], 'cam': 'quickline', 'move': None},
+     ],
+     # On a phone, the part of the 1280 x 836 screen to show: [x, y, width, height].
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710], 'formfoot': [712, 126, 568, 710],
+               'quickline': [826, 268, 454, 568]}},
+    {'key': 'locations', 'tab': 'Locations', 'icon': 'locations', 'film': 'locations',
+     'title': 'Locations',
+     'line': 'Every field on a map, and who\'s in each. Move a group of horses in one step.',
+     'caption': 'The map of the yard shows each field and the horses in it. A group of horses is moved.'},
+    {'key': 'owners', 'tab': 'Owners', 'icon': 'owners', 'film': 'office',
+     'title': 'Owners',
+     'line': 'Each owner\'s horses, extras and invoices in one place.',
+     'caption': 'An owner is opened, with their horses, extras and invoices.'},
+    {'key': 'finances', 'tab': 'Finances', 'icon': 'invoicing', 'film': 'charges',
+     'title': 'Finances',
+     'line': 'Add an extra to one horse or a whole group. It goes on the owner\'s next invoice.',
+     'caption': 'An extra is added to a group of horses, and it goes on each owner\'s next invoice.'},
+    {'key': 'health', 'tab': 'Health', 'icon': 'health', 'film': 'health',
+     'title': 'Health',
+     'line': 'See what\'s due and what\'s overdue. Log each vet visit, and follow up each injury.',
+     'caption': 'The list of health jobs that are due, then a vet visit is logged.'},
+]
+# "Dashboard to Horses": what the screens show. Every name is invented;
+# the photos are real (static/marketing/see_it/).
+SD_HORSES = {
+    # The calendar: (day of December 2026, kind, words). Kinds: health, farrier, yard, office.
+    'events': [
+        (1, 'farrier', 'Farrier · 4'), (3, 'health', 'Vet · Clover'), (7, 'health', 'Worming · 12'),
+        (8, 'health', 'Dentist · 3'), (10, 'yard', 'Lot board'), (10, 'farrier', 'Farrier · 2'),
+        (11, 'health', 'Egg counts'), (14, 'health', 'Vaccinations · 6'), (16, 'yard', 'Hay delivery'),
+        (18, 'farrier', 'Farrier · 5'), (21, 'yard', 'Arrival · Copper'), (23, 'office', 'Invoices out'),
+        (28, 'health', 'Worming · 9'), (30, 'health', 'Physio · Briar'),
+    ],
+    # The yard's timeline: (date, kind, horses, words).
+    'timeline': [
+        ('Sunday · 6 Dec', 'stable', ['Copper'], 'Given a stable in Barn A'),
+        ('Friday · 4 Dec', 'vet', ['Clover'], 'Vet visit · Lame front left'),
+        ('Thu 3 Dec', 'vet', ['Blue Moon'], 'Vet visit · Check up'),
+        ('Tue 1 Dec', 'vet', ['Briar'], 'Vet visit · Cut front leg'),
+        ('Sat 28 Nov', 'stable', ['Gale'], 'Left Long Meadow'),
+        ('Wed 25 Nov', 'stable', ['Hazel'], 'Moved from Barn A to Top Field'),
+        ('Mon 23 Nov', 'stable', ['Holly', 'Indie'], 'Moved from Mare Paddock to Top Field'),
+    ],
+    # The list of horses: (name, about, owner, no passport, location, photo: 1 to 4, 'icon' or '').
+    'rows': [
+        ('Aurora – 2 white socks', '13yo · Bay · Mare', 'Mrs Helen Marsh', True, 'Top Field', '1'),
+        ('Ballad – 4 white socks', '15yo · Chestnut · Mare', 'Mrs Helen Marsh', True, 'Top Field', '2'),
+        ('Beacon', 'Gelding', 'Tom Hart', False, 'Barn A', ''),
+        ('Blue Moon', '7yo · Bay · Gelding', 'Mr Raj Patel', True, 'Long Meadow', '3'),
+        ('Bramble', '18yo · Bay · Mare', 'Ms Claire Moss', False, 'Barn A', 'icon'),
+        ('Briar', '8yo · Bay · Mare', 'Amy Cole', True, 'River Field', '4'),
+        ('Caspian', '14yo · Bay · Gelding', 'Mrs Helen Marsh', True, 'Top Field', 'icon'),
+        ('Clover – 1 white sock', '15yo · Bay · Mare', 'Mrs Helen Marsh', True, 'Top Field', '1'),
+        ('Copper', '8yo · Brown · Mare', 'Olivia Reed', False, 'Orchard Field', '2'),
+        ('Fern – 1 white sock', '10yo · Brown · Mare', 'Olivia Reed', False, 'Orchard Field', '3'),
+        ('Flint', 'Grey · Gelding', 'Mr Peter Lowe', False, 'Mare Paddock', '4'),
+        ('Gale', '9yo · Chestnut · Mare', 'Ms Nina Shah', False, 'River Field', '1'),
+        ('Hazel', '17yo · Chestnut · Gelding', 'Mr Mark Ellis', False, 'Barn A', 'icon'),
+        ('Holly', '12yo · Bay · Gelding', 'Mr Mark Ellis', False, 'Top Field', '2'),
+        ('Indie', '8yo · Bay · Mare', 'Ms Nina Shah', True, 'Mare Paddock', '3'),
+    ],
+}
+
+
+def _sd_calendar():
+    """December 2026 for the dashboard, from Monday 30 November: one dict a day, with its events."""
+    events = {}
+    for day, kind, words in SD_HORSES['events']:
+        events.setdefault(day, []).append((kind, words))
+    days = [(30, False)] + [(day, True) for day in range(1, 32)] + [(day, False) for day in (1, 2, 3)]
+    return [{'day': day, 'out': not here, 'weekend': n % 7 >= 5, 'today': here and day == 10,
+             'events': events.get(day, []) if here else []} for n, (day, here) in enumerate(days)]
+
+
+SD_HORSES['calendar'] = _sd_calendar()
+
+# How much scroll each stop takes, in screens: a demo, and a part that is coming.
+SCROLL_DEMO_LENGTH = 1
+SCROLL_SOON_LENGTH = 0.5
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it
 # (js/marketing.js). Screen readers hear the whole list once.

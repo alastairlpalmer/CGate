@@ -85,10 +85,13 @@ class SiteOnTests(TestCase):
 
     def test_training_is_about_work_races_and_fitness_not_charges(self):
         # Your words of 9 December 2026: Training tracks work, race entries, fitness and condition.
-        for html in (self.client.get('/').content.decode(), self.client.get('/features/manage/').content.decode()):
+        home = self.client.get('/').content.decode()
+        manage = self.client.get('/features/manage/').content.decode()
+        self.assertIn('Enter horses in races, and track their fitness and condition.', home)
+        for html in (home, manage):
             self.assertIn('Enter horses in races', html)
-            self.assertIn('Track fitness and condition', html)
             self.assertNotIn('Work charged to the owner', html)
+        self.assertIn('Track fitness and condition', manage)
 
     def test_no_page_shows_a_template_note(self):
         # A {# ... #} note on more than one line shows as text (it did in the footer, 9 December 2026).
@@ -788,37 +791,59 @@ class NotFoundTests(TestCase):
 
 @override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
 class HomeQuickVideoTests(TestCase):
-    """"See it working" on Home: short films cut from the real ones, Horses first."""
+    """"See it working" on Home: demos that move with the scroll, Horses first."""
 
-    def test_the_tabs_are_horses_locations_finances_health_then_what_is_coming(self):
-        from .content import HOME_FILMS, VIDEOS
+    def test_the_tabs_are_horses_locations_owners_finances_health_then_what_is_coming(self):
+        from .content import SCROLL_DEMOS
 
         html = self.client.get('/').content.decode()
-        # Decision of 9 December 2026: 4 tabs, in this order.
-        self.assertEqual([film['tab'] for film in HOME_FILMS], ['Horses', 'Locations', 'Finances', 'Health'])
-        # Every full film that is out is in a Home film: Arrivals in Locations, Charges and Invoices in Finances.
-        used = {key for film in HOME_FILMS for key, _labels in film['parts']}
-        self.assertEqual(used, {video['key'] for video in VIDEOS if not video.get('soon')})
-        tabs = re.findall(r'role="tab" id="quick-tab-([a-z]+)"', html)
-        # After the films: Training and Breeding, greyed under "Coming soon", each with a still.
-        self.assertEqual(tabs, ['horses', 'locations', 'finances', 'health', 'training', 'breeding'])
-        self.assertEqual(html.count('data-quick-soon'), 2)
+        # Decision of 10 December 2026: the demos move with the scroll, in a teal section, in this order.
+        self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS], ['Horses', 'Locations', 'Owners', 'Finances', 'Health'])
+        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 6"', html)
+        tabs = re.findall(r'role="tab" id="sd-tab-([a-z]+)"', html)
+        # Training and Breeding come last, greyed under "Coming soon", each with a still.
+        self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'training', 'breeding'])
         self.assertIn('Coming soon</span>', html)
         self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
-        self.assertIn('id="quick-breeding" role="tabpanel"', html)
-        # One line under the tabs, with no vertical scroll bar (a negative margin made one).
-        self.assertIn('class="mk-tabline', html)
-        self.assertNotIn('-mb-px inline-flex h-11', html)
-        # A film cut from one full film links to it; a film cut from two links to each.
-        self.assertIn('href="/features/yard/#film-horses" class="mk-link inline-flex min-h-11 items-center">Watch the full video', html)
-        self.assertIn('href="/features/yard/#film-arrival" class="mk-link inline-flex min-h-11 items-center">Full video: A horse comes back', html)
-        self.assertIn('href="/features/office/#film-charges"', html)
-        self.assertIn('href="/features/office/#film-office"', html)
-        # Health shows the vet and the condition tracker.
-        self.assertIn('Vet visits and conditions', html)
-        self.assertIn('<li>Injuries and conditions, followed up</li>', html)
-        self.assertNotIn("<li>What&#x27;s due, and what&#x27;s overdue</li>", html)
-        self.assertNotIn('data-showcase', html)  # The hand-built demo is gone.
+        self.assertIn('id="sd-breeding" role="tabpanel"', html)
+        self.assertEqual(html.count('Coming very soon</span>'), 2)
+        # A visitor can skip the demos, and each one links its full film on its area's page.
+        self.assertIn('href="#features"', html)
+        self.assertIn('Skip the demos', html)
+        self.assertIn('href="/features/yard/#film-horses" class="sd-link">Watch the full video', html)
+        self.assertIn('href="/features/office/#film-office" class="sd-link">Watch the full video', html)
+        # The tabs (and their hidden words) stay in their row: it is positioned (see the test above).
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'marketing.input.css').read_text()
+        self.assertIn('.sd-tabs { position: relative;', css)
+        self.assertNotIn('data-quick', html)  # The film tabs are gone.
+
+    def test_dashboard_to_horses(self):
+        from .content import SCROLL_DEMOS, SD_HORSES
+
+        html = self.client.get('/').content.decode()
+        # The Horses demo, built from screenshots of the app: its steps go to the page as JSON.
+        self.assertIn('<script id="sd-steps-horses" type="application/json">', html)
+        self.assertIn('Good morning, Sam', html)
+        self.assertIn('Vet visit for Fern – 1 white sock', html)
+        self.assertIn('Vet visit recorded for Fern', html)
+        for name, _about, owner, *_rest in SD_HORSES['rows']:
+            self.assertIn(escape(name), html)
+            self.assertIn(escape(owner), html)
+        # The calendar of December 2026 has more on it (your request), from Monday 30 November.
+        self.assertEqual(len(SD_HORSES['calendar']), 35)
+        self.assertGreaterEqual(len(SD_HORSES['events']), 12)
+        self.assertEqual([cell['day'] for cell in SD_HORSES['calendar'] if cell['today']], [10])
+        # Every place the pointer goes is on the screen.
+        horses = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'horses')
+        for step in horses['steps']:
+            if step.get('move'):
+                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
+        # Every name is invented: none from the yard's own screens.
+        for real in ('Macpherson', 'Hine', 'Darpoe', 'Maite', 'Hawkhill', 'Sandhills', 'Little Hatches', 'Grain store',
+                     'Fanny', 'Alaska', 'Antoinette', 'Assassen', 'Avicii', 'Ballerina', 'Caraluna', 'Chicane',
+                     'Distinta', 'Timbalund', 'Garrapata', 'Humpty', 'Shujaha', 'Apperelli'):
+            self.assertNotIn(real, html, real)
 
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
@@ -828,14 +853,10 @@ class HomeQuickVideoTests(TestCase):
             self.assertIn(f'/static/marketing/videos/{poster}.jpg', html)
 
     @FILMS
-    def test_with_the_films_on_line_each_tab_plays_its_home_film(self):
-        from .content import HOME_FILMS
-
-        html = self.client.get('/').content.decode()
-        for film in HOME_FILMS:
-            self.assertIn(f'<source src="https://videos.example.com/cgate/home/{film["key"]}.mp4" type="video/mp4">', html)
-        self.assertNotIn('/quick/', html)
-        self.assertEqual(html.count('<video'), len(HOME_FILMS))  # One for each tab: not Training or Breeding.
+    def test_with_the_films_on_line_home_shows_the_demos_not_films(self):
+        # The films are on the feature pages; Home shows the demos, which move with the scroll.
+        self.assertNotIn('<video', self.client.get('/').content.decode())
+        self.assertIn('<video', self.client.get(reverse('marketing:feature', args=['yard'])).content.decode())
 
     def test_each_home_film_keeps_steps_that_its_full_films_have(self):
         from .content import HOME_FILMS

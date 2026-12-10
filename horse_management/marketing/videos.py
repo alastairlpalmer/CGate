@@ -115,3 +115,27 @@ def home_films():
         'full': [{'key': key, 'title': by_key[key]['title'], 'area': by_key[key]['area']}
                  for key, _labels in home['parts']],
     } for home in content.HOME_FILMS]
+
+
+def see_it():
+    """"See it working" on Home, moved by the scroll (content.SCROLL_DEMOS, then content.COMING).
+
+    Each demo has its still (the poster of its full film), the area page of
+    that film for "Watch the full video", and "engine": its steps and the
+    parts of the screen to show on a phone, for js/marketing.js (None while
+    it has no steps). "total" is the scroll they take, in screens.
+    """
+    from . import content
+
+    by_key = {video['key']: video for video in content.VIDEOS}
+    demos = [{
+        **demo,
+        'length': content.SCROLL_DEMO_LENGTH,
+        'still': static(f'{FOLDER}/{demo["film"]}.jpg'),
+        'area': by_key[demo['film']]['area'],
+        'engine': {'steps': demo['steps'], 'parts': demo.get('parts', {})} if demo.get('steps') else None,
+    } for demo in content.SCROLL_DEMOS]
+    soon = [{**item, 'length': content.SCROLL_SOON_LENGTH, 'still': static(f'{FOLDER}/{item["still"]}')}
+            for item in content.COMING]
+    total = sum(stop['length'] for stop in demos + soon)
+    return {'demos': demos, 'soon': soon, 'total': f'{total:g}'}

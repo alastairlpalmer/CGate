@@ -77,6 +77,19 @@ What you like on notion.com: the centred heading, and the demo of the app in a w
 
 Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home.
 
+### "See it working", moved by the scroll (your request of 10 December 2026)
+
+The section "Automate your office – give them a platform that works" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.
+
+1. **Look.** The full section is teal (forest). The tabs are on the left, one under the other: Horses, Locations, Owners, Finances, Health. Then "Coming soon", with Training and Breeding greyed. The app in a browser window is on the right.
+2. **Scroll.** When the section reaches the top of the screen, it stays in place, and only the demo moves. Each demo takes about 1 screen of scroll (your choice 4A). Scroll faster and it moves faster; scroll up and it goes back. Training and Breeding are the last stops: a still picture, a "Coming soon" banner and the design partner link. After them, the page scrolls on. The section stays in place with CSS "sticky": the page does not take control of the mouse wheel.
+3. **The open tab** shows one line and a thin progress bar, and one "Watch the full video" link (your choice 3A). The 4 points go.
+4. **A click on a tab** goes to the start of that demo. A "Skip the demos" link is at the top.
+5. **Phones (your choice 1A):** the same scroll. A short row of tabs is above the demo, and the view moves to the part in use, as in the hero.
+6. **The flows:** new flows from your screenshots, so they do not repeat the hero or the invoice section. The invoice section stays.
+7. **Less motion asked for:** the section does not stay in place; each tab shows the last step of its demo, still. **Without the script:** the stills, one under the other.
+8. **The films** go out of this section. They stay on the feature pages.
+
 
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
 - No small capitals above headings.
