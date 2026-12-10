@@ -197,6 +197,24 @@ No key. One for the whole platform.
    yard now.** A shared stallion record that one yard edits would change
    what another yard sees, and `checked_by` is a person at one yard. A
    shared reference list of stallions can come later, read only.
+
+   **Answer (10 December 2026): one set for each yard.** The aim for
+   later is a central source: data from Weatherbys (or another source)
+   in one place, and a yard selects a horse from it into its own yard.
+   That is not possible now (Weatherbys has no public API; its data
+   feeds are licensed, `HORSE_IDENTITY_AND_PEDIGREE_PLAN.md`, section 5).
+   The design for later, so that nothing done now must be undone:
+
+   - A **reference table** on the platform (group "Platform", no yard
+     key), read only, filled from the licensed source.
+   - Each yard's `PedigreeHorse` gets a link to a reference row. To
+     "select a horse into the yard" makes or updates the yard's row from
+     the reference row, and keeps the link.
+   - The match uses the identifiers that the yard already keeps
+     (`core.HorseIdentifier`: stud book, racing, microchip, passport),
+     then the name, country and year of birth (`pedigree/matching.py`).
+   - Check the licence first: it can say if data from the source may be
+     shown to every yard, or only to the yard that pays for it.
 2. **Notification choices** (`NotificationTopicPreference`). The same
    at every yard, or one set for each yard? This can wait until wave 2.
    Recommended: the same at every yard for now; most people work at one
