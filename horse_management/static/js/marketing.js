@@ -276,6 +276,13 @@
     if (!joins.length) { return; }
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var touring = false;
+    var row = box.querySelector('[data-join-row]');
+    // On a phone the examples are a row to swipe: the tour brings each one into view.
+    function bring(join) {
+        if (!row || !join || row.scrollWidth <= row.clientWidth + 1) { return; }
+        var left = row.scrollLeft + join.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
+        row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    }
     function light(join) {
         var keys = join ? join.getAttribute('data-join').split(' ') : [];
         joins.forEach(function (el) { el.classList.toggle('is-joined', el === join); });
@@ -292,9 +299,9 @@
         seen.disconnect();
         touring = true;
         joins.forEach(function (join, n) {
-            window.setTimeout(function () { if (touring) { light(join); } }, 600 + n * 1000);
+            window.setTimeout(function () { if (touring) { light(join); bring(join); } }, 600 + n * 1000);
         });
-        window.setTimeout(function () { if (touring) { touring = false; light(null); } }, 600 + joins.length * 1000);
+        window.setTimeout(function () { if (touring) { touring = false; light(null); bring(joins[0]); } }, 600 + joins.length * 1000);
     }, { threshold: 0.5 });
     seen.observe(joins[0].parentNode);
 })();
