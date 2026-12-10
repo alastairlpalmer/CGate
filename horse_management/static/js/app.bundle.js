@@ -314,6 +314,17 @@
             href: '',       // full-page fallback URL, shown if the load fails
             fullHref: '',   // the full page of the form in the sheet (the icon in the header)
             flashId: '',    // id of the row the trigger sat in, flashed after a save
+            stepAt: 0, stepCount: 0, prevName: '', nextName: '',
+
+            // The arrows (setSteps): -1 before, 1 after.
+            step: function (d) {
+                var row = steps[this.stepAt - 1 + d];
+                if (!row || stepping || !document.body.contains(row)) { return; }
+                var go = function () { stepping = row; stepFocus = document.activeElement; row.click(); };
+                if (!this.dirty) { return go(); }
+                Alpine.store('confirm').ask({ text: 'Discard your changes?', label: 'Discard', danger: true })
+                    .then(function (ok) { if (ok) { go(); } });
+            },
 
             show: function (title, opener) {
                 this.title = title || '';
@@ -325,6 +336,7 @@
                 var anchor = opener && opener.closest ? opener.closest('[id]') : null;
                 this.flashId = (anchor && anchor.id !== 'main-content' && anchor.id !== 'popup-body') ? anchor.id : '';
                 this.dirty = false;
+                setSteps(this, opener);
                 this.open = true;
                 document.documentElement.classList.add('overflow-hidden');
                 // One history entry so the phone's Back button closes the
@@ -361,6 +373,7 @@
                 this.accent = false;
                 this.fullHref = '';
                 this.opener = null;
+                setSteps(this, null);
                 document.documentElement.classList.remove('overflow-hidden');
                 var body = document.getElementById('popup-body');
                 if (body) { body.innerHTML = ''; }
@@ -422,6 +435,20 @@
     });
 
     function store() { return window.Alpine ? Alpine.store('popup') : null; }
+
+    // Previous and next (docs/HORSE_POPUP_PLAN.md 5): the links of the
+    // trigger's list, in page order.
+    var steps = [], stepping = null, stepFocus = null;
+    function setSteps(s, opener) {
+        var list = opener && opener.closest && opener.closest('[data-popup-steps]');
+        steps = list ? Array.prototype.filter.call(list.querySelectorAll('[data-popup-step]'),
+            function (el) { return el.offsetParent || el === opener; }) : [];
+        var at = steps.indexOf(opener);
+        s.stepCount = at < 0 || steps.length < 2 ? 0 : steps.length;
+        s.stepAt = at + 1;
+        s.prevName = (steps[at - 1] || { dataset: {} }).dataset.popupTitle || '';
+        s.nextName = (steps[at + 1] || { dataset: {} }).dataset.popupTitle || '';
+    }
     function popupBody() { return document.getElementById('popup-body'); }
 
     function isPopupTarget(target) {
@@ -503,7 +530,7 @@
         if (!isPopupTarget(e.detail.target)) { return; }
         var s = store();
         if (!s) { return; }
-        if (s.open && elt.closest('#popup-body')) {
+        if (s.open && (elt.closest('#popup-body') || elt === stepping)) {
             // A trigger inside the sheet (a quick-view action) loads the
             // next step into the same sheet. Keep the original opener and
             // history entry — focus still returns to where the user
@@ -512,6 +539,9 @@
             // the DOM for the whole round trip.
             s.title = elt.dataset.popupTitle;
             s.dirty = false;
+            // A step: close returns focus to its row. An action: no arrows.
+            if (elt === stepping) { s.opener = elt; s.href = elt.getAttribute('href') || ''; }
+            setSteps(s, elt === stepping ? elt : null);
             var body = popupBody();
             if (body) { body.classList.add('popup-busy'); }
             return;
@@ -545,6 +575,13 @@
         // next view into the same body, and the body kept the scroll of
         // the view before it: on a phone the new form opened half way down.
         if (!verb || verb === 'get' || fresh) { e.detail.target.scrollTop = 0; }
+        // After a step, focus stays on the arrow.
+        if (stepping) {
+            var f = stepFocus;
+            stepping = stepFocus = null;
+            (f && !f.disabled && document.body.contains(f) ? f : document.getElementById('popup-panel')).focus({ preventScroll: true });
+            return;
+        }
         // A form back with errors: put the user on the first field in
         // error, at every width, so they hear and see what to fix (on
         // phones focus used to drop to the page body).
@@ -618,6 +655,7 @@
     ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach(function (name) {
         document.body.addEventListener(name, function (e) {
             if (!isPopupTarget(e.detail.target)) { return; }
+            stepping = null;
             var verb = e.detail.requestConfig && e.detail.requestConfig.verb;
             var body = popupBody();
             if (verb && verb !== 'get' && body && body.querySelector('form')) {
@@ -4952,19 +4990,19 @@
 // (docs/HORSE_PAGE_UX_REVIEW.md E1), as ↑ and ↓ step through the list's
 // preview pane (split_view.js). The links are the stepper's rel="prev" and
 // rel="next" in templates/horses/horse_detail.html; a click on them goes
-// through htmx's boost like a tap does.
+// through htmx's boost like a tap does. In the pop-up: its arrows.
 (function () {
     'use strict';
 
     // The key means "step" only when nothing else on the page wants it: not
     // while typing, not inside a menu, a sheet or a scrolling diagram, and
     // not with a modifier (Alt + ← is the browser's Back).
-    function stepFor(e) {
+    function stepFor(e, inSheet) {
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) { return null; }
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') { return null; }
         var t = e.target;
         if (t && t.closest) {
-            if (t.closest('input, textarea, select, [contenteditable="true"], [role="menu"], [role="dialog"], .ped-scroll')) {
+            if (t.closest('input, textarea, select, [contenteditable="true"], [role="menu"], .ped-scroll' + (inSheet ? '' : ', [role="dialog"]'))) {
                 return null;
             }
         }
@@ -4977,13 +5015,14 @@
     if (typeof document === 'undefined') { return; }
 
     document.addEventListener('keydown', function (e) {
-        var stepper = document.querySelector('[data-testid="horse-stepper"]');
-        if (!stepper) { return; }
         var popup = window.Alpine && Alpine.store && Alpine.store('popup');
-        if (popup && popup.open) { return; }
-        var rel = stepFor(e);
+        var sheet = !!(popup && popup.open);
+        if (sheet && (!popup.stepCount || Alpine.store('confirm').open || (Alpine.store('lightbox') || {}).open)) { return; }
+        var stepper = document.querySelector(sheet ? '[data-testid="popup-stepper"]' : '[data-testid="horse-stepper"]');
+        if (!stepper) { return; }
+        var rel = stepFor(e, sheet);
         if (!rel) { return; }
-        var link = stepper.querySelector('a[rel="' + rel + '"]');
+        var link = stepper.querySelector('a[rel="' + rel + '"], [data-step="' + rel + '"]:not([disabled])');
         if (!link) { return; }
         e.preventDefault();
         link.click();
