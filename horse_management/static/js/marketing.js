@@ -397,6 +397,169 @@
     window.addEventListener('load', again);
 })();
 
+// "Location to Horse View", the Home hero's demo
+// (templates/marketing/_location_to_horse.html): a pointer goes from the map
+// of the yard to a field, a horse's quick view, its page, and records a
+// treatment; about 20 seconds, round and round. The screen is drawn at
+// 1280 x 836 and scaled to fit; on a phone the camera moves to the part in
+// use, so the words can be read. It plays only while it is in view and the
+// tab shows; the button pauses and plays it (WCAG 2.2.2). With less motion
+// asked for, the horse's page shows, still, with the treatment on it.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-l2h]');
+    if (!box) { return; }
+    var win = box.querySelector('[data-l2h-window]');
+    var screen = box.querySelector('[data-l2h-screen]');
+    var pointer = box.querySelector('[data-l2h-pointer]');
+    var button = box.querySelector('[data-l2h-toggle]');
+    if (!win || !screen || !pointer || !window.requestAnimationFrame) { return; }
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var WIDE = 1280;
+    var HIGH = 836;
+    var STATES = ['at-field', 'at-quick', 'at-horse', 'at-treat', 'typed', 'timed', 'done', 'toast'];
+    // On a phone, the part of the screen to show at each step: [x, y, width, height].
+    var PARTS = {
+        loc: [208, 44, 520, 650], quick: [822, 40, 460, 560], quickfoot: [822, 400, 460, 440],
+        horse: [212, 44, 468, 585], record: [920, 340, 360, 470], treat: [822, 40, 460, 560],
+        treatfoot: [822, 400, 460, 440], timeline: [208, 340, 520, 480]
+    };
+    var part = 'loc';
+    var hot = null;
+
+    function at(name) { return box.querySelector('[data-l2h-at="' + name + '"]'); }
+    function offset(el) {
+        var x = 0;
+        var y = 0;
+        while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+        return { x: x, y: y };
+    }
+    function camera(name) {
+        part = name;
+        var w = win.clientWidth;
+        var h = win.clientHeight;
+        var r = w >= 600 ? [0, 0, WIDE, HIGH] : PARTS[name];
+        var z = Math.min(w / r[2], h / r[3]);
+        var x = (w - r[2] * z) / 2 - r[0] * z;
+        var y = (h - r[3] * z) / 2 - r[1] * z;
+        // Never show past the edge of the screen.
+        x = Math.min(0, Math.max(w - WIDE * z, x));
+        y = Math.min(0, Math.max(h - HIGH * z, y));
+        box.style.setProperty('--z', String(z));
+        box.style.setProperty('--x', x + 'px');
+        box.style.setProperty('--y', y + 'px');
+    }
+    function set(name, on) { box.classList.toggle(name, on !== false); }
+    function move(el) {
+        if (!el) { return; }
+        if (hot) { hot.classList.remove('is-hot'); }
+        hot = el;
+        var o = offset(el);
+        pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 4) + 'px');
+        pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 2) + 'px');
+        window.setTimeout(function () { if (hot === el) { el.classList.add('is-hot'); } }, 700);
+    }
+    function click() {
+        pointer.classList.remove('is-click');
+        void pointer.offsetWidth;
+        pointer.classList.add('is-click');
+    }
+    function reset() {
+        STATES.forEach(function (name) { set(name, false); });
+        if (hot) { hot.classList.remove('is-hot'); hot = null; }
+        pointer.style.setProperty('--px', '1040px');
+        pointer.style.setProperty('--py', '560px');
+        camera('loc');
+    }
+
+    box.classList.add('is-ready', 'is-instant');
+    reset();
+    window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () { box.classList.remove('is-instant'); });
+    });
+    window.addEventListener('resize', function () { camera(part); });
+    if (still) {
+        set('at-horse');
+        set('done');
+        pointer.hidden = true;
+        camera('horse');
+        return;
+    }
+
+    // A clock that stops when paused, out of view, or in a hidden tab.
+    var queue = [];
+    var played = 0;
+    var last = 0;
+    var playing = false;
+    var paused = false;
+    var inView = false;
+    function script() {
+        var t = 0;
+        queue = [];
+        played = 0;
+        function step(ms, fn) { t += ms; queue.push({ t: t, fn: fn }); }
+        step(0, reset);
+        step(900, function () { move(at('field')); });
+        step(1000, click);
+        step(200, function () { set('at-field'); });
+        step(1100, function () { move(at('horse')); });
+        step(1000, click);
+        step(200, function () { set('at-quick'); camera('quick'); });
+        step(1600, function () { camera('quickfoot'); move(at('profile')); });
+        step(1000, click);
+        step(200, function () { set('at-quick', false); set('at-horse'); camera('horse'); });
+        step(1800, function () { camera('record'); move(at('treatment')); });
+        step(1100, click);
+        step(200, function () { set('at-treat'); camera('treat'); });
+        step(900, function () { move(at('chip')); });
+        step(850, function () { click(); set('typed'); });
+        step(500, function () { move(at('minutes')); });
+        step(850, function () { click(); set('timed'); });
+        step(500, function () { camera('treatfoot'); move(at('save')); });
+        step(900, click);
+        step(200, function () { set('at-treat', false); set('done'); set('toast'); camera('timeline'); });
+        step(2600, function () { set('toast', false); });
+        step(1600, script);
+    }
+    function tick(now) {
+        if (!playing) { return; }
+        played += now - last;
+        last = now;
+        while (queue.length && queue[0].t <= played) { queue.shift().fn(); }
+        window.requestAnimationFrame(tick);
+    }
+    function run() {
+        var go = inView && !paused && !document.hidden;
+        if (go === playing) { return; }
+        playing = go;
+        if (go) {
+            last = performance.now();
+            window.requestAnimationFrame(tick);
+        }
+    }
+    function label() {
+        if (!button) { return; }
+        button.setAttribute('aria-pressed', String(paused));
+        var text = button.querySelector('[data-l2h-label]');
+        if (text) { text.textContent = paused ? 'Play the demo' : 'Pause the demo'; }
+        button.querySelector('[data-l2h-icon="pause"]').toggleAttribute('hidden', paused);
+        button.querySelector('[data-l2h-icon="play"]').toggleAttribute('hidden', !paused);
+    }
+    if (button) {
+        button.hidden = false;
+        button.addEventListener('click', function () { paused = !paused; label(); run(); });
+        label();
+    }
+    script();
+    document.addEventListener('visibilitychange', run);
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; run(); }, { threshold: 0.25 }).observe(win);
+    } else {
+        inView = true;
+        run();
+    }
+})();
+
 // The Home hero's demo (templates/marketing/_hero_flow.html): once the
 // picture is in view, a pointer walks through the app, about 10 seconds,
 // once: it opens Pip, adds the farrier visit as a charge, opens Invoices

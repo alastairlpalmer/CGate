@@ -110,6 +110,40 @@ PEDIGREE = {
     'place': 'Barn A, box 4',
 }
 
+# "Location to Horse View", the Home hero's demo (_location_to_horse.html):
+# the fields on its map (the yard's own field names, with their state) and
+# the horses in The Big Field. The horses' names and owners are invented;
+# four rows have real photos (static/marketing/l2h/avatar-n.webp), the
+# second the horse of the quick view. (name, state, count, fill % or None)
+L2H_FIELDS = [
+    ('The Big Field', 'Grazing · in use · 9.2 ha', '6/18', 33),
+    ('Front field', 'Grazing · rested 98 days · 1.6 ha', '3', None),
+    ('Top Left of Drive', 'Grazing · in use · 1.4 ha', '1/6', 17),
+    ('Bottom field', 'Empty · 4.8 ha', '0/12', None),
+    ('Pony Paddocks', 'Rested · 17 days · 0.5 ha', '0', None),
+    ('Sheep race field', 'Rested · 94 days · 2.6 ha', '0', None),
+]
+L2H_HORSES = [
+    ('Juniper', 'Tom Hart', '10 Aug', ''),
+    ('Ember Lad', 'Helen Marsh', '19 Sep', 'marketing/l2h/avatar-1.webp'),
+    ('Kestrel', 'Raj Patel', '22 Sep', 'marketing/l2h/avatar-2.webp'),
+    ('Domino', 'Claire Moss', '25 Sep', 'marketing/l2h/avatar-3.webp'),
+    ('Maple', 'Amy Cole', '23 Nov', 'marketing/l2h/avatar-4.webp'),
+    ('Otis', 'Sarah Jones', '25 Nov', ''),
+]
+
+# The section under the hero (decision of 10 December 2026, as Notion's
+# second section): the invoice animation that was in the hero, then three
+# short columns. True of the app today (RESULTS).
+INVOICE_POINTS = [
+    ('Record it in the yard', 'Staff add a farrier visit or an extra to a horse from their phone. It goes on the '
+     'owner\'s next invoice.'),
+    ('Bill every owner in one batch', 'The month\'s invoices are made from the records: livery days, extras and '
+     'each co-owner\'s share.'),
+    ('Paid in Xero, paid in Cgate', 'Invoices go to the owner by email and to Xero. When an owner pays in Xero, the '
+     'invoice is marked paid in Cgate.'),
+]
+
 # The Manage area: not out yet. When they are out, they are in every
 # yard's price too. A design partner uses them first and helps shape them.
 # On Home each is a greyed tab after the films ("Coming soon"): a still of

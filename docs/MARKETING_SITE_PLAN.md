@@ -59,6 +59,25 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home and Contact, 9 December 2026 (your feedback):** the film section's lead says what the joined-up records do for a yard. "Better records in the yard" is one screen: one "See all the features" button to `/features/yard/`, Yard and Office side by side with each part by name, and "One record, used everywhere" (`content.JOINED`): 4 jobs in the yard and what each does in the office. On first view they light up once, under 5 seconds, with the parts they use. The menu's Features, `/features/` (301) and About's link go to `/features/yard/`, not to Home. Beside "A horse CRM for your whole yard", an invented racehorse's pedigree (`content.PEDIGREE`) builds as the page scrolls, then opens as its horse page in the app (`_pedigree_build.html`). Later the same day (your feedback): the build is slower (it uses most of the time the picture is in the window), and at the end a camera moves back from the tree to show the whole horse page round it: the side bar, the horse, its owner and box, its timeline and record. Invented data only. Contact is one short screen: the heading and next steps on the left, the form on the right, Send in view on a laptop.
 
+### Home like Notion: "Location to Horse View" (your request of 10 December 2026)
+
+What you like on notion.com: the centred heading, and the demo of the app in a window on a painted background, so it looks like the app on someone's screen.
+
+1. **Hero.** Centred heading and lead on a light background. Under them, a browser window with the app in it, on a painted background in our own colours (made for us; not Notion's picture). Internal name of the flow: **Location to Horse View**.
+2. **The flow**, animated with a pointer, about 20 seconds, with a pause button:
+   1. Locations: the map of the yard, and the list of fields.
+   2. A click on The Big Field: the map zooms in, and the field's panel shows its horses.
+   3. A click on a horse: its quick view slides in, with its photo.
+   4. Open full profile: the horse's page, with its placement, pedigree, due list, timeline and record.
+   5. Treatment: "Cold hosed" is chosen and recorded; it shows at the top of the timeline.
+3. **Real pictures, invented words.** The map and the horse photos are real (from your yard). Every name on the screen is invented: horses, owners, the site ("Hill Farm"), the pedigree, the user ("Sam Carter"). The road and farm names on the map are taken out, so the picture does not show where the yard is. The map keeps "© OpenStreetMap contributors".
+4. **On a phone**, the camera moves to the part in use, so the words can be read. With less motion asked for, one still of the horse's page shows.
+5. **The section below the hero** (as Notion's second section): a centred heading, the invoice animation that was in the hero (a farrier visit to a paid invoice in Xero) in the middle, with a few small icons round it, and three short columns under it.
+6. **The header** is white on every page: there is no dark hero for it to sit on now.
+
+Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home.
+
+
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:
 - No small capitals above headings.
 - Feature points are plain lists, not small pills.

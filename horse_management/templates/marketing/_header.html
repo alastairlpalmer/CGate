@@ -1,6 +1,7 @@
 {% comment %}
-Over the Home hero the header is clear with white words; it turns white
-when the page scrolls (js/marketing.js). On other pages it is white at once.
+The header is white on every page (Home's hero is light since 10 December
+2026). js/marketing.js can still make it clear over a dark hero
+(data-over-hero), if a page asks.
 The two class lists are here, not in the script, so Tailwind builds them.
 "Get in touch" (the Contact page, in the site's sand) shows at every width.
 A phone has no room for "Sign in" as well (it must fit 320 px), so there it
@@ -8,10 +9,9 @@ is in the menu. Every control is
 44 px high or more, for a finger.
 {% endcomment %}
 <header data-site-header
-        {% if page == 'home' %}data-over-hero{% endif %}
         data-solid-class="bg-white/90 text-forest shadow-sm backdrop-blur-md"
         data-clear-class="bg-transparent text-white"
-        class="fixed inset-x-0 top-0 z-40 transition-colors duration-200 {% if page == 'home' %}bg-transparent text-white{% else %}bg-white/90 text-forest shadow-sm backdrop-blur-md{% endif %}">
+        class="fixed inset-x-0 top-0 z-40 bg-white/90 text-forest shadow-sm backdrop-blur-md transition-colors duration-200">
     <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:gap-6 sm:px-6 lg:h-20 lg:px-8">
         <a href="/" class="flex min-h-11 items-center gap-2 font-heading text-xl font-bold tracking-tight">
             {% include "marketing/_logo.html" with cls="h-8 w-8" %}

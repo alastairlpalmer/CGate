@@ -15,7 +15,7 @@ The picture is decoration (aria-hidden): the figcaption says it in words.
 data-hd-* are the script's hooks; .is-current, .is-active and .is-off are
 the states it changes (marketing.input.css, "The Home hero's demo").
 {% endcomment %}
-<figure class="mx-auto w-full max-w-[580px] lg:ml-auto lg:mr-0" data-hero-demo>
+<figure class="mx-auto w-full max-w-[580px]" data-hero-demo>
     <figcaption class="sr-only">An example yard in Cgate: {{ hero_dashboard.metrics.0.1 }} horses, {{ hero_dashboard.metrics.1.1 }} health jobs due and {{ hero_dashboard.metrics.2.1 }} unbilled. Each horse shows its owner, where it is and what's next. {{ hero_horse.name }}'s page is opened, and the farrier visit is added as a charge of {{ hero_horse.charge_amount }} for {{ hero_horse.owner }}. Then the month's invoices are made: {{ hero_invoice.horse }}'s {{ hero_invoice.month }} invoice, {{ hero_invoice.total }}, is emailed to her and sent to Xero, where it is marked paid.</figcaption>
     <div aria-hidden="true">
         {# The app #}
@@ -168,7 +168,7 @@ the states it changes (marketing.input.css, "The Home hero's demo").
     {# Pause, play, play again: the script shows it. #}
     <div class="mt-4 flex justify-end">
         <button type="button" hidden data-hd-toggle
-                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 hover:text-white">
+                class="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-charcoal-light transition-colors hover:bg-charcoal/5 hover:text-charcoal">
             <svg data-hd-icon="pause" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
             <svg data-hd-icon="play" hidden class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
             <span data-hd-label>Pause the demo</span>

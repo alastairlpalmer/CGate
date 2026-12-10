@@ -58,6 +58,7 @@ def root(request):
             'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
             'home_films': videos.home_films(), 'coming': content.COMING, 'partner': content.PARTNER,
             'joined': content.JOINED, 'pedigree': content.PEDIGREE,
+            'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'invoice_points': content.INVOICE_POINTS,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,

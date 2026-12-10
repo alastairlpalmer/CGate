@@ -176,8 +176,9 @@ class SiteOnTests(TestCase):
         self.assertIn('href="/contact/?topic=partner"', html)
         self.assertIn('href="/features/manage/#training"', html)
         self.assertNotIn('build partner', html)
-        # The hero: the yard in the app (each horse with its owner), a charge added to Pip, then one
-        # invoice out of it, to the owner and to Xero, in words for a screen reader too.
+        # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
+        # charge added to Pip, then one invoice out of it, to the owner and to Xero, in words for a
+        # screen reader too.
         self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
         self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
         self.assertIn('Add a charge for Pip', html)
@@ -193,6 +194,46 @@ class SiteOnTests(TestCase):
             self.assertNotIn(old, html)
         self.assertIn('Emailed to Sarah Jones', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
+
+    def test_the_hero_shows_location_to_horse_view(self):
+        from .content import INVOICE_POINTS, L2H_FIELDS, L2H_HORSES
+
+        html = self.client.get('/').content.decode()
+        hero = html[html.index('id="hero-title"'):html.index('id="invoices"')]
+        # The app in a browser window on a painted backdrop: the map of the yard, a field, a horse.
+        self.assertIn('data-l2h aria-labelledby="l2h-caption"', hero)
+        self.assertIn('/static/marketing/l2h/backdrop.webp', hero)
+        self.assertIn('/static/marketing/l2h/map-yard.webp', hero)
+        for name, *_ in L2H_FIELDS:
+            self.assertIn(escape(name), hero)
+        for name, owner, *_ in L2H_HORSES:
+            self.assertIn(escape(name), hero)
+            self.assertIn(escape(owner), hero)
+        # A screen reader hears what it shows; the window itself is for the eye only.
+        self.assertIn('data-l2h-window aria-hidden="true"', hero)
+        self.assertIn("Ember Lad's quick view opens, then its full page", hero)
+        # It moves for about 20 seconds, so it has a pause button (WCAG 2.2.2). The script shows it.
+        self.assertRegex(hero, r'<button type="button" class="l2h-toggle" data-l2h-toggle hidden')
+        # The map is from OpenStreetMap: its credit shows, with the script and without it.
+        self.assertEqual(hero.count('© OpenStreetMap contributors'), 2)
+        # The map and the photos are real; every word on the screen is invented. No name from the
+        # yard's own screens: its horses, owners, farm, roads, villages or the person signed in.
+        for real in ('Lightening', 'Punk Rock', 'Ainsley', 'Snoop', 'Melinda', 'Indigo', 'Connor', 'Tamara',
+                     'Nick May', 'Osbourne', 'Menard', 'Land Force', 'Holy Roman', 'Colgate', 'Ham Road',
+                     'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
+                     'Palmer', 'gmail'):
+            self.assertNotIn(real, html, real)
+        # The invoice walk-through that was in the hero is now the next section, centred, with three
+        # short columns under it (as the second section of notion.com).
+        invoices = html[html.index('id="invoices"'):]
+        self.assertIn('From a farrier visit to a paid invoice', invoices)
+        self.assertIn('data-hero-demo', invoices)
+        self.assertNotIn('data-hero-demo', hero)
+        for title, line in INVOICE_POINTS:
+            self.assertIn(escape(title), invoices)
+            self.assertIn(escape(line), invoices)
+        # The header is white on every page now: there is no dark hero for it to sit on.
+        self.assertNotIn('data-over-hero', html)
 
     def test_the_heading_names_each_kind_of_yard(self):
         from .content import HERO_YARDS
