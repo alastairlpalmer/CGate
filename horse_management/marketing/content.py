@@ -430,11 +430,11 @@ SCROLL_DEMOS = [
     # "Notifications", tagline "Never miss a thing" (templates/marketing/see_it/_notifications.html).
     {'key': 'notifications', 'tab': 'Notifications', 'icon': 'bell', 'film': None,
      'title': 'Notifications',
-     'line': 'Never miss a thing. What needs doing comes to you, and reminders go to owners by email and '
-             'WhatsApp.',
+     'line': 'Never miss a thing. What needs doing comes to you, with reminders by email and WhatsApp. Reply '
+             'YES, and it\'s done.',
      'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, a lot board not '
-                'started. Needs action shows worming that is five days overdue. A reminder goes by email and '
-                'WhatsApp, then the worming is recorded for the three horses.',
+                'started. Needs action shows a vaccination that is five days overdue for three horses. Cgate sends '
+                'a reminder by email and WhatsApp; the reply YES marks the vaccination as done.',
      'steps': [
          {'at': .05, 'move': 'nav-notes', 'cam': 'nav'},
          {'at': .11, 'click': True, 'on': ['at-notes'], 'cam': 'panel'},
@@ -442,9 +442,10 @@ SCROLL_DEMOS = [
          {'at': .26, 'click': True, 'on': ['need']},
          {'at': .34, 'move': 'remind'},
          {'at': .39, 'click': True, 'on': ['reminding'], 'cam': 'cards', 'move': None},
-         {'at': .50, 'on': ['delivered']},
-         {'at': .60, 'move': 'record', 'cam': 'panel'},
-         {'at': .65, 'click': True, 'on': ['recorded', 'toast']},
+         {'at': .48, 'on': ['delivered']},
+         {'at': .57, 'on': ['replied']},
+         {'at': .66, 'on': ['recorded']},
+         {'at': .76, 'on': ['toast'], 'cam': 'panel'},
      ],
      'parts': {'start': [200, 36, 560, 700], 'nav': [0, 300, 470, 536], 'panel': [200, 36, 460, 575],
                'cards': [650, 100, 600, 750]}},
@@ -526,7 +527,7 @@ SD_LOCATIONS = {
     'barn': 'Main Yard Stables',
     # The horses in the stables: (name, owner, since, photo). The first is moved.
     'stabled': [
-        ('Saffron', 'Mr Tom Hart', '1 Nov', 'see_it/avatar-chestnut.webp'),
+        ('Saffron', 'Mr Tom Hart', '1 Nov', 'see_it/avatar-saffron.webp'),
         ('Bramble', 'Ms Claire Moss', '14 Oct', 'l2h/avatar-1.webp'),
         ('Copper', 'Olivia Reed', '2 Oct', 'l2h/avatar-2.webp'),
         ('Juniper', 'Mr Raj Patel', '20 Sep', 'l2h/avatar-3.webp'),
@@ -630,9 +631,9 @@ SD_HEALTH = {
     ],
     # What is due soon, on the Health page: (what, horses, when, overdue).
     'soon': [
-        ('Worming', 'Holly, Indie, Gale', '5 days overdue', True),
+        ('Vaccination · flu and tetanus', 'Holly, Indie, Gale', '5 days overdue', True),
         ('Farrier', 'Bramble, Copper and 4 more', '87 days overdue', True),
-        ('Vaccination · flu and tetanus', 'Aurora, Ballad', 'Due 14 Dec', False),
+        ('Worming', 'Aurora, Ballad', 'Due 14 Dec', False),
         ('Dentist', 'Copper', 'Due 18 Dec', False),
         ('Vet follow-up · cut front leg', 'Saffron', 'Due 21 Dec', False),
     ],
@@ -643,13 +644,14 @@ SD_NOTES = [
     ('invoicing', 'INV00074 sent', 'Emailed to Mrs Helen Marsh, and in Xero', 'Just now', 'plain'),
     ('health', 'Vet visit recorded for Fern', 'Annual check · Meadow Vets · £65.00', '1 hour ago', 'plain'),
     ('locations', 'Saffron moved', 'To The Big Field, Hill Farm · 10 Dec', '2 hours ago', 'plain'),
-    ('health', 'Holly, Indie, Gale', 'Worming · last was a paste wormer · 3 horses, one visit', '5 days overdue',
+    ('health', 'Holly, Indie, Gale', 'Vaccination · flu and tetanus booster · 3 horses, one visit', '5 days overdue',
      'overdue'),
     ('locations', 'Copper arrived', 'At Main Yard Stables, Hill Farm · 5 Dec', '3 days ago', 'plain'),
 ]
-# How much scroll each stop takes, in screens: a demo, and a part that is coming.
-SCROLL_DEMO_LENGTH = 1
-SCROLL_SOON_LENGTH = 0.5
+# How much scroll each stop takes, in screens: a demo, and a part that is coming. Raised from 1 and
+# 0.5 on 10 December 2026 (your request: more resistance).
+SCROLL_DEMO_LENGTH = 1.6
+SCROLL_SOON_LENGTH = 0.6
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it
 # (js/marketing.js). Screen readers hear the whole list once.

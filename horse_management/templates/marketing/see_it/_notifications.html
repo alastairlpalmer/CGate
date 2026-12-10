@@ -3,11 +3,12 @@
 2026): the sixth demo of "See it working" (_see_it.html), made from
 screenshots of the app. The notifications open over the Office page (news
 from the other demos: Fern's vet visit, Saffron's move, INV00074) → Needs
-action → Remind owners: an email and a WhatsApp message go out (your
-request: show the email and WhatsApp reminders; we can develop this) →
-Record for 3. Every name is invented (content.SD_NOTES). The steps
-(content.SCROLL_DEMOS) are classes on the figure: at-notes, need,
-reminding, delivered, recorded, toast.
+action → Send reminder: Cgate sends the yard team an email and a WhatsApp
+message (your request: the reminder comes from Cgate, "Reply YES to mark it
+as done"; we can develop this) → the reply YES records the vaccination.
+Every name is invented (content.SD_NOTES). The steps (content.SCROLL_DEMOS)
+are classes on the figure: at-notes, need, reminding, delivered, replied,
+recorded, toast.
 {% endcomment %}
 <div class="sd-screen sdh sdo sdn" data-sd-screen>
     <div class="l2h-chrome">
@@ -41,17 +42,18 @@ reminding, delivered, recorded, toast.
             {# ── The reminders that go out: an email and a WhatsApp message ── #}
             <div class="sdn-email">
                 <p class="sdn-chan">{% include "marketing/_icon.html" with name="mail" cls="h-4 w-4" %}Email<span class="sdn-sent"><span class="sdn-s0">Sending…</span><span class="sdn-s1">✓ Delivered</span></span></p>
-                <p class="sdn-mhead"><span>From</span><b>Hill Farm Livery</b></p>
-                <p class="sdn-mhead"><span>To</span><b>Ms Nina Shah</b></p>
-                <p class="sdn-mhead"><span>Subject</span><b>Worming due for Indie and Gale</b></p>
-                <p class="sdn-mbody">Hi Nina, worming for Indie and Gale is 5 days overdue. We can do it on Saturday with the yard's visit. Reply to this email to book it.</p>
+                <p class="sdn-mhead"><span>From</span><b>Cgate reminders</b></p>
+                <p class="sdn-mhead"><span>To</span><b>Sam Carter</b></p>
+                <p class="sdn-mhead"><span>Subject</span><b>Reminder: 3 horses need their vaccination</b></p>
+                <p class="sdn-mbody">Holly, Indie and Gale need their flu and tetanus booster. It is 5 days overdue. Reply YES to mark it as done, or open Cgate.<span class="sdn-mbtn">Mark as done</span></p>
             </div>
             <div class="sdn-phone">
-                <p class="sdn-pbar"><span class="sdn-pdot">{% include "marketing/_logo.html" with cls="h-4 w-4" %}</span><b>Hill Farm Livery</b><small>WhatsApp</small></p>
+                <p class="sdn-pbar"><span class="sdn-pdot">{% include "marketing/_logo.html" with cls="h-4 w-4" %}</span><b>Cgate</b><small>WhatsApp</small></p>
                 <div class="sdn-chat">
                     <p class="sdn-day">Today</p>
-                    <p class="sdn-bubble">Hi Mark, worming for Holly is 5 days overdue. Reply YES and we will do it this Saturday.<small>09:41 <span class="sdn-ticks">✓✓</span></small></p>
-                    <p class="sdn-bubble is-them">YES please, thank you!<small>09:43</small></p>
+                    <p class="sdn-bubble is-cgate"><b>Reminder · Hill Farm</b>Holly, Indie and Gale need their flu and tetanus vaccination. It is 5 days overdue. Reply YES to mark it as done.<small>09:41</small></p>
+                    <p class="sdn-bubble is-me">YES<small>09:43 <span class="sdn-ticks">✓✓</span></small></p>
+                    <p class="sdn-bubble is-cgate is-done">✓ Done. Vaccination recorded for Holly, Indie and Gale, today.<small>09:43</small></p>
                 </div>
             </div>
 
@@ -68,8 +70,8 @@ reminding, delivered, recorded, toast.
                             <p class="sdn-title"><b>{{ title }}</b>{% if kind == 'overdue' %}<i class="sdn-over">{{ when }}</i>{% elif kind == 'need' %}<i class="sdn-today">{{ when }}</i><small>Needs action</small>{% else %}<small>{{ when }}</small>{% endif %}<span class="sdn-dot"></span></p>
                             <p class="sdn-line">{{ line }}</p>
                             {% if kind == 'overdue' %}
-                            <p class="sdn-acts"><i class="is-rec" data-sd-at="record"><span class="sdn-r0">Record for 3</span><span class="sdn-r1">✓ Recorded for 3</span></i><i class="is-remind" data-sd-at="remind">{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}Remind owners</i><i>Dismiss</i></p>
-                            <p class="sdn-sentto"><span>{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}Email to Nina Shah ✓</span><span class="is-wa">{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}WhatsApp to Mark Ellis ✓</span></p>
+                            <p class="sdn-acts"><i class="is-rec" data-sd-at="record"><span class="sdn-r0">Record for 3</span><span class="sdn-r1">✓ Recorded for 3</span></i><i class="is-remind" data-sd-at="remind">{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}Send reminder</i><i>Dismiss</i></p>
+                            <p class="sdn-sentto"><span>{% include "marketing/_icon.html" with name="mail" cls="h-3.5 w-3.5" %}Email to Sam Carter ✓</span><span class="is-wa">{% include "marketing/_icon.html" with name="chat" cls="h-3.5 w-3.5" %}WhatsApp to Sam Carter ✓</span><span class="is-yes">Marked as done on WhatsApp</span></p>
                             {% elif kind == 'need' %}<p class="sdn-acts"><i>Dismiss</i></p>{% endif %}
                         </div>
                     </div>
@@ -78,8 +80,8 @@ reminding, delivered, recorded, toast.
                 <p class="sdn-foot">3 dismissed · <u>Restore</u></p>
             </div>
 
-            <p class="sdl-toast sdn-toast"><span>✓</span>Worming recorded for Holly, Indie and Gale.<span class="sdl-x">✕</span></p>
+            <p class="sdl-toast sdn-toast"><span>✓</span>Vaccination recorded for Holly, Indie and Gale, from WhatsApp.<span class="sdl-x">✕</span></p>
         </div>
     </div>
-    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
 </div>
