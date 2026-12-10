@@ -1,0 +1,251 @@
+# Multi-tenancy: the list of models
+
+Date: 10 December 2026. Status: for review. Wave 0 of
+[`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md), section 7.6.
+
+**The list is now in code:** `horse_management/organisations/registry.py`.
+When this page and the code differ, the code is correct.
+
+Each model of the app, and what happens to it when one platform serves
+many yards. Wave 0 adds the `organisation` key to the models in the first
+four groups. Decision 1 in section 3 is answered. Decision 2 can wait
+until wave 2.
+
+## 1. Summary
+
+| Group | Models | What happens |
+|---|---|---|
+| Yard data | 81 | Gets the `organisation` key. Every query is for the current yard. |
+| Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
+| Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
+| C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
+| The person | 7 | No key. It follows the person to every yard. |
+| Replaced | 1 | See the note. |
+| Platform | 4 | No key. One for the whole platform. |
+| Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
+| **Total** | **113** | |
+
+So **87 models get the key**: the 81 yard models (with the 2 pedigree models), the 4 yard settings, and the 2 platform models with a key that can be empty.
+
+How the list was made: every model class in a `models.py` file, with
+its links to other models (a script reads the code). Django gave the
+same count: 111 models, plus 21 history tables. Wave 0 then added
+`Organisation` and `Membership`, with their 2 history tables. A history
+table (`django-simple-history`) copies the fields of its model, so it gets
+the key with its model.
+
+The test `organisations/tests/test_registry.py` runs in CI. It fails when:
+
+- a model is in no group;
+- a yard model has no `organisation` key, or the key is wrong: not
+  `on_delete=PROTECT`, or empty where it must have a value;
+- a model of a person, C-vet or the platform has the key.
+
+The 87 models that existed before the key are in `KEY_NOT_YET_ADDED`.
+Step 2 of wave 0 adds the key to them, and takes each one out of that
+list. The list can only get shorter: a model in it that has the key
+fails the test. So a model made from now on gets its key on the day it
+is made.
+
+## 2. The models
+
+### Yard data (81)
+
+Gets the `organisation` key. Every query is for the current yard.
+
+| App | Model | Note |
+|---|---|---|
+| `billing` | `ServiceProvider` | The yard's farrier, vet and so on. Supplier logins above yards come later (roadmap 4.7), as for owners. |
+| `billing` | `ExtraCharge` |  |
+| `billing` | `ChargePayer` |  |
+| `billing` | `YardCost` |  |
+| `billing` | `ChargeRequest` |  |
+| `billing` | `FeedOut` |  |
+| `billing` | `FeedStock` |  |
+| `billing` | `ServiceItem` |  |
+| `core` | `Owner` | The yard's record of an owner. An owner account above yards comes later (section 2.2, part 11). |
+| `core` | `Location` |  |
+| `core` | `Stable` |  |
+| `core` | `LocationBoundaryHistory` |  |
+| `core` | `LocationUsagePeriod` |  |
+| `core` | `Horse` |  |
+| `core` | `StableStay` |  |
+| `core` | `Turnout` |  |
+| `core` | `RateType` |  |
+| `core` | `RatePrice` |  |
+| `core` | `Placement` |  |
+| `core` | `HorseOwnership` |  |
+| `core` | `OwnershipShare` |  |
+| `core` | `PlacementPayer` |  |
+| `core` | `CalendarEntry` |  |
+| `core` | `DashboardPreference` | One for each person at each yard: it holds a pinned location. |
+| `core` | `Document` |  |
+| `core` | `HorseIdentifier` |  |
+| `core` | `HorsePhoto` |  |
+| `core` | `Role` | Custom roles belong to a yard. The starter roles are made for each new yard. |
+| `core` | `AttentionDismissal` | Dismisses one yard's item. |
+| `cvet` | `PracticeYardLink` | The link between a practice and a yard. Gets the yard key, as its comment says. |
+| `health` | `VaccinationType` | Each yard has its own list, made from the starter list. |
+| `health` | `Vaccination` |  |
+| `health` | `ProviderVisit` |  |
+| `health` | `FarrierVisit` |  |
+| `health` | `FarrierJob` |  |
+| `health` | `FarrierNote` |  |
+| `health` | `WormingTreatment` |  |
+| `health` | `HorseMeasurement` |  |
+| `health` | `WormEggCount` |  |
+| `health` | `MedicalCondition` |  |
+| `health` | `ConditionPhoto` |  |
+| `health` | `VetVisit` |  |
+| `health` | `VisitPhoto` |  |
+| `health` | `Treatment` |  |
+| `health` | `TreatmentPhoto` |  |
+| `health` | `BreedingRecord` |  |
+| `health` | `Covering` |  |
+| `health` | `FoalNote` |  |
+| `health` | `PregnancyScan` |  |
+| `invoicing` | `Invoice` | Invoice numbers become unique for each yard (section 2.2, part 10). |
+| `invoicing` | `InvoiceLineItem` |  |
+| `invoicing` | `Payment` |  |
+| `notifications` | `Notification` | A notification is about one yard's horse, invoice or job. |
+| `owner_updates` | `RaceEntry` |  |
+| `owner_updates` | `OwnerUpdate` |  |
+| `owner_updates` | `OwnerLink` |  |
+| `pedigree` | `ImportBatch` | Also the pattern for the new import tool (section 7.5). |
+| `pedigree` | `ImportRow` |  |
+| `pedigree` | `ProposedChange` |  |
+| `pedigree` | `PedigreeHorse` | One set for each yard (section 3, decision 1). |
+| `pedigree` | `PedigreeMerge` | Follows `PedigreeHorse`. |
+| `staff` | `StaffMember` |  |
+| `staff` | `Certificate` |  |
+| `staff` | `WorkDay` |  |
+| `staff` | `DayMark` |  |
+| `staff` | `EnteredWeek` |  |
+| `staff` | `MonthLock` |  |
+| `staff` | `Shift` |  |
+| `training` | `WorkType` | Each yard has its own list. |
+| `training` | `Activity` |  |
+| `training` | `Lot` |  |
+| `training` | `LotMember` |  |
+| `training` | `HorseTraining` |  |
+| `training` | `LotDay` |  |
+| `training` | `Venue` |  |
+| `training` | `Rider` |  |
+| `training` | `LotWeekPlan` |  |
+| `training` | `TrainingNote` |  |
+| `training` | `DayNote` |  |
+| `xero_integration` | `XeroContactMapping` |  |
+| `xero_integration` | `XeroInvoiceSync` |  |
+
+### Yard settings (4)
+
+Gets the key. One row for each yard, in place of one row for the whole install.
+
+| App | Model | Note |
+|---|---|---|
+| `core` | `SiteSettings` | One row for each yard. |
+| `core` | `BusinessSettings` | One row for each yard (today `pk=1`). `get_settings()` reads the current yard. |
+| `training` | `TrainingSettings` | One row for each yard. |
+| `xero_integration` | `XeroConnection` | One row for each yard. Each yard connects its own Xero (today `tenants[0]`). |
+
+### Platform, with a yard key that can be empty (2)
+
+Gets a key that can be empty.
+
+| App | Model | Note |
+|---|---|---|
+| `core` | `FailedTask` | Yard key that can be empty: a task that runs for one yard records it (section 2.2, part 9). |
+| `core` | `AuditEvent` | Yard key that can be empty: a sign-in has no yard; a change to a record has one. |
+
+### C-vet practice data (12)
+
+No yard key. Already kept for one practice (`practice` key, `cvet/access.py`).
+
+| App | Models |
+|---|---|
+| `cvet` | `Practice`, `PracticeMember`, `Client`, `ClientHorse`, `Visit`, `ClinicalNote`, `PriceItem`, `NoteLine`, `Bill`, `BillLine`, `ClinicalFile`, `SyncReceipt` |
+
+### The person (7)
+
+No key. It follows the person to every yard.
+
+| App | Model | Note |
+|---|---|---|
+| `core` | `MFAExemption` | The person's two-step sign-in. Check in wave 1 that only an Administrator of one of the person's yards can grant it. |
+| `core` | `GoogleIdentity` | The person's Google link. The same at every yard. |
+| `core` | `UserProfile` | The person: text size, and so on. The same at every yard. |
+| `notifications` | `NotificationPreference` | Old table, no longer written. |
+| `notifications` | `NotificationTopicPreference` | The person's choice for each topic. **Decide in wave 2:** the same at every yard, or one for each yard. |
+| `notifications` | `PushSettings` | The person's summary hour and quiet hours. |
+| `notifications` | `PushSubscription` | A device of the person. |
+
+### Replaced (1)
+
+See the note.
+
+| App | Model | Note |
+|---|---|---|
+| `core` | `UserRole` | Replaced by `Membership` (person, yard, role). Kept until wave 2 moves the rows. |
+
+### Platform (4)
+
+No key. One for the whole platform.
+
+| App | Model | Note |
+|---|---|---|
+| `core` | `BackupRun` | The backup of the whole database. |
+| `core` | `ScheduledRun` | The run of a scheduled task. Each yard's run is in `FailedTask` and the logs. |
+| `marketing` | `ContactMessage` | A message from the public marketing site. |
+| `notifications` | `PushKey` | The server's key for web push. One for the platform. |
+
+### Organisation and members (2)
+
+New in wave 0. Not filtered by yard: the app reads them to find the yard.
+
+| App | Model | Note |
+|---|---|---|
+| `organisations` | `Organisation` | A yard. Organisation 1 is the yard the install served before (migration `0002`, its name from `BusinessSettings`). |
+| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role, kept in step with `UserRole` (`organisations/signals.py`). Wave 2 moves the role onto it. |
+
+## 3. Decisions
+
+1. **Pedigree records** (`PedigreeHorse`, `PedigreeMerge`). One set for
+   each yard, or one set shared by all yards? **Recommended: one for each
+   yard now.** A shared stallion record that one yard edits would change
+   what another yard sees, and `checked_by` is a person at one yard. A
+   shared reference list of stallions can come later, read only.
+
+   **Answer (10 December 2026): one set for each yard.** The aim for
+   later is a central source: data from Weatherbys (or another source)
+   in one place, and a yard selects a horse from it into its own yard.
+   That is not possible now (Weatherbys has no public API; its data
+   feeds are licensed, `HORSE_IDENTITY_AND_PEDIGREE_PLAN.md`, section 5).
+   The design for later, so that nothing done now must be undone:
+
+   - A **reference table** on the platform (group "Platform", no yard
+     key), read only, filled from the licensed source.
+   - Each yard's `PedigreeHorse` gets a link to a reference row. To
+     "select a horse into the yard" makes or updates the yard's row from
+     the reference row, and keeps the link.
+   - The match uses the identifiers that the yard already keeps
+     (`core.HorseIdentifier`: stud book, racing, microchip, passport),
+     then the name, country and year of birth (`pedigree/matching.py`).
+   - Check the licence first: it can say if data from the source may be
+     shown to every yard, or only to the yard that pays for it.
+2. **Notification choices** (`NotificationTopicPreference`). The same
+   at every yard, or one set for each yard? This can wait until wave 2.
+   Recommended: the same at every yard for now; most people work at one
+   yard.
+
+## 4. Links to check in wave 1
+
+These links go from one group to another. Wave 1 checks that each one
+stays inside one yard.
+
+| From | To | Check |
+|---|---|---|
+| `cvet.ClinicalNote.horse` | `core.Horse` | The horse is at a yard that the practice is linked to (`PracticeYardLink`). |
+| `cvet.Bill.to_owner`, `cvet.Bill.yard_cost` | `core.Owner`, `billing.YardCost` | The same yard as the bill's link. |
+| `cvet.PracticeYardLink.service_provider` | `billing.ServiceProvider` | The same yard as the link. |
+| `core.MFAExemption.granted_by` | a person | An Administrator of one of the person's yards. |
+| Every link between two yard models | | Both rows are in the same yard. The save guard (section 2.2, part 6) checks it. |

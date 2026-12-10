@@ -1,0 +1,179 @@
+"""Organisation 1, memberships, and the current organisation of a request."""
+
+import threading
+
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.http import HttpResponse
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.urls import path
+
+from core.models import BusinessSettings, UserRole
+from core.roles_testutils import administrator_role, assign_role, viewer_role
+from organisations.context import current_organisation_id, organisation_context
+from organisations.middleware import CurrentOrganisationMiddleware
+from organisations.models import DEFAULT_ORGANISATION_ID, FALLBACK_NAME, Membership, Organisation
+
+User = get_user_model()
+
+
+def _show_organisation(request):
+    return HttpResponse(f"{current_organisation_id()}|{request.organisation_id}")
+
+
+urlpatterns = [path('organisation-now/', _show_organisation)]
+
+
+class ContextTests(SimpleTestCase):
+
+    def test_none_by_default(self):
+        self.assertIsNone(current_organisation_id())
+
+    def test_block_sets_and_restores(self):
+        with organisation_context(5):
+            self.assertEqual(current_organisation_id(), 5)
+            with organisation_context(7):
+                self.assertEqual(current_organisation_id(), 7)
+            self.assertEqual(current_organisation_id(), 5)
+        self.assertIsNone(current_organisation_id())
+
+    def test_restored_after_an_error(self):
+        with self.assertRaises(ValueError):
+            with organisation_context(5):
+                raise ValueError
+        self.assertIsNone(current_organisation_id())
+
+    def test_takes_an_organisation(self):
+        with organisation_context(Organisation(pk=3)):
+            self.assertEqual(current_organisation_id(), 3)
+
+    def test_refuses_other_values(self):
+        for value in ('1', 1.0, True, Organisation()):
+            with self.subTest(value=value), self.assertRaises(TypeError):
+                with organisation_context(value):
+                    pass
+
+    def test_other_threads_do_not_see_it(self):
+        seen = []
+        with organisation_context(5):
+            thread = threading.Thread(target=lambda: seen.append(current_organisation_id()))
+            thread.start()
+            thread.join()
+        self.assertEqual(seen, [None])
+
+
+class MiddlewareTests(SimpleTestCase):
+
+    def test_sets_organisation_1_while_the_view_runs(self):
+        seen = []
+
+        def view(request):
+            seen.append((current_organisation_id(), request.organisation_id))
+            return HttpResponse()
+
+        CurrentOrganisationMiddleware(view)(RequestFactory().get('/'))
+        self.assertEqual(seen, [(DEFAULT_ORGANISATION_ID, DEFAULT_ORGANISATION_ID)])
+        self.assertIsNone(current_organisation_id())
+
+    def test_cleared_after_an_error_in_the_view(self):
+        def view(request):
+            raise RuntimeError
+
+        with self.assertRaises(RuntimeError):
+            CurrentOrganisationMiddleware(view)(RequestFactory().get('/'))
+        self.assertIsNone(current_organisation_id())
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_in_the_middleware_list(self):
+        response = self.client.get('/organisation-now/')
+        self.assertEqual(response.content.decode(), f"{DEFAULT_ORGANISATION_ID}|{DEFAULT_ORGANISATION_ID}")
+
+
+class DefaultOrganisationTests(TestCase):
+
+    def test_made_with_the_business_name(self):
+        BusinessSettings.objects.create(pk=1, business_name="Hill Farm Stud")
+        organisation = Organisation.objects.default()
+        self.assertEqual(organisation.pk, DEFAULT_ORGANISATION_ID)
+        self.assertEqual(organisation.name, "Hill Farm Stud")
+        self.assertEqual(organisation.slug, "hill-farm-stud")
+        self.assertEqual(organisation.status, Organisation.Status.ACTIVE)
+
+    def test_fallback_name_with_no_settings(self):
+        self.assertEqual(Organisation.objects.default().name, FALLBACK_NAME)
+
+    def test_made_once(self):
+        first = Organisation.objects.default()
+        BusinessSettings.objects.create(pk=1, business_name="A new name")
+        self.assertEqual(Organisation.objects.default(), first)
+        self.assertEqual(Organisation.objects.default().name, first.name)
+        self.assertEqual(Organisation.objects.count(), 1)
+
+    def test_next_organisation_gets_a_new_id(self):
+        # PostgreSQL: the id counter moves past the row saved with id 1.
+        Organisation.objects.default()
+        second = Organisation.objects.create(name="Second yard", slug="second-yard")
+        self.assertNotEqual(second.pk, DEFAULT_ORGANISATION_ID)
+
+    def test_a_new_organisation_starts_in_trial(self):
+        organisation = Organisation.objects.create(name="New yard", slug="new-yard")
+        self.assertEqual(organisation.status, Organisation.Status.TRIAL)
+
+    def test_slug_is_unique(self):
+        Organisation.objects.create(name="One", slug="same")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Organisation.objects.create(name="Two", slug="same")
+
+
+class MembershipTests(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="groom", password="pw")
+
+    def memberships(self):
+        return list(Membership.objects.filter(user=self.user).values_list('organisation_id', flat=True))
+
+    def test_a_role_makes_a_membership_of_organisation_1(self):
+        assign_role(self.user, viewer_role())
+        self.assertEqual(self.memberships(), [DEFAULT_ORGANISATION_ID])
+
+    def test_a_new_role_keeps_one_membership(self):
+        assign_role(self.user, viewer_role())
+        assign_role(self.user, administrator_role())
+        self.assertEqual(self.memberships(), [DEFAULT_ORGANISATION_ID])
+
+    def test_no_role_no_membership(self):
+        self.assertEqual(self.memberships(), [])
+
+    def test_removing_the_role_ends_the_membership(self):
+        assign_role(self.user, viewer_role())
+        UserRole.objects.filter(user=self.user).delete()
+        self.assertEqual(self.memberships(), [])
+
+    def test_removing_the_role_keeps_other_yards(self):
+        assign_role(self.user, viewer_role())
+        other = Organisation.objects.create(name="Other yard", slug="other-yard")
+        Membership.objects.create(user=self.user, organisation=other)
+        UserRole.objects.filter(user=self.user).delete()
+        self.assertEqual(self.memberships(), [other.pk])
+
+    def test_one_membership_for_each_person_and_yard(self):
+        organisation = Organisation.objects.default()
+        Membership.objects.create(user=self.user, organisation=organisation)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Membership.objects.create(user=self.user, organisation=organisation)
+
+    def test_a_yard_with_members_is_not_deleted(self):
+        assign_role(self.user, viewer_role())
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Organisation.objects.default().delete()
+
+    def test_deleting_the_person_removes_the_membership(self):
+        assign_role(self.user, viewer_role())
+        self.user.delete()
+        self.assertFalse(Membership.objects.exists())
+
+    def test_history_is_kept(self):
+        assign_role(self.user, viewer_role())
+        membership = Membership.objects.get(user=self.user)
+        self.assertEqual(membership.history.count(), 1)

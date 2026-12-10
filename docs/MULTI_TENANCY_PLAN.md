@@ -2,6 +2,8 @@
 
 Date: 18 November 2026. Status: proposal. Replaces the outline in [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md) P2 items 1–5 and 11 when approved.
 
+**Changed on 10 December 2026:** the owner chose to start now, with the onboarding parts (import tool, setup checklist, sample data, support login, move one yard) in scope from the start. Section 7 has the reasons, the conditions, the new size and the new order. It replaces "When to start" below.
+
 ## Summary
 
 - **Goal:** one C-gate platform serves many yards. Each yard sees only its own data. Owners, farriers and vets can work across yards.
@@ -9,7 +11,7 @@ Date: 18 November 2026. Status: proposal. Replaces the outline in [`LAUNCH_READI
 - **Time with one developer:** 19–23 weeks.
 - **Time with parallel AI agents:** **7–10 weeks elapsed.** It is not 1–2 weeks. The code is fast to write, but four steps cannot run in parallel: the foundation, human review of security code, the move of live data, and the external penetration test. Section 4 explains this.
 - **Do first:** steps 1–3 of [`MODULES_PLAN.md`](MODULES_PLAN.md). Wave 1 gives one agent per app, and today half the code is in `core`.
-- **When to start:** add the organisation key now (wave 0, about 1 week). Start the full build when Launch plan P1 is done and 3–5 yards have agreed to pay. Until then, give each new yard its own deployment.
+- **When to start:** ~~add the organisation key now (wave 0, about 1 week). Start the full build when Launch plan P1 is done and 3–5 yards have agreed to pay. Until then, give each new yard its own deployment.~~ **Now** (10 December 2026, section 7).
 
 ## 1. The code today
 
@@ -165,3 +167,167 @@ Measure: days from sign-up to first invoice sent (activation). Target: under 14 
 1. **Who reviews each wave?** Without a named reviewer, the 7–10 weeks becomes longer, or the risk goes up.
 2. **Start wave 0 now?** It is about 1 week and it does not change the app for users. It makes every later step cheaper.
 3. **Web address per yard:** a subdomain per yard (`yourfarm.<domain>`), or one address with a yard switcher? Subdomains are clearer for owners. One address is simpler for staff who work at many yards. This plan supports both.
+
+## 7. Start now (10 December 2026)
+
+The owner chose to start now, not when 3–5 yards pay. The board's order
+(`market/board-review/BOARD.md`: pay-now links, then owner updates, then
+multi-tenancy) changes. The iPhone app's part is in
+[`TESTFLIGHT_PLAN.md`](TESTFLIGHT_PLAN.md).
+
+### 7.1 Why now
+
+**The work grows each week.** The same count, made on the two dates
+(tests and migrations not counted):
+
+| Item that must learn about yards | 18 Nov 2026 | 10 Dec 2026 | Growth |
+|---|---|---|---|
+| Data models | 69 | 111 | +61% |
+| Queries (`.objects.`) | 890 | 1,534 | +72% |
+| Unique rules | 30 | 55 | +83% |
+| Background tasks | 20 | 26 | +30% |
+
+The table in section 1 counted in a different way (with tests), so its
+numbers are not comparable with these.
+
+Also:
+
+1. Each separate install is a merge job later. The board plan allowed
+   up to 10.
+2. One platform is easier to run: one deploy, one backup, one restore
+   test, one set of secrets, one monitor.
+3. The iPhone app opens one address, and the sign-in finds the yard.
+
+### 7.2 Conditions
+
+1. **A named person reviews each wave** (decision 1 in section 6). Without
+   a reviewer, no second yard's real data goes onto the platform.
+2. **Guards first, not last.** The fail-closed manager, Postgres RLS and
+   the two-yard leak test start in waves 0 and 1, not in wave 3. The
+   safety must not depend on tests written by the agent that wrote the
+   code.
+3. **Before our live data moves:** backups on and a tested restore
+   (`GO_LIVE_CHECKLIST.md`, phases 2 and 3), and a rehearsal of the move
+   on staging.
+4. **An external penetration test before a second yard's real data goes
+   in.** Book it now: test firms have a wait. About £5,000 to £8,000 (CTO
+   estimate, `market/board-review/CTO.md`, section 7).
+
+### 7.3 Size
+
+Section 3 was sized for 66 to 69 models. The code now has 111. Estimate:
+**9 to 12 weeks elapsed**, with Christmas, so the platform is live in
+about **March 2027**. Wave 0 ends with a list of every model (yard data,
+shared data, platform data) and a new size. The list is
+[`MULTI_TENANCY_MODELS.md`](MULTI_TENANCY_MODELS.md): 87 of the 111
+models get the key.
+
+Not every model needs the key. For example, `marketing.ContactMessage`
+is platform data. `pedigree.PedigreeHorse` is shared by the horses of
+one yard today; wave 0 decides if a stallion's record is shared by all
+yards or kept for each yard.
+
+### 7.4 Onboarding in scope from the start
+
+These were wave 4, at the end. They now run beside waves 1 to 3, in
+their own apps, so that they do not conflict with the work on the
+queries.
+
+| Part | What it does | Start | Size |
+|---|---|---|---|
+| **Import tool** | Brings a yard's data in from Yardman, miStable or a spreadsheet (section 7.5) | After wave 0 | 2 to 3 weeks |
+| **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). The pattern is in `training/overview.py`. | After wave 0 | 1 week |
+| **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. The seeds in `tools/qa/` are the start. | After wave 0 | 2 to 3 days |
+| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees | With wave 2 (memberships) | 1 week |
+| **Move one yard** | Export one organisation's rows and files, and import them into a new organisation (section 5.5). Our own yard, and any temporary install, move onto the platform with it. | With wave 2 | 1 to 1.5 weeks |
+
+Self-serve sign-up and Stripe Billing stay later: we set up the first
+yards ourselves.
+
+### 7.5 The import tool
+
+Goal: a yard that leaves its old system works in Cgate on the same day.
+
+**Sources, first to last:**
+
+1. **Yardman (Stable IT)**, the main incumbent. Its export format is not
+   known yet; the owner is finding out. We need: a sample export (a few
+   rows, made-up or with names removed), the list of files and columns,
+   and whether it exports health records and balances.
+2. Our own first import (`core/management/commands/load_csv_data.py`)
+   read the columns `HorseName`, `CurrentOwnership`, `CurrentKeepStatus`
+   and `Location`. Find out which system made those files: it can be the
+   first preset.
+3. miStable, and spreadsheets of any shape.
+
+**What it brings in, in this order:**
+
+1. Owners: name, email, phone, address.
+2. Horses: name, sex, colour, date of birth, passport and microchip.
+3. Who owns which horse, and the shares.
+4. Sites, fields and stables.
+5. Where each horse is now, and its rate (placements).
+6. Health history: vaccinations, farrier, worming.
+7. An opening balance for each owner. Old invoices stay in the old
+   system and in Xero.
+
+**The steps for the person:**
+
+1. Upload one or more CSV or Excel files.
+2. Choose the source. A preset (for example "Yardman") matches the
+   columns. For a spreadsheet, the tool suggests a match for each column,
+   and the person corrects it.
+3. **Check.** A dry run shows what will be made, each row with a problem
+   (no name, a date it cannot read, an owner twice), and records that are
+   already in the yard. Nothing is saved.
+4. **Import.** One batch, in one transaction.
+5. **Undo.** Delete the whole batch in the first 14 days, while nothing
+   (for example an invoice) is built on it.
+
+**Reuse:** `core/csv_import.py` (reads UTF-8, Windows and Latin-1
+files), the colour and owner rules in `load_csv_data.py`, and the
+dry-run pattern of the import commands.
+
+**Safety:** only Administrators. The uploaded file is personal data: it
+is kept only until the batch is imported or undone, then deleted. Every
+row is made for the current organisation from the first line of code.
+
+**Later:** AI help for columns that no preset knows (CTO plan, item 7).
+
+**Size:** 2 to 3 weeks for the tool with one preset, then 2 to 3 days for
+each new preset.
+
+### 7.6 Order of work
+
+| When | Work |
+|---|---|
+| Now (week of 14 December) | Owner: name the reviewer, book the penetration test, enrol with Apple. Staging. Backups and a tested restore. The server part of the Google sign-in sheet (`TESTFLIGHT_PLAN.md`, step 2). |
+| Wave 0 (about 2 weeks, with Christmas) | `Organisation` and `Membership`. The key on every yard model, filled with organisation 1. The context and the middleware. The fail-closed manager in the tests. **A CI test that fails when a new yard model has no key**, so the work stops growing at once. The list of models and the new size. Few other model changes in these weeks. |
+| Waves 1 and 2, with wave 4 beside them (about 3 to 4 weeks) | Scope the queries, app by app, with RLS and the two-yard leak test from the start. The shared parts. Beside them: the import tool, the setup checklist, the sample yard, then support login and "move one yard". |
+| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, and the leak test on every page. |
+| Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
+
+Wave 0 in steps:
+
+| Step | Work | Status |
+|---|---|---|
+| 1 | The `organisations` app: `Organisation`, `Membership`, organisation 1 (migration `0002`, its name from `BusinessSettings`), the context and the middleware, and the list of models in code with its CI test (`MULTI_TENANCY_MODELS.md`). No change to the existing tables. | Built, 10 December 2026 |
+| 2 | The key on the 87 models, in three migrations: add it (empty allowed), fill it with organisation 1, make it required. **Take a backup of production before this merges.** | Next |
+| 3 | The yard manager, in warn mode (it logs a query with no yard). A test base with organisation 1. | After step 2 |
+
+### 7.7 What moves back
+
+Pay-now links (board plan: January to February 2027), owner updates v1
+(February to April) and racing light move back by about 2 months. The
+board's first 90 days change. Set-up fees can still be charged.
+
+### 7.8 Decisions
+
+1. **Who reviews each wave?** (Decision 1 in section 6.) It now blocks
+   wave 1.
+2. **One address** for the platform, for example `app.c-gate.app`?
+   Recommended for the app (decision 3 in section 6;
+   `TESTFLIGHT_PLAN.md`, section 2.5).
+3. **The penetration test:** book now?
+4. **The next farm:** wait for the platform (about March 2027), or a
+   temporary install now that moves in at go-live?

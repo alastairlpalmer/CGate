@@ -111,6 +111,8 @@ INSTALLED_APPS = [
     'xero_integration.apps.XeroIntegrationConfig',
     'marketing.apps.MarketingConfig',
     'owner_updates.apps.OwnerUpdatesConfig',
+    # The yards one platform serves (multi-tenancy, docs/MULTI_TENANCY_PLAN.md).
+    'organisations.apps.OrganisationsConfig',
 ]
 
 # Only add celery apps when not on Vercel (no worker process there)
@@ -150,6 +152,9 @@ MIDDLEWARE = [
     # has (core.mfa).
     'django_otp.middleware.OTPMiddleware',
     'core.middleware.MFAMiddleware',
+    # Makes the request's yard current (organisations.context). After
+    # MFAMiddleware: the yard comes from the signed-in person (wave 2).
+    'organisations.middleware.CurrentOrganisationMiddleware',
     # Keeps a farrier's login on the farrier page (core.permissions
     # .is_provider_only). After MFAMiddleware: the code page comes first.
     'core.middleware.ProviderPortalMiddleware',
