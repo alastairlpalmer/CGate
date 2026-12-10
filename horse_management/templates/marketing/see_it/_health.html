@@ -95,7 +95,7 @@ hopts, hpicked, worked, priced, saved, toast, at-vet, at-photo, zoom.
                 <div class="sdh-card sdh-table">
                     <p class="sdt-row sdh-colhead" style="--cols: 130px 110px minmax(0, 1fr) 120px 100px 80px 40px"><span>Horse</span><span>Date</span><span>Reason</span><span>Vet</span><span>Follow-up</span><span>Cost</span><span></span></p>
                     {% for horse, date, reason, note, vet, follow, cost, photos in sd_health.vet %}
-                    <div class="sdt-row{% if photos %} sdhe-photorow{% endif %}" style="--cols: 130px 110px minmax(0, 1fr) 120px 100px 80px 40px"><b>{{ horse }}</b><span>{{ date }}</span><span class="sdhe-reason">{{ reason }}{% if note %}<small>{{ note }}</small>{% endif %}{% if photos %}<span class="sdhe-thumbs"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" data-sd-at="photo"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" class="is-b"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy" class="is-c"></span>{% endif %}</span><span>{{ vet }}</span><span>{{ follow }}</span><span>{{ cost }}</span><span class="sdt-acts">Edit</span></div>
+                    <div class="sdt-row{% if photos %} sdhe-photorow{% endif %}" style="--cols: 130px 110px minmax(0, 1fr) 120px 100px 80px 40px"><b>{{ horse }}</b><span>{{ date }}</span><span class="sdhe-reason">{{ reason }}{% if note %}<small>{{ note }}</small>{% endif %}{% if photos %}<span class="sdhe-thumbs"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy" data-sd-at="photo"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy" class="is-b"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy" class="is-c"></span>{% endif %}</span><span>{{ vet }}</span><span>{{ follow }}</span><span>{{ cost }}</span><span class="sdt-acts">Edit</span></div>
                     {% endfor %}
                 </div>
             </div>
@@ -131,9 +131,9 @@ hopts, hpicked, worked, priced, saved, toast, at-vet, at-photo, zoom.
             <div class="sdhe-stage">
                 <p class="sdhe-vbar"><span>1 / 3</span><span class="sdhe-vtools"><i>−</i><i>+</i><i>↓</i></span></p>
                 <span class="sdhe-arrow">‹</span>
-                <div class="sdhe-photo"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"></div>
+                <div class="sdhe-photo"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy"></div>
                 <span class="sdhe-arrow is-r">›</span>
-                <p class="sdhe-strip"><img class="is-on" src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"><img src="{% static 'marketing/see_it/horse-chestnut.webp' %}" alt="" width="433" height="327" loading="lazy"></p>
+                <p class="sdhe-strip"><img class="is-on" src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="630" height="840" loading="lazy"></p>
             </div>
             <div class="sdhe-info">
                 <p class="sdh-fbar"><span>✕</span></p>
