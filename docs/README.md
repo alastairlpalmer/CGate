@@ -18,7 +18,7 @@
 |---|---|
 | [`ROADMAP.md`](ROADMAP.md) | Product roadmap in five phases: yard office, owner portal, payments, SaaS growth loop, later. Many items come from the Prism review. |
 | [`MODULES_PLAN.md`](MODULES_PLAN.md) | How to separate the code and the interfaces: base, modules and interfaces; module registry and per-yard switches; editions by yard type; the order of work. |
-| [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md) | How to rebuild C-gate for many yards (shared database, organisation key, row-level security), the build in waves with parallel agents, and how to run the platform after it. |
+| [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md) | How to rebuild C-gate for many yards (shared database, organisation key, row-level security), the build in waves with parallel agents, and how to run the platform after it. Section 7 (10 Dec 2026): start now, with the import tool and the other onboarding parts in scope from the start. |
 | [`market/prism-competitor-review.md`](market/prism-competitor-review.md) | How Prism won Australia: features, clients, integrations, pricing, and what C-gate can copy. |
 | [`CODEBASE_REVIEW.md`](CODEBASE_REVIEW.md) | Full review of the codebase, numbered by part. Several tests cite it. |
 | [`LOCATION_MAPPING_PLAN.md`](LOCATION_MAPPING_PLAN.md) | Design for coordinates, field boundaries and the map tab. |
@@ -51,7 +51,7 @@
 | [`HORSE_PAGE_UX_REVIEW.md`](HORSE_PAGE_UX_REVIEW.md) | UI and UX review of the horse page (20 Nov 2026): what the page shows first (a Due strip, card order, the Timeline), actions, accessibility, forms, navigation and history, checked against the saas-ui-patterns library, with a five-phase plan. |
 | [`UI_AUDIT.md`](UI_AUDIT.md) | Interface audit. |
 | [`MOBILE_APP_PLAN.md`](MOBILE_APP_PLAN.md) | The main app on a phone (22 Nov 2026): how it is used, what was measured, findings for reliability, speed and the layout of key information, the route to an installed app and to the app stores, and a six-phase plan. |
-| [`TESTFLIGHT_PLAN.md`](TESTFLIGHT_PLAN.md) | The iPhone app on TestFlight (10 Dec 2026): the Apple account (enrol as an organisation now), a staging install and a separate install for the next farm (multi-tenancy later), one app for many installs with a yard code, what a native shell breaks in the code (Google sign-in, web push, the service worker, files, links), the App Store rules, the order of work, tests on a real iPhone, costs and decisions. Proposal. |
+| [`TESTFLIGHT_PLAN.md`](TESTFLIGHT_PLAN.md) | The iPhone app on TestFlight (10 Dec 2026): the Apple account (enrol as an organisation now), staging first, multi-tenancy now (changed on 10 Dec), one app and one address for every yard, Sign in with Google in a system sheet, what a native shell breaks in the code (Google sign-in, web push, the service worker, files, links), the App Store rules, the order of work, tests on a real iPhone, costs and decisions. Proposal. |
 | [`market/platform-module-model.xlsx`](market/platform-module-model.xlsx) | Modular five-year model: customers buy a core and add modules (Yard only, Yard + Field, Stud, Race yard, Vet practice software, Farrier), with payments, costs, investor return and a build-your-own price sheet. |
 | [`market/board-review/`](market/board-review/README.md) | AI C-suite and board review of the business model: the recommended commercial model, price list, build plan, funding path and first 90 days. |
 

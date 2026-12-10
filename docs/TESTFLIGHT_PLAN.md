@@ -2,6 +2,13 @@
 
 Date: 10 December 2026. Status: proposal.
 
+**Changed on 10 December 2026.** The owner chose to build multi-tenancy
+now, with the onboarding parts (import tool, setup checklist, sample
+data, support login) in scope from the start, and Sign in with Google in
+the app from the first build for other farms. The new order of work is
+in [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md), section 7. The
+sections below are updated to match.
+
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
 the "organisation" now or later?
@@ -27,21 +34,21 @@ links).
    days. A build that the staff of another farm can use takes about 2 to
    3 weeks, because of the items in section 4.2 and section 2.4.
 3. **Organisation, now or later?** There are two different
-   "organisations". Do both parts of the answer now:
+   "organisations". Both start now:
    - **Apple account: now.** Enrol as an organisation (the company),
      not as an individual. This is the longest wait in the plan.
-   - **Cgate organisation (multi-tenancy): later.** Give the next farm
-     its **own install** now: its own database, bucket and address. Do
-     the multi-tenancy build when the board plan says (about 10
-     installs, from April 2027).
-4. **Set up a new environment now, but staging first.** Make a staging
-   install with made-up data. Then make the farm's install with the same
-   steps. Staging is the largest gap in
-   [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md), and Apple's
-   reviewer needs a demo login on it.
-5. **The app does not need multi-tenancy.** On the first start, the app
-   asks for a **yard code** and opens that yard's address. One app then
-   serves every install, now and after multi-tenancy.
+   - **Cgate organisation (multi-tenancy): now** (changed on 10
+     December 2026). One platform for every yard, with the import tool
+     and the other onboarding parts in scope from the start
+     (`MULTI_TENANCY_PLAN.md`, section 7).
+4. **Staging first.** Make a staging environment with made-up data.
+   Staging is the largest gap in
+   [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md), the move of
+   live data is rehearsed there, and Apple's reviewer needs a demo login
+   on it.
+5. **One address for the app.** With one platform, the app opens one
+   address, and the sign-in finds the person's yard. A person who works
+   at two yards picks one. There is no yard code.
 6. **Do not make the farm wait for Apple.** The installed web app works
    on an iPhone today ("Add to Home Screen"). The farm can start with it
    on day 1 and move to the TestFlight app when it is ready.
@@ -53,7 +60,7 @@ links).
 | Name | What it is | When |
 |---|---|---|
 | Apple organisation | The type of Apple Developer account. It sets the seller name that people see in TestFlight and the App Store. | **Now.** It can take 1 to 3 weeks. |
-| Cgate `Organisation` | The yard key on each row in [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md). One database for many yards. | **Later.** One install per yard until about 10 installs. |
+| Cgate `Organisation` | The yard key on each row in [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md). One database for many yards. | **Now** (changed on 10 December 2026). |
 
 ### 2.2 The Apple account
 
@@ -84,74 +91,68 @@ Do this today (30 minutes):
 If there is no company yet, enrol as an individual now so that the work
 can start, and ask Apple to move the account when the company exists.
 
-### 2.3 The Cgate organisation: a second install now, multi-tenancy later
+### 2.3 The Cgate organisation: multi-tenancy now
 
-Today one install serves one yard. `BusinessSettings` is a single row,
-and there is no `Organisation` model in the code. The board decision
-(`market/board-review/BOARD.md`, section 2) is:
+The first version of this plan said: a separate install for each new
+yard now, multi-tenancy later, as the board decided
+(`market/board-review/BOARD.md`, section 2). On 10 December 2026 the
+owner chose to build multi-tenancy now. The reasons:
 
-- Hosted installs for the first customers, with a limit of **10**.
-- Multi-tenancy in April to July 2027 (about 12 person-weeks, or 7 to 10
-  weeks elapsed with parallel agents).
+1. **The work grows each week.** On 18 November the code had 69 models,
+   890 queries outside the tests, 30 unique rules and 20 background
+   tasks. On 10 December it had 111, 1,534, 55 and 26. Each model and
+   query must learn about the yard, so each week of delay adds work.
+2. **Each separate install is a merge job later.** The board plan
+   allowed up to 10.
+3. **One platform is easier to run:** one deploy, one backup, one restore
+   test, one set of secrets, one monitor.
+4. **The iPhone app is simpler:** one address, no yard code (section
+   2.4).
 
-This plan keeps that decision. Reasons:
+The conditions, the risks and the order of work are in
+`MULTI_TENANCY_PLAN.md`, section 7.
 
-1. A second install takes 1 to 2 days. Multi-tenancy takes months and a
-   human review of security code.
-2. A separate install cannot show one farm's data to another farm. With
-   two customers and no reviewer, that is the safest design.
-3. The iPhone app works the same with both designs (section 2.4).
-4. Wave 0 of `MULTI_TENANCY_PLAN.md` (the organisation key, about 1
-   week) does not help the second farm. It can wait until after the
-   farm is live.
+**Staging comes first, with made-up data.** Use the steps in
+[`CUTOVER.md`](CUTOVER.md). Staging is where the move of our live data
+is rehearsed, where each release is tested first, and where Apple's
+reviewer signs in.
 
-Order of the new environments:
+**The next farm.** If it can wait until the platform is live (about
+March 2027), it joins the platform directly, through the import tool.
+If it wants to start before then, it gets a temporary install of its
+own (1 to 2 days, about £40 to £70 a month), and moves onto the platform
+at go-live with the "move one yard" tool.
 
-1. **Staging, with made-up data.** Use the steps in
-   [`CUTOVER.md`](CUTOVER.md). It is the place to test each release
-   first, the login for Apple's reviewer, and the practice run for the
-   farm. Write down every step as you go: that list becomes the
-   "one-command install" of the board plan.
-2. **The farm's install.** Do the same steps again. Then import its
-   data (`manage.py import_data`, `manage.py load_csv_data --dry-run`
-   first).
+### 2.4 One app for every yard
 
-Cost: about £40 to £70 a month for each install (the CTO's estimate in
-`market/board-review/CTO.md`): Railway web, worker, beat and Redis,
-Supabase, and R2. Each upgrade runs once for each install.
+With one platform, the app opens one address. The sign-in finds the
+person's yard. A person who works at more than one yard picks the yard
+after the sign-in, and can change it from the menu
+(`MULTI_TENANCY_PLAN.md`, section 2.2, part 3). There is no yard code
+and no list of addresses in the app.
 
-### 2.4 One app for many installs: the yard code
+| Option | Verdict |
+|---|---|
+| One build for each yard | **No.** Apple's spam rule (guideline 4.3) refuses many copies of the same app from one account. |
+| A yard code on the first start | Not needed with one platform. Keep it in mind only if a large customer asks for its own database later (`MULTI_TENANCY_PLAN.md`, section 5.10). |
+| **One address, the sign-in finds the yard** | **Use this.** |
 
-A store app has one start address. Cgate has one address for each
-install. The app must know which one to open.
+For staging and for a temporary install before go-live, the internal
+test builds can have a hidden setting that changes the address. The
+build for other farms has none.
 
-| Option | How it works | Work | Verdict |
-|---|---|---|---|
-| A. One build for each yard | Each build has its own address | A new app record for each yard | **No.** Apple's spam rule (guideline 4.3) refuses many copies of the same app from one account. |
-| **B. Yard code on the first start** | The person types a short code, for example `greenacres`. The app opens `https://greenacres.c-gate.app`, keeps the code and has **Change yard** in its menu. | 1 to 2 days | **Use this.** No central service. No personal data in a new place. |
-| C. Find the yard from the email address | A central page asks for the email address and sends the person to the right install. | 1 to 2 weeks. A central list of email addresses. | Later, with multi-tenancy. |
+### 2.5 The address
 
-For option B, each install answers one small public address:
-`/.well-known/cgate-yard.json`, with the yard's name, its logo and the
-lowest app version that it supports. The app reads it to check the code
-before it opens the yard. It holds no personal data.
+This is decision 3 of `MULTI_TENANCY_PLAN.md`, and it is now urgent.
 
-After multi-tenancy, the code is the organisation's slug
-(`MULTI_TENANCY_PLAN.md`, section 2.2, part 3). The app does not change.
-
-### 2.5 One address for each yard
-
-The yard code needs a rule for the addresses. This is decision 3 of
-`MULTI_TENANCY_PLAN.md`, and it is now urgent.
-
-- **Recommended:** each install is `<yard>.c-gate.app`. The marketing
-  site stays on `c-gate.app`.
-- Our own yard is on `c-gate.app` today, with the marketing site. It can
-  stay there: the yard code for it can point to `c-gate.app`. Or it can
-  move to its own subdomain before staff install the iPhone app. A move
-  later costs more, because these are tied to the address: installed web
-  apps and their push subscriptions, the Xero and Google redirect
-  addresses, saved sign-ins and bookmarks.
+- **Recommended:** one address for the platform, for example
+  `app.c-gate.app`. The marketing site stays on `c-gate.app`. Owners
+  get their own address later (`my.c-gate.app`, roadmap item 2.4).
+- Our own yard is on `c-gate.app` today, with the marketing site. It
+  moves to the platform address at go-live (wave 5). These are tied to
+  the address, so they change then: installed web apps and their push
+  subscriptions, the Xero and Google redirect addresses, saved sign-ins
+  and bookmarks. Staff sign in again one time.
 
 ## 3. TestFlight
 
@@ -196,7 +197,8 @@ other work is for three reasons:
 
 1. A second farm's staff are external testers, so Apple reviews the
    build, and the reviewer needs a demo login (staging).
-2. The app must open more than one install (the yard code).
+2. The app must serve more than one yard (multi-tenancy,
+   `MULTI_TENANCY_PLAN.md`, section 7).
 3. Some parts of Cgate work in Safari and do not work inside an app
    (section 4.2).
 
@@ -226,7 +228,7 @@ to make the first build correct. "For the App Store" is the full fix.
 
 | # | Part | What happens in the shell | For TestFlight | For the App Store |
 |---|---|---|---|---|
-| N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | Hide the Google button in the app. Email and password, with the two-step code, work. **But a person who signs in with Google only has no password, and cannot get into the app** (see the note under the table). | Open Google in the system sign-in sheet (`ASWebAuthenticationSession`) and come back to the app with a one-time code. 2 to 3 days. |
+| N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | **Built now, not later** (changed on 10 December 2026): Google opens in the system sign-in sheet (`ASWebAuthenticationSession`) and comes back to the app with a one-time code. 2 to 3 days. The server part needs no Mac. Until it is in a build, the app hides the Google button, and **a person who signs in with Google only has no password and cannot get in** (see the note under the table). | The same. Also guideline 4.8 (section 5). |
 | N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | Hide the Phone column in the app. Email and the notifications in the app still work. | Native push through Apple (APNs): a push plugin in the shell, an APNs key, and a second sender next to `push.py` that uses the same topics. About 1 week. |
 | N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | Do not register the worker in the app. The shell shows its own "No signal" screen. | The same. |
 | N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | One check, `isNativeApp()`. The shell adds `CgateApp/<version>` to its user agent; the server and the scripts read it. It only changes what shows. It is not a security check. Half a day. | The same, plus `app_display: native` in the usage events. |
@@ -254,7 +256,8 @@ and no password, and give each one a password. A small change (half a
 day) lets a signed-in person set a password on Account Security, after
 the re-check of `core/reauth.py`.
 
-How the system sign-in sheet works (the App Store fix):
+How the system sign-in sheet works (built before the first build for
+other farms):
 
 1. The person taps **Sign in with Google** in the app.
 2. iOS asks one time: "Cgate wants to use google.com to sign in".
@@ -280,13 +283,14 @@ code is of no use. The Google redirect address does not change.
 - **Risk:** Capacitor's own documents describe its `server.url`
   setting (load a remote site) for live reload in development. Many
   apps use it for production, but it is not the main use. Test it in
-  the first build. If it causes problems, a small local start page (the
-  yard code screen) can open the remote yard instead.
+  the first build. If it causes problems, a small local start page can
+  open the remote address instead.
 - **Place:** a new folder `ios-app/` at the top of the repository, apart
   from `horse_management/`, so that the Railway builds do not see it.
-- **Contents:** the yard code screen, the "No signal" screen, the user
-  agent `CgateApp/<version>`, the 4 permission texts, the list of
-  addresses the app may open (`*.c-gate.app`), and the links out (N6).
+- **Contents:** the "No signal" screen, the user agent
+  `CgateApp/<version>`, the 4 permission texts, the Google sign-in sheet
+  (N1), the list of addresses the app may open (the platform address,
+  and staging in internal builds only), and the links out (N6).
 - **What can be written here and what needs a Mac:** the shell code and
   every change to the web app can be written and tested in this
   repository. The build, the signing and the upload need Xcode on a Mac.
@@ -307,20 +311,24 @@ Beta App Review (external testers) and for the full App Store review.
 
 ## 6. Order of work
 
+This is the app's part of the order in `MULTI_TENANCY_PLAN.md`,
+section 7. The app work runs beside the multi-tenancy waves: it touches
+the shell, the sign-in and a few scripts, not the models.
+
 | Step | Work | Who | Time |
 |---|---|---|---|
-| 0 | D-U-N-S check and Apple enrolment (section 2.2). Choose the name, the bundle ID and the address rule (section 9). | You | 30 minutes, then 1 day to 3 weeks of waiting |
-| 1 | **Staging install** with made-up data (`CUTOVER.md`). Write down every step. Make the reviewer login. | You and Claude | 1 to 2 days |
-| 2 | **Web changes:** `isNativeApp()` and N1 to N4, the yard file `/.well-known/cgate-yard.json`, tests. | Claude | 2 days |
-| 3 | **Shell and first build:** `ios-app/`, yard code screen, N6, N7. Build on a Mac, upload, invite our own staff as internal testers. | Claude writes; you build | 2 to 3 days |
+| 0 | D-U-N-S check and Apple enrolment (section 2.2). Choose the name, the bundle ID and the address (section 9). | You | 30 minutes, then 1 day to 3 weeks of waiting |
+| 1 | **Staging** with made-up data (`CUTOVER.md`). Make the reviewer login. | You and Claude | 1 to 2 days |
+| 2 | **Web changes:** `isNativeApp()`, N2 to N4, and the server part of the Google sign-in sheet (N1), with tests. | Claude | 3 to 4 days |
+| 3 | **Shell and first build:** `ios-app/`, N1, N6, N7. Build on a Mac, upload, invite our own staff as internal testers. It opens our yard's current address until go-live. | Claude writes; you build | 2 to 3 days |
 | 4 | **Tests on a real iPhone** (section 7). Correct what fails (N5, N6). | You test; Claude corrects | 2 to 3 days |
-| 5 | **The farm's install**, with the steps from step 1. Import its data. The farm can start on the installed web app now. | You and Claude | 1 to 2 days, plus the farm's data |
+| 5 | **The farm:** on the platform at go-live (about March 2027), or on a temporary install before then (section 2.3). It can use the installed web app from day 1. | You and Claude | — |
 | 6 | **External TestFlight** for the farm: send the build to Beta App Review with the staging login, then send the public link. | You | Review: often 1 to 2 days, can be longer |
-| 7 | **Before the App Store:** native push (N2), Google in the system sheet (N1), universal links (N10), section 5. | Claude, then you | 3 to 5 weeks |
+| 7 | **Before the App Store:** native push (N2), universal links (N10), section 5. | Claude, then you | 2 to 4 weeks |
 
 Steps 1 and 2 can start before Apple says yes. Step 3 needs the Apple
-account. If the account is ready, the farm's staff can use the app from
-TestFlight about **2 to 3 weeks** from now.
+account. Our own staff can use the app from TestFlight about **2 weeks**
+after the Apple account is ready.
 
 ## 7. Tests on a real iPhone
 
@@ -328,12 +336,13 @@ Do these with the first internal build. They replace tests 1 to 16 of
 section 8 in `MOBILE_APP_PLAN.md` for the app, and they are the first
 time that those tests run on a real phone.
 
-1. Install from TestFlight. Type the yard code. Does our yard open?
-2. Type a wrong code. Does the app say so, and stay on the code screen?
+1. Install from TestFlight. Does our yard's sign-in page open?
+2. Tap **Sign in with Google**. Does the sheet slide up, and does the
+   app sign in when it closes? Tap **Cancel** in the sheet. Does the app
+   stay on the sign-in page with no error?
 3. Sign in with a password and the two-step code. Close the app and open
    it again. Are you still signed in? After 1 day? After 8 days?
-4. Is there a Google button? (There must not be one in the app.) Sign
-   in as a person who used Google before and now has a password.
+4. A build without the Google sheet: is the Google button hidden?
 5. Look at the top and bottom edges: the notch, the status bar and the
    home bar.
 6. Take a photo with the camera on 4G and save it. Choose a photo from
@@ -354,8 +363,9 @@ time that those tests run on a real phone.
     with our text?
 16. In the profile, is the Phone column of the notifications hidden?
 17. Is the "Use Cgate as an app" card hidden on the dashboard?
-18. **Change yard** in the menu. Type the staging code. Does staging
-    open, signed out?
+18. An internal build: change the address to staging in the hidden
+    setting. Does staging open, signed out? (After go-live: sign in as a
+    person at two yards. Does the app ask which yard?)
 
 ## 8. Costs
 
@@ -364,8 +374,8 @@ time that those tests run on a real phone.
 | Apple Developer Program | USD 99 a year (about £80). Apple shows the price in pounds when you enrol. |
 | D-U-N-S number | Free |
 | A Mac | £0 if we own or borrow one. A cloud Mac service has free tiers; above them it is paid by the minute. |
-| Each new install (staging, the farm) | About £40 to £70 a month (CTO estimate) |
-| Developer time | About 2 to 3 weeks to the farm on TestFlight (section 6) |
+| Staging, and a temporary install for the farm if it starts before go-live | About £40 to £70 a month each (CTO estimate) |
+| Developer time for the app | About 2 weeks to our own staff on TestFlight, after the Apple account (section 6). The farm follows the platform (`MULTI_TENANCY_PLAN.md`, section 7). |
 
 ## 9. Decisions needed from you
 
@@ -373,9 +383,9 @@ time that those tests run on a real phone.
    exists) or individual?
 2. **The name** in the App Store, and the bundle ID. The bundle ID
    cannot change after the first upload (`MOBILE_APP_PLAN.md`, D8).
-3. **Addresses.** Each install on `<yard>.c-gate.app`? Recommended: yes.
-   Our own yard: stay on `c-gate.app`, or move before staff install the
-   app?
+3. **The address.** One address for the platform, for example
+   `app.c-gate.app`, with the marketing site on `c-gate.app`?
+   Recommended: yes (section 2.5).
 4. **Testers.** Internal testers (our staff) first, then external
    testers for the farm? Recommended: yes.
 5. **The earlier decision.** On 23 November 2026 the decision was "the
@@ -387,7 +397,8 @@ time that those tests run on a real phone.
 
 ## 10. What this plan does not change
 
-- The multi-tenancy plan and its timing.
+- The multi-tenancy design (`MULTI_TENANCY_PLAN.md`, section 2). Its
+  timing changed: section 7 of that plan.
 - The phone pages. The shell shows the same pages as Safari.
 - Android. Google Play can follow with the same shell (about USD 25, one
   time).
