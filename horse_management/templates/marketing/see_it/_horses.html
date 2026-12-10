@@ -4,7 +4,9 @@
 dashboard (the month's calendar, the yard's timeline) → Yard → Horses →
 Fern's quick view → + Record → Vet visit → Meadow Vets, "Annual check",
 £65.00 → Save: it shows at the top of Fern's timeline. Every name is
-invented (content.SD_HORSES); the photos are real. The screen is drawn at
+invented (content.SD_HORSES); the photos are real. Fern's is your photo
+of 10 December 2026, with a light colour grade (see_it/horse-bay.webp).
+The screen is drawn at
 1280 x 836; js/marketing.js scales it and sets the steps
 (content.SCROLL_DEMOS) as classes on the figure: yard-open, at-list,
 at-quick, menu, at-form, vet-picked, typed, costed, done, toast.
@@ -87,7 +89,7 @@ data-sd-at marks where the pointer goes.
                     <p class="sdh-row sdh-colhead"><span>Horse</span><span>Owner</span><span></span><span>Location</span><span>Actions</span></p>
                     {% for name, about, owner, no_passport, where, photo in sd_horses.rows %}
                     <div class="sdh-row{% if forloop.counter == 10 %} is-pick{% endif %}"{% if forloop.counter == 10 %} data-sd-at="row"{% endif %}>
-                        <span class="sdh-hname"><span class="sdh-ava{% if photo == 'icon' %} is-icon{% elif not photo %} is-none{% endif %}">{% if photo == 'icon' or not photo %}{% include "marketing/_icon.html" with name="horses" cls="h-3 w-3" %}{% else %}<img src="{% static 'marketing/l2h/avatar-'|add:photo|add:'.webp' %}" alt="" width="26" height="26" loading="lazy">{% endif %}</span><b>{{ name }}</b><small>{{ about }}</small></span>
+                        <span class="sdh-hname"><span class="sdh-ava{% if photo == 'icon' %} is-icon{% elif not photo %} is-none{% endif %}">{% if photo == 'icon' or not photo %}{% include "marketing/_icon.html" with name="horses" cls="h-3 w-3" %}{% else %}<img src="{% static 'marketing/'|add:photo %}" alt="" width="26" height="26" loading="lazy">{% endif %}</span><b>{{ name }}</b><small>{{ about }}</small></span>
                         <span>{{ owner }}</span>
                         <span>{% if no_passport %}<i class="sdh-nopass">No passport</i>{% endif %}</span>
                         <span>{{ where }}</span>
@@ -103,7 +105,7 @@ data-sd-at marks where the pointer goes.
             <div class="sdh-quick">
                 <p class="sdh-qbar"><span>˄&ensp;˅</span><span>10 of 28</span><span class="sdh-qopen">Open full page</span><span>✕</span></p>
                 <div class="sdh-qbody">
-                    <img class="sdh-qphoto" src="{% static 'marketing/l2h/horse.webp' %}" alt="" width="510" height="340" loading="lazy">
+                    <img class="sdh-qphoto" src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533" loading="lazy">
                     <p class="sdh-qname">Fern – 1 white sock</p>
                     <p><span class="sdh-active">● Active</span></p>
                     <p class="sdh-qabout">10yo · Brown · Mare · born 1 Jan 2016</p>
@@ -152,5 +154,5 @@ data-sd-at marks where the pointer goes.
             <p class="l2h-toast sdh-toast">✓ Vet visit recorded for Fern</p>
         </div>
     </div>
-    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
 </div>

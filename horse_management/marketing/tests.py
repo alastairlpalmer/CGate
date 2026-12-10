@@ -801,7 +801,10 @@ class HomeQuickVideoTests(TestCase):
         # Notifications ("Never miss a thing") is the sixth (your request of the same day).
         self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS],
                          ['Horses', 'Locations', 'Owners', 'Finances', 'Health', 'Notifications'])
-        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 7"', html)
+        # Each demo takes 1.6 screens of scroll, each part that is coming 0.6 (your request: more resistance).
+        from .content import SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH
+        self.assertEqual((SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH), (1.6, 0.6))
+        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 10.8"', html)
         tabs = re.findall(r'role="tab" id="sd-tab-([a-z]+)"', html)
         # Training and Breeding come last, greyed under "Coming soon", each with a still.
         self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'notifications', 'training',
@@ -862,7 +865,7 @@ class HomeQuickVideoTests(TestCase):
             self.assertIn(escape(name), html)
         # The real map and photo, with the place names taken off the map; the map keeps its credit.
         self.assertIn('/static/marketing/see_it/loc-barn.webp', html)
-        self.assertIn('/static/marketing/see_it/horse-chestnut.webp', html)
+        self.assertIn('/static/marketing/see_it/horse-saffron.webp', html)
         locations = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'locations')
         for step in locations['steps']:
             if step.get('move'):
@@ -907,8 +910,11 @@ class HomeQuickVideoTests(TestCase):
         self.assertIn('class="sdhe-viewer"', html)
         # Notifications: "Never miss a thing", with reminders by email and WhatsApp (your request).
         self.assertIn('Never miss a thing.', html)
-        self.assertIn('Worming due for Indie and Gale', html)
-        self.assertIn('WhatsApp to Mark Ellis', html)
+        # The reminder comes from Cgate to the yard team; the reply YES marks it as done (your words).
+        self.assertIn('Reminder: 3 horses need their vaccination', html)
+        self.assertIn('Reply YES to mark it as done.', html)
+        self.assertIn('WhatsApp to Sam Carter', html)
+        self.assertIn('Marked as done on WhatsApp', html)
         for _icon, title, *_rest in SD_NOTES:
             self.assertIn(escape(title), html)
         # Notifications has no film: no link to one.

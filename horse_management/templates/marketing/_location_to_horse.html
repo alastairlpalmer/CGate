@@ -1,9 +1,10 @@
 {% load static %}{% comment %}
 "Location to Horse View" (decision of 10 December 2026): the Home hero's demo.
 A browser window with the app in it, on a painted backdrop (our own, made
-with tools/; not Notion's). The map and the horse photos are real, from
-the yard (the road and farm names are taken out of the map). Every name on
-the screen is invented.
+with tools/; not Notion's). The map is real, from the yard (the road and
+farm names are taken out of it). The horse photos are your two bay horses
+(10 December 2026), with a light colour grade. Every name on the screen is
+invented.
 
 js/marketing.js plays it, about 20 seconds, round and round, with a pause
 button (WCAG 2.2.2): Locations → The Big Field (the map zooms, the panel
@@ -135,7 +136,7 @@ what it shows.
                         {# ── The horse's quick view ── #}
                         <div class="l2h-drawer l2h-quick">
                             <p class="l2h-dnav"><span>✕</span><span>‹ Juniper &nbsp;2 of 6&nbsp; Kestrel ›</span></p>
-                            <img class="l2h-qphoto" src="{% static 'marketing/l2h/horse.webp' %}" alt="" width="510" height="340" loading="lazy">
+                            <img class="l2h-qphoto" src="{% static 'marketing/l2h/horse.webp' %}" alt="" width="1000" height="730" loading="lazy">
                             <b class="l2h-hname">Ember Lad</b>
                             <p><i class="l2h-active">● Active</i></p>
                             <p class="l2h-muted">2yo · Bay · Gelding · born 3 May 2024</p>
@@ -167,7 +168,7 @@ what it shows.
                         <p class="l2h-toast">✓ Treatment recorded for Ember Lad</p>
                     </div>
                 </div>
-                <span class="l2h-pointer" data-l2h-pointer><svg viewBox="0 0 24 24" width="26" height="26"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+                <span class="l2h-pointer" data-l2h-pointer><svg viewBox="0 0 24 24" width="44" height="44"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2C2C2C" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
             </div>
         </div>
         <button type="button" class="l2h-toggle" data-l2h-toggle hidden aria-pressed="false">

@@ -254,8 +254,9 @@
             pointer.classList.toggle('is-off', !el);
             if (!el) { return; }
             var o = offset(el);
-            pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 4) + 'px');
-            pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 2) + 'px');
+            // The tip of the 48px arrow is 8px right of and 5px below its corner.
+            pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 8) + 'px');
+            pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 5) + 'px');
             el.classList.add('is-hot');
             hot = el;
         }
@@ -565,8 +566,9 @@
         if (hot) { hot.classList.remove('is-hot'); }
         hot = el;
         var o = offset(el);
-        pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 4) + 'px');
-        pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 2) + 'px');
+        // The tip of the 44px arrow is 7px right of and 5px below its corner.
+        pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 7) + 'px');
+        pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 5) + 'px');
         window.setTimeout(function () { if (hot === el) { el.classList.add('is-hot'); } }, 700);
     }
     function click() {
