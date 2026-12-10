@@ -307,6 +307,14 @@ each new preset.
 | Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, and the leak test on every page. |
 | Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
 
+Wave 0 in steps:
+
+| Step | Work | Status |
+|---|---|---|
+| 1 | The `organisations` app: `Organisation`, `Membership`, organisation 1 (migration `0002`, its name from `BusinessSettings`), the context and the middleware, and the list of models in code with its CI test (`MULTI_TENANCY_MODELS.md`). No change to the existing tables. | Built, 10 December 2026 |
+| 2 | The key on the 87 models, in three migrations: add it (empty allowed), fill it with organisation 1, make it required. **Take a backup of production before this merges.** | Next |
+| 3 | The yard manager, in warn mode (it logs a query with no yard). A test base with organisation 1. | After step 2 |
+
 ### 7.7 What moves back
 
 Pay-now links (board plan: January to February 2027), owner updates v1

@@ -3,38 +3,53 @@
 Date: 10 December 2026. Status: for review. Wave 0 of
 [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md), section 7.6.
 
+**The list is now in code:** `horse_management/organisations/registry.py`.
+When this page and the code differ, the code is correct.
+
 Each model of the app, and what happens to it when one platform serves
 many yards. Wave 0 adds the `organisation` key to the models in the first
-four groups. Read it, and answer the two decisions in section 3.
+four groups. Decision 1 in section 3 is answered. Decision 2 can wait
+until wave 2.
 
 ## 1. Summary
 
 | Group | Models | What happens |
 |---|---|---|
-| Yard data | 79 | Gets the `organisation` key. Every query is for the current yard. |
+| Yard data | 81 | Gets the `organisation` key. Every query is for the current yard. |
 | Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
-| Decision | 2 | See the note. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
 | The person | 7 | No key. It follows the person to every yard. |
 | Replaced | 1 | See the note. |
 | Platform | 4 | No key. One for the whole platform. |
-| **Total** | **111** | |
+| Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
+| **Total** | **113** | |
 
-So **87 models get the key**. That count includes the 2 pedigree models, if the decision in section 3 is "one for each yard".
+So **87 models get the key**: the 81 yard models (with the 2 pedigree models), the 4 yard settings, and the 2 platform models with a key that can be empty.
 
 How the list was made: every model class in a `models.py` file, with
-its links to other models (a script reads the code). Django gives the
-same count: 111 models, plus 21 history tables. A history table
-(`django-simple-history`) copies the fields of its model, so it gets the
-key with its model.
+its links to other models (a script reads the code). Django gave the
+same count: 111 models, plus 21 history tables. Wave 0 then added
+`Organisation` and `Membership`, with their 2 history tables. A history
+table (`django-simple-history`) copies the fields of its model, so it gets
+the key with its model.
 
-A CI test (wave 0) fails when a model is not in this list. So a model
-that is added later must be put in a group on the day it is added.
+The test `organisations/tests/test_registry.py` runs in CI. It fails when:
+
+- a model is in no group;
+- a yard model has no `organisation` key, or the key is wrong: not
+  `on_delete=PROTECT`, or empty where it must have a value;
+- a model of a person, C-vet or the platform has the key.
+
+The 87 models that existed before the key are in `KEY_NOT_YET_ADDED`.
+Step 2 of wave 0 adds the key to them, and takes each one out of that
+list. The list can only get shorter: a model in it that has the key
+fails the test. So a model made from now on gets its key on the day it
+is made.
 
 ## 2. The models
 
-### Yard data (79)
+### Yard data (81)
 
 Gets the `organisation` key. Every query is for the current yard.
 
@@ -99,6 +114,8 @@ Gets the `organisation` key. Every query is for the current yard.
 | `pedigree` | `ImportBatch` | Also the pattern for the new import tool (section 7.5). |
 | `pedigree` | `ImportRow` |  |
 | `pedigree` | `ProposedChange` |  |
+| `pedigree` | `PedigreeHorse` | One set for each yard (section 3, decision 1). |
+| `pedigree` | `PedigreeMerge` | Follows `PedigreeHorse`. |
 | `staff` | `StaffMember` |  |
 | `staff` | `Certificate` |  |
 | `staff` | `WorkDay` |  |
@@ -140,15 +157,6 @@ Gets a key that can be empty.
 | `core` | `FailedTask` | Yard key that can be empty: a task that runs for one yard records it (section 2.2, part 9). |
 | `core` | `AuditEvent` | Yard key that can be empty: a sign-in has no yard; a change to a record has one. |
 
-### Decision (2)
-
-See the note.
-
-| App | Model | Note |
-|---|---|---|
-| `pedigree` | `PedigreeHorse` | **Decide in wave 0.** Recommended: one for each yard now. A shared stallion record that one yard edits would change what another yard sees. A shared reference list can come later. |
-| `pedigree` | `PedigreeMerge` | Follows `PedigreeHorse`. |
-
 ### C-vet practice data (12)
 
 No yard key. Already kept for one practice (`practice` key, `cvet/access.py`).
@@ -189,6 +197,15 @@ No key. One for the whole platform.
 | `core` | `ScheduledRun` | The run of a scheduled task. Each yard's run is in `FailedTask` and the logs. |
 | `marketing` | `ContactMessage` | A message from the public marketing site. |
 | `notifications` | `PushKey` | The server's key for web push. One for the platform. |
+
+### Organisation and members (2)
+
+New in wave 0. Not filtered by yard: the app reads them to find the yard.
+
+| App | Model | Note |
+|---|---|---|
+| `organisations` | `Organisation` | A yard. Organisation 1 is the yard the install served before (migration `0002`, its name from `BusinessSettings`). |
+| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role, kept in step with `UserRole` (`organisations/signals.py`). Wave 2 moves the role onto it. |
 
 ## 3. Decisions
 
