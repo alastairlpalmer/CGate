@@ -867,6 +867,30 @@ class HomeQuickVideoTests(TestCase):
         for real in ('Ginger', 'Charlie', 'Stables top yard', 'Alicky', 'Annies', 'Somerford', 'Colgate'):
             self.assertNotIn(real, html, real)
 
+    def test_office_often_invoices(self):
+        from .content import SCROLL_DEMOS, SD_OFFICE
+
+        html = self.client.get('/').content.decode()
+        # Your flow "Office Often Invoices", in two parts: Owners makes the invoice, Finances sends it.
+        for key in ('owners', 'finances'):
+            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
+        self.assertIn('Invoice INV00074 made for Mrs Helen Marsh', html)
+        self.assertIn('Sending INV00074 to Xero…', html)
+        self.assertIn('Invoice INV00074 sent to Mrs Helen Marsh and to Xero.', html)
+        self.assertEqual(SD_OFFICE['invoices'][0][0], 'INV00074')
+        for name, *_rest in SD_OFFICE['owners']:
+            self.assertIn(escape(name), html)
+        # Every place the pointer goes, in every demo, is on the screen.
+        for demo in SCROLL_DEMOS:
+            for step in demo.get('steps', []):
+                if step.get('move'):
+                    self.assertIn(f'data-sd-at="{step["move"]}"', html, (demo['key'], step['move']))
+        # No name, address, phone, email or bank detail from the yard's own screens: the PDF is drawn again.
+        for real in ('Maite', 'Marre', 'Osbourne', 'Darpoe', 'polofix', 'Coronation', 'Prestbury', 'GL52', 'GL54',
+                     'ifac', 'Panizzon', 'Buchanan', 'Menard', 'Howes', 'McKenna', 'Pelikana', 'Pasiva', 'Electra',
+                     'Prusia', 'Chopper', 'KingBob', 'Mal De Mer', 'malibu', 'stripe.com', '07793', '07980'):
+            self.assertNotIn(real, html, real)
+
     def test_without_the_films_on_line_each_tab_shows_its_poster(self):
         html = self.client.get('/').content.decode()
         self.assertNotIn('<video', html)

@@ -350,14 +350,52 @@ SCROLL_DEMOS = [
      'parts': {'start': [200, 36, 560, 700], 'top': [200, 36, 520, 650], 'panel': [206, 86, 392, 490],
                'map': [560, 86, 560, 700], 'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710],
                'formfoot': [712, 126, 568, 710]}},
+    # "Office Often Invoices", your label (read as Office → Owner → Invoices), in two parts:
+    # Owners makes the invoice (see_it/_owners.html), Finances sends it (see_it/_finances.html).
     {'key': 'owners', 'tab': 'Owners', 'icon': 'owners', 'film': 'office',
      'title': 'Owners',
-     'line': 'Each owner\'s horses, extras and invoices in one place.',
-     'caption': 'An owner is opened, with their horses, extras and invoices.'},
+     'line': 'Each owner\'s horses, charges and invoices in one place. Make the month\'s invoice from the '
+             'records in two clicks.',
+     'caption': 'The Office dashboard, then the list of owners. Helen Marsh\'s quick view shows her five horses '
+                'and one charge not billed yet. Create invoice shows each horse\'s livery and the farrier '
+                'visit, £920.00, and the invoice is made.',
+     'steps': [
+         {'at': .05, 'move': 'nav-owners', 'cam': 'nav'},
+         {'at': .12, 'click': True, 'on': ['at-list'], 'cam': 'list'},
+         {'at': .19, 'move': 'row'},
+         {'at': .25, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .33, 'move': 'create'},
+         {'at': .38, 'click': True, 'on': ['at-form'], 'cam': 'form'},
+         {'at': .47, 'move': 'preview', 'on': ['preview'], 'cam': 'formmid'},
+         {'at': .58, 'move': 'make', 'cam': 'formfoot'},
+         {'at': .65, 'click': True, 'off': ['at-form'], 'on': ['made', 'toast'], 'cam': 'quickfoot', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'nav': [0, 36, 470, 590], 'list': [200, 36, 560, 700],
+               'quick': [826, 36, 454, 568], 'quickfoot': [826, 268, 454, 568], 'form': [712, 36, 568, 710],
+               'formmid': [712, 126, 568, 710], 'formfoot': [712, 126, 568, 710]}},
     {'key': 'finances', 'tab': 'Finances', 'icon': 'invoicing', 'film': 'charges',
      'title': 'Finances',
-     'line': 'Add an extra to one horse or a whole group. It goes on the owner\'s next invoice.',
-     'caption': 'An extra is added to a group of horses, and it goes on each owner\'s next invoice.'},
+     'line': 'Check each invoice, the owner and the PDF in one place. Send it, and it goes to the owner and to '
+             'Xero.',
+     'caption': 'The list of invoices: INV00074 for Helen Marsh is at the top, not sent yet. Its quick view shows '
+                'the invoice, the owner and the PDF. Send invoice emails it to Helen Marsh and sends it to Xero.',
+     'steps': [
+         {'at': .04, 'move': 'row', 'cam': 'list'},
+         {'at': .10, 'click': True, 'on': ['at-quick'], 'cam': 'quick'},
+         {'at': .17, 'move': 'tab-owner'},
+         {'at': .21, 'click': True, 'on': ['tab-owner']},
+         {'at': .28, 'move': 'tab-pdf'},
+         {'at': .32, 'click': True, 'off': ['tab-owner'], 'on': ['tab-pdf']},
+         {'at': .40, 'move': 'tab-inv'},
+         {'at': .44, 'click': True, 'off': ['tab-pdf']},
+         {'at': .50, 'move': 'send'},
+         {'at': .55, 'click': True, 'on': ['sending'], 'cam': 'send', 'move': None},
+         {'at': .61, 'on': ['flying']},
+         {'at': .69, 'on': ['sent']},
+         {'at': .78, 'off': ['sending', 'flying'], 'on': ['synced', 'toast'], 'cam': 'quick'},
+     ],
+     'parts': {'start': [200, 36, 560, 700], 'list': [200, 36, 560, 700], 'quick': [826, 36, 454, 568],
+               'send': [380, 150, 520, 650]}},
     {'key': 'health', 'tab': 'Health', 'icon': 'health', 'film': 'health',
      'title': 'Health',
      'line': 'See what\'s due and what\'s overdue. Log each vet visit, and follow up each injury.',
@@ -449,6 +487,68 @@ SD_LOCATIONS = {
     # Where Saffron can go: (name, spaces free).
     'to': [('The Big Field', 12), ('Top Left of Drive', 5), ('Bottom field', 12), ('Front field', 3)],
 }
+# "Office Often Invoices": what the screens show. Every name, number and
+# address is invented: none comes from the yard's own screens.
+SD_OFFICE = {
+    'events': [
+        (1, 'office', 'Invoices out'), (5, 'office', 'Xero sync'), (9, 'health', 'Vet bills · 3'),
+        (12, 'office', 'Payments due'), (18, 'farrier', 'Farrier bills'), (23, 'office', 'Statements'),
+        (30, 'office', 'Month end'),
+    ],
+    # The timeline of charges: (date, horses, words, amount).
+    'timeline': [
+        ('Wed 9 Dec', ['Clover'], 'Farrier charge', '£95.00'),
+        ('Mon 7 Dec', ['Aurora', 'Ballad', 'Caspian'], 'Vaccination charge', '£180.00'),
+        ('Fri 4 Dec', ['Copper'], 'Vet visit · Lame front left', '£65.00'),
+        ('Tue 1 Dec', ['Mr Raj Patel'], 'Payment received · INV00061', '£516.90'),
+        ('Fri 27 Nov', ['Briar'], 'Farrier charge', '£25.00'),
+        ('Mon 23 Nov', ['Holly', 'Indie'], 'Hay delivery', '£60.00'),
+    ],
+    # The owners: (name, contact, horses, balance).
+    'owners': [
+        ('Amy Cole', 'amy.cole@example.com', 2, '—'), ('Ben Fisher', '', 0, '—'),
+        ('Ms Claire Moss', '07700 900321', 1, '—'), ('Dan Price', '', 3, '£120.00'),
+        ('Emma Lloyd', 'emma@example.com', 1, '—'), ('Mrs Helen Marsh', 'helen.marsh@example.com', 5, '—'),
+        ('Isla Grant', '', 0, '—'), ('James Whitlock', 'james@example.com', 3, '£340.00'),
+        ('Lucy Grant', '07700 900654', 2, '—'), ('Mr Mark Ellis', '', 2, '—'),
+        ('Ms Nina Shah', 'nina.shah@example.com', 3, '£400.00'), ('Olivia Reed', '', 2, '—'),
+        ('Mr Peter Lowe', '07700 900987', 1, '—'), ('Mr Raj Patel', 'raj@example.com', 1, '—'),
+        ('Sarah Jones', 'sarah.jones@example.com', 4, '—'), ('Tom Hart', '', 2, '—'),
+    ],
+    # Helen Marsh's horses: (name, age, colour, sex, location).
+    'horses': [
+        ('Aurora', '13yo', 'Bay', 'Mare', 'Top Field'), ('Ballad', '15yo', 'Chestnut', 'Mare', 'Top Field'),
+        ('Caspian', '14yo', 'Bay', 'Gelding', 'Top Field'), ('Clover', '15yo', 'Bay', 'Mare', 'Top Field'),
+        ('Dancer', '18yo', 'Chestnut', 'Gelding', 'Long Meadow'),
+    ],
+    # The invoices: (number, owner, period, total, sent, due).
+    'invoices': [
+        ('INV00074', 'Mrs Helen Marsh', '1 Nov – 30 Nov 2026', '£920.00', False, '30 Dec 2026'),
+        ('INV00073', 'James Whitlock', '1 Nov – 30 Nov 2026', '£340.00', True, '30 Dec 2026'),
+        ('INV00072', 'Ms Nina Shah', '1 Nov – 30 Nov 2026', '£400.00', True, '30 Dec 2026'),
+        ('INV00071', 'Dan Price', '1 Nov – 30 Nov 2026', '£733.00', True, '30 Dec 2026'),
+        ('INV00070', 'Sarah Jones', '1 Oct – 31 Oct 2026', '£1,280.00', True, '30 Nov 2026'),
+        ('INV00069', 'Mr Mark Ellis', '1 Oct – 31 Oct 2026', '£671.00', True, '30 Nov 2026'),
+        ('INV00068', 'Lucy Grant', '1 Oct – 31 Oct 2026', '£1,397.00', True, '30 Nov 2026'),
+        ('INV00067', 'Olivia Reed', '1 Oct – 31 Oct 2026', '£1,672.50', True, '30 Nov 2026'),
+        ('INV00066', 'Tom Hart', '1 Oct – 31 Oct 2026', '£861.50', True, '30 Nov 2026'),
+        ('INV00065', 'Amy Cole', '1 Oct – 31 Oct 2026', '£705.00', True, '30 Nov 2026'),
+        ('INV00064', 'Mr Raj Patel', '1 Oct – 31 Oct 2026', '£516.90', True, '30 Nov 2026'),
+    ],
+    # The new invoice's lines: (horse, words, amount).
+    'lines': [
+        ('Aurora', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Ballad', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Caspian', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('Clover', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+        ('', '18 Nov 2026: Farrier · shod all round', '£95.00'),
+        ('Dancer', 'Grass livery incl hay £5.50 per day · 30 days (1 to 30 Nov 2026)', '£165.00'),
+    ],
+}
+SD_OFFICE['calendar'] = [
+    {**cell, 'events': [(kind, words) for day, kind, words in SD_OFFICE['events'] if day == cell['day'] and not cell['out']]}
+    for cell in SD_HORSES['calendar']
+]
 # How much scroll each stop takes, in screens: a demo, and a part that is coming.
 SCROLL_DEMO_LENGTH = 1
 SCROLL_SOON_LENGTH = 0.5
