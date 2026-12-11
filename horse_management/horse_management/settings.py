@@ -113,6 +113,8 @@ INSTALLED_APPS = [
     'owner_updates.apps.OwnerUpdatesConfig',
     # The yards one platform serves (multi-tenancy, docs/MULTI_TENANCY_PLAN.md).
     'organisations.apps.OrganisationsConfig',
+    # Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md).
+    'messaging.apps.MessagingConfig',
 ]
 
 # The yard manager (organisations/managers.py): what a query on yard data
@@ -1088,6 +1090,14 @@ SITE_URL = env('SITE_URL', default='')
 # Resend: the signing secret (whsec_...) from the webhook page.
 EMAIL_WEBHOOK_TOKEN = env('EMAIL_WEBHOOK_TOKEN', default='')
 RESEND_WEBHOOK_SECRET = env('RESEND_WEBHOOK_SECRET', default='')
+
+# Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md). Off, and
+# each of its URLs 404, until the token and the secret are set. The token is
+# from @BotFather. The secret is a long random text that you make: Telegram
+# sends it back with each message (letters, digits, - and _ only).
+TELEGRAM_BOT_TOKEN = env('TELEGRAM_BOT_TOKEN', default='')
+TELEGRAM_BOT_USERNAME = env('TELEGRAM_BOT_USERNAME', default='').lstrip('@')
+TELEGRAM_WEBHOOK_SECRET = env('TELEGRAM_WEBHOOK_SECRET', default='')
 
 # Two-step sign-in (core.mfa). Administrators must use it: their account
 # reaches every record and every other account. Set to False only to get a

@@ -1,0 +1,171 @@
+# Photos and notes from a messaging app
+
+Date: 11 December 2026. Stage 1 is built. It is off until the variables in
+section 5 are set.
+
+## 1. The aim
+
+Yard staff have a phone in their hand, not a computer. They already send
+photos and short notes in a messaging app. This feature lets them send a
+photo or a note to Cgate from that app, with no Cgate page to open.
+
+Telegram is first, as a test. It costs nothing, needs no approval from a
+company, and takes one day to set up. If the yard uses it, WhatsApp is the
+next messaging app (see section 7).
+
+## 2. Stage 1: what a person does
+
+1. In Cgate: open your profile, select the **Security** tab, select
+   **Set up Telegram**, then **Get a link**.
+2. Select **Open Telegram**, then **Start** in Telegram. The chat is now
+   linked to the user. The link works one time, for 10 minutes.
+3. Send the bot a photo, or type a note.
+4. The bot asks **Which horse?** It shows buttons: horses named in the text,
+   then the last 5 horses of this person. Or type part of a name.
+5. For a photo, the bot asks the type: Condition, Injury, Markings,
+   Arrival / check-in, Foaling, Other.
+6. Cgate saves the record with the name of the person. The bot shows
+   **Undo** (it works for 24 hours).
+
+More:
+
+- After a photo is saved, the next photo in 10 minutes has a **Same
+  again** button (same horse, same type). This is for a set of photos.
+- `/cancel` stops a photo or note that is not saved. `/stop` removes the
+  link. `/help` says what to send.
+- A person removes the link on the same page in Cgate too.
+
+## 3. Rules
+
+| Rule | Why |
+|---|---|
+| Only a linked account is heard. | Any person can find a bot in Telegram. |
+| A photo needs Full on Horses. A note needs Full on Training, and `TRAINING_ENABLED` on. | The same as the app. |
+| The role is read again when the record is saved, and at Undo. | A role can change after the message. |
+| A user who is not active has no link. | Stops a person who left the yard. |
+| The person selects the horse. Nothing is guessed. | A photo on the wrong horse is worse than one more tap. |
+| A horse that has left is not offered. | |
+| The bot works in a direct chat only, not in a group. | A group shows horse names to each member. |
+| No AI in stage 1. | Find out first if the yard uses it. |
+
+Where the records go:
+
+- **A photo** is a `core.HorsePhoto`: the Photos card of the horse. The
+  caption of the message is the caption of the photo. The file goes through
+  the same checks as an upload in the app (`core.photos.check_upload`: type,
+  size, HEIC to JPEG, location data removed). Undo is the soft delete of the
+  app, so the photo is in **Recently deleted**.
+- **A note** is a `training.TrainingNote`: the training notes of the horse,
+  and the Training card on the horse page. Cgate has no other dated note
+  for a horse. Decision for the owner: if notes from Telegram are useful,
+  a general "horse note" could come later.
+
+## 4. How it is built
+
+Two layers, so that a second messaging app is a small job.
+
+- `messaging/capture.py`: the rules. It knows nothing about Telegram. It
+  has three entry points (`new_photo`, `new_text`, `press`) and gives back a
+  `Reply` (text and buttons).
+- `messaging/telegram.py`: reads a Telegram update, calls `capture`, sends
+  the reply with the Bot API.
+- `messaging/views.py`: the webhook (`/messaging/telegram/webhook/`) and the
+  account page (`/accounts/telegram/`).
+
+Tables (`messaging/models.py`), each with the yard key:
+
+- `ChatLink`: a messaging account and its Cgate user.
+- `LinkCode`: a link code. Only its SHA-256 hash is kept.
+- `Capture`: one photo or note, from arrival to the saved record. A photo
+  file is fetched from Telegram only when the record is saved, so a capture
+  that is not completed keeps no file.
+
+Security:
+
+- Telegram sends the secret (`TELEGRAM_WEBHOOK_SECRET`) in a header with
+  each update. The webhook compares it in constant time and answers 403
+  without it. The webhook has no CSRF check, because Telegram cannot send
+  one: the secret is the check.
+- After the secret check the webhook always answers 200. On an error
+  answer Telegram sends the same update again and holds back the next.
+- The same message two times makes one record (`Capture` has one row for
+  each message; a button press locks the row).
+- A link code is 144 random bits, works one time, for 10 minutes, and an
+  account has 5 tries in 10 minutes.
+- The bot token is part of each Bot API URL. No URL is logged.
+- One account can send 40 messages in a minute. More are ignored.
+- Multi-tenancy: a link belongs to one yard. The webhook finds the link,
+  then does the work inside `organisation_context` of that yard.
+
+Limits of stage 1:
+
+- The work is done in the web request, not in a Celery task. A large photo
+  takes some seconds. This is acceptable for a test with one yard.
+- No voice notes, videos or files that are not images.
+- No test with a real Telegram account was possible in the build session.
+  The tests replace the Telegram calls. Do the check in section 6 first.
+
+Privacy: photos, notes and the names of horses go through Telegram
+(Telegram FZ-LLC), and stay in the chat on the person's phone. Add Telegram
+to the list of processors in the privacy documents before staff outside the
+test group use it. Telegram chats with a bot are not end-to-end encrypted.
+
+## 5. Set-up (one time)
+
+1. In Telegram, open **@BotFather**. Send `/newbot`. Give the bot a name
+   and a username (it must end in `bot`). BotFather gives a **token**.
+   The token is a password: do not put it in a chat, an email or the code.
+2. Still in BotFather: `/setjoingroups`, select the bot, **Disable**. The
+   bot then cannot be put in a group.
+3. Make a secret: 40 or more random letters and digits (`-` and `_` are
+   permitted, no other characters).
+4. In Railway, on the **web** service, add the variables:
+
+   | Variable | Value |
+   |---|---|
+   | `TELEGRAM_BOT_TOKEN` | The token from BotFather |
+   | `TELEGRAM_BOT_USERNAME` | The username of the bot, with no `@` |
+   | `TELEGRAM_WEBHOOK_SECRET` | The secret from step 3 |
+
+5. After the deploy, run one time (Railway shell, or `railway run`):
+
+   ```bash
+   python manage.py telegram_webhook set
+   ```
+
+   It uses `SITE_URL`. If that is not the address of the app, add
+   `--base-url https://<the address of the app>`.
+6. To see the state, or to stop the bot:
+
+   ```bash
+   python manage.py telegram_webhook info
+   ```
+
+   ```bash
+   python manage.py telegram_webhook delete
+   ```
+
+To turn the feature off: delete the webhook, then remove
+`TELEGRAM_BOT_TOKEN`. The page and the webhook then answer 404. The saved
+photos and notes stay.
+
+## 6. First check with a real phone
+
+1. Link your own account (section 2).
+2. Send a photo with the name of a horse as the caption. Select the horse
+   and a type. Look at the Photos card of the horse in Cgate.
+3. Select **Undo**. The photo goes from the card, and is in Recently
+   deleted.
+4. Type a note. Select the horse. Look at the Training card of the horse.
+5. Send a photo "as a file" from an iPhone (HEIC). It must show in Cgate.
+6. From a Telegram account that is not linked, send a message. The bot
+   must give the steps only.
+
+## 7. Next stages (not built, each is a decision)
+
+| Stage | What | Note |
+|---|---|---|
+| 2 | AI reads free text and voice notes, and suggests the horse and the record ("Bella lame near fore" becomes a draft injury). The person confirms with a button. | Needs an AI provider and a cost decision. |
+| 3 | Simple actions: move a horse, mark work as done, ask "where is Bella?". | Each action needs its own role rule. |
+| 4 | WhatsApp, with the same `capture` layer and a new adapter. | Needs Meta business verification (1 to 3 weeks) and has a cost for each reply after the free amount. See roadmap item 2.7. |
+| - | A yard group chat. | Only after a decision on who can see what. |

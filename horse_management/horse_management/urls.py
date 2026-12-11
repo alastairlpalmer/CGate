@@ -111,6 +111,8 @@ urlpatterns = [
     path('accounts/google/start/', google_views.google_start, name='google_start'),
     path('accounts/google/callback/', google_views.google_callback, name='google_callback'),
     path('accounts/google/disconnect/', google_views.google_disconnect, name='google_disconnect'),
+    # Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md).
+    path('', include('messaging.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
     path('', include('core.urls')),
     path('', include('marketing.urls')),

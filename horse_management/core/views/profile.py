@@ -16,6 +16,7 @@ Inside the pop-up sheet (HX-Target: popup-body) a valid save answers
 message shows as a toast. Outside it, the same view is a normal page.
 """
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
@@ -127,6 +128,8 @@ def profile(request):
         'mfa': mfa_status(user),
         'google_identity': GoogleIdentity.objects.filter(user=user).first(),
         'in_popup': is_popup_request(request),
+        # The link to the Telegram page (messaging/views.py), when it is on.
+        'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN and settings.TELEGRAM_WEBHOOK_SECRET),
     }
     context.update(_notification_context(user))
     template = 'account/_profile_body.html' if context['in_popup'] else 'account/profile.html'
