@@ -56,7 +56,10 @@ The test `organisations/tests/test_registry.py` runs in CI. It fails when:
   with no key has one.
 
 So a model made from now on gets its key and its manager on the day it is
-made. `AuditEvent` and `FailedTask` keep the plain manager for now: their
+made. Wave 1, step 1 added the save guard (`organisations/guards.py`): a
+yard model's row is saved only while its yard is current, and a link from
+it goes only to a row of the same yard. A test checks that each yard model
+has the guard. `AuditEvent` and `FailedTask` keep the plain manager for now: their
 rows can have no yard. Wave 1 decides what each yard sees of them.
 
 ## 2. The models
@@ -260,30 +263,38 @@ stays inside one yard.
 | `cvet.Bill.to_owner`, `cvet.Bill.yard_cost` | `core.Owner`, `billing.YardCost` | The same yard as the bill's link. |
 | `cvet.PracticeYardLink.service_provider` | `billing.ServiceProvider` | The same yard as the link. |
 | `core.MFAExemption.granted_by` | a person | An Administrator of one of the person's yards. |
-| Every link between two yard models | | Both rows are in the same yard. The save guard (section 2.2, part 6) checks it. |
+| Every link between two yard models | | Both rows are in the same yard. The save guard (`organisations/guards.py`, wave 1 step 1) checks it: a foreign key to a row that is already loaded, and each many-to-many link. |
 
 ## 5. Wave 1 work list: lists of yard rows built at import
 
+**Closed in wave 1, step 1 (11 December 2026), with no change to the
+forms.** The yard manager now reads the yard when a query runs, not when
+Python makes the queryset (`organisations/managers.py`,
+`CurrentOrganisation`). A list that Python makes at import is filtered by
+the yard of the request that uses it. The test
+`organisations/tests/test_forms.py` checks the list of yard rows in each
+form of the project (93 lists in 109 forms on 11 December 2026). It fails
+for a list that does not use the yard manager.
+
+In wave 3 (strict mode) a list made at import is not refused: making a
+queryset is not a query. Only a query that runs with no yard is refused.
+
 Found by the yard manager's warn mode (wave 0, step 3) on 11 December
-2026: **55 places in 9 files** build a list of yard rows when Python
-imports the module. No yard is current then, so the list is never filtered
-by yard, also when a request uses it later. In wave 0 this changes nothing
-(one yard). With two yards, a form could offer another yard's horses.
+2026: **55 places in 9 files** built a list of yard rows when Python
+imported the module. No yard was current then. With the manager of wave
+0, the list was never filtered by yard, also when a request used it
+later. With two yards, a form could have offered another yard's horses.
 
 Three kinds:
 
 - **Form class** (27): a `ModelForm` with a key to a yard model. Django
-  builds the field's list when it defines the class. Fix: build the list
-  again in the form's `__init__`, for example with one form mixin that
-  scopes every `ModelChoiceField` of a yard model.
+  builds the field's list when it defines the class.
 - **Field** (15): a field with a list, for example
-  `queryset=Horse.objects.filter(is_active=True)`. Fix: set the list in
-  `__init__`.
-- **`.none()`** (13): an empty list that `__init__` replaces. Harmless if
-  each `__init__` does replace it. Check each one.
+  `queryset=Horse.objects.filter(is_active=True)`.
+- **`.none()`** (13): an empty list that `__init__` replaces.
 
-The production log (`organisations.scope`) adds the places that run with no
-yard after start-up: Celery tasks and commands (wave 2).
+The production log (`organisations.scope`) now names only the places that
+run a query with no yard: Celery tasks and commands (wave 2).
 
 | Place | Kind | Models |
 |---|---|---|
