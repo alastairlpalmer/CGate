@@ -222,8 +222,12 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 // demo. A demo's steps come from content.SCROLL_DEMOS (a JSON script in the
 // panel): "at" (0 to 1), the classes it sets ("on", "off"), where the
 // pointer goes ("move", data-sd-at), "click", and "cam", the part of the
-// 1280 x 836 screen to show on a phone. With less motion asked for, the
-// tabs are plain tabs and each demo shows its last step.
+// 1280 x 836 screen to show on a phone. Each click plays in full, once,
+// when the scroll goes past it: a ring where the pointer is, the pointer
+// presses, and the part it clicks flashes (your request of 11 December
+// 2026: clicks that are easy to see). A prompt to scroll shows until the
+// visitor starts to scroll through the demos. With less motion asked for,
+// the tabs are plain tabs and each demo shows its last step.
 (function () {
     'use strict';
     var box = document.querySelector('[data-sd]');
@@ -255,8 +259,15 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         steps.forEach(function (step) {
             (step.on || []).concat(step.off || []).forEach(function (name) { names[name] = true; });
         });
-        var shown = { cam: undefined, move: undefined };
+        var shown = { cam: undefined, move: undefined, click: -1 };
         var hot = null;
+        var tip = null;
+        var timer = 0;
+        // The ring that shows a click, on the screen where the pointer is.
+        var tap = document.createElement('span');
+        tap.className = 'sd-tap';
+        tap.setAttribute('aria-hidden', 'true');
+        screen.appendChild(tap);
         demo.classList.add('has-screen');
 
         function offset(el) {
@@ -287,11 +298,33 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
             pointer.classList.toggle('is-off', !el);
             if (!el) { return; }
             var o = offset(el);
+            tip = { x: o.x + el.offsetWidth / 2, y: o.y + el.offsetHeight / 2 };
             // The tip of the 48px arrow is 8px right of and 5px below its corner.
-            pointer.style.setProperty('--px', (o.x + el.offsetWidth / 2 - 8) + 'px');
-            pointer.style.setProperty('--py', (o.y + el.offsetHeight / 2 - 5) + 'px');
+            pointer.style.setProperty('--px', (tip.x - 8) + 'px');
+            pointer.style.setProperty('--py', (tip.y - 5) + 'px');
             el.classList.add('is-hot');
             hot = el;
+        }
+        // A click: the ring grows from the tip, the pointer presses and the part flashes.
+        // It plays in full (about 0.8 s), however fast the visitor scrolls.
+        function press() {
+            if (!tip || still) { return; }
+            tap.style.left = tip.x + 'px';
+            tap.style.top = tip.y + 'px';
+            demo.classList.remove('is-click');
+            void demo.offsetWidth;
+            demo.classList.add('is-click');
+            var part = hot;
+            if (part) {
+                part.classList.remove('is-pressed');
+                void part.offsetWidth;
+                part.classList.add('is-pressed');
+            }
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                demo.classList.remove('is-click');
+                if (part) { part.classList.remove('is-pressed'); }
+            }, 850);
         }
         function render(q) {
             var on = {};
@@ -308,8 +341,16 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
             });
             Object.keys(names).forEach(function (name) { demo.classList.toggle(name, !!on[name]); });
             if (cam !== shown.cam) { shown.cam = cam; camera(cam); }
-            if (move !== shown.move) { shown.move = move; point(move); }
-            demo.classList.toggle('is-click', click >= 0 && q - click < 0.04);
+            var moved = move !== shown.move;
+            if (moved) { shown.move = move; point(move); }
+            // Only a click that the scroll goes past, down the page; none when it goes back up.
+            if (click !== shown.click) {
+                if (click > shown.click) {
+                    // When the pointer has just moved, the click waits until it gets there.
+                    if (moved && move) { window.setTimeout(press, 400); } else { press(); }
+                }
+                shown.click = click;
+            }
         }
         return { render: render, resize: function () { camera(shown.cam); } };
     }
@@ -376,6 +417,8 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         var u = unit();
         var y = window.pageYOffset - start();
         var at = 0;
+        // The prompt to scroll goes once the visitor scrolls into the demos, and does not come back.
+        if (y > u * 0.15) { box.classList.add('is-going'); }
         for (var n = 0; n < stops.length; n += 1) {
             var length = stops[n].length * u;
             if (y < at + length || n === stops.length - 1) {
