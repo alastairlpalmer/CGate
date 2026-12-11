@@ -229,7 +229,14 @@ class SiteOnTests(TestCase):
         # The invoice walk-through that was in the hero is now the next section, centred, with three
         # short columns under it (as the second section of notion.com).
         invoices = html[html.index('id="invoices"'):]
-        self.assertIn('From a farrier visit to a paid invoice', invoices)
+        # The visit in its heading changes (your request of 11 December 2026), in its own colour, with a pause
+        # button; a screen reader hears the whole sentence once.
+        from .content import INVOICE_VISITS
+        self.assertEqual(INVOICE_VISITS[:4], ['farrier', 'vet', 'dentist', 'chiro'])
+        self.assertIn('From a farrier, vet, dentist, chiro, physio or saddler visit to a paid invoice', invoices)
+        self.assertIn(f'<span class="mk-rotate text-saddle" data-rotate="{"|".join(INVOICE_VISITS)}">farrier</span> visit to '
+                      'a paid invoice', invoices)
+        self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 2)
         self.assertIn('data-hero-demo', invoices)
         self.assertNotIn('data-hero-demo', hero)
         for title, line in INVOICE_POINTS:
