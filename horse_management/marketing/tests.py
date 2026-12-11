@@ -167,8 +167,8 @@ class SiteOnTests(TestCase):
             self.assertTrue((settings.BASE_DIR / 'static' / 'marketing' / 'about' / file).exists(), file)
             self.assertIn(f'alt="{escape(alt)}"', html)
         self.assertNotIn('<figcaption', html)
-        for number, words in ABOUT['facts']:
-            self.assertIn(escape(words), html)
+        # Live numbers from our own yard: an empty yard has none above 0, so the section is not shown.
+        self.assertNotIn('Live from our own yard on Cgate', html)
         self.assertNotIn('_page_intro', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
@@ -255,6 +255,42 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(line), invoices)
         # The header is white on every page now: there is no dark hero for it to sit on.
         self.assertNotIn('data-over-hero', html)
+
+    def test_the_about_page_counts_our_own_yard_live(self):
+        from datetime import timedelta
+
+        from django.core.cache import cache
+        from django.utils import timezone
+
+        from core.models import Horse, Location, Owner, Placement, RateType
+
+        from .stats import CACHE_KEY, about_stats
+
+        # Two sites with horses on them now, one site with none; one barn; three horses, one of them gone.
+        owner = Owner.objects.create(name='Jo')
+        rate = RateType.objects.create(name='Grass livery', daily_rate=5)
+        start = timezone.localdate() - timedelta(days=10)
+        for name, site, kind in (('Top Field', 'Hill Farm', 'field'), ('Main Barn', 'Brook Lodge', 'barn')):
+            place = Location.objects.create(name=name, site=site, location_type=kind)
+            horse = Horse.objects.create(name=f'Horse at {name}')
+            Placement.objects.create(horse=horse, owner=owner, location=place, rate_type=rate, start_date=start)
+        Location.objects.create(name='Spare Field', site='Meadow End', location_type='field')
+        Horse.objects.create(name='Gone Home', is_active=False)
+        cache.delete(CACHE_KEY)
+        stats = dict((words, number) for number, words in about_stats())
+        self.assertEqual(stats['sites'], 2)       # Meadow End has no horses: it is not counted.
+        self.assertEqual(stats['barn'], 1)        # One barn: "barn", not "barns".
+        self.assertEqual(stats['horses on Cgate'], 3)  # Every horse ever, also the one that left.
+        self.assertEqual(stats['owner'], 1)
+        # No health records and no invoices yet: a 0 does not show that Cgate is in use, so it is not shown.
+        self.assertNotIn('health records', stats)
+        self.assertNotIn('invoices made', stats)
+        html = self.client.get(reverse('marketing:about')).content.decode()
+        self.assertIn('Live from our own yard on Cgate', html)
+        self.assertIn('data-count="3">3</span><span', html)
+        for words in ('sites', 'barn', 'horses on Cgate', 'owner'):
+            self.assertIn(f'>{words}</span>', html)
+        cache.delete(CACHE_KEY)
 
     def test_the_heading_names_each_kind_of_yard(self):
         from .content import HERO_YARDS

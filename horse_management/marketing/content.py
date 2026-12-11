@@ -874,12 +874,7 @@ ABOUT = {
         ('farm.webp', 'The farm from the air: the yard, the barns, the house and the fields round them.', 600, 403),
         ('foal.webp', 'A skewbald mare grazes, with her chestnut foal and a sheep beside her.', 600, 427),
     ],
-    # Three facts, in large type: (number, what it counts).
-    'facts': [
-        ('2', 'sites run on Cgate, every day'),
-        ('4', 'kinds of yard: livery, racing, polo and stud'),
-        ('1', 'price for your yard\'s size, with every feature'),
-    ],
+    # The live numbers under the photos come from our own yard on Cgate (marketing/stats.py).
     'work_title': 'How we work with you',
     'work': [
         'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
