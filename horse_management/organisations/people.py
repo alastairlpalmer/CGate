@@ -42,16 +42,11 @@ class MemberOfCurrentOrganisation(Lookup):
         if organisation_id is None:
             no_current_organisation(self.lhs.target.model)
             raise FullResultSet  # no condition: every person
-        lhs_sql, params = self.process_lhs(compiler, connection)
-        quote = connection.ops.quote_name
-        meta = Membership._meta
-        user_id = quote(meta.get_field('user').column)
-        organisation = quote(meta.get_field('organisation').column)
-        return (
-            f'{lhs_sql} IN (SELECT {user_id} FROM {quote(meta.db_table)} '
-            f'WHERE {organisation} = %s)',
-            (*params, organisation_id),
-        )
+        lhs_sql, lhs_params = self.process_lhs(compiler, connection)
+        # Django makes the inner query: the members' ids.
+        people = Membership._base_manager.filter(organisation_id=organisation_id).values('user_id')
+        people_sql, people_params = people.query.get_compiler(connection=connection).as_sql()
+        return f'{lhs_sql} IN ({people_sql})', (*lhs_params, *people_params)
 
 
 def members(queryset=None):
