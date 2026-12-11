@@ -32,6 +32,7 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
 from core.permissions import LEVEL_FULL, LEVEL_HIDDEN, access_map, feature_required, has_feature_access
+from organisations.people import members
 
 from .models import (
     Bill, ClinicalFile, ClinicalNote, Client, ClientHorse, NoteLine, Practice, PracticeMember, PriceItem, Visit,
@@ -153,7 +154,7 @@ def vet_logins():
 
     roles = [role.pk for role in Role.objects.all() if _is_vet_only_map(role.resolved_access())]
     return (
-        get_user_model().objects
+        members(get_user_model().objects.all())
         .filter(is_active=True, is_superuser=False, role_assignment__role_id__in=roles)
         .order_by('first_name', 'last_name', 'email', 'username')
     )

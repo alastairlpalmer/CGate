@@ -333,7 +333,7 @@ Wave 1 in steps:
 | Step | Work | Status |
 |---|---|---|
 | 1 | The yard manager reads the yard **when a query runs**, not when Python makes the queryset. This closes the 55 places of the work list (`MULTI_TENANCY_MODELS.md`, section 5) with no change to the forms, and a test checks the list of yard rows in every form. The save guard (section 2.2, part 6; `organisations/guards.py`). The body of a streaming response is made in the request's yard. | Built, 11 December 2026 |
-| 2 | People: each list of people that a yard sees (staff to choose, people to tell) shows only the members of the current yard. | To do |
+| 2 | People: each list of people that a yard sees shows only the members of the current yard (`organisations/people.py`): Settings, Users and a person's page; the logins to choose for staff, riders and farriers; the vets of C-vet; who is told about an event. Each person belongs to a yard: everyone today is a member of organisation 1 (migration `0003`), and a new person is a member of the yard where they are made. A membership gives no access by itself; the role does. | Built, 11 December 2026 |
 | 3 | App by app: raw SQL, history tables, saved values in the cache, reports and CSV exports, and what a yard sees of `AuditEvent` and `FailedTask`. A two-yard leak test: a person of yard B opens every page and sees none of yard A's rows. | To do |
 | 4 | Postgres RLS: a policy on each yard table, and the yard set at the start of each transaction. CI runs the tests with a database user that cannot bypass the policies. Production keeps its user until wave 3. | To do |
 

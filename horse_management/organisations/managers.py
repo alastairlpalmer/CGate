@@ -94,7 +94,7 @@ def logged_call_sites():
     return frozenset(_logged_call_sites)
 
 
-def _no_current_organisation(model):
+def no_current_organisation(model):
     mode = settings.ORGANISATION_SCOPE
     label = model._meta.label
     if mode == 'strict':
@@ -131,7 +131,7 @@ class CurrentOrganisation(Lookup):
     def as_sql(self, compiler, connection):
         organisation_id = current_organisation_id()
         if organisation_id is None:
-            _no_current_organisation(self.lhs.target.model)
+            no_current_organisation(self.lhs.target.model)
             raise FullResultSet  # no condition: every row
         lhs_sql, params = self.process_lhs(compiler, connection)
         return f'{lhs_sql} = %s', (*params, organisation_id)

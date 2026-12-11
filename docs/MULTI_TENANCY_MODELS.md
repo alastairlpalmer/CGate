@@ -55,6 +55,14 @@ The test `organisations/tests/test_registry.py` runs in CI. It fails when:
   yard manager (`organisations/managers.py`, wave 0 step 3), or a model
   with no key has one.
 
+People (`auth.User`) have no key: one person can belong to more than one
+yard. A yard's lists of people show only its members
+(`organisations/people.py`, wave 1 step 2). A membership says that a person
+belongs to a yard: staff, a farrier or a vet with a sign-in, or an owner
+with a portal sign-in. It gives no access by itself; the role does. Signing
+in, and the check that an email address or user name is free, are not
+filtered: both are for the whole platform.
+
 So a model made from now on gets its key and its manager on the day it is
 made. Wave 1, step 1 added the save guard (`organisations/guards.py`): a
 yard model's row is saved only while its yard is current, and a link from
@@ -220,7 +228,7 @@ New in wave 0. Not filtered by yard: the app reads them to find the yard.
 | App | Model | Note |
 |---|---|---|
 | `organisations` | `Organisation` | A yard. Organisation 1 is the yard the install served before (migration `0002`, its name from `BusinessSettings`). |
-| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role, kept in step with `UserRole` (`organisations/signals.py`). Wave 2 moves the role onto it. |
+| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role. Wave 1, step 2: one row for each person (migration `0003`), and a new person is a member of the yard where they are made (`organisations/signals.py`). It gives no access by itself. Wave 2 moves the role onto it. |
 
 ## 3. Decisions
 
