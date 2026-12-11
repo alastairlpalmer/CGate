@@ -177,8 +177,8 @@ Gets a key that can be empty.
 
 | App | Model | Note |
 |---|---|---|
-| `core` | `FailedTask` | Yard key that can be empty: a task that runs for one yard records it (section 2.2, part 9). |
-| `core` | `AuditEvent` | Yard key that can be empty: a sign-in has no yard; a change to a record has one. |
+| `core` | `FailedTask` | Yard key that can be empty: a task that runs for one yard records it (section 2.2, part 9). A yard sees only its own (`organisations/history.py`, wave 1 step 4). |
+| `core` | `AuditEvent` | Yard key that can be empty: a sign-in has no yard; a change to a record has one. A yard sees only its own; a row with no yard is for the platform only (wave 1 step 4). |
 
 ### C-vet practice data (12)
 

@@ -21,6 +21,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from organisations.history import for_current_yard
+
 from .models import Invoice, Payment
 
 ZERO = Decimal('0.00')
@@ -167,7 +169,9 @@ def number_gaps(prefix: str) -> list[Gap]:
     if not live:
         return []
     deleted = {}
-    for h in InvoiceModel.history.filter(history_type='-').select_related('history_user').order_by('history_date'):
+    # The history table has no yard manager (organisations/history.py).
+    deleted_rows = for_current_yard(InvoiceModel.history.filter(history_type='-'))
+    for h in deleted_rows.select_related('history_user').order_by('history_date'):
         match = pattern.match(h.invoice_number)
         if match:
             who = (h.history_user.email or h.history_user.get_username()) if h.history_user else 'System'

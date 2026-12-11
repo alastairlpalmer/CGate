@@ -98,9 +98,9 @@ from django.core.cache import cache  # noqa: E402
 from django.db.models.signals import post_save  # noqa: E402
 
 from core.models import BusinessSettings  # noqa: E402
-from core.templatetags.ui_extras import BUSINESS_NAME_CACHE_KEY  # noqa: E402
+from core.templatetags.ui_extras import business_name_cache_key  # noqa: E402
 
 
 @receiver(post_save, sender=BusinessSettings)
-def clear_business_name_cache(sender, **kwargs):
-    cache.delete(BUSINESS_NAME_CACHE_KEY)
+def clear_business_name_cache(sender, instance, **kwargs):
+    cache.delete(business_name_cache_key(instance.organisation_id))
