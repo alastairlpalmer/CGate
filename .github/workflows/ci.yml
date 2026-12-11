@@ -54,7 +54,9 @@ jobs:
 
   # The same tests on PostgreSQL, the database production uses. SQLite
   # ignores row locks (select_for_update) and some constraints, so a bug
-  # there passes the job above and fails only in production.
+  # there passes the job above and fails only in production. Row-level
+  # security is on (test_settings_pg, organisations/rls.py), and the tests
+  # connect as a user that cannot bypass it.
   test-postgres:
     runs-on: ubuntu-latest
     defaults:
@@ -78,7 +80,8 @@ jobs:
       SECRET_KEY: ci-only-not-a-real-secret-key-0123456789abcdef
       DEBUG: 'True'
       DJANGO_SETTINGS_MODULE: horse_management.test_settings_pg
-      TEST_DATABASE_URL: postgres://cgate:cgate@localhost:5432/cgate
+      # cgate_app: not a superuser, and not BYPASSRLS (made below).
+      TEST_DATABASE_URL: postgres://cgate_app:cgate_app@localhost:5432/cgate
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -99,7 +102,22 @@ jobs:
         env:
           DJANGO_SETTINGS_MODULE: horse_management.settings
           DATABASE_URL: postgres://cgate:cgate@localhost:5432/cgate
+          # The row-level security policies are made after the migrations.
+          ORGANISATION_RLS: 'True'
         run: python manage.py migrate --noinput
+
+      # The service's own user (cgate) is a superuser, which row-level
+      # security never checks. The tests use this user instead.
+      - name: A database user that cannot bypass row-level security
+        run: |
+          python - <<'PY'
+          import psycopg2
+          connection = psycopg2.connect('postgres://cgate:cgate@localhost:5432/cgate')
+          connection.autocommit = True
+          connection.cursor().execute(
+              "CREATE ROLE cgate_app LOGIN PASSWORD 'cgate_app' CREATEDB NOSUPERUSER NOBYPASSRLS"
+          )
+          PY
 
       - name: Tests on PostgreSQL
         run: python manage.py test --noinput --parallel auto

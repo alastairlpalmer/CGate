@@ -304,7 +304,7 @@ each new preset.
 | Now (week of 14 December) | Owner: name the reviewer, book the penetration test, enrol with Apple. Staging. Backups and a tested restore. The server part of the Google sign-in sheet (`TESTFLIGHT_PLAN.md`, step 2). |
 | Wave 0 (about 2 weeks, with Christmas) | `Organisation` and `Membership`. The key on every yard model, filled with organisation 1. The context and the middleware. The fail-closed manager in the tests. **A CI test that fails when a new yard model has no key**, so the work stops growing at once. The list of models and the new size. Few other model changes in these weeks. |
 | Waves 1 and 2, with wave 4 beside them (about 3 to 4 weeks) | Scope the queries, app by app, with RLS and the two-yard leak test from the start. The shared parts. Beside them: the import tool, the setup checklist, the sample yard, then support login and "move one yard". |
-| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). |
+| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, with `ORGANISATION_RLS` on in production (staging first), and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). |
 | Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
 
 Wave 0 in steps:
@@ -336,7 +336,7 @@ Wave 1 in steps:
 | 2 | People: each list of people that a yard sees shows only the members of the current yard (`organisations/people.py`): Settings, Users and a person's page; the logins to choose for staff, riders and farriers; the vets of C-vet; who is told about an event. Each person belongs to a yard: everyone today is a member of organisation 1 (migration `0003`), and a new person is a member of the yard where they are made. A membership gives no access by itself; the role does. | Built, 11 December 2026 |
 | 3 | Settings for each yard (moved forward from wave 2, part a). `BusinessSettings`, `XeroConnection` and `TrainingSettings` had one row for the whole install (id 1). Now each yard has its own row, with a database rule (`organisations/yard_settings.py`). With no current yard, the code reads organisation 1's row. Without this, a second yard cannot open most pages. `SiteSettings` waits for the unique rules (wave 2, part d). | Built, 11 December 2026 |
 | 4 | App by app: raw SQL, history tables, saved values in the cache, reports and CSV exports, and what a yard sees of `AuditEvent` and `FailedTask`. A two-yard leak test: a person of yard B opens every page and sees none of yard A's rows. | Built, 11 December 2026 |
-| 5 | Postgres RLS: a policy on each yard table, and the yard set at the start of each transaction. CI runs the tests with a database user that cannot bypass the policies. Production keeps its user until wave 3. | To do |
+| 5 | Postgres RLS: a policy on each yard table, and the yard set at the start of each transaction. CI runs the tests with a database user that cannot bypass the policies. Production keeps its user until wave 3. | Built, 11 December 2026 |
 
 Step 1 changes when the yard is read. Before, a queryset kept the yard of
 the moment that Python made it; a form's list made at import had no yard,
@@ -369,6 +369,29 @@ the marker or fails. A control test opens the same pages as yard A's
 Administrator: more than 100 show the marker. Reports and CSV exports are
 pages, so the crawl opens them too. Pages that need a word or a date in
 the address (not an id) are not opened yet.
+
+Step 5 (`organisations/rls.py`):
+
+- **The policy.** Each table with an `organisation` key (104 tables: the
+  yard models, their history tables, `AuditEvent` and `FailedTask`) has
+  RLS on and forced, so the table's owner is checked too. The policy
+  `organisation_isolation` lets a statement read or write a row only when
+  the row's yard is the current yard, or when the app reads all yards.
+- **The yard for each statement.** The app puts
+  `set_config('app.current_organisation', ...)` in front of each statement
+  that reads or writes rows, in the same message to Postgres. The value
+  ends with the statement's transaction. A value kept on the connection is
+  not safe: the Supabase pooler gives each transaction to any client.
+- **No current yard.** All yards, as the yard manager reads them in waves
+  0 to 2. In `strict` mode (wave 3): no yard, so no row. A client that
+  sets nothing (not the app) sees no row.
+- **Off in production.** The setting `ORGANISATION_RLS` is off by default.
+  CI's Postgres job turns it on and connects as `cgate_app`, a user that is
+  not a superuser and cannot bypass RLS; a test fails if the user can.
+  Wave 3 gives production a user like it and turns the setting on.
+- **The many-to-many guard** now counts the linked rows that it finds in
+  the row's own yard. Before, it looked for rows of another yard, which
+  RLS hides.
 
 ### 7.7 What moves back
 
