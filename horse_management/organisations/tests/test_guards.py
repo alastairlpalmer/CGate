@@ -63,7 +63,8 @@ class SaveGuardTests(TestCase):
             update = OwnerUpdate.objects.create(horse=Horse.objects.create(name="Comet"))
         with organisation_context(self.yard_b):
             photo = HorsePhoto.objects.create(
-                horse=Horse.objects.create(name="Dash"), image='photos/dash.jpg')
+                horse=Horse.objects.create(name="Dash"), image='photos/dash.jpg',
+                thumb='photos/dash-thumb.jpg')  # no file: no thumbnail to make
         # Each add runs in its own transaction, as in a request.
         with self.assertRaises(OrganisationMismatch), transaction.atomic():
             update.photos.add(photo)
