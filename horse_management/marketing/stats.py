@@ -11,6 +11,9 @@ import logging
 from django.core.cache import cache
 from django.db import DatabaseError
 
+from organisations.context import organisation_context
+from organisations.models import DEFAULT_ORGANISATION_ID
+
 logger = logging.getLogger(__name__)
 
 CACHE_KEY = 'marketing:about-stats'
@@ -46,7 +49,10 @@ def about_stats():
     stats = cache.get(CACHE_KEY)
     if stats is None:
         try:
-            counted = _count()
+            # Always our own yard, whoever opens the page: the cache is
+            # shared, so the yard of one visitor must not be shown to the next.
+            with organisation_context(DEFAULT_ORGANISATION_ID):
+                counted = _count()
         except DatabaseError:
             logger.exception('About page: the live numbers could not be counted.')
             return []
