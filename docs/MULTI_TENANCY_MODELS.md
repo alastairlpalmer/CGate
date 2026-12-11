@@ -15,7 +15,7 @@ until wave 2.
 
 | Group | Models | What happens |
 |---|---|---|
-| Yard data | 81 | Gets the `organisation` key. Every query is for the current yard. |
+| Yard data | 84 | Gets the `organisation` key. Every query is for the current yard. |
 | Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
@@ -23,9 +23,9 @@ until wave 2.
 | Replaced | 1 | See the note. |
 | Platform | 4 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
-| **Total** | **113** | |
+| **Total** | **116** | |
 
-So **87 models get the key**: the 81 yard models (with the 2 pedigree models), the 4 yard settings, and the 2 platform models with a key that can be empty.
+So **90 models get the key**: the 84 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
 
 How the list was made: every model class in a `models.py` file, with
 its links to other models (a script reads the code). Django gave the
@@ -119,6 +119,9 @@ Gets the `organisation` key. Every query is for the current yard.
 | `invoicing` | `Invoice` | Invoice numbers become unique for each yard (section 2.2, part 10). |
 | `invoicing` | `InvoiceLineItem` |  |
 | `invoicing` | `Payment` |  |
+| `messaging` | `ChatLink` | Added 11 Dec 2026. The link of a person's Telegram account to their user at one yard. Found by the base manager, because the yard is not known until the link is found (`messaging/capture.py`). |
+| `messaging` | `LinkCode` | Added 11 Dec 2026. Found by the base manager, as `ChatLink`. |
+| `messaging` | `Capture` | Added 11 Dec 2026. |
 | `notifications` | `Notification` | A notification is about one yard's horse, invoice or job. |
 | `owner_updates` | `RaceEntry` |  |
 | `owner_updates` | `OwnerUpdate` |  |

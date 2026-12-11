@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+
+{% block title %}Telegram - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto space-y-4 settings-page">
+    {% include 'includes/settings_back.html' with group='you' %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Telegram</h1>
+            <p class="page-subtitle">Send a photo or a note about a horse from your phone.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">Your Telegram account</h3>
+        </div>
+        <div class="px-4 py-3 space-y-3">
+            {% if open_url %}
+            {# The answer to "Get a link": shown one time. #}
+            <p class="text-sm text-charcoal"><strong>Your link is ready.</strong> It works one time, for {{ code_minutes }} minutes.</p>
+            <ol class="list-decimal pl-5 space-y-1 text-sm text-charcoal">
+                <li>Select <strong>Open Telegram</strong> on the phone or computer that has Telegram.</li>
+                <li>In Telegram, select <strong>Start</strong>.</li>
+            </ol>
+            <a href="{{ open_url }}" target="_blank" rel="noopener noreferrer" class="btn-primary btn-sm" data-testid="telegram-open">Open Telegram</a>
+            <p class="text-xs text-sage">If the button does not open Telegram: find <strong>@{{ bot_username }}</strong> in Telegram and send it this message.</p>
+            <p class="text-xs text-charcoal font-mono break-all select-all" data-testid="telegram-start-command">{{ start_command }}</p>
+            <p class="text-xs text-sage">Do not give this link to a different person. It links their Telegram to your account.</p>
+            {% elif link %}
+            <p class="text-sm text-charcoal" data-testid="telegram-linked"><strong>Linked.</strong>{% if link.display_name %} Telegram account: {{ link.display_name }}.{% endif %}</p>
+            <p class="text-sm text-sage">Linked on {{ link.linked_at|date:"j M Y" }}. {% if link.last_used_at %}Last used {{ link.last_used_at|date:"j M Y" }}.{% else %}Not used yet.{% endif %}</p>
+            <a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">Open the chat</a>
+            <form method="post" action="{% url 'telegram_account' %}"
+                  hx-confirm="Remove the link to Telegram? Photos and notes that are saved stay in Cgate.">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="unlink">
+                <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Remove the link</button>
+            </form>
+            {% else %}
+            <p class="text-sm text-charcoal"><strong>Not linked.</strong></p>
+            <p class="text-sm text-sage">You need the Telegram app on your phone. The link tells Cgate that your Telegram account is you.</p>
+            <form method="post" action="{% url 'telegram_account' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="code">
+                <button type="submit" class="btn-primary btn-sm" data-testid="telegram-get-link">Get a link</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">What you can send</h3>
+        </div>
+        <div class="px-4 py-3 space-y-2 text-sm text-charcoal">
+            {% if can_add_photo or can_add_note %}
+            <ul class="list-disc pl-5 space-y-1">
+                {% if can_add_photo %}<li><strong>A photo.</strong> Select the horse and the type of photo. It goes to the Photos of the horse.</li>{% endif %}
+                {% if can_add_note %}<li><strong>A text note.</strong> Select the horse. It goes to the training notes of the horse.</li>{% endif %}
+            </ul>
+            {% if not can_add_photo %}<p class="text-sage">Your role cannot add photos.</p>{% endif %}
+            {% if not can_add_note %}<p class="text-sage">Your role cannot add notes.</p>{% endif %}
+            <p class="text-sage">Each saved photo or note has an <strong>Undo</strong> button for 24 hours.</p>
+            <p class="text-sage">Send the message to the bot directly. It does not work in a group.</p>
+            {% else %}
+            <p class="text-sage">Your role cannot add photos or notes. Speak to an administrator of your yard.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
