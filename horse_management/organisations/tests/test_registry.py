@@ -19,6 +19,7 @@ from django.db import models
 from django.test import SimpleTestCase
 
 from organisations import registry
+from organisations.managers import OrgScopedManagerMixin
 from organisations.models import Organisation
 
 
@@ -113,6 +114,29 @@ class OrganisationKeyTests(SimpleTestCase):
             if not needs_value and not field.null:
                 problems.append(f"{name}: the key must be able to be empty (null=True)")
         self.assertEqual(problems, [])
+
+    def test_yard_models_use_the_yard_manager(self):
+        # Every manager, not only objects: all_objects too (soft delete,
+        # voided payments). organisations/managers.py.
+        problems = [
+            f"{registry.label(model)}.{manager.name}"
+            for model in registry.project_models()
+            if not getattr(model, 'instance_type', None)
+            and registry.group_of(model) in registry.REQUIRED_KEY_GROUPS
+            for manager in model._meta.managers
+            if not isinstance(manager, OrgScopedManagerMixin)
+        ]
+        self.assertEqual(problems, [], "Use OrgScopedManager (organisations/managers.py) for these.")
+
+    def test_only_models_with_the_key_use_the_yard_manager(self):
+        wrong = sorted(
+            registry.label(model)
+            for model in registry.project_models()
+            if not getattr(model, 'instance_type', None)
+            and key_field(model) is None
+            and any(isinstance(m, OrgScopedManagerMixin) for m in model._meta.managers)
+        )
+        self.assertEqual(wrong, [])
 
     def test_models_with_no_yard_have_no_key(self):
         # A person's or the platform's row that had the key would be hidden

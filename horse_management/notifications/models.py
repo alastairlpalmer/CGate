@@ -18,10 +18,12 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 class Notification(models.Model):
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Category(models.TextChoices):
         ACTION = 'action', 'Needs action'

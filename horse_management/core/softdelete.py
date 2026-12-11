@@ -16,11 +16,17 @@ Two things the manager cannot do on its own:
   Such queries must add ``<relation>__deleted_at__isnull=True``.
 * A foreign key read (``record.extra_charge``) uses the plain base
   manager, so it can return a soft-deleted row. Check ``is_deleted``.
+
+Both managers are also yard managers (organisations/managers.py): every
+model with soft delete is yard data, so each shows only the current yard's
+rows. ``all_objects`` means "with the deleted rows", not "every yard".
 """
 
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+
+from organisations.managers import OrgScopedManager, OrgScopedManagerMixin
 
 
 class LiveQuerySet(models.QuerySet):
@@ -31,8 +37,8 @@ class LiveQuerySet(models.QuerySet):
         return self.filter(deleted_at__isnull=False)
 
 
-class LiveManager(models.Manager.from_queryset(LiveQuerySet)):
-    """Hides soft-deleted rows."""
+class LiveManager(OrgScopedManagerMixin, models.Manager.from_queryset(LiveQuerySet)):
+    """Hides soft-deleted rows. Only the current yard's rows."""
 
     def get_queryset(self):
         return super().get_queryset().filter(deleted_at__isnull=True)
@@ -46,7 +52,7 @@ class SoftDeleteModel(models.Model):
     )
 
     objects = LiveManager()
-    all_objects = models.Manager.from_queryset(LiveQuerySet)()
+    all_objects = OrgScopedManager.from_queryset(LiveQuerySet)()
 
     class Meta:
         abstract = True

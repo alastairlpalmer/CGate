@@ -313,7 +313,7 @@ Wave 0 in steps:
 |---|---|---|
 | 1 | The `organisations` app: `Organisation`, `Membership`, organisation 1 (migration `0002`, its name from `BusinessSettings`), the context and the middleware, and the list of models in code with its CI test (`MULTI_TENANCY_MODELS.md`). No change to the existing tables. | Built, 10 December 2026 |
 | 2 | The key on the 87 models (`organisations/fields.py`), one migration for each app. **Take a backup of production before this merges.** | Built, 11 December 2026 |
-| 3 | The yard manager, in warn mode (it logs a query with no yard). | Next |
+| 3 | The yard manager (`organisations/managers.py`), in warn mode. With a current yard it filters by it; with none it logs the place in the code once (`ORGANISATION_SCOPE=warn`). It found 55 places in forms that build a yard list at import: the wave 1 work list (`MULTI_TENANCY_MODELS.md`, section 5). | Built, 11 December 2026 |
 
 Step 2 uses one migration for each app, not three (add, fill, make
 required). Each migration adds the column with the database default 1:

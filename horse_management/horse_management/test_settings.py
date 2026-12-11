@@ -59,6 +59,12 @@ INVOICE_SEND_ASYNC = True
 # core/tests/test_account_security.py, which turns it back on.
 MFA_REQUIRED_FOR_ADMINS = False
 
+# A query on yard data with no current organisation is not logged in the
+# tests: most tests read and write rows outside a request. The yard
+# manager's own tests turn the log, and the strict mode, back on
+# (organisations/tests/test_managers.py).
+ORGANISATION_SCOPE = 'quiet'
+
 # Barns and stables are built and tested ahead of being switched on.
 BARNS_ENABLED = True
 
