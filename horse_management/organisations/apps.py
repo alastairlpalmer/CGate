@@ -4,9 +4,10 @@ from django.apps import AppConfig
 class OrganisationsConfig(AppConfig):
     """The yards (organisations) that one platform serves.
 
-    Multi-tenancy, wave 0 (docs/MULTI_TENANCY_PLAN.md, section 7.6). Today
-    the install serves one yard: organisation 1. Nothing reads the current
-    organisation yet; wave 1 makes the queries use it.
+    Multi-tenancy (docs/MULTI_TENANCY_PLAN.md, section 7.6). Today the
+    install serves one yard: organisation 1. The yard manager
+    (organisations/managers.py) and the save guard (organisations/guards.py)
+    keep each query and each save inside the current yard.
     """
 
     default_auto_field = 'django.db.models.BigAutoField'
@@ -26,3 +27,8 @@ class OrganisationsConfig(AppConfig):
             sender=self,
             dispatch_uid='organisations_ensure_default_organisation',
         )
+
+        # A yard's row is saved only in its own yard.
+        from organisations import guards, registry
+
+        guards.connect(registry.project_models())

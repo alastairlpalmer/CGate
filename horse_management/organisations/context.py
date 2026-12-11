@@ -4,16 +4,18 @@ One value for each request, kept in a ``contextvars.ContextVar``, so two
 requests on two threads never see each other's value. Only the id is kept:
 reading it costs no query.
 
-Wave 0: ``CurrentOrganisationMiddleware`` sets organisation 1 for every
-request, and nothing reads the value yet. Later waves:
+``CurrentOrganisationMiddleware`` sets it for each request (wave 0:
+organisation 1 for every request). The yard manager (organisations/
+managers.py) reads it each time a query runs, and the save guard
+(organisations/guards.py) each time a row is saved. Later waves:
 
-- the yard manager filters every query by it, and with no value it raises
-  an error (it fails closed: docs/MULTI_TENANCY_PLAN.md, section 2.2);
+- with no value, the yard manager raises an error (it fails closed:
+  docs/MULTI_TENANCY_PLAN.md, section 2.2);
 - each Celery task sets it first, with ``organisation_context``.
 
-A streaming response (``StreamingHttpResponse``, ``FileResponse``) sends
-its body after the middleware has ended, so the value is gone by then. Its
-iterator must not read yard data, or must set the value itself.
+A query must run while the value is set. A queryset made inside
+``organisation_context`` and read after the block has no yard. The
+middleware keeps the value set while a streaming response makes its body.
 """
 
 from contextlib import contextmanager
