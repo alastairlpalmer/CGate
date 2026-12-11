@@ -49,10 +49,11 @@ work with a yard. The photos stay small on the screen.
 
 <section class="bg-white" aria-labelledby="why-title">
     <div class="mk-container pb-16 sm:pb-24">
-        <div class="mx-auto max-w-2xl" data-reveal>
-            <h2 id="why-title" class="mk-h2 text-center">{{ about.why_title }}</h2>
+        {# Centred, as the heading (your request of 11 December 2026). #}
+        <div class="mx-auto max-w-2xl text-center" data-reveal>
+            <h2 id="why-title" class="mk-h2">{{ about.why_title }}</h2>
             {% for paragraph in about.why %}
-            <p class="{% if forloop.first %}mt-6 text-lg text-charcoal sm:mt-8 sm:text-2xl sm:leading-snug{% else %}mt-4 text-charcoal-light sm:mt-5 sm:text-lg{% endif %} leading-relaxed">{{ paragraph }}</p>
+            <p class="text-balance {% if forloop.first %}mt-6 text-lg text-charcoal sm:mt-8 sm:text-2xl sm:leading-snug{% else %}mt-4 text-charcoal-light sm:mt-5 sm:text-lg{% endif %} leading-relaxed">{{ paragraph }}</p>
             {% endfor %}
         </div>
     </div>

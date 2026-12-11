@@ -81,7 +81,7 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 
 1. The heading ("A horse CRM, built by those doing it", your wording of 11 December 2026) and the short intro in the centre, then your three farm photos (the horses at the gate, the farm from the air, a mare with her foal) in one even row: the same size, no frames and no captions (your request: professional, not cheesy). Each has words for screen readers. The photos have a light colour grade and stay small on the screen.
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
-3. Why we built it, in one narrow column; what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
+3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
 ### "See it working", moved by the scroll (your request of 10 December 2026)
 
