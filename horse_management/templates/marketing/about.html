@@ -7,8 +7,8 @@
 {% block content %}
 {% comment %}
 About, in the style of notion.com (your request of 11 December 2026): the
-heading and the short intro in the centre, then a small collage of your
-photos of the farm; three facts in large type; why we built it, in one
+heading and the short intro in the centre, then your photos of the farm
+in one even row; three facts in large type; why we built it, in one
 narrow column; what Cgate does for a yard (content.ABOUT, RESULTS); how we
 work with a yard. The photos stay small on the screen.
 {% endcomment %}
@@ -17,13 +17,10 @@ work with a yard. The photos stay small on the screen.
         <h1 id="page-title" class="mk-h1 mx-auto max-w-3xl text-balance">{{ about.heading }}</h1>
         <p class="mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">{{ about.intro }}</p>
 
-        {# The collage: three small framed photos, a little turned, the middle one on top. #}
-        <div class="mx-auto mt-10 flex max-w-4xl items-center justify-center sm:mt-14" data-reveal>
-            {% for file, alt, caption, width, height in about.photos %}
-            <figure class="relative w-[36%] max-w-[300px] rounded-2xl bg-white p-1.5 text-left shadow-[0_24px_48px_-24px_rgba(31,58,64,0.45)] ring-1 ring-charcoal/10 transition-transform duration-300 hover:z-30 hover:-translate-y-1 sm:p-2.5{% if forloop.counter == 1 %} z-10 -mr-4 -rotate-3 translate-y-3 sm:-mr-6{% elif forloop.counter == 2 %} z-20 w-[40%] max-w-[340px] rotate-1{% else %} z-10 -ml-4 rotate-2 translate-y-5 sm:-ml-6{% endif %}">
-                <img class="block aspect-[4/3] w-full rounded-xl object-cover" src="{% static 'marketing/about/'|add:file %}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"{% if forloop.counter != 2 %} loading="lazy"{% endif %}>
-                <figcaption class="px-1 pb-0.5 pt-1.5 text-[11px] leading-snug text-charcoal-light sm:pt-2.5 sm:text-sm{% if forloop.last %} text-right{% endif %}">{{ caption }}</figcaption>
-            </figure>
+        {# Your photos: one even row under the intro, the same size, no captions. #}
+        <div class="mx-auto mt-10 grid max-w-4xl grid-cols-3 gap-2 sm:mt-14 sm:gap-4" data-reveal>
+            {% for file, alt, width, height in about.photos %}
+            <img class="aspect-[4/3] w-full rounded-lg object-cover sm:rounded-xl" src="{% static 'marketing/about/'|add:file %}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"{% if not forloop.first %} loading="lazy"{% endif %}>
             {% endfor %}
         </div>
     </div>
