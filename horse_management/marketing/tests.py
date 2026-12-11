@@ -175,12 +175,26 @@ class SiteOnTests(TestCase):
         self.assertIn('href="/about/"', self.client.get('/').content.decode())
 
     def test_home_holds_the_features_and_about_sections(self):
-        from .content import GROUPS
+        from .content import MOBILE
 
         html = self.client.get('/').content.decode()
-        for key in ['features', 'about', 'yard', 'office'] + [group['key'] for group in GROUPS]:
+        for key in ['features', 'about']:
             self.assertIn(f'id="{key}"', html)
-        self.assertIn(escape("A map of your fields and stables, with who's in each."), html)
+        # "In the yard, on your phone" (your request of 11 December 2026) is in place of Yard and Office and
+        # "One record, used everywhere": the app's phone screens, a groom's charge request sent to the Office.
+        self.assertIn('In the yard, on your phone', html)
+        self.assertNotIn('One record, used everywhere', html)
+        self.assertNotIn('data-joins', html)
+        for words in ('Request charge for Fern', 'Send to the Office', 'Office · To approve',
+                      'Charge of £4.50 for Fern sent to the Office to approve.'):
+            self.assertIn(escape(words), html)
+        # It plays round and round, so it has a pause button (WCAG 2.2.2); a screen reader hears what it shows.
+        self.assertIn('data-mob-toggle', html)
+        self.assertIn('Pause the demo', html)
+        self.assertIn(escape(MOBILE['caption']), html)
+        for _icon, title, line in MOBILE['points']:
+            self.assertIn(escape(title), html)
+            self.assertIn(escape(line), html)
         # Training and Breeding are not out: greyed tabs in "See it working", each with a still under a
         # sand tint, "Coming very soon", the design partner sign-up and their page. No block of their own.
         self.assertIn('Coming very soon', html)
@@ -679,15 +693,18 @@ class AreaTests(TestCase):
         self.assertEqual([item['key'] for item in by_key['manage']['coming']], ['training', 'breeding'])
         self.assertEqual([g['key'] for g in by_key['office']['groups']], ['owners', 'staff', 'invoicing', 'charges', 'xero'])
 
-    def test_home_shows_yard_and_office_with_no_plan_tags(self):
-        html = self.client.get('/').content.decode()
-        for key in ('yard', 'office', 'staff', 'charges', 'feed'):
-            self.assertIn(f'id="{key}"', html)
-        self.assertIn(escape("Logins, the week's rota, hours and holiday."), html)
+    def test_the_feature_pages_show_yard_and_office_with_no_plan_tags(self):
+        # Yard and Office are on their feature pages; Home shows the phone in their place (11 December 2026).
+        yard = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('id="feed"', yard)
+        for key in ('staff', 'charges'):
+            self.assertIn(f'id="{key}"', office)
+        self.assertIn(escape("The week's rota"), office)
+        self.assertIn('Extras, checked by the office', office)
         # Every yard gets every feature: no plan tags.
-        self.assertIn('>Extras, checked by the office</span>', html)
-        self.assertNotIn('<span class="mk-tag">Pro</span>', html)
-        self.assertIn('Every yard gets all of it, from £39 a month, plus VAT.', html)
+        for html in (yard, office, self.client.get('/').content.decode()):
+            self.assertNotIn('<span class="mk-tag">Pro</span>', html)
 
 
 class TrialAndNoticeTests(TestCase):
