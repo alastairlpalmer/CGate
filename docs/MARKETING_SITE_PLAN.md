@@ -77,6 +77,12 @@ What you like on notion.com: the centred heading, and the demo of the app in a w
 
 Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home.
 
+### About, in the style of notion.com (your request of 11 December 2026)
+
+1. The heading and the short intro in the centre, then a small collage of your three farm photos (the horses at the gate, the farm from the air, a mare with her foal), each with a caption and words for screen readers. The photos have a light colour grade and stay small on the screen.
+2. Three facts in large type: 2 sites run on Cgate, 4 kinds of yard, 1 price with every feature.
+3. Why we built it, in one narrow column; what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
+
 ### "See it working", moved by the scroll (your request of 10 December 2026)
 
 The section "Automate your office – give them a platform that works" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.

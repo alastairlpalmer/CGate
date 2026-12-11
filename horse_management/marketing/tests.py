@@ -159,6 +159,17 @@ class SiteOnTests(TestCase):
         for result in ('Get paid faster', 'Track expenses', 'Keep the team aligned', 'Keep owners informed'):
             self.assertIn(result, html)
         self.assertIn('How we work with you', html)
+        # In the style of notion.com (your request of 11 December 2026): your farm photos, small, each with
+        # words for a screen reader and a caption; and three facts in large type.
+        from django.conf import settings
+        for file, alt, caption, _width, _height in ABOUT['photos']:
+            self.assertIn(f'/static/marketing/about/{file}', html)
+            self.assertTrue((settings.BASE_DIR / 'static' / 'marketing' / 'about' / file).exists(), file)
+            self.assertIn(f'alt="{escape(alt)}"', html)
+            self.assertIn(caption, html)
+        for number, words in ABOUT['facts']:
+            self.assertIn(escape(words), html)
+        self.assertNotIn('_page_intro', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
         self.assertIn('href="/about/"', self.client.get('/').content.decode())
