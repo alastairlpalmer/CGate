@@ -28,6 +28,8 @@ from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from organisations.people import members
+
 from . import topics
 from .models import (
     Notification,
@@ -234,7 +236,8 @@ def _recipients(category, kind, feature, actor):
         for p in NotificationPreference.objects.filter(category=category)
     }
     people = []
-    for user in get_user_model().objects.filter(is_active=True).order_by('pk'):
+    # Only the people of the event's yard (organisations/people.py).
+    for user in members(get_user_model().objects.filter(is_active=True)).order_by('pk'):
         if actor is not None and user.pk == actor.pk:
             continue
         if not has_feature_access(user, feature):
@@ -642,7 +645,7 @@ def sync_everyone():
     app, so the badge is right when they open it and the morning email
     has what is new."""
     ran = 0
-    for user in get_user_model().objects.filter(is_active=True):
+    for user in members(get_user_model().objects.filter(is_active=True)):
         ran += int(sync_actions(user, force=True))
     return ran
 
@@ -651,7 +654,7 @@ def resync_soon(user=None):
     """Forget the throttle, so the next look syncs at once (after a
     dismissal, a restore, or a job done from the panel)."""
     if user is None:
-        for pk in get_user_model().objects.filter(is_active=True).values_list('pk', flat=True):
+        for pk in members(get_user_model().objects.filter(is_active=True)).values_list('pk', flat=True):
             cache.delete(f'notif-sync:{pk}')
     else:
         cache.delete(f'notif-sync:{user.pk}')
