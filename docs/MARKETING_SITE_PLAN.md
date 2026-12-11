@@ -83,6 +83,15 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
 3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
+### "In the yard, on your phone" (your request of 11 December 2026)
+
+Yard and Office, with "One record, used everywhere", were hard to follow. A phone that shows Cgate in use in the yard is in their place on Home (`_on_the_move.html`, `content.MOBILE`). The section keeps the id `features`, so "Skip the demos" still goes to it.
+
+1. **Words:** "In the yard, on your phone", one line, and 3 short points: add charges on the move, record jobs as you do them, an app on your home screen. The "See all the features" button stays.
+2. **The phone:** Cgate's own phone screens, rebuilt in HTML from screenshots of the app in the demo yard (invented names). A finger opens Fern in the list of horses, then Record, then Request charge. "Extra hay — £4.50" from the price list fills the form, and Send to the Office sends it. The app's own message shows. Then a small Office card shows the request approved, "On Olivia Reed's next invoice".
+3. **True of the app today:** a groom with Request charges sends a charge to the Office; the Office approves it, and it goes on the owner's next invoice. Record has the health jobs. Cgate installs on an iPhone or Android phone and can send a notification of the work due today. We do not say that it works with no signal: it needs a signal to save.
+4. **Motion:** about 15 seconds, round and round, only while it is in view, with a pause button (WCAG 2.2.2). Each tap shows a ring, as in "See it working". With less motion asked for, and without the script, the filled form shows, still. A screen reader hears a caption of the steps.
+
 ### "See it working", moved by the scroll (your request of 10 December 2026)
 
 The section "Automate your office – use a platform that works for everyone" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.

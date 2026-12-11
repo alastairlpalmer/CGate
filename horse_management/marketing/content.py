@@ -76,22 +76,49 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
-# "One record, used everywhere" under Yard and Office on Home: a job in the
-# yard, and what it does in the office. "joins" are the feature groups each
-# one uses (GROUPS keys): js/marketing.js lights them up. All true of the
-# app today: a vet or farrier visit's own button bills the owner, an arrival
-# sets the livery rate, owners get health reminders by email, and Xero
-# payments come back each night.
-JOINED = [
-    {'yard': 'A vet or farrier visit is logged', 'office': 'It\'s on the owner\'s next invoice',
-     'joins': ['health', 'invoicing']},
-    {'yard': 'A horse arrives on the yard', 'office': 'Its livery is on the owner\'s bill from that day',
-     'joins': ['horses', 'maps', 'invoicing']},
-    {'yard': 'A vaccination is nearly due', 'office': 'The owner gets a reminder by email',
-     'joins': ['health', 'owners']},
-    {'yard': 'An owner pays in Xero', 'office': 'The invoice is marked paid in Cgate',
-     'joins': ['xero', 'invoicing']},
-]
+# "In the yard, on your phone" on Home (_on_the_move.html; your request of 11
+# December 2026), in place of Yard and Office and "One record, used
+# everywhere". All true of the app today: a groom with "Request charges"
+# opens the horse, selects Record, then Request charge, picks a service from
+# the price list and sends it to the Office; the Office approves it, and it
+# goes on the owner's next invoice (help: charges-and-invoices). Record has
+# the health jobs. Cgate installs on an iPhone or Android phone, opens on the
+# full screen, and can send a notification of the work due today (help:
+# install-the-app). The rows, the service and its price are invented, as in
+# the demo yard (tools/demo_videos/seed_demo.py).
+MOBILE = {
+    'heading': 'In the yard, on your phone',
+    'lead': 'Add a charge or record a job where it happens. The office checks it, and it goes on the owner\'s '
+            'next invoice.',
+    'points': [
+        ('invoicing', 'Add charges on the move',
+         'Pick a service from your price list and send it. When the office approves it, it is on the owner\'s '
+         'next invoice.'),
+        ('health', 'Record jobs as you do them',
+         'Vaccinations, farrier and vet visits, worming and egg counts, from the horse.'),
+        ('phone', 'An app on your home screen',
+         'Install Cgate on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
+         'due today.'),
+    ],
+    # The list of horses on the phone: name, about, owner, where, the colour of the round picture.
+    'rows': [
+        ('Archie', '8yo · Bay · Gelding', 'James Whitlock', 'Barn B', 'bay'),
+        ('Bonnie', '11yo · Skewbald · Mare', 'Nina Shah', 'Bottom Paddock', 'brown'),
+        ('Clover', '10yo · Chestnut · Mare', 'Amy Cole', 'Mare Paddock', 'chestnut'),
+        ('Duke', '15yo · Grey · Gelding', 'Tom Hart', 'Barn A', 'grey'),
+        ('Ember', '7yo · Chestnut · Mare', 'Helen Marsh', 'Barn B', 'chestnut'),
+        ('Fern', '12yo · Bay · Mare', 'Olivia Reed', 'Mare Paddock', 'bay'),
+        ('Flint', '10yo · Grey · Gelding', 'Mark Ellis', 'Top Field', 'grey'),
+        ('Hazel', '5yo · Roan · Mare', 'Sarah Jones', 'Long Meadow', 'brown'),
+    ],
+    # Record, on the horse: each item as the app lists it, with its icon (a symbol in _on_the_move.html).
+    'record': [('syringe', 'Vaccination'), ('shoe', 'Farrier visit'), ('flask', 'Worming'), ('drop', 'Egg count'),
+               ('steth', 'Vet visit'), ('heart', 'Condition'), ('pound', 'Request charge')],
+    'service': 'Extra hay — £4.50',
+    'caption': 'Cgate on a phone, in an example yard. In the list of horses, Fern is opened. Record, then Request '
+               'charge: Extra hay, £4.50, from the price list, is sent to the Office to approve. In the Office it '
+               'is approved, and it goes on Olivia Reed\'s next invoice.',
+}
 
 # The pedigree on Home (_pedigree_build.html): an invented racehorse and
 # its family, with racing-style names, as the horse page shows a pedigree
