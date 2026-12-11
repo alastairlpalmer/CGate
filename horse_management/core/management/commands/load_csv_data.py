@@ -27,6 +27,7 @@ from core.models import (
     Placement,
     RateType,
 )
+from organisations.fields import current_or_default_organisation_id
 
 # ---------------------------------------------------------------------------
 # Paths (relative to the Colgate project root)
@@ -545,7 +546,8 @@ class Command(BaseCommand):
         # The name is set only on a new settings row: a re-import with
         # --force used to rename a business that had renamed itself.
         settings, created = BusinessSettings.objects.get_or_create(
-            pk=1, defaults={'business_name': 'Colgate Livery'},
+            organisation_id=current_or_default_organisation_id(),
+            defaults={'business_name': 'Colgate Livery'},
         )
         if created:
             self.stdout.write(self.style.SUCCESS('Created BusinessSettings (Colgate Livery)'))

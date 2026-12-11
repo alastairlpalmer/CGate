@@ -22,6 +22,7 @@ from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
+from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
 logger = logging.getLogger(__name__)
 
@@ -2194,8 +2195,8 @@ def default_muted_reminders():
     return default_muted()
 
 
-class BusinessSettings(models.Model):
-    """Singleton model for business configuration."""
+class BusinessSettings(OneRowForEachYard, models.Model):
+    """The yard's business details: one row for each yard (organisations/yard_settings.py)."""
 
     organisation = organisation_key()
     objects = OrgScopedManager()
@@ -2278,20 +2279,15 @@ class BusinessSettings(models.Model):
     class Meta:
         verbose_name = "Business Settings"
         verbose_name_plural = "Business Settings"
+        constraints = [one_row_for_each_organisation('businesssettings')]
 
     def __str__(self):
         return self.business_name
 
-    def save(self, *args, **kwargs):
-        # Ensure only one instance exists
-        self.pk = 1
-        super().save(*args, **kwargs)
-
     @classmethod
     def get_settings(cls):
-        """Get or create the singleton settings instance."""
-        obj, created = cls.objects.get_or_create(pk=1)
-        return obj
+        """The current yard's row, made with the defaults if it has none."""
+        return cls.current()
 
     def get_next_invoice_number(self):
         """Get and atomically increment the next invoice number.
