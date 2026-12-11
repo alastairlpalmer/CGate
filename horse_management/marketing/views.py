@@ -17,7 +17,7 @@ from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
 from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
-from . import content, demo, search, videos
+from . import content, demo, search, stats, videos
 from .forms import ContactForm
 from .models import ContactMessage
 
@@ -140,7 +140,7 @@ def about(request):
     if not site_enabled():
         raise Http404
     return render(request, 'marketing/about.html', {
-        'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT,
+        'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT, 'stats': stats.about_stats(),
         'og_image': 'marketing/og/about.jpg',
         'og_image_alt': 'About Cgate: a horse CRM, built on our own farm.',
     })

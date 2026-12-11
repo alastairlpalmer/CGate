@@ -1,22 +1,56 @@
 {% extends "marketing/base.html" %}
+{% load humanize static %}
 {% block title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
 {% block og_title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
 {% block description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
 {% block og_description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with title=about.heading intro=about.intro %}
-
 {% comment %}
-content.ABOUT: why we built it, in a few plain lines; then what Cgate does
-for a yard, as results, each with how the app does it; then how we work
-with a yard.
+About, in the style of notion.com (your request of 11 December 2026): the
+heading and the short intro in the centre, then your photos of the farm
+in one even row; live numbers from our own yard on Cgate; why we built it, in one
+narrow column; what Cgate does for a yard (content.ABOUT, RESULTS); how we
+work with a yard. The photos stay small on the screen.
 {% endcomment %}
+<section class="bg-white pt-16 lg:pt-20" aria-labelledby="page-title">
+    <div class="mk-container pb-12 pt-10 text-center sm:pb-16 sm:pt-16 lg:pt-20">
+        <h1 id="page-title" class="mk-h1 mx-auto max-w-3xl text-balance">{{ about.heading }}</h1>
+        <p class="mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">{{ about.intro }}</p>
+
+        {# Your photos: one even row under the intro, the same size, no captions. #}
+        <div class="mx-auto mt-10 grid max-w-4xl grid-cols-3 gap-2 sm:mt-14 sm:gap-4" data-reveal>
+            {% for file, alt, width, height in about.photos %}
+            <img class="aspect-[4/3] w-full rounded-lg object-cover sm:rounded-xl" src="{% static 'marketing/about/'|add:file %}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# Live numbers from our own yard on Cgate (marketing/stats.py), counted every hour: Cgate is in use and growing. They count up once when they come into view (js/marketing.js). #}
+{% if stats %}
+<section class="bg-white" aria-labelledby="stats-title">
+    <div class="mk-container pb-14 sm:pb-20">
+        <div class="mx-auto max-w-5xl border-y border-charcoal/10 py-7 sm:py-10" data-reveal>
+            <h2 id="stats-title" class="flex items-center justify-center gap-2 text-sm font-semibold text-charcoal-light">
+                <span class="relative flex h-2.5 w-2.5" aria-hidden="true"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-meadow/60 [animation-iteration-count:4] motion-reduce:animate-none"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-meadow"></span></span>
+                Live from our own yard on Cgate
+            </h2>
+            <div class="mt-6 flex flex-wrap justify-center gap-y-6 text-center sm:mt-8">
+                {% for number, words in stats %}
+                <p class="w-1/3 px-2 lg:w-1/6"><span class="block font-heading text-3xl font-semibold tabular-nums text-forest sm:text-5xl" data-count="{{ number }}">{{ number|intcomma }}</span><span class="mt-1 block text-xs leading-snug text-charcoal-light sm:text-sm">{{ words }}</span></p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
 <section class="bg-white" aria-labelledby="why-title">
-    <div class="mk-container mk-section">
-        <div class="max-w-2xl" data-reveal>
-            <h2 id="why-title" class="mk-h2">{{ about.why_title }}</h2>
+    <div class="mk-container pb-16 sm:pb-24">
+        <div class="mx-auto max-w-2xl" data-reveal>
+            <h2 id="why-title" class="mk-h2 text-center">{{ about.why_title }}</h2>
             {% for paragraph in about.why %}
-            <p class="mt-3 leading-relaxed text-charcoal-light sm:mt-4 sm:text-lg">{{ paragraph }}</p>
+            <p class="{% if forloop.first %}mt-6 text-lg text-charcoal sm:mt-8 sm:text-2xl sm:leading-snug{% else %}mt-4 text-charcoal-light sm:mt-5 sm:text-lg{% endif %} leading-relaxed">{{ paragraph }}</p>
             {% endfor %}
         </div>
     </div>
@@ -24,12 +58,12 @@ with a yard.
 
 <section class="border-t border-charcoal/10 bg-parchment" aria-labelledby="results-title">
     <div class="mk-container mk-section">
-        <h2 id="results-title" class="mk-h2">{{ about.results_title }}</h2>
-        <div class="mt-6 grid gap-3 sm:mt-10 sm:gap-5 md:grid-cols-2 lg:grid-cols-3" data-reveal-group>
+        <h2 id="results-title" class="mk-h2 text-center">{{ about.results_title }}</h2>
+        <div class="mt-8 grid gap-3 sm:mt-12 sm:gap-5 md:grid-cols-2 lg:grid-cols-3" data-reveal-group>
             {% for icon, result, short, how in about.results %}
-            <div class="mk-lift rounded-xl bg-white p-5 ring-1 ring-charcoal/10 sm:p-7">
+            <div class="mk-lift rounded-2xl bg-white p-5 sm:p-7">
                 <div class="flex items-center gap-3 sm:block">
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand sm:h-11 sm:w-11">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sand/60 text-forest sm:h-11 sm:w-11">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
                     <h3 class="font-heading text-lg font-semibold leading-snug text-charcoal sm:mt-4 sm:text-xl">{{ result }}</h3>
                 </div>
                 <p class="mt-2 leading-relaxed text-charcoal-light">{{ how }}</p>
@@ -42,12 +76,12 @@ with a yard.
 
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="work-title">
     <div class="mk-container mk-section">
-        <div class="max-w-2xl" data-reveal>
+        <div class="mx-auto max-w-2xl text-center" data-reveal>
             <h2 id="work-title" class="mk-h2">{{ about.work_title }}</h2>
             {% for paragraph in about.work %}
-            <p class="mt-3 leading-relaxed text-charcoal-light sm:mt-4 sm:text-lg">{{ paragraph }}</p>
+            <p class="mt-4 leading-relaxed text-charcoal-light sm:mt-5 sm:text-lg">{{ paragraph }}</p>
             {% endfor %}
-            <p class="mt-6 flex flex-wrap gap-x-6 gap-y-1">
+            <p class="mt-6 flex flex-wrap justify-center gap-x-6 gap-y-1">
                 <a href="{% url 'marketing:feature' 'yard' %}" class="mk-link inline-flex min-h-11 items-center">See what's in Cgate</a>
                 <a href="{% url 'marketing:pricing' %}" class="mk-link inline-flex min-h-11 items-center">See the price for your yard</a>
             </p>

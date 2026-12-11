@@ -867,6 +867,14 @@ ABOUT = {
     ],
     'results_title': 'What Cgate does for your yard',
     'results': RESULTS,
+    # Your photos of the farm (11 December 2026), with a light grade: one even row, small on the page,
+    # with no captions (your request). (file under static/marketing/about/, what it shows, width, height)
+    'photos': [
+        ('gate.webp', 'Seven horses wait at a field gate under a big oak tree.', 600, 299),
+        ('farm.webp', 'The farm from the air: the yard, the barns, the house and the fields round them.', 600, 403),
+        ('foal.webp', 'A skewbald mare grazes, with her chestnut foal and a sheep beside her.', 600, 427),
+    ],
+    # The live numbers under the photos come from our own yard on Cgate (marketing/stats.py).
     'work_title': 'How we work with you',
     'work': [
         'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '

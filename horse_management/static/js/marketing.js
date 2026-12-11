@@ -75,6 +75,38 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     }, 2000);
 });
 
+// The live numbers on the About page (marketing/stats.py): each counts up
+// from 0 to its number, once, in under a second, when it first comes into
+// view. The page holds the real number, so without the script, or with
+// less motion asked for, the number just shows.
+(function () {
+    'use strict';
+    var numbers = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!numbers.length || still || !('IntersectionObserver' in window) || !window.requestAnimationFrame) { return; }
+    var format = window.Intl && window.Intl.NumberFormat ? new window.Intl.NumberFormat('en-GB') : null;
+    function show(el, value) { el.textContent = format ? format.format(value) : String(value); }
+    function run(el) {
+        var to = parseInt(el.getAttribute('data-count'), 10) || 0;
+        var start = null;
+        function step(now) {
+            if (start === null) { start = now; }
+            var t = Math.min(1, (now - start) / 900);
+            show(el, Math.round(to * (1 - Math.pow(1 - t, 3))));
+            if (t < 1) { window.requestAnimationFrame(step); }
+        }
+        window.requestAnimationFrame(step);
+    }
+    var seen = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) { return; }
+            seen.unobserve(entry.target);
+            run(entry.target);
+        });
+    }, { threshold: 0.6 });
+    numbers.forEach(function (el) { seen.observe(el); });
+})();
+
 // Contact form (marketing/contact.html): after a send with errors, focus
 // moves to the summary of them, so a screen reader reads it out and the
 // keyboard starts there. A link in it puts focus in its field. Both scroll
