@@ -115,6 +115,19 @@ INSTALLED_APPS = [
     'organisations.apps.OrganisationsConfig',
 ]
 
+# The yard manager (organisations/managers.py): what a query on yard data
+# does when there is no current organisation. 'warn' (wave 0): not filtered,
+# and each place in the code is logged once ('organisations.scope').
+# 'strict' (wave 3): refused. 'quiet': as 'warn', with no log. The default
+# is 'quiet' on a developer's computer (DEBUG): each manage.py command would
+# log every form that builds a yard list at import.
+ORGANISATION_SCOPE = env.str('ORGANISATION_SCOPE', default='quiet' if DEBUG else 'warn')
+if ORGANISATION_SCOPE not in ('warn', 'quiet', 'strict'):
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        f"ORGANISATION_SCOPE must be warn, quiet or strict, not {ORGANISATION_SCOPE!r}"
+    )
+
 # Only add celery apps when not on Vercel (no worker process there)
 if not os.environ.get('VERCEL'):
     INSTALLED_APPS += [

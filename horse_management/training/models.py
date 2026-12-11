@@ -15,6 +15,7 @@ from django.db.models import Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 class WorkTypeQuerySet(models.QuerySet):
@@ -58,7 +59,7 @@ class WorkType(models.Model):
     )
     is_active = models.BooleanField(default=True)
 
-    objects = WorkTypeQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(WorkTypeQuerySet)()
 
     class Meta:
         ordering = ['position', 'name']
@@ -186,7 +187,7 @@ class Activity(models.Model):
     )
     history = HistoricalRecords()
 
-    objects = ActivityQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(ActivityQuerySet)()
 
     class Meta:
         ordering = ['-date', '-created_at', '-pk']
@@ -281,7 +282,7 @@ class Lot(models.Model):
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
 
-    objects = LotQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(LotQuerySet)()
 
     class Meta:
         ordering = ['position', 'name']
@@ -299,6 +300,7 @@ class LotMember(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     lot = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name='members')
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='lot_members')
@@ -319,6 +321,7 @@ class HorseTraining(models.Model):
     never by a GET. A horse with no row is Not in training."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         IN_WORK = 'in_work', 'In work'
@@ -369,6 +372,7 @@ class TrainingSettings(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class BoardSource(models.TextChoices):
         LOTS = 'lots', 'From the lots'
@@ -410,6 +414,7 @@ class LotDay(models.Model):
     """One lot on one date: its work, time, notes, and whether it is done."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         PLANNED = 'planned', 'Planned'
@@ -478,7 +483,7 @@ class Venue(models.Model):
     position = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
-    objects = ActiveQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(ActiveQuerySet)()
 
     class Meta:
         ordering = ['position', 'name']
@@ -505,7 +510,7 @@ class Rider(models.Model):
     position = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 
-    objects = ActiveQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(ActiveQuerySet)()
 
     class Meta:
         ordering = ['position', 'name']
@@ -518,6 +523,7 @@ class LotWeekPlan(models.Model):
     """The usual work of a lot on one day of the week, or no lot that day."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -551,6 +557,7 @@ class TrainingNote(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='training_notes')
     date = models.DateField(default=timezone.localdate)
@@ -584,6 +591,7 @@ class DayNote(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     date = models.DateField(unique=True)
     text = models.CharField(max_length=300)

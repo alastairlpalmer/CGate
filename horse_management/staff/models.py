@@ -26,6 +26,7 @@ from core.fields import EncryptedTextField
 from core.models import validate_file_size
 from core.uploads import validate_file_content
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 # A certificate shows in Notifications this many days before it expires.
 DUE_DAYS = 30
@@ -109,7 +110,7 @@ class StaffMember(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = StaffQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(StaffQuerySet)()
     # Changes to a person's details (core/audit.py). It holds personal
     # data, so a deletion clears it too (staff/gdpr.py).
     history = HistoricalRecords(excluded_fields=['updated_at'])
@@ -169,6 +170,7 @@ class StaffMember(models.Model):
 
 class Certificate(models.Model):
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Kind(models.TextChoices):
         FIRST_AID = 'first_aid', 'First aid'
@@ -235,6 +237,7 @@ class WorkDay(models.Model):
     """The hours a person worked on one day. A split day is one total."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='work_days')
     date = models.DateField()
@@ -263,6 +266,7 @@ class DayMark(models.Model):
     No reason for an absence: a reason can be health data."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Kind(models.TextChoices):
         HOLIDAY = 'holiday', 'Holiday'
@@ -300,6 +304,7 @@ class EnteredWeek(models.Model):
     works no hours."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='entered_weeks')
     week_start = models.DateField()
@@ -318,6 +323,7 @@ class MonthLock(models.Model):
     """A month sent to payroll. A later change to its hours needs a reason."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     month = models.DateField(unique=True, help_text='The first day of the month.')
     locked_by = models.ForeignKey(
@@ -340,6 +346,7 @@ class Shift(models.Model):
     marks (DayMark), not shifts."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Part(models.TextChoices):
         ALL_DAY = 'all', 'All day'

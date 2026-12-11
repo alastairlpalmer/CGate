@@ -50,9 +50,14 @@ The test `organisations/tests/test_registry.py` runs in CI. It fails when:
 - a yard model has no `organisation` key, or the key is wrong: not
   `on_delete=PROTECT`, editable in a form, or empty where it must have
   a value;
-- a model of a person, C-vet or the platform has the key.
+- a model of a person, C-vet or the platform has the key;
+- a yard model (the 85 with a required key) has a manager that is not the
+  yard manager (`organisations/managers.py`, wave 0 step 3), or a model
+  with no key has one.
 
-So a model made from now on gets its key on the day it is made.
+So a model made from now on gets its key and its manager on the day it is
+made. `AuditEvent` and `FailedTask` keep the plain manager for now: their
+rows can have no yard. Wave 1 decides what each yard sees of them.
 
 ## 2. The models
 
@@ -256,3 +261,84 @@ stays inside one yard.
 | `cvet.PracticeYardLink.service_provider` | `billing.ServiceProvider` | The same yard as the link. |
 | `core.MFAExemption.granted_by` | a person | An Administrator of one of the person's yards. |
 | Every link between two yard models | | Both rows are in the same yard. The save guard (section 2.2, part 6) checks it. |
+
+## 5. Wave 1 work list: lists of yard rows built at import
+
+Found by the yard manager's warn mode (wave 0, step 3) on 11 December
+2026: **55 places in 9 files** build a list of yard rows when Python
+imports the module. No yard is current then, so the list is never filtered
+by yard, also when a request uses it later. In wave 0 this changes nothing
+(one yard). With two yards, a form could offer another yard's horses.
+
+Three kinds:
+
+- **Form class** (27): a `ModelForm` with a key to a yard model. Django
+  builds the field's list when it defines the class. Fix: build the list
+  again in the form's `__init__`, for example with one form mixin that
+  scopes every `ModelChoiceField` of a yard model.
+- **Field** (15): a field with a list, for example
+  `queryset=Horse.objects.filter(is_active=True)`. Fix: set the list in
+  `__init__`.
+- **`.none()`** (13): an empty list that `__init__` replaces. Harmless if
+  each `__init__` does replace it. Check each one.
+
+The production log (`organisations.scope`) adds the places that run with no
+yard after start-up: Celery tasks and commands (wave 2).
+
+| Place | Kind | Models |
+|---|---|---|
+| `billing/forms.py:182` | Form class | `VaccinationType` |
+| `billing/forms.py:221` | Form class | `ServiceProvider`, `Horse`, `Owner` |
+| `billing/forms.py:263` | Form class | `Horse` |
+| `billing/forms.py:306` | Form class | `ServiceProvider`, `Owner` |
+| `billing/forms.py:315` | Field | `Horse` |
+| `billing/forms.py:362` | Form class | `ServiceProvider` |
+| `billing/forms.py:402` | Form class | `StaffMember` |
+| `core/forms.py:172` | Field | `Owner` |
+| `core/forms.py:638` | `.none()` | `Stable` |
+| `core/forms.py:1019` | Form class | `Horse`, `Location`, `Owner`, `RateType` |
+| `core/forms.py:1092` | `.none()` | `Stable` |
+| `core/forms.py:1157` | `.none()` | `Stable` |
+| `core/forms.py:1197` | `.none()` | `Horse` |
+| `core/forms.py:1241` | `.none()` | `Horse` |
+| `core/forms.py:1287` | Field | `Location` |
+| `core/forms.py:1315` | Field | `RateType` |
+| `core/forms.py:1460` | Field | `Horse` |
+| `core/forms.py:1467` | Field | `RateType` |
+| `core/forms.py:1472` | Field | `RateType` |
+| `core/forms.py:1491` | `.none()` | `Stable` |
+| `core/forms.py:1561` | Field | `Location` |
+| `core/forms.py:1576` | Field | `RateType` |
+| `core/forms.py:1648` | Field | `Location` |
+| `core/forms.py:1652` | Field | `RateType` |
+| `core/forms.py:2471` | Form class | `Horse`, `Location` |
+| `health/forms.py:113` | Form class | `ServiceProvider`, `Horse`, `VaccinationType` |
+| `health/forms.py:272` | Form class | `ServiceProvider`, `Horse` |
+| `health/forms.py:345` | Form class | `Horse`, `WormEggCount` |
+| `health/forms.py:426` | Form class | `Horse` |
+| `health/forms.py:467` | Form class | `Horse` |
+| `health/forms.py:491` | Form class | `Horse` |
+| `health/forms.py:584` | Form class | `ServiceProvider`, `Horse` |
+| `health/forms.py:591` | `.none()` | `MedicalCondition` |
+| `health/forms.py:643` | `.none()` | `VaccinationType` |
+| `health/forms.py:804` | Form class | `ServiceProvider`, `VaccinationType` |
+| `health/forms.py:836` | Form class | `ServiceProvider` |
+| `health/forms.py:899` | Form class | `ServiceProvider` |
+| `health/forms.py:966` | Form class | `Horse` |
+| `health/forms.py:1110` | `.none()` | `Horse` |
+| `health/injury.py:91` | `.none()` | `VetVisit` |
+| `health/injury.py:100` | `.none()` | `ServiceProvider` |
+| `health/treatments.py:70` | Form class | `MedicalCondition` |
+| `invoicing/forms.py:46` | Field | `Owner` |
+| `owner_updates/forms.py:76` | Form class | `HorsePhoto` |
+| `owner_updates/forms.py:135` | `.none()` | `Horse` |
+| `owner_updates/forms.py:165` | Form class | `Horse` |
+| `pedigree/import_views.py:27` | Field | `Location` |
+| `pedigree/import_views.py:30` | Field | `Owner` |
+| `pedigree/import_views.py:33` | Field | `RateType` |
+| `training/forms.py:169` | Form class | `Horse`, `Venue`, `WorkType` |
+| `training/forms.py:196` | Form class | `Venue`, `WorkType` |
+| `training/forms.py:250` | Form class | `WorkType` |
+| `training/forms.py:288` | `.none()` | `Lot` |
+| `training/forms.py:348` | Form class | `Venue`, `WorkType` |
+| `training/forms.py:388` | Form class | `StaffMember` |

@@ -21,6 +21,7 @@ from simple_history.models import HistoricalRecords
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +141,7 @@ class Owner(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = OwnerQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(OwnerQuerySet)()
     # Owner contact details change history (core/audit.py). It holds
     # personal data, so a GDPR erasure must clear it too.
     history = HistoricalRecords(excluded_fields=['updated_at'])
@@ -476,7 +477,7 @@ class Location(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = LocationQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(LocationQuerySet)()
 
     class Meta:
         ordering = ['site', 'name']
@@ -619,6 +620,7 @@ class Stable(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     location = models.ForeignKey(
         Location, on_delete=models.CASCADE, related_name='stables',
@@ -689,6 +691,7 @@ class SiteSettings(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     site = models.CharField(max_length=100, unique=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -729,6 +732,7 @@ class LocationBoundaryHistory(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     location = models.ForeignKey(
         Location, on_delete=models.CASCADE, related_name='boundary_history',
@@ -758,6 +762,7 @@ class LocationUsagePeriod(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Source(models.TextChoices):
         AUTO = 'auto', 'Automatic'
@@ -829,6 +834,7 @@ class Horse(models.Model):
     """Individual horse record."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Sex(models.TextChoices):
         MARE = 'mare', 'Mare'
@@ -1427,6 +1433,7 @@ class StableStay(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         'Horse', on_delete=models.CASCADE, related_name='stable_stays',
@@ -1492,6 +1499,7 @@ class Turnout(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         'Horse', on_delete=models.CASCADE, related_name='turnouts',
@@ -1535,6 +1543,7 @@ class RateType(models.Model):
     """Rate configuration for different livery types."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class AppliesTo(models.TextChoices):
         ANY = 'any', 'Fields and barns'
@@ -1643,6 +1652,7 @@ class RatePrice(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     rate_type = models.ForeignKey(RateType, on_delete=models.CASCADE, related_name='prices')
     daily_rate = models.DecimalField(
@@ -1666,6 +1676,7 @@ class Placement(models.Model):
     """Tracks where a horse is located and who owns it."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         Horse,
@@ -1925,6 +1936,7 @@ class HorseOwnership(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         Horse,
@@ -2079,7 +2091,7 @@ class OwnershipShare(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = OwnershipShareQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(OwnershipShareQuerySet)()
 
     class Meta:
         constraints = [
@@ -2138,6 +2150,7 @@ class PlacementPayer(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     placement = models.ForeignKey(
         Placement,
@@ -2185,6 +2198,7 @@ class BusinessSettings(models.Model):
     """Singleton model for business configuration."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     business_name = models.CharField(max_length=200, default="Horse Livery")
     address = models.TextField(blank=True)
@@ -2320,6 +2334,7 @@ class CalendarEntry(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     title = models.CharField(max_length=120)
     date = models.DateField(db_index=True)
@@ -2430,6 +2445,7 @@ class DashboardPreference(models.Model):
     """Per-user home dashboard layout (widget visibility + order)."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
@@ -2660,6 +2676,7 @@ class HorseIdentifier(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Kind(models.TextChoices):
         STUD_BOOK = 'stud_book', 'Stud book'
@@ -2826,6 +2843,7 @@ class Role(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, blank=True)
@@ -2912,6 +2930,7 @@ class AttentionDismissal(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     key = models.CharField(max_length=120)
     due = models.CharField(max_length=10, blank=True, default='')

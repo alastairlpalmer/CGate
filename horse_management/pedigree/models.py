@@ -15,6 +15,7 @@ from simple_history.models import HistoricalRecords
 from .names import label as make_label
 from .names import name_key
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 # How far up a save looks for a loop (a horse as its own ancestor).
 LOOP_CHECK_GENERATIONS = 4
@@ -22,6 +23,7 @@ LOOP_CHECK_GENERATIONS = 4
 
 class PedigreeHorse(models.Model):
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Sex(models.TextChoices):
         MALE = 'M', 'Male'
@@ -145,6 +147,7 @@ class PedigreeMerge(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     kept = models.ForeignKey(PedigreeHorse, on_delete=models.CASCADE, related_name='merges')
     removed_snapshot = models.JSONField()
@@ -179,6 +182,7 @@ class ImportBatch(models.Model):
     person reviews. Nothing in it changes a horse before Apply."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Source(models.TextChoices):
         SPREADSHEET = 'spreadsheet', 'Spreadsheet'
@@ -235,6 +239,7 @@ class ImportRow(models.Model):
     """One horse in a batch: a row of the file, or one horse on the system."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     batch = models.ForeignKey(ImportBatch, on_delete=models.CASCADE, related_name='rows')
     number = models.PositiveIntegerField(help_text='The line in the file')
@@ -269,6 +274,7 @@ class ProposedChange(models.Model):
     """One value to write, with the value it replaces."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     row = models.ForeignKey(ImportRow, on_delete=models.CASCADE, related_name='changes')
     target = models.CharField(max_length=40, help_text="For example 'microchip' or 'pedigree.D'")

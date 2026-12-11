@@ -18,12 +18,14 @@ from simple_history.models import HistoricalRecords
 
 from core.templatetags.ui_extras import gbp
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 class ServiceProvider(models.Model):
     """Service providers (vets, farriers, etc.)."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class ProviderType(models.TextChoices):
         VET = 'vet', 'Veterinarian'
@@ -331,6 +333,7 @@ class ChargePayer(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     charge = models.ForeignKey(
         ExtraCharge,
@@ -484,6 +487,7 @@ class ChargeRequest(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         WAITING = 'waiting', 'Waiting'
@@ -608,6 +612,7 @@ class FeedOut(models.Model):
     """Record of feed delivered to a field/location."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     location = models.ForeignKey(
         'core.Location',
@@ -662,6 +667,7 @@ class FeedStock(models.Model):
     """Records feed deliveries and adjustments for stock tracking."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class EntryType(models.TextChoices):
         DELIVERY = 'delivery', 'Delivery'
@@ -789,7 +795,7 @@ class ServiceItem(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = ServiceItemQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(ServiceItemQuerySet)()
 
     class Meta:
         constraints = [

@@ -19,6 +19,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 VOICE_EXTENSIONS = ('m4a', 'mp4', 'aac', 'mp3', 'ogg', 'oga', 'opus', 'webm', 'wav')
 VOICE_MAX_BYTES = 10 * 1024 * 1024
@@ -54,6 +55,7 @@ class RaceEntry(models.Model):
     declared, non-runner, ran) starts a draft owner update."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         ENTERED = 'entered', 'Entered'
@@ -155,7 +157,7 @@ class OwnerUpdate(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    objects = OwnerUpdateQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(OwnerUpdateQuerySet)()
 
     class Meta:
         ordering = ['-created_at']
@@ -224,7 +226,7 @@ class OwnerLink(models.Model):
     revoked_at = models.DateTimeField(null=True, blank=True)
     last_opened_at = models.DateTimeField(null=True, blank=True)
 
-    objects = OwnerLinkQuerySet.as_manager()
+    objects = OrgScopedManager.from_queryset(OwnerLinkQuerySet)()
 
     class Meta:
         constraints = [

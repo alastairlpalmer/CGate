@@ -5,12 +5,14 @@ from django.utils import timezone
 
 from core.fields import EncryptedTextField
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 class XeroConnection(models.Model):
     """Singleton: stores the Xero OAuth2 connection for this business."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     # Encrypted at rest. The refresh token in particular is a long-lived
     # bearer credential for the yard's Xero accounting data, so it must not
@@ -70,6 +72,7 @@ class XeroContactMapping(models.Model):
     """Maps a LivMan Owner to a Xero Contact."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     owner = models.OneToOneField(
         'core.Owner',
@@ -95,6 +98,7 @@ class XeroInvoiceSync(models.Model):
     """Tracks the sync state of an invoice with Xero."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class SyncStatus(models.TextChoices):
         NOT_PUSHED = 'not_pushed', 'Not Pushed'

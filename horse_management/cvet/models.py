@@ -21,6 +21,7 @@ from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 class Practice(models.Model):
@@ -123,6 +124,7 @@ class PracticeYardLink(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class BillTo(models.TextChoices):
         YARD = 'yard', 'The yard (the yard invoices its owners)'

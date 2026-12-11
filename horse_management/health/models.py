@@ -12,6 +12,7 @@ from django.db import models
 from django.db.models import Exists, OuterRef, Q, Sum
 from django.utils import timezone
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager
 
 
 def exclude_superseded(queryset, *, date_field, group_fields):
@@ -75,6 +76,7 @@ class VaccinationType(models.Model):
     """Types of vaccinations with their schedules."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     name = models.CharField(max_length=100)
     interval_months = models.PositiveIntegerField(
@@ -113,6 +115,7 @@ class Vaccination(models.Model):
     """Individual vaccination record for a horse."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class CourseStage(models.TextChoices):
         """Where this dose sits in the flu/tetanus course.
@@ -311,6 +314,7 @@ class ProviderVisit(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         OPEN = 'open', 'Open'
@@ -401,6 +405,7 @@ class FarrierVisit(models.Model):
     """Farrier visit record."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class WorkType(models.TextChoices):
         TRIM = 'trim', 'Trim Only'
@@ -506,6 +511,7 @@ class FarrierJob(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     provider = models.ForeignKey(
         'billing.ServiceProvider', on_delete=models.CASCADE, related_name='farrier_jobs',
@@ -543,6 +549,7 @@ class FarrierNote(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='farrier_notes')
     provider = models.ForeignKey(
@@ -570,6 +577,7 @@ class WormingTreatment(models.Model):
     """Worming treatment record for a horse."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='worming_treatments'
@@ -652,6 +660,7 @@ class HorseMeasurement(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     BODY_CONDITION_CHOICES = [(Decimal(f'{n / 2:.1f}'), f'{n / 2:g}') for n in range(0, 11)]
 
@@ -691,6 +700,7 @@ class WormEggCount(models.Model):
     """Worm egg count (faecal/saliva test) result."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class SampleType(models.TextChoices):
         FEC = 'fec', 'Faecal Egg Count (FEC)'
@@ -776,6 +786,7 @@ class MedicalCondition(models.Model):
     """Ongoing medical condition for a horse."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         ACTIVE = 'active', 'Active'
@@ -855,6 +866,7 @@ class ConditionPhoto(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     condition = models.ForeignKey(
         MedicalCondition, on_delete=models.CASCADE, related_name='photo_links'
@@ -874,6 +886,7 @@ class VetVisit(models.Model):
     """Vet visit record for a horse."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='vet_visits'
@@ -928,6 +941,7 @@ class VisitPhoto(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     visit = models.ForeignKey(
         VetVisit, on_delete=models.CASCADE, related_name='photo_links'
@@ -953,6 +967,7 @@ class Treatment(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='treatments'
@@ -996,6 +1011,7 @@ class TreatmentPhoto(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     treatment = models.ForeignKey(
         Treatment, on_delete=models.CASCADE, related_name='photo_links'
@@ -1015,6 +1031,7 @@ class BreedingRecord(models.Model):
     """Breeding and foaling record for a mare."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         COVERED = 'covered', 'Covered'
@@ -1414,6 +1431,7 @@ class Covering(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Method(models.TextChoices):
         NATURAL = 'natural', 'Natural cover'
@@ -1465,6 +1483,7 @@ class FoalNote(models.Model):
     birth even before it has a horse record of its own."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     record = models.ForeignKey(
         BreedingRecord, on_delete=models.CASCADE, related_name='foal_notes',
@@ -1490,6 +1509,7 @@ class PregnancyScan(models.Model):
     """
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class ScanType(models.TextChoices):
         DAY_14 = '14_day', '14-day scan'

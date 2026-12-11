@@ -16,12 +16,14 @@ from django.db.models import F, Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from organisations.fields import organisation_key
+from organisations.managers import OrgScopedManager, OrgScopedManagerMixin
 
 
 class Invoice(models.Model):
     """Invoice for an owner covering a billing period."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
@@ -434,6 +436,7 @@ class InvoiceLineItem(models.Model):
     """Individual line item on an invoice."""
 
     organisation = organisation_key()
+    objects = OrgScopedManager()
 
     class LineType(models.TextChoices):
         LIVERY = 'livery', 'Livery'
@@ -535,8 +538,9 @@ class InvoiceLineItem(models.Model):
 LIVE_PAYMENTS = models.Q(payments__voided_at__isnull=True)
 
 
-class LivePaymentManager(models.Manager):
-    """Hides voided payments, so balances and totals ignore them."""
+class LivePaymentManager(OrgScopedManagerMixin, models.Manager):
+    """Hides voided payments, so balances and totals ignore them.
+    Only the current yard's payments (organisations/managers.py)."""
 
     def get_queryset(self):
         return super().get_queryset().filter(voided_at__isnull=True)
@@ -602,7 +606,7 @@ class Payment(models.Model):
     void_reason = models.CharField(max_length=255, blank=True, editable=False)
 
     objects = LivePaymentManager()
-    all_objects = models.Manager()
+    all_objects = OrgScopedManager()
 
     # Every change, voids included, with the user who made it.
     history = HistoricalRecords()

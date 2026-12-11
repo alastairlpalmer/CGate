@@ -1,0 +1,126 @@
+"""The yard manager (organisations/managers.py), wave 0: warn mode."""
+
+from unittest.mock import patch
+
+from django.http import HttpResponse
+from django.test import TestCase, override_settings
+from django.urls import path
+
+from billing.models import ExtraCharge
+from core.models import Location, Stable
+from invoicing.models import Payment
+from organisations import managers
+from organisations.context import organisation_context
+from organisations.managers import OrganisationNotSet, OrgScopedManagerMixin
+from organisations.models import Organisation
+from training.models import Venue
+
+
+def _venue_names(request):
+    return HttpResponse(','.join(Venue.objects.order_by('name').values_list('name', flat=True)))
+
+
+urlpatterns = [path('venue-names/', _venue_names)]
+
+
+class YardManagerTests(TestCase):
+
+    def setUp(self):
+        self.yard_a = Organisation.objects.default()
+        self.yard_b = Organisation.objects.create(name="Yard B", slug="yard-b")
+        with organisation_context(self.yard_a):
+            self.venue_a = Venue.objects.create(name="A gallop")
+            self.location_a = Location.objects.create(name="A field", site="A")
+            Stable.objects.create(location=self.location_a, label="A box", position=1)
+        with organisation_context(self.yard_b):
+            self.venue_b = Venue.objects.create(name="B gallop")
+            # A row of yard B that points to yard A's location: the related
+            # manager must not show it in yard A.
+            Stable.objects.create(location=self.location_a, label="B box", position=2)
+
+    def names(self):
+        return sorted(Venue.objects.values_list('name', flat=True))
+
+    def test_only_the_current_yard_s_rows(self):
+        with organisation_context(self.yard_a):
+            self.assertEqual(self.names(), ["A gallop"])
+        with organisation_context(self.yard_b):
+            self.assertEqual(self.names(), ["B gallop"])
+
+    def test_another_yard_s_row_is_not_found(self):
+        with organisation_context(self.yard_a), self.assertRaises(Venue.DoesNotExist):
+            Venue.objects.get(pk=self.venue_b.pk)
+
+    def test_a_related_manager_is_scoped(self):
+        with organisation_context(self.yard_a):
+            labels = sorted(self.location_a.stables.values_list('label', flat=True))
+        self.assertEqual(labels, ["A box"])
+
+    def test_the_query_set_s_own_methods_are_kept(self):
+        Venue.objects.filter(pk=self.venue_a.pk).update(is_active=False)
+        with organisation_context(self.yard_a):
+            self.assertEqual(list(Venue.objects.active()), [])
+        with organisation_context(self.yard_b):
+            self.assertEqual(list(Venue.objects.active()), [self.venue_b])
+
+    def test_soft_delete_and_payment_managers_are_scoped(self):
+        with organisation_context(self.yard_b):
+            for queryset in (
+                ExtraCharge.objects.all(), ExtraCharge.all_objects.all(),
+                Payment.objects.all(), Payment.all_objects.all(),
+            ):
+                with self.subTest(queryset=queryset.model.__name__):
+                    self.assertIn('organisation_id', str(queryset.query))
+            # The soft-delete and void filters are still there.
+            self.assertIn('deleted_at', str(ExtraCharge.objects.all().query))
+            self.assertIn('voided_at', str(Payment.objects.all().query))
+        self.assertIsInstance(ExtraCharge._default_manager, OrgScopedManagerMixin)
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_a_request_sees_only_its_yard(self):
+        # CurrentOrganisationMiddleware makes organisation 1 current.
+        self.assertEqual(self.client.get('/venue-names/').content.decode(), "A gallop")
+
+
+class NoCurrentOrganisationTests(TestCase):
+
+    def setUp(self):
+        # Each test starts with no place logged.
+        patcher = patch.object(managers, '_logged_call_sites', set())
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        other = Organisation.objects.create(name="Yard B", slug="yard-b")
+        Venue.objects.create(name="A gallop")
+        with organisation_context(other):
+            Venue.objects.create(name="B gallop")
+
+    @override_settings(ORGANISATION_SCOPE='warn')
+    def test_warn_returns_every_row_and_logs_the_place_once(self):
+        with self.assertLogs('organisations.scope', 'WARNING') as logs:
+            for _ in range(3):
+                names = sorted(Venue.objects.values_list('name', flat=True))
+        self.assertEqual(names, ["A gallop", "B gallop"])
+        self.assertEqual(len(logs.records), 1)
+        message = logs.records[0].getMessage()
+        self.assertIn('training.Venue', message)
+        self.assertIn('organisations/tests/test_managers.py:', message)
+
+    @override_settings(ORGANISATION_SCOPE='warn')
+    def test_the_place_is_the_caller_not_a_manager(self):
+        # core/softdelete.py's manager is not the place: this test is.
+        with self.assertLogs('organisations.scope', 'WARNING') as logs:
+            list(ExtraCharge.objects.all())
+        self.assertIn('organisations/tests/test_managers.py:', logs.records[0].getMessage())
+        self.assertNotIn('softdelete', logs.records[0].getMessage())
+
+    @override_settings(ORGANISATION_SCOPE='quiet')
+    def test_quiet_returns_every_row_with_no_log(self):
+        with self.assertNoLogs('organisations.scope', 'WARNING'):
+            self.assertEqual(Venue.objects.count(), 2)
+
+    @override_settings(ORGANISATION_SCOPE='strict')
+    def test_strict_refuses_the_query(self):
+        with self.assertRaises(OrganisationNotSet):
+            Venue.objects.all()
+        with organisation_context(Organisation.objects.default()):
+            self.assertEqual(Venue.objects.count(), 1)
