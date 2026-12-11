@@ -14,12 +14,14 @@ from simple_history.models import HistoricalRecords
 
 from .names import label as make_label
 from .names import name_key
+from organisations.fields import organisation_key
 
 # How far up a save looks for a loop (a horse as its own ancestor).
 LOOP_CHECK_GENERATIONS = 4
 
 
 class PedigreeHorse(models.Model):
+    organisation = organisation_key()
 
     class Sex(models.TextChoices):
         MALE = 'M', 'Male'
@@ -142,6 +144,8 @@ class PedigreeMerge(models.Model):
     the id lists say which records pointed to it as sire or dam.
     """
 
+    organisation = organisation_key()
+
     kept = models.ForeignKey(PedigreeHorse, on_delete=models.CASCADE, related_name='merges')
     removed_snapshot = models.JSONField()
     moved_sire_ids = models.JSONField(default=list)
@@ -173,6 +177,8 @@ class PedigreeMerge(models.Model):
 class ImportBatch(models.Model):
     """One file, or one back-fill run: rows of proposed changes that a
     person reviews. Nothing in it changes a horse before Apply."""
+
+    organisation = organisation_key()
 
     class Source(models.TextChoices):
         SPREADSHEET = 'spreadsheet', 'Spreadsheet'
@@ -228,6 +234,8 @@ class ImportBatch(models.Model):
 class ImportRow(models.Model):
     """One horse in a batch: a row of the file, or one horse on the system."""
 
+    organisation = organisation_key()
+
     batch = models.ForeignKey(ImportBatch, on_delete=models.CASCADE, related_name='rows')
     number = models.PositiveIntegerField(help_text='The line in the file')
     values = models.JSONField(default=dict)
@@ -259,6 +267,8 @@ class ImportRow(models.Model):
 
 class ProposedChange(models.Model):
     """One value to write, with the value it replaces."""
+
+    organisation = organisation_key()
 
     row = models.ForeignKey(ImportRow, on_delete=models.CASCADE, related_name='changes')
     target = models.CharField(max_length=40, help_text="For example 'microchip' or 'pedigree.D'")

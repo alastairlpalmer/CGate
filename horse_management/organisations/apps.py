@@ -14,6 +14,15 @@ class OrganisationsConfig(AppConfig):
     verbose_name = 'Organisations'
 
     def ready(self):
+        from django.db.models.signals import post_migrate
+
         # Keeps Membership in step with core.UserRole until wave 2 moves
         # the role onto Membership.
-        from organisations import signals  # noqa: F401
+        from organisations import signals
+
+        # Organisation 1 exists after migrate and flush (each test needs it).
+        post_migrate.connect(
+            signals.ensure_default_organisation,
+            sender=self,
+            dispatch_uid='organisations_ensure_default_organisation',
+        )

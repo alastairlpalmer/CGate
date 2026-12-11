@@ -20,6 +20,7 @@ from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
+from organisations.fields import organisation_key
 
 
 class Practice(models.Model):
@@ -115,10 +116,13 @@ class PracticeYardLink(models.Model):
     dates it needs from the practice. Close the link (``ended_on``) and
     both stop. The clinical notes never cross it in either state.
 
-    One per practice for now: the yard is the whole database. When C-gate
-    holds more than one yard, this gets a ``yard`` key and a practice has
-    one link for each yard it visits.
+    One per practice for now: the yard is the whole database. The
+    ``organisation`` key is the yard (multi-tenancy wave 0). When C-gate
+    holds more than one yard, a practice has one link for each yard it
+    visits (one per practice and organisation).
     """
+
+    organisation = organisation_key()
 
     class BillTo(models.TextChoices):
         YARD = 'yard', 'The yard (the yard invoices its owners)'

@@ -20,6 +20,7 @@ from simple_history.models import HistoricalRecords
 
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
+from organisations.fields import organisation_key
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +56,8 @@ class Owner(models.Model):
     rather than deleted, so every invoice still names who it went to.
     Only an owner nothing points at can be deleted outright.
     """
+
+    organisation = organisation_key()
 
     class Channel(models.TextChoices):
         EMAIL = 'email', 'Email'
@@ -390,6 +393,8 @@ def coordinate_constraints(prefix):
 class Location(models.Model):
     """Physical location where horses are kept."""
 
+    organisation = organisation_key()
+
     class Usage(models.TextChoices):
         HORSES = 'horses', 'Horses'
         MIXED = 'mixed', 'Mixed Grazing'
@@ -613,6 +618,8 @@ class Stable(models.Model):
     tack room in the corner pushes the stables after it one cell on.
     """
 
+    organisation = organisation_key()
+
     location = models.ForeignKey(
         Location, on_delete=models.CASCADE, related_name='stables',
     )
@@ -681,6 +688,8 @@ class SiteSettings(models.Model):
     this row keeps the old name and goes stale until it is edited too.
     """
 
+    organisation = organisation_key()
+
     site = models.CharField(max_length=100, unique=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
@@ -719,6 +728,8 @@ class LocationBoundaryHistory(models.Model):
     that already had a boundary receives a new one.
     """
 
+    organisation = organisation_key()
+
     location = models.ForeignKey(
         Location, on_delete=models.CASCADE, related_name='boundary_history',
     )
@@ -745,6 +756,8 @@ class LocationUsagePeriod(models.Model):
     Records the field-usage history so we can analyse how many days a field
     was rested, held horses, was set for hay, etc. across a year.
     """
+
+    organisation = organisation_key()
 
     class Source(models.TextChoices):
         AUTO = 'auto', 'Automatic'
@@ -814,6 +827,8 @@ class LocationUsagePeriod(models.Model):
 
 class Horse(models.Model):
     """Individual horse record."""
+
+    organisation = organisation_key()
 
     class Sex(models.TextChoices):
         MARE = 'mare', 'Mare'
@@ -1411,6 +1426,8 @@ class StableStay(models.Model):
     operator confirms (core.stables.StableService.assign).
     """
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey(
         'Horse', on_delete=models.CASCADE, related_name='stable_stays',
     )
@@ -1474,6 +1491,8 @@ class Turnout(models.Model):
     horse goes on using the same paddock.
     """
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey(
         'Horse', on_delete=models.CASCADE, related_name='turnouts',
     )
@@ -1514,6 +1533,8 @@ class Turnout(models.Model):
 
 class RateType(models.Model):
     """Rate configuration for different livery types."""
+
+    organisation = organisation_key()
 
     class AppliesTo(models.TextChoices):
         ANY = 'any', 'Fields and barns'
@@ -1621,6 +1642,8 @@ class RatePrice(models.Model):
     Invoices already issued never change.
     """
 
+    organisation = organisation_key()
+
     rate_type = models.ForeignKey(RateType, on_delete=models.CASCADE, related_name='prices')
     daily_rate = models.DecimalField(
         max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal('0.00'))],
@@ -1641,6 +1664,8 @@ class RatePrice(models.Model):
 
 class Placement(models.Model):
     """Tracks where a horse is located and who owns it."""
+
+    organisation = organisation_key()
 
     horse = models.ForeignKey(
         Horse,
@@ -1899,6 +1924,8 @@ class HorseOwnership(models.Model):
     shares with dates, which take these rows in as closed periods.
     """
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey(
         Horse,
         on_delete=models.CASCADE,
@@ -2023,6 +2050,8 @@ class OwnershipShareQuerySet(models.QuerySet):
 class OwnershipShare(models.Model):
     """Fractional ownership of a horse. Shares for a horse must total <= 100%."""
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey(
         Horse,
         on_delete=models.CASCADE,
@@ -2108,6 +2137,8 @@ class PlacementPayer(models.Model):
     when it has co-owners, else to the stay's own owner.
     """
 
+    organisation = organisation_key()
+
     placement = models.ForeignKey(
         Placement,
         on_delete=models.CASCADE,
@@ -2152,6 +2183,8 @@ def default_muted_reminders():
 
 class BusinessSettings(models.Model):
     """Singleton model for business configuration."""
+
+    organisation = organisation_key()
 
     business_name = models.CharField(max_length=200, default="Horse Livery")
     address = models.TextField(blank=True)
@@ -2286,6 +2319,8 @@ class CalendarEntry(models.Model):
     optional; a location puts it on that site for the site switch.
     """
 
+    organisation = organisation_key()
+
     title = models.CharField(max_length=120)
     date = models.DateField(db_index=True)
     time = models.TimeField(null=True, blank=True, help_text="Optional.")
@@ -2394,6 +2429,8 @@ class CalendarEntry(models.Model):
 class DashboardPreference(models.Model):
     """Per-user home dashboard layout (widget visibility + order)."""
 
+    organisation = organisation_key()
+
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -2476,6 +2513,8 @@ class Document(SoftDeleteModel):
     (notifications.tasks.send_document_expiry_reminders) so an insurance
     certificate can't lapse silently.
     """
+
+    organisation = organisation_key()
 
     class DocType(models.TextChoices):
         PASSPORT = 'passport', 'Passport'
@@ -2620,6 +2659,8 @@ class HorseIdentifier(models.Model):
     The microchip, UELN and passport number themselves stay on Horse.
     """
 
+    organisation = organisation_key()
+
     class Kind(models.TextChoices):
         STUD_BOOK = 'stud_book', 'Stud book'
         RACING = 'racing', 'Racing'
@@ -2691,6 +2732,8 @@ class HorsePhoto(SoftDeleteModel):
     Delete is a soft delete with Undo (UX review B4): the files stay until
     the nightly purge (core.tasks.purge_soft_deleted), which calls purge().
     """
+
+    organisation = organisation_key()
 
     class Category(models.TextChoices):
         CONDITION = 'condition', 'Condition'
@@ -2782,6 +2825,8 @@ class Role(models.Model):
     data migration — the same pattern as ``DashboardPreference.resolved_layout``.
     """
 
+    organisation = organisation_key()
+
     name = models.CharField(max_length=100, unique=True)
     description = models.CharField(max_length=255, blank=True)
     # The seeded Administrator role: cannot be deleted and always resolves
@@ -2865,6 +2910,8 @@ class AttentionDismissal(models.Model):
     until an Administrator restores them. The page behind the item (Health,
     Invoices) is not changed (core/dashboard/dismissals.py).
     """
+
+    organisation = organisation_key()
 
     key = models.CharField(max_length=120)
     due = models.CharField(max_length=10, blank=True, default='')
@@ -3004,6 +3051,8 @@ class FailedTask(models.Model):
     removed by the nightly purge.
     """
 
+    organisation = organisation_key(null=True)
+
     task_name = models.CharField(max_length=200)
     task_id = models.CharField(max_length=255, blank=True)
     # Task arguments are primary keys and flags, never personal data.
@@ -3042,6 +3091,8 @@ class AuditEvent(models.Model):
     The labels are copied at the time, so the trail still reads correctly
     after a user is renamed or deleted. Written through ``core.audit``.
     """
+
+    organisation = organisation_key(null=True)
 
     class Action(models.TextChoices):
         SIGNED_IN = 'signed_in', 'Signed in'

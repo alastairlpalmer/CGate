@@ -17,10 +17,13 @@ from django.db.models import F, Q
 from simple_history.models import HistoricalRecords
 
 from core.templatetags.ui_extras import gbp
+from organisations.fields import organisation_key
 
 
 class ServiceProvider(models.Model):
     """Service providers (vets, farriers, etc.)."""
+
+    organisation = organisation_key()
 
     class ProviderType(models.TextChoices):
         VET = 'vet', 'Veterinarian'
@@ -72,6 +75,8 @@ class ServiceProvider(models.Model):
 
 class ExtraCharge(SoftDeleteModel):
     """Extra charges for services beyond standard livery."""
+
+    organisation = organisation_key()
 
     class ChargeType(models.TextChoices):
         VET = 'vet', 'Veterinary'
@@ -325,6 +330,8 @@ class ChargePayer(models.Model):
     rows here is billed as before.
     """
 
+    organisation = organisation_key()
+
     charge = models.ForeignKey(
         ExtraCharge,
         on_delete=models.CASCADE,
@@ -363,6 +370,8 @@ class ChargePayer(models.Model):
 
 class YardCost(SoftDeleteModel):
     """Yard-level costs not tied to a specific horse."""
+
+    organisation = organisation_key()
 
     class CostCategory(models.TextChoices):
         HAY = 'hay', 'Hay'
@@ -473,6 +482,8 @@ class ChargeRequest(models.Model):
     cost of 0 while the request waits. Its cost is set only on approval,
     so a later save of the record by anyone cannot bill it first.
     """
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         WAITING = 'waiting', 'Waiting'
@@ -596,6 +607,8 @@ class FeedUnit(models.TextChoices):
 class FeedOut(models.Model):
     """Record of feed delivered to a field/location."""
 
+    organisation = organisation_key()
+
     location = models.ForeignKey(
         'core.Location',
         on_delete=models.CASCADE,
@@ -647,6 +660,8 @@ class FeedOut(models.Model):
 
 class FeedStock(models.Model):
     """Records feed deliveries and adjustments for stock tracking."""
+
+    organisation = organisation_key()
 
     class EntryType(models.TextChoices):
         DELIVERY = 'delivery', 'Delivery'
@@ -706,6 +721,8 @@ class ServiceItem(models.Model):
     field free-form. ``category`` decides which forms offer the item and
     which ExtraCharge type its bill gets.
     """
+
+    organisation = organisation_key()
 
     class Category(models.TextChoices):
         VACCINATION = 'vaccination', 'Vaccination'

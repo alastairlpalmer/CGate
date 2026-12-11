@@ -5,7 +5,7 @@ import threading
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import path
 
 from core.models import BusinessSettings, UserRole
@@ -91,7 +91,12 @@ class MiddlewareTests(SimpleTestCase):
 
 class DefaultOrganisationTests(TestCase):
 
+    def test_exists_in_every_test(self):
+        # post_migrate (organisations.signals) makes it in the test database.
+        self.assertTrue(Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).exists())
+
     def test_made_with_the_business_name(self):
+        Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).delete()
         BusinessSettings.objects.create(pk=1, business_name="Hill Farm Stud")
         organisation = Organisation.objects.default()
         self.assertEqual(organisation.pk, DEFAULT_ORGANISATION_ID)
@@ -100,6 +105,7 @@ class DefaultOrganisationTests(TestCase):
         self.assertEqual(organisation.status, Organisation.Status.ACTIVE)
 
     def test_fallback_name_with_no_settings(self):
+        Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).delete()
         self.assertEqual(Organisation.objects.default().name, FALLBACK_NAME)
 
     def test_made_once(self):
@@ -109,8 +115,21 @@ class DefaultOrganisationTests(TestCase):
         self.assertEqual(Organisation.objects.default().name, first.name)
         self.assertEqual(Organisation.objects.count(), 1)
 
+
+class AfterFlushTests(TransactionTestCase):
+    """A TransactionTestCase empties every table after each test. Then
+    post_migrate makes organisation 1 again, so the next test has it."""
+
+    def test_1_exists(self):
+        self.assertTrue(Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).exists())
+
+    def test_2_exists_again_after_the_tables_were_emptied(self):
+        self.assertTrue(Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).exists())
+        self.assertEqual(Organisation.objects.count(), 1)
+
     def test_next_organisation_gets_a_new_id(self):
         # PostgreSQL: the id counter moves past the row saved with id 1.
+        Organisation.objects.filter(pk=DEFAULT_ORGANISATION_ID).delete()
         Organisation.objects.default()
         second = Organisation.objects.create(name="Second yard", slug="second-yard")
         self.assertNotEqual(second.pk, DEFAULT_ORGANISATION_ID)

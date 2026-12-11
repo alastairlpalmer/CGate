@@ -304,7 +304,7 @@ each new preset.
 | Now (week of 14 December) | Owner: name the reviewer, book the penetration test, enrol with Apple. Staging. Backups and a tested restore. The server part of the Google sign-in sheet (`TESTFLIGHT_PLAN.md`, step 2). |
 | Wave 0 (about 2 weeks, with Christmas) | `Organisation` and `Membership`. The key on every yard model, filled with organisation 1. The context and the middleware. The fail-closed manager in the tests. **A CI test that fails when a new yard model has no key**, so the work stops growing at once. The list of models and the new size. Few other model changes in these weeks. |
 | Waves 1 and 2, with wave 4 beside them (about 3 to 4 weeks) | Scope the queries, app by app, with RLS and the two-yard leak test from the start. The shared parts. Beside them: the import tool, the setup checklist, the sample yard, then support login and "move one yard". |
-| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, and the leak test on every page. |
+| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). |
 | Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
 
 Wave 0 in steps:
@@ -312,8 +312,21 @@ Wave 0 in steps:
 | Step | Work | Status |
 |---|---|---|
 | 1 | The `organisations` app: `Organisation`, `Membership`, organisation 1 (migration `0002`, its name from `BusinessSettings`), the context and the middleware, and the list of models in code with its CI test (`MULTI_TENANCY_MODELS.md`). No change to the existing tables. | Built, 10 December 2026 |
-| 2 | The key on the 87 models, in three migrations: add it (empty allowed), fill it with organisation 1, make it required. **Take a backup of production before this merges.** | Next |
-| 3 | The yard manager, in warn mode (it logs a query with no yard). A test base with organisation 1. | After step 2 |
+| 2 | The key on the 87 models (`organisations/fields.py`), one migration for each app. **Take a backup of production before this merges.** | Built, 11 December 2026 |
+| 3 | The yard manager, in warn mode (it logs a query with no yard). | Next |
+
+Step 2 uses one migration for each app, not three (add, fill, make
+required). Each migration adds the column with the database default 1:
+PostgreSQL fills every existing row in the same step, without a rewrite
+of the table. The default stays in the database for all of wave 0, so the
+old code, which serves requests while the release migrates, can still add
+rows. A rehearsal on PostgreSQL 16 with the browser tests' sample data
+(786 rows in 34 tables): every row got organisation 1, the old code could
+still add rows, and the migrations went back and forward again.
+
+Organisation 1 is in every database: migration `0002` in production, and
+a `post_migrate` handler after `migrate` and `flush` (a test database).
+So no test base is needed for it.
 
 ### 7.7 What moves back
 

@@ -17,9 +17,11 @@ notifications/push.py).
 from django.conf import settings
 from django.db import models
 from django.utils import timezone
+from organisations.fields import organisation_key
 
 
 class Notification(models.Model):
+    organisation = organisation_key()
 
     class Category(models.TextChoices):
         ACTION = 'action', 'Needs action'

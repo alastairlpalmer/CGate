@@ -15,10 +15,13 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
+from organisations.fields import organisation_key
 
 
 class Invoice(models.Model):
     """Invoice for an owner covering a billing period."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
@@ -430,6 +433,8 @@ class Invoice(models.Model):
 class InvoiceLineItem(models.Model):
     """Individual line item on an invoice."""
 
+    organisation = organisation_key()
+
     class LineType(models.TextChoices):
         LIVERY = 'livery', 'Livery'
         VET = 'vet', 'Veterinary'
@@ -545,6 +550,8 @@ class Payment(models.Model):
     voided payments; joins from Invoice (``Sum('payments__amount')``) must
     filter them out themselves, with ``LIVE_PAYMENTS``.
     """
+
+    organisation = organisation_key()
 
     class Method(models.TextChoices):
         BANK_TRANSFER = 'bank_transfer', 'Bank Transfer'
