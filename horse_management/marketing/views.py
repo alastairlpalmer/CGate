@@ -142,7 +142,7 @@ def about(request):
     return render(request, 'marketing/about.html', {
         'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT, 'stats': stats.about_stats(),
         'og_image': 'marketing/og/about.jpg',
-        'og_image_alt': 'About Cgate: a horse CRM, built on our own farm.',
+        'og_image_alt': 'About Cgate: a horse CRM, built by those doing it.',
     })
 
 

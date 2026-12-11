@@ -148,7 +148,7 @@ class SiteOnTests(TestCase):
         from .content import ABOUT
 
         html = self.client.get(reverse('marketing:about')).content.decode()
-        self.assertIn('A horse CRM, built on our own farm', html)
+        self.assertIn('A horse CRM, built by those doing it', html)
         # Why we built it, in plain words.
         self.assertIn('We manage a farm across two locations', html)
         self.assertIn('We could pay someone to do the admin, or build a system to do it.', html)
@@ -280,17 +280,18 @@ class SiteOnTests(TestCase):
         stats = dict((words, number) for number, words in about_stats())
         self.assertEqual(stats['sites'], 2)       # Meadow End has no horses: it is not counted.
         self.assertEqual(stats['barn'], 1)        # One barn: "barn", not "barns".
+        self.assertEqual(stats['fields'], 2)      # Every field, also the spare one with no horses.
         self.assertEqual(stats['horses on Cgate'], 3)  # Every horse ever, also the one that left.
         self.assertEqual(stats['owner'], 1)
         # No health records and no invoices yet: a 0 does not show that Cgate is in use, so it is not shown.
         self.assertNotIn('health records', stats)
-        self.assertNotIn('invoices made', stats)
+        self.assertNotIn('invoices generated', stats)
         html = self.client.get(reverse('marketing:about')).content.decode()
         self.assertIn('Live from our own yard on Cgate', html)
         # Where the numbers come from, and how old they can be (the cache is one hour).
         self.assertIn('Counted from our live database. Updated every hour.', html)
         self.assertIn('data-count="3">3</span><span', html)
-        for words in ('sites', 'barn', 'horses on Cgate', 'owner'):
+        for words in ('sites', 'barn', 'fields', 'horses on Cgate', 'owner'):
             self.assertIn(f'>{words}</span>', html)
         cache.delete(CACHE_KEY)
 
