@@ -85,7 +85,7 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 
 ### "See it working", moved by the scroll (your request of 10 December 2026)
 
-The section "Automate your office – give them a platform that works" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.
+The section "Automate your office – use a platform that works for everyone" shows the features faster. The demos are rebuilt in HTML from your screenshots, as the hero was, and the scroll moves them.
 
 1. **Look.** The full section is teal (forest). The tabs are on the left, one under the other: Horses, Locations, Owners, Finances, Health, Notifications. Then "Coming soon", with Training and Breeding greyed. The app in a browser window is on the right.
 2. **Scroll.** When the section reaches the top of the screen, it stays in place, and only the demo moves. Each demo takes about 1.6 screens of scroll, each part that is coming 0.6 (your choice 4A was 1 screen; raised the same day: more resistance). Scroll faster and it moves faster; scroll up and it goes back. Training and Breeding are the last stops: a still picture, a "Coming soon" banner and the design partner link. After them, the page scrolls on. The section stays in place with CSS "sticky": the page does not take control of the mouse wheel.
@@ -106,6 +106,9 @@ Flows built from your screenshots (every name invented; real map and photos, wit
 - **WhatsApp (your correction):** the reminder comes from the Cgate app to the yard team: "Reminder: Holly, Indie and Gale need their flu and tetanus vaccination. Reply YES to mark it as done." The reply YES records it.
 - **The pointer** in the demos is about twice as large (your request).
 - **The heading stays in view** when the section freezes (your request): the heading and a one-line subheading are part of the frozen view, the side tabs line up with the top of the demo, and the demo fills the rest of the screen. Checked on 7 screen sizes, from a small phone to 1920 × 1080.
+- **More space above the heading** (your request of 11 December 2026): about twice the space while the section is frozen, in proportion to the screen height. The demo window gets smaller to fit, so the line under it stays on the screen on all 7 test screens (1024×768 to 1920×1080, and 2 phones). Between 1024 and 1279 px wide, the heading is a little smaller, so it stays on one line.
+- **A prompt to scroll** (your request): a sand pill, "Scroll to see each step", with a down arrow that moves 4 times. It is under the tabs on a wide screen, and at the foot of the section on a phone (there, the line under the demo shows when the prompt goes). It goes when the visitor scrolls into the demos, and does not come back.
+- **Clicks that are easy to see** (your request): each click plays in full, once, when the scroll goes past it, however fast the visitor scrolls. A filled circle and a ring grow from the pointer tip, the pointer presses, and the part it clicks flashes. When the scroll goes back up, no click plays. The progress bar under the open tab is thicker.
 
 
 **Look, 8 December 2026 (F17, your choice):** the site matches the new hero. Changes:

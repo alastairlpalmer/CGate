@@ -202,14 +202,16 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
    one screen plus --sd-total screens of scroll, and the pin stays at the
    top of the screen (CSS sticky) while js/marketing.js moves the demos.
    .is-still (less motion asked for): no sticky, plain tabs. */
-.sd { --hh: 4rem; }
+/* --sd-top and --sd-gap: the space above the heading and above the demos while they move (your
+   request of 11 December 2026: a little more space above the heading). */
+.sd { --hh: 4rem; --sd-top: clamp(1.75rem, 4.5vh, 3rem); --sd-gap: clamp(1rem, 2.5vh, 1.75rem); }
 @media (min-width: 1024px) { .sd { --hh: 5rem; } }
 .sd-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .25rem 2rem; padding-top: 3.5rem; }
 .sd-lead { margin-top: .5rem; font-size: 1.0625rem; line-height: 1.5; color: rgb(255 255 255 / .85); }
 .sd-skip { display: inline-flex; min-height: 2.75rem; flex: none; align-items: center; font-size: .875rem; font-weight: 600; color: rgb(255 255 255 / .85); text-decoration: underline; text-decoration-color: rgb(255 255 255 / .4); text-underline-offset: 4px; }
 .sd-skip:hover { color: #fff; text-decoration-color: #fff; }
 .sd-grid { padding-top: 2.5rem; }
-.sd .sd-grid, .sd .sd-head { max-width: 84rem; }
+.sd .sd-grid, .sd .sd-head, .sd .sd-hint-row { max-width: 84rem; }
 .sd-panel + .sd-panel { margin-top: 3rem; }
 .sd-title { margin-bottom: .75rem; font-family: var(--font-heading, inherit); font-size: 1.25rem; font-weight: 600; }
 .sd-win { position: relative; overflow: hidden; border-radius: .75rem; background: #F5F2EA; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 30px 60px -24px rgb(0 0 0 / .6); aspect-ratio: 1280 / 836; }
@@ -231,7 +233,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .sd-tab.is-soon { color: rgb(255 255 255 / .72); }
 .sd-tab.is-soon[aria-selected="true"] { color: #fff; }
 .sd-tab-icon { height: 1.25rem; width: 1.25rem; flex: none; }
-.sd-bar { position: absolute; left: .75rem; right: .75rem; bottom: .25rem; display: none; height: 2px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / .18); }
+.sd-bar { position: absolute; left: .75rem; right: .75rem; bottom: .25rem; display: none; height: 3px; overflow: hidden; border-radius: 2px; background: rgb(255 255 255 / .18); }
 .sd-tab[aria-selected="true"] .sd-bar { display: block; }
 .sd-bar i { display: block; height: 100%; background: #E6E1D1; transform-origin: left; transform: scaleX(var(--q, 0)); }
 .sd-soon-label { display: inline-flex; flex: none; align-items: center; gap: .375rem; padding: 0 .5rem; white-space: nowrap; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #E6E1D1; }
@@ -245,10 +247,22 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .sd.is-ready .sd-screen { position: absolute; left: 0; top: 0; display: block; width: 1280px; height: 836px; transform-origin: 0 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)); transition: transform .5s cubic-bezier(.4, 0, .2, 1); font-size: 13px; line-height: 1.35; color: #2C2C2C; }
 .sd.is-ready .sd-pointer { position: absolute; left: 0; top: 0; z-index: 30; display: block; transform: translate(var(--px, 1040px), var(--py, 560px)); transition: transform .45s cubic-bezier(.4, 0, .2, 1); pointer-events: none; }
 .sd-pointer svg { display: block; filter: drop-shadow(0 4px 6px rgb(0 0 0 / .35)); }
-.sd-pointer::before { content: ""; position: absolute; left: -14px; top: -17px; height: 44px; width: 44px; border-radius: 999px; border: 3px solid #A0522D; opacity: 0; }
-.sd-demo.is-click .sd-pointer::before { animation: sd-click .45s ease-out; }
 .sd-pointer.is-off { opacity: 0; }
-@keyframes sd-click { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(1.3); } }
+/* A click (your request of 11 December 2026: clicks that are easy to see). js/marketing.js
+   puts .sd-tap where the pointer is and sets .is-click for about 0.8 s: a filled circle and a
+   ring grow from the tip, the pointer presses, and the part it clicks (.is-pressed) flashes. */
+.sd-tap { position: absolute; left: 0; top: 0; z-index: 29; height: 0; width: 0; pointer-events: none; }
+.sd-tap::before, .sd-tap::after { content: ""; position: absolute; left: -44px; top: -44px; height: 88px; width: 88px; border-radius: 999px; opacity: 0; }
+.sd-tap::before { background: rgb(160 82 45 / .4); }
+.sd-tap::after { border: 4px solid #A0522D; }
+.sd-demo.is-click .sd-tap::before { animation: sd-tap .7s ease-out; }
+.sd-demo.is-click .sd-tap::after { animation: sd-ring .8s ease-out; }
+.sd-demo.is-click .sd-pointer svg { transform-origin: 8px 5px; animation: sd-press .35s ease-out; }
+.sd-demo .is-pressed { animation: sd-pressed .7s ease-out; }
+@keyframes sd-tap { from { opacity: 1; transform: scale(.15); } to { opacity: 0; transform: scale(1); } }
+@keyframes sd-ring { from { opacity: 1; transform: scale(.3); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes sd-press { 40% { transform: scale(.75); } }
+@keyframes sd-pressed { from { box-shadow: 0 0 0 0 rgb(160 82 45 / .75); } to { box-shadow: 0 0 0 16px rgb(160 82 45 / 0); } }
 
 .sd.is-moving .sd-track { height: calc((100vh - var(--hh)) * (1 + var(--sd-total))); }
 .sd.is-moving .sd-pin { position: sticky; top: var(--hh); display: flex; height: calc(100vh - var(--hh)); flex-direction: column; justify-content: flex-start; overflow: hidden; }
@@ -256,26 +270,43 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .sd.is-moving .sd-track { height: calc((100svh - var(--hh)) * (1 + var(--sd-total))); }
     .sd.is-moving .sd-pin { height: calc(100svh - var(--hh)); }
 }
-.sd.is-moving .sd-head { width: 100%; padding-top: 1.25rem; }
-.sd.is-moving .sd-grid { width: 100%; flex: 1 1 auto; min-height: 0; padding-top: 1rem; padding-bottom: 1rem; }
+.sd.is-moving .sd-head { width: 100%; padding-top: var(--sd-top); }
+.sd.is-moving .sd-grid { width: 100%; flex: 1 1 auto; min-height: 0; padding-top: var(--sd-gap); padding-bottom: 1rem; }
+/* The prompt to scroll (your request of 11 December 2026): at the foot of the section, under
+   the tabs on a wide screen. It goes (.is-going) once the visitor scrolls into the demos. The
+   arrow moves 4 times, under 5 seconds. */
+.sd-hint-row { display: none; }
+.sd.is-moving .sd-hint-row { position: absolute; left: 0; right: 0; bottom: 1.5rem; z-index: 40; display: flex; justify-content: center; pointer-events: none; transition: opacity .4s, translate .4s; }
+.sd.is-moving.is-going .sd-hint-row { opacity: 0; translate: 0 .5rem; }
+.sd-hint { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; border-radius: 999px; background: #E6E1D1; padding: .5rem 1rem .5rem .75rem; font-size: .8125rem; font-weight: 600; color: #2C4650; box-shadow: 0 12px 24px -10px rgb(0 0 0 / .55); }
+.sd-hint svg { height: 1rem; width: 1rem; flex: none; animation: sd-nudge 1.1s ease-in-out 4; }
+@keyframes sd-nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
 
 @media (min-width: 1024px) {
-    .sd-h2 { font-size: 2.25rem; }
+    .sd-h2 { font-size: 2rem; }
     .sd.is-ready .sd-grid { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: start; gap: 2.5rem; }
     .sd.is-moving .sd-text { margin-top: .75rem; }
     .sd.is-moving .sd-link { min-height: 2.25rem; }
     .sd-tabs { flex-direction: column; align-items: stretch; }
     .sd-tab { padding: .625rem .875rem; font-size: 1.0625rem; }
     .sd-soon-label { margin: 1.25rem 0 .25rem; padding: 0 .875rem; }
-    /* The heading, the line under the demo and the gaps take about 12.25rem: the window fills the rest of the screen. */
-    .sd.is-moving .sd-win { width: min(100%, calc((100vh - var(--hh) - 12.25rem) * 1.531)); }
-    @supports (height: 100svh) { .sd.is-moving .sd-win { width: min(100%, calc((100svh - var(--hh) - 12.25rem) * 1.531)); } }
+    .sd.is-moving .sd-hint-row { justify-content: flex-start; }
+    /* The heading, the line under the demo and the gaps take --sd-room plus the two gaps: the window fills the rest
+       of the screen. Below 1280px wide the line under the demo takes 3 rows, so it needs more room. */
+    .sd { --sd-room: 12.5rem; }
+    .sd.is-moving .sd-win { width: min(100%, calc((100vh - var(--hh) - var(--sd-room) - var(--sd-top) - var(--sd-gap)) * 1.531)); }
+    @supports (height: 100svh) { .sd.is-moving .sd-win { width: min(100%, calc((100svh - var(--hh) - var(--sd-room) - var(--sd-top) - var(--sd-gap)) * 1.531)); } }
 }
+/* The heading stays on one row from 1024px wide. */
+@media (min-width: 1280px) { .sd { --sd-room: 10rem; } .sd-h2 { font-size: 2.25rem; } }
 @media (max-width: 1023px) {
     .sd-tabs { margin: 0 -1rem; overflow-x: auto; padding: 0 1rem; scrollbar-width: none; }
     .sd-tabs::-webkit-scrollbar { display: none; }
     .sd-soon-label { padding-left: .75rem; }
     .sd.is-ready .sd-grid { display: flex; flex-direction: column; gap: .75rem; }
+    /* The prompt to scroll sits where the line under the demo is: the line shows when the prompt goes. */
+    .sd.is-moving .sd-text { transition: opacity .4s; }
+    .sd.is-moving:not(.is-going) .sd-text:not(:focus-within) { opacity: 0; }
 }
 /* Narrow screens: "Skip the demos" shows when a keyboard reaches it, so the heading stays one row. */
 @media (max-width: 1279px) {
@@ -299,6 +330,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 }
 @media (prefers-reduced-motion: reduce) {
     .sd.is-ready .sd-panel, .sd.is-ready .sd-screen, .sd.is-ready .sd-pointer { transition: none; }
+    .sd-tap, .sd-hint-row { display: none; }
+    .sd-demo .is-pressed, .sd-demo.is-click .sd-pointer svg, .sd-hint svg { animation: none; }
 }
 
 /* "Dashboard to Horses", the Horses demo (see_it/_horses.html). It uses
