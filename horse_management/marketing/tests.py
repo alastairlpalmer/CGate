@@ -287,6 +287,8 @@ class SiteOnTests(TestCase):
         self.assertNotIn('invoices made', stats)
         html = self.client.get(reverse('marketing:about')).content.decode()
         self.assertIn('Live from our own yard on Cgate', html)
+        # Where the numbers come from, and how old they can be (the cache is one hour).
+        self.assertIn('Counted from our live database. Updated every hour.', html)
         self.assertIn('data-count="3">3</span><span', html)
         for words in ('sites', 'barn', 'horses on Cgate', 'owner'):
             self.assertIn(f'>{words}</span>', html)
