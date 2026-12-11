@@ -25,6 +25,7 @@ from simple_history.models import HistoricalRecords
 from core.fields import EncryptedTextField
 from core.models import validate_file_size
 from core.uploads import validate_file_content
+from organisations.fields import organisation_key
 
 # A certificate shows in Notifications this many days before it expires.
 DUE_DAYS = 30
@@ -43,6 +44,8 @@ class StaffQuerySet(models.QuerySet):
 
 
 class StaffMember(models.Model):
+    organisation = organisation_key()
+
     name = models.CharField(max_length=120)
     job_title = models.CharField(
         max_length=100, blank=True, help_text='For example: Groom, Yard manager, Rider.',
@@ -165,6 +168,8 @@ class StaffMember(models.Model):
 
 
 class Certificate(models.Model):
+    organisation = organisation_key()
+
     class Kind(models.TextChoices):
         FIRST_AID = 'first_aid', 'First aid'
         TRAILER = 'trailer_licence', 'Trailer licence'
@@ -229,6 +234,8 @@ class Certificate(models.Model):
 class WorkDay(models.Model):
     """The hours a person worked on one day. A split day is one total."""
 
+    organisation = organisation_key()
+
     staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='work_days')
     date = models.DateField()
     hours = models.DecimalField(max_digits=4, decimal_places=2)
@@ -254,6 +261,8 @@ class DayMark(models.Model):
     """Holiday, a day off or an absence, for all or half of a day.
 
     No reason for an absence: a reason can be health data."""
+
+    organisation = organisation_key()
 
     class Kind(models.TextChoices):
         HOLIDAY = 'holiday', 'Holiday'
@@ -290,6 +299,8 @@ class EnteredWeek(models.Model):
     nobody saved shows as "not entered", even when the person usually
     works no hours."""
 
+    organisation = organisation_key()
+
     staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='entered_weeks')
     week_start = models.DateField()
     saved_by = models.ForeignKey(
@@ -305,6 +316,8 @@ class EnteredWeek(models.Model):
 
 class MonthLock(models.Model):
     """A month sent to payroll. A later change to its hours needs a reason."""
+
+    organisation = organisation_key()
 
     month = models.DateField(unique=True, help_text='The first day of the month.')
     locked_by = models.ForeignKey(
@@ -325,6 +338,8 @@ class Shift(models.Model):
 
     A plan, not the hours worked (WorkDay). Holiday and days off are day
     marks (DayMark), not shifts."""
+
+    organisation = organisation_key()
 
     class Part(models.TextChoices):
         ALL_DAY = 'all', 'All day'

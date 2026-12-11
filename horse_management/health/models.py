@@ -11,6 +11,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Exists, OuterRef, Q, Sum
 from django.utils import timezone
+from organisations.fields import organisation_key
 
 
 def exclude_superseded(queryset, *, date_field, group_fields):
@@ -73,6 +74,8 @@ def current_worming_treatments(queryset):
 class VaccinationType(models.Model):
     """Types of vaccinations with their schedules."""
 
+    organisation = organisation_key()
+
     name = models.CharField(max_length=100)
     interval_months = models.PositiveIntegerField(
         default=12,
@@ -108,6 +111,8 @@ class VaccinationType(models.Model):
 
 class Vaccination(models.Model):
     """Individual vaccination record for a horse."""
+
+    organisation = organisation_key()
 
     class CourseStage(models.TextChoices):
         """Where this dose sits in the flu/tetanus course.
@@ -305,6 +310,8 @@ class ProviderVisit(models.Model):
     to it until the farrier taps Finish visit.
     """
 
+    organisation = organisation_key()
+
     class Status(models.TextChoices):
         OPEN = 'open', 'Open'
         FINISHED = 'finished', 'Finished'
@@ -392,6 +399,8 @@ class ProviderVisit(models.Model):
 
 class FarrierVisit(models.Model):
     """Farrier visit record."""
+
+    organisation = organisation_key()
 
     class WorkType(models.TextChoices):
         TRIM = 'trim', 'Trim Only'
@@ -496,6 +505,8 @@ class FarrierJob(models.Model):
     so a line removed again makes the item not done again.
     """
 
+    organisation = organisation_key()
+
     provider = models.ForeignKey(
         'billing.ServiceProvider', on_delete=models.CASCADE, related_name='farrier_jobs',
     )
@@ -531,6 +542,8 @@ class FarrierNote(models.Model):
     the horse's farrier due date.
     """
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='farrier_notes')
     provider = models.ForeignKey(
         'billing.ServiceProvider', on_delete=models.CASCADE, related_name='farrier_notes',
@@ -555,6 +568,8 @@ class FarrierNote(models.Model):
 
 class WormingTreatment(models.Model):
     """Worming treatment record for a horse."""
+
+    organisation = organisation_key()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='worming_treatments'
@@ -636,6 +651,8 @@ class HorseMeasurement(models.Model):
     the horse's own height (Horse.height_inches, on the Identity card).
     """
 
+    organisation = organisation_key()
+
     BODY_CONDITION_CHOICES = [(Decimal(f'{n / 2:.1f}'), f'{n / 2:g}') for n in range(0, 11)]
 
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='measurements')
@@ -672,6 +689,8 @@ class HorseMeasurement(models.Model):
 
 class WormEggCount(models.Model):
     """Worm egg count (faecal/saliva test) result."""
+
+    organisation = organisation_key()
 
     class SampleType(models.TextChoices):
         FEC = 'fec', 'Faecal Egg Count (FEC)'
@@ -756,6 +775,8 @@ class WormEggCount(models.Model):
 class MedicalCondition(models.Model):
     """Ongoing medical condition for a horse."""
 
+    organisation = organisation_key()
+
     class Status(models.TextChoices):
         ACTIVE = 'active', 'Active'
         RESOLVED = 'resolved', 'Resolved'
@@ -833,6 +854,8 @@ class ConditionPhoto(models.Model):
     ``core`` does not depend on ``health``.
     """
 
+    organisation = organisation_key()
+
     condition = models.ForeignKey(
         MedicalCondition, on_delete=models.CASCADE, related_name='photo_links'
     )
@@ -849,6 +872,8 @@ class ConditionPhoto(models.Model):
 
 class VetVisit(models.Model):
     """Vet visit record for a horse."""
+
+    organisation = organisation_key()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='vet_visits'
@@ -902,6 +927,8 @@ class VisitPhoto(models.Model):
     its photos in that injury also (``health.injury_photos``).
     """
 
+    organisation = organisation_key()
+
     visit = models.ForeignKey(
         VetVisit, on_delete=models.CASCADE, related_name='photo_links'
     )
@@ -924,6 +951,8 @@ class Treatment(models.Model):
     A treatment has no cost and makes no charge: the vet's work and its
     cost are a ``VetVisit``.
     """
+
+    organisation = organisation_key()
 
     horse = models.ForeignKey(
         'core.Horse', on_delete=models.CASCADE, related_name='treatments'
@@ -966,6 +995,8 @@ class TreatmentPhoto(models.Model):
     photos in that injury also (``health.injury_photos.condition_photos``).
     """
 
+    organisation = organisation_key()
+
     treatment = models.ForeignKey(
         Treatment, on_delete=models.CASCADE, related_name='photo_links'
     )
@@ -982,6 +1013,8 @@ class TreatmentPhoto(models.Model):
 
 class BreedingRecord(models.Model):
     """Breeding and foaling record for a mare."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         COVERED = 'covered', 'Covered'
@@ -1380,6 +1413,8 @@ class Covering(models.Model):
     latest covering, and the foal due date follows it unless typed in.
     """
 
+    organisation = organisation_key()
+
     class Method(models.TextChoices):
         NATURAL = 'natural', 'Natural cover'
         AI_FRESH = 'ai_fresh', 'AI — fresh'
@@ -1429,6 +1464,8 @@ class FoalNote(models.Model):
     watch. Kept on the breeding record so the foal's story stays with its
     birth even before it has a horse record of its own."""
 
+    organisation = organisation_key()
+
     record = models.ForeignKey(
         BreedingRecord, on_delete=models.CASCADE, related_name='foal_notes',
     )
@@ -1451,6 +1488,8 @@ class PregnancyScan(models.Model):
     them); this is the full history, negatives included, so a season with
     a re-cover reads as one story.
     """
+
+    organisation = organisation_key()
 
     class ScanType(models.TextChoices):
         DAY_14 = '14_day', '14-day scan'

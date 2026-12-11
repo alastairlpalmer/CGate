@@ -18,6 +18,7 @@ from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+from organisations.fields import organisation_key
 
 VOICE_EXTENSIONS = ('m4a', 'mp4', 'aac', 'mp3', 'ogg', 'oga', 'opus', 'webm', 'wav')
 VOICE_MAX_BYTES = 10 * 1024 * 1024
@@ -51,6 +52,8 @@ def validate_voice_note(value):
 class RaceEntry(models.Model):
     """A race the horse is entered for. Each change of status (entered,
     declared, non-runner, ran) starts a draft owner update."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         ENTERED = 'entered', 'Entered'
@@ -102,6 +105,8 @@ class OwnerUpdateQuerySet(models.QuerySet):
 
 class OwnerUpdate(models.Model):
     """One update about one horse, for every owner of the horse."""
+
+    organisation = organisation_key()
 
     class Kind(models.TextChoices):
         WEEKLY = 'weekly', 'Weekly update'
@@ -208,6 +213,8 @@ class OwnerLink(models.Model):
     link (a sale, a lost phone) and keep the others. It runs out
     OWNER_UPDATES_LINK_DAYS after the last update that carried it.
     """
+
+    organisation = organisation_key()
 
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='owner_links')
     owner = models.ForeignKey('core.Owner', on_delete=models.CASCADE, related_name='horse_links')

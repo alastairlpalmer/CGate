@@ -39,34 +39,43 @@ def reset_id_sequence(model, using=None):
                 cursor.execute(sql)
 
 
+def make_default_organisation(organisation_model, business_settings_model, using=DEFAULT_DB_ALIAS):
+    """Organisation 1, made if it does not exist. Returns (organisation, made).
+
+    Takes the model classes, so that the post_migrate handler can give the
+    models of the migration state (organisations.signals).
+    """
+    manager = organisation_model._default_manager.db_manager(using)
+    organisation = manager.filter(pk=DEFAULT_ORGANISATION_ID).first()
+    if organisation is not None:
+        return organisation, False
+    name = FALLBACK_NAME
+    if business_settings_model is not None:
+        name = (
+            business_settings_model._default_manager.db_manager(using)
+            .filter(pk=1).values_list('business_name', flat=True).first()
+            or FALLBACK_NAME
+        )
+    with transaction.atomic(using=using):
+        organisation, made = manager.get_or_create(
+            pk=DEFAULT_ORGANISATION_ID,
+            defaults={'name': name, 'slug': slug_for(name), 'status': 'active'},
+        )
+        if made:
+            reset_id_sequence(organisation_model, using=using)
+    return organisation, made
+
+
 class OrganisationManager(models.Manager):
     def default(self):
         """Organisation 1, made if it does not exist.
 
-        Production has it from migration 0002. A test database is built
-        without migrations, so the first call in a test makes it.
+        Production has it from migration 0002. Every other database gets it
+        after ``migrate`` and after ``flush`` (organisations.signals), so
+        each test starts with it.
         """
-        try:
-            return self.get(pk=DEFAULT_ORGANISATION_ID)
-        except self.model.DoesNotExist:
-            pass
         from core.models import BusinessSettings
-        name = (
-            BusinessSettings.objects.filter(pk=1).values_list('business_name', flat=True).first()
-            or FALLBACK_NAME
-        )
-        with transaction.atomic(using=self.db):
-            organisation, created = self.get_or_create(
-                pk=DEFAULT_ORGANISATION_ID,
-                defaults={
-                    'name': name,
-                    'slug': slug_for(name),
-                    'status': Organisation.Status.ACTIVE,
-                },
-            )
-            if created:
-                reset_id_sequence(self.model, using=self.db)
-        return organisation
+        return make_default_organisation(self.model, BusinessSettings, using=self.db)[0]
 
 
 class Organisation(models.Model):

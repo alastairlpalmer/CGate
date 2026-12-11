@@ -2,7 +2,7 @@
 
 The list is docs/MULTI_TENANCY_MODELS.md. A test (organisations/tests/
 test_registry.py) fails when a model is not here, or when a yard model has
-no ``organisation`` key. So a model that is added later is put in a group
+no ``organisation`` key (organisations/fields.py). So a model that is added later is put in a group
 on the day it is added.
 
 A history table (django-simple-history) and a proxy model follow the model
@@ -158,101 +158,6 @@ MODEL_GROUPS = {
     'organisations.Membership': TENANCY,
     'organisations.Organisation': TENANCY,
 }
-
-# The models that existed before the key did. Wave 0, step 2 adds the key
-# to them; take each one out of this list when it gets its key, and the
-# list ends empty. Do not add a model here: a model made from now on gets
-# its key on the day it is made.
-KEY_NOT_YET_ADDED = frozenset({
-    'billing.ChargePayer',
-    'billing.ChargeRequest',
-    'billing.ExtraCharge',
-    'billing.FeedOut',
-    'billing.FeedStock',
-    'billing.ServiceItem',
-    'billing.ServiceProvider',
-    'billing.YardCost',
-    'core.AttentionDismissal',
-    'core.AuditEvent',
-    'core.BusinessSettings',
-    'core.CalendarEntry',
-    'core.DashboardPreference',
-    'core.Document',
-    'core.FailedTask',
-    'core.Horse',
-    'core.HorseIdentifier',
-    'core.HorseOwnership',
-    'core.HorsePhoto',
-    'core.Location',
-    'core.LocationBoundaryHistory',
-    'core.LocationUsagePeriod',
-    'core.Owner',
-    'core.OwnershipShare',
-    'core.Placement',
-    'core.PlacementPayer',
-    'core.RatePrice',
-    'core.RateType',
-    'core.Role',
-    'core.SiteSettings',
-    'core.Stable',
-    'core.StableStay',
-    'core.Turnout',
-    'cvet.PracticeYardLink',
-    'health.BreedingRecord',
-    'health.ConditionPhoto',
-    'health.Covering',
-    'health.FarrierJob',
-    'health.FarrierNote',
-    'health.FarrierVisit',
-    'health.FoalNote',
-    'health.HorseMeasurement',
-    'health.MedicalCondition',
-    'health.PregnancyScan',
-    'health.ProviderVisit',
-    'health.Treatment',
-    'health.TreatmentPhoto',
-    'health.Vaccination',
-    'health.VaccinationType',
-    'health.VetVisit',
-    'health.VisitPhoto',
-    'health.WormEggCount',
-    'health.WormingTreatment',
-    'invoicing.Invoice',
-    'invoicing.InvoiceLineItem',
-    'invoicing.Payment',
-    'notifications.Notification',
-    'owner_updates.OwnerLink',
-    'owner_updates.OwnerUpdate',
-    'owner_updates.RaceEntry',
-    'pedigree.ImportBatch',
-    'pedigree.ImportRow',
-    'pedigree.PedigreeHorse',
-    'pedigree.PedigreeMerge',
-    'pedigree.ProposedChange',
-    'staff.Certificate',
-    'staff.DayMark',
-    'staff.EnteredWeek',
-    'staff.MonthLock',
-    'staff.Shift',
-    'staff.StaffMember',
-    'staff.WorkDay',
-    'training.Activity',
-    'training.DayNote',
-    'training.HorseTraining',
-    'training.Lot',
-    'training.LotDay',
-    'training.LotMember',
-    'training.LotWeekPlan',
-    'training.Rider',
-    'training.TrainingNote',
-    'training.TrainingSettings',
-    'training.Venue',
-    'training.WorkType',
-    'xero_integration.XeroConnection',
-    'xero_integration.XeroContactMapping',
-    'xero_integration.XeroInvoiceSync',
-})
-
 
 def label(model):
     """'app_label.ModelName' for a model class."""

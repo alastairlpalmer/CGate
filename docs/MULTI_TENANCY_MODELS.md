@@ -34,18 +34,25 @@ same count: 111 models, plus 21 history tables. Wave 0 then added
 table (`django-simple-history`) copies the fields of its model, so it gets
 the key with its model.
 
+Since wave 0, step 2, all 87 models have the key. Each one has the same
+field, `organisation = organisation_key()` (`organisations/fields.py`):
+
+- a key to `Organisation`, `on_delete=PROTECT`;
+- `editable=False`: no form takes the yard from what a person sends;
+- a value is needed, except on `AuditEvent` and `FailedTask`;
+- wave 0 only: a new row with no current yard gets organisation 1, and
+  the database fills in 1 when an insert has no value. Wave 3 removes
+  both.
+
 The test `organisations/tests/test_registry.py` runs in CI. It fails when:
 
 - a model is in no group;
 - a yard model has no `organisation` key, or the key is wrong: not
-  `on_delete=PROTECT`, or empty where it must have a value;
+  `on_delete=PROTECT`, editable in a form, or empty where it must have
+  a value;
 - a model of a person, C-vet or the platform has the key.
 
-The 87 models that existed before the key are in `KEY_NOT_YET_ADDED`.
-Step 2 of wave 0 adds the key to them, and takes each one out of that
-list. The list can only get shorter: a model in it that has the key
-fails the test. So a model made from now on gets its key on the day it
-is made.
+So a model made from now on gets its key on the day it is made.
 
 ## 2. The models
 

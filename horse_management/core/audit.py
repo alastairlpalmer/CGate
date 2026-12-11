@@ -301,9 +301,10 @@ def _build(candidates, limit):
             for p in model.history.filter(history_id__in=prev_ids):
                 prevs[(model, p.history_id)] = p
         built = [(r, r.history_object) for r in records]
+        # Not the organisation key: every row on the page is the same yard's.
         foreign = [
             f.name for f in model._meta.concrete_fields
-            if f.many_to_one and not f.name.startswith('history')
+            if f.many_to_one and not f.name.startswith('history') and f.name != 'organisation'
         ]
         if foreign:
             try:

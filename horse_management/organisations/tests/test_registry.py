@@ -5,10 +5,10 @@ here fails for a model you added: put the model in a group in
 organisations/registry.py (the groups are in docs/MULTI_TENANCY_MODELS.md).
 A yard model needs the key from the day it is made:
 
-    organisation = models.ForeignKey(
-        'organisations.Organisation', on_delete=models.PROTECT,
-        related_name='+',
-    )
+    from organisations.fields import organisation_key
+
+    class NewThing(models.Model):
+        organisation = organisation_key()
 """
 
 from unittest.mock import patch
@@ -84,7 +84,7 @@ class ModelGroupTests(SimpleTestCase):
 
 
 class OrganisationKeyTests(SimpleTestCase):
-    """The ratchet: the list of models with no key can only get shorter."""
+    """Each yard model has the key, made by organisations.fields.organisation_key."""
 
     def test_yard_models_have_the_key(self):
         problems = []
@@ -93,7 +93,7 @@ class OrganisationKeyTests(SimpleTestCase):
                 continue  # a history table copies the key of its model
             name = registry.label(model)
             group = registry.group_of(model)
-            if group not in registry.KEY_GROUPS or name in registry.KEY_NOT_YET_ADDED:
+            if group not in registry.KEY_GROUPS:
                 continue
             field = key_field(model)
             if field is None:
@@ -104,28 +104,15 @@ class OrganisationKeyTests(SimpleTestCase):
                 continue
             if field.remote_field.on_delete is not models.PROTECT:
                 problems.append(f"{name}: the key must be on_delete=PROTECT")
+            if field.editable:
+                # A form must never take the yard from what a person sends.
+                problems.append(f"{name}: the key must be editable=False")
             needs_value = group in registry.REQUIRED_KEY_GROUPS
             if needs_value and field.null:
                 problems.append(f"{name}: the key must not be empty (null=False)")
             if not needs_value and not field.null:
                 problems.append(f"{name}: the key must be able to be empty (null=True)")
         self.assertEqual(problems, [])
-
-    def test_models_waiting_for_the_key_do_not_have_it(self):
-        # When a model gets its key, take it out of KEY_NOT_YET_ADDED, so
-        # that the test above checks it from then on.
-        have_it = sorted(
-            name for name in registry.KEY_NOT_YET_ADDED
-            if key_field(apps.get_model(*name.split('.'))) is not None
-        )
-        self.assertEqual(have_it, [], "Take these out of KEY_NOT_YET_ADDED in organisations/registry.py.")
-
-    def test_models_waiting_for_the_key_are_yard_models(self):
-        wrong = sorted(
-            name for name in registry.KEY_NOT_YET_ADDED
-            if registry.all_model_groups().get(name) not in registry.KEY_GROUPS
-        )
-        self.assertEqual(wrong, [])
 
     def test_models_with_no_yard_have_no_key(self):
         # A person's or the platform's row that had the key would be hidden

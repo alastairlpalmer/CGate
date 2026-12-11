@@ -14,6 +14,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
+from organisations.fields import organisation_key
 
 
 class WorkTypeQuerySet(models.QuerySet):
@@ -23,6 +24,8 @@ class WorkTypeQuerySet(models.QuerySet):
 
 class WorkType(models.Model):
     """A kind of work the yard defines, for example "Canter" or "Horse walker"."""
+
+    organisation = organisation_key()
 
     class Kind(models.TextChoices):
         RIDDEN = 'ridden', 'Ridden'
@@ -101,6 +104,8 @@ class ActivityQuerySet(models.QuerySet):
 
 class Activity(models.Model):
     """One piece of work by one horse on one date."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         PLANNED = 'planned', 'Planned'
@@ -264,6 +269,8 @@ class Lot(models.Model):
     ``LotMember`` needs a horse to be a standing member.
     """
 
+    organisation = organisation_key()
+
     name = models.CharField(max_length=60, unique=True)
     position = models.PositiveSmallIntegerField(default=0, help_text="Order in the day. Lower goes first.")
     usual_time = models.TimeField(null=True, blank=True)
@@ -291,6 +298,8 @@ class LotMember(models.Model):
     constraint. Read it through ``training.services.standing_lot``.
     """
 
+    organisation = organisation_key()
+
     lot = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name='members')
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='lot_members')
     position = models.PositiveSmallIntegerField(default=0)
@@ -308,6 +317,8 @@ class LotMember(models.Model):
 class HorseTraining(models.Model):
     """A horse's training settings. Made by the first POST that needs it,
     never by a GET. A horse with no row is Not in training."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         IN_WORK = 'in_work', 'In work'
@@ -357,6 +368,8 @@ class TrainingSettings(models.Model):
     row exists and never writes (principle 5.3).
     """
 
+    organisation = organisation_key()
+
     class BoardSource(models.TextChoices):
         LOTS = 'lots', 'From the lots'
         COPY = 'copy', 'Copy the last board'
@@ -395,6 +408,8 @@ class TrainingSettings(models.Model):
 
 class LotDay(models.Model):
     """One lot on one date: its work, time, notes, and whether it is done."""
+
+    organisation = organisation_key()
 
     class Status(models.TextChoices):
         PLANNED = 'planned', 'Planned'
@@ -445,6 +460,8 @@ class ActiveQuerySet(models.QuerySet):
 class Venue(models.Model):
     """Where the work happens, with its surface. For example "Woodchip gallop"."""
 
+    organisation = organisation_key()
+
     class Surface(models.TextChoices):
         ALL_WEATHER = 'all_weather', 'All-weather'
         WOODCHIP = 'woodchip', 'Woodchip'
@@ -473,6 +490,8 @@ class Venue(models.Model):
 class Rider(models.Model):
     """A person who rides or handles horses: a name, and a login if they have one (D5)."""
 
+    organisation = organisation_key()
+
     name = models.CharField(max_length=80)
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='rider',
@@ -497,6 +516,8 @@ class Rider(models.Model):
 
 class LotWeekPlan(models.Model):
     """The usual work of a lot on one day of the week, or no lot that day."""
+
+    organisation = organisation_key()
 
     WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -529,6 +550,8 @@ class TrainingNote(models.Model):
     record (module plan, 5.1). It follows ``health.FarrierNote``.
     """
 
+    organisation = organisation_key()
+
     horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='training_notes')
     date = models.DateField(default=timezone.localdate)
     text = models.TextField(max_length=2000)
@@ -559,6 +582,8 @@ class DayNote(models.Model):
     in the shared text. Saving empty text deletes the row
     (``training.services.set_day_note``).
     """
+
+    organisation = organisation_key()
 
     date = models.DateField(unique=True)
     text = models.CharField(max_length=300)
