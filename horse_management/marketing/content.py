@@ -854,7 +854,7 @@ CONTACT_SUPPORT = [
 # No name, company or place yet: add them when they are given
 # (docs/DESIGN_REVIEW.md, batch E).
 ABOUT = {
-    'heading': 'A horse CRM, built on our own farm',
+    'heading': 'A horse CRM, built by those doing it',
     'intro': 'Cgate keeps every horse, owner, job and bill in one place. We built it to run our own farm, '
              'across two sites.',
     'why_title': 'Why we built it',

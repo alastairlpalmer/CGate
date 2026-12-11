@@ -1,7 +1,7 @@
 {% extends "marketing/base.html" %}
 {% load humanize static %}
-{% block title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
-{% block og_title %}About Cgate: a horse CRM, built on our own farm | Cgate{% endblock %}
+{% block title %}About Cgate: a horse CRM, built by those doing it | Cgate{% endblock %}
+{% block og_title %}About Cgate: a horse CRM, built by those doing it | Cgate{% endblock %}
 {% block description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
 {% block og_description %}Cgate is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
 {% block content %}
@@ -37,7 +37,7 @@ work with a yard. The photos stay small on the screen.
             </h2>
             <div class="mt-6 flex flex-wrap justify-center gap-y-6 text-center sm:mt-8">
                 {% for number, words in stats %}
-                <p class="w-1/3 px-2 lg:w-1/6"><span class="block font-heading text-3xl font-semibold tabular-nums text-forest sm:text-5xl" data-count="{{ number }}">{{ number|intcomma }}</span><span class="mt-1 block text-xs leading-snug text-charcoal-light sm:text-sm">{{ words }}</span></p>
+                <p class="w-1/3 px-2 lg:w-1/7"><span class="block font-heading text-3xl font-semibold tabular-nums text-forest sm:text-5xl" data-count="{{ number }}">{{ number|intcomma }}</span><span class="mt-1 block text-xs leading-snug text-charcoal-light sm:text-sm">{{ words }}</span></p>
                 {% endfor %}
             </div>
             {# Where the numbers come from (your request of 11 December 2026). The cache in marketing/stats.py is one hour. #}
