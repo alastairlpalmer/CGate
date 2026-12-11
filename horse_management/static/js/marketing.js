@@ -33,20 +33,21 @@
     paint();
 })();
 
-// The Home heading: the kind of yard changes about every 2 seconds, round
-// and round (content.HERO_YARDS). The button beside it pauses and plays it
-// (WCAG 2.2.2), and it also waits while the pointer is on the heading or
-// the tab is hidden. With less motion asked for it does not move, and the
-// button stays hidden.
-(function () {
+// The words that change in Home's headings: the kind of yard in the hero
+// (content.HERO_YARDS), and the visit in the invoice section
+// (content.INVOICE_VISITS). Each changes about every 2 seconds, round and
+// round. The button beside it (in the same [data-rotate-box]) pauses and
+// plays it (WCAG 2.2.2), and it also waits while the pointer is on its
+// heading or the tab is hidden. With less motion asked for it does not
+// move, and the button stays hidden.
+document.querySelectorAll('[data-rotate]').forEach(function (word) {
     'use strict';
-    var word = document.querySelector('[data-rotate]');
-    if (!word) { return; }
     var words = word.getAttribute('data-rotate').split('|');
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || words.length < 2) { return; }
-    var heading = word.closest('h1') || word;
-    var toggle = document.querySelector('[data-rotate-toggle]');
+    var heading = word.closest('h1, h2') || word;
+    var box = word.closest('[data-rotate-box]');
+    var toggle = box && box.querySelector('[data-rotate-toggle]');
     var hovered = false;
     var paused = false;
     var at = 0;
@@ -72,7 +73,7 @@
             word.classList.remove('is-out');
         }, 250);
     }, 2000);
-})();
+});
 
 // Contact form (marketing/contact.html): after a send with errors, focus
 // moves to the summary of them, so a screen reader reads it out and the

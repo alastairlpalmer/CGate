@@ -135,6 +135,11 @@ L2H_HORSES = [
 # The section under the hero (decision of 10 December 2026, as Notion's
 # second section): the invoice animation that was in the hero, then three
 # short columns. True of the app today (RESULTS).
+# The visit in the heading of the invoice section on Home: "From a <visit> visit to a paid invoice".
+# The word changes about every 2 seconds, round and round, with a button to pause it (your request of
+# 11 December 2026). Each takes "a", not "an". Screen readers hear the whole list once.
+INVOICE_VISITS = ['farrier', 'vet', 'dentist', 'chiro', 'physio', 'saddler']
+INVOICE_VISITS_SAID = ', '.join(INVOICE_VISITS[:-1]) + ' or ' + INVOICE_VISITS[-1]
 INVOICE_POINTS = [
     ('Record it in the yard', 'Staff add a farrier visit or an extra to a horse from their phone. It goes on the '
      'owner\'s next invoice.'),

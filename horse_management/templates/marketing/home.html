@@ -11,7 +11,7 @@
 <section class="bg-white" aria-labelledby="hero-title">
     <div class="mk-container pb-10 pt-24 text-center sm:pb-14 sm:pt-32 lg:pt-36">
         {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
-        <div class="relative mx-auto w-fit px-12">
+        <div class="relative mx-auto w-fit px-12" data-rotate-box>
             <h1 id="hero-title" class="mk-h1 lg:text-[4.25rem]">
                 <span class="sr-only">Yard management software for {{ hero_yards_said }}</span>
                 <span aria-hidden="true">Software for<br><span class="mk-rotate text-forest" data-rotate="{{ hero_yards|join:'|' }}">{{ hero_yards|first }}</span></span>
@@ -33,7 +33,19 @@
 {# ── From the yard to a paid invoice (as Notion's second section): the animation that was in the hero, in the centre, then three short columns (content.INVOICE_POINTS) ── #}
 <section id="invoices" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="invoices-title">
     <div class="mk-container mk-section">
-        <h2 id="invoices-title" class="mk-h2 text-center" data-reveal>From a farrier visit to a paid invoice</h2>
+        {# The visit changes every 2 seconds (content.INVOICE_VISITS, js/marketing.js), with a button to pause it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
+        <div class="relative mx-auto w-fit max-w-full px-12" data-rotate-box data-reveal>
+            <h2 id="invoices-title" class="mk-h2 text-center">
+                <span class="sr-only">From a {{ invoice_visits_said }} visit to a paid invoice</span>
+                <span aria-hidden="true">From a <span class="mk-rotate text-saddle" data-rotate="{{ invoice_visits|join:'|' }}">{{ invoice_visits|first }}</span> visit to a paid invoice</span>
+            </h2>
+            <button type="button" data-rotate-toggle aria-pressed="false" hidden
+                    class="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-charcoal/50 transition-colors hover:bg-charcoal/5 hover:text-charcoal">
+                <span class="sr-only" data-rotate-label>Pause the changing words</span>
+                <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+            </button>
+        </div>
         <div class="relative mx-auto mt-8 max-w-[620px] sm:mt-12">
             {# A few small parts of the job round the animation; each settles in once (marketing.input.css). #}
             <span class="mk-float is-a" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="horses" cls="h-5 w-5" %}</span>
