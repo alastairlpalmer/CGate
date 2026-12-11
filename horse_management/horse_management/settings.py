@@ -128,6 +128,12 @@ if ORGANISATION_SCOPE not in ('warn', 'quiet', 'strict'):
         f"ORGANISATION_SCOPE must be warn, quiet or strict, not {ORGANISATION_SCOPE!r}"
     )
 
+# Postgres row-level security under the yard manager (organisations/rls.py):
+# a policy on each yard table, and the yard set in front of each statement.
+# Off in production until wave 3, which gives the app a database user that
+# cannot bypass it. CI runs the Postgres tests with it on (test_settings_pg).
+ORGANISATION_RLS = env.bool('ORGANISATION_RLS', default=False)
+
 # Only add celery apps when not on Vercel (no worker process there)
 if not os.environ.get('VERCEL'):
     INSTALLED_APPS += [
