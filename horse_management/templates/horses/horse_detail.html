@@ -635,6 +635,10 @@
             </div>
             {% endif %}
 
+            {% if diary_notes or feature_access.horses.full %}
+            {% include 'horses/partials/diary_card.html' %}
+            {% endif %}
+
             {% if measurements %}
             {% include 'horses/partials/measurements_card.html' %}
             {% endif %}

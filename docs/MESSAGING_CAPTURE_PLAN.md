@@ -40,7 +40,7 @@ More:
 | Rule | Why |
 |---|---|
 | Only a linked account is heard. | Any person can find a bot in Telegram. |
-| A photo needs Full on Horses. A note needs Full on Training, and `TRAINING_ENABLED` on. | The same as the app. |
+| A photo or a note needs Full on Horses. | The same as the Photos card and the Diary card of the horse page. |
 | The role is read again when the record is saved, and at Undo. | A role can change after the message. |
 | A user who is not active has no link. | Stops a person who left the yard. |
 | The person selects the horse. Nothing is guessed. | A photo on the wrong horse is worse than one more tap. |
@@ -55,10 +55,13 @@ Where the records go:
   the same checks as an upload in the app (`core.photos.check_upload`: type,
   size, HEIC to JPEG, location data removed). Undo is the soft delete of the
   app, so the photo is in **Recently deleted**.
-- **A note** is a `training.TrainingNote`: the training notes of the horse,
-  and the Training card on the horse page. Cgate has no other dated note
-  for a horse. Decision for the owner: if notes from Telegram are useful,
-  a general "horse note" could come later.
+- **A note** is a `core.HorseNote`: the **Diary** card on the page of the
+  horse. Each note has the date, the time and the name of the person. A
+  person with Full on Horses can add a note on the card too, and delete one.
+  Until 12 Dec 2026 a note was a training note. That was wrong for a yard:
+  the Training card shows only for a horse with a training record, so a note
+  about a different horse was saved but not seen. Notes sent before that
+  date are still on the training profile of the horse.
 
 ## 4. How it is built
 
@@ -163,7 +166,7 @@ photos and notes stay.
    and a type. Look at the Photos card of the horse in Cgate.
 3. Select **Undo**. The photo goes from the card, and is in Recently
    deleted.
-4. Type a note. Select the horse. Look at the Training card of the horse.
+4. Type a note. Select the horse. Look at the Diary card of the horse.
 5. Send a photo "as a file" from an iPhone (HEIC). It must show in Cgate.
 6. From a Telegram account that is not linked, send a message. The bot
    must give the steps only.

@@ -83,7 +83,7 @@
             {% if can_add_photo or can_add_note %}
             <ul class="list-disc pl-5 space-y-1">
                 {% if can_add_photo %}<li><strong>A photo.</strong> Select the horse and the type of photo. It goes to the Photos of the horse.</li>{% endif %}
-                {% if can_add_note %}<li><strong>A text note.</strong> Select the horse. It goes to the training notes of the horse.</li>{% endif %}
+                {% if can_add_note %}<li><strong>A text note.</strong> Select the horse. It goes to the Diary on the page of the horse.</li>{% endif %}
             </ul>
             {% if not can_add_photo %}<p class="text-sage">Your role cannot add photos.</p>{% endif %}
             {% if not can_add_note %}<p class="text-sage">Your role cannot add notes.</p>{% endif %}

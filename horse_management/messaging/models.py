@@ -122,6 +122,9 @@ class Capture(models.Model):
     horse = models.ForeignKey('core.Horse', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     category = models.CharField(max_length=20, blank=True)
     photo = models.ForeignKey('core.HorsePhoto', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # The saved note: the Diary of the horse (core.HorseNote).
+    horse_note = models.ForeignKey('core.HorseNote', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # Before 12 Dec 2026 a note was saved as a training note.
     note = models.ForeignKey('training.TrainingNote', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     created_at = models.DateTimeField(auto_now_add=True)
     saved_at = models.DateTimeField(null=True, blank=True)

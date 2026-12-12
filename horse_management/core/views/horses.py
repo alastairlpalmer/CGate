@@ -81,6 +81,9 @@ from .locations import (
 from ..search import fuzzy_horse_ids
 from ._next import safe_next
 from ._popup import is_popup_request, popup_saved_response
+
+# Notes on the Diary card of the horse page.
+DIARY_NOTES = 10
 from ._undo import group_move_undo_url, undo_tag
 
 
@@ -1549,6 +1552,10 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         # strip; Record training stays in the Record card (21 Nov 2026).
         # Ask that first: the card costs eight queries, and most horses in
         # a livery yard have no training record (phone plan, item B6).
+        # The Diary card: the newest dated notes (core/views/notes.py).
+        context['diary_notes'] = list(horse.diary_notes.select_related('created_by')[:DIARY_NOTES + 1])
+        context['diary_more'] = len(context['diary_notes']) > DIARY_NOTES
+        context['diary_notes'] = context['diary_notes'][:DIARY_NOTES]
         context['show_training_card'] = bool(
             training_horse.timeline_activities(self.request.user, horse, 1)
         )

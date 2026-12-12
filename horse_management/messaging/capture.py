@@ -13,8 +13,8 @@ A second messaging app needs only a new adapter.
 Rules (docs/MESSAGING_CAPTURE_PLAN.md):
 
 - A message counts only from a linked account (``ChatLink``).
-- The user's role decides: Full on Horses to add a photo, Full on Training
-  to add a note. The role is read again when the record is saved.
+- The user's role decides: Full on Horses to add a photo or a note. The
+  role is read again when the record is saved.
 - The person always selects the horse from buttons. Nothing is guessed.
 - Each saved record has an Undo button for 24 hours.
 """
@@ -28,13 +28,11 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from core import audit
-from core.models import AuditEvent, Horse, HorsePhoto
+from core.models import AuditEvent, Horse, HorseNote, HorsePhoto
 from core.permissions import LEVEL_FULL, has_feature_access
 from core.photos import check_upload
 from core.ratelimit import allow
 from organisations.context import organisation_context
-from training.access import training_on
-from training.models import TrainingNote
 
 from .models import Capture, ChatLink, LinkCode, hash_code
 
@@ -94,7 +92,9 @@ def can_add_photo(user):
 
 
 def can_add_note(user):
-    return user.is_active and training_on() and has_feature_access(user, 'training', LEVEL_FULL)
+    # A note is a Diary note of the horse (core.HorseNote): the same
+    # access as the Diary card of the horse page.
+    return can_add_photo(user)
 
 
 # ── Linking ──────────────────────────────────────────────────────────────
@@ -210,8 +210,6 @@ def new_text(link, text, message_ref):
         # The text is the name of the horse for the photo or note before it.
         return _ask_horse(waiting, query=text)
     if not can_add_note(link.user):
-        if can_add_photo(link.user):
-            return Reply('Your role in Cgate cannot add notes. You can send a photo.')
         return Reply('Your role in Cgate cannot add notes or photos. Speak to an administrator of your yard.')
     if len(text) > NOTE_MAX:
         return Reply(f'This note is too long ({len(text)} characters). The limit is {NOTE_MAX}.')
@@ -412,10 +410,10 @@ def _save_note(capture):
     user = capture.link.user
     if not can_add_note(user):
         return Reply('Your role in Cgate cannot add notes now. Nothing is saved.', replace=True)
-    note = TrainingNote.objects.create(
+    note = HorseNote.objects.create(
         horse=capture.horse, text=capture.text, created_by=user, organisation_id=capture.organisation_id,
     )
-    _mark_saved(capture, note=note)
+    _mark_saved(capture, horse_note=note)
     return Reply(f'Saved: note for {capture.horse.name}.', _undo_button(capture), replace=True)
 
 
@@ -438,10 +436,13 @@ def _undo(capture):
     else:
         if not can_add_note(user):
             return Reply('Your role in Cgate cannot do this now.', notice=True)
-        if capture.note is not None:
-            capture.note.delete()
-            capture.note = None
+        # ``note``: a training note, from before notes went to the Diary.
+        for name in ('horse_note', 'note'):
+            record = getattr(capture, name)
+            if record is not None:
+                record.delete()
+                setattr(capture, name, None)
         text = f'Undone. The note for {horse} is removed.'
     capture.state = Capture.State.UNDONE
-    capture.save(update_fields=['state', 'note'])
+    capture.save(update_fields=['state', 'note', 'horse_note'])
     return Reply(text, replace=True)
