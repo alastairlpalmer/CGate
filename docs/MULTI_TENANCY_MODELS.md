@@ -15,7 +15,7 @@ until wave 2.
 
 | Group | Models | What happens |
 |---|---|---|
-| Yard data | 84 | Gets the `organisation` key. Every query is for the current yard. |
+| Yard data | 85 | Gets the `organisation` key. Every query is for the current yard. |
 | Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
@@ -23,9 +23,9 @@ until wave 2.
 | Replaced | 1 | See the note. |
 | Platform | 4 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
-| **Total** | **116** | |
+| **Total** | **117** | |
 
-So **90 models get the key**: the 84 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
+So **91 models get the key**: the 85 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
 
 How the list was made: every model class in a `models.py` file, with
 its links to other models (a script reads the code). Django gave the
@@ -86,6 +86,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `core` | `RateType` |  |
 | `core` | `RatePrice` |  |
 | `core` | `Placement` |  |
+| `core` | `HorseNote` | Added 12 Dec 2026. The Diary of a horse. |
 | `core` | `HorseOwnership` |  |
 | `core` | `OwnershipShare` |  |
 | `core` | `PlacementPayer` |  |

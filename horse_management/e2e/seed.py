@@ -11,6 +11,7 @@ that one test does not change what another test counts:
 | 59, 68 | injury_flow, then injury_more (it reads the injuries that injury_flow made) |
 | 1 to 5, 7 | injury_more |
 | 41, 50 | injury_edge |
+| 6 | horse_diary (it adds one note and deletes it) |
 | 8, 9 | visit_injury_link |
 | 12, 13 | injury_tile |
 | 14, 15 | visit_vaccinations |
