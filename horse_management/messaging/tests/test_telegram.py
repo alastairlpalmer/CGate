@@ -19,7 +19,7 @@ from django.urls import reverse
 from PIL import Image
 
 from core.models import Horse, HorsePhoto
-from core.roles_testutils import make_admin
+from core.roles_testutils import make_admin, make_user_with_access
 from messaging import capture, telegram
 from messaging.models import ChatLink, LinkCode, Platform
 from training.models import TrainingNote
@@ -293,6 +293,10 @@ class AccountPageTests(TestCase):
         self.user = make_admin('sam')
         self.client.force_login(self.user)
         self.url = reverse('telegram_account')
+        # An administrator's page asks Telegram for the state of the bot.
+        patcher = patch.object(telegram, 'call', return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_sign_in_is_needed(self):
         self.client.logout()
@@ -322,6 +326,65 @@ class AccountPageTests(TestCase):
         ChatLink.objects.create(user=self.user, platform=Platform.TELEGRAM, external_id='501')
         self.client.post(self.url, {'action': 'unlink'})
         self.assertEqual(list(ChatLink.objects.all()), [other])
+
+
+@override_settings(**ON)
+class ConnectTests(TestCase):
+    """An administrator connects the bot to the app from the page."""
+
+    URL = 'https://testserver/messaging/telegram/webhook/'
+
+    def setUp(self):
+        self.url = reverse('telegram_account')
+        self.calls = []
+        self.hook = ''
+        patcher = patch.object(telegram, 'call', side_effect=self.fake_call)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def fake_call(self, method, payload=None):
+        self.calls.append((method, payload))
+        if method == 'getWebhookInfo':
+            return {'url': self.hook}
+        if method == 'getMe':
+            return {'username': 'cgate_test_bot'}
+        if method == 'setWebhook':
+            self.hook = payload['url']
+        return True
+
+    def test_an_administrator_connects_the_bot(self):
+        self.client.force_login(make_admin('sam'))
+        response = self.client.get(self.url, secure=True)
+        self.assertContains(response, 'Not connected.')
+        self.client.post(self.url, {'action': 'connect'}, secure=True)
+        payload = dict(self.calls)['setWebhook']
+        self.assertEqual((payload['url'], payload['secret_token']), (self.URL, 'hook-secret'))
+        response = self.client.get(self.url, secure=True)
+        self.assertContains(response, 'Connected.')
+        self.assertNotContains(response, 'Connect the bot')
+        self.assertNotContains(response, 'hook-secret')
+
+    def test_a_person_with_no_settings_access_cannot(self):
+        self.client.force_login(make_user_with_access('groom', horses='full'))
+        self.assertNotContains(self.client.get(self.url, secure=True), 'Connection to the bot')
+        self.client.post(self.url, {'action': 'connect'}, secure=True)
+        self.assertEqual(self.calls, [])
+
+    def test_a_wrong_bot_name_is_reported(self):
+        self.client.force_login(make_admin('sam'))
+        with override_settings(TELEGRAM_BOT_USERNAME='other_bot'):
+            response = self.client.post(self.url, {'action': 'connect'}, secure=True, follow=True)
+        self.assertContains(response, 'TELEGRAM_BOT_USERNAME must be cgate_test_bot')
+        self.assertNotIn('setWebhook', dict(self.calls))
+
+    def test_http_is_refused(self):
+        self.assertIn('https://', telegram.set_webhook('http://yard.example/x'))
+        self.assertEqual(self.calls, [])
+
+    def test_telegram_does_not_answer(self):
+        self.client.force_login(make_admin('sam'))
+        with patch.object(telegram, 'call', return_value=None):
+            self.assertContains(self.client.get(self.url, secure=True), 'Telegram did not answer.')
 
 
 @override_settings(**ON, SITE_URL='https://yard.example')
