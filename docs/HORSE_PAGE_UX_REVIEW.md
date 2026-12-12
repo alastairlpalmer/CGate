@@ -112,7 +112,9 @@ Phase 5 notes:
   count "High" level badge stays red: it is shared with the health pages
   and keeps High apart from Moderate.
 - F5: the Timeline's breeding line uses the shared badge (breeding is no
-  longer in the horse page Timeline, see A3).
+  longer in the horse page Timeline, see A3). Changed on 12 Dec 2026:
+  training and breeding are on the Timeline again, because the Timeline
+  is the full record (`HORSE_TIMELINE_RECORD.md`).
 - F6: the location pin, Depart (`#i-gate`), trash and the condition heart
   come from the icon sprite (`i-pin` and `i-heart` are new).
 - F7: the banner names More, then Depart…; the key says "Overdue: the next

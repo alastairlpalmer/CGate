@@ -1,0 +1,37 @@
+{% load ui_extras %}
+{% comment %}
+The details of a Timeline row of the full record (core/horse_record.py,
+docs/HORSE_TIMELINE_RECORD.md): a Diary note, a training note, the photos
+of a day, a measurement, a document, a departure.
+Needs: event, horse, feature_access.
+{% endcomment %}
+{% if event.type == 'note' %}
+<p class="text-charcoal break-words" data-testid="timeline-note">{{ event.obj.text|linebreaksbr }}</p>
+<p class="text-sage text-xs mt-0.5">{% if event.obj.author %}{{ event.obj.author }} &middot; {% endif %}{{ event.obj.created_at|date:"H:i" }}</p>
+
+{% elif event.type == 'training_note' %}
+<p class="text-charcoal break-words" data-testid="timeline-training-note">{{ event.obj.text|linebreaksbr }}</p>
+{% if event.obj.created_by %}<p class="text-sage text-xs mt-0.5">{{ event.obj.created_by.get_full_name|default:event.obj.created_by.get_username }}</p>{% endif %}
+
+{% elif event.type == 'photos' %}
+<p class="text-charcoal font-medium">{{ event.obj.label }}</p>
+{% for note in event.obj.notes %}<p class="text-sm text-charcoal-light mt-0.5" data-testid="timeline-photo-note">{{ note }}</p>{% endfor %}
+{% include 'health/partials/_photo_strip.html' with photos=event.obj.photos title=horse.name group='timeline-day' key=event.obj.key of=horse.name %}
+
+{% elif event.type == 'measurement' %}
+<p class="text-charcoal font-medium dot-list" data-testid="timeline-measurement">
+    {% if event.obj.weight_kg is not None %}<span class="tabular-nums">{{ event.obj.weight_kg|floatformat:"-1" }} kg</span>{% endif %}
+    {% if event.obj.height_inches %}<span>{{ event.obj.height_inches|height_hh }}</span>{% endif %}
+    {% if event.obj.body_condition is not None %}<span>Body condition {{ event.obj.body_condition|floatformat:"-1" }} of 5</span>{% endif %}
+    {% if event.obj.girth_cm is not None %}<span class="tabular-nums">Girth {{ event.obj.girth_cm|floatformat:"-1" }} cm</span>{% endif %}
+</p>
+{% if event.obj.notes %}<p class="text-sage text-xs mt-0.5">{{ event.obj.notes|truncatechars:140 }}</p>{% endif %}
+
+{% elif event.type == 'document' %}
+<p class="text-charcoal font-medium"><a href="{% url 'document_open' event.obj.pk %}" target="_blank" rel="noopener" class="link" hx-boost="false">{{ event.obj.title }}</a></p>
+<p class="text-sage text-xs mt-0.5">{{ event.obj.get_doc_type_display }} &middot; added{% if event.obj.uploaded_by %} by {{ event.obj.uploaded_by.get_full_name|default:event.obj.uploaded_by.get_username }}{% endif %}{% if event.obj.expiry_date %} &middot; expires {{ event.obj.expiry_date|date:"j M Y" }}{% endif %}</p>
+
+{% elif event.type == 'departure' %}
+<p class="text-charcoal font-medium">Left {{ event.obj.location.name }}</p>
+<p class="text-sage text-xs mt-0.5">The stay started on {{ event.obj.start_date|date:"j M Y" }}.</p>
+{% endif %}

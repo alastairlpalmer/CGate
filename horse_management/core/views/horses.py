@@ -50,7 +50,7 @@ from health.models import (
 from health.visit_photos import with_photos
 from training import horse as training_horse
 
-from core import photo_details
+from core import horse_record, photo_details
 from ..forms import (
     ArrivalForm,
     HorseForm,
@@ -1181,7 +1181,8 @@ def build_horse_timeline(
     *, placements, vaccinations, farrier_visits, worming_treatments,
     egg_counts, vet_visits, breeding_records=(), farrier_notes=(),
     stable_stays=(), activities=(), conditions=(), status_changes=(),
-    treatments=(), photo_days=(),
+    treatments=(), photo_days=(), notes=(), training_notes=(), photos=(),
+    measurements=(), documents=(), departures=(),
 ):
     """One list of dated events, newest first.
 
@@ -1232,6 +1233,21 @@ def build_horse_timeline(
         timeline.append({'type': 'treatment', 'date': treatment.date, 'obj': treatment})
     for group in photo_days:
         timeline.append({'type': 'condition_photos', 'date': group.day, 'obj': group})
+    # The full record (docs/HORSE_TIMELINE_RECORD.md): each note, photo,
+    # weight and document of the horse, and the days it left the yard.
+    for note in notes:
+        timeline.append({'type': 'note', 'date': horse_record.local_day(note.created_at), 'obj': note})
+    for note in training_notes:
+        timeline.append({'type': 'training_note', 'date': note.date, 'obj': note})
+    for group in photos:
+        timeline.append({'type': 'photos', 'date': group.day, 'obj': group})
+    for measurement in measurements:
+        timeline.append({'type': 'measurement', 'date': measurement.date, 'obj': measurement})
+    for document in documents:
+        timeline.append(
+            {'type': 'document', 'date': horse_record.local_day(document.uploaded_at), 'obj': document})
+    for placement in departures:
+        timeline.append({'type': 'departure', 'date': placement.end_date, 'obj': placement})
     timeline.sort(key=lambda e: e['date'], reverse=True)
     # Only the newest record of a kind can be overdue: an old booster's next
     # due date is in the past for ever once the horse has had the next one.
@@ -1312,9 +1328,13 @@ def horse_neighbours(horse):
 TIMELINE_FILTERS = (
     ('placement', 'Placements'), ('vaccination', 'Vaccinations'), ('farrier', 'Farrier'),
     ('vet_visit', 'Vet visits'), ('condition', 'Conditions'), ('breeding', 'Breeding'), ('worming', 'Worming'),
-    ('training', 'Training'),
+    ('training', 'Training'), ('notes', 'Notes & photos'), ('measurement', 'Weights'),
+    ('document', 'Documents'),
 )
 TIMELINE_FILTER_OF = {
+    # A Diary note, a training note and the photos of a day are what a
+    # person said about the horse: one pill (docs/HORSE_TIMELINE_RECORD.md).
+    'note': 'notes', 'training_note': 'notes', 'photos': 'notes', 'departure': 'placement',
     'stable': 'placement', 'egg_count': 'worming', 'farrier_note': 'farrier', 'training_status': 'training',
     # The care of an injury and its photos go with the injury (docs/INJURY_CARE_PLAN.md, 2.1).
     'treatment': 'condition', 'condition_photos': 'condition',
@@ -1338,6 +1358,8 @@ TIMELINE_LABELS = {
     'breeding': 'breeding', 'worming': 'worming', 'egg_count': 'egg count', 'training': 'training',
     'condition': 'condition', 'training_status': 'training status',
     'treatment': 'treatment', 'condition_photos': 'photos',
+    'note': 'note', 'training_note': 'training note', 'photos': 'photos',
+    'measurement': 'weight and condition', 'document': 'document', 'departure': 'departure',
 }
 
 
@@ -1375,6 +1397,14 @@ def _timeline_capped(user, horse, context):
         ('worming', context['worming_treatments'], 10, 'Showing the last 10 wormings.', link('worming_list')),
         ('condition', context['treatments'], TREATMENTS_ON_TIMELINE,
          f'Showing the last {TREATMENTS_ON_TIMELINE} treatments.', ''),
+        ('notes', context['timeline_notes'], horse_record.NOTES,
+         f'Showing the last {horse_record.NOTES} Diary notes.', ''),
+        ('training', context['timeline_activities'], horse_record.ACTIVITIES,
+         f'Showing the last {horse_record.ACTIVITIES} training records.', ''),
+        ('measurement', context['timeline_measurements'], horse_record.MEASUREMENTS,
+         f'Showing the last {horse_record.MEASUREMENTS} measurements.', ''),
+        ('document', context['documents'], horse_record.DOCUMENTS,
+         f'Showing the last {horse_record.DOCUMENTS} documents.', ''),
     )
     return [{'filter': key, 'text': text, 'url': url}
             for key, rows, cap, text, url in caps if len(rows) >= cap]
@@ -1542,28 +1572,40 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             from health.measurements import summary
             context['measurements'] = summary(horse)
 
-        # Training and breeding are not in the Timeline: a role that may see
-        # them has their own cards on this page (Training, In foal, Breeding
-        # history), so the Timeline does not show them a second time (UX
-        # review A3). A role that may not see them gets none of them anyway.
+        # The Timeline is the full record of the horse
+        # (docs/HORSE_TIMELINE_RECORD.md, 12 Dec 2026): training, breeding,
+        # notes, photos, weights and documents are rows of it, and each has
+        # its own card on this page also. This replaces UX review A3, which
+        # left training and breeding out. A role that may not see a kind
+        # gets no rows of it.
         # The Training card shows only once the horse has a training record
         # (done or did not work, today or earlier): the rows the Timeline
-        # would list. A horse that has never trained gets no empty 28-day
+        # lists. A horse that has never trained gets no empty 28-day
         # strip; Record training stays in the Record card (21 Nov 2026).
         # Ask that first: the card costs eight queries, and most horses in
         # a livery yard have no training record (phone plan, item B6).
-        # The Diary card: the newest dated notes (core/views/notes.py).
-        context['diary_notes'] = list(horse.diary_notes.select_related('created_by')[:DIARY_NOTES + 1])
-        context['diary_more'] = len(context['diary_notes']) > DIARY_NOTES
-        context['diary_notes'] = context['diary_notes'][:DIARY_NOTES]
-        context['show_training_card'] = bool(
-            training_horse.timeline_activities(self.request.user, horse, 1)
-        )
+        user = self.request.user
+        activities = training_horse.timeline_activities(user, horse, horse_record.ACTIVITIES)
+        context['timeline_activities'] = activities
+        context['show_training_card'] = bool(activities)
         context['training_card'] = (
-            training_horse.training_card(self.request.user, horse)
+            training_horse.training_card(user, horse)
             if context['show_training_card']
-            else training_horse.training_actions(self.request.user)
+            else training_horse.training_actions(user)
         )
+        # The Diary card shows the newest notes (core/views/notes.py); the
+        # Timeline shows more of them, from the same query.
+        notes = list(horse.diary_notes.select_related('created_by')[:horse_record.NOTES])
+        context['timeline_notes'] = notes
+        context['diary_more'] = len(notes) > DIARY_NOTES
+        context['diary_notes'] = notes[:DIARY_NOTES]
+        training_notes = list(
+            horse.training_notes.select_related('created_by')[:horse_record.TRAINING_NOTES]
+        ) if training_horse.can_see_training(user) else []
+        # The Documents card and the Timeline: one query for the two.
+        context['documents'] = list(horse.documents.select_related('uploaded_by'))
+        context['timeline_measurements'] = (
+            context['measurements']['recent'][:horse_record.MEASUREMENTS] if context['measurements'] else [])
         context['timeline_events'] = build_horse_timeline(
             placements=context['placements'],
             vaccinations=context['vaccinations'],
@@ -1571,14 +1613,20 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             worming_treatments=context['worming_treatments'],
             egg_counts=context['egg_counts'],
             vet_visits=context['vet_visits'],
-            breeding_records=[],
+            breeding_records=context.get('breeding_records', []),
             farrier_notes=list(horse.farrier_notes.select_related('provider')[:20]),
             stable_stays=_stable_stays(horse, 20),
-            activities=[],
+            activities=activities,
             conditions=conditions,
-            status_changes=training_horse.timeline_status_changes(self.request.user, horse, 20),
+            status_changes=training_horse.timeline_status_changes(user, horse, 20),
             treatments=context['treatments'],
             photo_days=context['photo_days'],
+            notes=notes,
+            training_notes=training_notes,
+            photos=horse_record.photo_days(horse),
+            measurements=context['timeline_measurements'],
+            documents=context['documents'][:horse_record.DOCUMENTS],
+            departures=horse_record.departures(list(context['placements'])),
         )
         context['timeline_filters'], context['timeline_overdue'] = timeline_filters(
             context['timeline_events'])

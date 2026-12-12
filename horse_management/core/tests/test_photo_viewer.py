@@ -195,7 +195,11 @@ class PhotoDetailsTests(TestCase):
     def test_the_horse_page_gives_the_actions_to_the_viewer(self):
         self.client.force_login(self.user)
         body = self.client.get(reverse('horse_detail', args=[self.horse.pk])).content.decode()
-        self.assertEqual(self._actions(body), [photo_details.actions(self.photo)])
+        # The photo is on the page two times: in its day row of the Timeline
+        # (docs/HORSE_TIMELINE_RECORD.md), then in the Photos card.
+        page = reverse('horse_detail', args=[self.horse.pk])
+        self.assertEqual(self._actions(body), [
+            photo_details.actions(self.photo, next_url=page), photo_details.actions(self.photo)])
 
     def test_a_person_who_can_only_look_gets_no_actions(self):
         looker = make_user_with_access('viewer-looker', dashboard='full', horses='view')

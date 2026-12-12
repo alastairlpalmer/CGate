@@ -24,6 +24,16 @@ async function run(kind) {
   const note = page.locator('[data-testid="diary-note"]', { hasText: text });
   check(t('the new note is on the card'), await note.count() === 1);
   check(t('the note has the date'), /\d{4}, \d{2}:\d{2}/.test(await note.locator('.dt-label').innerText()));
+  // The Timeline is the full record (docs/HORSE_TIMELINE_RECORD.md): the note is a row of it.
+  const row = page.locator('[data-testid="timeline-note"]', { hasText: text });
+  check(t('the note is on the Timeline'), await row.count() === 1);
+  const pill = page.locator('[data-testid="timeline-filters"] button', { hasText: 'Notes & photos' });
+  check(t('the Timeline has the filter Notes & photos'), await pill.count() === 1);
+  await pill.click();
+  check(t('the filter shows the note'), await row.isVisible());
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/horse-timeline-note-${kind}.png` });
+  await page.locator('[data-testid="timeline-filters"] button', { hasText: 'All' }).click();
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check(t('the page does not scroll sideways'), !wide);
   await card.scrollIntoViewIfNeeded();

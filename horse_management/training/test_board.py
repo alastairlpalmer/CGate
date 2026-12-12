@@ -276,8 +276,7 @@ class RowTests(Base):
     def test_only_done_and_did_not_work_reach_the_timeline(self):
         self.start()
         board.mark_lot_done(self.lot_day(self.first), user=self.user)
-        # The rule behind the timelines (the preview pane's; the horse page
-        # has the Training card instead, horse page review A3).
+        # The rule behind the timelines (the preview pane's and the horse page's).
         self.assertFalse(timeline_activities(self.user, self.moon, 10))
         self.assertTrue(timeline_activities(self.user, self.h('Red Kite'), 10))
 
