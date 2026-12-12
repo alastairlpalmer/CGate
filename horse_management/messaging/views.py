@@ -10,7 +10,10 @@ from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
+from django.urls import reverse
 from django.views.decorators.http import require_POST
+
+from core.permissions import LEVEL_FULL, has_feature_access
 
 from . import capture, telegram
 from .models import LINK_CODE_MINUTES, ChatLink, LinkCode, Platform
@@ -42,6 +45,16 @@ def telegram_webhook(request):
     return HttpResponse(status=200)
 
 
+def _webhook_url(request):
+    """The webhook on the address that the person uses for the app now."""
+    return request.build_absolute_uri(reverse('telegram_webhook'))
+
+
+def _can_connect(user):
+    """Who can connect the bot to the app: Full on Settings."""
+    return has_feature_access(user, 'settings', LEVEL_FULL)
+
+
 def _page(request, **extra):
     user = request.user
     context = {
@@ -51,6 +64,10 @@ def _page(request, **extra):
         'bot_username': settings.TELEGRAM_BOT_USERNAME,
         'code_minutes': LINK_CODE_MINUTES,
     }
+    if _can_connect(user):
+        # One call to Telegram, for an administrator only.
+        connected, problem = telegram.webhook_state(_webhook_url(request))
+        context.update(can_connect=True, connected=connected, connection_problem=problem)
     context.update(extra)
     return render(request, 'messaging/telegram.html', context)
 
@@ -67,6 +84,13 @@ def telegram_account(request):
             # Shown one time, on this answer only. Not in a URL, so not in
             # the history of the browser or in a log.
             return _page(request, open_url=telegram.bot_link(code), start_command=f'/start {code}')
+        if action == 'connect' and _can_connect(request.user):
+            problem = telegram.set_webhook(_webhook_url(request))
+            if problem:
+                messages.error(request, problem)
+            else:
+                messages.success(request, 'Telegram now sends the messages of the bot to Cgate.')
+            return redirect('telegram_account')
         if action == 'unlink':
             link = ChatLink.objects.filter(user=request.user, platform=Platform.TELEGRAM).first()
             if link is not None:

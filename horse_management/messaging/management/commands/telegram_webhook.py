@@ -39,26 +39,8 @@ class Command(BaseCommand):
         base = (base_url or settings.SITE_URL or '').rstrip('/')
         if not base.startswith('https://'):
             raise CommandError('Give the address of the app: --base-url https://your-app-address')
-        me = telegram.call('getMe')
-        if me is None:
-            raise CommandError('Telegram refused the token. Check TELEGRAM_BOT_TOKEN.')
-        if me.get('username', '').lower() != settings.TELEGRAM_BOT_USERNAME.lower():
-            raise CommandError(
-                f'TELEGRAM_BOT_USERNAME must be {me.get("username")} (the bot of this token).'
-            )
         url = base + reverse('telegram_webhook')
-        done = telegram.call('setWebhook', {
-            'url': url,
-            'secret_token': settings.TELEGRAM_WEBHOOK_SECRET,
-            'allowed_updates': ['message', 'callback_query'],
-            # Messages that waited while there was no webhook are old news.
-            'drop_pending_updates': True,
-        })
-        if done is None:
-            raise CommandError('Telegram did not set the webhook.')
-        telegram.call('setMyCommands', {'commands': [
-            {'command': 'help', 'description': 'What you can send'},
-            {'command': 'cancel', 'description': 'Stop a photo or note that is not saved'},
-            {'command': 'stop', 'description': 'Remove the link to Cgate'},
-        ]})
+        problem = telegram.set_webhook(url)
+        if problem:
+            raise CommandError(problem)
         self.stdout.write(self.style.SUCCESS(f'Telegram now sends messages to {url}'))

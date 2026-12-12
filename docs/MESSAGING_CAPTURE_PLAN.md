@@ -127,23 +127,30 @@ test group use it. Telegram chats with a bot are not end-to-end encrypted.
    | `TELEGRAM_BOT_USERNAME` | The username of the bot, with no `@` |
    | `TELEGRAM_WEBHOOK_SECRET` | The secret from step 3 |
 
-5. After the deploy, run one time (Railway shell, or `railway run`):
+5. After the deploy, connect the bot to the app. An administrator does
+   this one time: sign in to Cgate, open your profile, select the
+   **Security** tab, **Set up Telegram**, then **Connect the bot**. The page
+   then shows **Connected**. It uses the address of the app that you are
+   signed in to.
 
-   ```bash
-   python manage.py telegram_webhook set
-   ```
+The same from a shell, if you prefer (it uses `SITE_URL`, or
+`--base-url https://<the address of the app>`):
 
-   It uses `SITE_URL`. If that is not the address of the app, add
-   `--base-url https://<the address of the app>`.
-6. To see the state, or to stop the bot:
+```bash
+python manage.py telegram_webhook set
+```
 
-   ```bash
-   python manage.py telegram_webhook info
-   ```
+To see the state, or to stop the bot:
 
-   ```bash
-   python manage.py telegram_webhook delete
-   ```
+```bash
+python manage.py telegram_webhook info
+```
+
+```bash
+python manage.py telegram_webhook delete
+```
+
+If the address of the app changes, select **Connect the bot** again.
 
 To turn the feature off: delete the webhook, then remove
 `TELEGRAM_BOT_TOKEN`. The page and the webhook then answer 404. The saved

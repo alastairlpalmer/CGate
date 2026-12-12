@@ -62,6 +62,47 @@ def call(method, payload=None):
     return body.get('result')
 
 
+def webhook_state(url):
+    """What Telegram has for the bot: ``(connected, problem)``.
+
+    ``connected`` is None when Telegram did not answer. ``problem`` is the
+    last error Telegram had when it sent a message to the app, or ''.
+    """
+    info = call('getWebhookInfo')
+    if info is None:
+        return None, ''
+    return info.get('url') == url, str(info.get('last_error_message') or '')[:200]
+
+
+def set_webhook(url):
+    """Tell Telegram to send the bot's messages to ``url``.
+
+    Returns '' when it is done, or what is wrong, in words for a person.
+    """
+    if not url.startswith('https://'):
+        return 'The address of the app must start with https://.'
+    me = call('getMe')
+    if me is None:
+        return 'Telegram refused the token. Check TELEGRAM_BOT_TOKEN.'
+    if str(me.get('username', '')).lower() != settings.TELEGRAM_BOT_USERNAME.lower():
+        return f'TELEGRAM_BOT_USERNAME must be {me.get("username")} (the bot of this token).'
+    done = call('setWebhook', {
+        'url': url,
+        'secret_token': settings.TELEGRAM_WEBHOOK_SECRET,
+        'allowed_updates': ['message', 'callback_query'],
+        # Messages that waited while there was no webhook are old news.
+        'drop_pending_updates': True,
+    })
+    if done is None:
+        return 'Telegram did not accept the address. Check TELEGRAM_WEBHOOK_SECRET: letters, digits, - and _ only.'
+    call('setMyCommands', {'commands': [
+        {'command': 'help', 'description': 'What you can send'},
+        {'command': 'cancel', 'description': 'Stop a photo or note that is not saved'},
+        {'command': 'stop', 'description': 'Remove the link to Cgate'},
+    ]})
+    return ''
+
+
 def fetch_file(file_id):
     """The bytes and name of a file a person sent. For ``capture.press``."""
     info = call('getFile', {'file_id': file_id})

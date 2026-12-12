@@ -13,6 +13,30 @@
         </div>
     </div>
 
+    {% if can_connect %}
+    {# For an administrator: connect the bot to this app (Telegram's webhook). #}
+    <div class="card" data-testid="telegram-connection">
+        <div class="section-header">
+            <h3 class="section-title">Connection to the bot</h3>
+        </div>
+        <div class="px-4 py-3 space-y-3">
+            {% if connected %}
+            <p class="text-sm text-charcoal"><strong>Connected.</strong> Telegram sends the messages of @{{ bot_username }} to Cgate.</p>
+            {% if connection_problem %}<p class="text-sm text-saddle">The last problem that Telegram had: {{ connection_problem }}</p>{% endif %}
+            {% else %}
+            <p class="text-sm text-charcoal"><strong>{% if connected is None %}Telegram did not answer.{% else %}Not connected.{% endif %}</strong>
+                {% if connected is None %}Check TELEGRAM_BOT_TOKEN, then try again.{% else %}The bot cannot hear messages until you connect it. Do this one time.{% endif %}</p>
+            <form method="post" action="{% url 'telegram_account' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="connect">
+                <button type="submit" class="btn-primary btn-sm" data-testid="telegram-connect">Connect the bot</button>
+            </form>
+            {% endif %}
+            <p class="text-xs text-sage">Only an administrator sees this part.</p>
+        </div>
+    </div>
+    {% endif %}
+
     <div class="card">
         <div class="section-header">
             <h3 class="section-title">Your Telegram account</h3>
