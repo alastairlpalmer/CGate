@@ -18,11 +18,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from core.models import Horse, HorsePhoto
+from core.models import Horse, HorseNote, HorsePhoto
 from core.roles_testutils import make_admin, make_user_with_access
 from messaging import capture, telegram
 from messaging.models import ChatLink, LinkCode, Platform
-from training.models import TrainingNote
 
 MEDIA = tempfile.mkdtemp(prefix='messaging-telegram-')
 ON = {
@@ -144,7 +143,7 @@ class MessageTests(TelegramCase):
         self.post(button('c:1:u', sender=stranger))
         self.assertEqual([p['text'] for p in self.sent()], [capture.NOT_LINKED] * 2)
         self.assertEqual(len(self.sent('answerCallbackQuery')), 1)
-        self.assertFalse(TrainingNote.objects.exists())
+        self.assertFalse(HorseNote.objects.exists())
 
     def test_start_with_a_code_links_the_account(self):
         user = make_admin('jo', first_name='Jo')
@@ -182,7 +181,7 @@ class MessageTests(TelegramCase):
     def test_note_from_message_to_saved_record(self):
         self.post(message('Bella worked well.'))
         self.post(button(self.last_buttons()['Bella']))
-        self.assertEqual(TrainingNote.objects.get().created_by, self.user)
+        self.assertEqual(HorseNote.objects.get().created_by, self.user)
 
     def test_the_same_update_two_times(self):
         self.post(message('Bella worked well.'))
@@ -198,13 +197,13 @@ class MessageTests(TelegramCase):
         self.assertEqual(self.calls, [])
         self.post(message('/help', chat_type='group'))
         self.assertEqual(self.sent()[-1]['text'], telegram.GROUP)
-        self.assertFalse(TrainingNote.objects.exists())
+        self.assertFalse(HorseNote.objects.exists())
 
     def test_a_button_in_a_group_does_nothing(self):
         self.post(message('Bella worked well.'))
         data = self.last_buttons()['Bella']
         self.post(button(data, chat_id=-900))
-        self.assertFalse(TrainingNote.objects.exists())
+        self.assertFalse(HorseNote.objects.exists())
 
     def test_a_notice_does_not_change_the_message(self):
         self.post(button('c:99999:u'))

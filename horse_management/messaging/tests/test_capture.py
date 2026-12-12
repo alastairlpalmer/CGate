@@ -10,7 +10,7 @@ from django.test import TestCase, override_settings
 from django.utils import timezone
 from PIL import Image
 
-from core.models import Horse, HorsePhoto, Role
+from core.models import Horse, HorseNote, HorsePhoto, Role
 from core.roles_testutils import make_admin, make_user_with_access
 from messaging import capture
 from messaging.models import Capture, ChatLink, LinkCode, Platform
@@ -215,14 +215,26 @@ class NoteTests(CaptureCase):
         self.assertEqual(labels(reply), ['Bella', 'Cancel'])
         reply = capture.press(self.link, data_of(reply, 'Bella'), no_fetch)
         self.assertEqual(reply.text, 'Saved: note for Bella.')
-        note = TrainingNote.objects.get()
-        self.assertEqual((note.horse, note.text, note.created_by, note.date),
-                         (self.bella, 'Bella was a little stiff behind today.', self.user, timezone.localdate()))
+        note = HorseNote.objects.get()
+        self.assertEqual((note.horse, note.text, note.created_by),
+                         (self.bella, 'Bella was a little stiff behind today.', self.user))
+        self.assertFalse(TrainingNote.objects.exists())
 
     def test_undo_deletes_the_note(self):
         reply = capture.new_text(self.link, 'Bella ate up.', 'm1')
         reply = capture.press(self.link, data_of(reply, 'Bella'), no_fetch)
         reply = capture.press(self.link, data_of(reply, 'Undo'), no_fetch)
+        self.assertEqual(reply.text, 'Undone. The note for Bella is removed.')
+        self.assertFalse(HorseNote.objects.exists())
+
+    def test_undo_of_a_note_from_before_the_diary(self):
+        # Before 12 Dec 2026 a note was saved as a training note.
+        old = TrainingNote.objects.create(horse=self.bella, text='Old note.', created_by=self.user)
+        saved = Capture.objects.create(
+            link=self.link, kind=Capture.Kind.NOTE, message_ref='old', text='Old note.', horse=self.bella,
+            note=old, state=Capture.State.SAVED, saved_at=timezone.now(),
+        )
+        reply = capture.press(self.link, f'c:{saved.pk}:u', no_fetch)
         self.assertEqual(reply.text, 'Undone. The note for Bella is removed.')
         self.assertFalse(TrainingNote.objects.exists())
 
@@ -232,10 +244,10 @@ class NoteTests(CaptureCase):
         self.assertFalse(Capture.objects.exists())
 
     @override_settings(TRAINING_ENABLED=False)
-    def test_no_notes_while_training_is_off(self):
+    def test_notes_do_not_need_training(self):
         reply = capture.new_text(self.link, 'Bella ate up.', 'm1')
-        self.assertEqual(reply.text, 'Your role in Cgate cannot add notes. You can send a photo.')
-        self.assertFalse(Capture.objects.exists())
+        capture.press(self.link, data_of(reply, 'Bella'), no_fetch)
+        self.assertTrue(HorseNote.objects.exists())
 
 
 class RoleTests(CaptureCase):
@@ -250,14 +262,16 @@ class RoleTests(CaptureCase):
         self.assertIn('cannot add notes or photos', capture.new_text(link, 'Bella ate up.', 'm2').text)
         self.assertFalse(Capture.objects.exists())
 
-    def test_horses_full_adds_photos_and_training_full_adds_notes(self):
-        photos = self.link_for('groom', horses='full')
-        self.assertIn('Which horse', capture.new_photo(photos, 'f', '', 'm1').text)
-        capture.cancel_open(photos)
-        self.assertIn('cannot add notes. You can send a photo', capture.new_text(photos, 'zzz note', 'm2').text)
-        notes = self.link_for('rider', training='full')
-        self.assertIn('Which horse', capture.new_text(notes, 'Bella ate up.', 'm3').text)
-        self.assertIn('cannot add photos', capture.new_photo(notes, 'f', '', 'm4').text)
+    def test_horses_full_adds_photos_and_notes(self):
+        link = self.link_for('groom', horses='full')
+        self.assertIn('Which horse', capture.new_photo(link, 'f', '', 'm1').text)
+        capture.cancel_open(link)
+        self.assertIn('Which horse', capture.new_text(link, 'Bella ate up.', 'm2').text)
+
+    def test_training_access_alone_adds_nothing(self):
+        link = self.link_for('rider', training='full')
+        self.assertIn('cannot add notes or photos', capture.new_text(link, 'Bella ate up.', 'm3').text)
+        self.assertIn('cannot add photos', capture.new_photo(link, 'f', '', 'm4').text)
 
     def test_the_role_is_read_again_at_save(self):
         link = self.link_for('groom', horses='full')

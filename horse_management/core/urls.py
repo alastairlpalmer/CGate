@@ -62,6 +62,9 @@ urlpatterns = [
     path('horses/<int:pk>/cancel-departure/', views.cancel_departure, name='cancel_departure'),
     path('horses/confirm-departures/', views.confirm_departures_bulk, name='confirm_departures_bulk'),
     path('horses/<int:pk>/ownership/', views.manage_ownership_shares, name='horse_ownership'),
+    # The Diary card: dated notes about a horse (core/views/notes.py).
+    path('horses/<int:pk>/notes/add/', views.horse_note_add, name='horse_note_add'),
+    path('horses/notes/<int:pk>/delete/', views.horse_note_delete, name='horse_note_delete'),
     path('horses/<int:pk>/photos/add/', views.horse_photo_add, name='horse_photo_add'),
     path('horses/photos/<int:pk>/delete/', views.horse_photo_delete, name='horse_photo_delete'),
     path('horses/photos/<int:pk>/restore/', views.horse_photo_restore, name='horse_photo_restore'),

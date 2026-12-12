@@ -16,5 +16,5 @@ class ChatLinkAdmin(admin.ModelAdmin):
 class CaptureAdmin(admin.ModelAdmin):
     list_display = ('created_at', 'link', 'kind', 'state', 'horse')
     list_filter = ('kind', 'state')
-    raw_id_fields = ('link', 'horse', 'photo', 'note')
+    raw_id_fields = ('link', 'horse', 'photo', 'horse_note', 'note')
     readonly_fields = ('file_ref', 'message_ref', 'created_at', 'saved_at')
