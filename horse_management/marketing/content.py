@@ -38,16 +38,29 @@ GROUPS = [
      'line': 'Vaccinations, worming, farrier, vet and dentist, with a due list for the yard.',
      'points': ['Vaccinations and worming', 'Farrier visits and next due dates', 'Vet visits, with the reason and cost',
                 'Dentist and worm egg counts', 'A due list for the whole yard', 'Email reminders to owners']},
+    # Barns and stables (your request of 13 December 2026, for racing yards): on in production (BARNS_ENABLED).
+    {'key': 'stables', 'area': 'yard', 'icon': 'locations', 'title': 'Barns and stables',
+     'line': 'A plan of each barn, with who\'s in each stable.',
+     'points': ['A plan of each barn: a courtyard, a centre aisle or a row', 'Who\'s in each stable, and how many '
+                'are free', 'Put a horse in a stable, swap two, and undo', 'Day turnout for barn horses',
+                'Each stable keeps its history']},
     {'key': 'feed', 'area': 'yard', 'icon': 'feed', 'title': 'Feed',
      'line': 'What goes out to each field, and what\'s in stock.',
      'points': ['Feed for each field', 'Feed stock', 'Feed charged to owners']},
-    {'key': 'maps', 'area': 'yard', 'icon': 'locations', 'title': 'Fields and stables',
-     'line': 'A map of your fields and stables, with who\'s in each.',
-     'points': ['A map of your fields, with who\'s in each', 'Stables, barns and fields', 'Turnout and field rest',
-                'Every move on record']},
+    {'key': 'maps', 'area': 'yard', 'icon': 'locations', 'title': 'Fields and the map',
+     'line': 'A map of your fields, with who\'s in each.',
+     'points': ['A map of your fields, with who\'s in each', 'Move a group of horses in one step',
+                'Turnout and field rest', 'Every move on record']},
     {'key': 'owners', 'area': 'office', 'icon': 'owners', 'title': 'Owners',
      'line': 'Owners and co-owners, with their horses and contact details.',
      'points': ['Owners and co-owner shares', 'Each owner\'s horses on their record', 'Contact details and notes']},
+    # Owner updates (your request of 13 December 2026): on in production (OWNER_UPDATES_ENABLED). The app drafts;
+    # a person sends (docs/OWNER_UPDATES.md). Not "work done": that needs Training, which is not out.
+    {'key': 'updates', 'area': 'office', 'icon': 'mail', 'title': 'Owner updates',
+     'line': 'A weekly update for each horse, drafted for you. Add your word and photos, then send it.',
+     'points': ['A weekly draft for each horse, from the week\'s records', 'Your word, photos and a voice note',
+                'Race entries, declarations and results', 'Every co-owner gets it',
+                'A page for each owner, with no password', 'Nothing is sent until you send it']},
     {'key': 'staff', 'area': 'office', 'icon': 'staff', 'title': 'Staff',
      'line': 'Logins, the week\'s rota, hours and holiday.',
      'points': ['People, emergency contacts and certificates', 'The week\'s rota', 'Hours and holiday',
@@ -202,8 +215,9 @@ _COMING = {item['key']: item for item in COMING}
 
 # Pricing: every feature, as a short tag (all in every tier), then what is
 # coming. True of the app today (templates/help/articles/).
-PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Owners and co-owners',
-                'Staff and the rota', 'Invoices and payments', 'Extras', 'Costs', 'Xero', 'Owner emails',
+PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Barns and stables',
+                'Owners and co-owners', 'Owner updates', 'Staff and the rota', 'Invoices and payments', 'Extras',
+                'Costs', 'Xero',
                 'Phone, tablet and computer', 'Set-up and data move']
 PRICING_SOON = ['Training', 'Breeding']
 
@@ -221,8 +235,8 @@ def areas():
 # The title and description are what a search engine shows.
 AREA_PAGES = {
     'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
-             'description': 'Every horse on record, where it grazes, what is due for health, and feed by the field. '
-                            'See the Yard area of Cgate working.',
+             'description': 'Every horse on record, who is in each stable and field, what is due for health, and '
+                            'feed by the field. See the Yard area of Cgate working.',
              'heading': 'Know where every horse is, and what it\'s due',
              'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
              'cta_title': 'See your own horses in Cgate'},
@@ -236,8 +250,8 @@ AREA_PAGES = {
                'cta_line': 'They\'re in every yard\'s price. Design partners use them first.',
                'cta_button': 'Join as a design partner', 'cta_topic': 'partner'},
     'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
-               'description': 'Owners and what they owe, monthly invoices from your records, extras charged to the right '
-                              'horse, and the staff rota. See the Office area of Cgate working.',
+               'description': 'Owners and what they owe, monthly invoices from your records, extras, owner updates '
+                              'with photos, and the staff rota. See the Office area of Cgate working.',
                'heading': 'Know what each owner owes, and bill it',
                'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.',
                'cta_title': 'See a month\'s invoices from your own records'},
