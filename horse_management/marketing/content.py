@@ -89,6 +89,39 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
+# What an owner sees (_owner_view.html; your request of 13 December 2026), on
+# the racing page and the Office page: the update email and the owner's own
+# page, rebuilt from the app's own (notifications/email/owner_update.html,
+# owner_updates/owner_page.html, as sent in the demo yard). All true of the
+# app today, with Owner updates on (it is in production): the email comes
+# from the yard (its name at the top, replies go to the yard's email), to
+# every owner of the horse; quiet hours (default 21:00 to 07:00) hold an
+# update until the morning; its link opens the owner's page, with every
+# sent update and photo, and no password (docs/OWNER_UPDATES.md). The yard,
+# the horse and the owner are invented, as on the racing page.
+OWNER_VIEW = {
+    'lead': 'Each update goes by email to every owner of the horse. Its link opens the owner\'s own page, with '
+            'every update and photo.',
+    'points': ['From your yard, with your name at the top', 'Every owner of the horse gets it, not only the main '
+               'contact', 'Replies come straight back to you', 'Nothing arrives at night: quiet hours hold it until '
+               'the morning', 'A page for each owner, with no password and no app to install'],
+    'yard': 'Hill Farm Stables', 'owner': 'Olivia Reed', 'horse': 'Copper Comet',
+    'updates': [
+        {'title': 'Copper Comet: Ludlow, 17 December', 'date': '13 December 2026',
+         'summary': 'Copper Comet is declared to run in the Novices\' Hurdle at Ludlow on Thu 17 Dec (2m), ridden '
+                    'by J. Rowe.',
+         'word': 'Schooled well on Tuesday and ate up. We expect a good run.', 'plans': '',
+         'photo': 'marketing/see_it/horse-bay.webp'},
+        {'title': 'Copper Comet: the week to 12 December', 'date': '12 December 2026', 'summary': '',
+         'word': 'In great form. She schooled well over hurdles on Tuesday and is eating up.',
+         'plans': 'Aim for Ludlow next week if the ground is good.', 'photo': 'marketing/l2h/horse-tall.webp'},
+    ],
+    'caption': 'What an owner sees, in an example yard. The email from Hill Farm Stables to Olivia Reed: Copper Comet '
+               'is declared to run at Ludlow, with the yard\'s word, a photo, and a link to see the photos and every '
+               'update. Beside it, on a phone, Olivia Reed\'s own page for Copper Comet: the race update and the '
+               'weekly update, each with the yard\'s word and a photo.',
+}
+
 # "In the yard, on your phone" on Home (_on_the_move.html; your request of 11
 # December 2026), in place of Yard and Office and "One record, used
 # everywhere". All true of the app today: a groom with "Request charges"
@@ -254,6 +287,7 @@ AREA_PAGES = {
                               'with photos, and the staff rota. See the Office area of Cgate working.',
                'heading': 'Know what each owner owes, and bill it',
                'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.',
+               'owner_view': OWNER_VIEW,
                'cta_title': 'See a month\'s invoices from your own records'},
 }
 
@@ -1193,6 +1227,7 @@ TOPIC_PAGES = {
                  'between co-owners, and send owners updates with photos, race entries and results.',
         # The picture under the heading: a barn's stables beside an owner update (topic.html).
         'visual': 'marketing/_racing_visual.html',
+        'owner_view': OWNER_VIEW,
         # Its example yard: every name is invented. The race line is the app's own draft, word for word. The
         # bill: 30 days at £62.00 is £1,860.00; 60% and 40% of it are £1,116.00 and £744.00.
         'example': {

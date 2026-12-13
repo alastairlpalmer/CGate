@@ -100,6 +100,9 @@ page does not have (content.py says which) are left out.
 </section>
 {% endif %}
 
+{# What an owner sees (racing): the update email and the owner's own page #}
+{% if topic.owner_view %}{% include "marketing/_owner_view.html" with ov=topic.owner_view %}{% endif %}
+
 {# What is coming (racing: Training), with the design partner link #}
 {% if topic.soon %}
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="soon-title">

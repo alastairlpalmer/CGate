@@ -1165,6 +1165,28 @@ class TopicPageTests(TestCase):
         self.assertIn('href="/racing-yard-software/"', self.client.get('/xero-for-livery-yards/').content.decode())
         self.assertIn('href="/racing-yard-software/"', self.client.get('/pricing/').content.decode())
 
+    def test_the_racing_and_office_pages_show_what_owners_see(self):
+        # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.
+        from .content import OWNER_VIEW
+
+        for path in ('/racing-yard-software/', reverse('marketing:feature', args=['office'])):
+            html = self.client.get(path).content.decode()
+            self.assertIn('What your owners see', html, path)
+            for point in OWNER_VIEW['points']:
+                self.assertIn(escape(point), html, path)
+            for update in OWNER_VIEW['updates']:
+                self.assertIn(escape(update['title']), html, path)
+                self.assertIn(escape(update['word']), html, path)
+            # The email's own words, as the app sends them.
+            self.assertIn('Dear Olivia Reed,', html, path)
+            self.assertIn('See the photos and every update for Copper Comet', html, path)
+            self.assertIn('Reply to this email to answer the yard.', html, path)
+            self.assertIn(escape(OWNER_VIEW['caption']), html, path)
+        # Only those two pages.
+        self.assertNotIn('What your owners see', self.client.get('/').content.decode())
+        self.assertNotIn('What your owners see',
+                         self.client.get(reverse('marketing:feature', args=['yard'])).content.decode())
+
     def test_the_xero_page_says_xero_only(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
         self.assertIn('Not today. Cgate works with Xero only.', html)
