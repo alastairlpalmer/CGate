@@ -296,8 +296,10 @@ def _notify(category, *, kind, title, body, url, dedupe_key, feature, tags, acto
         from .tasks import send_notification_email
         transaction.on_commit(lambda: send_notification_email.delay(emails, payload))
     if phones:
+        from messaging import notify as telegram
+
         from . import push as web_push
-        if web_push.enabled():
+        if web_push.enabled() or telegram.enabled():
             from .tasks import send_push
             tag = hashlib.sha256(dedupe_key.encode()).hexdigest()[:24]
             transaction.on_commit(lambda: send_push.delay(phones, {**payload, 'tag': tag}))
