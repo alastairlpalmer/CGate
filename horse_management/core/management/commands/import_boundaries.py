@@ -32,9 +32,10 @@ from core.boundary_import import (
     BoundaryImportError, apply_boundary, parse_geojson, suggest_matches,
 )
 from core.models import BoundarySource, Location
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Import field boundaries from a Land App GeoJSON export onto locations."
 
     def add_arguments(self, parser):

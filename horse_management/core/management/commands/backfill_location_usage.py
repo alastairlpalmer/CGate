@@ -34,6 +34,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import Location, LocationUsagePeriod
+from organisations.commands import YardCommandMixin
 
 
 def _merged_occupied_intervals(placements, today):
@@ -96,7 +97,7 @@ def _build_periods(location, today):
     return periods
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Rebuild field usage history (LocationUsagePeriod) from placements."
 
     def add_arguments(self, parser):

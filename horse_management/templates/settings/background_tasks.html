@@ -62,7 +62,9 @@
             <li class="flex items-center justify-between gap-3 px-4 py-3">
                 <p class="text-sm text-charcoal min-w-0">{{ item.label }}</p>
                 <div class="text-right shrink-0">
-                    {% if item.run %}
+                    {% if item.install_wide %}
+                    <span class="badge-neutral">Whole platform</span>
+                    {% elif item.run %}
                     {% if item.run.status == 'success' %}<span class="badge-success">Finished</span>
                     {% elif item.run.status == 'failed' %}<span class="badge-danger">Failed</span>
                     {% else %}<span class="badge-info">Running</span>{% endif %}
@@ -80,6 +82,7 @@
         A task that fails because of a short outage (the database, the mail server) tries again on its own, up to 3 times.
         It shows here only when every try failed. Each scheduled task runs once a day at most.
         Run again on a failed scheduled task runs it now.
+        A task marked Whole platform (the backup, the clean-up) runs once for all yards; Cgate checks it.
     </p>
 </div>
 {% endblock %}

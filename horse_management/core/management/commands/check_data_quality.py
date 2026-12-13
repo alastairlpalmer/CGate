@@ -7,9 +7,10 @@ that deploy's migration. Exits non-zero when it finds any.
 from django.core.management.base import BaseCommand, CommandError
 
 from core.data_quality import live_rules, report
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = 'List rows that break the data rules (amounts, percentages, date ranges).'
 
     def handle(self, *args, **options):

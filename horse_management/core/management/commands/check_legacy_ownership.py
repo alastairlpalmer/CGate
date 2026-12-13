@@ -17,6 +17,7 @@ import csv
 from django.core.management.base import BaseCommand
 
 from core.models import HorseOwnership, OwnershipShare
+from organisations.commands import YardCommandMixin
 
 # What a row says about the shares as they are now.
 SAME = 'Same as the current share'
@@ -35,7 +36,7 @@ def classify(row, current):
     return SAME if share == row.share_percentage else DIFFERENT_SHARE
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = 'Report the legacy dated ownership rows (HorseOwnership). Reads only.'
 
     def add_arguments(self, parser):

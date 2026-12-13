@@ -14,7 +14,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager
 from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
@@ -40,7 +40,7 @@ class WorkType(models.Model):
         STEADY = 2, 'Steady'
         FAST = 3, 'Fast'
 
-    name = models.CharField(max_length=60, unique=True)
+    name = models.CharField(max_length=60)
     kind = models.CharField(max_length=12, choices=Kind.choices, default=Kind.RIDDEN)
     effort = models.PositiveSmallIntegerField(
         choices=Effort.choices, default=Effort.EASY,
@@ -69,6 +69,7 @@ class WorkType(models.Model):
                 condition=(Q(kind='rest') & Q(effort=0)) | (~Q(kind='rest') & Q(effort__gt=0)),
                 name='worktype_rest_has_no_effort',
             ),
+            unique_in_yard('name', name='worktype_name_unique_in_yard'),
         ]
 
     def __str__(self):
@@ -273,7 +274,7 @@ class Lot(models.Model):
 
     organisation = organisation_key()
 
-    name = models.CharField(max_length=60, unique=True)
+    name = models.CharField(max_length=60)
     position = models.PositiveSmallIntegerField(default=0, help_text="Order in the day. Lower goes first.")
     usual_time = models.TimeField(null=True, blank=True)
     usual_work_type = models.ForeignKey(
@@ -287,6 +288,7 @@ class Lot(models.Model):
 
     class Meta:
         ordering = ['position', 'name']
+        constraints = [unique_in_yard('name', name='lot_name_unique_in_yard')]
 
     def __str__(self):
         return self.name
@@ -489,7 +491,7 @@ class Venue(models.Model):
         WATER = 'water', 'Pool or water'
         OTHER = 'other', 'Other'
 
-    name = models.CharField(max_length=60, unique=True)
+    name = models.CharField(max_length=60)
     surface = models.CharField(max_length=12, choices=Surface.choices, default=Surface.OTHER)
     position = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True)
@@ -498,6 +500,7 @@ class Venue(models.Model):
 
     class Meta:
         ordering = ['position', 'name']
+        constraints = [unique_in_yard('name', name='venue_name_unique_in_yard')]
 
     def __str__(self):
         return self.name
@@ -604,7 +607,7 @@ class DayNote(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    date = models.DateField(unique=True)
+    date = models.DateField()
     text = models.CharField(max_length=300)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
@@ -613,6 +616,7 @@ class DayNote(models.Model):
 
     class Meta:
         ordering = ['-date']
+        constraints = [unique_in_yard('date', name='daynote_one_a_day_in_yard')]
 
     def __str__(self):
         return f"Note for {self.date:%d %b %Y}"

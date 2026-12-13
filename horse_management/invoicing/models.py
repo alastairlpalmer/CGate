@@ -15,7 +15,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager, OrgScopedManagerMixin
 
 
@@ -37,7 +37,7 @@ class Invoice(models.Model):
         on_delete=models.PROTECT,
         related_name='invoices'
     )
-    invoice_number = models.CharField(max_length=50, unique=True)
+    invoice_number = models.CharField(max_length=50)
     # Set when the owner is billed one invoice per horse
     # (Owner.invoice_per_horse); empty on an invoice for all their horses.
     horse = models.ForeignKey(
@@ -115,6 +115,7 @@ class Invoice(models.Model):
                 condition=Q(period_end__gte=F('period_start')),
                 name='invoice_period_ends_after_start',
             ),
+            unique_in_yard('invoice_number', name='invoice_number_unique_in_yard'),
         ]
         db_table = 'core_invoice'
         ordering = ['-created_at']
@@ -589,10 +590,10 @@ class Payment(models.Model):
         blank=True,
         help_text="e.g. bank reference or cheque number"
     )
-    credit_note_number = models.CharField(max_length=20, null=True, blank=True, unique=True, editable=False)
+    credit_note_number = models.CharField(max_length=20, null=True, blank=True, editable=False)
     # A payment brought in from Xero (xero_integration.services): its
     # PaymentID, so the nightly check records each one once.
-    xero_payment_id = models.CharField(max_length=50, null=True, blank=True, unique=True, editable=False)
+    xero_payment_id = models.CharField(max_length=50, null=True, blank=True, editable=False)
     # The one-time token of the form that recorded this payment. The same
     # form sent twice (a lost reply, then Save again) records one payment.
     form_token = models.CharField(max_length=36, null=True, blank=True, unique=True, editable=False)
@@ -614,6 +615,8 @@ class Payment(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(condition=Q(amount__gt=0), name='payment_amount_positive'),
+            unique_in_yard('credit_note_number', name='payment_credit_note_unique_in_yard'),
+            unique_in_yard('xero_payment_id', name='payment_xero_id_unique_in_yard'),
         ]
         ordering = ['-date', '-created_at']
         # Reconciliation, finances and the money widget filter by date.
