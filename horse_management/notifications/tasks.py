@@ -544,23 +544,31 @@ def send_push(recipients, payload):
     from django.contrib.auth import get_user_model
     from django.urls import reverse
 
+    from messaging import notify as telegram
+
     from . import push
     from .centre import push_settings, unread_count
 
-    if not push.enabled():
+    # Telegram is one more place for a phone notification (messaging/notify.py).
+    if not push.enabled() and not telegram.enabled():
         return 'disabled'
     rows = {int(user_id): row_id for user_id, row_id in recipients}
     hour = timezone.localtime().hour
     sent = 0
     keys = None
     for user in get_user_model().objects.filter(pk__in=rows, is_active=True):
-        if not push.has_device(user) or push_settings(user).is_quiet(hour):
+        device = push.enabled() and push.has_device(user)
+        chat = telegram.wants(user)
+        if not (device or chat) or push_settings(user).is_quiet(hour):
             continue
-        keys = keys or push.key_pair()
         message = dict(payload, badge=unread_count(user))
         if rows[user.pk]:
             message['url'] = reverse('notification_open', args=[rows[user.pk]])
-        sent += push.send_to_user(user, message, keys=keys)
+        if device:
+            keys = keys or push.key_pair()
+            sent += push.send_to_user(user, message, keys=keys)
+        if chat:
+            sent += int(telegram.send_to_user(user, message))
     return f"Sent {sent} push notification(s)"
 
 
@@ -577,22 +585,27 @@ def send_push_summaries(now=None):
     from django.contrib.auth import get_user_model
     from django.db.models import Q
 
+    from messaging import notify as telegram
+
     from . import push
     from .centre import push_summary, unread_count
     from .models import PushSettings, PushSubscription
 
-    if not push.enabled():
+    # Telegram is one more place for the summary (messaging/notify.py).
+    chats = set(telegram.user_ids())
+    if not push.enabled() and not chats:
         return 'disabled'
     now = now or timezone.localtime()
     today = now.date()
     sent = 0
-    if not PushSubscription.objects.exists():
+    with_device = set(
+        PushSubscription.objects.values_list('user_id', flat=True).distinct()) if push.enabled() else set()
+    if not with_device and not chats:
         return "Sent 0 push summary(ies)"
     # Before a day is claimed: if this worker cannot read the key, the
     # task fails (Settings shows it) and each summary can still go later.
-    keys = push.key_pair()
-    with_device = PushSubscription.objects.values_list('user_id', flat=True).distinct()
-    for user in get_user_model().objects.filter(pk__in=with_device, is_active=True):
+    keys = push.key_pair() if with_device else None
+    for user in get_user_model().objects.filter(pk__in=with_device | chats, is_active=True):
         settings_row, _ = PushSettings.objects.get_or_create(user=user)
         if not settings_row.summary_hour <= now.hour <= settings_row.summary_hour + SUMMARY_LATE_HOURS:
             continue
@@ -610,7 +623,12 @@ def send_push_summaries(now=None):
         if summary is None:
             continue
         summary['badge'] = unread_count(user)
-        sent += int(bool(push.send_to_user(
-            user, summary, ttl=push.TTL_SUMMARY, topic='summary', keys=keys,
-        )))
+        took = False
+        if user.pk in with_device:
+            took = bool(push.send_to_user(
+                user, summary, ttl=push.TTL_SUMMARY, topic='summary', keys=keys,
+            ))
+        if user.pk in chats:
+            took = telegram.send_to_user(user, summary) or took
+        sent += int(took)
     return f"Sent {sent} push summary(ies)"

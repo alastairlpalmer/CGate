@@ -175,13 +175,43 @@ class MessageTests(TelegramCase):
     def test_a_photo_sent_as_a_file(self):
         self.post(message(document={'file_id': 'doc', 'mime_type': 'image/heic'}))
         self.assertIn('Which horse is this photo for?', self.sent()[-1]['text'])
-        self.post(message(document={'file_id': 'doc', 'mime_type': 'application/pdf'}, message_id=2))
-        self.assertEqual(self.sent()[-1]['text'], telegram.UNSUPPORTED)
+        # A PDF is a document of a horse (messaging/tests/test_commands.py).
+        self.post(message(document={'file_id': 'doc', 'mime_type': 'application/pdf', 'file_name': 'cover.pdf'},
+                          message_id=2))
+        self.assertIn('Which horse is this document for?', self.sent()[-1]['text'])
+        # A file of a type that Cgate does not take.
+        self.post(message(document={'file_id': 'doc', 'mime_type': 'application/zip', 'file_name': 'a.zip'},
+                          message_id=3))
+        self.assertIn('PDF or a Word file', self.sent()[-1]['text'])
 
     def test_note_from_message_to_saved_record(self):
         self.post(message('Bella worked well.'))
         self.post(button(self.last_buttons()['Bella']))
         self.assertEqual(HorseNote.objects.get().created_by, self.user)
+
+    def test_a_change_from_the_chat_is_made_by_the_linked_person(self):
+        """The mover does not get the notification of their own move, the
+        same as in the app. A different person gets it."""
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from core.models import Location, Owner, Placement, RateType
+        from notifications.models import Notification, NotificationTopicPreference
+        low = Location.objects.create(name='Low Field', site='Home')
+        Location.objects.create(name='Top Field', site='Home')
+        Placement.objects.create(
+            horse=self.bella, owner=Owner.objects.create(name='Pat Lane'), location=low,
+            rate_type=RateType.objects.create(name='Grass', daily_rate='10.00'),
+            start_date=timezone.localdate() - timedelta(days=30))
+        boss = make_admin('boss')
+        for person in (self.user, boss):
+            NotificationTopicPreference.objects.create(user=person, topic='moves', in_app=True)
+        self.post(message('move bella to top field'))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.post(button(self.last_buttons()['Save']))
+        self.assertIn('Saved: Bella moved to Top Field.', self.sent('editMessageText')[-1]['text'])
+        self.assertEqual([n.recipient for n in Notification.objects.all()], [boss])
 
     def test_the_same_update_two_times(self):
         self.post(message('Bella worked well.'))
