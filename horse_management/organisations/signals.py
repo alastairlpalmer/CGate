@@ -1,34 +1,47 @@
-"""Keeps Membership in step with core.UserRole until wave 2.
+"""Membership: each new person belongs to a yard (wave 1, step 2).
 
-Each person with a role belongs to organisation 1, and only they do. Then
-when wave 2 moves the role onto Membership, no one loses access and no one
-gains it.
+A person made in a request (Settings, Users; a farrier's sign-in; an
+owner's portal sign-in) belongs to the request's yard. A person made with
+no current yard (``createsuperuser``, a command, a test) belongs to
+organisation 1, as every row does in waves 0 to 2 (organisations/fields.py).
+Wave 2 makes each sign-up choose its yard, and removes the fall-back.
+
+A membership gives no access by itself: the role does
+(core.permissions.access_map). So a person keeps their membership when
+their role is removed, and the yard still lists them in Settings, Users.
 """
 
+from django.conf import settings
 from django.db import DEFAULT_DB_ALIAS, router
-from django.db.models.signals import post_delete, post_save
+from django.db.models.signals import post_save
 from django.dispatch import receiver
 
-from .models import DEFAULT_ORGANISATION_ID, Membership, Organisation, make_default_organisation
+from .fields import current_or_default_organisation_id
+from .models import Membership, make_default_organisation
+
+
+def add_membership(user_id):
+    """Make ``user_id`` a member of the current yard (else organisation 1)."""
+    Membership.objects.get_or_create(
+        user_id=user_id,
+        organisation_id=current_or_default_organisation_id(),
+    )
+
+
+@receiver(post_save, sender=settings.AUTH_USER_MODEL, dispatch_uid='organisations_membership_for_user')
+def add_membership_for_user(sender, instance, created, raw=False, **kwargs):
+    # raw: a fixture is being loaded; it carries its own rows.
+    if raw or not created:
+        return
+    add_membership(instance.pk)
 
 
 @receiver(post_save, sender='core.UserRole', dispatch_uid='organisations_membership_for_role')
 def add_membership_for_role(sender, instance, created, raw=False, **kwargs):
-    # raw: a fixture is being loaded; it carries its own rows.
+    # A role is for the yard where it is given.
     if raw or not created:
         return
-    Membership.objects.get_or_create(
-        user_id=instance.user_id,
-        organisation=Organisation.objects.default(),
-    )
-
-
-@receiver(post_delete, sender='core.UserRole', dispatch_uid='organisations_membership_end_with_role')
-def remove_membership_with_role(sender, instance, **kwargs):
-    Membership.objects.filter(
-        user_id=instance.user_id,
-        organisation_id=DEFAULT_ORGANISATION_ID,
-    ).delete()
+    add_membership(instance.user_id)
 
 
 def ensure_default_organisation(sender, using=DEFAULT_DB_ALIAS, apps=None, **kwargs):

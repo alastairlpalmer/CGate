@@ -3,6 +3,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from organisations.people import members
+
 from .models import EMERGENCY_FIELDS, Certificate, StaffMember
 
 DATE_WIDGET = forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
@@ -67,7 +69,8 @@ class StaffMemberForm(forms.ModelForm):
         users = Q(is_active=True, staff_member__isnull=True)
         if self.instance.user_id:
             users |= Q(pk=self.instance.user_id)
-        self.fields['user'].queryset = get_user_model().objects.filter(users).order_by('first_name', 'username')
+        self.fields['user'].queryset = members(
+            get_user_model().objects.filter(users)).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
 
         if not can_add_rider or self.instance.pk:

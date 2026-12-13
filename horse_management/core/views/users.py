@@ -13,6 +13,8 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from organisations.people import members
+
 from .. import audit, mfa
 from ..account_security import clear_lockout, is_locked_out, sign_out_everywhere
 from ..forms import AdminSetPasswordForm, UserCreateForm, UserUpdateForm
@@ -76,14 +78,14 @@ def _managers_excluding(user_pks):
     from ..models import Role
 
     manager_role_ids = [r.pk for r in Role.objects.all() if _grants_user_management(r)]
-    return User.objects.filter(is_active=True).exclude(pk__in=user_pks).filter(
+    return members(User.objects.filter(is_active=True)).exclude(pk__in=user_pks).filter(
         Q(is_superuser=True) | Q(role_assignment__role_id__in=manager_role_ids)
     )
 
 
 def _other_administrators(user):
     """Active Administrators (superusers or the system role) other than ``user``."""
-    return User.objects.filter(is_active=True).exclude(pk=user.pk).filter(
+    return members(User.objects.filter(is_active=True)).exclude(pk=user.pk).filter(
         Q(is_superuser=True) | Q(role_assignment__role__is_system=True)
     )
 
@@ -176,8 +178,9 @@ def user_update(request, pk):
     The three forms on the page are distinguished by a hidden POST key,
     mirroring the business-settings pattern on the settings page.
     """
+    # Only a person of this yard (organisations/people.py).
     target = get_object_or_404(
-        User.objects.select_related('role_assignment__role'), pk=pk
+        members(User.objects.select_related('role_assignment__role')), pk=pk
     )
     is_self = target.pk == request.user.pk
     current_role = getattr(getattr(target, 'role_assignment', None), 'role', None)

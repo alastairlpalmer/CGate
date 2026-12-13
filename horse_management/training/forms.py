@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from health.forms import ActiveHorseFormMixin
+from organisations.people import members
 
 from .models import (
     Activity, DayNote, HorseTraining, Lot, LotDay, LotWeekPlan, Rider, TrainingNote, TrainingSettings, Venue,
@@ -409,7 +410,8 @@ class RiderForm(forms.ModelForm):
         users = Q(is_active=True, rider__isnull=True)
         if self.instance.user_id:
             users |= Q(pk=self.instance.user_id)
-        self.fields['user'].queryset = get_user_model().objects.filter(users).order_by('first_name', 'username')
+        self.fields['user'].queryset = members(
+            get_user_model().objects.filter(users)).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
         self.fields['user'].required = False
         # Staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.5): current staff

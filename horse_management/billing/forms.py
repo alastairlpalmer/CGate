@@ -13,6 +13,7 @@ from core.forms import owners_for_picker
 from core.images import heic_to_jpeg
 from core.models import Horse, prime_current_owners
 from core.widgets import MoneyInput
+from organisations.people import members
 
 from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
 
@@ -576,7 +577,7 @@ class ServiceProviderForm(forms.ModelForm):
         if self.instance.pk:
             taken = taken.exclude(pk=self.instance.pk)
         candidates = (
-            get_user_model().objects.filter(is_active=True)
+            members(get_user_model().objects.filter(is_active=True))
             .exclude(pk__in=taken.values('user_id'))
             .select_related('role_assignment__role')
             .order_by('username')

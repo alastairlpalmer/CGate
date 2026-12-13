@@ -14,6 +14,7 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from invoicing.models import LIVE_PAYMENTS, Invoice
+from organisations.people import members
 from health.models import (
     BreedingRecord,
     FarrierVisit,
@@ -519,7 +520,7 @@ def send_action_digests():
     from .emails import send_action_digest
 
     sent = 0
-    for user in get_user_model().objects.filter(is_active=True).exclude(email=''):
+    for user in members(get_user_model().objects.filter(is_active=True)).exclude(email=''):
         rows = job_rows(user, 'email')
         if not rows:
             continue
