@@ -4,7 +4,7 @@ This module knows nothing about Telegram. An adapter (messaging/telegram.py)
 turns what its messaging app sends into three calls:
 
 - ``new_photo``: a photo arrived;
-- ``new_text``: a text arrived;
+- ``new_text``: a text arrived (a note, or a feed out: messaging/feed.py);
 - ``press``: the person selected a button of an earlier reply.
 
 Each call returns a ``Reply`` (or None: say nothing) that the adapter shows.
@@ -67,7 +67,8 @@ BAD_CODE = (
 )
 HELP = (
     'Send a photo of a horse, or type a note about a horse. '
-    'Then select the horse. Cgate saves it with your name.'
+    'Then select the horse. Cgate saves it with your name.\n\n'
+    'To record feed, start the message with "fed": fed 1 large bale top field'
 )
 GONE = 'This is no longer available.'
 
@@ -205,6 +206,11 @@ def new_text(link, text, message_ref):
     if Capture.objects.filter(link=link, message_ref=str(message_ref)[:64]).exists():
         # The message came before (the messaging app sent it again).
         return None
+    # "fed 1 large bale top field" is a feed out, not a note.
+    from . import feed
+    reply = feed.new(link, text, message_ref)
+    if reply is not None:
+        return reply
     waiting = _waiting_for_horse(link)
     if waiting is not None:
         # The text is the name of the horse for the photo or note before it.
@@ -222,7 +228,8 @@ def new_text(link, text, message_ref):
 def cancel_open(link):
     """Cancel each capture that is not completed. Returns how many."""
     return Capture.objects.filter(
-        link=link, state__in=[Capture.State.NEEDS_HORSE, Capture.State.NEEDS_CATEGORY],
+        link=link,
+        state__in=[Capture.State.NEEDS_HORSE, Capture.State.NEEDS_CATEGORY, Capture.State.NEEDS_DETAILS],
     ).update(state=Capture.State.CANCELLED)
 
 
@@ -318,7 +325,9 @@ def _ask_category(capture):
 
 # ── A button ─────────────────────────────────────────────────────────────
 
-DATA = re.compile(r'^c:(\d+):([hksxu])(?::([a-z0-9_]+))?$')
+# h horse, k photo type, s same again, x cancel, u undo; for a feed out
+# (messaging/feed.py): l location, n unit, t feed type, e change the type, y save.
+DATA = re.compile(r'^c:(\d+):([hksxulntey])(?::([a-z0-9_]+))?$')
 
 
 def press(link, data, fetch):
@@ -344,6 +353,9 @@ def press(link, data, fetch):
             capture.state = Capture.State.CANCELLED
             capture.save(update_fields=['state'])
             return Reply('Cancelled. Nothing is saved.', replace=True)
+        if capture.kind == Capture.Kind.FEED:
+            from . import feed
+            return feed.press(capture, action, value)
         if action == 'h' and capture.state == Capture.State.NEEDS_HORSE and value.isdigit():
             horse = _horses().filter(pk=int(value)).first()
             if horse is None:
@@ -425,6 +437,9 @@ def _undo(capture):
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
         return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
     user = capture.link.user
+    if capture.kind == Capture.Kind.FEED:
+        from . import feed
+        return feed.undo(capture)
     horse = capture.horse.name if capture.horse else 'the horse'
     if capture.kind == Capture.Kind.PHOTO:
         if not can_add_photo(user):
