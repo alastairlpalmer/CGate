@@ -42,7 +42,7 @@
     {# One row of tools: the rider's own horses, the Rider filter, Share. #}
     {% if my_rows or lot_days %}
     <div class="flex items-start justify-between gap-2">
-    {% if my_rows %}
+    {% if my_rows and view == 'lot' %}
     <details class="card px-3 flex-1 min-w-0" open x-data x-init="if (window.innerWidth < 1024) $el.open = false">
         <summary class="min-h-[44px] flex items-center text-sm font-semibold text-charcoal cursor-pointer">Your horses ({{ my_rows|length }})</summary>
         <ul class="text-sm divide-y divide-light-sage pb-2">
@@ -55,7 +55,7 @@
             {% endfor %}
         </ul>
     </details>
-    {% elif can_change and lot_days and not day_note %}
+    {% elif can_change and lot_days and not day_note and view == 'lot' %}
     <a href="{% url 'training_day_note' day.isoformat %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_day_note' day.isoformat %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
        data-popup-title="Note for {{ day|date:'D j M' }}" class="link text-sm min-h-[44px] inline-flex items-center max-lg:hidden">Add a note for the day</a>
     {% endif %}
@@ -78,10 +78,15 @@
                 <svg class="w-4 h-4" aria-hidden="true"><use href="#i-share"/></svg>Share
             </button>
             <div x-show="open" x-cloak class="row-menu" @click="open = false">
+                {% if view == 'lot' %}
                 <button type="button" class="row-menu-item" data-share-text="#share-board" data-share-title="{{ share_title }}">Send the lots to the team</button>
                 <button type="button" class="row-menu-item" data-share-text="#share-board" data-share-copy>Copy the lots as text</button>
-                <a href="{% url 'training_board_sheet' day.isoformat 'print' %}" hx-boost="false" class="row-menu-item" target="_blank" rel="noopener">Print</a>
-                <a href="{% url 'training_board_sheet' day.isoformat 'tv' %}" hx-boost="false" class="row-menu-item" target="_blank" rel="noopener">TV view</a>
+                {% else %}
+                <button type="button" class="row-menu-item" data-share-text="#share-board" data-share-title="Riders, {{ day|date:'D j M' }}">Send the riders' list to the team</button>
+                <button type="button" class="row-menu-item" data-share-text="#share-board" data-share-copy>Copy the riders' list as text</button>
+                {% endif %}
+                <a href="{% url 'training_board_sheet' day.isoformat 'print' %}{% if view != 'lot' %}?view=rider{% endif %}" hx-boost="false" class="row-menu-item" target="_blank" rel="noopener">Print</a>
+                <a href="{% url 'training_board_sheet' day.isoformat 'tv' %}{% if view != 'lot' %}?view=rider{% endif %}" hx-boost="false" class="row-menu-item" target="_blank" rel="noopener">TV view</a>
                 {% if can_change %}
                 <a href="{% url 'training_day_note' day.isoformat %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_day_note' day.isoformat %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                    data-popup-title="Note for {{ day|date:'D j M' }}" class="row-menu-item border-t border-light-sage">{% if day_note %}Change the note for the day{% else %}Add a note for the day{% endif %}</a>
@@ -96,6 +101,23 @@
 
     {% if not lot_days %}{% include 'training/partials/board_start.html' %}{% endif %}
 
+    {% if lot_days %}
+    {# Planner (docs/TRAINING_PLANNER_PLAN.md): one plan, three views. #}
+    <nav class="segmented" x-data="segmented" aria-label="Board view">
+        <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
+        {% for value, label in views %}
+        <a href="?view={{ value }}{% if rider_filter %}&amp;rider={{ rider_filter }}{% endif %}" @click="pick($el)" class="segmented-item{% if value == view %} is-active{% endif %}{% if value == 'grid' %} max-sm:hidden{% endif %}"{% if value == view %} aria-current="true"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if view == 'grid' %}<p class="text-xs text-sage sm:hidden">Riders × lots is for a wider screen. Turn the phone, or choose By rider.</p>{% endif %}
+    {% endif %}
+
+    <div class="{% if tray %}planner-layout{% endif %}">
+    {% if tray %}{% include 'training/partials/planner_tray.html' %}{% endif %}
+    <div class="min-w-0">
+    {% if view == 'rider' %}{% include 'training/partials/planner_riders.html' %}
+    {% elif view == 'grid' %}{% include 'training/partials/planner_grid.html' %}
+    {% else %}
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3 items-start">
         {% for lot_day in lot_days %}
         <section class="card lot-day" id="lot-day-{{ lot_day.pk }}" aria-labelledby="lot-day-title-{{ lot_day.pk }}">
@@ -231,6 +253,8 @@
                                 {% endif %}
                                 <a href="{% url 'training_note_create' row.horse.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_note_create' row.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Note about {{ row.horse.name }}" class="row-menu-item">Add a note about {{ row.horse.name }}</a>
                                 <a href="{% url 'training_horse_profile' row.horse.pk %}" class="row-menu-item">Training profile</a>
+                                <a href="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                                   data-popup-title="Move or give {{ row.horse.name }}" class="row-menu-item">Move or give to a rider&hellip;</a>
                                 {% for other in lot_day.other_days %}
                                 <form method="post" action="{% url 'training_activity_move' row.pk %}">
                                     {% csrf_token %}
@@ -270,6 +294,9 @@
             </div>
         </section>
         {% endfor %}
+    </div>
+    {% endif %}
+    </div>
     </div>
 
     {% if lots_without_day and can_change %}

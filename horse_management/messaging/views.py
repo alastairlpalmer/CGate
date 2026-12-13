@@ -37,7 +37,7 @@ def telegram_webhook(request):
     except ValueError:
         return HttpResponseBadRequest()
     try:
-        telegram.handle_update(update)
+        telegram.handle_update(update, request)
     except Exception:
         # Always 200 after the secret check: on an error answer Telegram
         # sends the same update again and again, and holds back the next.
@@ -90,6 +90,14 @@ def telegram_account(request):
                 messages.error(request, problem)
             else:
                 messages.success(request, 'Telegram now sends the messages of the bot to Cgate.')
+            return redirect('telegram_account')
+        if action in ('notify_on', 'notify_off'):
+            ChatLink.objects.filter(user=request.user, platform=Platform.TELEGRAM).update(
+                notify=action == 'notify_on')
+            messages.success(
+                request,
+                'Telegram now gets your phone notifications.' if action == 'notify_on'
+                else 'Telegram no longer gets your notifications.')
             return redirect('telegram_account')
         if action == 'unlink':
             link = ChatLink.objects.filter(user=request.user, platform=Platform.TELEGRAM).first()

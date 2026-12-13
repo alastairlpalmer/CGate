@@ -1,0 +1,24 @@
+{% comment %}
+Not planned: horses in work, on the yard, with no row on this date's board
+(docs/TRAINING_PLANNER_PLAN.md, 4.1). A tap opens the Move or give sheet.
+{% endcomment %}
+<aside class="card planner-tray" aria-labelledby="planner-tray-title">
+    <div class="planner-col-head">
+        <h2 id="planner-tray-title" class="font-semibold text-charcoal">Not planned</h2>
+        <span class="text-xs text-sage">{{ tray|length }} in work</span>
+    </div>
+    <ul class="planner-list">
+        {% for horse, lot_id in tray %}
+        <li>
+            {% if can_change %}
+            <a href="{% url 'training_board_place' day.isoformat %}?horse={{ horse.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{% url 'training_board_place' day.isoformat %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Plan {{ horse.name }}, {{ day|date:'D j M' }}" class="planner-chip">
+                <span class="planner-chip-name">{{ horse.name }}</span><span class="planner-chip-act">Plan</span>
+            </a>
+            {% else %}
+            <a href="{% url 'training_horse_profile' horse.pk %}" class="planner-chip"><span class="planner-chip-name">{{ horse.name }}</span></a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</aside>

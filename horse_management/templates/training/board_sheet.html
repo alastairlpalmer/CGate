@@ -45,11 +45,33 @@
 <body class="{{ mode }}">
     {% if mode == 'print' %}<p class="actions"><button type="button" onclick="window.print()">Print</button></p>{% endif %}
     <header>
-        <h1>Lot board, {{ day|date:"l j F Y" }}</h1>
+        <h1>{% if by_rider %}Riders{% else %}Lot board{% endif %}, {{ day|date:"l j F Y" }}</h1>
         <span class="meta">{% if mode == 'tv' %}Updated {{ now|time:"H:i" }}{% else %}Printed {{ now|date:"j M Y H:i" }}{% endif %}</span>
     </header>
     {% if day_note %}<p class="daynote">{{ day_note.text }}</p>{% endif %}
-    {% if lot_days %}
+    {% if by_rider and rider_columns %}
+    <div class="lots">
+        {% for column in rider_columns %}
+        <section>
+            <h2>{{ column.name }} <small>{{ column.rows|length }} horse{{ column.rows|length|pluralize }}</small></h2>
+            <table>
+                <thead><tr><th>Lot</th><th>Horse</th><th>Work</th><th>Gear</th><th class="tick">Done</th></tr></thead>
+                <tbody>
+                    {% for row in column.rows %}
+                    <tr>
+                        <td>{{ row.planner_lot.lot.name }}{% if row.planner_lot.start_time %} · {{ row.planner_lot.start_time|time:"H:i" }}{% endif %}</td>
+                        <td>{% if row.leads %}leads {% endif %}{{ row.horse.name }}{% if row.status == 'not_done' %} — {{ row.get_reason_display }}{% endif %}{% if row.instructions %}<span class="todo">{{ row.instructions }}</span>{% endif %}</td>
+                        <td>{{ row.work_type.name }}</td>
+                        <td>{{ row.gear }}</td>
+                        <td class="tick">{% if row.status == 'done' %}✓{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        {% endfor %}
+    </div>
+    {% elif lot_days %}
     <div class="lots">
         {% for lot_day in lot_days %}
         <section>

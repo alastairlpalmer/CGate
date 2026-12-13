@@ -6,6 +6,7 @@ import shutil
 import tempfile
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -240,6 +241,22 @@ class QuietHoursTests(Yard):
         update.refresh_from_db()
         self.assertEqual(update.status, OwnerUpdate.Status.SENT)
         self.assertEqual(update.sent_by, self.admin)
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_the_first_run_after_quiet_hours_sends_it(self):
+        # Beat runs the job every 15 minutes, and each run takes its own
+        # claim (settings.QUARTER_HOURLY_SCHEDULED_TASKS). With one claim a
+        # day, the 00:00 run took the day and the 07:00 run did nothing.
+        from owner_updates.tasks import send_queued_owner_updates
+
+        update = self.draft(self.comet)
+        sending.send([update], self.admin, now=local(2026, 12, 8, 22))
+        for hour, minute, sent in ((0, 0, 0), (6, 45, 0), (7, 0, 1)):
+            moment = timezone.make_aware(datetime(2026, 12, 9, hour, minute))
+            with mock.patch('django.utils.timezone.now', return_value=moment):
+                self.assertEqual(send_queued_owner_updates.apply().result, sent, f'{hour:02d}:{minute:02d}')
+        update.refresh_from_db()
+        self.assertEqual(update.status, OwnerUpdate.Status.SENT)
         self.assertEqual(len(mail.outbox), 2)
 
 

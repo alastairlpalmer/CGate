@@ -68,3 +68,34 @@ def board_text(day, lot_days, note=''):
     if note and note.strip():
         head += '\n' + note.strip()
     return '\n\n'.join([head] + [lot_text(lot_day) for lot_day in lot_days])
+
+
+def rider_text(day, columns, note=''):
+    """The day by rider (planner plan, 4.6): one line for each rider with
+    horses, each horse with its lot and instruction. A second horse in one
+    lot is "leads"."""
+    head = f"Riders, {day:%a} {day.day} {day:%b}"
+    if note and note.strip():
+        head += '\n' + note.strip()
+    lines = [head, '']
+    for column in columns:
+        rows = [r for r in column.rows if r.status != Activity.Status.NOT_DONE]
+        if not rows:
+            continue
+        parts = []
+        for row in rows:
+            lot = getattr(row, 'planner_lot', None) or row.lot_day
+            text = f"{'leads ' if getattr(row, 'leads', False) else ''}{row.horse.name}"
+            if row.instructions.strip():
+                text += f" ({row.instructions.strip()})"
+            parts.append(f"{lot.lot.name} {text}" if not getattr(row, 'leads', False) else text)
+        merged = []
+        for part, row in zip(parts, rows):
+            if getattr(row, 'leads', False) and merged:
+                merged[-1] += ', ' + part
+            else:
+                merged.append(part)
+        lines.append(f"{column.name}: " + ' · '.join(merged))
+    if len(lines) == 2:
+        lines.append('No horses.')
+    return '\n'.join(lines)
