@@ -1,0 +1,209 @@
+# Door tags plan
+
+**Goal:** The office prints a name tag for each stable door in less than 1 minute. The app fills the tag from the horse record. The owner's racing colours are the main part of the tag.
+**For:** Racing yards first. Other yards can use it without the colours.
+**Status:** Proposal, 13 December 2026. A prototype of the tag PDF is in `horse_management/tools/door_tag_prototype/`. Nothing is in the app yet.
+**Build estimate:** 6 to 8 working days, in 3 steps (section 9).
+
+---
+
+## 1. What the user asked for
+
+| Need | How this plan does it |
+|---|---|
+| A set of colours for the owner or the ownership group. The colours are the core of the label. | Racing colours (silks) on the owner record. The tag shows a drawing of the silks, a header in the main colour and a strip in the other colours (section 3). |
+| Name, breeding, owners, age (year born) | The app fills each line from the horse record (section 4). |
+| A notes section | A notes box on each tag. It has its own text, not the horse's private notes (section 4). |
+| Choose the size. Usually small envelope size. | C7, A6, C6, DL and A5. C6 is the default. Print one tag on each page, or many tags on A4 with cut lines (section 5). |
+| Edit ability | Each line can be changed on the tag only. The horse record does not change. One click puts the record's text back (section 6). |
+
+## 2. What the tag looks like
+
+The prototype made these pictures. The horses and owners are invented.
+
+**One C6 tag (162 x 114 mm):**
+
+![A C6 door tag](door-tags/tag-c6.png)
+
+**Four C7 tags on one A4 sheet, with cut lines:**
+
+![Four C7 door tags on A4](door-tags/sheet-c7-on-a4.png)
+
+The parts of the tag, from the top:
+
+1. **Header.** The horse's name in large capitals, on the main colour of the silks. The box number is on the right. The text is black or white, by the darkness of the colour.
+2. **Colour strip.** Each other colour of the silks, side by side.
+3. **Silks.** A drawing of the jacket, sleeves and cap. Under it, the colours in words, for example "Royal blue, white chevron, red sleeves, white cap".
+4. **Facts.** Breeding, born, owners.
+5. **Notes.** The notes for the door. With no notes, the box has ruled lines, so staff can write on it.
+6. **QR code** (optional). It opens the horse's page in the app. Only on tags 100 mm high or more.
+
+The text gets smaller to fit a long name or a long list of owners. Text that is still too long ends with "…".
+
+## 3. Racing colours
+
+### 3.1 How the colours are kept
+
+A racing colours record has 3 parts. Each part has a colour, a design and a second colour for the design:
+
+| Part | Designs in the prototype |
+|---|---|
+| Body | Plain, hoop, hoops, stripe, striped, braces, chevron, chevrons, inverted triangle, sash, cross-belts, quartered, halved, diamond, triple diamond, diamonds, spots, large spots, disc, star, stars, check, epaulets, diabolo |
+| Sleeves | Plain, hooped, striped, armlet, armlets, chevrons, diamonds, spots, stars, check, halved |
+| Cap | Plain, hooped, striped, quartered, star, spots, diamond, check, peak |
+
+The colours come from a fixed list of 18 names: beige, black, brown, dark blue, dark green, emerald green, grey, light blue, light green, maroon, mauve, orange, pink, purple, red, royal blue, white, yellow. Each name has one print colour.
+
+![Every design in the prototype](door-tags/silks-designs.png)
+
+The app writes the colours in words from these fields. The yard can type the registered words instead. Then the tag prints the typed words, and the drawing stays as it is.
+
+**Check before the build:** compare the design list and the colour list with the BHA rules for racing colours. Add or remove designs to agree with them.
+
+### 3.2 Who has the colours
+
+- **An owner has one set of colours.** In racing, an owner registers colours. A partnership, syndicate or company is an owner record in the app today, so it can have colours too.
+- **A horse runs in one set of colours.** For a horse with more than one owner, the tag uses the colours of the primary owner (the owner of the primary share). The door tag editor can select the colours of a different owner of the horse.
+- **Ownership groups (roadmap R.6) come later.** When they exist, a group gets colours in the same way. The colours record has a link to an owner now and gets a link to a group then. Nothing else changes.
+
+### 3.3 One drawing, two outputs
+
+The drawing is a list of shapes in a 100 x 100 box. Two renderers read the same list:
+
+- **SVG** for the screen: the owner page, the colours editor and the door tag editor.
+- **ReportLab** for the PDF. The invoice PDF uses ReportLab and DejaVu Sans already (`invoicing/pdf.py`), so there is no new library.
+
+So the screen and the paper always agree.
+
+## 4. Where each line comes from
+
+| Line | From the record | Example |
+|---|---|---|
+| Name | `Horse.name` | MIDNIGHT BRAMBLE |
+| Box | The open `StableStay`: the stable's label | Box 12 |
+| Breeding | The pedigree record (`pedigree.PedigreeHorse`): sire and dam with their suffixes. Else `Horse.sire_name` and `Horse.dam_name`. Else `Horse.breeding`. | Copper Ridge (IRE) – Hedgerow Lady (GB) |
+| Dam's sire | The dam's sire in the pedigree record, if there is one | Dam by Northern Veil (USA) |
+| Born | The year of `Horse.date_of_birth`, the colour, the sex, and the age by the 1 January rule (`core/identity.py`, `age_on`) | 2022 · bay filly · 4yo |
+| Owners | The current ownership shares, primary owner first. More than 4 owners: "A, B, C and 2 others". | Mr J. Harper & Mrs A. Harper |
+| Colours | The colours the horse runs in (section 3.2) | (the drawing) |
+| Colours in words | Made from the colours, or the registered words | Royal blue, white chevron, red sleeves, white cap |
+| Notes | The door tag's own notes. Empty at the start. | Box walker. Feed last. |
+
+**Notes are separate from the horse's notes.** `Horse.notes` can hold private facts, for example about money or an owner. A door is public. So the tag has its own notes field, and the editor shows the horse's notes beside it to copy from.
+
+**Ages change on 1 January.** Every racing age goes up by 1 on that day. The printed tags are then wrong. The barn print (section 7) prints all the tags again in one step. A reminder in the first week of January is in step 3.
+
+## 5. Sizes and paper
+
+| Size | Width x height | Use |
+|---|---|---|
+| C7 | 114 x 81 mm | Small door holders |
+| A6 | 148 x 105 mm | Postcard size |
+| **C6** | **162 x 114 mm** | **Default.** Fits a C6 envelope or a C6 plastic sleeve. |
+| DL | 220 x 110 mm | Long, narrow holders |
+| A5 | 210 x 148 mm | Large tags, easy to read from a distance |
+
+All tags are landscape. Each measure on the tag is a part of the tag's height, so the same layout works at each size.
+
+Two ways to print:
+
+- **One tag on each page.** The page is the size of the tag. Use this with card stock or envelopes in the printer's manual feed.
+- **On A4, with cut lines.** The app puts as many tags as fit on each A4 sheet: 4 C7, 2 A6, 2 C6, 1 DL or 1 A5. It turns the sheet to landscape when more tags fit that way.
+
+The yard sets its default size and way to print in Settings. The person can change both before each print.
+
+## 6. Editing a tag
+
+The door tag editor is one page for each horse. It has the form on the left and a live preview on the right. On a phone, the preview is above the form.
+
+1. Each line shows the text from the record.
+2. Type in a line to change it on the tag only. The horse record does not change.
+3. A changed line shows "Typed for the tag" and a **Use the record** link. The link deletes the typed text, and the line follows the record again.
+4. A line that is not changed follows the record. If the office corrects the dam's name on the horse page, the next print shows the correct name.
+5. The preview updates as you type (HTMX, about 300 ms after the last key).
+6. **Download PDF** prints the tag at the selected size.
+
+The colours have their own editor on the owner page: a selector for each colour and design, and a preview of the drawing. In the door tag editor, a menu selects whose colours the horse runs in.
+
+## 7. Where to find it
+
+| Place | Action |
+|---|---|
+| Horse page | **Door tag** in the actions menu. Opens the editor. |
+| Owner page | **Racing colours** card. Shows the drawing and the words. **Edit colours** opens the colours editor. |
+| A barn on the Locations page | **Print door tags**. One PDF for each horse in the barn, in box order. |
+| Horse list | **Door tags** in the bulk bar. One PDF for the selected horses. |
+
+Access uses the **Horses** feature in the role matrix. View access can open the editor and print. Full access can change tags and colours.
+
+## 8. How to build it
+
+### 8.1 Where the code goes
+
+A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts racing features in a racing module. Door tags are the first part of it. Until the per-yard module switches exist (modules plan, step 0.4), a setting `RACING_ENABLED` (default off) shows or hides it, as `TRAINING_ENABLED` does for training.
+
+### 8.2 Data
+
+| Model | Fields | Multi-tenancy group |
+|---|---|---|
+| `RacingColours` | `organisation`, `owner` (one-to-one, can be empty for a group later), body colour, body design, body design colour, sleeves colour, sleeve design, sleeve design colour, cap colour, cap design, cap design colour, `registered_words` (can be empty), dates | `yard_data` |
+| `DoorTag` | `organisation`, `horse` (one-to-one), `colours` (can be empty: the primary owner's), a text field for each line that can be changed (empty: from the record), `notes`, `updated_by`, `updated_at` | `yard_data` |
+| `DoorTagSettings` | `organisation`, default size, default way to print, show QR code | `yard_settings` (one row for each yard) |
+
+Each model gets the `organisation` key, the yard filter (`OrgScopedManager`) and a row-level security policy. Each model goes in `organisations/registry.py`, or in `organisation_groups` on the app's config. The two-yard leak test gets a case for each model.
+
+A `DoorTag` row is made the first time the person saves the editor. With no row, the tag is all from the record. So a barn print works for horses that nobody edited.
+
+### 8.3 Files
+
+| File | Contents |
+|---|---|
+| `racing/silks.py` | From the prototype: colours, designs, words, the drawing, the SVG and ReportLab renderers |
+| `racing/door_tag_pdf.py` | From the prototype: the tag layout and the A4 sheets |
+| `racing/door_tags.py` | `tag_content(horse)`: reads the record and the `DoorTag`, and gives the text of each line |
+| `racing/models.py`, `forms.py`, `views.py`, `urls.py` | The 3 models, the 2 editors, the PDF views |
+| `templates/racing/` | The editors, the preview partial, the owner page card |
+
+Then delete `horse_management/tools/door_tag_prototype/`.
+
+### 8.4 Tests
+
+- Each line: from the record, typed for the tag, and back to the record.
+- Breeding from the pedigree record, from the sire and dam names, and from the free text.
+- Ages on 31 December and 1 January. A horse foaled in the southern hemisphere.
+- Owners: 1 owner, 2 owners, 6 owners, no owners.
+- Colours: the primary owner's, another owner's, none.
+- Colours in words for each design.
+- PDF: each size, each way to print. Long names fit. Non-English letters print (DejaVu Sans).
+- Access: view access can print and not save. No access gets nothing.
+- Two yards: a yard cannot open, print or select another yard's tags or colours.
+
+## 9. Steps
+
+| Step | Work | Size |
+|---|---|---|
+| 1 | Racing colours: the model, the colours editor with a live drawing, the card on the owner page. | 2 to 3 days |
+| 2 | One door tag: `tag_content`, the `DoorTag` model, the editor with a live preview, the PDF in each size, both ways to print. | 2 to 3 days |
+| 3 | Many tags: barn print and the bulk bar, `DoorTagSettings`, the QR code, the January reminder. | 2 days |
+
+Each step is one pull request with its tests.
+
+## 10. Later
+
+- Colours for ownership groups, when roadmap R.6 builds them.
+- The colours on the owner portal and in race updates to owners.
+- Import colours from a spreadsheet, as the pedigree import does.
+- Portrait tags, if a yard's door holders need them.
+- A photo of the horse on the tag, as an option.
+
+## 11. Decisions to make
+
+| # | Question | Recommendation |
+|---|---|---|
+| 1 | Draw the silks, or show colour blocks only? | Draw the silks. The prototype shows that the drawing is clear at C7 size. |
+| 2 | Colours on the owner, with a choice for each horse? | Yes. It agrees with how racing registers colours. |
+| 3 | The default size and way to print? | C6, one tag on each page. Change it if the yard prints on A4 and cuts. |
+| 4 | Separate notes for the tag, or the horse's notes? | Separate. A door is public. |
+| 5 | QR code on the tag? | Yes, but off by default. Roadmap item 1.4 (QR cards) can use the same code. |
+| 6 | The box number in the header? | Yes, from the open stable stay. |
+| 7 | Show door tags to yards that are not racing yards? | Yes, without the colours. A livery yard can also use a name tag. Decide after step 2. |
