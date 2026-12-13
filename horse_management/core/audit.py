@@ -351,23 +351,27 @@ def timeline(category='', before=None, limit=50) -> tuple[list[Entry], datetime 
     there is no more). Each source is asked for ``limit`` rows at most,
     so a page costs the same however long the trail grows.
     """
+    from organisations.history import for_current_yard
+
     from .models import AuditEvent
 
+    # Only the current yard's rows (organisations/history.py): the history
+    # tables and AuditEvent have no yard manager.
     # Gather the newest rows of every source first, then build lines only
     # for the page: building every fetched row (51 a source) cost about
     # four queries a line for lines that were then thrown away.
     candidates = []  # (when, kind, item, category, label)
     if category in ('', 'account'):
-        events = AuditEvent.objects.all()
+        events = for_current_yard(AuditEvent.objects.all())
         if before is not None:
             events = events.filter(created_at__lt=before)
         candidates += [(e.created_at, 'event', e, 'account', '') for e in events[:limit + 1]]
     for cat, label, path in TRACKED_MODELS:
         if category not in ('', cat):
             continue
-        history = apps.get_model(path).history.exclude(
+        history = for_current_yard(apps.get_model(path).history.exclude(
             history_change_reason=BASELINE_REASON,
-        )
+        ))
         if before is not None:
             history = history.filter(history_date__lt=before)
         history = _with_prev(history).select_related('history_user')

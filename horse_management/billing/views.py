@@ -1106,23 +1106,12 @@ def feed_out_create(request, location_pk):
                 # Auto-calculate cost from stock if not provided
                 cost_from_stock = False
                 if not feed_out.total_cost and feed_out.quantity_numeric and feed_out.unit:
-                    # The price of this site's latest delivery; another
-                    # site's only when this one has none. Any site's (and
-                    # any entry type's) newest row priced a Main field's
-                    # bale at the Other site's price.
-                    priced = FeedStock.objects.filter(
-                        feed_type=feed_out.feed_type,
-                        unit=feed_out.unit,
-                        entry_type=FeedStock.EntryType.DELIVERY,
-                        cost__gt=0,
-                        quantity__gt=0,
-                    ).order_by('-date', '-pk')
-                    latest_stock = (
-                        priced.filter(site=location.site).first() or priced.first()
-                    )
-                    if latest_stock:
-                        cost_per_unit = latest_stock.cost / latest_stock.quantity
-                        feed_out.total_cost = (cost_per_unit * feed_out.quantity_numeric).quantize(Decimal('0.01'))
+                    # The price of the latest priced delivery (billing/feed.py).
+                    from .feed import cost_from_stock as stock_cost
+                    cost = stock_cost(
+                        feed_out.feed_type, feed_out.unit, feed_out.quantity_numeric, location.site)
+                    if cost is not None:
+                        feed_out.total_cost = cost
                         cost_from_stock = True
                     else:
                         feed_out.total_cost = Decimal('0.00')

@@ -116,7 +116,7 @@ def snapshot(user, *, today=None):
 
     if has_feature_access(user, 'xero', LEVEL_VIEW):
         from xero_integration.models import XeroConnection, XeroInvoiceSync
-        connection = XeroConnection.objects.filter(pk=1).first()
+        connection = XeroConnection.objects.first()  # the yard's row, if any
         data['xero'] = {
             'configured': connection is not None,
             'connected': bool(connection and connection.is_connected),

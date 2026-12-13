@@ -6,10 +6,12 @@ from django.utils import timezone
 from core.fields import EncryptedTextField
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
+from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
 
-class XeroConnection(models.Model):
-    """Singleton: stores the Xero OAuth2 connection for this business."""
+class XeroConnection(OneRowForEachYard, models.Model):
+    """The yard's Xero OAuth2 connection: one row for each yard
+    (organisations/yard_settings.py)."""
 
     organisation = organisation_key()
     objects = OrgScopedManager()
@@ -34,20 +36,17 @@ class XeroConnection(models.Model):
 
     class Meta:
         verbose_name = 'Xero Connection'
+        constraints = [one_row_for_each_organisation('xeroconnection')]
 
     def __str__(self):
         if self.is_active:
             return f'Connected to {self.xero_tenant_name}'
         return 'Not connected'
 
-    def save(self, *args, **kwargs):
-        self.pk = 1  # Singleton pattern
-        super().save(*args, **kwargs)
-
     @classmethod
     def get_connection(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
-        return obj
+        """The current yard's row, made empty if it has none."""
+        return cls.current()
 
     @property
     def is_token_expired(self):

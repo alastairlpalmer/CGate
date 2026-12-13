@@ -18,6 +18,7 @@ from core.tasks import purge_soft_deleted
 from invoicing.models import Invoice
 from invoicing.tasks import claim_invoice_for_sending, send_invoice_email_task
 from notifications.tasks import check_invoice_status, send_document_expiry_reminders
+from organisations.models import DEFAULT_ORGANISATION_ID
 
 CHECK_STATUS = 'notifications.tasks.check_invoice_status'
 
@@ -160,7 +161,7 @@ class InvoiceSendRetryTests(TestCase):
 
 class DocumentExpiryClaimTests(TestCase):
     def test_emails_only_documents_this_run_claimed(self):
-        BusinessSettings.objects.update_or_create(pk=1, defaults={'email': 'yard@example.com'})
+        BusinessSettings.objects.update_or_create(organisation_id=DEFAULT_ORGANISATION_ID, defaults={'email': 'yard@example.com'})
         BusinessSettings.get_settings()
         owner = Owner.objects.create(name='Doc Owner')
         soon = timezone.localdate() + timedelta(days=5)

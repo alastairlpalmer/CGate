@@ -152,35 +152,32 @@ class MembershipTests(TestCase):
     def memberships(self):
         return list(Membership.objects.filter(user=self.user).values_list('organisation_id', flat=True))
 
-    def test_a_role_makes_a_membership_of_organisation_1(self):
-        assign_role(self.user, viewer_role())
+    def test_a_new_person_is_a_member_of_organisation_1(self):
+        # Made with no current yard (createsuperuser, a command): wave 0 to 2.
         self.assertEqual(self.memberships(), [DEFAULT_ORGANISATION_ID])
 
-    def test_a_new_role_keeps_one_membership(self):
+    def test_a_person_made_in_a_yard_is_a_member_of_that_yard(self):
+        other = Organisation.objects.create(name="Other yard", slug="other-yard")
+        with organisation_context(other):
+            user = User.objects.create_user(username="farrier", password="pw")
+        self.assertEqual(
+            list(Membership.objects.filter(user=user).values_list('organisation_id', flat=True)),
+            [other.pk])
+
+    def test_a_role_keeps_one_membership(self):
         assign_role(self.user, viewer_role())
         assign_role(self.user, administrator_role())
         self.assertEqual(self.memberships(), [DEFAULT_ORGANISATION_ID])
 
-    def test_no_role_no_membership(self):
-        self.assertEqual(self.memberships(), [])
-
-    def test_removing_the_role_ends_the_membership(self):
+    def test_removing_the_role_keeps_the_membership(self):
+        # A membership gives no access by itself: the role does.
         assign_role(self.user, viewer_role())
         UserRole.objects.filter(user=self.user).delete()
-        self.assertEqual(self.memberships(), [])
-
-    def test_removing_the_role_keeps_other_yards(self):
-        assign_role(self.user, viewer_role())
-        other = Organisation.objects.create(name="Other yard", slug="other-yard")
-        Membership.objects.create(user=self.user, organisation=other)
-        UserRole.objects.filter(user=self.user).delete()
-        self.assertEqual(self.memberships(), [other.pk])
+        self.assertEqual(self.memberships(), [DEFAULT_ORGANISATION_ID])
 
     def test_one_membership_for_each_person_and_yard(self):
-        organisation = Organisation.objects.default()
-        Membership.objects.create(user=self.user, organisation=organisation)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            Membership.objects.create(user=self.user, organisation=organisation)
+            Membership.objects.create(user=self.user, organisation=Organisation.objects.default())
 
     def test_a_yard_with_members_is_not_deleted(self):
         assign_role(self.user, viewer_role())

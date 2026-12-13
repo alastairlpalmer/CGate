@@ -13,6 +13,8 @@ from django.db.models.functions import Coalesce
 from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+
+from organisations.people import members
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
@@ -247,12 +249,12 @@ def app_settings(request):
         ctx['xero_connection'] = XeroConnection.get_connection()
 
     if has_feature_access(request.user, 'users', 'full'):
-        from django.contrib.auth import get_user_model
         from ..models import Role
 
         ctx.update({
+            # Only the people of this yard (organisations/people.py).
             'app_users': (
-                get_user_model().objects
+                members()
                 .select_related('role_assignment__role')
                 .order_by('-is_active', 'first_name', 'username')
             ),
@@ -265,7 +267,9 @@ def app_settings(request):
     ctx['can_view_audit_log'] = mfa.is_administrator(request.user)
     if ctx['can_view_audit_log']:
         from ..models import FailedTask
-        ctx['failed_task_count'] = FailedTask.objects.filter(resolved_at__isnull=True).count()
+        from organisations.history import for_current_yard
+        ctx['failed_task_count'] = for_current_yard(
+            FailedTask.objects.filter(resolved_at__isnull=True)).count()
 
     return render(request, 'settings.html', ctx)
 

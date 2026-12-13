@@ -115,12 +115,15 @@ class Organisation(models.Model):
 
 
 class Membership(models.Model):
-    """A person who works at a yard.
+    """A person of a yard: staff, a farrier or vet with a sign-in, an owner
+    with a portal sign-in.
 
-    Wave 0: one row for each person with a role (core.UserRole), at
-    organisation 1. organisations.signals keeps the two in step. Wave 2
-    moves the role onto this row and removes UserRole (plan, section 2.2,
-    part 2). A person can then belong to more than one yard.
+    It gives no access by itself: the role does (core.UserRole until wave
+    2). The yard's lists of people show only its members
+    (organisations/people.py). Waves 0 to 2: each person belongs to
+    organisation 1 (migration 0003, organisations.signals). Wave 2 moves
+    the role onto this row and removes UserRole (plan, section 2.2, part
+    2). A person can then belong to more than one yard.
     """
 
     user = models.ForeignKey(

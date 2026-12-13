@@ -9,12 +9,13 @@ from django.urls import reverse
 
 from core.models import BusinessSettings
 from core.roles_testutils import make_admin
+from organisations.models import DEFAULT_ORGANISATION_ID
 
 
 class AppNameTests(TestCase):
     def setUp(self):
         BusinessSettings.objects.update_or_create(
-            pk=1, defaults={'business_name': 'Colgate Farm Livery'},
+            organisation_id=DEFAULT_ORGANISATION_ID, defaults={'business_name': 'Colgate Farm Livery'},
         )
         self.client.force_login(make_admin())
 
