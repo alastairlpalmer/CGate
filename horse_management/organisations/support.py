@@ -116,6 +116,7 @@ def use_support(request, data):
     from core.models import Role
     from core.permissions import remember_access
 
+    from .context import organisation_context
     from .models import Organisation
 
     organisation_id = data['organisation_id']
@@ -123,9 +124,13 @@ def use_support(request, data):
     if organisation is None:
         request.session.pop(SESSION_KEY, None)
         return None
-    administrator = (
-        Role._base_manager.filter(organisation_id=organisation_id, is_system=True).order_by('pk').first()
-    )
+    # Read in that yard: row-level security (organisations/rls.py) shows
+    # a yard's roles only in that yard, or with all yards current.
+    with organisation_context(organisation_id):
+        administrator = (
+            Role._base_manager.filter(organisation_id=organisation_id, is_system=True)
+            .order_by('pk').first()
+        )
     remember_access(request.user, organisation_id, support_access(), 'Cgate support', administrator)
     request.organisation = organisation
     request._cgate_support = {
