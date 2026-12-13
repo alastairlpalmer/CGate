@@ -694,9 +694,11 @@ class AreaTests(TestCase):
 
         self.assertEqual([area['name'] for area in AREAS], ['Yard', 'Manage', 'Office'])
         by_key = {area['key']: area for area in areas()}
-        self.assertEqual([g['key'] for g in by_key['yard']['groups']], ['horses', 'health', 'feed', 'maps'])
+        # Barns and stables, and Owner updates, are groups of their own (13 December 2026).
+        self.assertEqual([g['key'] for g in by_key['yard']['groups']], ['horses', 'health', 'stables', 'feed', 'maps'])
         self.assertEqual([item['key'] for item in by_key['manage']['coming']], ['training', 'breeding'])
-        self.assertEqual([g['key'] for g in by_key['office']['groups']], ['owners', 'staff', 'invoicing', 'charges', 'xero'])
+        self.assertEqual([g['key'] for g in by_key['office']['groups']],
+                         ['owners', 'updates', 'staff', 'invoicing', 'charges', 'xero'])
 
     def test_the_feature_pages_show_yard_and_office_with_no_plan_tags(self):
         # Yard and Office are on their feature pages; Home shows the phone in their place (11 December 2026).
@@ -707,6 +709,15 @@ class AreaTests(TestCase):
             self.assertIn(f'id="{key}"', office)
         self.assertIn(escape("The week's rota"), office)
         self.assertIn('Extras, checked by the office', office)
+        # Barns and stables on Yard, Owner updates on Office (13 December 2026), each with its points.
+        from .content import GROUPS
+        by_key = {group['key']: group for group in GROUPS}
+        for html, key in ((yard, 'stables'), (office, 'updates')):
+            self.assertIn(f'id="{key}"', html)
+            self.assertIn(escape(by_key[key]['title']), html)
+            for point in by_key[key]['points']:
+                self.assertIn(escape(point), html)
+        self.assertIn('Fields and the map', yard)
         # Every yard gets every feature: no plan tags.
         for html in (yard, office, self.client.get('/').content.decode()):
             self.assertNotIn('<span class="mk-tag">Pro</span>', html)
