@@ -69,61 +69,8 @@
 
 {% include "marketing/_see_it.html" %}
 
-{# ── What's in Cgate: one button to the features, Yard and Office side by side, then "One record, used everywhere" (content.JOINED) ── #}
-<section id="features" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title" data-joins>
-    <div class="mk-container py-14 sm:py-16">
-        <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12" data-reveal>
-            <div class="max-w-3xl">
-                <h2 id="features-title" class="mk-h2">Better records in the yard.<br class="hidden sm:block"> Less admin in the office.</h2>
-                <p class="mk-lead mt-4">Yard keeps track of every horse. Office turns that into the right bill for each owner. Every yard gets all of it, from {{ from_price }} a month, plus VAT.</p>
-            </div>
-            <a href="{% url 'marketing:feature' 'yard' %}" class="mk-btn mk-btn-primary w-fit">See all the features {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
-        </div>
-
-        {# Yard and Office: the app's dark tile with a sand icon (as in its side bar), then each part by name, in two columns (the details are on the feature pages). #}
-        <div class="mt-8 grid gap-4 lg:grid-cols-[1fr_auto_1fr] lg:gap-3" data-reveal-group>
-            {% for area in areas %}{% if area.groups %}
-            {% if not forloop.first %}
-            {# Between the two: the records go from the yard to the office. #}
-            <div class="flex items-center justify-center" aria-hidden="true">
-                <span class="mk-join-arrow flex h-10 w-10 items-center justify-center rounded-full bg-forest text-sand shadow-sm">{% include "marketing/_icon.html" with name="arrow" cls="h-5 w-5 rotate-90 lg:rotate-0" %}</span>
-            </div>
-            {% endif %}
-            <div id="{{ area.key }}" class="scroll-mt-24 rounded-xl bg-white p-5 ring-1 ring-charcoal/10 sm:p-6">
-                <div class="flex items-center gap-3.5">
-                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=area.icon cls="h-[22px] w-[22px]" %}</span>
-                    <div>
-                        <h3 class="mk-h3 text-2xl">{{ area.name }}</h3>
-                        <p class="text-sm text-charcoal-light">{{ area.outcome }}</p>
-                    </div>
-                </div>
-                <ul class="mt-4 grid grid-cols-2 gap-1 sm:gap-1.5">
-                    {% for group in area.groups %}
-                    <li id="{{ group.key }}" class="mk-join-item flex scroll-mt-24 items-center gap-2 rounded-lg p-1.5 [&:last-child:nth-child(odd)]:col-span-2 sm:gap-3 sm:p-2" data-group="{{ group.key }}" title="{{ group.line }}">
-                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-parchment text-forest sm:h-8 sm:w-8">{% include "marketing/_icon.html" with name=group.icon cls="h-4 w-4 sm:h-[18px] sm:w-[18px]" %}</span>
-                        <span class="text-sm font-semibold leading-snug text-charcoal sm:text-base">{{ group.title }}</span>
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}{% endfor %}
-        </div>
-
-        {# One record, used everywhere: a job in the yard, and what it does in the office. On first view the script steps through them once (under 5 seconds), and lights up the parts each one uses; a pointer on one does the same. #}
-        <div class="mt-6">
-            <h3 class="font-heading text-lg font-semibold text-charcoal">One record, used everywhere</h3>
-            {# On a phone the examples are a row to swipe (the first view steps through it); from 640 px a grid. #}
-            <ul class="-mx-4 mt-3 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 py-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4" tabindex="0" aria-label="One record, used everywhere" data-join-row data-reveal-group>
-                {% for join in joined %}
-                <li class="mk-join w-[78%] shrink-0 snap-start rounded-xl bg-white p-4 ring-1 ring-charcoal/10 sm:w-auto" data-join="{{ join.joins|join:' ' }}">
-                    <p class="flex items-center gap-2 text-sm font-semibold text-charcoal"><span class="rounded bg-forest px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-sand">Yard</span>{{ join.yard }}</p>
-                    <p class="mt-2 flex items-start gap-2 text-sm text-charcoal-light"><span class="mt-0.5 rounded bg-sand px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-forest">Office</span><span>{{ join.office }}</span></p>
-                </li>
-                {% endfor %}
-            </ul>
-        </div>
-    </div>
-</section>
+{# ── In the yard, on your phone (your request of 11 December 2026): the words, and Cgate's own phone screens playing (_on_the_move.html, content.MOBILE). Its id stays "features": "Skip the demos" goes here. ── #}
+{% include "marketing/_on_the_move.html" %}
 
 {# ── A horse CRM: what Cgate does for a yard (content.RESULTS, as on About) ── #}
 <section id="about" class="scroll-mt-16 bg-white" aria-labelledby="about-title">

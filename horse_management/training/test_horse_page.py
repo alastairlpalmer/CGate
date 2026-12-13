@@ -43,10 +43,11 @@ class HorsePageTests(TestCase):
         jab = VaccinationType.objects.create(name='Flu', interval_months=12)
         Vaccination.objects.create(horse=self.horse, vaccination_type=jab,
                                    date_given=self.today - timedelta(days=200))
-        # The horse page has the Training card, so its Timeline does not
-        # repeat the rows (horse page review A3); the rule still holds 10.
+        # The horse page shows the newest 20 on its Timeline, the full
+        # record (docs/HORSE_TIMELINE_RECORD.md), and says that it cut them.
         response = self.client.get(reverse('horse_detail', args=[self.horse.pk]))
-        self.assertFalse([e for e in response.context['timeline_events'] if e['type'] == 'training'])
+        self.assertEqual(len([e for e in response.context['timeline_events'] if e['type'] == 'training']), 20)
+        self.assertContains(response, 'Showing the last 20 training records.')
         self.assertEqual(len(timeline_activities(response.wsgi_request.user, self.horse, 10)), 10)
         response = self.client.get(reverse('horse_preview', args=[self.horse.pk]),
                                    HTTP_HX_REQUEST='true', HTTP_HX_TARGET='horse-preview-body')

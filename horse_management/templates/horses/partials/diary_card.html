@@ -1,0 +1,44 @@
+{% comment %}
+The Diary card of the horse page: dated notes about the horse, newest
+first, each with the name of the person (core.HorseNote). A note from
+Telegram is saved here (docs/MESSAGING_CAPTURE_PLAN.md).
+
+Needs: horse, diary_notes, diary_more, feature_access.
+{% endcomment %}
+<div class="card" id="diary" data-testid="diary-card">
+    <div class="section-header">
+        <h2 class="section-title">Diary</h2>
+    </div>
+    <div class="p-4 space-y-3">
+        {% if feature_access.horses.full %}
+        <form method="post" action="{% url 'horse_note_add' horse.pk %}" class="space-y-2">
+            {% csrf_token %}
+            <label for="diary-text" class="sr-only">A note about {{ horse.name }}</label>
+            <textarea id="diary-text" name="text" rows="2" maxlength="2000" required class="form-input w-full"
+                      placeholder="A note about {{ horse.name }} today"></textarea>
+            <button type="submit" class="btn-secondary btn-sm" data-testid="diary-add">Add note</button>
+        </form>
+        {% endif %}
+        {% if diary_notes %}
+        <ul class="divide-y divide-light-sage">
+            {% for note in diary_notes %}
+            <li class="py-2 flex items-start gap-3" data-testid="diary-note">
+                <div class="min-w-0 flex-1">
+                    <span class="dt-label">{{ note.created_at|date:"j M Y, H:i" }}{% if note.author %} &middot; {{ note.author }}{% endif %}</span>
+                    <span class="block text-sm text-charcoal break-words">{{ note.text|linebreaksbr }}</span>
+                </div>
+                {% if feature_access.horses.full %}
+                <form method="post" action="{% url 'horse_note_delete' note.pk %}" hx-confirm="Delete this note?">
+                    {% csrf_token %}
+                    <button type="submit" class="link text-xs tap-pad text-error-red" aria-label="Delete the note of {{ note.created_at|date:'j M Y, H:i' }}">Delete</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% if diary_more %}<p class="text-xs text-sage">The 10 newest notes are shown.</p>{% endif %}
+        {% else %}
+        <p class="text-sm text-sage">No notes yet.</p>
+        {% endif %}
+    </div>
+</div>

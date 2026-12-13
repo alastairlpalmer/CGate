@@ -2738,6 +2738,40 @@ class HorseIdentifier(models.Model):
             raise DjangoValidationError({'url': 'Use a web link that starts with https://'})
 
 
+class HorseNote(models.Model):
+    """One dated note about a horse, with the name of the person: the
+    Diary card on the horse page.
+
+    For what the yard sees day to day ("did not eat up", "new rug on").
+    ``Horse.notes`` stays the standing note that a person must read before
+    they handle the horse. A note from a messaging app is saved here
+    (docs/MESSAGING_CAPTURE_PLAN.md).
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    horse = models.ForeignKey(Horse, on_delete=models.CASCADE, related_name='diary_notes')
+    text = models.TextField(max_length=2000)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+        indexes = [models.Index(fields=['horse', '-created_at'], name='horse_note_horse_created')]
+
+    def __str__(self):
+        return f"{self.horse} · note · {self.created_at:%d %b %Y}"
+
+    @property
+    def author(self):
+        user = self.created_by
+        return (user.get_full_name() or user.username) if user else ''
+
+
 class HorsePhoto(SoftDeleteModel):
     """A quick-add photo on a horse's record: condition shots, markings,
     injuries, arrival/check-in snaps.

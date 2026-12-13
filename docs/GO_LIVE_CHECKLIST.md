@@ -422,6 +422,9 @@ and anyone can spoof your address.
   - Resend: add a webhook for `email.bounced` and `email.complained` to
     `https://<your domain>/email/events/resend/`, and set
     `RESEND_WEBHOOK_SECRET` to its signing secret
+- [ ] Optional: photos and notes from Telegram. Off until `TELEGRAM_BOT_TOKEN`
+  and `TELEGRAM_WEBHOOK_SECRET` are set. The steps are in
+  `docs/MESSAGING_CAPTURE_PLAN.md`, section 5
 
 ---
 
