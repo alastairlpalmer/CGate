@@ -171,6 +171,42 @@ photos and notes stay.
 6. From a Telegram account that is not linked, send a message. The bot
    must give the steps only.
 
+## 6a. Feed from a message (13 Dec 2026, built)
+
+The owner asked to record feed from the bot: "1 large bale fed to
+[a field]". It is a fixed format, with no AI.
+
+    fed <how much> <unit> [of <feed>] [to] <field>
+
+Examples: `fed 1 large bale top field`, `fed 2 small bales of haylage to
+top field`, `fed 3 bags of hard feed top field`.
+
+| Part | Rule |
+|---|---|
+| Start | The message starts with "fed" or "feed". Other text is a note, as before. |
+| How much | A number (2, 0.5, 1.5) or a word (a, one to ten, half). |
+| Unit | Small bale, large bale, round bale, large square bale, bag, kg, tonne. "Bale" alone: the bot asks the size. |
+| Feed | Hay, haylage, hard feed, supplements. A bale with no feed is hay. A bag, kg or tonne with no feed: the bot asks. |
+| Field | The name of a location of the yard, or part of it. If more than one location matches, the bot shows buttons. The names come from the yard's locations. No name is in the code. |
+
+The bot shows what it read, with **Save**, **Change the feed** and
+**Cancel**. Save makes a feed out record (`billing.FeedOut`) for today,
+the same record as the Feed out form. The note of the record says who
+sent it. **Undo** deletes it, for 24 hours.
+
+Rules:
+
+- Role: Full on Feed, the same as the Feed out form. The role is read
+  again at Save and at Undo.
+- Cost: from the price of the latest delivery, as in the form. No yard
+  cost is made.
+- A message never recharges owners. To recharge, use the form in Cgate.
+- Undo stops if somebody changed the record in Cgate so that it has
+  charges.
+
+Code: `messaging/feed.py`, `billing/feed.py` (the cost rule, shared with
+the form), tests in `messaging/tests/test_feed.py`.
+
 ## 7. Next stages (not built, each is a decision)
 
 | Stage | What | Note |
