@@ -224,11 +224,8 @@ class QuietHoursTests(Yard):
         self.assertFalse(sending.in_quiet_hours(local(2026, 12, 9, 20)))
 
     def test_sent_late_it_waits_for_the_morning_then_goes(self):
-        from organisations.background import HEADER
         from owner_updates.tasks import send_queued_owner_updates
 
-        # The yard's copy of the task (organisations/background.py).
-        yard = {HEADER: self.comet.organisation_id}
         update = self.draft(self.comet)
         result = sending.send([update], self.admin, now=local(2026, 12, 8, 22))
         update.refresh_from_db()
