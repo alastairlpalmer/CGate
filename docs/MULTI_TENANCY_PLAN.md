@@ -399,7 +399,7 @@ Wave 2 in steps:
 |---|---|---|
 | 1 | Unique rules for each yard (part d). 13 rules are unique for the whole install, so yard B cannot use a value that yard A has: invoice and credit note numbers, Xero ids, role, lot, venue and work type names, the site name of `SiteSettings`, one day note for each date, one locked month, the "dismissed" marks of the attention list, and the dedupe key of a notification. Each rule gets the yard. A CI test fails when a new unique rule on a yard model has no yard and no link to a yard row. Random keys (owner links, form tokens, Telegram codes, the horse `uid`) stay unique for the install: the code finds the row by the key before it knows the yard. The numbers themselves are already for each yard (`BusinessSettings`, wave 1 step 3). | Built, 13 December 2026 |
 | 2 | Background tasks for each yard (part c). A task carries the yard of the code that queued it. Each scheduled task runs once for each yard in its trial or active, in that yard. A command takes `--organisation`. `FailedTask` and `ScheduledRun` record the yard. The nightly backup and the platform's own clean-up stay for the whole install. | Built, 13 December 2026 |
-| 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | To do |
+| 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | Built, 13 December 2026 |
 | 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept, read only, until wave 3. A new yard gets its starting roles and settings (`organisations/new_yard.py`), for the sample yard and the first yards we set up. | To do |
 | 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | To do |
 
@@ -452,6 +452,24 @@ Step 2 (`organisations/background.py`, `core/jobs.py`,
   with no yard current. They need an explicit "all yards" context then.
   The backup's failure email goes to yard 1's business address; it
   should go to the platform's address.
+
+Step 3 (`organisations/files.py`):
+
+- The 13 file fields of yard models use `upload_to=YardPath('<folder>/')`.
+  A new file goes to `org/<yard id>/<folder>/...`, for example
+  `org/1/documents/2026/12/passport.pdf`. A CI test fails when a yard
+  model gets a file field without it.
+- A person's photo (`UserProfile`, the same at every yard) and C-vet's
+  clinical files (kept for one practice) keep their own folders.
+- The files of today keep their names. The media view still serves
+  them by the rules of their folder. "Move one yard" moves them.
+- The media view (`SERVE_MEDIA`, files on the server's disk) refuses a
+  file in another yard's folder, for a superuser too, before it checks
+  the folder's own rules. With S3, a signed link is made from a row
+  that the yard manager found, so a yard gets no link to another yard's
+  file.
+- The migrations change the fields only in Django's record. They
+  change no table.
 
 ### 7.7 What moves back
 

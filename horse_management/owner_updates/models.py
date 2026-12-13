@@ -19,6 +19,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 from organisations.fields import organisation_key
+from organisations.files import YardPath
 from organisations.managers import OrgScopedManager
 
 VOICE_EXTENSIONS = ('m4a', 'mp4', 'aac', 'mp3', 'ogg', 'oga', 'opus', 'webm', 'wav')
@@ -140,7 +141,7 @@ class OwnerUpdate(models.Model):
     held_for = models.JSONField(default=list, blank=True)
     photos = models.ManyToManyField('core.HorsePhoto', blank=True, related_name='owner_updates')
     voice_note = models.FileField(
-        upload_to='owner_updates/voice/%Y/%m/', blank=True,
+        upload_to=YardPath('owner_updates/voice/%Y/%m/'), blank=True,
         validators=[FileExtensionValidator(VOICE_EXTENSIONS), validate_voice_note],
     )
     race_entry = models.ForeignKey(

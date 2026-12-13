@@ -18,6 +18,7 @@ from simple_history.models import HistoricalRecords
 
 from core.templatetags.ui_extras import gbp
 from organisations.fields import organisation_key
+from organisations.files import YardPath
 from organisations.managers import OrgScopedManager
 
 
@@ -141,7 +142,7 @@ class ExtraCharge(SoftDeleteModel):
         related_name='extra_charges'
     )
     receipt_image = models.ImageField(
-        upload_to='receipts/%Y/%m/',
+        upload_to=YardPath('receipts/%Y/%m/'),
         blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'pdf', 'heic', 'heif']),
@@ -428,7 +429,7 @@ class YardCost(SoftDeleteModel):
     # after SOFT_DELETE_RETENTION_DAYS) is not made again.
     recurrence_made_until = models.DateField(null=True, blank=True, editable=False)
     receipt_image = models.ImageField(
-        upload_to='receipts/yard/%Y/%m/', blank=True, null=True,
+        upload_to=YardPath('receipts/yard/%Y/%m/'), blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'pdf', 'heic', 'heif']),
             validate_file_size,
@@ -520,7 +521,7 @@ class ChargeRequest(models.Model):
     )
     list_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     receipt_image = models.ImageField(
-        upload_to='receipts/%Y/%m/',
+        upload_to=YardPath('receipts/%Y/%m/'),
         blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'pdf', 'heic', 'heif']),

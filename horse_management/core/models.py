@@ -21,6 +21,7 @@ from simple_history.models import HistoricalRecords
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
 from organisations.fields import organisation_key, unique_in_yard
+from organisations.files import YardPath
 from organisations.managers import OrgScopedManager
 from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
@@ -897,7 +898,7 @@ class Horse(models.Model):
     dam_name = models.CharField(max_length=200, blank=True, help_text="Dam (mother) name")
     sire_name = models.CharField(max_length=200, blank=True, help_text="Stallion name")
     photo = models.ImageField(
-        upload_to='horses/', blank=True, null=True,
+        upload_to=YardPath('horses/'), blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']),
             validate_file_size,
@@ -907,7 +908,7 @@ class Horse(models.Model):
     # (~10-20 KB) instead of the full-resolution original (often several MB),
     # which matters on a 30-row horse list over yard 4G.
     photo_thumb = models.ImageField(
-        upload_to='horses/thumbs/', blank=True, null=True, editable=False,
+        upload_to=YardPath('horses/thumbs/'), blank=True, null=True, editable=False,
     )
     notes = models.TextField(blank=True, help_text="Special notes (e.g., first winter, lame, needs rug)")
     passport_number = models.CharField(max_length=100, blank=True)
@@ -2225,7 +2226,7 @@ class BusinessSettings(OneRowForEachYard, models.Model):
         ),
     )
     logo = models.ImageField(
-        upload_to='business/', blank=True, null=True,
+        upload_to=YardPath('business/'), blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']),
             validate_file_size,
@@ -2564,7 +2565,7 @@ class Document(SoftDeleteModel):
         help_text="Leave blank to use the document type.",
     )
     file = models.FileField(
-        upload_to='documents/%Y/%m/',
+        upload_to=YardPath('documents/%Y/%m/'),
         validators=[
             FileExtensionValidator(allowed_extensions=[
                 'pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif',
@@ -2802,7 +2803,7 @@ class HorsePhoto(SoftDeleteModel):
         related_name='photos',
     )
     image = models.ImageField(
-        upload_to='horse_photos/%Y/%m/',
+        upload_to=YardPath('horse_photos/%Y/%m/'),
         validators=[
             FileExtensionValidator(allowed_extensions=[
                 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif',
@@ -2812,7 +2813,7 @@ class HorsePhoto(SoftDeleteModel):
     )
     # Square rendition generated from image on save — the grid renders this
     thumb = models.ImageField(
-        upload_to='horse_photos/thumbs/%Y/%m/',
+        upload_to=YardPath('horse_photos/thumbs/%Y/%m/'),
         null=True,
         blank=True,
         editable=False,

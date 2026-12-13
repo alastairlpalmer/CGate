@@ -193,8 +193,21 @@ if getattr(settings, 'SERVE_MEDIA', False) and not settings.DEBUG:
         # does, through C-vet's own file address (docs/C_VET_PLAN.md).
         if normalised.startswith(PRACTICE_MEDIA_PREFIX):
             raise Http404
+        # A yard's file (org/<id>/..., organisations/files.py): only its own
+        # yard reads it, a superuser included. The rest of the path then
+        # follows the rules below. A file from before the yard folders has
+        # no org/ part.
+        from organisations.context import current_organisation_id
+        from organisations.files import split_yard_path
+
+        if normalised.startswith('org/'):
+            yard, rest = split_yard_path(normalised)
+            if yard is None or yard != current_organisation_id():
+                raise Http404
+        else:
+            rest = normalised
         for prefix, feature in MEDIA_FEATURE_BY_PREFIX:
-            if path.startswith(prefix):
+            if rest.startswith(prefix):
                 if prefix == 'documents/':
                     feature = _document_feature(path)
                 # A farrier's login may load horse profile photos (the
