@@ -6,6 +6,7 @@
 |---|---|
 | [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md) | Every launch requirement checked against the code, with a phased plan for the gaps. |
 | [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) | **Start here.** The dashboard work that is left, in the order to do it, with time estimates. |
+| [`MULTI_YARD_GO_LIVE.md`](MULTI_YARD_GO_LIVE.md) | **After the go-live checklist.** How to add yards, help a new yard start (checklist, import, support login), and turn on the database guard (wave 3), staging first. |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability, the controls in place, and the known gaps. |
 | [`REVIEWER_PACK.md`](REVIEWER_PACK.md) | Orientation for an external code or security reviewer: architecture, data map, threat list. |
 | [`DATA_RETENTION.md`](DATA_RETENTION.md) | What personal data is kept, for how long, and how to answer access and erasure requests. |

@@ -8,10 +8,10 @@ from unittest import mock
 
 from django.core.management import call_command, get_commands
 from django.core.management.commands.migrate import Command as DjangoMigrate
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from horse_management.database_url import database_url_for
-from organisations.context import reads_all_organisations
+from organisations.context import all_organisations, reads_all_organisations
 
 APP = 'postgres://cgate_app.ref:app@pooler:6543/postgres'
 OWNER = 'postgres://postgres.ref:owner@pooler:5432/postgres'
@@ -56,3 +56,41 @@ class MigrateCommandTests(SimpleTestCase):
             call_command('migrate', verbosity=0)
         self.assertEqual(seen, [True])
         self.assertFalse(reads_all_organisations())  # only while it runs
+
+
+class PurgeInStrictModeTests(TestCase):
+    """The nightly purge (an install-wide task) in strict mode."""
+
+    def test_it_purges_old_rows_of_each_yard_in_that_yard(self):
+        from datetime import date, timedelta
+        from decimal import Decimal
+
+        from django.utils import timezone
+
+        from billing.models import ExtraCharge
+        from core.models import Horse, Owner
+        from core.tasks import purge_soft_deleted
+        from organisations.context import organisation_context
+        from organisations.models import Organisation
+
+        old = timezone.now() - timedelta(days=400)
+        charges = []
+        for slug in ('east', 'west'):
+            yard = Organisation.objects.create(name=slug.title(), slug=slug)
+            with organisation_context(yard):
+                charge = ExtraCharge.objects.create(
+                    horse=Horse.objects.create(name=f'{slug} horse'),
+                    owner=Owner.objects.create(name=f'{slug} owner'),
+                    charge_type='vet', date=date(2026, 5, 20), description='Callout',
+                    amount=Decimal('80.00'), split_by_ownership=False,
+                )
+                charge.soft_delete()
+                ExtraCharge.all_objects.filter(pk=charge.pk).update(deleted_at=old)
+                charges.append(charge.pk)
+
+        with override_settings(ORGANISATION_SCOPE='strict'):
+            counts = purge_soft_deleted()
+
+        self.assertEqual(counts['ExtraCharge'], 2)
+        with all_organisations():
+            self.assertFalse(ExtraCharge.all_objects.filter(pk__in=charges).exists())
