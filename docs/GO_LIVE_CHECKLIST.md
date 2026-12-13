@@ -6,6 +6,9 @@ to do it in, and why that order.
 Tick each box as you go. You can stop after any phase and come back — each
 one leaves the app in a working state.
 
+For more than one yard, do this checklist first, then
+[MULTI_YARD_GO_LIVE.md](MULTI_YARD_GO_LIVE.md).
+
 | Phase | What | Time |
 |---|---|---|
 | 1 | Quick wins | 20 min |

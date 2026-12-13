@@ -23,12 +23,12 @@ reads it.
 from django.db import transaction
 from django.db.models import OuterRef, Subquery
 
-from .fields import current_or_default_organisation_id
+from .fields import yard_or_default_id
 from .models import DEFAULT_ORGANISATION_ID, Membership
 
 
 def _yard(organisation_id):
-    return organisation_id if organisation_id is not None else current_or_default_organisation_id()
+    return organisation_id if organisation_id is not None else yard_or_default_id()
 
 
 def role_in_yard(user, organisation_id=None):

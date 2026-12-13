@@ -20,6 +20,7 @@ INSTALL_WIDE_COMMANDS = frozenset({
     'create_sample_yard',  # makes a yard
     'create_yard',  # makes a yard
     'mfa_reset',  # a person, who can be in more than one yard
+    'migrate',  # every yard's rows: a data migration changes them all
     'migrate_media_to_s3',  # every file
     'restore_test',
     'schema_check',

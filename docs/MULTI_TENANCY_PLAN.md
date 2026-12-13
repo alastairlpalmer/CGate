@@ -354,7 +354,7 @@ each new preset.
 | Now (week of 14 December) | Owner: name the reviewer, book the penetration test, enrol with Apple. Staging. Backups and a tested restore. The server part of the Google sign-in sheet (`TESTFLIGHT_PLAN.md`, step 2). |
 | Wave 0 (about 2 weeks, with Christmas) | `Organisation` and `Membership`. The key on every yard model, filled with organisation 1. The context and the middleware. The fail-closed manager in the tests. **A CI test that fails when a new yard model has no key**, so the work stops growing at once. The list of models and the new size. Few other model changes in these weeks. |
 | Waves 1 and 2, with wave 4 beside them (about 3 to 4 weeks) | Scope the queries, app by app, with RLS and the two-yard leak test from the start. The shared parts. Beside them: the import tool, the setup checklist, the sample yard, then support login and "move one yard". |
-| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, with `ORGANISATION_RLS` on in production (staging first), and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). |
+| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, with `ORGANISATION_RLS` on in production (staging first), and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). The steps for the platform owner: [MULTI_YARD_GO_LIVE.md](MULTI_YARD_GO_LIVE.md), part 5 (`MIGRATE_DATABASE_URL` for `migrate`; `migrate` reads all yards). |
 | Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
 
 Wave 0 in steps:
@@ -500,6 +500,9 @@ Step 2 (`organisations/background.py`, `core/jobs.py`,
   command is in neither list.
 - Before wave 3 (`strict`): the 3 install-wide tasks read yard rows
   with no yard current. They need an explicit "all yards" context then.
+  Done (13 December 2026): the purge runs inside `all_organisations()`
+  and purges each row in its own yard. The backup reads no yard rows
+  (pg_dump), and the enquiries are platform data.
   The backup's failure email goes to yard 1's business address; it
   should go to the platform's address.
 

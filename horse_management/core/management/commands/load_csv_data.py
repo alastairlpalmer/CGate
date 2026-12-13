@@ -28,7 +28,7 @@ from core.models import (
     RateType,
 )
 from organisations.commands import YardCommandMixin
-from organisations.fields import current_or_default_organisation_id
+from organisations.fields import yard_or_default_id
 
 # ---------------------------------------------------------------------------
 # Paths (relative to the Colgate project root)
@@ -547,7 +547,7 @@ class Command(YardCommandMixin, BaseCommand):
         # The name is set only on a new settings row: a re-import with
         # --force used to rename a business that had renamed itself.
         settings, created = BusinessSettings.objects.get_or_create(
-            organisation_id=current_or_default_organisation_id(),
+            organisation_id=yard_or_default_id(),
             defaults={'business_name': 'Colgate Livery'},
         )
         if created:
