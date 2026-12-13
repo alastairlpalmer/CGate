@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("organisations", "0003_every_user_is_a_member"),
-        ("training", "0014_settings_one_row_for_each_yard"),
+        ("training", "0015_plan_view"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

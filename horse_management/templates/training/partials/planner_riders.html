@@ -1,0 +1,21 @@
+{% comment %}
+By rider (docs/TRAINING_PLANNER_PLAN.md, 4.2): one column for each active
+rider, the owner, then No rider yet. Each horse shows its lot.
+{% endcomment %}
+<div class="planner-columns">
+    {% for column in rider_columns %}
+    <section class="card planner-col" aria-labelledby="rider-col-{{ column.key }}">
+        <div class="planner-col-head">
+            <h2 id="rider-col-{{ column.key }}" class="font-semibold text-charcoal truncate">{{ column.name }}</h2>
+            <span class="text-xs text-sage shrink-0">{{ column.rows|length }} horse{{ column.rows|length|pluralize }}</span>
+        </div>
+        {% if column.rows %}
+        <ul class="planner-list">
+            {% for row in column.rows %}<li>{% include 'training/partials/planner_chip.html' with show_lot=True %}</li>{% endfor %}
+        </ul>
+        {% else %}
+        <p class="px-3 py-3 text-sm text-sage">No horses.</p>
+        {% endif %}
+    </section>
+    {% endfor %}
+</div>

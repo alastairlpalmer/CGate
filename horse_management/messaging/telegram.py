@@ -31,7 +31,7 @@ MAX_FILE_BYTES = 20 * 1024 * 1024
 # Messages in one minute from one account. More are ignored.
 MESSAGES_A_MINUTE = 40
 
-UNSUPPORTED = 'Send a photo or a text note. Cgate cannot take a voice note, a video or a different file yet.'
+UNSUPPORTED = 'Send a photo, a text or a document (PDF, Word). Cgate cannot take a voice note or a video yet.'
 GROUP = 'Send me a direct message. I do not work in a group yet.'
 
 
@@ -97,7 +97,7 @@ def set_webhook(url):
         return 'Telegram did not accept the address. Check TELEGRAM_WEBHOOK_SECRET: letters, digits, - and _ only.'
     call('setMyCommands', {'commands': [
         {'command': 'help', 'description': 'What you can send'},
-        {'command': 'cancel', 'description': 'Stop a photo or note that is not saved'},
+        {'command': 'cancel', 'description': 'Stop a record that is not saved'},
         {'command': 'stop', 'description': 'Remove the link to Cgate'},
     ]})
     return ''
@@ -132,14 +132,22 @@ def _markup(reply):
     if not reply.buttons:
         return {'inline_keyboard': []}
     return {'inline_keyboard': [
-        [{'text': label[:60], 'callback_data': data} for label, data in row] for row in reply.buttons
+        [_button(label, data) for label, data in row] for row in reply.buttons
     ]}
+
+
+def _button(label, data):
+    # A button with an address opens the address. Any other button comes
+    # back to the app (capture.press).
+    if data.startswith('https://'):
+        return {'text': label[:60], 'url': data}
+    return {'text': label[:60], 'callback_data': data}
 
 
 def send(chat_id, reply):
     if reply is None:
-        return
-    call('sendMessage', {'chat_id': chat_id, 'text': reply.text, 'reply_markup': _markup(reply)})
+        return None
+    return call('sendMessage', {'chat_id': chat_id, 'text': reply.text, 'reply_markup': _markup(reply)})
 
 
 def _name(sender):
@@ -150,18 +158,28 @@ def _name(sender):
     return name
 
 
-def handle_update(update):
-    """Do what one update from Telegram asks for."""
+def handle_update(update, request=None):
+    """Do what one update from Telegram asks for. ``request``: the request
+    of the webhook, so that a record says who made it (``_acting``)."""
     if not isinstance(update, dict):
         return
     if isinstance(update.get('callback_query'), dict):
-        _on_button(update['callback_query'])
+        _on_button(update['callback_query'], request)
     elif isinstance(update.get('message'), dict):
-        _on_message(update['message'])
+        _on_message(update['message'], request)
     # An edited message, a channel post and the rest: nothing to do.
 
 
-def _on_message(message):
+def _acting(request, link):
+    """The linked person is the one who acts in this request. The history
+    of a record then has their name, and a notification of the change
+    does not go to them (notifications.centre reads the request's user).
+    The request has no session, so this signs nobody in."""
+    if request is not None:
+        request.user = link.user
+
+
+def _on_message(message, request=None):
     chat = message.get('chat') or {}
     sender = message.get('from') or {}
     chat_id, sender_id = chat.get('id'), sender.get('id')
@@ -188,6 +206,7 @@ def _on_message(message):
         send(chat_id, capture.Reply(capture.NOT_LINKED))
         return
     with organisation_context(link.organisation_id):
+        _acting(request, link)
         send(chat_id, _linked_message(link, message, command, text))
 
 
@@ -200,7 +219,7 @@ def _linked_message(link, message, command, text):
         count = capture.cancel_open(link)
         return capture.Reply('Cancelled. Nothing is saved.' if count else 'There is nothing to cancel.')
     if text.startswith('/'):
-        return capture.Reply(f'{capture.HELP}\n\n/cancel stops a photo or note that is not saved. /stop removes the link to Cgate.')
+        return capture.Reply(f'{capture.HELP}\n\n/cancel stops a thing that is not saved. /stop removes the link to Cgate.')
     ref = f"{(message.get('chat') or {}).get('id')}:{message.get('message_id')}"
     photos = message.get('photo')
     if isinstance(photos, list) and photos and isinstance(photos[-1], dict):
@@ -210,12 +229,16 @@ def _linked_message(link, message, command, text):
     if isinstance(document, dict) and str(document.get('mime_type', '')).startswith('image/'):
         # A photo sent "as a file" (an iPhone HEIC, for example).
         return capture.new_photo(link, str(document.get('file_id', '')), message.get('caption'), ref)
+    if isinstance(document, dict) and document.get('file_id'):
+        # A PDF or a Word file: the Documents of a horse.
+        return capture.new_document(
+            link, str(document['file_id']), str(document.get('file_name') or ''), message.get('caption'), ref)
     if text:
         return capture.new_text(link, text, ref)
     return capture.Reply(UNSUPPORTED)
 
 
-def _on_button(query):
+def _on_button(query, request=None):
     sender = query.get('from') or {}
     message = query.get('message') or {}
     chat_id = (message.get('chat') or {}).get('id')
@@ -229,6 +252,7 @@ def _on_button(query):
         call('answerCallbackQuery', {'callback_query_id': query_id, 'text': text[:200]})
         return
     with organisation_context(link.organisation_id):
+        _acting(request, link)
         reply = capture.press(link, query.get('data'), fetch_file)
     if reply.notice:
         call('answerCallbackQuery', {'callback_query_id': query_id, 'text': reply.text[:200], 'show_alert': True})

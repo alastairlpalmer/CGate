@@ -1,7 +1,7 @@
 """Retries, the failed-task record, once-a-day scheduled tasks and the
 health check. docs/LAUNCH_READINESS_PLAN.md, P1 work package 7."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -20,8 +20,10 @@ from invoicing.tasks import claim_invoice_for_sending, send_invoice_email_task
 from notifications.tasks import check_invoice_status, send_document_expiry_reminders
 from organisations.background import HEADER
 from organisations.models import DEFAULT_ORGANISATION_ID
+from owner_updates.tasks import send_queued_owner_updates
 
 CHECK_STATUS = 'notifications.tasks.check_invoice_status'
+SEND_QUEUED = 'owner_updates.tasks.send_queued_owner_updates'
 # The header of a yard's copy of a scheduled task (organisations/background.py).
 YARD_1 = {HEADER: DEFAULT_ORGANISATION_ID}
 
@@ -90,6 +92,71 @@ class ScheduledOnceADayTests(TestCase):
         self.assertEqual(run.status, ScheduledRun.Status.SUCCESS)
         self.assertFalse(FailedTask.objects.exists())
         get.assert_called_once_with('https://hc.example/ping/purge_soft_deleted', timeout=5)
+
+
+def at(hour, minute):
+    """Set the clock to this local time on 9 December 2026."""
+    moment = timezone.make_aware(datetime(2026, 12, 9, hour, minute))
+    return mock.patch('django.utils.timezone.now', return_value=moment)
+
+
+@override_settings(OWNER_UPDATES_ENABLED=True)
+class ScheduledEveryQuarterHourTests(TestCase):
+    """Beat runs send_queued_owner_updates every 15 minutes. With one claim
+    a day, the 00:00 run took the day, and an update held until quiet hours
+    ended (07:00) was never sent. The task returns 0 when it ran and found
+    nothing due, and ALREADY_RAN when it was skipped."""
+
+    def run_keys(self):
+        return sorted(ScheduledRun.objects.filter(task_name=SEND_QUEUED).values_list('run_key', flat=True))
+
+    def test_runs_15_minutes_apart_both_do_work(self):
+        with at(7, 0):
+            first = send_queued_owner_updates.apply(headers=YARD_1)
+        with at(7, 15):
+            second = send_queued_owner_updates.apply(headers=YARD_1)
+        self.assertEqual((first.result, second.result), (0, 0))
+        self.assertEqual(self.run_keys(), ['2026-12-09T07:00', '2026-12-09T07:15'])
+
+    def test_two_copies_in_the_same_quarter_hour_run_once(self):
+        with at(7, 15):
+            first = send_queued_owner_updates.apply(headers=YARD_1)
+        with at(7, 29):
+            second = send_queued_owner_updates.apply(headers=YARD_1)
+        self.assertEqual(first.result, 0)
+        self.assertEqual(second.result, jobs.ALREADY_RAN)
+        self.assertEqual(self.run_keys(), ['2026-12-09T07:15'])
+
+    def test_other_tasks_keep_their_period(self):
+        with at(7, 15):
+            self.assertEqual(jobs._run_key(SEND_QUEUED), '2026-12-09T07:15')
+            self.assertEqual(jobs._run_key('notifications.tasks.send_push_summaries'), '2026-12-09T07')
+            self.assertEqual(jobs._run_key(CHECK_STATUS), '2026-12-09')
+
+    def test_each_quarter_hourly_task_runs_on_the_quarter_hours(self):
+        # A run between the quarter hours would share a claim with the run
+        # before it, and do nothing.
+        from django.conf import settings
+        schedules = {entry['task']: entry['schedule'] for entry in settings.CELERY_BEAT_SCHEDULE.values()}
+        self.assertIn(SEND_QUEUED, settings.QUARTER_HOURLY_SCHEDULED_TASKS)
+        for name in settings.QUARTER_HOURLY_SCHEDULED_TASKS:
+            self.assertIn(name, schedules)
+            self.assertEqual(schedules[name].minute, {0, 15, 30, 45}, name)
+
+    def test_a_weekly_run_still_shows_after_a_week_of_quarter_hours(self):
+        # last_runs() feeds the health check and the Background tasks page.
+        weekly = 'owner_updates.tasks.draft_weekly_owner_updates'
+        week_ago = timezone.now() - timedelta(days=7)
+        ScheduledRun.objects.create(task_name=weekly, run_key='2026-12-04', task_id='w',
+                                    status=ScheduledRun.Status.FAILED, started_at=week_ago)
+        ScheduledRun.objects.bulk_create(
+            ScheduledRun(task_name=SEND_QUEUED, run_key=f'q{n}', task_id=f'q{n}',
+                         status=ScheduledRun.Status.SUCCESS, started_at=week_ago + timedelta(minutes=15 * n))
+            for n in range(1, 7 * 96)
+        )
+        latest = jobs.last_runs()
+        self.assertEqual(latest[weekly].task_id, 'w')
+        self.assertEqual(latest[SEND_QUEUED].task_id, f'q{7 * 96 - 1}')
 
 
 class RetryTests(TestCase):

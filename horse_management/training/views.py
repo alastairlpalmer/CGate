@@ -21,7 +21,7 @@ from core.permissions import (
 )
 from core.views._popup import PopupFormMixin, is_popup_request, popup_saved_response
 
-from . import board, charges, load, overview, plan, profile, services, share
+from . import board, charges, load, overview, plan, planner, profile, services, share
 from .access import TrainingEnabledMixin, training_enabled
 from .forms import (
     ActivityForm, BoardSettingsForm, DayNoteForm, HorseTrainingForm, LotDayForm, LotForm, RiderForm,
@@ -816,8 +816,23 @@ def training_board(request, day=None):
     settings_row = TrainingSettings.load()
     last_board = board.last_board_before(day)
     start = _board_start(request, day, settings_row, last_board, can_change) if not lot_days else {}
-    return render(request, 'training/board.html', {
+    # Planner (docs/TRAINING_PLANNER_PLAN.md): the same rows, by lot, by
+    # rider, or riders × lots. The rider filter applies to every view.
+    view, chosen = planner.chosen_view(request, settings_row)
+    columns = planner.rider_columns(lot_days) if lot_days and view == 'rider' else []
+    grid_rows = planner.grid(lot_days) if lot_days and view == 'grid' else []
+    if lot_days and view in ('rider', 'grid'):
+        by_rider = columns or [column for column, _ in grid_rows]
+        rider_share = share.rider_text(day, by_rider, day_note.text if day_note else '')
+    else:
+        rider_share = ''
+    response = render(request, 'training/board.html', {
         **start,
+        'view': view,
+        'views': TrainingSettings.PlanView.choices,
+        'rider_columns': columns,
+        'grid_rows': grid_rows,
+        'tray': planner.not_planned(day) if lot_days else [],
         'day': day,
         'today': today,
         'is_today': day == today,
@@ -843,8 +858,69 @@ def training_board(request, day=None):
         'board_url': request.get_full_path(),
         'day_note': day_note,
         'share_title': share.day_title(day),
-        'share_text': share.board_text(day, lot_days, day_note.text if day_note else '') if lot_days else '',
+        'share_text': rider_share or (share.board_text(day, lot_days, day_note.text if day_note else '') if lot_days else ''),
         'training_tab': 'board',
+    })
+    if chosen:      # this device keeps its last view (PL2)
+        response.set_cookie(planner.COOKIE, view, max_age=365 * 24 * 3600, samesite='Lax')
+    return response
+
+
+@training_enabled
+@feature_required('training')
+def board_place(request, day):
+    """The Move or give sheet (planner phase 1): a lot and a rider for one
+    horse on this date. ``?row=`` a board row, or ``?horse=`` a horse from
+    the Not planned tray. Phase 2's drag posts to the same address."""
+    day = _parse_day(day)
+    row_id = request.GET.get('row') or request.POST.get('row') or ''
+    horse_id = request.GET.get('horse') or request.POST.get('horse') or ''
+    activity = horse = None
+    if row_id.isdigit():
+        activity = get_object_or_404(
+            Activity.objects.select_related('horse', 'lot_day__lot', 'rider'), pk=int(row_id), date=day,
+        )
+        horse = activity.horse
+    elif horse_id.isdigit():
+        horse = get_object_or_404(Horse, pk=int(horse_id), is_active=True)
+    else:
+        return HttpResponseBadRequest('Choose a horse')
+    lot_days = [ld for ld in board.board_days(day) if ld.is_open or (activity and ld.pk == activity.lot_day_id)]
+    back = _safe_next(request, _board_url(day))
+    if request.method == 'POST':
+        lot_value = request.POST.get('lot_day', '')
+        target = None
+        if lot_value.isdigit():
+            target = next((ld for ld in lot_days if ld.pk == int(lot_value)), None)
+            if target is None:
+                return HttpResponseBadRequest('Choose a lot on this board')
+        who = request.POST.get('who')
+        try:
+            row = planner.place(day, user=request.user, activity=activity, horse=horse, lot_day=target, who=who)
+        except planner.PlaceError as error:
+            messages.error(request, str(error))
+        else:
+            row.refresh_from_db()
+            where = row.lot_day.lot.name
+            rider = row.rider_label or 'no rider'
+            messages.success(request, f"{horse.name}: {where}, {rider}.")
+        if is_popup_request(request):
+            return popup_saved_response()
+        return redirect(back)
+    from .forms import rider_choices, who_value
+    current_who = who_value(activity.rider_id, activity.rider_is_owner) if activity else None
+    if activity is None:
+        defaults = board.horse_defaults([horse.pk]).get(horse.pk, {})
+        current_who = who_value(defaults.get('rider_id'), defaults.get('rider_is_owner'))
+        standing = services.standing_lot(horse)
+        current_lot = next((ld.pk for ld in lot_days if standing and ld.lot_id == standing.pk), None)
+    else:
+        current_lot = activity.lot_day_id
+    template = 'training/partials/place_form.html' if is_popup_request(request) else 'training/place_form.html'
+    return render(request, template, {
+        'day': day, 'horse': horse, 'activity': activity, 'lot_days': lot_days,
+        'current_lot': current_lot, 'who_choices': rider_choices(activity.rider_id if activity else None),
+        'current_who': current_who or '', 'next': back,
     })
 
 
@@ -1074,7 +1150,11 @@ def board_sheet(request, day, mode):
         by_day.setdefault(row.lot_day_id, []).append(row)
     for lot_day in lot_days:
         lot_day.rows = by_day.get(lot_day.pk, [])
+    # Planner 4.6: the sheet by rider, from the By rider and grid views.
+    by_rider = request.GET.get('view') == 'rider'
+    columns = [c for c in planner.rider_columns(lot_days) if c.rows] if by_rider else []
     return render(request, 'training/board_sheet.html', {
+        'by_rider': by_rider, 'rider_columns': columns,
         'day': day, 'lot_days': lot_days, 'mode': mode, 'now': timezone.localtime(),
         'day_note': DayNote.objects.filter(date=day).first(),
     })

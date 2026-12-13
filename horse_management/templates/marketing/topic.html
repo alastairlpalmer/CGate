@@ -16,6 +16,9 @@ page does not have (content.py says which) are left out.
 {% block content %}
 {% include "marketing/_page_intro.html" with title=topic.heading intro=topic.intro checked=topic.updated %}
 
+{# A picture of the part of the app that answers the search (racing: a barn and an owner update) #}
+{% if topic.visual %}{% include topic.visual %}{% endif %}
+
 {# The steps: how it works, or how to choose #}
 <section class="bg-white" aria-labelledby="steps-title">
     <div class="mk-container mk-section">
@@ -92,6 +95,19 @@ page does not have (content.py says which) are left out.
                 </ul>
             </div>
             {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{# What is coming (racing: Training), with the design partner link #}
+{% if topic.soon %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="soon-title">
+    <div class="mk-container mk-section">
+        <div class="rounded-xl border border-charcoal/10 bg-parchment p-6 sm:p-8" data-reveal>
+            <h2 id="soon-title" class="flex flex-wrap items-center gap-2 font-heading text-xl font-semibold text-charcoal sm:text-2xl">Training<span class="mk-tag">Coming very soon</span></h2>
+            <p class="mt-2 max-w-2xl leading-relaxed text-charcoal-light">{{ topic.soon }}</p>
+            <a href="{% url 'marketing:contact' %}?topic=partner" class="mk-link mt-4 inline-flex min-h-11 items-center">Become a design partner</a>
         </div>
     </div>
 </section>

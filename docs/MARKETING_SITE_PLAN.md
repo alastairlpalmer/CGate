@@ -83,6 +83,17 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
 3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
+### Racing yards: barns and owners (your request of 13 December 2026)
+
+A racing yard's focus is its barns and stables, and its owners. Barns and Owner updates are on in production (your answer); Training stays "Coming very soon" (your choice). Plan A, your choice: a page for racing yards, and small changes on Home.
+
+1. **The page:** [`/racing-yard-software/`](https://c-gate.app/racing-yard-software/), a search page (`content.TOPIC_PAGES`), with its own share picture and in the sitemap, the footer and every search page's "Read next".
+   - Under the heading, a picture rebuilt from the app's own screens: a barn's stables (centre aisle, 7 of 8 occupied, a job due), its stable moves, a race update ready to send (the app's own draft, word for word), and a November bill split 60% and 40% between two co-owners. "An example yard. The names and amounts are invented."
+   - Your barns and your owners: two lists. How a racing yard uses Cgate: three steps. Training, coming very soon, with the design partner link. The Invoices and Charges films. What a racing yard gets, with the price. Seven questions, with honest answers: owners have no login today; Training is coming.
+2. **Home:** under the hero, "Run a racing yard? See your barns and owners in Cgate". In "See it working", the Locations tab is now "Stables and fields": it opens the barns and shows who is in each stable (a separate Stables tab would show the same).
+3. **Feature pages (your request of 13 December 2026):** two groups of their own. "Barns and stables" on Yard (a plan of each barn, who is in each stable, moves, swaps and undo, day turnout, each stable's history); the old "Fields and stables" is now "Fields and the map". "Owner updates" on Office (a weekly draft for each horse, your word, photos and a voice note, race news, every co-owner, a page for each owner, nothing sent by itself). The pricing tags add "Barns and stables" and "Owner updates" (in place of "Owner emails"), and the Yard and Office descriptions for search name them.
+4. **Fixes:** Training is not out, so no demo shows the lot board now. The dashboard's Today list and the notifications show "2 owner updates to send" instead, and the calendar shows "Shavings".
+
 ### "In the yard, on your phone" (your request of 11 December 2026)
 
 Yard and Office, with "One record, used everywhere", were hard to follow. A phone that shows Cgate in use in the yard is in their place on Home (`_on_the_move.html`, `content.MOBILE`). The section keeps the id `features`, so "Skip the demos" still goes to it.

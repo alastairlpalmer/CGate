@@ -3755,6 +3755,28 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     }
 }
 
+/* Training planner (docs/TRAINING_PLANNER_PLAN.md): the
+   Not planned tray, the By rider columns and the Riders × lots grid. */
+@layer components {
+    .planner-layout { @apply grid grid-cols-1 gap-3 lg:grid-cols-[13rem_minmax(0,1fr)] items-start; }
+    .planner-col-head { @apply flex items-baseline justify-between gap-2 px-3 py-2.5 border-b border-light-sage; }
+    .planner-list { @apply p-2 space-y-1.5; }
+    .planner-chip { @apply flex items-center gap-2 px-2.5 py-2 min-h-[44px] rounded-lg border border-light-sage bg-white text-sm hover:bg-hover-tint; }
+    .planner-chip-name { @apply block font-semibold text-charcoal truncate; }
+    .planner-chip-meta { @apply block text-xs text-sage truncate; }
+    .planner-chip-act { @apply ml-auto text-xs text-forest font-medium; }
+    .planner-tag { @apply text-xs px-1.5 py-0.5 rounded bg-sage-50 text-forest whitespace-nowrap; }
+    .planner-tag.is-warn { @apply bg-saddle/15 text-saddle; }
+    .planner-columns { @apply grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] items-start; }
+    .planner-grid-wrap { @apply overflow-x-auto; }
+    .planner-grid { @apply w-full border-collapse text-sm; }
+    .planner-grid th, .planner-grid td { @apply p-1.5 align-top text-left border-b border-light-sage; }
+    .planner-grid thead th { @apply px-2 py-2.5 min-w-[11rem]; }
+    .planner-grid tbody th { @apply px-3 py-2.5 w-32 min-w-[8rem] sticky left-0 bg-white z-[1]; }
+    .planner-cell { @apply space-y-1.5 min-h-[44px] rounded-lg; }
+    .planner-cell.is-empty { @apply border border-dashed border-light-sage; }
+}
+
 /* ── Selected ─────────────────────────────────────────────────────────
    Every component's selected state, in one place and last in the file,
    so it wins over each component's own hover (unlayered and last, with the
