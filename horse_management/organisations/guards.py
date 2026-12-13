@@ -70,9 +70,12 @@ def check_many_to_many(sender, instance, action, reverse, model, pk_set, **kwarg
     """m2m_changed of each link between two yard models."""
     if action != 'pre_add' or not pk_set:
         return
-    other = model._base_manager.filter(pk__in=pk_set).exclude(
-        organisation_id=instance.organisation_id)
-    if other.exists():
+    # Each new link must be to a row of the same yard. Count the rows found
+    # in that yard; do not look for rows of another yard: row-level
+    # security (organisations/rls.py) hides those, so none would be found.
+    same_yard = model._base_manager.filter(
+        pk__in=pk_set, organisation_id=instance.organisation_id).count()
+    if same_yard != len(pk_set):
         raise OrganisationMismatch(
             f'A link from a {type(instance)._meta.label} of organisation '
             f'{instance.organisation_id} to a {model._meta.label} of another organisation.'
