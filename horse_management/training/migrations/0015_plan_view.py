@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("training", "0013_organisation_key"),
+        ("training", "0014_settings_one_row_for_each_yard"),
     ]
 
     operations = [

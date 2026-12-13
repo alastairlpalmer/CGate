@@ -189,7 +189,7 @@ Each phase is one pull request, with tests, the usual checks, and a browser chec
 | Not planned tray, with **Plan**. | `planner.not_planned`, `partials/planner_tray.html` |
 | **Move or give**: one sheet with the lot and the rider, from a horse in the rider views, the tray, or the **…** menu in By lot. | `planner.place`, `views.board_place`, `partials/place_form.html` |
 | Share, Print and TV by rider. | `share.rider_text`, `board_sheet.html` |
-| The setting **Board opens** on Set up. | `TrainingSettings.plan_view`, migration `0014_plan_view.py` |
+| The setting **Board opens** on Set up. | `TrainingSettings.plan_view`, migration `0015_plan_view.py` |
 | Help guide: "Plan by lot or by rider". | `templates/help/articles/training.html` |
 | Tests: 21. | `training/test_planner.py` |
 
