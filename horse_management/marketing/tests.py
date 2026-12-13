@@ -180,6 +180,11 @@ class SiteOnTests(TestCase):
         html = self.client.get('/').content.decode()
         for key in ['features', 'about']:
             self.assertIn(f'id="{key}"', html)
+        # Racing yards (13 December 2026): the hero links to their page, and no demo shows Training as out.
+        self.assertIn('href="/racing-yard-software/"', html)
+        self.assertIn('Run a racing yard? See your barns and owners in Cgate', html)
+        self.assertNotIn('lot board', html.lower())
+        self.assertIn('2 owner updates to send', html)
         # "In the yard, on your phone" (your request of 11 December 2026) is in place of Yard and Office and
         # "One record, used everywhere": the app's phone screens, a groom's charge request sent to the Office.
         self.assertIn('In the yard, on your phone', html)
@@ -874,7 +879,7 @@ class HomeQuickVideoTests(TestCase):
         # Decision of 10 December 2026: the demos move with the scroll, in a teal section, in this order.
         # Notifications ("Never miss a thing") is the sixth (your request of the same day).
         self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS],
-                         ['Horses', 'Locations', 'Owners', 'Finances', 'Health', 'Notifications'])
+                         ['Horses', 'Stables and fields', 'Owners', 'Finances', 'Health', 'Notifications'])
         # Each demo takes 1.6 screens of scroll, each part that is coming 0.6 (your request: more resistance).
         from .content import SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH
         self.assertEqual((SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH), (1.6, 0.6))
@@ -1078,7 +1083,10 @@ class TopicPageTests(TestCase):
             # The price box shows only on a page with points (the Office pages).
             self.assertEqual("In every yard's price: one price for your size of yard" in html, bool(page.get('points')),
                              slug)
-            self.assertIn('Last updated <time datetime="2026-12-08">8 December 2026</time>', html, slug)
+            # Each page shows the date its facts were last checked.
+            updated = page['updated']
+            self.assertIn(f'Last updated <time datetime="{updated:%Y-%m-%d}">{updated.day} {updated:%B %Y}</time>', html,
+                          slug)
 
     def test_the_buyers_guide_has_its_checks_and_says_when_cgate_is_not_right(self):
         from .content import TOPIC_PAGES
@@ -1108,6 +1116,43 @@ class TopicPageTests(TestCase):
             self.assertIn(escape(cgate), html)
         self.assertNotIn('Who does what', html)
         self.assertNotIn('When Cgate is not the right choice', html)
+
+    def test_the_racing_page_shows_barns_and_owners(self):
+        # Your request of 13 December 2026: a racing yard's focus is its barns and its owners. Training stays
+        # "Coming very soon", with the design partner link.
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['racing-yard-software']
+        html = self.client.get('/racing-yard-software/').content.decode()
+        self.assertIn('Your barns and your owners', html)
+        for title, points in page['roles']:
+            self.assertIn(escape(title), html)
+            for point in points:
+                self.assertIn(escape(point), html)
+        # The picture: a barn's stables, a race update in the app's own words, and a bill split by share.
+        example = page['example']
+        for row in example['rows']:
+            for _number, name, _due in row:
+                if name:
+                    self.assertIn(f'>{escape(name)}</span>', html)
+        self.assertIn('7 of 8 stables occupied · Centre aisle', html)
+        self.assertIn(escape(example['race']), html)
+        self.assertIn('Race news', html)
+        for owner, share, amount in example['shares']:
+            self.assertIn(escape(owner), html)
+            self.assertIn(amount, html)
+        self.assertIn(escape(example['caption']), html)
+        self.assertIn('The names and amounts are invented.', html)
+        # The bill adds up: the two shares make the livery.
+        self.assertEqual(example['livery'][1], '£1,860.00')
+        self.assertEqual(1116 + 744, 1860)
+        # Training is coming, not out.
+        self.assertIn('Coming very soon', html)
+        self.assertIn('href="/contact/?topic=partner"', html)
+        self.assertNotIn('lot board is not started', html)
+        # The other search pages link to it (Read next), and so does the footer of every page.
+        self.assertIn('href="/racing-yard-software/"', self.client.get('/xero-for-livery-yards/').content.decode())
+        self.assertIn('href="/racing-yard-software/"', self.client.get('/pricing/').content.decode())
 
     def test_the_xero_page_says_xero_only(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
