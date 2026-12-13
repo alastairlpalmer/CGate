@@ -448,49 +448,138 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     update();
 })();
 
-// "One record, used everywhere" on Home (templates/marketing/home.html,
-// content.JOINED): each example names the parts of Yard and Office that it
-// uses (data-join). The first time the examples come into view, they light
-// up one after another, once, in under 5 seconds (so no pause button is
-// needed, WCAG 2.2.2). After that, a pointer on an example lights it up.
-// With less motion asked for, only the pointer does.
+// "In the yard, on your phone" on Home (templates/marketing/_on_the_move.html):
+// a finger opens Fern in the list of horses, then Record, then Request
+// charge; a service from the price list fills the form, and it is sent to
+// the Office. Then the Office card shows it approved. About 15 seconds,
+// round and round. It plays only while it is in view and the tab shows;
+// the button pauses and plays it (WCAG 2.2.2). With less motion asked for,
+// the filled form shows, still (the classes in the markup).
 (function () {
     'use strict';
-    var box = document.querySelector('[data-joins]');
-    if (!box) { return; }
-    var joins = Array.prototype.slice.call(box.querySelectorAll('[data-join]'));
-    var items = Array.prototype.slice.call(box.querySelectorAll('[data-group]'));
-    if (!joins.length) { return; }
-    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var touring = false;
-    var row = box.querySelector('[data-join-row]');
-    // On a phone the examples are a row to swipe: the tour brings each one into view.
-    function bring(join) {
-        if (!row || !join || row.scrollWidth <= row.clientWidth + 1) { return; }
-        var left = row.scrollLeft + join.getBoundingClientRect().left - row.getBoundingClientRect().left - 16;
-        row.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    var box = document.querySelector('[data-mob]');
+    if (!box || !window.requestAnimationFrame) { return; }
+    var screen = box.querySelector('[data-mob-screen]');
+    var finger = box.querySelector('[data-mob-finger]');
+    var tap = box.querySelector('[data-mob-tap]');
+    var button = box.querySelector('[data-mob-toggle]');
+    if (!screen || !finger || !tap) { return; }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
+    var STATES = ['sheet', 'menu', 'form', 'filled', 'sent', 'office', 'approved', 'is-touch'];
+    var hot = null;
+
+    function at(name) { return box.querySelector('[data-mob-at="' + name + '"]'); }
+    function set(name, on) { box.classList.toggle(name, on !== false); }
+    function offset(el) {
+        var x = 0;
+        var y = 0;
+        while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+        return { x: x, y: y };
     }
-    function light(join) {
-        var keys = join ? join.getAttribute('data-join').split(' ') : [];
-        joins.forEach(function (el) { el.classList.toggle('is-joined', el === join); });
-        items.forEach(function (el) { el.classList.toggle('is-joined', keys.indexOf(el.getAttribute('data-group')) !== -1); });
-        box.classList.toggle('is-joining', Boolean(join));
+    // The finger goes to the middle of a part of the screen.
+    function point(el) {
+        if (!el) { return; }
+        if (hot) { hot.classList.remove('is-hot'); }
+        hot = el;
+        var o = offset(el);
+        var x = o.x + el.offsetWidth / 2;
+        var y = o.y + el.offsetHeight / 2;
+        set('is-touch');
+        finger.style.setProperty('--fx', x + 'px');
+        finger.style.setProperty('--fy', y + 'px');
+        tap.style.setProperty('--fx', x + 'px');
+        tap.style.setProperty('--fy', y + 'px');
     }
-    joins.forEach(function (join) {
-        join.addEventListener('mouseenter', function () { touring = false; light(join); });
-        join.addEventListener('mouseleave', function () { if (!touring) { light(null); } });
-    });
-    if (still || !('IntersectionObserver' in window)) { return; }
-    var seen = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) { return; }
-        seen.disconnect();
-        touring = true;
-        joins.forEach(function (join, n) {
-            window.setTimeout(function () { if (touring) { light(join); bring(join); } }, 600 + n * 1000);
-        });
-        window.setTimeout(function () { if (touring) { touring = false; light(null); bring(joins[0]); } }, 600 + joins.length * 1000);
-    }, { threshold: 0.5 });
-    seen.observe(joins[0].parentNode);
+    // A tap: the ring grows, the finger presses, the part flashes.
+    function press() {
+        box.classList.remove('is-tap');
+        void box.offsetWidth;
+        box.classList.add('is-tap');
+        if (hot) {
+            hot.classList.remove('is-hot');
+            void hot.offsetWidth;
+            hot.classList.add('is-hot');
+        }
+    }
+    function reset() {
+        STATES.forEach(function (name) { set(name, false); });
+        box.classList.remove('is-tap');
+        if (hot) { hot.classList.remove('is-hot'); hot = null; }
+    }
+
+    box.classList.add('is-ready');
+    reset();
+
+    // A clock that stops when paused, out of view, or in a hidden tab.
+    var queue = [];
+    var played = 0;
+    var last = 0;
+    var playing = false;
+    var paused = false;
+    var inView = false;
+    function script() {
+        var t = 0;
+        queue = [];
+        played = 0;
+        function step(ms, fn) { t += ms; queue.push({ t: t, fn: fn }); }
+        step(0, reset);
+        step(900, function () { point(at('row')); });
+        step(800, press);
+        step(250, function () { set('sheet'); });
+        step(1300, function () { point(at('record')); });
+        step(750, press);
+        step(250, function () { set('menu'); });
+        step(1100, function () { point(at('charge')); });
+        step(750, press);
+        step(250, function () { set('menu', false); set('sheet', false); set('form'); });
+        step(1200, function () { point(at('service')); });
+        step(750, press);
+        step(300, function () { set('filled'); });
+        step(1400, function () { point(at('send')); });
+        step(750, press);
+        step(250, function () { set('form', false); set('filled', false); set('sent'); set('is-touch', false); });
+        step(1200, function () { set('office'); });
+        step(1500, function () { set('approved'); });
+        step(2600, function () { set('sent', false); });
+        step(1100, script);
+    }
+    function tick(now) {
+        if (!playing) { return; }
+        played += now - last;
+        last = now;
+        while (queue.length && queue[0].t <= played) { queue.shift().fn(); }
+        window.requestAnimationFrame(tick);
+    }
+    function run() {
+        var go = inView && !paused && !document.hidden;
+        if (go === playing) { return; }
+        playing = go;
+        if (go) {
+            last = performance.now();
+            window.requestAnimationFrame(tick);
+        }
+    }
+    function label() {
+        if (!button) { return; }
+        button.setAttribute('aria-pressed', String(paused));
+        var text = button.querySelector('[data-mob-label]');
+        if (text) { text.textContent = paused ? 'Play the demo' : 'Pause the demo'; }
+        button.querySelector('[data-mob-icon="pause"]').toggleAttribute('hidden', paused);
+        button.querySelector('[data-mob-icon="play"]').toggleAttribute('hidden', !paused);
+    }
+    if (button) {
+        button.hidden = false;
+        button.addEventListener('click', function () { paused = !paused; label(); run(); });
+        label();
+    }
+    script();
+    document.addEventListener('visibilitychange', run);
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(function (entries) { inView = entries[0].isIntersecting; run(); }, { threshold: 0.3 }).observe(box);
+    } else {
+        inView = true;
+        run();
+    }
 })();
 
 // The pedigree on Home (templates/marketing/_pedigree_build.html): a camera

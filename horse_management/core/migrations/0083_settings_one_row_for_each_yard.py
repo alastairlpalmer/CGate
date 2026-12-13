@@ -23,7 +23,7 @@ def move_id_counter(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0081_organisation_key"),
+        ("core", "0082_horse_diary"),
         ("organisations", "0003_every_user_is_a_member"),
     ]
 

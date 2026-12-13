@@ -55,9 +55,9 @@ def root(request):
     else:
         # The hero's example invoice moves with today (marketing/demo.py).
         response = render(request, 'marketing/home.html', {
-            'page': 'home', **demo.home(timezone.localdate()), 'areas': content.areas(),
+            'page': 'home', **demo.home(timezone.localdate()), 'mobile': content.MOBILE,
             'see_it': videos.see_it(), 'coming': content.COMING, 'partner': content.PARTNER,
-            'joined': content.JOINED, 'pedigree': content.PEDIGREE,
+            'pedigree': content.PEDIGREE,
             'sd_horses': content.SD_HORSES, 'sd_locations': content.SD_LOCATIONS, 'sd_office': content.SD_OFFICE, 'sd_health': content.SD_HEALTH, 'sd_notes': content.SD_NOTES, 'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'invoice_points': content.INVOICE_POINTS,
             'invoice_visits': content.INVOICE_VISITS, 'invoice_visits_said': content.INVOICE_VISITS_SAID,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
@@ -142,7 +142,7 @@ def about(request):
     return render(request, 'marketing/about.html', {
         'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT, 'stats': stats.about_stats(),
         'og_image': 'marketing/og/about.jpg',
-        'og_image_alt': 'About Cgate: a horse CRM, built on our own farm.',
+        'og_image_alt': 'About Cgate: a horse CRM, built by those doing it.',
     })
 
 

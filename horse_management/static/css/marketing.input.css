@@ -202,16 +202,6 @@
     .mk-reveal-on [data-reveal], .mk-reveal-on [data-reveal-group] > * { opacity: 1; transform: none; }
 }
 
-/* "One record, used everywhere" on Home (content.JOINED): js/marketing.js
-   marks an example and the parts of Yard and Office it uses (.is-joined),
-   once on first view and under the pointer. */
-.mk-join-item { transition: background-color .25s ease, box-shadow .25s ease; }
-.mk-join-item.is-joined { background-color: rgb(230 225 209 / .7); box-shadow: inset 0 0 0 1px rgb(61 90 99 / .25); }
-.mk-join { transition: box-shadow .25s ease, transform .25s ease; }
-.mk-join.is-joined { box-shadow: 0 0 0 2px #3D5A63, 0 12px 24px -16px rgb(61 90 99 / .5); transform: translateY(-2px); }
-.mk-join-arrow { transition: transform .3s ease; }
-[data-joins].is-joining .mk-join-arrow { transform: scale(1.12); }
-
 /* The pedigree on Home (_pedigree_build.html), drawn as the app draws one
    (templates/pedigree/_tree.html): a box for each horse, curved lines
    between, on a small copy of the horse page. Without the script only the
@@ -278,10 +268,6 @@
 .mk-ped-row { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); font-size: 12px; color: #4A4A4A; }
 .mk-ped-chips { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .mk-ped-chips span { border-radius: 8px; padding: 7px 8px; box-shadow: 0 0 0 1px rgb(44 44 44 / .1); font-size: 12px; color: #2C2C2C; }
-@media (prefers-reduced-motion: reduce) {
-    .mk-join, .mk-join-item, .mk-join-arrow { transition: none; }
-    .mk-join.is-joined { transform: none; }
-}
 
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }

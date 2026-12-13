@@ -81,6 +81,8 @@ def summary(horse):
         'body_condition': _latest(rows, 'body_condition'),
         'girth': _latest(rows, 'girth_cm'),
         'rows': rows[:ROWS],
+        # The Timeline of the horse page shows these (core/horse_record.py).
+        'recent': rows,
         'count': horse.measurements.count(),
         'chart': weight_chart(rows),
     }
