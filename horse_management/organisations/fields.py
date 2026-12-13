@@ -31,6 +31,14 @@ def current_or_default_organisation_id():
     return current_organisation_id() or DEFAULT_ORGANISATION_ID
 
 
+def unique_in_yard(*fields, name):
+    """A unique rule inside one yard: yard B can use a value that yard A
+    has (wave 2, step 1). ``organisations/tests/test_unique_rules.py``
+    checks that each unique rule on a yard model has the yard or a link
+    to a yard row."""
+    return models.UniqueConstraint(fields=['organisation', *fields], name=name)
+
+
 def organisation_key(null=False):
     """The ``organisation`` key of a yard model.
 

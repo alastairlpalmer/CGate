@@ -5,9 +5,10 @@ Management command to import CSV data.
 from django.core.management.base import BaseCommand
 
 from data.import_csv import run_import
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = 'Import horse data from CSV files'
 
     def add_arguments(self, parser):

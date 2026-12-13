@@ -17,15 +17,15 @@ until wave 2.
 |---|---|---|
 | Yard data | 85 | Gets the `organisation` key. Every query is for the current yard. |
 | Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
-| Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
+| Platform, with a yard key that can be empty | 3 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
 | The person | 7 | No key. It follows the person to every yard. |
 | Replaced | 1 | See the note. |
-| Platform | 4 | No key. One for the whole platform. |
+| Platform | 3 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
 | **Total** | **117** | |
 
-So **91 models get the key**: the 85 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
+So **92 models get the key**: the 85 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 3 platform models with a key that can be empty (`ScheduledRun` from wave 2, step 2).
 
 How the list was made: every model class in a `models.py` file, with
 its links to other models (a script reads the code). Django gave the
@@ -39,7 +39,7 @@ field, `organisation = organisation_key()` (`organisations/fields.py`):
 
 - a key to `Organisation`, `on_delete=PROTECT`;
 - `editable=False`: no form takes the yard from what a person sends;
-- a value is needed, except on `AuditEvent` and `FailedTask`;
+- a value is needed, except on `AuditEvent`, `FailedTask` and (from wave 2) `ScheduledRun`;
 - wave 0 only: a new row with no current yard gets organisation 1, and
   the database fills in 1 when an insert has no value. Wave 3 removes
   both.
@@ -175,7 +175,7 @@ Gets the key. One row for each yard, in place of one row for the whole install.
 | `training` | `TrainingSettings` | One row for each yard. |
 | `xero_integration` | `XeroConnection` | One row for each yard. Each yard connects its own Xero (today `tenants[0]`). |
 
-### Platform, with a yard key that can be empty (2)
+### Platform, with a yard key that can be empty (3)
 
 Gets a key that can be empty.
 
@@ -183,6 +183,7 @@ Gets a key that can be empty.
 |---|---|---|
 | `core` | `FailedTask` | Yard key that can be empty: a task that runs for one yard records it (section 2.2, part 9). A yard sees only its own (`organisations/history.py`, wave 1 step 4). |
 | `core` | `AuditEvent` | Yard key that can be empty: a sign-in has no yard; a change to a record has one. A yard sees only its own; a row with no yard is for the platform only (wave 1 step 4). |
+| `core` | `ScheduledRun` | The run of a scheduled task for one yard (wave 2 step 2). Each yard claims its own run each day. A task for the whole platform (the backup) has no yard. |
 
 ### C-vet practice data (12)
 
@@ -214,14 +215,13 @@ See the note.
 |---|---|---|
 | `core` | `UserRole` | Replaced by `Membership` (person, yard, role). Kept until wave 2 moves the rows. |
 
-### Platform (4)
+### Platform (3)
 
 No key. One for the whole platform.
 
 | App | Model | Note |
 |---|---|---|
 | `core` | `BackupRun` | The backup of the whole database. |
-| `core` | `ScheduledRun` | The run of a scheduled task. Each yard's run is in `FailedTask` and the logs. |
 | `marketing` | `ContactMessage` | A message from the public marketing site. |
 | `notifications` | `PushKey` | The server's key for web push. One for the platform. |
 

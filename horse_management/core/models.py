@@ -20,7 +20,8 @@ from simple_history.models import HistoricalRecords
 
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
+from organisations.files import YardPath
 from organisations.managers import OrgScopedManager
 from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
@@ -694,7 +695,7 @@ class SiteSettings(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    site = models.CharField(max_length=100, unique=True)
+    site = models.CharField(max_length=100)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     # How far from the centre still counts as "on this site".
@@ -704,7 +705,10 @@ class SiteSettings(models.Model):
     class Meta:
         ordering = ['site']
         verbose_name_plural = 'site settings'
-        constraints = coordinate_constraints('sitesettings')
+        constraints = [
+            *coordinate_constraints('sitesettings'),
+            unique_in_yard('site', name='sitesettings_site_unique_in_yard'),
+        ]
 
     def __str__(self):
         return self.site
@@ -894,7 +898,7 @@ class Horse(models.Model):
     dam_name = models.CharField(max_length=200, blank=True, help_text="Dam (mother) name")
     sire_name = models.CharField(max_length=200, blank=True, help_text="Stallion name")
     photo = models.ImageField(
-        upload_to='horses/', blank=True, null=True,
+        upload_to=YardPath('horses/'), blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']),
             validate_file_size,
@@ -904,7 +908,7 @@ class Horse(models.Model):
     # (~10-20 KB) instead of the full-resolution original (often several MB),
     # which matters on a 30-row horse list over yard 4G.
     photo_thumb = models.ImageField(
-        upload_to='horses/thumbs/', blank=True, null=True, editable=False,
+        upload_to=YardPath('horses/thumbs/'), blank=True, null=True, editable=False,
     )
     notes = models.TextField(blank=True, help_text="Special notes (e.g., first winter, lame, needs rug)")
     passport_number = models.CharField(max_length=100, blank=True)
@@ -2222,7 +2226,7 @@ class BusinessSettings(OneRowForEachYard, models.Model):
         ),
     )
     logo = models.ImageField(
-        upload_to='business/', blank=True, null=True,
+        upload_to=YardPath('business/'), blank=True, null=True,
         validators=[
             FileExtensionValidator(allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif']),
             validate_file_size,
@@ -2561,7 +2565,7 @@ class Document(SoftDeleteModel):
         help_text="Leave blank to use the document type.",
     )
     file = models.FileField(
-        upload_to='documents/%Y/%m/',
+        upload_to=YardPath('documents/%Y/%m/'),
         validators=[
             FileExtensionValidator(allowed_extensions=[
                 'pdf', 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif',
@@ -2799,7 +2803,7 @@ class HorsePhoto(SoftDeleteModel):
         related_name='photos',
     )
     image = models.ImageField(
-        upload_to='horse_photos/%Y/%m/',
+        upload_to=YardPath('horse_photos/%Y/%m/'),
         validators=[
             FileExtensionValidator(allowed_extensions=[
                 'jpg', 'jpeg', 'png', 'webp', 'heic', 'heif',
@@ -2809,7 +2813,7 @@ class HorsePhoto(SoftDeleteModel):
     )
     # Square rendition generated from image on save — the grid renders this
     thumb = models.ImageField(
-        upload_to='horse_photos/thumbs/%Y/%m/',
+        upload_to=YardPath('horse_photos/thumbs/%Y/%m/'),
         null=True,
         blank=True,
         editable=False,
@@ -2875,7 +2879,7 @@ class Role(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
     description = models.CharField(max_length=255, blank=True)
     # The seeded Administrator role: cannot be deleted and always resolves
     # to full access everywhere, so a yard can never lock itself out.
@@ -2889,6 +2893,7 @@ class Role(models.Model):
 
     class Meta:
         ordering = ['name']
+        constraints = [unique_in_yard('name', name='role_name_unique_in_yard')]
 
     def __str__(self):
         return self.name
@@ -2972,7 +2977,7 @@ class AttentionDismissal(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['key', 'due'], name='attention_dismissal_once'),
+            unique_in_yard('key', 'due', name='attention_dismissal_once_in_yard'),
         ]
 
     def __str__(self):
@@ -3061,18 +3066,22 @@ class BackupRun(models.Model):
 
 
 class ScheduledRun(models.Model):
-    """One day's run of one scheduled task (core/jobs.py).
+    """One day's run of one scheduled task for one yard (core/jobs.py).
 
-    The unique (task, day) pair is the claim that stops a task running
+    The unique (yard, task, day) set is the claim that stops a task running
     twice: a second beat process or a redelivered message finds the row
     taken. The rows also answer "when did this task last run?". Rows older
     than SCHEDULED_RUN_RETENTION_DAYS are removed by the nightly purge.
+
+    An install-wide task (organisations/background.py) has no yard.
     """
 
     class Status(models.TextChoices):
         RUNNING = 'running', 'Running'
         SUCCESS = 'success', 'Finished'
         FAILED = 'failed', 'Failed'
+
+    organisation = organisation_key(null=True)
 
     task_name = models.CharField(max_length=200)
     run_key = models.CharField(max_length=20, help_text='The local date of the run.')
@@ -3085,7 +3094,13 @@ class ScheduledRun(models.Model):
     class Meta:
         ordering = ['-started_at']
         constraints = [
-            models.UniqueConstraint(fields=['task_name', 'run_key'], name='one_scheduled_run_per_day'),
+            unique_in_yard('task_name', 'run_key', name='one_scheduled_run_per_day_in_yard'),
+            # NULL is never equal to NULL, so the rule above does not stop
+            # two runs of an install-wide task.
+            models.UniqueConstraint(
+                fields=['task_name', 'run_key'], condition=models.Q(organisation__isnull=True),
+                name='one_install_wide_run_per_day',
+            ),
         ]
 
     def __str__(self):

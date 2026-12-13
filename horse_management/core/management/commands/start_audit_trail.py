@@ -12,9 +12,10 @@ from django.apps import apps
 from django.core.management.base import BaseCommand
 
 from core.audit import BASELINE_REASON, TRACKED_MODELS
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Record the current state of each tracked model as the start of its history."
 
     def handle(self, *args, **options):

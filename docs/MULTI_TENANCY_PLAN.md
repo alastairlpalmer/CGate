@@ -393,6 +393,84 @@ Step 5 (`organisations/rls.py`):
   the row's own yard. Before, it looked for rows of another yard, which
   RLS hides.
 
+Wave 2 in steps:
+
+| Step | Work | Status |
+|---|---|---|
+| 1 | Unique rules for each yard (part d). 13 rules are unique for the whole install, so yard B cannot use a value that yard A has: invoice and credit note numbers, Xero ids, role, lot, venue and work type names, the site name of `SiteSettings`, one day note for each date, one locked month, the "dismissed" marks of the attention list, and the dedupe key of a notification. Each rule gets the yard. A CI test fails when a new unique rule on a yard model has no yard and no link to a yard row. Random keys (owner links, form tokens, Telegram codes, the horse `uid`) stay unique for the install: the code finds the row by the key before it knows the yard. The numbers themselves are already for each yard (`BusinessSettings`, wave 1 step 3). | Built, 13 December 2026 |
+| 2 | Background tasks for each yard (part c). A task carries the yard of the code that queued it. Each scheduled task runs once for each yard in its trial or active, in that yard. A command takes `--organisation`. `FailedTask` and `ScheduledRun` record the yard. The nightly backup and the platform's own clean-up stay for the whole install. | Built, 13 December 2026 |
+| 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | Built, 13 December 2026 |
+| 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept, read only, until wave 3. A new yard gets its starting roles and settings (`organisations/new_yard.py`), for the sample yard and the first yards we set up. | To do |
+| 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | To do |
+
+Then, with wave 2: support login and "move one yard" (section 7.4).
+
+Decisions for wave 2:
+
+1. **A superuser** is counted as an Administrator of every yard today
+   (`core.mfa.is_administrator`). Recommended: from step 4, a superuser
+   has access only through a role in the yard, like everyone else.
+   Platform staff use support login (with a reason, a time limit and an
+   audit record) to open another yard.
+2. **Notification choices** (`NotificationTopicPreference`): recommended
+   one set for each person, the same at every yard. A choice for each
+   yard can come later if a person asks for it.
+
+Step 1: a model form does not check a unique rule that has a field not
+on the form, and `organisation` is never on a form. So the forms of work
+types, lots and venues use `UniqueInYardFormMixin`
+(`organisations/forms.py`), which checks the name in the current yard
+and shows the same message as before. A CI test finds each form that
+needs it.
+
+Step 2 (`organisations/background.py`, `core/jobs.py`,
+`organisations/commands.py`):
+
+- A task queued while a yard is current gets the `cgate_organisation`
+  header (Celery's `before_task_publish`). The worker makes that yard
+  current while the task runs.
+- Beat queues one copy of a scheduled task, with no yard. That copy
+  queues one copy for each yard in its trial or active, and does no
+  work. Each yard's copy claims its own `ScheduledRun` (yard, task,
+  day). A failure in one yard does not stop the others, and **Run
+  again** runs that yard only. A suspended or closed yard gets no
+  reminders and no invoices.
+- 18 of the 21 scheduled tasks run for each yard. Data retention runs
+  for each yard too: it writes an audit record in the owner's yard.
+  3 run once for the whole platform, with no yard
+  (`INSTALL_WIDE_TASKS`): the backup, the purge of Recently Deleted and
+  of old task records, and the removal of old Contact page messages.
+  Settings, Background Tasks shows these 3 as "Whole platform", with no
+  status and no **Run again**: a yard does not see or run the
+  platform's backup. The health check and the Django admin show them.
+- 11 commands that read or make yard rows take `--organisation` (the
+  yard's id or slug). With one yard, the option can be left out; with
+  more than one, the command stops and asks for it. 8 commands are for
+  the platform (`INSTALL_WIDE_COMMANDS`). A CI test fails when a new
+  command is in neither list.
+- Before wave 3 (`strict`): the 3 install-wide tasks read yard rows
+  with no yard current. They need an explicit "all yards" context then.
+  The backup's failure email goes to yard 1's business address; it
+  should go to the platform's address.
+
+Step 3 (`organisations/files.py`):
+
+- The 13 file fields of yard models use `upload_to=YardPath('<folder>/')`.
+  A new file goes to `org/<yard id>/<folder>/...`, for example
+  `org/1/documents/2026/12/passport.pdf`. A CI test fails when a yard
+  model gets a file field without it.
+- A person's photo (`UserProfile`, the same at every yard) and C-vet's
+  clinical files (kept for one practice) keep their own folders.
+- The files of today keep their names. The media view still serves
+  them by the rules of their folder. "Move one yard" moves them.
+- The media view (`SERVE_MEDIA`, files on the server's disk) refuses a
+  file in another yard's folder, for a superuser too, before it checks
+  the folder's own rules. With S3, a signed link is made from a row
+  that the yard manager found, so a yard gets no link to another yard's
+  file.
+- The migrations change the fields only in Django's record. They
+  change no table.
+
 ### 7.7 What moves back
 
 Pay-now links (board plan: January to February 2027), owner updates v1
