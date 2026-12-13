@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block title %}Racing colours for {{ owner.name }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The racing colours editor (docs/DOOR_TAGS_PLAN.md, section 6). The
+preview on the right shows the drawing and the words after each change
+(hx-post to racing:colours_preview, which saves nothing). On a phone the
+preview is above the form.
+{% endcomment %}
+<div class="max-w-4xl mx-auto space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Racing colours</h1>
+            <p class="page-subtitle">For {{ owner.name }}. The door tag of each horse that runs in these colours shows them.</p>
+        </div>
+    </div>
+
+    <form method="post" class="card" novalidate
+          x-data='{ body_design: "{{ form.body_design.value|default:"plain"|escapejs }}", sleeve_design: "{{ form.sleeve_design.value|default:"plain"|escapejs }}", cap_design: "{{ form.cap_design.value|default:"plain"|escapejs }}" }'>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert-error mx-4 mt-3" role="alert">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-5">
+            <div class="md:col-span-3 md:order-1 order-2"
+                 hx-post="{% url 'racing:colours_preview' owner.pk %}"
+                 hx-trigger="change, input delay:400ms"
+                 hx-target="#silks-preview" hx-select="#silks-preview" hx-swap="outerHTML"
+                 hx-push-url="false" hx-sync="this:queue last">
+
+                <fieldset class="px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Body</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% include "includes/form_field.html" with field=form.body %}
+                        {% include "includes/form_field.html" with field=form.body_design %}
+                        <div class="sm:col-span-2" x-show="body_design !== 'plain'" x-cloak>
+                            {% include "includes/form_field.html" with field=form.body_design_colour %}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Sleeves</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% include "includes/form_field.html" with field=form.sleeves %}
+                        {% include "includes/form_field.html" with field=form.sleeve_design %}
+                        <div class="sm:col-span-2" x-show="sleeve_design !== 'plain'" x-cloak>
+                            {% include "includes/form_field.html" with field=form.sleeve_design_colour %}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Cap</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% include "includes/form_field.html" with field=form.cap %}
+                        {% include "includes/form_field.html" with field=form.cap_design %}
+                        <div class="sm:col-span-2" x-show="cap_design !== 'plain'" x-cloak>
+                            {% include "includes/form_field.html" with field=form.cap_design_colour %}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Words</legend>
+                    {% include "includes/form_field.html" with field=form.registered_words help="The app makes the words from the colours. Type the words here only if the registered words are not the same." %}
+                </fieldset>
+            </div>
+
+            <div class="md:col-span-2 md:order-2 order-1 border-b md:border-b-0 md:border-l border-light-sage px-4 py-4">
+                <div class="md:sticky md:top-20">
+                    <h2 class="dt-label mb-2 md:mb-3 md:text-center">Preview</h2>
+                    {% include 'racing/_colours_preview.html' %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-footer">
+            <a href="{% url 'owner_detail' owner.pk %}" class="btn-secondary">Cancel</a>
+            <button type="submit" class="btn-primary">Save colours</button>
+        </div>
+    </form>
+    {% if colours %}
+    <form method="post" action="{% url 'racing:colours_remove' owner.pk %}" class="text-right"
+          hx-confirm="Remove the racing colours of {{ owner.name }}?">
+        {% csrf_token %}
+        <button type="submit" class="btn-secondary btn-sm text-error-red" data-testid="remove-colours">Remove colours</button>
+    </form>
+    {% endif %}
+
+</div>
+{% endblock %}

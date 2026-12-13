@@ -296,7 +296,8 @@
             {% endif %}
         </div>
 
-        <!-- Documents (flows into the column under Contact) -->
+        <!-- Racing colours and documents (flow into the column under Contact) -->
+        {% if racing_enabled %}{% include 'racing/_owner_colours_card.html' %}{% endif %}
         {% include 'documents/_documents_card.html' with documents=owner.documents.all owner=owner %}
         {% if owner_links %}{% include 'owner_updates/_owner_card.html' %}{% endif %}
 

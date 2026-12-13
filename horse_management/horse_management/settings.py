@@ -105,6 +105,8 @@ INSTALLED_APPS = [
     'billing.apps.BillingConfig',
     'cvet.apps.CvetConfig',
     'training.apps.TrainingConfig',
+    # Racing yards: racing colours, then door tags (docs/DOOR_TAGS_PLAN.md).
+    'racing.apps.RacingConfig',
     'staff.apps.StaffConfig',
     'pedigree.apps.PedigreeConfig',
     'notifications.apps.NotificationsConfig',
@@ -222,6 +224,7 @@ TEMPLATES = [
                 'core.context_processors.location_maps',
                 'core.context_processors.barns',
                 'core.context_processors.training',
+                'racing.access.context',
                 'core.context_processors.owner_updates',
                 'core.context_processors.google_sign_in',
                 'core.context_processors.page_frame',
@@ -651,6 +654,12 @@ BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 # the lot board (docs/TRAINING_MODULE_PLAN.md). With it off no Training link
 # shows and every Training URL answers 404.
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
+
+# Racing yards (docs/DOOR_TAGS_PLAN.md): racing colours on the owner page,
+# then door tags. With it off no racing colours show and every Racing URL
+# answers 404. To be replaced by the per-yard module switch
+# (docs/MODULES_PLAN.md, step 0.4).
+RACING_ENABLED = env.bool('RACING_ENABLED', default=False)
 
 # Owner updates (docs/OWNER_UPDATES.md): a weekly update drafted for each
 # horse, quick updates from a phone, race news, and a page for each owner

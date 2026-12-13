@@ -71,6 +71,9 @@ BARNS_ENABLED = True
 # Training is built and tested ahead of being switched on.
 TRAINING_ENABLED = True
 
+# Racing (colours, door tags) is built and tested ahead of being switched on.
+RACING_ENABLED = True
+
 # Uploads made by tests go to a temporary folder, removed when the run
 # ends, never into the real media folder (pre-launch review: a test run
 # left files there). Each test that needs a fixed folder still overrides it.

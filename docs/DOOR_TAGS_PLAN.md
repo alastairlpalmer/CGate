@@ -2,7 +2,7 @@
 
 **Goal:** The office prints a name tag for each stable door in less than 1 minute. The app fills the tag from the horse record. The owner's racing colours are the main part of the tag.
 **For:** Racing yards first. Other yards can use it without the colours.
-**Status:** Proposal, 13 December 2026. A prototype of the tag PDF is in `horse_management/tools/door_tag_prototype/`. Nothing is in the app yet.
+**Status:** 13 December 2026. Step 1 (racing colours) is built, behind `RACING_ENABLED` (default off). Steps 2 and 3 are not built. A prototype of the tag PDF is in `horse_management/tools/door_tag_prototype/`.
 **Build estimate:** 6 to 8 working days, in 3 steps (section 9).
 
 ---
@@ -146,7 +146,7 @@ A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts 
 
 | Model | Fields | Multi-tenancy group |
 |---|---|---|
-| `RacingColours` | `organisation`, `owner` (one-to-one, can be empty for a group later), body colour, body design, body design colour, sleeves colour, sleeve design, sleeve design colour, cap colour, cap design, cap design colour, `registered_words` (can be empty), dates | `yard_data` |
+| `RacingColours` | `organisation`, `owner` (one-to-one; it becomes optional when ownership groups get colours), body colour, body design, body design colour, sleeves colour, sleeve design, sleeve design colour, cap colour, cap design, cap design colour, `registered_words` (can be empty), dates | `yard_data` |
 | `DoorTag` | `organisation`, `horse` (one-to-one), `colours` (can be empty: the primary owner's), a text field for each line that can be changed (empty: from the record), `notes`, `updated_by`, `updated_at` | `yard_data` |
 | `DoorTagSettings` | `organisation`, default size, default way to print, show QR code | `yard_settings` (one row for each yard) |
 
@@ -182,7 +182,7 @@ Then delete `horse_management/tools/door_tag_prototype/`.
 
 | Step | Work | Size |
 |---|---|---|
-| 1 | Racing colours: the model, the colours editor with a live drawing, the card on the owner page. | 2 to 3 days |
+| 1 | Racing colours: the model, the colours editor with a live drawing, the card on the owner page. **Built** (section 12). | 2 to 3 days |
 | 2 | One door tag: `tag_content`, the `DoorTag` model, the editor with a live preview, the PDF in each size, both ways to print. | 2 to 3 days |
 | 3 | Many tags: barn print and the bulk bar, `DoorTagSettings`, the QR code, the January reminder. | 2 days |
 
@@ -207,3 +207,17 @@ Each step is one pull request with its tests.
 | 5 | QR code on the tag? | Yes, but off by default. Roadmap item 1.4 (QR cards) can use the same code. |
 | 6 | The box number in the header? | Yes, from the open stable stay. |
 | 7 | Show door tags to yards that are not racing yards? | Yes, without the colours. A livery yard can also use a name tag. Decide after step 2. |
+
+## 12. What step 1 built
+
+| Part | Where |
+|---|---|
+| The `racing` app and the `RACING_ENABLED` switch (default off; on in the tests) | `racing/apps.py`, `racing/access.py`, `horse_management/settings.py` |
+| `RacingColours`: one set for each owner. A design needs its own colour, not the colour it is on. A plain part keeps no design colour. | `racing/models.py`, `racing/migrations/0001_initial.py` |
+| The colours in fields, in words and as a drawing (SVG now, ReportLab for step 2) | `racing/silks.py` |
+| The editor. The preview updates after each change and saves nothing. On a phone the preview is small and above the form. | `racing/views.py`, `racing/forms.py`, `templates/racing/colours_form.html`, `templates/racing/_colours_preview.html` |
+| The **Racing colours** card on the owner page. **Add** or **Edit** for full access to Owners. View access sees the colours only. | `templates/racing/_owner_colours_card.html`, `templates/owners/owner_detail.html` |
+| Multi-tenancy: the yard key, the yard manager, the `yard_data` group (in `organisation_groups` on the app config), so row-level security covers the table | `racing/apps.py`, `racing/models.py` |
+| Tests: words, every design on screen and on paper, the model rules, the pages, access, the switch, two yards | `racing/tests.py` |
+
+To use it, set `RACING_ENABLED=True` in the environment.
