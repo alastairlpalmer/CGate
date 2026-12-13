@@ -1,0 +1,23 @@
+{% comment %}
+The icon and the name of a Timeline row of the full record
+(core/horse_record.py, docs/HORSE_TIMELINE_RECORD.md). Needs: event.
+{% endcomment %}
+{% if event.type == 'note' %}
+<svg class="w-3.5 h-3.5 text-forest shrink-0" aria-hidden="true"><use href="#i-pencil"/></svg>
+<span class="text-xs font-semibold text-forest">Note</span>
+{% elif event.type == 'training_note' %}
+<svg class="w-3.5 h-3.5 text-sage shrink-0" aria-hidden="true"><use href="#i-stopwatch"/></svg>
+<span class="text-xs font-semibold text-sage">Training note</span>
+{% elif event.type == 'photos' %}
+<svg class="w-3.5 h-3.5 text-charcoal-light shrink-0" aria-hidden="true"><use href="#i-camera"/></svg>
+<span class="text-xs font-semibold text-charcoal-light">Photos</span>
+{% elif event.type == 'measurement' %}
+<svg class="w-3.5 h-3.5 text-charcoal-light shrink-0" aria-hidden="true"><use href="#i-heart"/></svg>
+<span class="text-xs font-semibold text-charcoal-light">Weight and condition</span>
+{% elif event.type == 'document' %}
+<svg class="w-3.5 h-3.5 text-charcoal-light shrink-0" aria-hidden="true"><use href="#i-document"/></svg>
+<span class="text-xs font-semibold text-charcoal-light">Document</span>
+{% elif event.type == 'departure' %}
+<svg class="w-3.5 h-3.5 text-info-blue shrink-0" aria-hidden="true"><use href="#i-gate"/></svg>
+<span class="text-xs font-semibold text-info-blue">Departure</span>
+{% endif %}

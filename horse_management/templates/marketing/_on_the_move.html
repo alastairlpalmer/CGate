@@ -1,0 +1,149 @@
+{% load static %}{% comment %}
+"In the yard, on your phone" on Home (your request of 11 December 2026), in
+place of Yard and Office and "One record, used everywhere". The words are
+content.MOBILE. The phone is Cgate's own phone screens, rebuilt in HTML from
+screenshots of the app in the demo yard (tools/demo_videos/seed_demo.py):
+the list of horses, a horse's sheet, Record, then Request charge. Every name
+is invented. A groom with "Request charges" sends the charge to the Office;
+the Office approves it, and it goes on the owner's next invoice (help:
+charges-and-invoices). The card beside the phone is the Office's side.
+
+js/marketing.js plays it, about 15 seconds, round and round, only while it
+is in view, with a pause button (WCAG 2.2.2). It sets the steps as classes
+on the figure: sheet, menu, form, filled, sent, office, approved. With less
+motion asked for, and without the script, the filled form shows, still (the
+classes in the markup). The phone is for the eye only: the caption says
+what it shows.
+{% endcomment %}
+<section id="features" class="scroll-mt-16 overflow-hidden border-y border-charcoal/10 bg-parchment" aria-labelledby="features-title">
+    <div class="mk-container mk-section grid items-center gap-12 lg:grid-cols-[1fr_auto] lg:gap-20">
+        <div data-reveal>
+            <h2 id="features-title" class="mk-h2">{{ mobile.heading }}</h2>
+            <p class="mk-lead mt-4 max-w-xl">{{ mobile.lead }}</p>
+            <ul class="mt-8 grid max-w-xl gap-6">
+                {% for icon, title, line in mobile.points %}
+                <li class="flex gap-4">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                    <div>
+                        <h3 class="font-heading text-lg font-semibold text-charcoal">{{ title }}</h3>
+                        <p class="mt-1 leading-relaxed text-charcoal-light">{{ line }}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+            <a href="{% url 'marketing:feature' 'yard' %}" class="mk-btn mk-btn-primary mt-9 w-fit">See all the features {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+        </div>
+
+        <figure class="mob form filled" data-mob aria-labelledby="mob-caption" data-reveal>
+            <div class="mob-phone" aria-hidden="true">
+                <div class="mob-screen" data-mob-screen>
+                    {# The phone's own bar, as the app opens from its icon, on the full screen. #}
+                    <div class="mob-status"><b>9:41</b><span><i class="mob-sig"></i><i class="mob-bat"></i></span></div>
+                    <div class="mob-top">
+                        <span class="mob-bell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg><em>6</em></span>
+                        <span class="mob-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>Search the yard…</span>
+                        <span class="mob-sq"><svg viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/></svg></span>
+                        <span class="mob-sq is-add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+                    </div>
+                    <div class="mob-body">
+                        <div class="mob-tabs"><span class="is-on">All <svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></span><span>Location</span><span>Movements</span></div>
+                        <div class="mob-needs"><span class="mob-needpill"><i></i>Needs action <b>16</b></span><span>Fill in records</span><span>Select</span></div>
+                        <div class="mob-list">
+                            <p class="mob-listhead"><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg><b>All Horses</b><em>28 horses</em></p>
+                            {% for name, meta, owner, place, tone in mobile.rows %}
+                            <p class="mob-row{% if name == 'Fern' %} is-fern{% endif %}"{% if name == 'Fern' %} data-mob-at="row"{% endif %}>
+                                {% if name == 'Fern' %}<img class="mob-ava" src="{% static 'marketing/see_it/avatar-bay.webp' %}" alt="" width="64" height="64" loading="lazy">{% else %}<span class="mob-ava is-{{ tone }}"><svg viewBox="0 0 24 24"><use href="#mob-horse"/></svg></span>{% endif %}
+                                <span class="mob-who"><b>{{ name }}</b> <small>{{ meta }}</small><br><span>{{ owner }}</span> <small>· {{ place }}</small></span>
+                                <span class="mob-dots">···</span>
+                            </p>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {# A message at the top, after the charge is sent (the app's own words). #}
+                    <p class="mob-toast"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Charge of £4.50 for Fern sent to the Office to approve. See it in My charge requests.</span></p>
+
+                    {# Fern's sheet: it comes up from the foot of the screen. #}
+                    <div class="mob-sheet">
+                        <i class="mob-handle"></i>
+                        <p class="mob-sheetnav"><svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg><small>10 of 28</small><em>Open full page</em><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></p>
+                        <div class="mob-sheetbody">
+                            <p class="mob-hname"><img src="{% static 'marketing/see_it/avatar-bay.webp' %}" alt="" width="64" height="64" loading="lazy"><b>Fern</b></p>
+                            <p><span class="mob-chip"><i></i>Active</span></p>
+                            <p class="mob-meta">12yo · <span>Bay · Mare · foaled 2014</span></p>
+                            <p class="mob-meta">Olivia Reed · <span>Primary · 100%</span></p>
+                            <p class="mob-btns"><span class="is-move">Move</span><span class="is-rec" data-mob-at="record">+ Record</span><span class="is-dep">Depart</span><span>Edit</span></p>
+                            <p class="mob-cred"><small>Credentials</small></p>
+                            <p class="mob-credrow"><span>Passport</span><span>On record</span></p>
+                        </div>
+                    </div>
+
+                    {# Record: the jobs a groom can record on the horse. #}
+                    <div class="mob-menu">
+                        {% for symbol, item in mobile.record %}<p{% if forloop.last %} data-mob-at="charge"{% endif %}><svg viewBox="0 0 24 24"><use href="#mob-{{ symbol }}"/></svg>{{ item }}</p>{% endfor %}
+                    </div>
+
+                    {# Request charge: the app's own form, from the price list. #}
+                    <div class="mob-shade"></div>
+                    <div class="mob-form">
+                        <i class="mob-handle"></i>
+                        <p class="mob-formhead"><b>Request charge for Fern</b><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></p>
+                        <div class="mob-formbody">
+                            <p class="mob-intro">The Office checks the charge before it is billed.</p>
+                            <p class="mob-label">Service</p>
+                            <p class="mob-field is-select" data-mob-at="service"><span class="mob-empty">Choose a service…</span><span class="mob-full">{{ mobile.service }}</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></p>
+                            <p class="mob-label">Type *</p>
+                            <p class="mob-field is-select"><span class="mob-empty">Other</span><span class="mob-full">Feed/Hay</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></p>
+                            <p class="mob-label">Date *</p>
+                            <p class="mob-field">11/12/2026</p>
+                            <p class="mob-days"><span>Yesterday</span><span class="is-on">Today</span><span>Tomorrow</span></p>
+                            <p class="mob-label">Description *</p>
+                            <p class="mob-field"><span class="mob-full">Extra hay</span></p>
+                            <p class="mob-label">Amount *</p>
+                            <p class="mob-field"><span class="mob-full">£4.50</span></p>
+                        </div>
+                        <p class="mob-formfoot"><span>Cancel</span><span class="is-send" data-mob-at="send">Send to the Office</span></p>
+                    </div>
+
+                    <div class="mob-nav">
+                        <span class="is-on"><svg viewBox="0 0 24 24"><use href="#mob-horse"/></svg>Horses</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M5 4v16M10 4v16M15 4v16M20 4v16M3 9h19M3 15h19"/></svg>Locations</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a4 4 0 0 0 8 0v-2"/><circle cx="18" cy="12" r="2"/></svg>Health</span>
+                        <span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>More</span>
+                    </div>
+
+                    {# The finger, and the ring that shows a tap. #}
+                    <span class="mob-finger" data-mob-finger></span>
+                    <span class="mob-tap" data-mob-tap></span>
+                </div>
+            </div>
+
+            {# The Office's side: the request waits, then it is approved. #}
+            <div class="mob-office" aria-hidden="true">
+                <p class="mob-officehead"><span>{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}</span>Office · To approve</p>
+                <p class="mob-officerow"><span><b>Fern</b> · Extra hay</span><b>£4.50</b></p>
+                <p class="mob-officeact"><span class="mob-approve">Approve</span><span class="mob-approved">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}Approved</span></p>
+                <p class="mob-next">On Olivia Reed's next invoice</p>
+            </div>
+
+            <button type="button" class="mob-toggle" data-mob-toggle hidden aria-pressed="false">
+                <span class="sr-only" data-mob-label>Pause the demo</span>
+                <svg data-mob-icon="pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" fill="currentColor"/></svg>
+                <svg data-mob-icon="play" hidden viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>
+            </button>
+            <figcaption id="mob-caption" class="sr-only">{{ mobile.caption }}</figcaption>
+
+            <svg width="0" height="0" class="absolute" aria-hidden="true">
+                <symbol id="mob-horse" viewBox="0 0 24 24"><path d="M8 20v-4.5L5.5 14l1.2-3.6L11 6l.6-3 2.4 2.4 2.6.8L18.5 11l-2.8 1.6V20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+                {# The Record menu's icons, drawn as the app draws them. #}
+                <symbol id="mob-syringe" viewBox="0 0 24 24"><path d="m18 3 3 3M16 5l3 3M17.5 6.5 9 15l-3 1 1-3 8.5-8.5M6 18l-3 3M11 9l2 2M9 11l2 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+                <symbol id="mob-shoe" viewBox="0 0 24 24"><path d="M7 20v-8a5 5 0 0 1 10 0v8M5 20h4M15 20h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+                <symbol id="mob-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7 15h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+                <symbol id="mob-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+                <symbol id="mob-steth" viewBox="0 0 24 24"><path d="M6 3v6a4 4 0 0 0 8 0V3M10 13v3a4 4 0 0 0 8 0v-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="18" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+                <symbol id="mob-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+                <symbol id="mob-pound" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M14.5 8.5a2.5 2.5 0 0 0-4.5 1.5v6M8.5 12.5h4M8.5 16h7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+            </svg>
+        </figure>
+    </div>
+</section>

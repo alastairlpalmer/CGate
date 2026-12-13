@@ -65,6 +65,7 @@ MODEL_GROUPS = {
     'core.Document': YARD_DATA,
     'core.Horse': YARD_DATA,
     'core.HorseIdentifier': YARD_DATA,
+    'core.HorseNote': YARD_DATA,
     'core.HorseOwnership': YARD_DATA,
     'core.HorsePhoto': YARD_DATA,
     'core.Location': YARD_DATA,
