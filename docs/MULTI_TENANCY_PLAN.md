@@ -238,7 +238,7 @@ queries.
 | **Import tool** | Brings a yard's data in from Yardman, miStable or a spreadsheet (section 7.5) | After wave 0 | 2 to 3 weeks |
 | **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). The pattern is in `training/overview.py`. | After wave 0 | 1 week |
 | **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. Built, 13 December 2026 (below). | After wave 0 | 2 to 3 days |
-| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees | With wave 2 (memberships) | 1 week |
+| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees. Built, 13 December 2026 (below). | With wave 2 (memberships) | 1 week |
 | **Move one yard** | Export one organisation's rows and files, and import them into a new organisation (section 5.5). Our own yard, and any temporary install, move onto the platform with it. | With wave 2 | 1 to 1.5 weeks |
 
 Self-serve sign-up and Stripe Billing stay later: we set up the first
@@ -262,6 +262,20 @@ yards ourselves.
 - `manage.py create_sample_yard --admin-email ...`: a yard with made-up
   data (2 sites, a barn, 6 owners, 10 horses, rates, vaccinations,
   farrier visits). The person opens it with the yard switcher.
+
+**Support login: built, 13 December 2026** (`organisations/support.py`):
+
+- Only a superuser (Cgate staff, with two-step sign-in) can use it:
+  account menu, **Support login**. A yard's people get "not found".
+- Each use needs a reason (10 characters or more) and lasts at most 60
+  minutes. A banner shows on each page, with **Close support login**.
+- The yard's audit log shows "Cgate support opened this yard" (who, for
+  how long, why) and "closed this yard" (closed, or the time ran out).
+  Each change support makes has their name, as any change has.
+- Support sees the yard as its Administrator, but invoices, costs,
+  charges and Xero are view only, and the finance pages are hidden.
+- It is kept in the session, not as a membership: when it ends, nothing
+  is left that gives access to the yard.
 
 ### 7.5 The import tool
 

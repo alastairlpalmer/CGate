@@ -3188,6 +3188,8 @@ class AuditEvent(models.Model):
         OWNER_ERASED = 'owner_erased', "Owner's contact details erased"
         OWNER_ANONYMISED = 'owner_anonymised', 'Owner anonymised'
         RECORDS_IMPORTED = 'records_imported', 'Horse records imported'
+        SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
+        SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     action = models.CharField(max_length=40, choices=Action.choices)
