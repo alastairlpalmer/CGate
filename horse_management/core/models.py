@@ -20,7 +20,7 @@ from simple_history.models import HistoricalRecords
 
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager
 from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
@@ -694,7 +694,7 @@ class SiteSettings(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    site = models.CharField(max_length=100, unique=True)
+    site = models.CharField(max_length=100)
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     # How far from the centre still counts as "on this site".
@@ -704,7 +704,10 @@ class SiteSettings(models.Model):
     class Meta:
         ordering = ['site']
         verbose_name_plural = 'site settings'
-        constraints = coordinate_constraints('sitesettings')
+        constraints = [
+            *coordinate_constraints('sitesettings'),
+            unique_in_yard('site', name='sitesettings_site_unique_in_yard'),
+        ]
 
     def __str__(self):
         return self.site
@@ -2875,7 +2878,7 @@ class Role(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    name = models.CharField(max_length=100, unique=True)
+    name = models.CharField(max_length=100)
     description = models.CharField(max_length=255, blank=True)
     # The seeded Administrator role: cannot be deleted and always resolves
     # to full access everywhere, so a yard can never lock itself out.
@@ -2889,6 +2892,7 @@ class Role(models.Model):
 
     class Meta:
         ordering = ['name']
+        constraints = [unique_in_yard('name', name='role_name_unique_in_yard')]
 
     def __str__(self):
         return self.name
@@ -2972,7 +2976,7 @@ class AttentionDismissal(models.Model):
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['key', 'due'], name='attention_dismissal_once'),
+            unique_in_yard('key', 'due', name='attention_dismissal_once_in_yard'),
         ]
 
     def __str__(self):

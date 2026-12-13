@@ -25,7 +25,7 @@ from simple_history.models import HistoricalRecords
 from core.fields import EncryptedTextField
 from core.models import validate_file_size
 from core.uploads import validate_file_content
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager
 
 # A certificate shows in Notifications this many days before it expires.
@@ -325,7 +325,7 @@ class MonthLock(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    month = models.DateField(unique=True, help_text='The first day of the month.')
+    month = models.DateField(help_text='The first day of the month.')
     locked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
     )
@@ -333,6 +333,7 @@ class MonthLock(models.Model):
 
     class Meta:
         ordering = ['-month']
+        constraints = [unique_in_yard('month', name='monthlock_once_in_yard')]
 
     def __str__(self):
         return f'{self.month:%B %Y}'
