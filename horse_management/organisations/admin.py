@@ -13,10 +13,11 @@ class OrganisationAdmin(admin.ModelAdmin):
 
 @admin.register(Membership)
 class MembershipAdmin(admin.ModelAdmin):
-    """Read-only in wave 0: organisations.signals keeps it in step with roles."""
+    """Read only: a role is given in Settings, Users (organisations/roles.py)."""
 
-    list_display = ('user', 'organisation', 'created_at')
+    list_display = ('user', 'organisation', 'role', 'created_at')
     list_filter = ('organisation',)
+    list_select_related = ('user', 'organisation', 'role')
     search_fields = ('user__username', 'user__email', 'organisation__name')
 
     def has_add_permission(self, request):

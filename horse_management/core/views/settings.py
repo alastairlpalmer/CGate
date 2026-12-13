@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 
 from organisations.people import members
+from organisations.roles import with_role_name
 from django.views.decorators.http import require_POST
 from django.utils import timezone
 
@@ -253,13 +254,13 @@ def app_settings(request):
 
         ctx.update({
             # Only the people of this yard (organisations/people.py).
+            # With the name of each person's role in this yard.
             'app_users': (
-                members()
-                .select_related('role_assignment__role')
+                with_role_name(members())
                 .order_by('-is_active', 'first_name', 'username')
             ),
             'roles': Role.objects.annotate(
-                member_count=models.Count('assignments')
+                member_count=models.Count('memberships')
             ).order_by('-is_system', 'name'),
         })
 

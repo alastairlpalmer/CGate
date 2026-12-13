@@ -98,7 +98,9 @@ class PushMessageTests(TestCase):
         from django.contrib.auth import get_user_model
 
         _connection()
-        user = get_user_model().objects.create_superuser('admin', 'a@example.com', 'pw')
+        from core.roles_testutils import make_superuser
+
+        user = make_superuser('admin', 'a@example.com', 'pw')
         self.client.force_login(user)
         owner = Owner.objects.create(name='Rebecca Osbourne', email='r@example.com')
         today = timezone.localdate()

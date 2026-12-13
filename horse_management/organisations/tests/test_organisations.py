@@ -190,6 +190,8 @@ class MembershipTests(TestCase):
         self.assertFalse(Membership.objects.exists())
 
     def test_history_is_kept(self):
+        # The membership is made, then it gets the role (wave 2, step 4).
         assign_role(self.user, viewer_role())
         membership = Membership.objects.get(user=self.user)
-        self.assertEqual(membership.history.count(), 1)
+        self.assertEqual(membership.history.count(), 2)
+        self.assertEqual(membership.history.first().role_id, viewer_role().pk)

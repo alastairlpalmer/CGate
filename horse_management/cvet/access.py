@@ -145,17 +145,17 @@ def _is_vet_only_map(levels):
 def vet_logins():
     """The active logins that ``is_vet_only`` is true for, by name.
 
-    The same rule, asked of the roles table: a superuser has every
-    feature, the dashboard included, so it is never one of these.
+    The same rule, asked of the roles table, for the role of each person
+    in this yard (organisations/roles.py).
     """
     from django.contrib.auth import get_user_model
 
     from core.models import Role
+    from organisations.roles import with_role
 
     roles = [role.pk for role in Role.objects.all() if _is_vet_only_map(role.resolved_access())]
     return (
-        members(get_user_model().objects.all())
-        .filter(is_active=True, is_superuser=False, role_assignment__role_id__in=roles)
+        with_role(members(get_user_model().objects.filter(is_active=True)), pk__in=roles)
         .order_by('first_name', 'last_name', 'email', 'username')
     )
 

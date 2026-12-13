@@ -102,10 +102,15 @@ def passed_by_google(request) -> bool:
 
 
 def is_administrator(user) -> bool:
-    """A superuser, or a user with the seeded Administrator role."""
-    if user.is_superuser:
-        return True
-    role = getattr(getattr(user, 'role_assignment', None), 'role', None)
+    """A user with the seeded Administrator role in the current yard.
+
+    A superuser too only through that role (plan, wave 2, decision 1).
+    """
+    from .permissions import role_for
+
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    role = role_for(user)
     return bool(role and role.is_system)
 
 
@@ -117,7 +122,8 @@ def mfa_required(user) -> bool:
     """
     if not getattr(settings, 'MFA_REQUIRED_FOR_ADMINS', True):
         return False
-    return is_administrator(user) and not is_exempt(user)
+    # A superuser reaches the Django admin, with or without a role.
+    return (user.is_superuser or is_administrator(user)) and not is_exempt(user)
 
 
 def is_exempt(user) -> bool:

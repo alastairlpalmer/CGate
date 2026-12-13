@@ -6,6 +6,8 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from organisations.roles import set_role
+
 from ..forms import RoleForm
 from ..models import Role, UserRole
 from .. import mfa
@@ -18,11 +20,11 @@ def _demotion_locks_out(role, new_access_grants_users):
 
     Only bites when the role currently grants Users & Roles access, the new
     matrix doesn't, the role has active members, and no active manager
-    exists outside those members (superusers always count as managers).
+    exists outside those members.
     """
     if not _grants_user_management(role) or new_access_grants_users:
         return False
-    members = list(role.assignments.filter(user__is_active=True).values_list('user_id', flat=True))
+    members = list(role.memberships.filter(user__is_active=True).values_list('user_id', flat=True))
     if not members:
         return False
     return not _managers_excluding(members).exists()
@@ -76,7 +78,7 @@ def role_update(request, pk):
     else:
         form = RoleForm(instance=role)
 
-    member_count = role.assignments.count()
+    member_count = role.memberships.count()
     reassign_targets = Role.objects.exclude(pk=role.pk)
     if not mfa.is_administrator(request.user):
         reassign_targets = reassign_targets.exclude(is_system=True)
@@ -96,7 +98,7 @@ def role_delete(request, pk):
         messages.error(request, "The Administrator role can't be deleted.")
         return redirect('role_update', pk=pk)
 
-    members = role.assignments.count()
+    members = role.memberships.count()
     target = None
     if members:
         try:
@@ -122,11 +124,13 @@ def role_delete(request, pk):
                 "manage users and roles. Pick a role with Users & Roles access.",
             )
             return redirect('role_update', pk=pk)
-        # One save per member, so each move is in the role-assignment
-        # history (a bulk update() wrote nothing there).
-        for assignment in UserRole.objects.filter(role=role).select_related('user'):
-            assignment.role = target
-            assignment.save()
+        # One save per member, so each move is in the membership history
+        # (a bulk update() writes nothing there).
+        for membership in role.memberships.select_related('user'):
+            set_role(membership.user, target)
+        # The copy of before step 4 (organisations/roles.py) must not keep
+        # the role from being deleted.
+        UserRole.objects.filter(role=role).update(role=target)
 
     name = role.name
     role.delete()

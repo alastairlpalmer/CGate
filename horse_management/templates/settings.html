@@ -192,10 +192,8 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                     <div class="settings-actions">
                         {% if not u.is_active %}
                         <span class="badge-warning">Inactive</span>
-                        {% elif u.is_superuser %}
-                        <span class="settings-row-state">Superuser</span>
-                        {% elif u.role_assignment %}
-                        <span class="settings-row-state">{{ u.role_assignment.role.name }}</span>
+                        {% elif u.yard_role_name %}
+                        <span class="settings-row-state">{{ u.yard_role_name }}</span>
                         {% else %}
                         <span class="settings-row-state">No role</span>
                         {% endif %}

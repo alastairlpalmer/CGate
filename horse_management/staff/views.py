@@ -101,9 +101,9 @@ class StaffDetailView(FeatureAccessMixin, DetailView):
             rider = getattr(person, 'rider', None)
         context['rider'] = rider
         if person.user_id:
-            from core.models import UserRole
-            assignment = UserRole.objects.filter(user_id=person.user_id).select_related('role').first()
-            context['login_role'] = assignment.role.name if assignment else 'No role'
+            from organisations.roles import role_in_yard
+            role = role_in_yard(person.user)
+            context['login_role'] = role.name if role else 'No role'
         # Hours and pay (S2): only with Staff hours and pay.
         context['show_hours'] = has_feature_access(self.request.user, 'staff_hours', LEVEL_VIEW)
         if context['show_hours']:

@@ -2146,7 +2146,8 @@ class UserCreateForm(UserAccountForm):
 
     def save(self):
         from django.contrib.auth import get_user_model
-        from .models import UserRole
+
+        from organisations.roles import set_role
         data = self.cleaned_data
         user = get_user_model().objects.create_user(
             username=data['email'],
@@ -2157,7 +2158,7 @@ class UserCreateForm(UserAccountForm):
             first_name=data['first_name'],
             last_name=data['last_name'],
         )
-        UserRole.objects.create(user=user, role=data['role'])
+        set_role(user, data['role'])
         return user
 
 
@@ -2176,8 +2177,8 @@ class UserUpdateForm(UserAccountForm):
         user.last_name = data['last_name']
         user.email = data['email']
         user.save()
-        from .models import UserRole
-        UserRole.objects.update_or_create(user=user, defaults={'role': data['role']})
+        from organisations.roles import set_role
+        set_role(user, data['role'])
         return user
 
 

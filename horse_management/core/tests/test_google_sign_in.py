@@ -881,10 +881,9 @@ class InviteTests(GoogleFlowMixin, TestCase):
 
     @override_settings(MFA_REQUIRED_FOR_ADMINS=True)
     def test_an_administrator_who_accepts_with_google_goes_straight_in(self):
-        from core.models import UserRole
-        from core.roles_testutils import administrator_role
+        from core.roles_testutils import administrator_role, assign_role
 
-        UserRole.objects.filter(user=self.invited).update(role=administrator_role())
+        assign_role(self.invited, administrator_role())
         response = self.accept(claims=self.google())
         self.assertEqual(int(self.signed_in_as()), self.invited.pk)
         follow = self.client.get(response.url)
@@ -892,10 +891,9 @@ class InviteTests(GoogleFlowMixin, TestCase):
 
     @override_settings(MFA_REQUIRED_FOR_ADMINS=True, GOOGLE_SIGN_IN_SKIPS_TWO_STEP=False)
     def test_with_the_setting_off_an_administrator_must_set_up_two_step_sign_in(self):
-        from core.models import UserRole
-        from core.roles_testutils import administrator_role
+        from core.roles_testutils import administrator_role, assign_role
 
-        UserRole.objects.filter(user=self.invited).update(role=administrator_role())
+        assign_role(self.invited, administrator_role())
         response = self.accept(claims=self.google())
         self.assertEqual(int(self.signed_in_as()), self.invited.pk)
         follow = self.client.get(response.url)
