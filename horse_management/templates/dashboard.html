@@ -60,6 +60,8 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {# ── Help to install the app: a phone's browser only (js/app_install.js), on the person's home page ── #}
     {% if is_home %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
 
+    {% if setup_steps %}{% include 'partials/dashboard/_setup_checklist.html' %}{% endif %}
+
     {# ── The yard's figures, across the whole width ── #}
     {% if 'metrics' in visible and metrics %}
     <section class="zone-enter" style="--i:1" aria-label="The yard at a glance" data-testid="metrics-zone">

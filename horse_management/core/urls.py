@@ -18,6 +18,7 @@ urlpatterns = [
     path('_partials/dashboard/money/', views.dashboard_money, name='dashboard_money'),
     path('_partials/dashboard/calendar/', views.dashboard_calendar, name='dashboard_calendar'),
     path('_partials/dashboard/activity/', views.dashboard_activity, name='dashboard_activity'),
+    path('setup-checklist/hide/', views.setup_checklist_hide, name='setup_checklist_hide'),
     path('calendar/add/', views.calendar_entry_add, name='calendar_entry_add'),
     # The section pages (core.sections, docs/SECTION_DASHBOARDS_PLAN.md)
     path('yard/', views.section_dashboard, {'section': 'yard'}, name='yard_dashboard'),

@@ -2209,6 +2209,9 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     email = models.EmailField(blank=True)
+    # The setup checklist on the dashboard (core/setup_checklist.py): hidden
+    # by an Administrator before each step is done.
+    setup_checklist_hidden = models.BooleanField(default=False)
     website = models.URLField(blank=True)
     vat_registration = models.CharField(
         max_length=50,

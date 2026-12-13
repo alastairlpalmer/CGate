@@ -66,6 +66,7 @@ def organisation_id_for_request(request):
         return None
     chosen = session.get(SESSION_KEY) if session is not None else None
     row = next((row for row in rows if row.organisation_id == chosen), rows[0])
+    request.organisation = row.organisation
     from core.permissions import remember_role
 
     remember_role(user, row.role, row.organisation_id)

@@ -21,12 +21,12 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from ..dashboard import activity as activity_data
-from .. import sections, site_choice
+from .. import sections, setup_checklist, site_choice
 from ..dashboard import attention, board, breeding, dismissals, metrics
 from ..dashboard import calendar as calendar_data
 from ..dashboard import money as money_data
 from ..dashboard import upcoming as upcoming_data
-from ..models import DashboardPreference, Horse, Location, Owner, SiteSettings
+from ..models import BusinessSettings, DashboardPreference, Horse, Location, Owner, SiteSettings
 from ..permissions import deny, feature_required, has_feature_access
 from ..search import is_fuzzy_match
 
@@ -366,8 +366,23 @@ def _dashboard_inner(request, section=None):
         # The person's home page: the main dashboard, or the one section
         # page a one-section role opens on. The install card shows there.
         'is_home': _is_home(request.user, section),
+        # A new yard's setup checklist (core/setup_checklist.py): the main
+        # dashboard only, while the yard is in its trial.
+        'setup_steps': setup_checklist.steps(request) if section is None else None,
     }
     return render(request, 'dashboard.html', context)
+
+
+@login_required
+@require_POST
+@feature_required('settings', 'full')
+def setup_checklist_hide(request):
+    """Hide the setup checklist for the yard (an Administrator)."""
+    business = BusinessSettings.get_settings()
+    business.setup_checklist_hidden = True
+    business.save(update_fields=['setup_checklist_hidden'])
+    messages.success(request, "The setup list is hidden. Settings has each part.")
+    return redirect('dashboard')
 
 
 def _is_home(user, section):

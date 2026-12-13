@@ -127,6 +127,7 @@ def use_support(request, data):
         Role._base_manager.filter(organisation_id=organisation_id, is_system=True).order_by('pk').first()
     )
     remember_access(request.user, organisation_id, support_access(), 'Cgate support', administrator)
+    request.organisation = organisation
     request._cgate_support = {
         'yard': organisation.name,
         'until': datetime.fromisoformat(data['until']),
