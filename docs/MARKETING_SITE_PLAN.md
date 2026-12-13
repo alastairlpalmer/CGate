@@ -83,6 +83,10 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
 3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
+### Polo yards (your request of 13 December 2026)
+
+A search page, [`/polo-yard-software/`](https://c-gate.app/polo-yard-software/), built as the racing page: the same picture (now `_topic_visual.html`, from each page's "example"), with a barn of ponies and its moves, a quick update to a patron about three ponies, and the patron's November bill (3 ponies at 30 days of £45.00: £4,050.00). Your ponies and fields; your patrons and owners; three steps; Training, coming very soon (chukka planning is part of it); the Locations and Invoices films; the price; seven questions with honest answers ("Does Cgate plan chukkas and lots? Not yet."). Its own share picture, in the sitemap, the footer and "Read next". All true of the app today; names and amounts invented.
+
 ### Racing yards: barns and owners (your request of 13 December 2026)
 
 A racing yard's focus is its barns and stables, and its owners. Barns and Owner updates are on in production (your answer); Training stays "Coming very soon" (your choice). Plan A, your choice: a page for racing yards, and small changes on Home.
@@ -92,7 +96,8 @@ A racing yard's focus is its barns and stables, and its owners. Barns and Owner 
    - Your barns and your owners: two lists. How a racing yard uses Cgate: three steps. Training, coming very soon, with the design partner link. The Invoices and Charges films. What a racing yard gets, with the price. Seven questions, with honest answers: owners have no login today; Training is coming.
 2. **Home:** under the hero, "Run a racing yard? See your barns and owners in Cgate". In "See it working", the Locations tab is now "Stables and fields": it opens the barns and shows who is in each stable (a separate Stables tab would show the same).
 3. **Feature pages (your request of 13 December 2026):** two groups of their own. "Barns and stables" on Yard (a plan of each barn, who is in each stable, moves, swaps and undo, day turnout, each stable's history); the old "Fields and stables" is now "Fields and the map". "Owner updates" on Office (a weekly draft for each horse, your word, photos and a voice note, race news, every co-owner, a page for each owner, nothing sent by itself). The pricing tags add "Barns and stables" and "Owner updates" (in place of "Owner emails"), and the Yard and Office descriptions for search name them.
-4. **Fixes:** Training is not out, so no demo shows the lot board now. The dashboard's Today list and the notifications show "2 owner updates to send" instead, and the calendar shows "Shavings".
+4. **What your owners see (your request of 13 December 2026):** on the racing page and the Office page, the update email and the owner's own page on a phone, rebuilt from the app's own (sent in the demo yard). Five points: from your yard, every owner, replies come back to you, quiet hours, a page for each owner with no password and no app. Still, so no pause button. The email's link needs `SITE_URL`, which production has.
+5. **Fixes:** Training is not out, so no demo shows the lot board now. The dashboard's Today list and the notifications show "2 owner updates to send" instead, and the calendar shows "Shavings".
 
 ### "In the yard, on your phone" (your request of 11 December 2026)
 
