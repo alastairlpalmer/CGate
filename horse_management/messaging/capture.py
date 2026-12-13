@@ -32,7 +32,7 @@ from core.models import AuditEvent, Horse, HorseNote, HorsePhoto
 from core.permissions import LEVEL_FULL, has_feature_access
 from core.photos import check_upload
 from core.ratelimit import allow
-from organisations.context import organisation_context
+from organisations.context import all_organisations, organisation_context
 
 from .models import Capture, ChatLink, LinkCode, hash_code
 
@@ -108,10 +108,11 @@ def find_link(platform, external_id):
     The base manager: the yard is not known until the link is found. The
     caller then works inside ``organisation_context(link.organisation_id)``.
     """
-    link = (
-        ChatLink._base_manager.select_related('user')
-        .filter(platform=platform, external_id=str(external_id)).first()
-    )
+    with all_organisations():
+        link = (
+            ChatLink._base_manager.select_related('user')
+            .filter(platform=platform, external_id=str(external_id)).first()
+        )
     if link is not None and not link.user.is_active:
         return None
     return link
@@ -125,13 +126,14 @@ def link_account(platform, external_id, display_name, code):
     if not allow('messaging-link', f'{platform}:{external_id}', limit=5, window_seconds=600):
         return Reply('Too many tries. Wait 10 minutes, then get a new link in Cgate.')
     with transaction.atomic():
-        row = (
-            LinkCode._base_manager.select_for_update(of=('self',)).select_related('user')
-            .filter(
-                code_hash=hash_code(code), platform=platform,
-                used_at__isnull=True, expires_at__gt=timezone.now(),
-            ).first()
-        )
+        with all_organisations():  # the code's yard is not known yet
+            row = (
+                LinkCode._base_manager.select_for_update(of=('self',)).select_related('user')
+                .filter(
+                    code_hash=hash_code(code), platform=platform,
+                    used_at__isnull=True, expires_at__gt=timezone.now(),
+                ).first()
+            )
         if row is None or not row.user.is_active:
             return Reply(BAD_CODE)
         user = row.user

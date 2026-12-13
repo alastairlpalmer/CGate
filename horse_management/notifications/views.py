@@ -28,9 +28,12 @@ logger = logging.getLogger(__name__)
 
 @csrf_exempt  # RFC 8058: mail clients POST the one-click unsubscribe with no CSRF token.
 def unsubscribe(request, token):
+    from organisations.middleware import use_yard_of
+
     owner = owner_from_token(token)
     if owner is None:
         raise Http404
+    use_yard_of(request, owner)  # the save below is in the owner's yard
     done = False
     if request.method == 'POST':
         if owner.email_health_reminders:
@@ -49,16 +52,19 @@ POSTMARK_HARD_TYPES = {'HardBounce', 'BadEmailAddress', 'ManuallyDeactivated', '
 def mark_bounced(address: str, reason: str) -> int:
     """Stop emailing ``address``. Returns how many owners use it."""
     from core.models import Owner
+    from organisations.context import all_organisations
 
     if not address:
         return 0
     address = address.strip()
-    count = Owner.objects.filter(
-        Q(email__iexact=address) | Q(invoice_email__iexact=address) | Q(updates_email__iexact=address)
-    ).update(
-        email_bounced_at=timezone.now(), email_bounce_reason=reason[:255],
-        email_bounced_address=address[:254],
-    )
+    # Every yard: the address bounces for each yard that emails it.
+    with all_organisations():
+        count = Owner.objects.filter(
+            Q(email__iexact=address) | Q(invoice_email__iexact=address) | Q(updates_email__iexact=address)
+        ).update(
+            email_bounced_at=timezone.now(), email_bounce_reason=reason[:255],
+            email_bounced_address=address[:254],
+        )
     logger.warning('Email to an owner address bounced or was reported (%s); %d owner(s) flagged.', reason, count)
     return count
 

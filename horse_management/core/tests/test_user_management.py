@@ -131,12 +131,12 @@ class UserCreateTests(TestCase):
         make_viewer("jo@example.com")
         resp = self._post()
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "already exists")
+        self.assertContains(resp, "already in this yard")
 
     def test_duplicate_of_legacy_username_rejected(self):
         User.objects.create_user(username="jo@example.com", password=PW)
         resp = self._post()
-        self.assertContains(resp, "already exists")
+        self.assertContains(resp, "already in this yard")
 
     def test_mismatched_passwords_rejected(self):
         resp = self._post(password2="something-else")

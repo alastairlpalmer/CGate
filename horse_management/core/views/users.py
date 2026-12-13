@@ -103,23 +103,37 @@ def _is_last_administrator(user):
     return mfa.is_administrator(user) and not _other_administrators(user).exists()
 
 
+def _in_another_yard(user):
+    """True if ``user`` is also a member of a yard that is not the current one.
+
+    Their sign-in is then their own, not this yard's: this yard changes
+    only their role here, or removes them from here (wave 2, step 5).
+    Without this rule, yard B could set the password of yard A's
+    Administrator and sign in as them.
+    """
+    from organisations.fields import current_or_default_organisation_id
+    from organisations.models import Membership
+
+    return (
+        Membership.objects.filter(user_id=user.pk)
+        .exclude(organisation_id=current_or_default_organisation_id())
+        .exists()
+    )
+
+
 def _other_role_managers(user):
     return _managers_excluding([user.pk])
 
 
 def _user_history(user):
-    """Account events for ``user`` plus changes to their role assignment.
-
-    Read from the history of ``UserRole``: in wave 2, step 4 each role
-    change in organisation 1 also writes that copy (organisations/roles.py).
-    Step 5, which gives a person a role in a second yard, reads the history
-    of the membership in this yard instead.
-    """
-    from ..models import UserRole
-
+    """Account events for ``user`` plus changes to their role, that this
+    yard sees (``audit.yard_events``, ``audit.tracked_history``)."""
     return audit.merge(
         audit.events_for_user(user),
-        audit.history_of(UserRole.history.filter(user_id=user.pk), 'Role assignment'),
+        *(
+            audit.history_of(audit.tracked_history(path).filter(user_id=user.pk), 'Role assignment')
+            for path in ('core.UserRole', 'organisations.Membership')
+        ),
     )
 
 
@@ -154,6 +168,17 @@ def user_create(request):
             pass
         elif form.is_valid():
             user = form.save()
+            if form.existing_user is not None:
+                audit.record(
+                    AuditEvent.Action.USER_CREATED, request=request, target=user,
+                    detail=f"Already had a Cgate sign-in: added to this yard. Role: {form.cleaned_data['role']}",
+                )
+                messages.success(
+                    request,
+                    f"{user.email} already has a Cgate sign-in, so they use it for this yard too. "
+                    "They choose this yard from their account menu.",
+                )
+                return redirect('app_settings')
             audit.record(
                 AuditEvent.Action.USER_INVITED if form.sends_invite else AuditEvent.Action.USER_CREATED,
                 request=request, target=user, detail=f"Role: {form.cleaned_data['role']}",
@@ -202,7 +227,18 @@ def user_update(request, pk):
         messages.error(request, "Only an Administrator can change an Administrator's account.")
         return redirect('user_update', pk=target.pk)
 
-    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, initial={
+    shared = _in_another_yard(target)
+    if request.method == 'POST' and shared and not (
+        {'save_details', 'remove_from_yard'} & set(request.POST)
+    ):
+        messages.error(
+            request,
+            "This person also works at another yard, so their sign-in is their own. "
+            "Here you can change their role in this yard, or remove them from this yard.",
+        )
+        return redirect('user_update', pk=target.pk)
+
+    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, account_locked=shared, initial={
         'first_name': target.first_name,
         'last_name': target.last_name,
         'email': target.email,
@@ -211,8 +247,27 @@ def user_update(request, pk):
     password_form = AdminSetPasswordForm(user=target)
 
     if request.method == 'POST':
-        if 'save_details' in request.POST:
-            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin)
+        if 'remove_from_yard' in request.POST:
+            if not shared:
+                messages.error(request, "This person works only at this yard: deactivate their account instead.")
+            elif is_self:
+                messages.error(request, "You can't remove yourself from this yard.")
+            elif _is_last_administrator(target):
+                messages.error(request, "This is the only Administrator. Make someone else an Administrator first.")
+            elif _is_manager(target) and not _other_role_managers(target).exists():
+                messages.error(request, "You can't remove the only user with access to Users & Roles.")
+            else:
+                from organisations.roles import remove_from_yard
+                remove_from_yard(target)
+                audit.record(
+                    AuditEvent.Action.USER_DEACTIVATED, request=request, target=target,
+                    detail='Removed from this yard. Their sign-in stays, for their other yard.',
+                )
+                messages.success(request, f"{target.email or target.username} removed from this yard.")
+                return redirect('app_settings')
+
+        elif 'save_details' in request.POST:
+            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin, account_locked=shared)
             if form.is_valid():
                 new_role = form.cleaned_data['role']
                 demoting = (
@@ -423,4 +478,5 @@ def user_update(request, pk):
         'mfa': mfa.mfa_status(target),
         'can_reset_mfa': mfa.is_administrator(request.user) and not is_self,
         'history_entries': _user_history(target),
+        'shared_account': shared,
     })

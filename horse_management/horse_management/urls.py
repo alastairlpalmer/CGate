@@ -113,6 +113,7 @@ urlpatterns = [
     path('accounts/google/disconnect/', google_views.google_disconnect, name='google_disconnect'),
     # Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md).
     path('', include('messaging.urls')),
+    path('', include('organisations.urls')),
     path('accounts/', include('django.contrib.auth.urls')),
     path('', include('core.urls')),
     path('', include('marketing.urls')),

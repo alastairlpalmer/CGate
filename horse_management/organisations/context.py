@@ -22,6 +22,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 _current_organisation_id = ContextVar('cgate_current_organisation_id', default=None)
+# True inside ``all_organisations()``: code that must read every yard.
+_all_organisations = ContextVar('cgate_all_organisations', default=False)
 
 
 def current_organisation_id():
@@ -50,3 +52,42 @@ def organisation_context(organisation):
         yield
     finally:
         _current_organisation_id.reset(token)
+
+
+def reads_all_organisations():
+    """True inside ``all_organisations()`` while no yard is current."""
+    return _current_organisation_id.get() is None and _all_organisations.get()
+
+
+@contextmanager
+def all_organisations():
+    """Read every yard's rows in the block, with no yard current.
+
+    For a lookup that must run before the yard is known: a page with no
+    signed-in person that finds its row by a secret key (an owner's link,
+    the farrier QR code, an unsubscribe link), and a message that the
+    platform gets for every yard (a bounced email address). The yard
+    manager neither logs nor refuses these queries (``strict`` mode, wave
+    3), and Postgres RLS lets them read every yard. Each use is reviewed:
+    find the row here, then work in its yard (``use_organisation``).
+    """
+    token = _current_organisation_id.set(None)
+    all_token = _all_organisations.set(True)
+    try:
+        yield
+    finally:
+        _all_organisations.reset(all_token)
+        _current_organisation_id.reset(token)
+
+
+def use_organisation(organisation):
+    """Make ``organisation`` current from here to the end of the block that
+    the caller runs in (for a view: the request, which the middleware's
+    block ends).
+
+    For a page with no signed-in person, once it has found its row: the
+    rest of the request works in the row's yard. Use
+    ``organisations.middleware.use_yard_of`` in a view, which also keeps
+    the yard on the request.
+    """
+    _current_organisation_id.set(_as_id(organisation))

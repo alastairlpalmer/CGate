@@ -122,8 +122,20 @@ def mfa_required(user) -> bool:
     """
     if not getattr(settings, 'MFA_REQUIRED_FOR_ADMINS', True):
         return False
-    # A superuser reaches the Django admin, with or without a role.
-    return (user.is_superuser or is_administrator(user)) and not is_exempt(user)
+    # A superuser reaches the Django admin, with or without a role. An
+    # Administrator of any of their yards: the check runs before the yard
+    # is chosen (MFAMiddleware), and the person can switch to that yard.
+    return (user.is_superuser or is_administrator_anywhere(user)) and not is_exempt(user)
+
+
+def is_administrator_anywhere(user) -> bool:
+    """True if ``user`` has the Administrator role in any of their yards."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if is_administrator(user):
+        return True  # the current yard: kept on the user, no query
+    from organisations.models import Membership
+    return Membership.objects.filter(user_id=user.pk, role__is_system=True).exists()
 
 
 def is_exempt(user) -> bool:

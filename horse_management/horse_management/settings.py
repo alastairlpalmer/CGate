@@ -218,6 +218,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'core.permissions.feature_access_context',
+                'organisations.context_processors.yards',
                 'core.analytics.template_context',
                 'core.context_processors.location_maps',
                 'core.context_processors.barns',
