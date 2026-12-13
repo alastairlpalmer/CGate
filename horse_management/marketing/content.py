@@ -89,6 +89,70 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
+# "Your data" (/your-data/, your request of 13 December 2026): how Cgate keeps
+# a yard's records safe. Only what the code does today (settings.py, core/mfa.py,
+# core/features.py, core/backup/, core/gdpr.py, core/views/exports.py), and the
+# providers as the privacy policy names them. Not claimed, because it is not
+# confirmed: a hosting region, encryption at rest, certifications, a tested
+# restore, separation between yards in the database, or security.txt (it is
+# not live). Backups are on in production (D3, 7 December 2026).
+YOUR_DATA = {
+    'title': 'Your data: how Cgate keeps your yard\'s records safe | Cgate',
+    'description': 'Backed up every night and encrypted, a login for each person with the right access, two-step '
+                   'sign-in, and your data yours to export at any time.',
+    'heading': 'Your data',
+    'intro': 'Your yard\'s records are yours. This is how Cgate keeps them safe, who can see them, and how you take '
+             'them with you.',
+    'sections': [
+        ('security', 'Safe sign-in', ['Every page comes over HTTPS only',
+                                      'Passwords are stored only as one-way hashes, and weak or common ones are '
+                                      'refused',
+                                      'Five wrong passwords lock the account for 30 minutes',
+                                      'Two-step sign-in with an authenticator app, required for administrators',
+                                      'Signed out after 7 days without use',
+                                      'Sign out every other device in one step']),
+        ('staff', 'The right access for each person', ['A login for each person, never a shared one',
+                                                       'Each role sets every part of Cgate to Hidden, View only or '
+                                                       'Full',
+                                                       'Invoices, payments, owners and settings keep a history of who '
+                                                       'changed what',
+                                                       'Sign-ins, password changes and data exports are in an audit '
+                                                       'log, for administrators']),
+        ('check', 'Backed up every night', ['The database and your uploaded files, every night',
+                                            'Encrypted before the backup leaves the server',
+                                            'Copies kept for a year: 7 daily, 4 weekly and 12 monthly',
+                                            'Deleted charges, costs and documents can be restored for 30 days']),
+        ('receipt', 'Photos and documents', ['Kept in a private store, not on the open web',
+                                             'Each one opens only through a link that stops working after 15 '
+                                             'minutes']),
+        ('arrow', 'Yours to take with you', ['Export your horses, owners, charges and invoices as CSV, at any time',
+                                             'Download everything about one owner in one file, when they ask',
+                                             'Erase an owner\'s personal details when they ask']),
+        ('owners', 'Privacy', ['We do not sell your data, and we do not use it for advertising',
+                               'Visitors to this website are counted with no cookie and no IP address',
+                               '"Do not measure me" and Global Privacy Control are respected']),
+    ],
+    'faq': [
+        ('Can we take our data with us?',
+         'Yes. Export your horses, owners, charges and invoices as CSV at any time. Each export needs a login with '
+         'access to that part of Cgate.'),
+        ('Where is our data kept?',
+         'With the providers that our privacy policy names: Railway runs the app, Supabase holds the database, and '
+         'Cloudflare R2 holds uploaded files and the backups.'),
+        ('Do you sell our data or use it for advertising?',
+         'No. We do not sell your data, and we do not use it for advertising.'),
+        ('Can every member of staff see the invoices?',
+         'No. Each person sees only what their role allows. A role sets every part of Cgate to Hidden, View only or '
+         'Full.'),
+        ('What happens to an owner\'s details when they ask us to delete them?',
+         'Erase removes their email, phone, notes and documents. Names and addresses on invoices are kept for 6 '
+         'years, as HMRC asks, and then replaced automatically.'),
+        ('How do we report a security problem?',
+         'Tell us on the contact page. We reply within 1 working day.'),
+    ],
+    'og_image_alt': 'Cgate: your data. Backed up every night, a login for each person, yours to export.',
+}
+
 # What an owner sees (_owner_view.html; your request of 13 December 2026), on
 # the racing page and the Office page: the update email and the owner's own
 # page, rebuilt from the app's own (notifications/email/owner_update.html,

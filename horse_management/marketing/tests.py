@@ -1194,6 +1194,28 @@ class TopicPageTests(TestCase):
         # Linked from the other search pages and the footer.
         self.assertIn('href="/polo-yard-software/"', self.client.get('/racing-yard-software/').content.decode())
 
+    def test_your_data_says_how_records_are_kept_safe(self):
+        # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
+        # today: no hosting region, no certifications, no security.txt (not live).
+        from .content import YOUR_DATA
+
+        html = self.client.get('/your-data/').content.decode()
+        self.assertIn(f'<title>{escape(YOUR_DATA["title"])}</title>', html)
+        for _icon, title, points in YOUR_DATA['sections']:
+            self.assertIn(escape(title), html)
+            for point in points:
+                self.assertIn(escape(point), html)
+        for question, _answer in YOUR_DATA['faq']:
+            self.assertIn(escape(question), html)
+        self.assertIn('"@type": "FAQPage"', html)
+        self.assertIn('href="/privacy/"', html)
+        for claim in ('ISO 27001', 'SOC 2', 'Cyber Essentials', 'security.txt', 'UK servers', 'in the UK'):
+            self.assertNotIn(claim, html)
+        # Every page links to it from the footer, and Pricing from its note.
+        for path in ('/', '/pricing/', '/about/'):
+            self.assertIn('href="/your-data/"', self.client.get(path).content.decode(), path)
+        self.assertIn('How we keep your data safe', self.client.get('/pricing/').content.decode())
+
     def test_the_racing_and_office_pages_show_what_owners_see(self):
         # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.
         from .content import OWNER_VIEW

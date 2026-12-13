@@ -1,0 +1,57 @@
+{% extends "marketing/base.html" %}
+{% load marketing_search %}
+{% comment %}
+Your data (content.YOUR_DATA, your request of 13 December 2026): how Cgate
+keeps a yard's records safe, who can see them, and how a yard takes them
+with it. Only what the app does today; content.py says what is not
+claimed, and why.
+{% endcomment %}
+{% block title %}{{ data.title }}{% endblock %}
+{% block og_title %}{{ data.title }}{% endblock %}
+{% block description %}{{ data.description }}{% endblock %}
+{% block og_description %}{{ data.description }}{% endblock %}
+{% block structured_data %}{% faq_json_ld data.faq %}{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title=data.heading intro=data.intro %}
+
+<section class="bg-white" aria-labelledby="safe-title">
+    <div class="mk-container mk-section">
+        <h2 id="safe-title" class="sr-only">How we keep your records safe</h2>
+        <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-reveal-group>
+            {% for icon, title, points in data.sections %}
+            <div class="rounded-2xl bg-parchment/60 p-6 ring-1 ring-charcoal/10">
+                <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
+                <h3 class="mt-4 font-heading text-lg font-semibold text-charcoal">{{ title }}</h3>
+                <ul class="mt-3 space-y-2 text-charcoal-light">
+                    {% for point in points %}<li class="flex items-start gap-2.5 leading-relaxed">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}<span>{{ point }}</span></li>{% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="mt-8 max-w-2xl text-charcoal-light">Our <a href="{% url 'privacy_policy' %}" class="mk-link">privacy policy</a> says what personal data Cgate keeps, why, for how long, and which providers help us run it.</p>
+    </div>
+</section>
+
+{# Questions #}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="faq-title">
+    <div class="mk-container mk-section grid gap-5 sm:gap-8 lg:grid-cols-3">
+        <div>
+            <h2 id="faq-title" class="mk-h2">Questions</h2>
+            <p class="mt-4 text-charcoal-light">Another question? <a href="{% url 'marketing:contact' %}" class="mk-link">Ask us</a>.</p>
+        </div>
+        <div class="border-t border-charcoal/10 lg:col-span-2">
+            {% for question, answer in data.faq %}
+            <details class="mk-faq group border-b border-charcoal/10">
+                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-heading text-base font-semibold text-charcoal sm:py-4 sm:text-lg">
+                    {{ question }}
+                    <span class="mk-chevron text-charcoal-light transition-transform duration-300">{% include "marketing/_icon.html" with name="chevron" cls="h-5 w-5" %}</span>
+                </summary>
+                <p class="-mt-1 pb-4 pr-10 leading-relaxed text-charcoal-light">{{ answer }}</p>
+            </details>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" with cta_title="Ask us how your data moves in" cta_line="We set you up and move your data in for you." %}
+{% endblock %}
