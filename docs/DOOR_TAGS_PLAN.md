@@ -2,7 +2,7 @@
 
 **Goal:** The office prints a name tag for each stable door in less than 1 minute. The app fills the tag from the horse record. The owner's racing colours are the main part of the tag.
 **For:** Racing yards first. Other yards can use it without the colours.
-**Status:** 13 December 2026. Step 1 (racing colours) is built, behind `RACING_ENABLED` (default off). Steps 2 and 3 are not built. A prototype of the tag PDF is in `horse_management/tools/door_tag_prototype/`.
+**Status:** 13 December 2026. Steps 1 (racing colours) and 2 (one door tag) are built, behind `RACING_ENABLED` (default off). Step 3 is not built.
 **Build estimate:** 6 to 8 working days, in 3 steps (section 9).
 
 ---
@@ -19,7 +19,7 @@
 
 ## 2. What the tag looks like
 
-The prototype made these pictures. The horses and owners are invented.
+A prototype made these pictures before step 2. The horses and owners are invented.
 
 **One C6 tag (162 x 114 mm):**
 
@@ -120,8 +120,8 @@ The door tag editor is one page for each horse. It has the form on the left and 
 2. Type in a line to change it on the tag only. The horse record does not change.
 3. A changed line shows "Typed for the tag" and a **Use the record** link. The link deletes the typed text, and the line follows the record again.
 4. A line that is not changed follows the record. If the office corrects the dam's name on the horse page, the next print shows the correct name.
-5. The preview updates as you type (HTMX, about 300 ms after the last key).
-6. **Download PDF** prints the tag at the selected size.
+5. The preview updates as you type (HTMX, about 400 ms after the last key).
+6. **Save and open PDF** saves the tag and opens the PDF in a new tab, at the selected size and paper.
 
 The colours have their own editor on the owner page: a selector for each colour and design, and a preview of the drawing. In the door tag editor, a menu selects whose colours the horse runs in.
 
@@ -147,7 +147,7 @@ A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts 
 | Model | Fields | Multi-tenancy group |
 |---|---|---|
 | `RacingColours` | `organisation`, `owner` (one-to-one; it becomes optional when ownership groups get colours), body colour, body design, body design colour, sleeves colour, sleeve design, sleeve design colour, cap colour, cap design, cap design colour, `registered_words` (can be empty), dates | `yard_data` |
-| `DoorTag` | `organisation`, `horse` (one-to-one), `colours` (can be empty: the primary owner's), a text field for each line that can be changed (empty: from the record), `notes`, `updated_by`, `updated_at` | `yard_data` |
+| `DoorTag` | `organisation`, `horse` (one-to-one), `typed` (the lines typed for the tag; a line not in it follows the record), `show_colours`, `colours` (can be empty: the primary owner's), `notes`, `size`, `sheet`, `updated_by`, dates | `yard_data` |
 | `DoorTagSettings` | `organisation`, default size, default way to print, show QR code | `yard_settings` (one row for each yard) |
 
 Each model gets the `organisation` key, the yard filter (`OrgScopedManager`) and a row-level security policy. Each model goes in `organisations/registry.py`, or in `organisation_groups` on the app's config. The two-yard leak test gets a case for each model.
@@ -160,11 +160,11 @@ A `DoorTag` row is made the first time the person saves the editor. With no row,
 |---|---|
 | `racing/silks.py` | From the prototype: colours, designs, words, the drawing, the SVG and ReportLab renderers |
 | `racing/door_tag_pdf.py` | From the prototype: the tag layout and the A4 sheets |
-| `racing/door_tags.py` | `tag_content(horse)`: reads the record and the `DoorTag`, and gives the text of each line |
+| `racing/door_tags.py` | `TagView(horse)`: reads the record and the `DoorTag`, and gives the text of each line |
 | `racing/models.py`, `forms.py`, `views.py`, `urls.py` | The 3 models, the 2 editors, the PDF views |
 | `templates/racing/` | The editors, the preview partial, the owner page card |
 
-Then delete `horse_management/tools/door_tag_prototype/`.
+Step 2 deleted the prototype (`horse_management/tools/door_tag_prototype/`).
 
 ### 8.4 Tests
 
@@ -183,7 +183,7 @@ Then delete `horse_management/tools/door_tag_prototype/`.
 | Step | Work | Size |
 |---|---|---|
 | 1 | Racing colours: the model, the colours editor with a live drawing, the card on the owner page. **Built** (section 12). | 2 to 3 days |
-| 2 | One door tag: `tag_content`, the `DoorTag` model, the editor with a live preview, the PDF in each size, both ways to print. | 2 to 3 days |
+| 2 | One door tag: `tag_content`, the `DoorTag` model, the editor with a live preview, the PDF in each size, both ways to print. **Built** (section 13). | 2 to 3 days |
 | 3 | Many tags: barn print and the bulk bar, `DoorTagSettings`, the QR code, the January reminder. | 2 days |
 
 Each step is one pull request with its tests.
@@ -221,3 +221,19 @@ Each step is one pull request with its tests.
 | Tests: words, every design on screen and on paper, the model rules, the pages, access, the switch, two yards | `racing/tests.py` |
 
 To use it, set `RACING_ENABLED=True` in the environment.
+
+## 13. What step 2 built
+
+| Part | Where |
+|---|---|
+| `DoorTag`: one for each horse. It keeps only the lines typed for the tag (`typed`). Each other line follows the record, so a correction on the horse page shows on the next print. Also the colours choice, the notes, the size and the paper. | `racing/models.py`, `racing/migrations/0002_door_tag.py` |
+| The text of each line from the record: box from the open stable stay, breeding from the pedigree record (then the sire and dam names, then the free text), born with the age on 1 January (1 August in the southern hemisphere), owners with the primary owner first | `racing/door_tags.py` |
+| The PDF: 5 sizes, one tag on each page or on A4 with cut lines. Long text gets smaller, then is cut with '…'. `layout()` decides the lines and sizes; the PDF and the preview both use it, so they show the same lines. | `racing/door_tag_pdf.py` |
+| The editor: each line with "Typed for the tag" and **Use the record**, the colours menu (the primary owner's, another owner's, or none), notes, size, paper, **Save**, **Save and open PDF**. When the colours change, the colours in words change too, if nobody typed them. | `racing/views.py`, `racing/forms.py`, `templates/racing/door_tag_form.html`, `templates/racing/_door_tag_line.html`, `templates/racing/_door_tag_preview.html` |
+| **Door tag** in the actions menu on the horse page (full access to Horses) | `templates/horses/horse_detail.html` |
+| Tests: each line, breeding fallbacks, ages, owners, colours, the layout, the PDF in each size and paper, the pages, access, the switch, two yards | `racing/tests.py` |
+
+Not in step 2:
+
+- View access to Horses can print the PDF, but the editor is for full access only. The horse page has no PDF link for view access. Step 3 (barn print) gives one.
+- The yard's default size and paper (`DoorTagSettings`) come in step 3. Until then each tag starts at C6, one tag on each page.

@@ -1,7 +1,8 @@
-"""Racing colours (docs/DOOR_TAGS_PLAN.md, step 1)."""
+"""Racing colours and door tags (docs/DOOR_TAGS_PLAN.md, steps 1 and 2)."""
 
 import io
 import re
+from datetime import date
 from unittest.mock import patch
 
 from django.core.exceptions import ValidationError
@@ -14,7 +15,7 @@ from organisations.context import organisation_context
 from organisations.models import Organisation
 
 from .forms import silks_from_data
-from .models import RacingColours
+from .models import DoorTag, RacingColours
 from .silks import BODY_DESIGNS, CAP_DESIGNS, COLOURS, SLEEVE_DESIGNS, Silks, draw_on_canvas, to_svg
 
 
@@ -269,3 +270,366 @@ class TwoYardTests(TestCase):
                 self.assertEqual(response.status_code, 404, name)
         with organisation_context(yard_a):
             self.assertEqual(RacingColours.objects.get().body, 'royal_blue')
+
+
+# --- door tags (docs/DOOR_TAGS_PLAN.md, step 2) -------------------------------
+
+class OwnersTextTests(SimpleTestCase):
+    def test_names_join_with_and(self):
+        from .door_tags import owners_text
+
+        self.assertEqual(owners_text([]), '')
+        self.assertEqual(owners_text(['A']), 'A')
+        self.assertEqual(owners_text(['A', 'B']), 'A and B')
+        self.assertEqual(owners_text(['A', 'B', 'C', 'D']), 'A, B, C and D')
+        self.assertEqual(owners_text(['A', 'B', 'C', 'D', 'E']), 'A, B, C and 2 others')
+
+
+class TagPdfTests(SimpleTestCase):
+    def content(self, **fields):
+        from .door_tag_pdf import TagContent
+
+        return TagContent(**{
+            'name': 'Hedgerow Star', 'box': 'Box 12',
+            'breeding': 'Copper Ridge (IRE) – Hedgerow Lady (GB)', 'dam_line': 'Dam by Northern Veil (USA)',
+            'born': '2022 · bay filly · 4yo', 'owners': 'The Bramble Partnership',
+            'notes': '', 'silks': None, 'colours_words': '', **fields,
+        })
+
+    def test_each_size_prints_both_ways(self):
+        from .door_tag_pdf import SHEETS, SIZES, render
+
+        silks = Silks(body='royal_blue', body_design='chevron', body_design_colour='white', sleeves='red', cap='white')
+        tags = [self.content(), self.content(silks=silks, colours_words=silks.description(), notes='Kicks. No hay nets.')]
+        for size in SIZES:
+            for sheet in SHEETS:
+                with self.subTest(size=size, sheet=sheet):
+                    pdf = render(tags, size, sheet, title='Door tags')
+                    self.assertTrue(pdf.startswith(b'%PDF'))
+
+    def test_long_text_and_other_alphabets_print(self):
+        from .door_tag_pdf import render
+
+        pdf = render([self.content(name='Ça Va Bien Ōkami ' * 6, owners=', '.join(['Mr Ó Briain'] * 20),
+                                   notes='Ärger ' * 60)], 'C7', 'tag', title='Door tag')
+        self.assertTrue(pdf.startswith(b'%PDF'))
+
+    def test_long_text_gets_smaller_then_is_cut(self):
+        from .door_tag_pdf import VALUE, layout_for_size
+
+        short = layout_for_size(self.content(), 'C6')
+        self.assertEqual({row.size for row in short.rows if not row.bold}, {VALUE})
+        long = layout_for_size(self.content(owners='The Bramble Partnership and Cotswold Racing Club ' * 3,
+                                            name='Hedgerow Star ' * 8), 'C7')
+        owners = long.rows[-1]
+        self.assertLess(owners.size, VALUE)
+        self.assertEqual(len(owners.lines), 2)
+        self.assertTrue(owners.lines[-1].endswith('…'))
+        self.assertTrue(long.name.endswith('…'))
+
+    def test_the_preview_and_the_pdf_use_one_layout(self):
+        from .door_tag_pdf import layout_for_size
+
+        tag = layout_for_size(self.content(notes='Kicks'), 'C6')
+        self.assertEqual([row.title for row in tag.rows], ['BREEDING', 'BORN', 'OWNERS'])
+        self.assertEqual(tag.name, 'HEDGEROW STAR')
+        self.assertEqual(tag.box, 'BOX 12')
+        self.assertEqual(tag.notes, ['Kicks'])
+        self.assertEqual(tag.words, [])
+        self.assertEqual(layout_for_size(self.content(born=''), 'C6').rows[1].title, 'OWNERS')
+
+    def test_dark_colours_get_white_text(self):
+        from .door_tag_pdf import text_colour_on
+
+        self.assertEqual(text_colour_on('#0B1F4D').upper(), '#FFFFFF')
+        self.assertNotEqual(text_colour_on('#FFE100').upper(), '#FFFFFF')
+
+
+class DoorTagContentTests(TestCase):
+    def setUp(self):
+        from core.models import Horse
+
+        self.Horse = Horse
+        self.horse = Horse.objects.create(name='Hedgerow Star', color='bay', sex='filly',
+                                          date_of_birth=date(2022, 4, 2))
+        self.bramble = Owner.objects.create(name='The Bramble Partnership')
+        self.cotswold = Owner.objects.create(name='Cotswold Racing Club')
+
+    def view(self):
+        from .door_tags import TagView
+
+        return TagView(self.Horse.objects.get(pk=self.horse.pk))
+
+    def share(self, owner, percent, primary=False):
+        from core.models import OwnershipShare
+
+        return OwnershipShare.objects.create(horse=self.horse, owner=owner, share_percentage=percent,
+                                             is_primary_contact=primary)
+
+    def test_box_is_the_stable_the_horse_is_in_now(self):
+        from core.models import Location, Stable, StableStay
+
+        barn = Location.objects.create(name='Top barn')
+        StableStay.objects.create(horse=self.horse, stable=Stable.objects.create(location=barn, label='3', position=1),
+                                  start_date=date(2026, 1, 1), end_date=date(2026, 5, 1))
+        StableStay.objects.create(horse=self.horse, stable=Stable.objects.create(location=barn, label='12', position=2),
+                                  start_date=date(2026, 5, 2))
+        self.assertEqual(self.view().value('box'), 'Box 12')
+
+    def test_no_stable_is_no_box(self):
+        self.assertEqual(self.view().value('box'), '')
+
+    def test_breeding_comes_from_the_pedigree_first(self):
+        from pedigree.models import PedigreeHorse
+
+        veil = PedigreeHorse.objects.create(name='Northern Veil', country='USA')
+        record, _ = PedigreeHorse.objects.get_or_create(horse=self.horse, defaults={'name': 'Hedgerow Star'})
+        record.sire = PedigreeHorse.objects.create(name='Copper Ridge', country='IRE')
+        record.dam = PedigreeHorse.objects.create(name='Hedgerow Lady', country='GB', sire=veil)
+        record.save()
+        self.horse.sire_name = 'Typed sire'
+        self.horse.save()
+        view = self.view()
+        self.assertEqual(view.value('breeding'), 'Copper Ridge (IRE) – Hedgerow Lady (GB)')
+        self.assertEqual(view.value('dam_line'), 'Dam by Northern Veil (USA)')
+
+    def test_breeding_falls_back_to_the_names_then_the_free_text(self):
+        self.horse.breeding = 'By Copper Ridge\nA good family'
+        self.horse.save()
+        self.assertEqual(self.view().value('breeding'), 'By Copper Ridge')
+        self.horse.dam_name = 'Hedgerow Lady'
+        self.horse.save()
+        self.assertEqual(self.view().value('breeding'), 'Out of Hedgerow Lady')
+        self.horse.sire_name = 'Copper Ridge'
+        self.horse.save()
+        self.assertEqual(self.view().value('breeding'), 'Copper Ridge – Hedgerow Lady')
+        self.assertEqual(self.view().value('dam_line'), '')
+
+    def test_born_gives_the_year_the_horse_and_the_age(self):
+        with patch('django.utils.timezone.localdate', return_value=date(2026, 12, 31)):
+            self.assertEqual(self.view().value('born'), '2022 · bay filly · 4yo')
+        with patch('django.utils.timezone.localdate', return_value=date(2027, 1, 1)):
+            self.assertEqual(self.view().value('born'), '2022 · bay filly · 5yo')
+
+    def test_a_horse_foaled_in_the_southern_hemisphere_is_older_on_1_august(self):
+        self.horse.country_of_birth = 'AUS'
+        self.horse.date_of_birth = date(2022, 10, 1)
+        self.horse.save()
+
+        def born_on(day):
+            with patch('django.utils.timezone.localdate', return_value=day):
+                return self.view().value('born')
+        self.assertEqual(born_on(date(2026, 12, 31)), born_on(date(2027, 1, 1)))
+        self.assertNotEqual(born_on(date(2027, 7, 31)), born_on(date(2027, 8, 1)))
+
+    def test_an_estimated_year_says_so(self):
+        self.horse.dob_precision = self.Horse.DobPrecision.ESTIMATED
+        self.horse.save()
+        self.assertTrue(self.view().value('born').startswith('c. 2022 · '))
+
+    def test_owners_primary_first(self):
+        self.share(self.cotswold, 60)
+        self.share(self.bramble, 40, primary=True)
+        self.assertEqual(self.view().value('owners'), 'The Bramble Partnership and Cotswold Racing Club')
+
+    def test_the_colours_are_the_primary_owner_s(self):
+        self.share(self.bramble, 50, primary=True)
+        self.share(self.cotswold, 50)
+        RacingColours.objects.create(owner=self.bramble, body='royal_blue')
+        RacingColours.objects.create(owner=self.cotswold, body='black')
+        view = self.view()
+        self.assertEqual(view.colours.owner, self.bramble)
+        self.assertEqual(view.value('colours_words'), 'Royal blue, royal blue cap')
+        self.assertEqual(view.content().silks.body, 'royal_blue')
+
+    def test_no_colours_is_a_plain_tag(self):
+        from .door_tags import tag_of
+
+        self.share(self.bramble, 100, primary=True)
+        RacingColours.objects.create(owner=self.bramble, body='royal_blue')
+        tag = tag_of(self.horse)
+        tag.show_colours = False
+        tag.save()
+        content = self.view().content()
+        self.assertIsNone(content.silks)
+        self.assertEqual(content.colours_words, '')
+
+    def test_a_changed_line_is_typed_and_the_rest_follow_the_record(self):
+        from .door_tags import apply_form, tag_of
+
+        self.share(self.bramble, 100, primary=True)
+        view = self.view()
+        cleaned = {line.key: line.value for line in view.lines}
+        cleaned.update(name='  Hedgerow Star  ', owners='Bramble', box='', colours_choice='', notes='Kicks',
+                       size='C7', sheet='a4')
+        shown = apply_form(view.tag, cleaned)
+        self.assertEqual(view.tag.typed, {'owners': 'Bramble'})
+        self.assertEqual(shown.value('owners'), 'Bramble')
+        view.tag.save()
+
+        # The record changes: a line that follows it changes on the tag too.
+        self.horse.name = 'Hedgerow Starlight'
+        self.horse.save()
+        content = self.view().content()
+        self.assertEqual(content.name, 'Hedgerow Starlight')
+        self.assertEqual(content.owners, 'Bramble')
+        self.assertEqual(content.notes, 'Kicks')
+        self.assertEqual((tag_of(self.horse).size, tag_of(self.horse).sheet), ('C7', 'a4'))
+
+    def test_an_empty_line_where_the_record_has_text_is_kept_empty(self):
+        from .door_tags import apply_form
+
+        self.share(self.bramble, 100, primary=True)
+        view = self.view()
+        cleaned = {line.key: line.value for line in view.lines}
+        cleaned['owners'] = ''
+        self.assertEqual(apply_form(view.tag, cleaned).value('owners'), '')
+        self.assertEqual(view.tag.typed, {'owners': ''})
+
+    def test_the_model_takes_only_the_tag_s_lines(self):
+        from .door_tags import tag_of
+
+        tag = tag_of(self.horse)
+        for typed in ({'colour': 'x'}, {'name': 'x' * 201}, {'name': 3}, ['name']):
+            with self.subTest(typed=typed), self.assertRaises(ValidationError):
+                tag.typed = typed
+                tag.full_clean()
+
+
+class DoorTagViewTests(TestCase):
+    def setUp(self):
+        from core.models import Horse, OwnershipShare
+
+        self.horse = Horse.objects.create(name='Hedgerow Star', color='bay', sex='filly',
+                                          date_of_birth=date(2022, 4, 2))
+        self.owner = Owner.objects.create(name='The Bramble Partnership')
+        OwnershipShare.objects.create(horse=self.horse, owner=self.owner, share_percentage=100,
+                                      is_primary_contact=True)
+        self.colours = RacingColours.objects.create(owner=self.owner, body='royal_blue', body_design='chevron',
+                                                    body_design_colour='white', sleeves='red', cap='white')
+        self.client.force_login(make_admin())
+        self.edit = reverse('racing:door_tag_edit', args=[self.horse.pk])
+        self.preview = reverse('racing:door_tag_preview', args=[self.horse.pk])
+        self.pdf = reverse('racing:door_tag_pdf', args=[self.horse.pk])
+        self.horse_page = reverse('horse_detail', args=[self.horse.pk])
+
+    def form_data(self, **changes):
+        from .door_tags import TagView
+
+        view = TagView(self.horse)
+        data = {line.key: line.value for line in view.lines}
+        data.update(colours_choice='', notes='', size='C6', sheet='tag')
+        data.update(changes)
+        return data
+
+    def test_the_horse_page_links_to_the_editor(self):
+        self.assertContains(self.client.get(self.horse_page), self.edit)
+
+    def test_the_editor_shows_the_tag_from_the_record(self):
+        response = self.client.get(self.edit)
+        self.assertContains(response, 'Door tag')
+        self.assertContains(response, 'id="tag-preview"')
+        self.assertContains(response, 'Royal blue, white chevron, red sleeves, white cap')
+        self.assertContains(response, 'The Bramble Partnership')
+        self.assertContains(response, 'id="door-tag-state"')
+        self.assertContains(response, self.preview)
+
+    def test_saving_keeps_only_the_changed_lines(self):
+        response = self.client.post(self.edit, self.form_data(box='Box 4', notes='Kicks'))
+        self.assertRedirects(response, self.horse_page, fetch_redirect_response=False)
+        tag = DoorTag.objects.get(horse=self.horse)
+        self.assertEqual(tag.typed, {'box': 'Box 4'})
+        self.assertEqual(tag.notes, 'Kicks')
+        self.assertIsNotNone(tag.updated_by)
+
+    def test_save_and_open_pdf(self):
+        response = self.client.post(self.edit, {**self.form_data(), 'then': 'pdf'})
+        self.assertRedirects(response, self.pdf, fetch_redirect_response=False)
+        self.assertTrue(DoorTag.objects.filter(horse=self.horse).exists())
+
+    def test_a_tag_needs_a_name(self):
+        response = self.client.post(self.edit, self.form_data(name='  '))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(DoorTag.objects.exists())
+
+    def test_colours_of_an_owner_not_on_the_horse_cannot_be_chosen(self):
+        other = RacingColours.objects.create(owner=Owner.objects.create(name='Someone else'), body='black')
+        response = self.client.post(self.edit, self.form_data(colours_choice=str(other.pk)))
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(DoorTag.objects.exists())
+
+    def test_no_colours(self):
+        self.client.post(self.edit, self.form_data(colours_choice='none'))
+        self.assertFalse(DoorTag.objects.get().show_colours)
+        self.assertNotContains(self.client.get(self.edit), 'data-testid="tag-colours-words"')
+
+    def test_the_preview_shows_the_form_and_saves_nothing(self):
+        response = self.client.post(self.preview, self.form_data(name='Star of the Hedge', notes='Kicks'))
+        self.assertContains(response, 'id="tag-preview"')
+        self.assertContains(response, 'STAR OF THE HEDGE')
+        self.assertContains(response, 'Kicks')
+        self.assertContains(response, '<svg')
+        self.assertFalse(DoorTag.objects.exists())
+
+    def test_the_preview_with_no_colours_has_no_drawing(self):
+        response = self.client.post(self.preview, self.form_data(colours_choice='none'))
+        self.assertNotContains(response, '<svg')
+
+    def test_the_preview_is_post_only(self):
+        self.assertEqual(self.client.get(self.preview).status_code, 405)
+
+    def test_the_pdf(self):
+        response = self.client.get(self.pdf)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertIn('inline', response['Content-Disposition'])
+        self.assertTrue(response.content.startswith(b'%PDF'))
+        for query in ('?size=C7&sheet=a4', '?size=XX&sheet=yy'):
+            with self.subTest(query=query):
+                self.assertTrue(self.client.get(self.pdf + query).content.startswith(b'%PDF'))
+
+    def test_view_access_prints_and_cannot_change(self):
+        self.client.force_login(make_user_with_access('viewer', horses='view'))
+        self.assertEqual(self.client.get(self.pdf).status_code, 200)
+        self.assertEqual(self.client.get(self.edit).status_code, 302)
+        self.assertEqual(self.client.post(self.edit, self.form_data(box='Box 4')).status_code, 403)
+        self.assertEqual(self.client.post(self.preview, self.form_data()).status_code, 403)
+        self.assertNotContains(self.client.get(self.horse_page), self.edit)
+        self.assertFalse(DoorTag.objects.exists())
+
+    def test_no_access_gets_nothing(self):
+        self.client.force_login(make_user_with_access('nobody', owners='view'))
+        for url in (self.edit, self.pdf):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 302)
+        self.assertEqual(self.client.post(self.preview, self.form_data()).status_code, 403)
+
+    @override_settings(RACING_ENABLED=False)
+    def test_with_racing_off_nothing_shows(self):
+        self.assertNotContains(self.client.get(self.horse_page), self.edit)
+        self.assertEqual(self.client.get(self.edit).status_code, 404)
+        self.assertEqual(self.client.post(self.preview, self.form_data()).status_code, 404)
+        self.assertEqual(self.client.get(self.pdf).status_code, 404)
+
+
+@override_settings(ORGANISATION_SCOPE='quiet')
+class DoorTagTwoYardTests(TestCase):
+    def test_a_yard_cannot_open_or_change_another_yard_s_door_tag(self):
+        from core.models import Horse
+
+        yard_a = Organisation.objects.default()
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        with organisation_context(yard_a):
+            horse = Horse.objects.create(name='Yard A horse')
+            DoorTag.objects.create(horse=horse, notes='Kicks')
+        with organisation_context(yard_b):
+            admin_b = make_admin('admin-b')
+        self.client.force_login(admin_b)
+        with patch('organisations.middleware.organisation_id_for_request', return_value=yard_b.pk):
+            for name in ('door_tag_edit', 'door_tag_pdf'):
+                self.assertEqual(self.client.get(reverse(f'racing:{name}', args=[horse.pk])).status_code, 404)
+            for name in ('door_tag_edit', 'door_tag_preview'):
+                response = self.client.post(reverse(f'racing:{name}', args=[horse.pk]),
+                                            {'name': 'Taken', 'size': 'C6', 'sheet': 'tag', 'notes': 'Changed'})
+                self.assertEqual(response.status_code, 404, name)
+        with organisation_context(yard_a):
+            self.assertEqual(DoorTag.objects.get().notes, 'Kicks')

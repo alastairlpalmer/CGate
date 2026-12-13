@@ -15,7 +15,7 @@ until wave 2.
 
 | Group | Models | What happens |
 |---|---|---|
-| Yard data | 86 | Gets the `organisation` key. Every query is for the current yard. |
+| Yard data | 87 | Gets the `organisation` key. Every query is for the current yard. |
 | Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 2 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
@@ -23,9 +23,9 @@ until wave 2.
 | Replaced | 1 | See the note. |
 | Platform | 4 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
-| **Total** | **118** | |
+| **Total** | **119** | |
 
-So **92 models get the key**: the 86 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
+So **93 models get the key**: the 87 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 2 platform models with a key that can be empty.
 
 How the list was made: every model class in a `models.py` file, with
 its links to other models (a script reads the code). Django gave the
@@ -72,7 +72,7 @@ rows can have no yard. Wave 1 decides what each yard sees of them.
 
 ## 2. The models
 
-### Yard data (82)
+### Yard data (83)
 
 Gets the `organisation` key. Every query is for the current yard.
 
@@ -139,6 +139,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `owner_updates` | `OwnerUpdate` |  |
 | `owner_updates` | `OwnerLink` |  |
 | `racing` | `RacingColours` | Added 13 Dec 2026 (docs/DOOR_TAGS_PLAN.md). Its group is in `organisation_groups` on the app config. |
+| `racing` | `DoorTag` | Added 13 Dec 2026 (docs/DOOR_TAGS_PLAN.md, step 2). One for each horse. Its group is in `organisation_groups` on the app config. |
 | `pedigree` | `ImportBatch` | Also the pattern for the new import tool (section 7.5). |
 | `pedigree` | `ImportRow` |  |
 | `pedigree` | `ProposedChange` |  |

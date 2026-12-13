@@ -2,7 +2,8 @@
 
 from django import forms
 
-from .models import COLOUR_CHOICES, PLAIN, RacingColours
+from .door_tags import NO_COLOURS
+from .models import COLOUR_CHOICES, PLAIN, TAG_LINE_MAX, TAG_LINES, DoorTag, RacingColours
 from .silks import BODY_DESIGNS, CAP_DESIGNS, SLEEVE_DESIGNS, Silks
 
 DESIGN_FIELDS = ('body_design', 'sleeve_design', 'cap_design')
@@ -79,3 +80,47 @@ def silks_from_data(data) -> Silks:
         cap_design=pick('cap_design', CAP_DESIGNS, PLAIN),
         cap_design_colour=pick('cap_design_colour', colours),
     )
+
+
+class DoorTagForm(forms.Form):
+    """The door tag editor (docs/DOOR_TAGS_PLAN.md, section 6).
+
+    Each line starts with its text on the tag. Text that is not the
+    record's is kept for the tag only (``door_tags.apply_form``).
+    """
+
+    name = forms.CharField(max_length=TAG_LINE_MAX, label='Name')
+    box = forms.CharField(max_length=TAG_LINE_MAX, required=False, label='Box')
+    breeding = forms.CharField(max_length=TAG_LINE_MAX, required=False, label='Breeding')
+    dam_line = forms.CharField(max_length=TAG_LINE_MAX, required=False, label="Dam's sire")
+    born = forms.CharField(max_length=TAG_LINE_MAX, required=False, label='Born')
+    owners = forms.CharField(max_length=TAG_LINE_MAX, required=False, label='Owners')
+    colours_choice = forms.ChoiceField(required=False, label='Colours')
+    colours_words = forms.CharField(max_length=TAG_LINE_MAX, required=False, label='Colours in words')
+    notes = forms.CharField(
+        max_length=300, required=False, label='Notes',
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3, 'maxlength': 300}),
+        help_text="On the door for everyone to read. Not the horse's private notes.",
+    )
+    size = forms.ChoiceField(choices=DoorTag.SIZE_CHOICES, label='Size')
+    sheet = forms.ChoiceField(choices=DoorTag.SHEET_CHOICES, label='Paper')
+
+    def __init__(self, *args, view, **kwargs):
+        initial = {line.key: line.value for line in view.lines}
+        initial.update(colours_choice=view.colours_choice, notes=view.tag.notes,
+                       size=view.tag.size, sheet=view.tag.sheet)
+        kwargs.setdefault('initial', initial)
+        super().__init__(*args, **kwargs)
+        primary = view.primary_colours
+        choices = [('', f"The primary owner's ({primary.owner.name})" if primary
+                    else "The primary owner's (they have none)")]
+        choices += [(str(c.pk), f"{c.owner.name}'s") for c in view.colour_options if c != primary]
+        choices.append((NO_COLOURS, 'No colours'))
+        self.fields['colours_choice'].choices = choices
+        # The editor page (racing/door_tag_form.html) keeps each line in Alpine.
+        for name in TAG_LINES:
+            self.fields[name].widget.attrs.update(
+                {'class': 'form-input', 'maxlength': TAG_LINE_MAX, 'x-model': f'values.{name}'})
+        for name in ('colours_choice', 'size', 'sheet'):
+            self.fields[name].widget.attrs['class'] = 'form-select'
+        self.fields['colours_choice'].widget.attrs['x-model'] = 'choice'

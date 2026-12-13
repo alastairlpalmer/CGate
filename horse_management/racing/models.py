@@ -1,11 +1,13 @@
-"""Racing: the racing colours of an owner (docs/DOOR_TAGS_PLAN.md, step 1)."""
+"""Racing: an owner's racing colours and a horse's door tag (docs/DOOR_TAGS_PLAN.md)."""
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
 
+from .door_tag_pdf import DEFAULT_SHEET, DEFAULT_SIZE, SHEETS, SIZES
 from .silks import BODY_DESIGNS, CAP_DESIGNS, COLOURS, SLEEVE_DESIGNS, Silks
 
 COLOUR_CHOICES = [(key, label) for key, (label, _hex) in COLOURS.items()]
@@ -118,3 +120,58 @@ class RacingColours(models.Model):
                 setattr(self, colour_field, '')
         self.registered_words = self.registered_words.strip()
         super().save(*args, **kwargs)
+
+
+# The lines of a door tag that the app fills from the record, and that a
+# person can change on the tag only (docs/DOOR_TAGS_PLAN.md, section 4).
+TAG_LINES = ('name', 'box', 'breeding', 'dam_line', 'born', 'owners', 'colours_words')
+TAG_LINE_MAX = 200
+
+
+class DoorTag(models.Model):
+    """What a person changed on a horse's door tag. The rest is the record.
+
+    ``typed`` holds a line only when it is not the record's text. Empty
+    text in it leaves the line off the tag. With no row, the tag is all
+    from the record (racing/door_tags.py), so a barn print works for a
+    horse that nobody edited.
+    """
+
+    SIZE_CHOICES = [(key, label) for key, (label, _w, _h) in SIZES.items()]
+    SHEET_CHOICES = list(SHEETS.items())
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    horse = models.OneToOneField('core.Horse', on_delete=models.CASCADE, related_name='door_tag')
+    typed = models.JSONField(default=dict, blank=True)
+    show_colours = models.BooleanField(default=True)
+    # Empty: the primary owner's colours.
+    colours = models.ForeignKey(
+        RacingColours, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    notes = models.TextField(blank=True, max_length=300)
+    size = models.CharField(max_length=4, choices=SIZE_CHOICES, default=DEFAULT_SIZE)
+    sheet = models.CharField(max_length=4, choices=SHEET_CHOICES, default=DEFAULT_SHEET)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'door tag'
+
+    def __str__(self):
+        return f"Door tag: {self.horse}"
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.typed, dict):
+            raise ValidationError({'typed': "Expected the typed lines."})
+        unknown = set(self.typed) - set(TAG_LINES)
+        if unknown:
+            raise ValidationError({'typed': f"Not a line of the tag: {', '.join(sorted(unknown))}."})
+        for key, text in self.typed.items():
+            if not isinstance(text, str) or len(text) > TAG_LINE_MAX:
+                raise ValidationError({'typed': f"The {key} line must be text of {TAG_LINE_MAX} characters or fewer."})

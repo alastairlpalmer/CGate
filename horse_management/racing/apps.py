@@ -13,4 +13,5 @@ class RacingConfig(AppConfig):
     # this app, kept with the module (docs/MODULES_PLAN.md).
     organisation_groups = {
         'RacingColours': 'yard_data',
+        'DoorTag': 'yard_data',
     }

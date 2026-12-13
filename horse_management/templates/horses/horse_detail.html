@@ -160,6 +160,12 @@
                                 <svg aria-hidden="true"><use href="#i-pencil"/></svg>
                                 Full edit page
                             </a>
+                            {% if racing_enabled %}
+                            <a href="{% url 'racing:door_tag_edit' horse.pk %}" role="menuitem" class="more-menu-item" data-testid="menu-door-tag">
+                                <svg aria-hidden="true"><use href="#i-document"/></svg>
+                                Door tag
+                            </a>
+                            {% endif %}
                             {% if current_placement %}
                             <div class="more-menu-sep" role="separator"></div>
                             <button type="button" role="menuitem" class="more-menu-item is-danger"

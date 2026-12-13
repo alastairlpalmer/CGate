@@ -1,0 +1,23 @@
+{% comment %}
+One line of the door tag editor (racing/door_tag_form.html). key is
+the line's name; Alpine on the form keeps its text (values[key]).
+When the text is not the record's text, the line shows "Typed for the
+tag" and a button that puts the record's text back.
+{% endcomment %}
+<div class="{% if field.errors %}field-invalid{% endif %}" data-line="{{ key }}">
+    <div class="flex items-baseline justify-between gap-2">
+        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-charcoal">
+            {{ field.label }}{% if field.field.required %} *{% endif %}
+        </label>
+        <span class="badge-warning text-[11px]" x-show="typed('{{ key }}')" x-cloak>Typed for the tag</span>
+    </div>
+    <div{% if ref %} x-ref="{{ ref }}"{% endif %}>{{ field }}</div>
+    {% if field.errors %}
+    <p id="{{ field.auto_id }}_error" class="form-error mt-1 text-xs text-error-red" role="alert">{{ field.errors.0 }}</p>
+    {% endif %}
+    <p class="mt-1 text-xs text-sage" x-show="typed('{{ key }}')" x-cloak>
+        Record: <span x-text="record('{{ key }}') || 'empty'"></span>.
+        <button type="button" class="font-medium text-forest underline underline-offset-2"
+                @click="useRecord('{{ key }}', $el.closest('[data-line]').querySelector('input'))">Use the record</button>
+    </p>
+</div>
