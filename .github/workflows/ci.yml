@@ -106,6 +106,15 @@ jobs:
           ORGANISATION_RLS: 'True'
         run: python manage.py migrate --noinput
 
+      # A new yard gets the rows that the migrations seed in a new install
+      # (organisations/new_yard.py). This fails when they differ.
+      - name: The starting data of a new yard
+        env:
+          DJANGO_SETTINGS_MODULE: horse_management.settings
+          DATABASE_URL: postgres://cgate:cgate@localhost:5432/cgate
+          ORGANISATION_RLS: 'True'
+        run: python manage.py starting_data --check
+
       # The service's own user (cgate) is a superuser, which row-level
       # security never checks. The tests use this user instead.
       - name: A database user that cannot bypass row-level security

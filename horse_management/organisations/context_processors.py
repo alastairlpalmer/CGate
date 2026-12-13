@@ -22,4 +22,7 @@ def yards(request):
         )
     names = dict(rows)
     others = sorted(((pk, name) for pk, name in rows if pk != current), key=lambda row: row[1])
+    support = getattr(request, '_cgate_support', None)
+    if support is not None:
+        return {'current_yard': support['yard'], 'other_yards': [], 'support_login': support}
     return {'current_yard': names.get(current, ''), 'other_yards': others}

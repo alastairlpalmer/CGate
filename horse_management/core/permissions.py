@@ -71,6 +71,12 @@ def remember_role(user, role, organisation_id):
     _kept(user)[organisation_id] = (result, role_name, role)
 
 
+def remember_access(user, organisation_id, access, role_name, role):
+    """Keep ``access`` on ``user`` as their access in that yard (support
+    login: organisations/support.py)."""
+    _kept(user)[organisation_id] = (dict(access), role_name, role)
+
+
 def forget_access(user):
     """Remove the kept roles from ``user``, after their role changed."""
     try:

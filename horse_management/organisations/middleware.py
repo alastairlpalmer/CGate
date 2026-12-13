@@ -51,11 +51,22 @@ def organisation_id_for_request(request):
         return None
     rows = _memberships(user)
     request._cgate_yards = [(row.organisation_id, row.organisation.name) for row in rows]
+    from . import support
+
+    session = getattr(request, 'session', None)
+    if session is not None and support.SESSION_KEY in session:
+        data = support.active(request)  # None, and removed, if it is not valid now
+        if data is not None:
+            # Support login (organisations/support.py): that yard, with
+            # support's access, while it lasts.
+            organisation_id = support.use_support(request, data)
+            if organisation_id is not None:
+                return organisation_id
     if not rows:
         return None
-    session = getattr(request, 'session', None)
     chosen = session.get(SESSION_KEY) if session is not None else None
     row = next((row for row in rows if row.organisation_id == chosen), rows[0])
+    request.organisation = row.organisation
     from core.permissions import remember_role
 
     remember_role(user, row.role, row.organisation_id)

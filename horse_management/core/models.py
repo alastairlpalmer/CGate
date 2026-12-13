@@ -2209,6 +2209,9 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     email = models.EmailField(blank=True)
+    # The setup checklist on the dashboard (core/setup_checklist.py): hidden
+    # by an Administrator before each step is done.
+    setup_checklist_hidden = models.BooleanField(default=False, db_default=False)
     website = models.URLField(blank=True)
     vat_registration = models.CharField(
         max_length=50,
@@ -3188,6 +3191,8 @@ class AuditEvent(models.Model):
         OWNER_ERASED = 'owner_erased', "Owner's contact details erased"
         OWNER_ANONYMISED = 'owner_anonymised', 'Owner anonymised'
         RECORDS_IMPORTED = 'records_imported', 'Horse records imported'
+        SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
+        SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     action = models.CharField(max_length=40, choices=Action.choices)

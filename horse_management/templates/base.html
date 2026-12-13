@@ -212,6 +212,18 @@
             {% endif %}
         </div>
 
+        {% if support_login %}
+        {# Support login (organisations/support.py): on each page while it lasts. #}
+        <div class="border-b px-4 py-2 flex flex-wrap items-center justify-between gap-3 text-sm" role="status"
+             data-testid="support-banner" style="background:#fef3c7;color:#78350f;border-color:#fcd34d">
+            <p><span class="font-medium">Support login:</span> you see {{ support_login.yard }} as its Administrator until {{ support_login.until|time:"H:i" }}. Money records are view only. Reason: {{ support_login.reason }}</p>
+            <form method="post" action="{% url 'support_end' %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="font-medium underline">Close support login</button>
+            </form>
+        </div>
+        {% endif %}
+
         <!-- Main content -->
         <main id="main-content" class="flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-tab-bar lg:pb-6 max-w-7xl w-full mx-auto">
             {% block content %}{% endblock %}

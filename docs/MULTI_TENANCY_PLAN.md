@@ -236,13 +236,46 @@ queries.
 | Part | What it does | Start | Size |
 |---|---|---|---|
 | **Import tool** | Brings a yard's data in from Yardman, miStable or a spreadsheet (section 7.5) | After wave 0 | 2 to 3 weeks |
-| **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). The pattern is in `training/overview.py`. | After wave 0 | 1 week |
-| **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. The seeds in `tools/qa/` are the start. | After wave 0 | 2 to 3 days |
-| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees | With wave 2 (memberships) | 1 week |
+| **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). Built, 13 December 2026 (`core/setup_checklist.py`): it shows to a person who can change Settings while the yard is in its trial, and goes away when each step is done or when they hide it. | After wave 0 | 1 week |
+| **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. Built, 13 December 2026 (below). | After wave 0 | 2 to 3 days |
+| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees. Built, 13 December 2026 (below). | With wave 2 (memberships) | 1 week |
 | **Move one yard** | Export one organisation's rows and files, and import them into a new organisation (section 5.5). Our own yard, and any temporary install, move onto the platform with it. | With wave 2 | 1 to 1.5 weeks |
 
 Self-serve sign-up and Stripe Billing stay later: we set up the first
 yards ourselves.
+
+**New yard and sample yard: built, 13 December 2026**
+(`organisations/new_yard.py`, `organisations/sample_yard.py`):
+
+- Django admin, Organisations, **Add**: the yard's name, slug, status
+  and its first Administrator's email. The yard gets its starting data
+  and a business name. A new person gets an invitation email to set a
+  password. A person of another yard keeps their sign-in, and gets the
+  Administrator role in the new yard too.
+- The same from the command line: `manage.py create_yard "Name"
+  --admin-email ...` (it prints the invitation link).
+- Starting data: the 8 roles, 12 service items and 18 work types that
+  the migrations seed in a new install. Each yard gets its own copy, from
+  `organisations/starting_data.json`. CI checks the file after the
+  migrations of an empty database (`manage.py starting_data --check`),
+  so a new seed migration cannot be forgotten.
+- `manage.py create_sample_yard --admin-email ...`: a yard with made-up
+  data (2 sites, a barn, 6 owners, 10 horses, rates, vaccinations,
+  farrier visits). The person opens it with the yard switcher.
+
+**Support login: built, 13 December 2026** (`organisations/support.py`):
+
+- Only a superuser (Cgate staff, with two-step sign-in) can use it:
+  account menu, **Support login**. A yard's people get "not found".
+- Each use needs a reason (10 characters or more) and lasts at most 60
+  minutes. A banner shows on each page, with **Close support login**.
+- The yard's audit log shows "Cgate support opened this yard" (who, for
+  how long, why) and "closed this yard" (closed, or the time ran out).
+  Each change support makes has their name, as any change has.
+- Support sees the yard as its Administrator, but invoices, costs,
+  charges and Xero are view only, and the finance pages are hidden.
+- It is kept in the session, not as a membership: when it ends, nothing
+  is left that gives access to the yard.
 
 ### 7.5 The import tool
 
