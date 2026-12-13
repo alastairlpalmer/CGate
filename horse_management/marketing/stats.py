@@ -31,10 +31,11 @@ def _count():
     return [
         (sites, 'sites', 'site'),
         (Location.objects.active().barns().count(), 'barns', 'barn'),
+        (Location.objects.active().fields().count(), 'fields', 'field'),
         (Horse.objects.count(), 'horses on Cgate', 'horse on Cgate'),
         (Owner.objects.count(), 'owners', 'owner'),
         (health, 'health records', 'health record'),
-        (Invoice.objects.count(), 'invoices made', 'invoice made'),
+        (Invoice.objects.count(), 'invoices generated', 'invoice generated'),
     ]
 
 
