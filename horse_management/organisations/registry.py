@@ -72,6 +72,7 @@ MODEL_GROUPS = {
     'core.LocationBoundaryHistory': YARD_DATA,
     'core.LocationUsagePeriod': YARD_DATA,
     'core.Owner': YARD_DATA,
+    'core.OwnerImport': YARD_DATA,
     'core.OwnershipShare': YARD_DATA,
     'core.Placement': YARD_DATA,
     'core.PlacementPayer': YARD_DATA,

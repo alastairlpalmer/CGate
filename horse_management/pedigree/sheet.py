@@ -48,6 +48,10 @@ _HEADINGS = {
     'passportissuer': 'passport_issuer', 'issuer': 'passport_issuer', 'issuedby': 'passport_issuer',
     'markings': 'markings', 'marks': 'markings',
     'height': 'height', 'heighthh': 'height', 'heighthands': 'height',
+    # The owner of a new horse (an owner of the yard, by name): the import
+    # tool brings the owners in first (core/owner_import.py).
+    'owner': 'owner', 'ownername': 'owner', 'currentowner': 'owner', 'currentownership': 'owner',
+    'owners': 'owner', 'client': 'owner',
 }
 
 # Each row is matched and checked while the file is read, about 13
@@ -183,6 +187,8 @@ def _tidy_row(number: int, raw: dict) -> Row:
                 values[key] = text[:50]
             elif key == 'markings':
                 values[key] = text[:500]
+            elif key == 'owner':
+                values[key] = text[:200]
         except Exception as error:  # a bad value: skip it, keep the row
             message = getattr(error, 'messages', None)
             row.problems.append(message[0] if message else str(error))

@@ -325,6 +325,23 @@ dry-run pattern of the import commands.
 is kept only until the batch is imported or undone, then deleted. Every
 row is made for the current organisation from the first line of code.
 
+**Built, 13 December 2026 (first part):**
+
+- Owners, **Import owners** (`core/owner_import.py`), Administrators
+  only: upload a CSV, check (new, already in the yard by name or email,
+  twice on the file, a problem), import in one transaction, undo in the
+  first 14 days (an owner with records by then is kept). It reads the
+  usual column names of spreadsheets and of other systems ("Client
+  Name", "Mobile", "Postcode" and more). The file is not kept: the
+  checked rows wait in the session until Import or Cancel.
+- Horses: the horse import that was there (Horses, Fill in records,
+  Import a file: review, then Apply) now reads an **Owner** column. A
+  new horse gets that owner of the yard (by name), and its place and
+  rate when the file has them.
+- Still to do: a Yardman preset (it needs a sample export), placements
+  for each row (each horse its own field and rate), health history, and
+  opening balances.
+
 **Later:** AI help for columns that no preset knows (CTO plan, item 7).
 
 **Size:** 2 to 3 weeks for the tool with one preset, then 2 to 3 days for

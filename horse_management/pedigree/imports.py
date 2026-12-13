@@ -338,16 +338,34 @@ def _set_horse_value(horse, key, value):
     setattr(horse, field, value)
 
 
+def owner_of_row(row):
+    """The yard's owner named in the row's "Owner" column, or None (no
+    name, no owner of that name, or more than one)."""
+    from core.models import Owner
+
+    name = (row.values.get('owner') or '').strip()
+    if not name:
+        return None
+    owners = list(Owner.objects.filter(name__iexact=name)[:2])
+    return owners[0] if len(owners) == 1 else None
+
+
 def _new_horse(batch, row):
+    from core.models import OwnershipShare
     from core.services import PlacementService
 
     name = (row.values.get('name') or row.values.get('registered_name') or '').strip()[:100]
-    if batch.location_id and batch.owner_id and batch.rate_type_id:
+    # The row's own owner first, then the owner chosen for the file.
+    owner = owner_of_row(row) or batch.owner
+    if batch.location_id and owner is not None and batch.rate_type_id:
         horse, _placement = PlacementService.create_new_arrival(
-            name=name, owner=batch.owner, location=batch.location, rate_type=batch.rate_type,
+            name=name, owner=owner, location=batch.location, rate_type=batch.rate_type,
             arrival_date=batch.arrival_date or timezone.localdate())
         return horse
-    return Horse.objects.create(name=name)
+    horse = Horse.objects.create(name=name)
+    if owner is not None:
+        OwnershipShare.objects.create(horse=horse, owner=owner, share_percentage=100, is_primary_contact=True)
+    return horse
 
 
 def _apply_row(batch: ImportBatch, row: ImportRow, source) -> str:

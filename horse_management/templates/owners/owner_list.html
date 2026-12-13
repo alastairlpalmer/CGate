@@ -12,6 +12,10 @@
     {% endcomment %}
     <div class="flex items-center justify-between gap-3">
     <h1 class="page-title page-title-list">Owners</h1>
+    {% if feature_access.settings.full %}
+    {# The import tool (core/owner_import.py): Administrators only. #}
+    <a href="{% url 'owner_import' %}" class="btn-secondary shrink-0 ml-auto max-sm:hidden" data-testid="owner-import">Import owners</a>
+    {% endif %}
     {% if feature_access.owners.full %}
     {# Always here from `sm`, not only on an empty list (December 2026). A phone has the + in the app bar on the same screen; two plus buttons there read as a mistake. #}
     <a href="{% url 'owner_create' %}" hx-get="{% url 'owner_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add owner"
