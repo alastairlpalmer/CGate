@@ -52,5 +52,8 @@ tools/demo_videos/; marketing/videos.py says where each file is.
     </div>
 </section>
 
+{# What an owner sees (Office): the update email and the owner's own page #}
+{% if area.owner_view %}{% include "marketing/_owner_view.html" with ov=area.owner_view %}{% endif %}
+
 {% include "marketing/_cta.html" with cta_title=area.cta_title cta_line=area.cta_line cta_button=area.cta_button cta_topic=area.cta_topic %}
 {% endblock %}
