@@ -1,0 +1,350 @@
+# Multi-yard go-live guide
+
+This guide is for the platform owner. It tells you how to start using Cgate
+with more than one yard, and how to add the last database guard.
+
+For the single-yard launch steps (backups, domain, email, hosting), use
+[GO_LIVE_CHECKLIST.md](GO_LIVE_CHECKLIST.md). Do that first.
+
+The technical plan is in [MULTI_TENANCY_PLAN.md](MULTI_TENANCY_PLAN.md).
+
+---
+
+## The parts, in order
+
+| Part | What | Who does it | Time |
+|---|---|---|---|
+| 1 | Check the Railway settings | You | 10 min |
+| 2 | Check your own account | You | 5 min |
+| 3 | Add a yard | You | 5 min for each yard |
+| 4 | Help a new yard start | You and the yard | 1 hour |
+| 5 | Add the database guard (wave 3) | You, staging first | 2 hours |
+| 6 | Before you sell to more yards | You | Some weeks |
+
+You can stop after each part. Each part leaves the app in a working state.
+
+**What protects the yards now (parts 1 to 4):** the app adds the yard to
+each database query. A person sees only the yards that they are a member
+of. Part 5 adds a second guard in the database itself.
+
+---
+
+## Part 1. Check the Railway settings (10 min)
+
+Do this on each Railway service: **web**, **worker** and **beat**.
+
+- [ ] **`SITE_URL`** is your real address, for example
+  `https://app.example.com`. Invitation links in emails use it. If it is
+  not set, the app uses the first name in `ALLOWED_HOSTS`.
+- [ ] Email works. Send yourself a password reset from the sign-in page.
+  A new yard's Administrator gets an invitation by email.
+- [ ] **`ORGANISATION_SCOPE`** is not set (the default is `warn`). Do not
+  set `strict` yet. Part 5 tells you when.
+- [ ] **`ORGANISATION_RLS`** is not set (the default is off). Part 5 tells
+  you when.
+
+---
+
+## Part 2. Check your own account (5 min)
+
+- [ ] Your account is a **superuser**. You made it with `createsuperuser`.
+- [ ] Your account has the **Administrator** role in your own yard
+  (yard 1). The first superuser got it automatically.
+  - A superuser now gets access **only** through a role in a yard. A new
+    superuser in a yard that has an Administrator gets no role. Give them
+    a role in **Settings → Users**.
+- [ ] **Two-step sign-in** is on for your account. An Administrator of any
+  yard must use it.
+- [ ] You know the address of the Django admin. It is `ADMIN_URL` (the
+  default is `/admin/`).
+
+---
+
+## Part 3. Add a yard (5 min for each yard)
+
+Use one of the 2 methods.
+
+### Method A: the Django admin (easiest)
+
+1. Open the Django admin.
+2. Go to **Organisations → Add organisation**.
+3. Write the yard's **name**. The **slug** is made from the name if you
+   leave it empty.
+4. Set **Status** to **Trial**.
+5. Write the email, first name and last name of the yard's
+   **first Administrator**.
+6. Click **Save**.
+
+What happens:
+
+- The yard gets its starting data: 8 roles, 12 service items and 18 work
+  types. This is the same data as a new install.
+- The yard's business name is the yard's name.
+- The Administrator gets an invitation email. They click the link and set a
+  password.
+- If the email fails, the admin page shows the link. Send it to the person
+  yourself.
+- If the email belongs to a person who is in another yard, that person
+  keeps their password. They get the Administrator role in the new yard.
+
+### Method B: the command line (Railway shell)
+
+```bash
+python manage.py create_yard "Hill Farm" --admin-email sam@hillfarm.example --admin-first-name Sam --admin-last-name Carter
+```
+
+The command prints the invitation link. Send it to the person.
+
+### A sample yard, to show or to test
+
+```bash
+python manage.py create_sample_yard --admin-email you@example.com
+```
+
+It makes a yard called "Sample Yard" with 2 sites, 6 stables, 6 owners,
+10 horses, rates, vaccinations and farrier visits. You get the
+Administrator role in it.
+
+### Change yard
+
+A person who is in 2 or more yards sees a **yard switcher** in the side
+menu. They choose the yard to work in.
+
+### Yard status
+
+- **Trial**: the dashboard shows the setup checklist.
+- **Active**: a paying yard.
+- **Suspended**: **not enforced yet**. A suspended yard can still sign in
+  and work. To stop a yard, make its people inactive in the Django admin.
+
+---
+
+## Part 4. Help a new yard start (1 hour)
+
+### The setup checklist
+
+The dashboard of a **trial** yard shows a checklist to an Administrator:
+business details, locations, rates, owners, horses, placements, Xero and
+staff. Each step shows a tick when it is done. The Administrator can hide
+it.
+
+### Import owners (a CSV file)
+
+1. Go to **Owners → Import owners**. (Use a computer. The button is not on
+   a phone screen.)
+2. Choose a CSV file (2 MB and 2,000 rows or less). The first row has the
+   column names. A **Name** column is necessary. The app also knows
+   email, phone, address (in 1 or more columns), invoice email and account
+   code, and the usual other names for them. Each other row is one owner.
+3. Read the check page. It shows new owners, owners that are already in
+   the yard, rows that are in the file 2 times, and rows with problems.
+4. Click **Save**.
+5. To undo an import, use **Undo** on the same page. You can undo for
+   14 days. An owner who has records by then (a horse, a stay, an invoice)
+   stays.
+
+### Import horses
+
+1. Go to **Horses → Fill in records → Import a file**.
+2. Add an **Owner** column to the file. Write the owner's name exactly as
+   it is in Cgate. Import the owners first.
+3. A horse with an owner, and with no placement, gets that owner as its
+   owner.
+
+### Support login (to see a yard's screens)
+
+Use this when a yard asks for help.
+
+1. In the side menu, click **Support login**. Only an active superuser
+   sees it.
+2. Choose the yard.
+3. Write the reason (10 characters or more). The yard's audit log keeps it.
+4. Choose the time (60 minutes or less).
+5. You see the yard as its Administrator. Money records are **view only**.
+   An amber banner shows on each page.
+6. Click **End** in the banner when you finish. It also ends when the time
+   runs out, or when you change yard.
+
+---
+
+## Part 5. Add the database guard (wave 3)
+
+**Do this on staging first.** Do it in production only after staging works
+for 1 week.
+
+### Why
+
+Now, the app adds the yard to each query. If one place in the code forgets
+the yard, that query can read all yards. Wave 3 adds 2 more guards:
+
+- **Row-level security** (`ORGANISATION_RLS`): the database itself refuses
+  a row of another yard.
+- **Strict mode** (`ORGANISATION_SCOPE=strict`): the app refuses a query
+  with no yard, and does not read all yards.
+
+### Step 5.1: read the warnings in the logs
+
+1. In Railway, open the **web** service, then **Logs**.
+2. Search for `No current organisation`.
+3. Each line names one place in the code that reads with no yard.
+4. Send the lines to your developer. Each place must be fixed before
+   strict mode (step 5.7). Do the same for the **worker** service.
+
+No lines for 1 week of normal use: you are ready for step 5.7.
+
+### Step 5.2: make a backup
+
+Make a backup and prove that you can restore it
+([BACKUP_RESTORE.md](BACKUP_RESTORE.md)).
+
+### Step 5.3: check the `postgres` user
+
+In Supabase, open the **SQL editor**. Run:
+
+```sql
+select rolname, rolbypassrls from pg_roles where rolname = 'postgres';
+```
+
+Write down the value of `rolbypassrls` (`true` or `false`). You need it in
+step 5.5.
+
+### Step 5.4: make the app's database user
+
+In the Supabase **SQL editor**, run this. Change the password to a long
+random password, and keep it in your password manager.
+
+```sql
+create role cgate_app login password 'CHANGE-ME-TO-A-LONG-RANDOM-PASSWORD'
+  nosuperuser nobypassrls nocreatedb nocreaterole;
+
+grant usage on schema public to cgate_app;
+grant select, insert, update, delete on all tables in schema public to cgate_app;
+grant usage, select, update on all sequences in schema public to cgate_app;
+
+-- Tables and sequences that later migrations make:
+alter default privileges for role postgres in schema public
+  grant select, insert, update, delete on tables to cgate_app;
+alter default privileges for role postgres in schema public
+  grant usage, select, update on sequences to cgate_app;
+```
+
+`cgate_app` cannot bypass row-level security, and it does not own the
+tables. The tables stay with `postgres`.
+
+### Step 5.5: a user for the backups
+
+`pg_dump` (the nightly backup) must read every row of every yard.
+
+- If `rolbypassrls` was **true** in step 5.3: set **`BACKUP_DATABASE_URL`**
+  to the **direct** connection of the `postgres` user (Supabase →
+  **Connect** → **Direct connection**). If it is already set, do not
+  change it.
+- If it was **false**: make a backup user in the SQL editor, and set
+  `BACKUP_DATABASE_URL` to its direct connection.
+
+  ```sql
+  create role cgate_backup login password 'ANOTHER-LONG-RANDOM-PASSWORD' bypassrls;
+  grant pg_read_all_data to cgate_backup;
+  ```
+
+  If Supabase refuses `bypassrls`, stop here and ask Supabase support.
+  Do not turn on row-level security without a backup that works.
+
+### Step 5.6: the new connection settings
+
+1. In Supabase, open **Connect → Transaction pooler**. Copy the
+   connection string.
+2. Change the user name to **`cgate_app.<your-project-ref>`** and the
+   password to the password from step 5.4. Keep the host, port and
+   database name. This is the **app URL**.
+3. The connection string that the app uses now (with `postgres`) is the
+   **owner URL**.
+4. In Railway, set these variables:
+
+| Variable | web | worker | beat |
+|---|---|---|---|
+| `DATABASE_URL` | the app URL | the app URL | the app URL |
+| `MIGRATE_DATABASE_URL` | the owner URL | not needed | not needed |
+| `ORGANISATION_RLS` | `True` | `True` | `True` |
+
+5. Deploy. On the web service, `migrate` runs first (with the owner URL).
+   It makes the row-level security rules on each yard table.
+
+`MIGRATE_DATABASE_URL` is used only by `migrate`. The web pages, the
+worker, the beat and each other command use `DATABASE_URL`.
+
+### Step 5.7: test
+
+- [ ] Sign in. Open the dashboard, horses, owners, invoices and settings.
+- [ ] Change yard (with 2 yards). Each yard shows only its own data.
+- [ ] Start and end a support login.
+- [ ] The next nightly backup works (or run `python manage.py backup`).
+- [ ] Logs: no database errors.
+
+### Step 5.8: strict mode (after 1 week with no warnings)
+
+1. Set **`ORGANISATION_SCOPE=strict`** on web, worker and beat.
+2. Deploy.
+3. Test again (step 5.7).
+
+`migrate` reads all yards also in strict mode, so a data migration still
+changes every yard.
+
+### To go back
+
+- **From strict mode:** remove `ORGANISATION_SCOPE`. Deploy.
+- **From row-level security:** set `DATABASE_URL` back to the owner URL.
+  **Keep `ORGANISATION_RLS=True`.** The rules stay in the database after
+  they are made. With the setting off, the app does not tell the database
+  the yard, and a user that does not bypass row-level security sees no
+  rows.
+
+---
+
+## Part 6. Before you sell to more yards
+
+- [ ] A penetration test of the multi-yard parts: the yard switcher,
+  support login, the public links (owner updates, unsubscribe, farrier QR
+  code), the invitation links.
+- [ ] A data processing agreement (DPA) and privacy terms for each yard.
+  You process the data of their owners and staff.
+- [ ] Part 5 is done in production.
+
+---
+
+## What changed for the people of a yard
+
+- A superuser gets access only through a role in a yard (part 2).
+- "Whole platform" tasks (the backup, the audit trail start) run once for
+  all yards.
+- New uploads are in a folder for each yard (`org/<id>/`). Old uploads
+  stay where they are.
+- An account event with no yard (for example a sign-in) shows in the audit
+  log of each yard of that person.
+- A person who is in 2 yards: one yard can change only their role, or
+  remove them from that yard. Their name, email and password are their own.
+
+## What is not built yet
+
+| Item | Why it is not built |
+|---|---|
+| Move one yard to another platform (export and import) | Your yard is already yard 1 on this platform. No yard needs to move. |
+| An import preset for Yardman files | It needs a sample export file. |
+| Placements in the horse import (one for each row) | Not needed for the first yards. Add placements in the app. |
+| Import of health history | Not needed for the first yards. |
+| Opening balances for owners | Enter them as charges. |
+| Sign-up by the yard itself, and Stripe payments | You add each yard (part 3). |
+| An email when a person is added to another yard | Tell the person yourself. |
+| A suspended yard is stopped | See part 3, "Yard status". |
+| The sign-in page shows the branding of each yard | It shows the branding of yard 1. |
+
+## Merges for this work
+
+| PR | What | Migration |
+|---|---|---|
+| Wave 2 step 5 | Choose the yard | None |
+| Onboarding | New yard, sample yard, support login, setup checklist | `core 0087`, `core 0088` (additive) |
+| Import | Import owners, owner column in the horse import | `core 0089` (a new table) |
+| Go-live | This guide, `MIGRATE_DATABASE_URL`, `migrate` reads all yards | None |
+
+Make a backup before each merge that has a migration.

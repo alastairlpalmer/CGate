@@ -3,12 +3,15 @@ Django settings for horse_management project.
 """
 
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import environ
 from celery.schedules import crontab
+
+from .database_url import database_url_for
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -250,11 +253,17 @@ WSGI_APPLICATION = 'horse_management.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
-DATABASE_URL = env('DATABASE_URL', default=None)
+# MIGRATE_DATABASE_URL: the table owner, for ``migrate`` only (wave 3,
+# horse_management/database_url.py). Not set: ``migrate`` uses DATABASE_URL.
+DATABASE_URL = database_url_for(
+    sys.argv,
+    env('DATABASE_URL', default=None),
+    env('MIGRATE_DATABASE_URL', default=''),
+)
 
 if DATABASE_URL:
     DATABASES = {
-        'default': env.db()
+        'default': environ.Env.db_url_config(DATABASE_URL)
     }
     # Persistent connections are safe on always-on hosts (Railway) and save a
     # TLS handshake per request. On serverless (Vercel) they must be 0 —
