@@ -4,7 +4,7 @@ This module knows nothing about Telegram. An adapter (messaging/telegram.py)
 turns what its messaging app sends into three calls:
 
 - ``new_photo``: a photo arrived;
-- ``new_text``: a text arrived;
+- ``new_text``: a text arrived (a note, or a feed out: messaging/feed.py);
 - ``press``: the person selected a button of an earlier reply.
 
 Each call returns a ``Reply`` (or None: say nothing) that the adapter shows.
@@ -67,7 +67,10 @@ BAD_CODE = (
 )
 HELP = (
     'Send a photo of a horse, or type a note about a horse. '
-    'Then select the horse. Cgate saves it with your name.'
+    'Then select the horse. Cgate saves it with your name.\n\n'
+    'To record feed, start the message with "fed": fed 1 large bale top field\n\n'
+    'Short commands:\n'
+    'where <horse>\ndue\nfield <field>\nweight <horse> <kg>\nmove <horse> to <field>\nfed today'
 )
 GONE = 'This is no longer available.'
 
@@ -189,6 +192,25 @@ def new_photo(link, file_ref, caption, message_ref):
     return _ask_horse(capture)
 
 
+DOCUMENT_TYPES = ('pdf', 'doc', 'docx')
+
+
+def new_document(link, file_ref, file_name, caption, message_ref):
+    """A file that is not a photo: a document of a horse."""
+    if not can_add_photo(link.user):
+        return Reply('Your role in Cgate cannot add documents. Speak to an administrator of your yard.')
+    name = (file_name or '').replace('\\', '/').rsplit('/', 1)[-1][:120]
+    if name.rsplit('.', 1)[-1].lower() not in DOCUMENT_TYPES or '.' not in name:
+        return Reply('Cgate takes a PDF or a Word file as a document. Send a photo as a photo.')
+    capture = _new_capture(
+        link, Capture.Kind.DOCUMENT, message_ref, file_ref=file_ref[:255],
+        text=(caption or '').strip()[:200], data={'name': name},
+    )
+    if capture is None:
+        return None
+    return _ask_horse(capture)
+
+
 def _waiting_for_horse(link):
     """The newest capture that still needs a horse, or None."""
     since = timezone.now() - timedelta(minutes=OPEN_MINUTES)
@@ -205,6 +227,12 @@ def new_text(link, text, message_ref):
     if Capture.objects.filter(link=link, message_ref=str(message_ref)[:64]).exists():
         # The message came before (the messaging app sent it again).
         return None
+    # "fed 1 large bale top field" is a feed out, not a note.
+    # (messaging/commands.py: where, due, field, weight, move, and the feed).
+    from . import commands
+    reply = commands.new(link, text, message_ref)
+    if reply is not None:
+        return reply
     waiting = _waiting_for_horse(link)
     if waiting is not None:
         # The text is the name of the horse for the photo or note before it.
@@ -222,7 +250,8 @@ def new_text(link, text, message_ref):
 def cancel_open(link):
     """Cancel each capture that is not completed. Returns how many."""
     return Capture.objects.filter(
-        link=link, state__in=[Capture.State.NEEDS_HORSE, Capture.State.NEEDS_CATEGORY],
+        link=link,
+        state__in=[Capture.State.NEEDS_HORSE, Capture.State.NEEDS_CATEGORY, Capture.State.NEEDS_DETAILS],
     ).update(state=Capture.State.CANCELLED)
 
 
@@ -278,7 +307,7 @@ def _category_label(value):
 
 
 def _ask_horse(capture, query=None):
-    thing = 'photo' if capture.kind == Capture.Kind.PHOTO else 'note'
+    thing = {Capture.Kind.PHOTO: 'photo', Capture.Kind.DOCUMENT: 'document'}.get(capture.kind, 'note')
     rows = []
     if query is not None:
         horses = list(_horses().filter(name__icontains=query).only('name').order_by('name')[:HORSE_BUTTONS + 1])
@@ -318,7 +347,9 @@ def _ask_category(capture):
 
 # ── A button ─────────────────────────────────────────────────────────────
 
-DATA = re.compile(r'^c:(\d+):([hksxu])(?::([a-z0-9_]+))?$')
+# h horse, k photo type, s same again, x cancel, u undo; for a feed out
+# (messaging/feed.py): l location, n unit, t feed type, e change the type, y save.
+DATA = re.compile(r'^c:(\d+):([hksxulntey])(?::([a-z0-9_]+))?$')
 
 
 def press(link, data, fetch):
@@ -344,6 +375,12 @@ def press(link, data, fetch):
             capture.state = Capture.State.CANCELLED
             capture.save(update_fields=['state'])
             return Reply('Cancelled. Nothing is saved.', replace=True)
+        if capture.kind == Capture.Kind.FEED:
+            from . import feed
+            return feed.press(capture, action, value)
+        if capture.kind in (Capture.Kind.WEIGHT, Capture.Kind.MOVE):
+            from . import commands
+            return commands.press(capture, action, value)
         if action == 'h' and capture.state == Capture.State.NEEDS_HORSE and value.isdigit():
             horse = _horses().filter(pk=int(value)).first()
             if horse is None:
@@ -351,6 +388,8 @@ def press(link, data, fetch):
             capture.horse = horse
             if capture.kind == Capture.Kind.NOTE:
                 return _save_note(capture)
+            if capture.kind == Capture.Kind.DOCUMENT:
+                return _save_document(capture, fetch)
             capture.state = Capture.State.NEEDS_CATEGORY
             capture.save(update_fields=['horse', 'state'])
             return _ask_category(capture)
@@ -417,6 +456,54 @@ def _save_note(capture):
     return Reply(f'Saved: note for {capture.horse.name}.', _undo_button(capture), replace=True)
 
 
+def _save_document(capture, fetch):
+    from django.core.exceptions import ValidationError
+
+    from core.models import Document
+
+    user = capture.link.user
+    if not can_add_photo(user):
+        return Reply('Your role in Cgate cannot add documents now. Nothing is saved.', replace=True)
+    try:
+        data, _name = fetch(capture.file_ref)
+    except FetchError as error:
+        return Reply(f'{error} Nothing is saved. Select the button again, or send the file again.', notice=True)
+    name = (capture.data or {}).get('name') or 'document.pdf'
+    document = Document(
+        horse=capture.horse, doc_type=Document.DocType.OTHER, title=capture.text[:200],
+        file=SimpleUploadedFile(name, data), uploaded_by=user, organisation_id=capture.organisation_id,
+    )
+    try:
+        # The checks of the Documents form: the type, the size, the content.
+        document.full_clean(exclude=['organisation'])
+    except ValidationError as error:
+        capture.state = Capture.State.CANCELLED
+        capture.save(update_fields=['state'])
+        return Reply(f"Cgate cannot use this file: {' '.join(error.messages)[:300]} Nothing is saved.", replace=True)
+    document.save()
+    capture.data = {**(capture.data or {}), 'document': document.pk}
+    _mark_saved(capture)
+    return Reply(f'Saved: document "{document.title}" for {capture.horse.name}.', _undo_button(capture), replace=True)
+
+
+def _undo_document(capture):
+    from core.models import Document
+
+    if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
+        return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
+    user = capture.link.user
+    if not can_add_photo(user):
+        return Reply('Your role in Cgate cannot do this now.', notice=True)
+    document = Document.objects.filter(pk=(capture.data or {}).get('document'), horse=capture.horse).first()
+    if document is not None:
+        # A soft delete, as in the app: it is in Recently deleted.
+        document.soft_delete(user)
+    capture.state = Capture.State.UNDONE
+    capture.save(update_fields=['state'])
+    horse = capture.horse.name if capture.horse else 'the horse'
+    return Reply(f'Undone. The document for {horse} is removed.', replace=True)
+
+
 def _undo(capture):
     if capture.state == Capture.State.UNDONE:
         return Reply('This is already undone.', notice=True)
@@ -425,6 +512,14 @@ def _undo(capture):
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
         return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
     user = capture.link.user
+    if capture.kind == Capture.Kind.FEED:
+        from . import feed
+        return feed.undo(capture)
+    if capture.kind in (Capture.Kind.WEIGHT, Capture.Kind.MOVE):
+        from . import commands
+        return commands.undo(capture)
+    if capture.kind == Capture.Kind.DOCUMENT:
+        return _undo_document(capture)
     horse = capture.horse.name if capture.horse else 'the horse'
     if capture.kind == Capture.Kind.PHOTO:
         if not can_add_photo(user):

@@ -26,6 +26,8 @@
         <p class="mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
         {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
         <p class="mt-3 text-sm text-charcoal-light sm:mt-4">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
+        {# For racing yards: their barns and their owners (your request of 13 December 2026). #}
+        <p class="mt-1 text-sm"><a href="{% url 'marketing:topic-racing-yard-software' %}" class="mk-link inline-flex min-h-11 items-center">Run a racing yard? See your barns and owners in Cgate</a></p>
     </div>
     <div class="mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
 </section>

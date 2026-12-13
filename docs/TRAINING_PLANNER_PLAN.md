@@ -1,0 +1,203 @@
+# Training planner: plan by lot or by rider — plan
+
+**Status:** Phase 1 is built (section 10). Phases 2 and 3 are next. The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
+**Date:** 2026-12-13.
+**Parent plans:** [`TRAINING_MODULE_PLAN.md`](TRAINING_MODULE_PLAN.md), [`TRAINING_DASHBOARD_PLAN.md`](TRAINING_DASHBOARD_PLAN.md) and [`TRAINING_BOARD_REDESIGN_PLAN.md`](TRAINING_BOARD_REDESIGN_PLAN.md). Their principles do not change. This plan changes one decision: D10 of the module plan ("no drag tool"), if the owner agrees (PL3).
+
+---
+
+## 1. The brief
+
+The owner's words: "A yard organises the lots but also assigns the riders their horses. In our training page there needs to be an adaptable planning feature. So you can either give the riders horses (assign horses for each rider to ride), or create lots and assign that lot a certain bit of work (for example lot 1 doing light canters) and drag horses into that lot."
+
+| # | Need | In this plan |
+|---|---|---|
+| N1 | Plan by **rider**: give each rider their horses for the day. | Section 4.2 |
+| N2 | Plan by **lot**: make a lot, give it work, put horses in it. | Section 4.1 |
+| N3 | **Drag** a horse to where it goes. | Section 4.4 |
+| N4 | The yard chooses how it plans. One yard can use both. | Sections 4.3 and 6 |
+
+## 2. Research
+
+| Source | What it does | What this plan takes |
+|---|---|---|
+| [Ardex trackwork allocation](https://intercom.help/essentials-ardex/en/collections/9756004-trackwork-allocation) (racing) | A grid. Riders are added to it ([set up trackwork riders](https://intercom.help/essentials-ardex/en/articles/9500853-set-up-trackwork-riders)). Drag a horse into the grid to give it work. Change the rider after the work is given. Pair horses. Copy the work to another day. | The **Riders × lots** grid (4.3). "Leads" for a second horse (PL7). Copy already exists. |
+| [Equicty Rider's Board](https://equicty.freshdesk.com/en/support/solutions/articles/42000070903-howto-how-to-plan-activities-in-the-rider-s-board-via-the-drag-and-drop-function-) | Drag a horse onto a rider and an activity, for many sessions quickly. | The **By rider** view (4.2): a column for each rider. |
+| [Horsepower](https://sourceforge.net/software/product/Horsepower/) | Drag-and-drop turnout and yard jobs. | Drag on a computer is now usual in yard software. |
+| Livery Live, The Equestrian App | Tasks given to staff, marked complete. No drag. | Tap to give is enough on a phone (PL4). |
+
+Finding: no product found does both ways in one plan. Racing tools are lot-first with riders added after. Riding and livery tools are rider-first with no lots. This app can do both, because its data already holds both (section 3).
+
+## 3. What exists now
+
+The data already holds both ways. Each board row (`Activity`) has a **lot day** (optional) and a **rider** (optional, or "the owner"). Each horse has a usual rider. A new board row takes the usual rider.
+
+| What exists | Where |
+|---|---|
+| Standing lots, and a lot for each day (`LotDay`) with its work, venue and time. | Lots tab, board, Plan tab |
+| A rider on each row; a usual rider for each horse; riders linked to staff. | `Activity.rider`, `HorseTraining.default_rider`, `Rider.staff` |
+| Move a horse to another lot for the day (a menu, no drag). | `board.move_horse` |
+| The Rider filter and **Your horses** on the board. | `board.html` |
+| Share, print and TV, by lot. | `training/share.py`, `board_sheet.html` |
+
+The faults for this brief:
+
+| # | Fault | Need |
+|---|---|---|
+| G1 | No page shows each rider's horses side by side. The Rider filter shows one rider at a time. | N1 |
+| G2 | To give a horse to another rider, you open the record sheet and change Rider. It is 3 taps and a list for each horse. | N1 |
+| G3 | A lot is a standing group. A lot for one day only ("light canters today") is not possible: you make a standing lot and archive it later. | N2 |
+| G4 | A yard that does not use lots cannot start a board: every board row is in a lot. | N1, N4 |
+| G5 | No drag. To move a horse you use the **⋯** menu, then **Move to**. | N3 |
+| G6 | Horses in work that are not on today's board show as one line of text, not as horses you can place. | N1, N2 |
+
+## 4. The design
+
+**One day plan, three views of it.** The rows do not change between views. Only the grouping changes. A trainer can make the lots in **By lot**, then a head lad gives the riders in **Riders × lots**. Every view saves to the same rows.
+
+The views are a switch at the top of the **Board** tab: **By lot · By rider · Riders × lots**. Each view has the **Not planned** tray on the left: horses in work that are not on the day's board.
+
+### 4.1 By lot (the board now, with drag)
+
+![By lot](training-redesign/planner-by-lot.png)
+
+- One column for each lot: name, time, work and venue. **Change** sets the lot's work for the day, as now.
+- Each horse shows its rider as a tag.
+- Drag a horse to another lot, or into the lot from the tray. A horse that goes into a lot follows the lot's work, as **Move to** does now.
+- **+ New lot**: a name, a time and work, for **today only** or **every day** (PL5). Today only makes a one-day lot. It does not show on the Lots tab.
+
+### 4.2 By rider
+
+![By rider](training-redesign/planner-by-rider.png)
+
+- One column for each rider (PL8), then **No rider yet**.
+- Each horse shows its lot as a tag, and its work and instruction under its name.
+- Drag a horse onto a rider: that rider rides it. The lot does not change.
+- A horse that comes from the tray goes into its standing lot for the day, or, with no standing lot, into no lot (PL6).
+- Fault seen in the mock-up: with 5 columns, a long instruction wraps to 4 lines (Alex). In the build, the instruction is cut to one line, and a column is 220 px at least. A wide yard scrolls sideways inside the board only.
+
+### 4.3 Riders × lots (for yards with lots)
+
+![Riders × lots](training-redesign/planner-riders-by-lots.png)
+
+- Riders down the side, lots across. Each cell is the horse that rider takes in that lot.
+- Drag a horse into a cell: it goes into that lot, with that rider. This is the racing trackwork grid.
+- A rider with two horses in one lot shows **leads** on the second (PL7). It is a word, not a block.
+- An empty cell is a dashed box: a rider is free in that lot.
+- On a phone this view is not offered. The phone shows **By lot** or **By rider** (PL4).
+
+### 4.4 Drag, and the same without drag
+
+| Way | Computer | Tablet | Phone |
+|---|---|---|---|
+| Drag a horse | Yes | Yes (touch and hold) | No (PL4) |
+| Tap a horse, then tap where it goes | Yes | Yes | Yes |
+| Keyboard: Tab to a horse, Enter, arrows to a column, Enter | Yes | — | — |
+| **⋯** menu, **Move to** / **Give to** | Yes | Yes | Yes |
+
+- **Tap, then tap**: tap a horse, it shows as chosen, and each column shows "Put here". Tap a column. Escape or a second tap on the horse stops it. This is the main way on a phone, and the way for a keyboard and a screen reader.
+- Each move saves at once. The column counts change. A message says what changed, with **Undo** for 10 seconds.
+- A move that is not allowed (for example into a lot that is Done) snaps back, and a message says why.
+- Drag uses **SortableJS** (MIT licence, about 45 KB, touch support), stored in `static/js/vendor/`. There is no build step and no CDN (PL3).
+
+### 4.5 Rules that stay
+
+- A lot that is **Done** or **Cancelled** takes no horse: reopen it first (as now).
+- A horse that is Done keeps its record. You can still change its rider, because the record says who rode (history keeps the change).
+- A horse is in one lot on a date (as now).
+- A horse that left the yard, or is on rest, does not show in the tray.
+- Full on Training to move or give. View sees the three views with no drag and no buttons.
+- Charges (phase 5 of the module plan) do not change: a move does not change the work's price.
+
+### 4.6 Share and print by rider
+
+- **Share** offers **By lot** (as now) or **By rider**:
+
+```
+Riders, Thu 17 Dec
+Sam: 1st lot Ballybrook (sit in behind Quill) · 2nd lot Quill · 3rd lot Juniper
+Jo: 1st lot Red Kite · 2nd lot Marlow (hood on) · 3rd lot Osprey
+Alex: 1st lot Kestrel · 2nd lot Pennant, leads Umber
+```
+
+- The printed sheet and the TV view follow the view that is open.
+
+## 5. Data
+
+| Model | Change | Phase |
+|---|---|---|
+| `TrainingSettings` | `plan_view`: By lot, By rider or Riders × lots. The view a person sees first. | 1 |
+| `Lot` | `one_day` (true for a lot made for one day). Hidden on the Lots tab and in the standing lists. **Keep as a lot** makes it standing. | 3 |
+| `Activity` | `rider_position`: the order of a rider's horses when there are no lots. A board row may have no lot day (PL6): `source` is Board and the date holds it on the board. | 3 |
+
+No other change. The rider and the lot are already on each row.
+
+One endpoint for every move: `POST /training/board/<date>/place/` with the horse (or row), the lot day (or none), the rider (or the owner, or none) and the position. It uses the rules of `board.move_horse` and `board.add_horses`. It answers with the columns that changed (htmx), so the page does not reload.
+
+## 6. Decisions for the owner
+
+All agreed by the owner on 2026-12-13.
+
+| # | Question | Decided | Why |
+|---|---|---|---|
+| PL1 | One Board with a switch of views, or a separate Riders tab? | **One Board, a switch.** | It is one plan. Two tabs would look like two plans, and a person would not know which one is true. |
+| PL2 | Which view opens first? | **A yard setting in Set up**, and each person's last choice on their device. | A rider-first yard never sees lots first. A head lad who always uses the grid keeps it. |
+| PL3 | Add drag (changes D10)? | **Yes, with SortableJS** stored in the app, and tap, then tap for every move. | The owner asked for drag. Tap, then tap keeps phones, keyboards and screen readers working. |
+| PL4 | Drag on a phone? | **No. Tap, then tap on a phone.** Drag on a computer and a tablet. | On a 375 px screen a drag fights the page scroll, and a finger hides the target. |
+| PL5 | A lot for one day only? | **Yes.** **+ New lot** asks: today only, or every day. | "Lot 1, light canters today" is a one-day plan. A standing lot for it fills the Lots tab. |
+| PL6 | Board rows with no lot, for yards that plan by rider only? | **Yes, in phase 3.** | Without it such a yard must make a lot it does not use. |
+| PL7 | One rider with two horses in one lot? | **Allowed, with the word "leads".** | Riders lead a second horse. A block would stop real work. |
+| PL8 | Which riders get a column? | **Every active rider.** Set up already makes a rider active or not. | No new list to keep. Staff rota can come later (section 8). |
+| PL9 | Who can move horses? | **Full on Training** (as now). | Same rule as the board. |
+
+## 7. Phases
+
+Each phase is one pull request, with tests, the usual checks, and a browser check at 375 and 1280 wide.
+
+| Phase | Content | Done when |
+|---|---|---|
+| 1 | The view switch. **By rider** and **Riders × lots** (read and tap, then tap). The **Not planned** tray with **Add**. **Give to** in the **⋯** menu. Share and print by rider. `plan_view` setting. | Each view shows the same rows for a date (test). Every move by tap saves the right lot and rider (tests). A View role sees no buttons. |
+| 2 | Drag with SortableJS in the three views. The `place` endpoint. Undo for 10 seconds. Keyboard moves. | A Playwright test drags a horse between lots, onto a rider and into a grid cell, and the database agrees. No drag on a 375 px screen. |
+| 3 | **+ New lot** (today only or every day); one-day lots. Board rows with no lot; rider order. | A yard with no lots plans a day by rider and marks it done. A one-day lot does not show on the Lots tab, and **Keep as a lot** makes it standing. |
+
+## 8. Not in this plan
+
+- Riders' days off and a staff rota: which riders are in today (the Staff page, later).
+- A limit of horses for each rider, and a warning above it.
+- Messages to each rider inside the app ("your horses tomorrow").
+- Plan a whole week by rider on the Plan tab. This plan is for one day. The Plan tab stays by lot.
+- Offline use at the yard (module plan, D9).
+
+## 9. Risks
+
+| Risk | What we do |
+|---|---|
+| Two people move horses on one board at the same time. | Each move saves one row and answers with the columns now. A move of a row changed since the page loaded is refused with "Changed by someone else: the board is up to date now" (the stale-save rule that exists). |
+| Drag on a tablet scrolls the page instead. | SortableJS touch delay (about 150 ms). The tap, then tap way is always there. |
+| Wide yards (10 riders) on a computer. | Columns of 220 px at least; the board scrolls sideways inside its card; the page does not. |
+| A third-party script. | MIT licence; the file is in the repository with its licence; no network at run time. |
+
+## 10. What is built
+
+### 10.1 Phase 1
+
+| Part | Where |
+|---|---|
+| The view switch: By lot, By rider, Riders × lots. `?view=` and this device's last choice (a cookie), then the yard's setting. | `training/planner.py` (`chosen_view`), `board.html` |
+| By rider: every active rider, the owner when a row has the owner, then No rider yet. Horses in lot order, each with its lot; "leads" on a second horse in one lot. | `planner.rider_columns`, `partials/planner_riders.html`, `planner_chip.html` |
+| Riders × lots. Not offered on a phone. | `planner.grid`, `partials/planner_grid.html` |
+| Not planned tray, with **Plan**. | `planner.not_planned`, `partials/planner_tray.html` |
+| **Move or give**: one sheet with the lot and the rider, from a horse in the rider views, the tray, or the **…** menu in By lot. | `planner.place`, `views.board_place`, `partials/place_form.html` |
+| Share, Print and TV by rider. | `share.rider_text`, `board_sheet.html` |
+| The setting **Board opens** on Set up. | `TrainingSettings.plan_view`, migration `0015_plan_view.py` |
+| Help guide: "Plan by lot or by rider". | `templates/help/articles/training.html` |
+| Tests: 21. | `training/test_planner.py` |
+
+Departures from the plan:
+
+| # | Change | Why |
+|---|---|---|
+| Q1 | Tap, then tap is in phase 2. In phase 1 a tap opens the **Move or give** sheet: the lot and the rider, then **Save**. | Tap, then tap and drag need the same script and the same endpoint. The sheet works with no script, for a keyboard and a screen reader, and it is the fallback in phase 2. |
+| Q2 | The `place` endpoint is in phase 1 (`/training/board/<date>/place/`). | The sheet posts to it. Phase 2 posts to the same address. |
+| Q3 | "Your horses" shows only in By lot. | In the rider views the rider's horses are already one column. On a computer the card pushed the planner below the first screen. |
+| Q4 | The tray is a column on a computer and a card above the views on a phone. | The page does not scroll sideways at 375 wide. |

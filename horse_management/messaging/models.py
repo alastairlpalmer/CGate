@@ -40,6 +40,9 @@ class ChatLink(models.Model):
     external_id = models.CharField(max_length=64)
     # The name the person shows on the messaging app, for the account page.
     display_name = models.CharField(max_length=120, blank=True)
+    # The person asked for their phone notifications in this chat also
+    # (messaging/notify.py). Off until they turn it on.
+    notify = models.BooleanField(default=False)
     linked_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
 
@@ -92,7 +95,8 @@ class LinkCode(models.Model):
 
 
 class Capture(models.Model):
-    """One photo or note from a message, from arrival to the saved record."""
+    """One photo, note or feed out from a message, from arrival to the
+    saved record."""
 
     organisation = organisation_key()
     objects = OrgScopedManager()
@@ -100,10 +104,19 @@ class Capture(models.Model):
     class Kind(models.TextChoices):
         PHOTO = 'photo', 'Photo'
         NOTE = 'note', 'Note'
+        # "fed 1 large bale whitaker": feed put out in a field (messaging/feed.py).
+        FEED = 'feed', 'Feed out'
+        # The commands of messaging/commands.py.
+        MOVE = 'move', 'Move'
+        WEIGHT = 'weight', 'Weight'
+        # A file (PDF, Word) for the Documents of a horse.
+        DOCUMENT = 'document', 'Document'
 
     class State(models.TextChoices):
         NEEDS_HORSE = 'needs_horse', 'Needs a horse'
         NEEDS_CATEGORY = 'needs_category', 'Needs a photo type'
+        # A feed out that the person has not confirmed.
+        NEEDS_DETAILS = 'needs_details', 'Needs details'
         SAVED = 'saved', 'Saved'
         CANCELLED = 'cancelled', 'Cancelled'
         UNDONE = 'undone', 'Undone'
@@ -126,6 +139,17 @@ class Capture(models.Model):
     horse_note = models.ForeignKey('core.HorseNote', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     # Before 12 Dec 2026 a note was saved as a training note.
     note = models.ForeignKey('training.TrainingNote', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # A feed out: where, what and how much. An empty value is one that the
+    # person has not selected yet.
+    location = models.ForeignKey('core.Location', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    feed_type = models.CharField(max_length=20, blank=True)
+    unit = models.CharField(max_length=20, blank=True)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    feed_out = models.ForeignKey('billing.FeedOut', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # What else a kind needs: the day of a feed out ('day'), the name of a
+    # file ('name'), and the id of the record that a move, a weight or a
+    # document made ('placement', 'measurement', 'document').
+    data = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     saved_at = models.DateTimeField(null=True, blank=True)
 
@@ -141,4 +165,4 @@ class Capture(models.Model):
 
     @property
     def is_open(self):
-        return self.state in (self.State.NEEDS_HORSE, self.State.NEEDS_CATEGORY)
+        return self.state in (self.State.NEEDS_HORSE, self.State.NEEDS_CATEGORY, self.State.NEEDS_DETAILS)

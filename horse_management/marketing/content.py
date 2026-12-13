@@ -38,16 +38,29 @@ GROUPS = [
      'line': 'Vaccinations, worming, farrier, vet and dentist, with a due list for the yard.',
      'points': ['Vaccinations and worming', 'Farrier visits and next due dates', 'Vet visits, with the reason and cost',
                 'Dentist and worm egg counts', 'A due list for the whole yard', 'Email reminders to owners']},
+    # Barns and stables (your request of 13 December 2026, for racing yards): on in production (BARNS_ENABLED).
+    {'key': 'stables', 'area': 'yard', 'icon': 'locations', 'title': 'Barns and stables',
+     'line': 'A plan of each barn, with who\'s in each stable.',
+     'points': ['A plan of each barn: a courtyard, a centre aisle or a row', 'Who\'s in each stable, and how many '
+                'are free', 'Put a horse in a stable, swap two, and undo', 'Day turnout for barn horses',
+                'Each stable keeps its history']},
     {'key': 'feed', 'area': 'yard', 'icon': 'feed', 'title': 'Feed',
      'line': 'What goes out to each field, and what\'s in stock.',
      'points': ['Feed for each field', 'Feed stock', 'Feed charged to owners']},
-    {'key': 'maps', 'area': 'yard', 'icon': 'locations', 'title': 'Fields and stables',
-     'line': 'A map of your fields and stables, with who\'s in each.',
-     'points': ['A map of your fields, with who\'s in each', 'Stables, barns and fields', 'Turnout and field rest',
-                'Every move on record']},
+    {'key': 'maps', 'area': 'yard', 'icon': 'locations', 'title': 'Fields and the map',
+     'line': 'A map of your fields, with who\'s in each.',
+     'points': ['A map of your fields, with who\'s in each', 'Move a group of horses in one step',
+                'Turnout and field rest', 'Every move on record']},
     {'key': 'owners', 'area': 'office', 'icon': 'owners', 'title': 'Owners',
      'line': 'Owners and co-owners, with their horses and contact details.',
      'points': ['Owners and co-owner shares', 'Each owner\'s horses on their record', 'Contact details and notes']},
+    # Owner updates (your request of 13 December 2026): on in production (OWNER_UPDATES_ENABLED). The app drafts;
+    # a person sends (docs/OWNER_UPDATES.md). Not "work done": that needs Training, which is not out.
+    {'key': 'updates', 'area': 'office', 'icon': 'mail', 'title': 'Owner updates',
+     'line': 'A weekly update for each horse, drafted for you. Add your word and photos, then send it.',
+     'points': ['A weekly draft for each horse, from the week\'s records', 'Your word, photos and a voice note',
+                'Race entries, declarations and results', 'Every co-owner gets it',
+                'A page for each owner, with no password', 'Nothing is sent until you send it']},
     {'key': 'staff', 'area': 'office', 'icon': 'staff', 'title': 'Staff',
      'line': 'Logins, the week\'s rota, hours and holiday.',
      'points': ['People, emergency contacts and certificates', 'The week\'s rota', 'Hours and holiday',
@@ -202,8 +215,9 @@ _COMING = {item['key']: item for item in COMING}
 
 # Pricing: every feature, as a short tag (all in every tier), then what is
 # coming. True of the app today (templates/help/articles/).
-PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Owners and co-owners',
-                'Staff and the rota', 'Invoices and payments', 'Extras', 'Costs', 'Xero', 'Owner emails',
+PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Barns and stables',
+                'Owners and co-owners', 'Owner updates', 'Staff and the rota', 'Invoices and payments', 'Extras',
+                'Costs', 'Xero',
                 'Phone, tablet and computer', 'Set-up and data move']
 PRICING_SOON = ['Training', 'Breeding']
 
@@ -221,8 +235,8 @@ def areas():
 # The title and description are what a search engine shows.
 AREA_PAGES = {
     'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
-             'description': 'Every horse on record, where it grazes, what is due for health, and feed by the field. '
-                            'See the Yard area of Cgate working.',
+             'description': 'Every horse on record, who is in each stable and field, what is due for health, and '
+                            'feed by the field. See the Yard area of Cgate working.',
              'heading': 'Know where every horse is, and what it\'s due',
              'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
              'cta_title': 'See your own horses in Cgate'},
@@ -236,8 +250,8 @@ AREA_PAGES = {
                'cta_line': 'They\'re in every yard\'s price. Design partners use them first.',
                'cta_button': 'Join as a design partner', 'cta_topic': 'partner'},
     'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
-               'description': 'Owners and what they owe, monthly invoices from your records, extras charged to the right '
-                              'horse, and the staff rota. See the Office area of Cgate working.',
+               'description': 'Owners and what they owe, monthly invoices from your records, extras, owner updates '
+                              'with photos, and the staff rota. See the Office area of Cgate working.',
                'heading': 'Know what each owner owes, and bill it',
                'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.',
                'cta_title': 'See a month\'s invoices from your own records'},
@@ -350,9 +364,11 @@ SCROLL_DEMOS = [
                'quick': [826, 36, 454, 568], 'form': [712, 36, 568, 710], 'formfoot': [712, 126, 568, 710],
                'quickline': [826, 268, 454, 568]}},
     # "Locations Move Horse" (templates/marketing/see_it/_locations.html).
-    {'key': 'locations', 'tab': 'Locations', 'icon': 'locations', 'film': 'locations',
-     'title': 'Locations',
-     'line': 'Every field and stable on a map, with who\'s in each. Move a horse in a few clicks, and the whole '
+    # The tab says "Stables and fields" for racing yards (your request of 13 December 2026): it opens the barns
+    # and shows who is in each stable.
+    {'key': 'locations', 'tab': 'Stables and fields', 'icon': 'locations', 'film': 'locations',
+     'title': 'Stables and fields',
+     'line': 'Every barn, stable and field, with who\'s in each. Move a horse in a few clicks, and the whole '
              'team sees it.',
      'caption': 'The map of Hill Farm shows each field. Barns zooms in to the stables: five horses are there. '
                 'Saffron\'s quick view opens, and Saffron is moved to The Big Field. The stables then show four '
@@ -464,8 +480,8 @@ SCROLL_DEMOS = [
      'title': 'Notifications',
      'line': 'Never miss a thing. What needs doing comes to you, with reminders by email and WhatsApp. Reply '
              'YES, and it\'s done.',
-     'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, a lot board not '
-                'started. Needs action shows a vaccination that is five days overdue for three horses. Cgate sends '
+     'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, owner updates to '
+                'send. Needs action shows a vaccination that is five days overdue for three horses. Cgate sends '
                 'a reminder by email and WhatsApp; the reply YES marks the vaccination as done.',
      'steps': [
          {'at': .05, 'move': 'nav-notes', 'cam': 'nav'},
@@ -488,7 +504,7 @@ SD_HORSES = {
     # The calendar: (day of December 2026, kind, words). Kinds: health, farrier, yard, office.
     'events': [
         (1, 'farrier', 'Farrier · 4'), (3, 'health', 'Vet · Clover'), (7, 'health', 'Worming · 12'),
-        (8, 'health', 'Dentist · 3'), (10, 'yard', 'Lot board'), (10, 'farrier', 'Farrier · 2'),
+        (8, 'health', 'Dentist · 3'), (10, 'yard', 'Shavings'), (10, 'farrier', 'Farrier · 2'),
         (11, 'health', 'Egg counts'), (14, 'health', 'Vaccinations · 6'), (16, 'yard', 'Hay delivery'),
         (18, 'farrier', 'Farrier · 5'), (21, 'yard', 'Arrival · Copper'), (23, 'office', 'Invoices out'),
         (28, 'health', 'Worming · 9'), (30, 'health', 'Physio · Briar'),
@@ -672,7 +688,8 @@ SD_HEALTH = {
 }
 # "Notifications": (icon, title, line, when, kind). Kinds: need (needs action), overdue, plain.
 SD_NOTES = [
-    ('training', 'Today\'s lot board is not started', '1 lot with horses', 'Today', 'need'),
+    # Training is not out (your choice of 13 December 2026), so no lot board: owner updates are (OWNER_UPDATES).
+    ('mail', '2 owner updates to send', 'Ready to send · Fern, Copper', 'Today', 'need'),
     ('invoicing', 'INV00074 sent', 'Emailed to Mrs Helen Marsh, and in Xero', 'Just now', 'plain'),
     ('health', 'Vet visit recorded for Fern', 'Annual check · Meadow Vets · £65.00', '1 hour ago', 'plain'),
     ('locations', 'Saffron moved', 'To The Big Field, Hill Farm · 10 Dec', '2 hours ago', 'plain'),
@@ -1159,6 +1176,106 @@ TOPIC_PAGES = {
         'updated': _CHECKED,
         'cta_title': 'Send us your spreadsheet',
         'cta_line': 'We\'ll show you your own yard in Cgate.',
+    },
+    # For racing yards (your request of 13 December 2026): their focus is the barns and the owners. All true of
+    # the app today, with Barns and Owner updates on (they are on in production): stables in each barn, in a
+    # courtyard, centre aisle or row plan; moves, swaps and undo; owners and co-owners billed by share; owner
+    # updates drafted each Friday and for each race entry, declaration and result, sent by a person, to every
+    # owner of the horse; a page for each owner with no password (docs/OWNER_UPDATES.md,
+    # docs/BARNS_AND_STABLES_PLAN.md). Training stays "Coming very soon" (your choice).
+    'racing-yard-software': {
+        'area': 'yard', 'label': 'Racing',
+        'title': 'Racing yard software: barns, stables and owners | Cgate',
+        'description': 'For racing yards: who is in each stable, co-owners billed by share, and owner updates with '
+                       'photos, entries and results. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Racing yard software',
+        'intro': 'Cgate keeps your barns and your owners in one place. See who is in each stable, split each bill '
+                 'between co-owners, and send owners updates with photos, race entries and results.',
+        # The picture under the heading: a barn's stables beside an owner update (topic.html).
+        'visual': 'marketing/_racing_visual.html',
+        # Its example yard: every name is invented. The race line is the app's own draft, word for word. The
+        # bill: 30 days at £62.00 is £1,860.00; 60% and 40% of it are £1,116.00 and £744.00.
+        'example': {
+            'barn': 'Top Barn', 'site': 'Hill Farm', 'layout': 'Centre aisle',
+            'rows': [[(1, 'Copper Comet', False), (2, 'Night Raid', False), (3, 'Harbour Light', True),
+                      (4, 'Quiet Storm', False)],
+                     [(5, 'Red Ensign', False), (6, '', False), (7, 'Kilbride Lass', False),
+                      (8, 'Silver Arrow', False)]],
+            'in_use': 7, 'stables': 8,
+            # The barn's latest stable moves: a move, a swap of two horses, an arrival (each stable keeps its history).
+            'moves': [('Night Raid moved into stable 2', 'Today'),
+                      ('Quiet Storm and Red Ensign swapped stables', 'Yesterday'),
+                      ('Kilbride Lass arrived, in stable 7', '2 Dec')],
+            'horse': 'Copper Comet', 'to': 'Olivia Reed, James Whitlock',
+            'race': 'Copper Comet is declared to run in the Novices\' Hurdle at Ludlow on Thu 17 Dec (2m), ridden '
+                    'by J. Rowe.',
+            'word': 'Schooled well on Tuesday and ate up. We expect a good run.',
+            'livery': ('Livery £62.00 per day · 30 days (1 to 30 Nov 2026)', '£1,860.00'),
+            'shares': [('Olivia Reed', '60%', '£1,116.00'), ('James Whitlock', '40%', '£744.00')],
+            'caption': 'An example racing yard in Cgate. Top Barn, a centre aisle barn, has 7 of its 8 stables in '
+                       'use, with the horse\'s name in each stable. Beside it, a race update for Copper Comet waits '
+                       'to be sent to both of its owners, with a photo and the yard\'s word. Its November livery of '
+                       '£1,860.00 is split 60% and 40% between the two owners.',
+        },
+        'roles_title': 'Your barns and your owners',
+        'roles': [
+            ('Your barns and stables', ['A plan of each barn: a courtyard, a centre aisle or a row, with numbered '
+                                        'stables',
+                                        'Who is in each stable, and how many stables are free',
+                                        'Move a horse to a stable, swap two horses, and undo',
+                                        'Day turnout for barn horses, for one horse or the whole barn',
+                                        'Each stable keeps its history']),
+            ('Your owners', ['Owners and co-owners, each with a share of the horse',
+                             'Livery and extras split by share on each owner\'s invoice',
+                             'A weekly update for each horse, drafted for you, with photos and a voice note',
+                             'Race entries, declarations and results, sent to every owner of the horse',
+                             'A page for each owner with their horse\'s updates, with no password',
+                             'Statements, overdue reminders and Xero']),
+        ],
+        'steps_title': 'How a racing yard uses Cgate',
+        'steps': [
+            ('Draw your barns', 'Add each barn as a courtyard, a centre aisle or a row, and number the stables. A tack '
+                                'room or a feed room can take a place in the plan.'),
+            ('Put each horse in its stable', 'Move a horse in one step, or swap two. Cgate keeps the history, and '
+                                             'shows how many stables are free.'),
+            ('Keep the owners up to date', 'Each Friday Cgate drafts an update for each horse. A race entry or a '
+                                           'result starts one too. Add your word and photos, then send it.'),
+        ],
+        # Training is built but not out: shown as coming (topic.html), with the design partner link.
+        'soon': 'Lots and the lot board, each horse\'s work, and the gallops. In every yard\'s price when it\'s out. '
+                'Design partners use it first and help shape it.',
+        'points_title': 'What a racing yard gets',
+        'points': ['A plan of every barn, with who is in each stable', 'Owners and co-owners, billed by share',
+                   'Owner updates with photos, voice notes, race entries and results',
+                   'Health: vaccinations, farrier, vet visits and worming', 'Invoices, statements and overdue reminders',
+                   'Xero, staff and the rota'],
+        'videos': ['office', 'charges'],
+        'faq': [
+            ('Does Cgate do training: lots, work and the gallops?',
+             'Training is coming very soon: lots and the lot board, each horse\'s work, and the gallops. Design '
+             'partners use it first. Race entries and results are in Cgate today, in owner updates.'),
+            ('How do owners hear about their horse?',
+             'Each Friday Cgate drafts an update for each horse from the week\'s records. A race entry, a declaration '
+             'or a result starts a draft too. The yard adds its own word and photos, then sends it. Nothing is sent '
+             'by itself.'),
+            ('Do co-owners get the updates and the bills?',
+             'Yes. Every owner of a horse gets its updates, not only the main contact. Each co-owner\'s invoice has '
+             'their share of the livery and the extras.'),
+            ('Can an owner see all their horse\'s updates in one place?',
+             'Yes. Each update email has a link to the owner\'s own page, with the horse\'s updates, photos and voice '
+             'notes. It needs no password, and the yard can stop the link at any time.'),
+            ('Can we show the stables as they are laid out?',
+             'Yes. Each barn is a courtyard, a centre aisle or a row, with numbered stables. A tack room or a feed '
+             'room can take a place in the plan.'),
+            ('Do owners get a login?',
+             'Not today. Owners get their updates by email, with a link to their own page.'),
+            ('What does it cost?',
+             f'Every yard gets every feature, at one price for its size: {_PRICE_LINE}, plus VAT. Set-up and moving '
+             f'your data in are included.'),
+        ],
+        'og_image_alt': 'Cgate for racing yards: a barn\'s stables and an owner update, in an example yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See your barns and owners in Cgate',
     },
 }
 

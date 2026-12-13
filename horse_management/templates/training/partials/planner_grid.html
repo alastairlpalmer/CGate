@@ -1,0 +1,32 @@
+{% comment %}
+Riders × lots (docs/TRAINING_PLANNER_PLAN.md, 4.3): riders down the side,
+lots across. A cell is the horse that rider takes in that lot.
+{% endcomment %}
+<div class="card planner-grid-wrap">
+    <table class="planner-grid">
+        <thead>
+            <tr>
+                <th scope="col"><span class="sr-only">Rider</span></th>
+                {% for lot_day in lot_days %}
+                <th scope="col">
+                    <span class="font-semibold text-charcoal">{{ lot_day.lot.name }}</span>{% if lot_day.start_time %} <span class="text-sage font-normal">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}
+                    <span class="block text-xs text-sage font-normal">{{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %}{% if not lot_day.is_open %} &middot; {{ lot_day.get_status_display }}{% endif %}</span>
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for column, cells in grid_rows %}
+            <tr>
+                <th scope="row">
+                    <span class="font-semibold text-charcoal">{{ column.name }}</span>
+                    <span class="block text-xs text-sage font-normal">{{ column.rows|length }} horse{{ column.rows|length|pluralize }}</span>
+                </th>
+                {% for cell in cells %}
+                <td><div class="planner-cell{% if not cell %} is-empty{% endif %}">{% for row in cell %}{% include 'training/partials/planner_chip.html' with show_lot=False %}{% endfor %}</div></td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

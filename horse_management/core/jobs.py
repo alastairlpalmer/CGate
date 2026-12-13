@@ -122,8 +122,13 @@ class ReliableTask(Task):
 
 
 def _run_key(task_name=None):
-    """The claim's period: today, or this hour for a task in
-    settings.HOURLY_SCHEDULED_TASKS (one claim a day would run it once)."""
+    """The claim's period: today, this hour for a task in
+    settings.HOURLY_SCHEDULED_TASKS, or this quarter hour (00, 15, 30, 45)
+    for a task in settings.QUARTER_HOURLY_SCHEDULED_TASKS. One claim a day
+    would run such a task once a day."""
+    if task_name in getattr(settings, 'QUARTER_HOURLY_SCHEDULED_TASKS', ()):
+        now = timezone.localtime()
+        return f'{now:%Y-%m-%dT%H}:{now.minute // 15 * 15:02d}'
     if task_name in getattr(settings, 'HOURLY_SCHEDULED_TASKS', ()):
         return timezone.localtime().strftime('%Y-%m-%dT%H')
     return timezone.localdate().isoformat()
@@ -234,14 +239,20 @@ def last_runs(runs=None):
 
     ``runs``: the rows to look in, for example one yard's
     (``for_current_yard``). All rows when not given.
+
+    One query a task. A task that runs every 15 minutes writes 96 rows a
+    day, so the newest rows of the whole table would leave out a weekly
+    or a monthly task.
     """
     from core.models import ScheduledRun
 
     if runs is None:
         runs = ScheduledRun.objects.all()
     latest = {}
-    for run in runs.order_by('-started_at')[:500]:
-        latest.setdefault(run.task_name, run)
+    for name in scheduled_task_names():
+        run = runs.filter(task_name=name).order_by('-started_at').first()
+        if run is not None:
+            latest[name] = run
     return latest
 
 
