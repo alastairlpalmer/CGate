@@ -83,6 +83,10 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
 3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
+### Polo yards (your request of 13 December 2026)
+
+A search page, [`/polo-yard-software/`](https://c-gate.app/polo-yard-software/), built as the racing page: the same picture (now `_topic_visual.html`, from each page's "example"), with a barn of ponies and its moves, a quick update to a patron about three ponies, and the patron's November bill (3 ponies at 30 days of £45.00: £4,050.00). Your ponies and fields; your patrons and owners; three steps; Training, coming very soon (chukka planning is part of it); the Locations and Invoices films; the price; seven questions with honest answers ("Does Cgate plan chukkas and lots? Not yet."). Its own share picture, in the sitemap, the footer and "Read next". All true of the app today; names and amounts invented.
+
 ### Racing yards: barns and owners (your request of 13 December 2026)
 
 A racing yard's focus is its barns and stables, and its owners. Barns and Owner updates are on in production (your answer); Training stays "Coming very soon" (your choice). Plan A, your choice: a page for racing yards, and small changes on Home.
