@@ -61,7 +61,7 @@
        data-popup-title="Note for {{ day|date:'D j M' }}" class="link text-sm min-h-[44px] inline-flex items-center max-lg:hidden">Add a note for the day</a>
     {% endif %}
     <div class="flex items-center gap-2 ml-auto shrink-0">
-        {% if lot_days and riders %}
+        {% if planning and riders %}
         <form method="get" class="flex items-center gap-2 text-sm min-h-[44px]">
             <label for="rider-filter" class="text-sage max-sm:sr-only">Rider</label>
             <select id="rider-filter" name="rider" class="form-select !mt-0 !w-auto max-w-[8.5rem] text-sm py-1.5" x-data @change="$el.form.requestSubmit()">
@@ -72,7 +72,7 @@
             <noscript><button type="submit" class="btn-secondary btn-sm">Show</button></noscript>
         </form>
         {% endif %}
-        {% if lot_days %}
+        {% if planning %}
         {# Share: the day's lots as text, and the sheets (redesign plan, 5.5). #}
         <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
             <button type="button" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true" class="btn-secondary btn-sm min-h-[44px] sm:min-h-[36px] gap-1.5">
@@ -100,20 +100,27 @@
     </div>
     {% endif %}
 
-    {% if not lot_days %}{% include 'training/partials/board_start.html' %}{% endif %}
+    {% if not planning %}{% include 'training/partials/board_start.html' %}{% endif %}
 
-    {% if lot_days %}
+    {% if planning %}
     {# Planner (docs/TRAINING_PLANNER_PLAN.md): one plan, three views. #}
+    <div class="flex flex-wrap items-center justify-between gap-2">
     <nav class="segmented" x-data="segmented" aria-label="Board view">
         <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
-        {% for value, label in views %}
+        {% for value, label in views %}{% if value != 'grid' or not no_lots %}
         <a href="?view={{ value }}{% if rider_filter %}&amp;rider={{ rider_filter }}{% endif %}" @click="pick($el)" class="segmented-item{% if value == view %} is-active{% endif %}{% if value == 'grid' %} max-sm:hidden{% endif %}"{% if value == view %} aria-current="true"{% endif %}>{{ label }}</a>
-        {% endfor %}
+        {% endif %}{% endfor %}
     </nav>
+    {% if can_change %}
+    <a href="{% url 'training_board_new_lot' day.isoformat %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_board_new_lot' day.isoformat %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+       data-popup-title="New lot, {{ day|date:'D j M' }}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-[36px]">+ New lot</a>
+    {% endif %}
+    </div>
+    {% if no_lots %}<p class="text-sm text-sage">No lots: give each rider their horses. Select <strong>Plan</strong> on a horse in Not planned. Make lots on the Lots tab, or with <strong>+ New lot</strong>, if the yard uses them.</p>{% endif %}
     {% if view == 'grid' %}<p class="text-xs text-sage sm:hidden">Riders × lots is for a wider screen. Turn the phone, or choose By rider.</p>{% endif %}
     {% endif %}
 
-    <div class="{% if tray %}planner-layout{% endif %}"{% if can_change and lot_days %} data-planner data-view="{{ view }}" data-place-url="{% url 'training_board_place' day.isoformat %}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
+    <div class="{% if tray %}planner-layout{% endif %}"{% if can_change and planning %} data-planner data-view="{{ view }}" data-place-url="{% url 'training_board_place' day.isoformat %}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
     {% if tray %}{% include 'training/partials/planner_tray.html' %}{% endif %}
     <div class="min-w-0">
     {% if view == 'rider' %}{% include 'training/partials/planner_riders.html' %}
@@ -126,6 +133,7 @@
                 <div class="min-w-0">
                     <h2 id="lot-day-title-{{ lot_day.pk }}" class="flex flex-wrap items-center gap-x-2 font-semibold text-charcoal">
                         <span class="truncate">{{ lot_day.lot.name }}{% if lot_day.start_time %} <span class="font-normal text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}</span>
+                        {% if lot_day.lot.one_day %}<span class="badge-neutral" title="Made for this day only">This day only</span>{% endif %}
                         {% if lot_day.status == 'done' %}<span class="badge-success">Done{% if lot_day.confirmed_by %} by {{ lot_day.confirmed_by.first_name|default:lot_day.confirmed_by.username }}{% endif %}{% if lot_day.confirmed_at %} at {{ lot_day.confirmed_at|time:"H:i" }}{% endif %}</span>
                         {% elif lot_day.status == 'cancelled' %}<span class="badge-info">Cancelled</span>
                         {% elif lot_day.date < today %}<span class="badge-warning">Not confirmed</span>
@@ -159,6 +167,12 @@
             </header>
 
             {% if lot_day.notes %}<p class="px-3 pt-2 text-sm text-charcoal-light">{{ lot_day.notes }}</p>{% endif %}
+            {% if lot_day.lot.one_day and can_change %}
+            <form method="post" action="{% url 'training_lot_keep' lot_day.lot.pk %}" class="px-3 pt-2 text-sm text-sage">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ board_url }}">
+                This lot is for this day only. <button type="submit" class="link tap-pad">Keep as a lot</button>
+            </form>
+            {% endif %}
 
             {% if lot_day.missing %}
             <form method="post" action="{% url 'training_lot_day_horses' lot_day.pk %}" class="mx-3 mt-2 alert-warning text-sm">
@@ -170,7 +184,7 @@
             {% endif %}
 
             {% if lot_day.rows or can_change and lot_day.is_open %}
-            <ol class="divide-y divide-light-sage planner-drop-lot" data-drop data-ordered data-lot-day="{{ lot_day.pk }}" data-label="{{ lot_day.lot.name }}"{% if not lot_day.is_open %} data-closed{% endif %}>
+            <ol class="divide-y divide-light-sage planner-drop-lot{% if not lot_day.rows %} is-empty{% endif %}" data-drop data-ordered data-lot-day="{{ lot_day.pk }}" data-label="{{ lot_day.lot.name }}"{% if not lot_day.is_open %} data-closed{% endif %}>
                 {% for row in lot_day.rows %}
                 {# One horse: the name line, then the work-list line (redesign plan, A4 and C2). #}
                 <li class="lot-row" data-item data-row="{{ row.pk }}" data-name="{{ row.horse.name }}">
@@ -297,6 +311,7 @@
             </div>
         </section>
         {% endfor %}
+        {% if free_rows or no_lots %}{% include 'training/partials/planner_free.html' %}{% endif %}
     </div>
     {% endif %}
     </div>
@@ -319,5 +334,5 @@
     {% endif %}
 
 </div>
-{% if can_change and lot_days %}<script src="{% static_v 'js/planner_drag.js' %}"></script>{% endif %}
+{% if can_change and planning %}<script defer src="{% static_v 'js/planner_drag.js' %}"></script>{% endif %}
 {% endblock %}

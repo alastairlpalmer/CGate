@@ -15,5 +15,6 @@ opens the Move or give sheet; with View it opens the training profile.
     </span>
     {% if row.status == 'done' %}<span class="badge-success shrink-0">Done</span>{% elif row.status == 'not_done' %}<span class="badge-info shrink-0">Did not work</span>{% endif %}
     {% if row.leads %}<span class="planner-tag is-warn shrink-0" title="A second horse for this rider in {{ row.planner_lot.lot.name }}">leads</span>{% endif %}
-    {% if show_lot %}<span class="planner-tag shrink-0">{{ row.planner_lot.lot.name }}</span>{% endif %}
+    {% if show_lot %}<span class="planner-tag shrink-0">{% if row.planner_lot %}{{ row.planner_lot.lot.name }}{% else %}No lot{% endif %}</span>{% endif %}
+    {% if show_rider and row.rider_label %}<span class="planner-tag shrink-0">{{ row.rider_label }}</span>{% endif %}
 </a>

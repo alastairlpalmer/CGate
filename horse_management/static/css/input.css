@@ -3789,7 +3789,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     [data-drop]:not([data-ordered]) > [data-item].is-ghost { @apply hidden; }
     [data-drop].is-over { @apply outline-2 outline-dashed outline-forest outline-offset-[-2px] rounded-lg bg-hover-tint; }
     .planner-drop-col { @apply min-h-[52px]; }
-    .planner-drop-lot:empty { @apply min-h-[44px]; }
+    .planner-drop-lot.is-empty { @apply min-h-[52px] mx-2 mt-2 rounded-lg border border-dashed border-light-sage; }
     .planner-put { @apply mx-2 my-1.5 w-[calc(100%-1rem)] min-h-[44px] rounded-lg border border-dashed border-forest text-sm font-medium text-forest bg-white hover:bg-hover-tint; }
     [data-planner].is-saving { @apply opacity-70 pointer-events-none; }
 }

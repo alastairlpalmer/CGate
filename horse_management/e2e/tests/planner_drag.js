@@ -34,14 +34,18 @@ function row(horse, day) {
   return db(`from training.models import Activity; a = Activity.objects.get(horse_id=${horse}, date='${day}'); print(a.lot_day_id, a.rider_id or '')`);
 }
 
+// A drag as a hand does it: the target can move while the horse passes over
+// other lists (a lot grows with the preview), so look at it again on the way.
 async function drag(page, handle, target) {
   const g = await handle.boundingBox();
-  const t = await target.boundingBox();
   await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
   await page.mouse.down();
   await page.mouse.move(g.x + g.width / 2 + 5, g.y + g.height / 2 + 5, { steps: 3 });
-  await page.mouse.move(t.x + Math.min(60, t.width / 2), t.y + Math.min(12, t.height / 2), { steps: 30 });
-  await page.waitForTimeout(150);
+  for (let i = 0; i < 3; i += 1) {
+    const t = await target.boundingBox();
+    await page.mouse.move(t.x + Math.min(60, t.width / 2), t.y + Math.min(12, t.height / 2), { steps: 15 });
+    await page.waitForTimeout(120);
+  }
   await page.mouse.up();
 }
 
@@ -97,6 +101,30 @@ async function run(kind) {
     await settle(page);
     check(t('a drag into a grid cell sets the lot and the rider'), row(h0, d.day) === `${d.lotB} ${d.riderB}`, row(h0, d.day));
     await shot('3-grid');
+
+    // 4. Phase 3: + New lot for this day only, then drag a horse into it.
+    await board('lot');
+    await settle(page);
+    await page.locator('a', { hasText: '+ New lot' }).click();
+    await page.waitForSelector('#popup-body form');
+    await page.fill('#popup-body input[name="name"]', 'Plan D one day');
+    await page.selectOption('#popup-body select[name="work_type"]', { label: 'Canter' });
+    await page.locator('#popup-body button[type="submit"]').click();
+    await settle(page);
+    const oneDay = db(`from training.models import Lot; l = Lot.objects.get(name='Plan D one day'); print(l.one_day, l.days.get(date='${d.day}').pk)`).split(' ');
+    check(t('+ New lot makes a lot for this day only, on this board'), oneDay[0] === 'True', oneDay.join(' '));
+    const newList = page.locator(`[data-drop][data-lot-day="${oneDay[1]}"]`);
+    check(t('the new lot shows "This day only" and takes a drop'), await page.locator('text=This day only').first().isVisible() && await newList.count() === 1);
+    await page.waitForFunction(() => window.Sortable);
+    const bound = await newList.evaluate((el) => !!window.Sortable.get(el));
+    check(t('after the sheet saves, the new lot takes a drag with no reload'), bound);
+    await newList.scrollIntoViewIfNeeded();
+    const h2 = d.horses[2];
+    const from = page.locator(`[data-item]`, { has: page.locator('text=Planner D2') }).first();
+    await drag(page, from.locator('[data-grip]'), newList);
+    await settle(page);
+    check(t('a drag into the new, empty lot puts the horse there'), row(h2, d.day).split(' ')[0] === oneDay[1], row(h2, d.day));
+    await shot('4-new-lot');
   } else {
     await board('lot');
     await settle(page);

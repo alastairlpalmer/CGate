@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}New lot - Cgate{% endblock %}
+{% block content %}
+<div class="max-w-lg space-y-3">
+    <h1 class="page-title">New lot, {{ day|date:"D j M" }}</h1>
+    <div class="card">{% include 'training/partials/new_lot_form.html' %}</div>
+</div>
+{% endblock %}

@@ -7,12 +7,12 @@ lots across. A cell is the horse that rider takes in that lot.
         <thead>
             <tr>
                 <th scope="col"><span class="sr-only">Rider</span></th>
-                {% for lot_day in lot_days %}
+                {% for lot_day, cell in grid_rows.0.1 %}{% if lot_day %}
                 <th scope="col">
                     <span class="font-semibold text-charcoal">{{ lot_day.lot.name }}</span>{% if lot_day.start_time %} <span class="text-sage font-normal">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}
                     <span class="block text-xs text-sage font-normal">{{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %}{% if not lot_day.is_open %} &middot; {{ lot_day.get_status_display }}{% endif %}</span>
                 </th>
-                {% endfor %}
+                {% else %}<th scope="col"><span class="font-semibold text-charcoal">No lot</span></th>{% endif %}{% endfor %}
             </tr>
         </thead>
         <tbody>
@@ -23,7 +23,7 @@ lots across. A cell is the horse that rider takes in that lot.
                     <span class="block text-xs text-sage font-normal">{{ column.rows|length }} horse{{ column.rows|length|pluralize }}</span>
                 </th>
                 {% for lot_day, cell in cells %}
-                <td><div class="planner-cell{% if not cell %} is-empty{% endif %}" data-drop data-lot-day="{{ lot_day.pk }}" data-who="{% if column.key != 'none' %}{{ column.key }}{% endif %}" data-label="{{ column.name }}, {{ lot_day.lot.name }}"{% if not lot_day.is_open %} data-closed{% endif %}>{% for row in cell %}<div class="planner-item" data-item data-row="{{ row.pk }}" data-name="{{ row.horse.name }}">{% if can_change %}<button type="button" class="planner-grip" data-grip aria-label="Move {{ row.horse.name }}" title="Drag, or tap then tap where it goes"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg></button>{% endif %}{% include 'training/partials/planner_chip.html' with show_lot=False %}</div>{% endfor %}</div></td>
+                <td><div class="planner-cell{% if not cell %} is-empty{% endif %}" data-drop data-lot-day="{{ lot_day.pk }}" data-who="{% if column.key != 'none' %}{{ column.key }}{% endif %}" data-label="{{ column.name }}, {% if lot_day %}{{ lot_day.lot.name }}{% else %}no lot{% endif %}"{% if not lot_day.is_open %} data-closed{% endif %}>{% for row in cell %}<div class="planner-item" data-item data-row="{{ row.pk }}" data-name="{{ row.horse.name }}">{% if can_change %}<button type="button" class="planner-grip" data-grip aria-label="Move {{ row.horse.name }}" title="Drag, or tap then tap where it goes"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg></button>{% endif %}{% include 'training/partials/planner_chip.html' with show_lot=False %}{% include 'training/partials/planner_done.html' %}</div>{% endfor %}</div></td>
                 {% endfor %}
             </tr>
             {% endfor %}

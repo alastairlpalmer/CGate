@@ -1,0 +1,14 @@
+{% comment %}
+By lot: the horses on the board in no lot (docs/TRAINING_PLANNER_PLAN.md,
+phase 3, PL6). A yard with no lots plans here and in By rider.
+{% endcomment %}
+<section class="card" aria-labelledby="free-title">
+    <div class="planner-col-head">
+        <h2 id="free-title" class="font-semibold text-charcoal">Not in a lot</h2>
+        <span class="text-xs text-sage">{{ free_rows|length }} horse{{ free_rows|length|pluralize }}</span>
+    </div>
+    <ul class="planner-list planner-drop-col" data-drop data-lot-day="none" data-label="No lot">
+        {% for row in free_rows %}<li class="planner-item" data-item data-row="{{ row.pk }}" data-name="{{ row.horse.name }}">{% if can_change %}{% include 'training/partials/planner_grip.html' with name=row.horse.name %}{% endif %}{% include 'training/partials/planner_chip.html' with show_rider=True %}{% include 'training/partials/planner_done.html' %}</li>{% endfor %}
+    </ul>
+    {% if not free_rows %}<p class="px-3 pb-3 -mt-1 text-sm text-sage">No horses.</p>{% endif %}
+</section>

@@ -59,7 +59,7 @@
                 <tbody>
                     {% for row in column.rows %}
                     <tr>
-                        <td>{{ row.planner_lot.lot.name }}{% if row.planner_lot.start_time %} · {{ row.planner_lot.start_time|time:"H:i" }}{% endif %}</td>
+                        <td>{% if row.planner_lot %}{{ row.planner_lot.lot.name }}{% if row.planner_lot.start_time %} · {{ row.planner_lot.start_time|time:"H:i" }}{% endif %}{% else %}No lot{% endif %}</td>
                         <td>{% if row.leads %}leads {% endif %}{{ row.horse.name }}{% if row.status == 'not_done' %} — {{ row.get_reason_display }}{% endif %}{% if row.instructions %}<span class="todo">{{ row.instructions }}</span>{% endif %}</td>
                         <td>{{ row.work_type.name }}</td>
                         <td>{{ row.gear }}</td>
@@ -71,7 +71,7 @@
         </section>
         {% endfor %}
     </div>
-    {% elif lot_days %}
+    {% elif lot_days or free_rows %}
     <div class="lots">
         {% for lot_day in lot_days %}
         <section>
@@ -96,6 +96,25 @@
             </table>
         </section>
         {% endfor %}
+        {% if free_rows %}
+        <section>
+            <h2>Not in a lot</h2>
+            <table>
+                <thead><tr><th>#</th><th>Horse</th><th>Rider</th><th>Work</th><th class="tick">Done</th></tr></thead>
+                <tbody>
+                    {% for row in free_rows %}
+                    <tr>
+                        <td class="n">{{ forloop.counter }}</td>
+                        <td>{{ row.horse.name }}{% if row.status == 'not_done' %} — {{ row.get_reason_display }}{% endif %}{% if row.instructions %}<span class="todo">{{ row.instructions }}</span>{% endif %}</td>
+                        <td>{{ row.rider_label }}</td>
+                        <td>{{ row.work_type.name }}</td>
+                        <td class="tick">{% if row.status == 'done' %}✓{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+        {% endif %}
     </div>
     {% else %}
     <p>No board for this date.</p>
