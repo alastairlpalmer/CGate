@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from health.forms import ActiveHorseFormMixin
+from organisations.forms import UniqueInYardFormMixin
 from organisations.people import members
 
 from .models import (
@@ -209,7 +210,7 @@ class BulkActivityForm(ActivityRulesMixin, forms.ModelForm):
         self._setup_activity_fields()
 
 
-class WorkTypeForm(forms.ModelForm):
+class WorkTypeForm(UniqueInYardFormMixin, forms.ModelForm):
     class Meta:
         model = WorkType
         fields = ['name', 'kind', 'effort', 'default_minutes', 'price', 'position']
@@ -248,7 +249,7 @@ class WorkTypeForm(forms.ModelForm):
 # ─── Phase 2a: lots, training status, the board setting ─────────────
 
 
-class LotForm(forms.ModelForm):
+class LotForm(UniqueInYardFormMixin, forms.ModelForm):
     class Meta:
         model = Lot
         fields = ['name', 'usual_work_type', 'usual_time', 'position', 'notes']
@@ -375,7 +376,7 @@ class LotDayForm(forms.ModelForm):
 
 # ─── Phase 3: venues, riders, the week plan ──────────────────────────
 
-class VenueForm(forms.ModelForm):
+class VenueForm(UniqueInYardFormMixin, forms.ModelForm):
     class Meta:
         model = Venue
         fields = ['name', 'surface', 'position']

@@ -4,7 +4,7 @@ from django.db import models
 from django.utils import timezone
 
 from core.fields import EncryptedTextField
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager
 from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
@@ -78,7 +78,7 @@ class XeroContactMapping(models.Model):
         on_delete=models.CASCADE,
         related_name='xero_contact',
     )
-    xero_contact_id = models.CharField(max_length=100, unique=True)
+    xero_contact_id = models.CharField(max_length=100)
     xero_contact_name = models.CharField(max_length=200)
     # The Xero organisation the contact is in. A contact ID from another
     # organisation is no use for a push, so connecting to a different
@@ -88,6 +88,7 @@ class XeroContactMapping(models.Model):
 
     class Meta:
         verbose_name = 'Xero Contact Mapping'
+        constraints = [unique_in_yard('xero_contact_id', name='xerocontact_id_unique_in_yard')]
 
     def __str__(self):
         return f'{self.owner} → {self.xero_contact_name}'
