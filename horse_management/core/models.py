@@ -3065,18 +3065,22 @@ class BackupRun(models.Model):
 
 
 class ScheduledRun(models.Model):
-    """One day's run of one scheduled task (core/jobs.py).
+    """One day's run of one scheduled task for one yard (core/jobs.py).
 
-    The unique (task, day) pair is the claim that stops a task running
+    The unique (yard, task, day) set is the claim that stops a task running
     twice: a second beat process or a redelivered message finds the row
     taken. The rows also answer "when did this task last run?". Rows older
     than SCHEDULED_RUN_RETENTION_DAYS are removed by the nightly purge.
+
+    An install-wide task (organisations/background.py) has no yard.
     """
 
     class Status(models.TextChoices):
         RUNNING = 'running', 'Running'
         SUCCESS = 'success', 'Finished'
         FAILED = 'failed', 'Failed'
+
+    organisation = organisation_key(null=True)
 
     task_name = models.CharField(max_length=200)
     run_key = models.CharField(max_length=20, help_text='The local date of the run.')
@@ -3089,7 +3093,13 @@ class ScheduledRun(models.Model):
     class Meta:
         ordering = ['-started_at']
         constraints = [
-            models.UniqueConstraint(fields=['task_name', 'run_key'], name='one_scheduled_run_per_day'),
+            unique_in_yard('task_name', 'run_key', name='one_scheduled_run_per_day_in_yard'),
+            # NULL is never equal to NULL, so the rule above does not stop
+            # two runs of an install-wide task.
+            models.UniqueConstraint(
+                fields=['task_name', 'run_key'], condition=models.Q(organisation__isnull=True),
+                name='one_install_wide_run_per_day',
+            ),
         ]
 
     def __str__(self):

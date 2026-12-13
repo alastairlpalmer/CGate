@@ -152,11 +152,11 @@ def _check_scheduled_tasks():
     limit = timedelta(hours=settings.SCHEDULED_TASK_STALE_HOURS)
     if timezone.now() - latest > limit:
         return 'stale'
-    # One task that fails every day must not hide behind the others that
-    # succeed. "Run again" on Background tasks clears it.
-    from ..jobs import last_runs
+    # One task that fails every day, for one yard, must not hide behind
+    # the others that succeed. "Run again" on Background tasks clears it.
+    from ..jobs import failed_latest_runs
 
-    if any(run.status == ScheduledRun.Status.FAILED for run in last_runs().values()):
+    if failed_latest_runs().exists():
         return 'failed'
     return 'ok'
 

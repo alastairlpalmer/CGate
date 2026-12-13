@@ -27,6 +27,7 @@ from core.models import (
     Placement,
     RateType,
 )
+from organisations.commands import YardCommandMixin
 from organisations.fields import current_or_default_organisation_id
 
 # ---------------------------------------------------------------------------
@@ -428,7 +429,7 @@ def normalise_horse_name_for_matching(name: str) -> str:
 # Main command
 # ===================================================================
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = 'Import horse data from the two CSV files into the database.'
 
     def add_arguments(self, parser):

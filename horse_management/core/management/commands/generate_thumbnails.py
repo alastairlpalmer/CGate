@@ -8,9 +8,10 @@ changing THUMB_SIZE).
 from django.core.management.base import BaseCommand
 
 from core.models import Horse
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Generate square avatar thumbnails for horse photos that lack one."
 
     def add_arguments(self, parser):

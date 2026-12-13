@@ -143,9 +143,16 @@ def ensure_policies(using=DEFAULT_DB_ALIAS):
             [POLICY],
         )
         with_policy = {row[0] for row in cursor.fetchall()}
+        cursor.execute(
+            "SELECT table_name, column_name FROM information_schema.columns "
+            "WHERE table_schema = current_schema()"
+        )
+        columns = set(cursor.fetchall())
         for table, column in yard_tables():
-            if table not in state:
-                continue  # not made in this database
+            if table not in state or (table, column) not in columns:
+                # Not made in this database, or migrated back to before
+                # its yard key.
+                continue
             on, forced = state[table]
             if table not in with_policy:
                 cursor.execute(

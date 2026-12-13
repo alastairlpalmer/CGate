@@ -47,3 +47,12 @@ class OrganisationsConfig(AppConfig):
             sender=self,
             dispatch_uid='organisations_rls_policies',
         )
+
+        # A queued task carries the current yard (organisations/background.py).
+        from celery.signals import before_task_publish
+
+        from organisations import background
+
+        before_task_publish.connect(
+            background.add_yard_header, weak=False, dispatch_uid='organisations_yard_header',
+        )

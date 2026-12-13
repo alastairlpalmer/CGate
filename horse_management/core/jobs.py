@@ -15,11 +15,14 @@ horse_management/celery.py). That gives each one three things:
    log and nothing else.
 
 3. **Once a day for scheduled tasks.** A task in ``CELERY_BEAT_SCHEDULE``
-   first claims a ``ScheduledRun`` row for (task, today). A second beat
-   process, a redelivered message or a manual "run" from the Django admin
-   finds the claim taken and does nothing. A failed run gives up its claim,
-   so **Run again** works the same day. The rows also show when each task
-   last ran, which the health check and the Background Tasks page use.
+   first claims a ``ScheduledRun`` row for (yard, task, today). A second
+   beat process, a redelivered message or a manual "run" from the Django
+   admin finds the claim taken and does nothing. A failed run gives up its
+   claim, so **Run again** works the same day. The rows also show when each
+   task last ran, which the health check and the Background Tasks page use.
+
+Each task also runs in the yard that queued it, and each scheduled task
+runs once for each yard (organisations/background.py).
 
 Calling a task as a plain function (``send_vaccination_reminders()``, as
 the tests and the inline invoice send do) skips all three: the claim and
@@ -53,6 +56,22 @@ def scheduled_task_names():
     return {entry['task'] for entry in settings.CELERY_BEAT_SCHEDULE.values()}
 
 
+def is_install_wide(task_name):
+    from organisations.background import is_install_wide
+
+    return is_install_wide(task_name)
+
+
+def _yard_of_task(task):
+    """The yard a task runs in: the one in its header (organisations/
+    background.py), or None. An install-wide task has no yard."""
+    from organisations.background import yard_of
+
+    if is_install_wide(task.name):
+        return None
+    return yard_of(task.request)
+
+
 class ReliableTask(Task):
     autoretry_for = RETRYABLE_ERRORS
     max_retries = 3
@@ -61,11 +80,25 @@ class ReliableTask(Task):
     retry_jitter = True
 
     def __call__(self, *args, **kwargs):
+        from organisations.context import organisation_context
+
+        organisation_id = _yard_of_task(self)
+        if organisation_id is None:
+            return self._run(None, args, kwargs)
+        with organisation_context(organisation_id):
+            return self._run(organisation_id, args, kwargs)
+
+    def _run(self, organisation_id, args, kwargs):
+        from organisations.background import queue_for_each_yard
+
         task_id = self.request.id
         if not task_id or self.name not in scheduled_task_names():
             return super().__call__(*args, **kwargs)
         try:
-            run = claim_scheduled_run(self.name, task_id)
+            if organisation_id is None and not is_install_wide(self.name):
+                # Beat's copy: one copy for each yard does the work.
+                return queue_for_each_yard(self, args, kwargs)
+            run = claim_scheduled_run(self.name, task_id, organisation_id)
         except RETRYABLE_ERRORS as exc:
             # autoretry_for covers the task body only, not this claim.
             raise self.retry(exc=exc)
@@ -96,8 +129,9 @@ def _run_key(task_name=None):
     return timezone.localdate().isoformat()
 
 
-def claim_scheduled_run(task_name, task_id):
-    """Claim today's run of a scheduled task. None if another copy has it.
+def claim_scheduled_run(task_name, task_id, organisation_id=None):
+    """Claim today's run of a scheduled task for a yard (None: an
+    install-wide task). None if another copy has it.
 
     The same task id may take its own claim back: that is a retry, or the
     broker redelivering the message after the worker died (acks_late).
@@ -108,18 +142,19 @@ def claim_scheduled_run(task_name, task_id):
     from core.models import ScheduledRun
 
     key = _run_key(task_name)
+    this_run = {'task_name': task_name, 'run_key': key, 'organisation_id': organisation_id}
     try:
         with transaction.atomic():
-            return ScheduledRun.objects.create(task_name=task_name, run_key=key, task_id=task_id)
+            return ScheduledRun.objects.create(task_id=task_id, **this_run)
     except IntegrityError:
         pass
-    claimed = ScheduledRun.objects.filter(task_name=task_name, run_key=key).filter(
+    claimed = ScheduledRun.objects.filter(**this_run).filter(
         Q(task_id=task_id) | Q(status=ScheduledRun.Status.FAILED)
     ).update(task_id=task_id, status=ScheduledRun.Status.RUNNING,
              started_at=timezone.now(), finished_at=None, result='')
     if not claimed:
         return None
-    return ScheduledRun.objects.get(task_name=task_name, run_key=key)
+    return ScheduledRun.objects.get(**this_run)
 
 
 def finish_scheduled_run(run, result):
@@ -138,7 +173,12 @@ def finish_scheduled_run(run, result):
 def record_failure(task, exc, task_id, args, kwargs, einfo):
     from core.models import FailedTask, ScheduledRun
 
+    # The yard of the task: on_failure runs after __call__, when the yard
+    # is no longer current. None: an install-wide task, or beat's copy of
+    # a scheduled task; only the platform sees it.
+    organisation_id = _yard_of_task(task)
     FailedTask.objects.create(
+        organisation_id=organisation_id,
         task_name=task.name,
         task_id=task_id or '',
         args=list(args or []),
@@ -148,7 +188,9 @@ def record_failure(task, exc, task_id, args, kwargs, einfo):
         retries=task.request.retries,
     )
     if task.name in scheduled_task_names():
-        ScheduledRun.objects.filter(task_name=task.name, task_id=task_id).update(
+        ScheduledRun.objects.filter(
+            task_name=task.name, task_id=task_id, organisation_id=organisation_id,
+        ).update(
             status=ScheduledRun.Status.FAILED, finished_at=timezone.now(),
             result=f'{type(exc).__name__}: {exc}'[:500],
         )
@@ -176,17 +218,46 @@ def ping_heartbeat(task_name):
 
 
 def run_again(failed):
-    """Queue a failed task again with its original arguments."""
+    """Queue a failed task again with its original arguments, in its yard."""
     from celery import current_app
 
-    current_app.send_task(failed.task_name, args=failed.args, kwargs=failed.kwargs)
+    from organisations.background import HEADER
+
+    options = {}
+    if failed.organisation_id is not None and not is_install_wide(failed.task_name):
+        options['headers'] = {HEADER: failed.organisation_id}
+    current_app.send_task(failed.task_name, args=failed.args, kwargs=failed.kwargs, **options)
 
 
-def last_runs():
-    """The newest ScheduledRun of each scheduled task, by task name."""
+def last_runs(runs=None):
+    """The newest ScheduledRun of each scheduled task, by task name.
+
+    ``runs``: the rows to look in, for example one yard's
+    (``for_current_yard``). All rows when not given.
+    """
     from core.models import ScheduledRun
 
+    if runs is None:
+        runs = ScheduledRun.objects.all()
     latest = {}
-    for run in ScheduledRun.objects.order_by('-started_at')[:500]:
+    for run in runs.order_by('-started_at')[:500]:
         latest.setdefault(run.task_name, run)
     return latest
+
+
+def failed_latest_runs():
+    """The failed ScheduledRun rows that are the newest of their task in
+    their yard: a task that fails each day for one yard must not hide
+    behind its runs for the other yards."""
+    from django.db.models import Exists, OuterRef, Value
+    from django.db.models.functions import Coalesce
+
+    from core.models import ScheduledRun
+
+    # 0 for no yard (an install-wide task): no yard has id 0, and NULL is
+    # not equal to NULL in SQL.
+    with_yard = ScheduledRun.objects.annotate(yard=Coalesce('organisation_id', Value(0)))
+    newer = with_yard.filter(
+        task_name=OuterRef('task_name'), yard=OuterRef('yard'), started_at__gt=OuterRef('started_at'),
+    )
+    return with_yard.filter(status=ScheduledRun.Status.FAILED).exclude(Exists(newer))
