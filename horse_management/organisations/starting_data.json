@@ -1,0 +1,444 @@
+{
+ "core.Role": [
+  {
+   "name": "Administrator",
+   "description": "Full access to everything, including user and role management.",
+   "is_system": true,
+   "access": {}
+  },
+  {
+   "name": "Viewer",
+   "description": "Read-only across the yard, plus recording health and breeding.",
+   "is_system": false,
+   "access": {
+    "breeding": "full",
+    "charges": "view",
+    "costs": "hidden",
+    "dashboard": "full",
+    "feed": "view",
+    "finances": "full",
+    "health": "full",
+    "horses": "view",
+    "invoices": "view",
+    "locations": "view",
+    "owners": "view",
+    "settings": "hidden",
+    "training": "view",
+    "users": "hidden",
+    "xero": "view"
+   }
+  },
+  {
+   "name": "Farrier",
+   "description": "A visiting farrier: their own visit page only.",
+   "is_system": false,
+   "access": {
+    "breeding": "hidden",
+    "charges": "hidden",
+    "costs": "hidden",
+    "dashboard": "hidden",
+    "farrier_portal": "full",
+    "feed": "hidden",
+    "finances": "hidden",
+    "health": "hidden",
+    "horses": "hidden",
+    "invoices": "hidden",
+    "locations": "hidden",
+    "owners": "hidden",
+    "settings": "hidden",
+    "users": "hidden",
+    "xero": "hidden"
+   }
+  },
+  {
+   "name": "Yard staff",
+   "description": "Grooms and yard staff. Opens on the Yard page. A cost they put in goes to the Office to approve.",
+   "is_system": false,
+   "access": {
+    "breeding": "hidden",
+    "charge_requests": "full",
+    "charges": "hidden",
+    "costs": "hidden",
+    "cvet": "hidden",
+    "dashboard": "full",
+    "farrier_portal": "hidden",
+    "feed": "full",
+    "finances": "hidden",
+    "health": "full",
+    "horses": "view",
+    "invoices": "hidden",
+    "locations": "view",
+    "owners": "hidden",
+    "settings": "hidden",
+    "staff": "hidden",
+    "staff_hours": "hidden",
+    "training": "hidden",
+    "users": "hidden",
+    "xero": "hidden"
+   }
+  },
+  {
+   "name": "Yard manager",
+   "description": "Runs the yard: all of the Yard, Training and Breeding; sees Owners and Staff. A cost they put in goes to the Office to approve.",
+   "is_system": false,
+   "access": {
+    "breeding": "full",
+    "charge_requests": "full",
+    "charges": "hidden",
+    "costs": "hidden",
+    "cvet": "hidden",
+    "dashboard": "full",
+    "farrier_portal": "hidden",
+    "feed": "full",
+    "finances": "hidden",
+    "health": "full",
+    "horses": "full",
+    "invoices": "hidden",
+    "locations": "full",
+    "owners": "view",
+    "settings": "hidden",
+    "staff": "view",
+    "staff_hours": "hidden",
+    "training": "full",
+    "users": "hidden",
+    "xero": "hidden"
+   }
+  },
+  {
+   "name": "Office",
+   "description": "The office: owners, invoices, charges, costs, the finances, Xero and staff. Opens on the Office page.",
+   "is_system": false,
+   "access": {
+    "breeding": "hidden",
+    "charge_requests": "hidden",
+    "charges": "full",
+    "costs": "full",
+    "cvet": "hidden",
+    "dashboard": "full",
+    "farrier_portal": "hidden",
+    "feed": "hidden",
+    "finances": "full",
+    "health": "hidden",
+    "horses": "hidden",
+    "invoices": "full",
+    "locations": "hidden",
+    "owners": "full",
+    "settings": "hidden",
+    "staff": "full",
+    "staff_hours": "full",
+    "training": "hidden",
+    "users": "hidden",
+    "xero": "full"
+   }
+  },
+  {
+   "name": "Vet",
+   "description": "A vet from the practice: C-vet only.",
+   "is_system": false,
+   "access": {
+    "breeding": "hidden",
+    "charges": "hidden",
+    "costs": "hidden",
+    "cvet": "full",
+    "dashboard": "hidden",
+    "farrier_portal": "hidden",
+    "feed": "hidden",
+    "finances": "hidden",
+    "health": "hidden",
+    "horses": "hidden",
+    "invoices": "hidden",
+    "locations": "hidden",
+    "owners": "hidden",
+    "settings": "hidden",
+    "users": "hidden",
+    "xero": "hidden"
+   }
+  },
+  {
+   "name": "Trainer",
+   "description": "Runs the horses day to day: horses, locations, health, breeding, feed and training. No owners, money or settings.",
+   "is_system": false,
+   "access": {
+    "breeding": "full",
+    "charges": "hidden",
+    "costs": "hidden",
+    "cvet": "hidden",
+    "dashboard": "full",
+    "farrier_portal": "hidden",
+    "feed": "full",
+    "finances": "hidden",
+    "health": "full",
+    "horses": "full",
+    "invoices": "hidden",
+    "locations": "full",
+    "owners": "hidden",
+    "settings": "hidden",
+    "training": "full",
+    "users": "hidden",
+    "xero": "hidden"
+   }
+  }
+ ],
+ "billing.ServiceItem": [
+  {
+   "name": "Vaccination - Flu",
+   "category": "vaccination",
+   "farrier_work": "",
+   "price": "50.00",
+   "sort_order": 0,
+   "is_active": true
+  },
+  {
+   "name": "Worm test (egg count)",
+   "category": "egg_count",
+   "farrier_work": "",
+   "price": "12.00",
+   "sort_order": 1,
+   "is_active": true
+  },
+  {
+   "name": "Wormer - Equimax",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "17.00",
+   "sort_order": 2,
+   "is_active": true
+  },
+  {
+   "name": "VET Wormers - Aloquantel",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "18.00",
+   "sort_order": 3,
+   "is_active": true
+  },
+  {
+   "name": "VET Wormers - Equest",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "20.00",
+   "sort_order": 4,
+   "is_active": true
+  },
+  {
+   "name": "VET Wormers - Panacur",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "21.50",
+   "sort_order": 5,
+   "is_active": true
+  },
+  {
+   "name": "VET Wormers - Pramox",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "29.00",
+   "sort_order": 6,
+   "is_active": true
+  },
+  {
+   "name": "Strongid P (pyrantel)",
+   "category": "worming",
+   "farrier_work": "",
+   "price": "15.00",
+   "sort_order": 7,
+   "is_active": true
+  },
+  {
+   "name": "Trim",
+   "category": "farrier",
+   "farrier_work": "trim",
+   "price": "45.00",
+   "sort_order": 8,
+   "is_active": true
+  },
+  {
+   "name": "Front shoes",
+   "category": "farrier",
+   "farrier_work": "front_shoes",
+   "price": "45.00",
+   "sort_order": 9,
+   "is_active": true
+  },
+  {
+   "name": "Shoes all",
+   "category": "farrier",
+   "farrier_work": "full_set",
+   "price": "108.00",
+   "sort_order": 10,
+   "is_active": true
+  },
+  {
+   "name": "Transport",
+   "category": "transport",
+   "farrier_work": "",
+   "price": "100.00",
+   "sort_order": 11,
+   "is_active": true
+  }
+ ],
+ "training.WorkType": [
+  {
+   "name": "Walk",
+   "kind": "ridden",
+   "effort": 1,
+   "position": 10,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Walk and trot",
+   "kind": "ridden",
+   "effort": 1,
+   "position": 20,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Hack",
+   "kind": "ridden",
+   "effort": 1,
+   "position": 30,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Canter",
+   "kind": "ridden",
+   "effort": 2,
+   "position": 40,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Schooling",
+   "kind": "ridden",
+   "effort": 2,
+   "position": 50,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Jumping",
+   "kind": "ridden",
+   "effort": 2,
+   "position": 60,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Fast work",
+   "kind": "ridden",
+   "effort": 3,
+   "position": 70,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Interval training",
+   "kind": "ridden",
+   "effort": 3,
+   "position": 80,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Horse walker",
+   "kind": "not_ridden",
+   "effort": 1,
+   "position": 90,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Walk in hand",
+   "kind": "not_ridden",
+   "effort": 1,
+   "position": 100,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Lunge",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 110,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Long reining",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 120,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Loose school",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 130,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Treadmill",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 140,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Water walker",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 150,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Swim",
+   "kind": "not_ridden",
+   "effort": 2,
+   "position": 160,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Rest day",
+   "kind": "rest",
+   "effort": 0,
+   "position": 170,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  },
+  {
+   "name": "Box rest",
+   "kind": "rest",
+   "effort": 0,
+   "position": 180,
+   "default_minutes": null,
+   "price": null,
+   "is_active": true
+  }
+ ]
+}
