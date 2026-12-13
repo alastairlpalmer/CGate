@@ -47,8 +47,10 @@ class DiaryTests(TestCase):
         for number in range(12):
             HorseNote.objects.create(horse=self.horse, text=f'Note number {number:02d}.')
         response = self.client.get(self.page)
+        # The card shows 10. The Timeline shows all 12 (core/horse_record.py).
+        self.assertEqual([note.text for note in response.context['diary_notes']][-1], 'Note number 02.')
         self.assertContains(response, 'Note number 11.')
-        self.assertNotContains(response, 'Note number 01.')
+        self.assertContains(response, 'Note number 01.', count=1)
         self.assertContains(response, 'The 10 newest notes are shown.')
 
     def test_view_only_reads_and_cannot_change(self):

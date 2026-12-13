@@ -59,14 +59,15 @@ class OnePlaceTests(Base):
         self.assertIn('Lineage notes', body)
         self.assertIn('By Galileo<br>out of Urban Sea', body)
 
-    def test_no_training_or_breeding_twice(self):
+    def test_breeding_is_on_the_timeline(self):
+        # The Timeline is the full record (docs/HORSE_TIMELINE_RECORD.md):
+        # this replaces review A3, which left breeding out.
         mare = self.horse('Clover', sex='mare')
         BreedingRecord.objects.create(mare=mare, stallion_name='Hip Hop',
                                       date_covered=self.today - timedelta(days=16), status='covered')
         response = self.page(mare)
         kinds = {e['type'] for e in response.context['timeline_events']}
-        self.assertNotIn('breeding', kinds)
-        self.assertNotIn('training', kinds)
+        self.assertIn('breeding', kinds)
 
     def test_foal_record_has_no_sex_or_chip_column(self):
         mare = self.horse('Dam', sex='mare')
