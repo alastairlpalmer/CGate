@@ -1474,6 +1474,66 @@ TOPIC_PAGES = {
         'updated': date(2026, 12, 13),
         'cta_title': 'See your ponies and patrons in Cgate',
     },
+    # Owner updates, for every kind of yard (13 December 2026: "continue improving the website"). All true of
+    # the app today, with Owner updates on (it is in production): docs/OWNER_UPDATES.md, sections 1 to 6.
+    'horse-owner-updates': {
+        'area': 'office', 'label': 'Owner updates',
+        'title': 'Horse owner updates: photos and news for every owner | Cgate',
+        'description': 'Each week Cgate drafts an update for each horse from your records. Add your word and photos, '
+                       'then send it to every owner. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Horse owner updates',
+        'intro': 'Owners want to hear about their horse. Each week Cgate drafts an update for each horse from what '
+                 'the yard recorded. Add your word and photos, and send it to every owner.',
+        'owner_view': OWNER_VIEW, 'owner_view_first': True,
+        'roles_title': 'What the yard does, and what the owner gets',
+        'roles': [
+            ('The yard', ['Each Friday, a draft for each horse from the week\'s records',
+                          'Moves, the farrier, vaccinations and worming go in by themselves',
+                          'A vet visit, a new condition or a large cost waits for your own word',
+                          'Add your word, plans, photos and a voice note',
+                          'A quick update for one horse or many, from your phone',
+                          'Nothing is sent until you send it']),
+            ('The owner', ['One email with all their horses\' updates',
+                           'Up to 3 photos in the email, and the rest on their own page',
+                           'Their own page for each horse, with no password',
+                           'Replies go straight to the yard',
+                           'Nothing arrives at night: quiet hours hold it until the morning']),
+        ],
+        'steps': [
+            ('Cgate drafts it', 'Each Friday morning, a draft for each horse covers the last 7 days: moves, the '
+                                'farrier, vaccinations, worming and photos.'),
+            ('You add your word', 'Read the drafts, and add your word, plans and photos. A vet visit or a large '
+                                  'cost waits for your word before it can go.'),
+            ('Every owner gets it', 'One email for each owner, with all their horses. Its link opens their own '
+                                    'page, with every update and photo.'),
+        ],
+        'points_title': 'What is in owner updates',
+        'points': ['A weekly draft for each horse', 'Quick updates from your phone, with photos and a voice note',
+                   'Race entries, declarations and results', 'Every co-owner gets it', 'Quiet hours at night',
+                   'Share from your phone when an owner has no email'],
+        'videos': ['office'],
+        'faq': [
+            ('Does Cgate send updates by itself?',
+             'No. Cgate drafts them. A person reads each one and sends it.'),
+            ('What goes in the weekly draft?',
+             'The last 7 days from your records: moves, the farrier, vaccinations, worming and photos. A vet visit, '
+             'a new condition or a large cost waits for your own word, and the amount is not in the text.'),
+            ('Do co-owners get it too?',
+             'Yes. Every owner of the horse gets it, not only the main contact. An owner of several horses gets one '
+             'email with all of them.'),
+            ('What if an owner has no email address?',
+             'Share the update from your phone instead, by WhatsApp or a text message, then mark it as shared.'),
+            ('Can an owner reply?', 'Yes. Replies go to your yard\'s email address.'),
+            ('How long does the owner\'s link work?',
+             'For 90 days after the last update that carried it, and only while they own the horse. You can stop an '
+             'owner\'s links at any time, for example after a sale.'),
+            ('What does it cost?',
+             f'Owner updates are in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+        ],
+        'og_image_alt': 'Cgate: horse owner updates. The update email and the owner\'s own page, in an example yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See an owner update from your own yard',
+    },
 }
 
 

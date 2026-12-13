@@ -1194,6 +1194,23 @@ class TopicPageTests(TestCase):
         # Linked from the other search pages and the footer.
         self.assertIn('href="/polo-yard-software/"', self.client.get('/racing-yard-software/').content.decode())
 
+    def test_the_owner_updates_page_says_a_person_sends_each_one(self):
+        # 13 December 2026 ("continue improving the website"): a search page for owner updates.
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['horse-owner-updates']
+        html = self.client.get('/horse-owner-updates/').content.decode()
+        self.assertIn(escape('What the yard does, and what the owner gets'), html)
+        for title, points in page['roles']:
+            for point in points:
+                self.assertIn(escape(point), html)
+        self.assertIn('Nothing is sent until you send it', html)
+        self.assertIn('No. Cgate drafts them. A person reads each one and sends it.', html)
+        self.assertIn('What your owners see', html)  # the email and the owner's page
+        # The Office page lists it under Read next.
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/horse-owner-updates/"', office)
+
     def test_your_data_says_how_records_are_kept_safe(self):
         # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
         # today: no hosting region, no certifications, no security.txt (not live).
@@ -1233,7 +1250,7 @@ class TopicPageTests(TestCase):
             self.assertIn('See the photos and every update for Copper Comet', html, path)
             self.assertIn('Reply to this email to answer the yard.', html, path)
             self.assertIn(escape(OWNER_VIEW['caption']), html, path)
-        # Only those two pages.
+        # Not on Home or the Yard page (the owner updates page has it too).
         self.assertNotIn('What your owners see', self.client.get('/').content.decode())
         self.assertNotIn('What your owners see',
                          self.client.get(reverse('marketing:feature', args=['yard'])).content.decode())

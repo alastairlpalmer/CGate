@@ -19,7 +19,7 @@ PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
 PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
           '/livery-yard-invoicing/', '/how-to-choose-livery-yard-software/', '/livery-yard-spreadsheet/',
-          '/racing-yard-software/', '/polo-yard-software/', '/pricing/', '/about/', '/your-data/', '/contact/',
+          '/racing-yard-software/', '/polo-yard-software/', '/horse-owner-updates/', '/pricing/', '/about/', '/your-data/', '/contact/',
           '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
@@ -237,6 +237,7 @@ class PageHeadTests(TestCase):
             '/racing-yard-software/': 'og/racing-yard-software.jpg',
             '/polo-yard-software/': 'og/polo-yard-software.jpg',
             '/your-data/': 'og/your-data.jpg',
+            '/horse-owner-updates/': 'og/horse-owner-updates.jpg',
         }
         for path, picture in pictures.items():
             html = self.html(path, PREVIEW)
@@ -254,7 +255,7 @@ class PageHeadTests(TestCase):
                                                         'xero-for-livery-yards', 'livery-yard-invoicing',
                                                         'how-to-choose-livery-yard-software',
                                                         'livery-yard-spreadsheet', 'racing-yard-software',
-                                                        'polo-yard-software', 'your-data')]:
+                                                        'polo-yard-software', 'your-data', 'horse-owner-updates')]:
             path = finders.find(f'marketing/{name}')
             self.assertIsNotNone(path, name)
             with Image.open(path) as picture:
