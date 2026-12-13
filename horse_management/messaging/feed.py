@@ -12,6 +12,8 @@ A fixed format, no AI (docs/MESSAGING_CAPTURE_PLAN.md, "Feed"):
   it is hay. With a bag, kg or tonne and no feed, the bot asks.
 - Field: the name of a location of the yard, or part of it. The names come
   from the yard's own locations; none is in this code.
+- "fed yesterday 1 large bale top field": the day before. With no day, today.
+- "fed today" alone: the list of the feed outs of today.
 
 The person confirms with a button before the record is saved. The saved
 record is a ``billing.FeedOut``, the same as the Feed out form makes, with
@@ -49,6 +51,7 @@ _WORDS = {
 }
 _QUANTITY = re.compile(
     r'^(?:(\d+(?:[.,]\d+)?)|(' + '|'.join(_WORDS) + r')\b(?:\s+an?\b)?)\s*', re.I)
+_DAY = re.compile(r'^(yesterday|today)\b[\s:,-]*', re.I)
 # The longest names first. '' is "bale" alone: the person selects which.
 _UNITS = (
     (r'large\s+square\s+bales?', FeedUnit.LARGE_SQUARE),
@@ -105,7 +108,7 @@ def parse(text):
     start = _START.match(text or '')
     if start is None:
         return None
-    rest = text[start.end():]
+    rest = _DAY.sub('', text[start.end():], count=1)
     number = _QUANTITY.match(rest)
     if number is None:
         return None
@@ -127,6 +130,36 @@ def parse(text):
     place = re.sub(r'^(?:to|in|into|at|for|@)\b\s*', '', rest, flags=re.I)
     place = re.sub(r'^the\b\s*', '', place, flags=re.I).strip(' .,!')
     return quantity, unit, feed_type, place
+
+
+def days_back(text):
+    """1 for "fed yesterday ...", else 0."""
+    start = _START.match(text or '')
+    day = _DAY.match(text[start.end():]) if start else None
+    return 1 if day and day.group(1).lower() == 'yesterday' else 0
+
+
+def describe(feed_out):
+    """"1 large bale of hay", for a saved feed out."""
+    amount = feed_out.quantity or ''
+    if not amount and feed_out.quantity_numeric is not None:
+        one, many = _UNIT_WORDS.get(feed_out.unit, ('', ''))
+        number = feed_out.quantity_numeric.normalize()
+        amount = f"{number:f} {one if number == 1 else many}".strip()
+    name = _FEED_WORDS.get(feed_out.feed_type, feed_out.feed_type)
+    return f'{amount} of {name}' if amount else name
+
+
+def _today_list(link):
+    if not (link.user.is_active and has_feature_access(link.user, 'feed')):
+        return _reply('Your role in Cgate cannot see feed.')
+    today = timezone.localdate()
+    rows = list(FeedOut.objects.filter(date=today).select_related('location').order_by('location__name', 'pk')[:40])
+    if not rows:
+        return _reply('No feed out is recorded for today.')
+    lines = [f'Feed out today: {len(rows)}']
+    lines += [f'• {row.location.name}: {describe(row)}' for row in rows]
+    return _reply('\n'.join(lines))
 
 
 def _looks_like_feed(text):
@@ -153,6 +186,8 @@ def _place_label(location, with_site):
 def new(link, text, message_ref):
     """The reply to a text that is a feed out, or None when the text is not
     one (it is then a note or the name of a horse)."""
+    if re.fullmatch(r'\s*(?:fed|feed)\s+today\s*\??\s*', text or '', re.I):
+        return _today_list(link)
     parsed = parse(text)
     if parsed is None:
         return _reply(FORMAT) if _looks_like_feed(text) else None
@@ -173,6 +208,7 @@ def new(link, text, message_ref):
     capture = _new_capture(
         link, Capture.Kind.FEED, message_ref, text=text[:500], state=Capture.State.NEEDS_DETAILS,
         quantity=quantity, unit=unit, feed_type=feed_type, location=found[0] if len(found) == 1 else None,
+        data={'days_back': days_back(text)},
     )
     if capture is None:
         return None
@@ -207,7 +243,8 @@ def _summary(capture):
 
 
 def _day(capture):
-    return timezone.localtime(capture.created_at).date()
+    back = int((capture.data or {}).get('days_back') or 0)
+    return timezone.localtime(capture.created_at).date() - timedelta(days=back)
 
 
 def _step(capture, replace=False):

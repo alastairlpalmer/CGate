@@ -1,0 +1,65 @@
+{% load static %}{% comment %}
+What an owner sees (content.OWNER_VIEW, your request of 13 December 2026):
+the update email and the owner's own page, rebuilt in HTML from the app's
+own (notifications/email/owner_update.html and owner_updates/owner_page.html,
+as sent in the demo yard). On the racing page and the Office page. Still:
+nothing moves. The email and the phone are for the eye; the caption says
+what they show. Needs "ov" (content.OWNER_VIEW).
+{% endcomment %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="owner-view-title">
+    <div class="mk-container mk-section">
+        <figure class="grid items-center gap-10 lg:grid-cols-[1fr_auto] lg:gap-16" aria-labelledby="owner-view-title">
+            <div data-reveal>
+                <h2 id="owner-view-title" class="mk-h2">What your owners see</h2>
+                <p class="mk-lead mt-4 max-w-xl">{{ ov.lead }}</p>
+                <ul class="mt-6 grid max-w-xl gap-2.5">
+                    {% for point in ov.points %}<li class="flex items-start gap-2.5 text-charcoal">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
+                </ul>
+
+                {# The email, as the owner gets it #}
+                {% with update=ov.updates.0 %}
+                <div class="mt-8 max-w-xl overflow-hidden rounded-xl bg-white ring-1 ring-charcoal/10 shadow-[0_24px_40px_-28px_rgb(44_44_44/0.45)]" aria-hidden="true">
+                    <div class="border-b border-charcoal/10 bg-parchment/60 px-4 py-2.5 text-xs text-charcoal-light">
+                        <p><span class="font-semibold text-charcoal">{{ ov.yard }}</span> · to {{ ov.owner }}</p>
+                        <p class="mt-0.5 font-semibold text-charcoal">{{ update.title }}</p>
+                    </div>
+                    <div class="px-5 py-4 text-sm leading-relaxed text-charcoal">
+                        <p class="border-b-2 border-forest pb-2 font-heading text-xl font-bold text-forest">{{ ov.yard }}</p>
+                        <p class="mt-3">Dear {{ ov.owner }},</p>
+                        <p class="mt-3 font-semibold text-forest">{{ update.title }}</p>
+                        <p class="mt-1">{{ update.summary }}</p>
+                        <p class="mt-3 text-xs font-semibold text-forest">From the yard</p>
+                        <p>{{ update.word }}</p>
+                        <img class="mt-3 h-24 w-24 rounded-md object-cover" src="{% static update.photo %}" alt="" width="800" height="533" loading="lazy">
+                        <p class="mt-3 font-semibold text-forest underline underline-offset-2">See the photos and every update for {{ ov.horse }}</p>
+                        <p class="mt-4 border-t border-charcoal/10 pt-3 text-xs text-charcoal-light">You get this email because you own {{ ov.horse }} at {{ ov.yard }}. Reply to this email to answer the yard.</p>
+                    </div>
+                </div>
+                {% endwith %}
+            </div>
+
+            {# The owner's own page, on their phone #}
+            <div class="mx-auto w-[296px] rounded-[2.75rem] bg-[#1E2A2E] p-2.5 shadow-[0_40px_70px_-30px_rgb(44_44_44/0.6)] ring-1 ring-black/20" aria-hidden="true" data-reveal>
+                <div class="relative h-[600px] overflow-hidden rounded-[2.2rem] bg-[#F5F2EA] px-4 pt-9">
+                    <p class="text-sm text-forest">{{ ov.yard }}</p>
+                    <p class="font-heading text-2xl font-semibold text-charcoal">{{ ov.horse }}</p>
+                    <p class="text-sm text-forest">For {{ ov.owner }}</p>
+                    {% for update in ov.updates %}
+                    <div class="mt-4 rounded-xl bg-white p-4 ring-1 ring-charcoal/10">
+                        <p class="font-semibold leading-snug text-forest">{{ update.title }}</p>
+                        <p class="mt-0.5 text-xs text-charcoal-light">{{ update.date }}</p>
+                        {% if update.summary %}<p class="mt-2 text-sm leading-relaxed text-charcoal">{{ update.summary }}</p>{% endif %}
+                        <p class="mt-2 text-sm font-semibold text-forest">From the yard</p>
+                        <p class="text-sm leading-relaxed text-charcoal">{{ update.word }}</p>
+                        {% if update.plans %}<p class="mt-2 text-sm font-semibold text-forest">Plans</p><p class="text-sm leading-relaxed text-charcoal">{{ update.plans }}</p>{% endif %}
+                        <img class="mt-3 h-28 w-28 rounded-md object-cover" src="{% static update.photo %}" alt="" width="800" height="533" loading="lazy">
+                    </div>
+                    {% endfor %}
+                    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#F5F2EA] to-transparent"></span>
+                    <span class="absolute bottom-2 left-1/2 h-1 w-28 -translate-x-1/2 rounded-full bg-charcoal/80"></span>
+                </div>
+            </div>
+            <figcaption class="sr-only">{{ ov.caption }}</figcaption>
+        </figure>
+    </div>
+</section>

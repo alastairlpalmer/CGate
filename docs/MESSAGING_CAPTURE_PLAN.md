@@ -207,11 +207,57 @@ Rules:
 Code: `messaging/feed.py`, `billing/feed.py` (the cost rule, shared with
 the form), tests in `messaging/tests/test_feed.py`.
 
+## 6b. Notifications and short commands (13 Dec 2026, built)
+
+### Notifications in the chat
+
+- The Telegram chat is one more place for the "On your phone" channel.
+  No new topics and no new times: the same topics, the same quiet hours
+  and the same hour of the daily summary as web push.
+- Each person sets it on the Telegram account page: "Notifications in
+  Telegram". It is off at first.
+- A message has the title, the text and an "Open in Cgate" button. The
+  button shows only when `SITE_URL` starts with `https://`.
+- It works with web push off. A person with a phone and a chat gets both.
+- Code: `messaging/notify.py`, called from `notifications/tasks.py`.
+
+### Short commands
+
+Fixed formats, no AI. The first word selects the command.
+
+| Message | What it does | Role |
+|---|---|---|
+| `where bella` | Field, owner and last diary note. Up to 3 horses. | Horses: view |
+| `due` | The work that is due, first 10 rows, as in the daily summary. | Each row by its own role |
+| `field top field` | The horses in the field and the last feed. | Locations: view (horses and feed lines by their roles) |
+| `weight bella 520` | A weight record. Confirm with Save. 20 to 1500 kg. | Health: full |
+| `move bella to top field` | Moves the horse today. Same owner and rate. Confirm with Save. | Horses: full |
+| `fed yesterday 1 large bale top field` | Feed out with the date of yesterday. | Feed: full |
+| `fed today` | The list of feed given out today. | Feed: view |
+| A PDF or Word file | A document for the horse (type: Other). The caption is the title. | As for a photo |
+
+Rules:
+
+- Weight, move and document have Undo for 24 hours. Undo of a move puts
+  the horse back only if it did not move again.
+- A move from the chat is made by the linked person: the history has
+  their name, and they do not get the notification of their own move.
+- A short message (6 words or less) that fits no format gets the list of
+  formats. A longer message is a note, as before.
+- The role is read again at Save and at Undo.
+
+Code: `messaging/commands.py`, tests in `messaging/tests/test_commands.py`
+and `messaging/tests/test_notify.py`.
+
+Not built (each needs a decision): training done, farrier done and
+worming done from a message (they can make charges to owners); video
+(no video storage); voice notes (need speech-to-text, which is AI).
+
 ## 7. Next stages (not built, each is a decision)
 
 | Stage | What | Note |
 |---|---|---|
 | 2 | AI reads free text and voice notes, and suggests the horse and the record ("Bella lame near fore" becomes a draft injury). The person confirms with a button. | Needs an AI provider and a cost decision. |
-| 3 | Simple actions: move a horse, mark work as done, ask "where is Bella?". | Each action needs its own role rule. |
+| 3 | Mark work as done (training, farrier, worming). Move and "where is Bella?" are built, see 6b. | These can make charges to owners. Each needs its own rule. |
 | 4 | WhatsApp, with the same `capture` layer and a new adapter. | Needs Meta business verification (1 to 3 weeks) and has a cost for each reply after the free amount. See roadmap item 2.7. |
 | - | A yard group chat. | Only after a decision on who can see what. |

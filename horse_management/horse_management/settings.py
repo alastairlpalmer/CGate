@@ -899,6 +899,13 @@ HOURLY_SCHEDULED_TASKS = {
     'notifications.tasks.send_push_summaries',
 }
 
+# Scheduled tasks that run every 15 minutes. core/jobs.py claims these
+# once a quarter hour (00, 15, 30, 45). Keep each schedule on those
+# minutes: two runs in one quarter hour run once.
+QUARTER_HOURLY_SCHEDULED_TASKS = {
+    'owner_updates.tasks.send_queued_owner_updates',
+}
+
 # Notifications to a phone (notifications/push.py, docs/MOBILE_APP_PLAN.md
 # item D5). The app makes its own key pair and keeps it in the database,
 # so there is nothing more to set. False turns it off: the profile shows

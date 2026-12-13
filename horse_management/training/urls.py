@@ -35,6 +35,7 @@ urlpatterns += [
     path('lot-days/<int:pk>/horses/', views.lot_day_horses, name='training_lot_day_horses'),
     path('lot-days/<int:pk>/<str:action>/', views.lot_day_action, name='training_lot_day_action'),
     path('activities/<int:pk>/move/', views.activity_move, name='training_activity_move'),
+    path('board/<str:day>/place/', views.board_place, name='training_board_place'),
 ]
 
 urlpatterns += [

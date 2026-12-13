@@ -40,6 +40,9 @@ class ChatLink(models.Model):
     external_id = models.CharField(max_length=64)
     # The name the person shows on the messaging app, for the account page.
     display_name = models.CharField(max_length=120, blank=True)
+    # The person asked for their phone notifications in this chat also
+    # (messaging/notify.py). Off until they turn it on.
+    notify = models.BooleanField(default=False)
     linked_at = models.DateTimeField(auto_now_add=True)
     last_used_at = models.DateTimeField(null=True, blank=True)
 
@@ -103,6 +106,11 @@ class Capture(models.Model):
         NOTE = 'note', 'Note'
         # "fed 1 large bale whitaker": feed put out in a field (messaging/feed.py).
         FEED = 'feed', 'Feed out'
+        # The commands of messaging/commands.py.
+        MOVE = 'move', 'Move'
+        WEIGHT = 'weight', 'Weight'
+        # A file (PDF, Word) for the Documents of a horse.
+        DOCUMENT = 'document', 'Document'
 
     class State(models.TextChoices):
         NEEDS_HORSE = 'needs_horse', 'Needs a horse'
@@ -138,6 +146,10 @@ class Capture(models.Model):
     unit = models.CharField(max_length=20, blank=True)
     quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     feed_out = models.ForeignKey('billing.FeedOut', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    # What else a kind needs: the day of a feed out ('day'), the name of a
+    # file ('name'), and the id of the record that a move, a weight or a
+    # document made ('placement', 'measurement', 'document').
+    data = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     saved_at = models.DateTimeField(null=True, blank=True)
 
