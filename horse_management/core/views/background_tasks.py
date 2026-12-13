@@ -12,7 +12,7 @@ from django.views.decorators.http import require_POST
 from organisations.history import for_current_yard
 
 from .. import jobs, mfa
-from ..models import FailedTask
+from ..models import FailedTask, ScheduledRun
 
 
 def _require_admin(user):
@@ -24,16 +24,19 @@ def _require_admin(user):
 @login_required
 def background_tasks(request):
     _require_admin(request.user)
-    last = jobs.last_runs()
+    # Only this yard's runs and failures (organisations/history.py). An
+    # install-wide task (the backup) runs for the whole platform: the
+    # platform sees it, not a yard (organisations/background.py).
+    last = jobs.last_runs(for_current_yard(ScheduledRun.objects.all()))
     schedule = [
         {
             'label': key.replace('-', ' ').capitalize(),
+            'install_wide': jobs.is_install_wide(entry['task']),
             'run': last.get(entry['task']),
         }
         for key, entry in settings.CELERY_BEAT_SCHEDULE.items()
     ]
     return render(request, 'settings/background_tasks.html', {
-        # Only this yard's tasks (organisations/history.py).
         'failures': for_current_yard(FailedTask.objects.filter(resolved_at__isnull=True))[:100],
         'schedule': schedule,
     })

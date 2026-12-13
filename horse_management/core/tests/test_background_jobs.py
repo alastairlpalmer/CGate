@@ -18,17 +18,20 @@ from core.tasks import purge_soft_deleted
 from invoicing.models import Invoice
 from invoicing.tasks import claim_invoice_for_sending, send_invoice_email_task
 from notifications.tasks import check_invoice_status, send_document_expiry_reminders
+from organisations.background import HEADER
 from organisations.models import DEFAULT_ORGANISATION_ID
 from owner_updates.tasks import send_queued_owner_updates
 
 CHECK_STATUS = 'notifications.tasks.check_invoice_status'
 SEND_QUEUED = 'owner_updates.tasks.send_queued_owner_updates'
+# The header of a yard's copy of a scheduled task (organisations/background.py).
+YARD_1 = {HEADER: DEFAULT_ORGANISATION_ID}
 
 
 class ScheduledOnceADayTests(TestCase):
     def test_second_copy_the_same_day_does_nothing(self):
-        first = check_invoice_status.apply()
-        second = check_invoice_status.apply()
+        first = check_invoice_status.apply(headers=YARD_1)
+        second = check_invoice_status.apply(headers=YARD_1)
         self.assertTrue(first.result.startswith('Updated'))
         self.assertEqual(second.result, jobs.ALREADY_RAN)
         run = ScheduledRun.objects.get(task_name=CHECK_STATUS)
@@ -48,14 +51,14 @@ class ScheduledOnceADayTests(TestCase):
 
     def test_a_failed_run_can_run_again_the_same_day(self):
         with mock.patch('notifications.tasks.Invoice.objects.filter', side_effect=ValueError('boom')):
-            check_invoice_status.apply(throw=False)
+            check_invoice_status.apply(headers=YARD_1, throw=False)
         run = ScheduledRun.objects.get(task_name=CHECK_STATUS)
         self.assertEqual(run.status, ScheduledRun.Status.FAILED)
         failure = FailedTask.objects.get(task_name=CHECK_STATUS)
         self.assertIn('ValueError: boom', failure.error)
         self.assertEqual(failure.retries, 0)  # A bug: not retried.
 
-        again = check_invoice_status.apply()
+        again = check_invoice_status.apply(headers=YARD_1)
         self.assertTrue(again.result.startswith('Updated'))
         run.refresh_from_db()
         self.assertEqual(run.status, ScheduledRun.Status.SUCCESS)
@@ -63,7 +66,7 @@ class ScheduledOnceADayTests(TestCase):
     @override_settings(CRON_HEARTBEAT_URL='https://hc.example/ping/{task}')
     def test_heartbeat_ping_after_success(self):
         with mock.patch('requests.get') as get:
-            check_invoice_status.apply()
+            check_invoice_status.apply(headers=YARD_1)
         get.assert_called_once_with('https://hc.example/ping/check_invoice_status', timeout=5)
 
     @override_settings(CRON_HEARTBEAT_URL='https://hc.example/ping/{task}')
@@ -109,17 +112,17 @@ class ScheduledEveryQuarterHourTests(TestCase):
 
     def test_runs_15_minutes_apart_both_do_work(self):
         with at(7, 0):
-            first = send_queued_owner_updates.apply()
+            first = send_queued_owner_updates.apply(headers=YARD_1)
         with at(7, 15):
-            second = send_queued_owner_updates.apply()
+            second = send_queued_owner_updates.apply(headers=YARD_1)
         self.assertEqual((first.result, second.result), (0, 0))
         self.assertEqual(self.run_keys(), ['2026-12-09T07:00', '2026-12-09T07:15'])
 
     def test_two_copies_in_the_same_quarter_hour_run_once(self):
         with at(7, 15):
-            first = send_queued_owner_updates.apply()
+            first = send_queued_owner_updates.apply(headers=YARD_1)
         with at(7, 29):
-            second = send_queued_owner_updates.apply()
+            second = send_queued_owner_updates.apply(headers=YARD_1)
         self.assertEqual(first.result, 0)
         self.assertEqual(second.result, jobs.ALREADY_RAN)
         self.assertEqual(self.run_keys(), ['2026-12-09T07:15'])
@@ -164,16 +167,16 @@ class RetryTests(TestCase):
         with mock.patch('notifications.tasks.Invoice.objects.filter',
                         side_effect=ConnectionRefusedError('database went away')):
             with self.assertRaises(Retry):
-                check_invoice_status.apply(task_id='try-1')
+                check_invoice_status.apply(headers=YARD_1, task_id='try-1')
         self.assertFalse(FailedTask.objects.exists())
         # The retry keeps the day's claim and succeeds.
-        retry = check_invoice_status.apply(task_id='try-1', retries=1)
+        retry = check_invoice_status.apply(headers=YARD_1, task_id='try-1', retries=1)
         self.assertTrue(retry.result.startswith('Updated'))
 
     def test_last_try_failing_is_recorded(self):
         with mock.patch('notifications.tasks.Invoice.objects.filter',
                         side_effect=ConnectionRefusedError('down')):
-            result = check_invoice_status.apply(retries=3, throw=False)
+            result = check_invoice_status.apply(headers=YARD_1, retries=3, throw=False)
         self.assertEqual(result.state, 'FAILURE')
         failure = FailedTask.objects.get()
         self.assertEqual(failure.retries, 3)
@@ -365,7 +368,8 @@ class BackgroundTasksPageTests(TestCase):
         self.client.force_login(admin)
         with mock.patch('celery.current_app.send_task') as send_task:
             self.client.post(reverse('failed_task_resolve', args=[self.failure.pk]), {'action': 'run_again'})
-        send_task.assert_called_once_with('invoicing.tasks.send_invoice_email_task', args=[42], kwargs={})
+        send_task.assert_called_once_with(
+            'invoicing.tasks.send_invoice_email_task', args=[42], kwargs={}, headers=YARD_1)
         self.failure.refresh_from_db()
         self.assertEqual(self.failure.resolution, 'run again')
         self.assertEqual(self.failure.resolved_by, admin)

@@ -140,6 +140,7 @@ MODEL_GROUPS = {
     # PLATFORM_WITH_YARD
     'core.AuditEvent': PLATFORM_WITH_YARD,
     'core.FailedTask': PLATFORM_WITH_YARD,
+    'core.ScheduledRun': PLATFORM_WITH_YARD,
     # PERSON
     'core.GoogleIdentity': PERSON,
     'core.MFAExemption': PERSON,
@@ -152,7 +153,6 @@ MODEL_GROUPS = {
     'core.UserRole': REPLACED,
     # PLATFORM
     'core.BackupRun': PLATFORM,
-    'core.ScheduledRun': PLATFORM,
     'marketing.ContactMessage': PLATFORM,
     'notifications.PushKey': PLATFORM,
     # TENANCY

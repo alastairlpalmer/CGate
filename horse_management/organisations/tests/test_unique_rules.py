@@ -46,8 +46,14 @@ def _unique_rules(model):
     rules += [
         tuple(constraint.fields) for constraint in model._meta.constraints
         if isinstance(constraint, models.UniqueConstraint) and constraint.fields
+        and constraint.condition != NO_YARD
     ]
     return rules
+
+
+# A rule for the rows with no yard only (core.ScheduledRun: the runs of an
+# install-wide task) does not reach into any yard.
+NO_YARD = models.Q(**{f'{registry.KEY_FIELD}__isnull': True})
 
 
 def _inside_one_yard(model, names):

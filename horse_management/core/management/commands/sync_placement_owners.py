@@ -17,9 +17,10 @@ from django.db import transaction
 
 from core.models import Placement
 from core.services import PlacementService
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "List (or with --write, fix) open stays whose owner differs from the horse's primary owner."
 
     def add_arguments(self, parser):

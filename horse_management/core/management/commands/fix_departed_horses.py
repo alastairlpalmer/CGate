@@ -21,9 +21,10 @@ Usage:
 
 from django.core.management.base import BaseCommand
 from core.models import Horse, Placement
+from organisations.commands import YardCommandMixin
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Deactivate horses that have departed but are still marked active"
 
     def add_arguments(self, parser):

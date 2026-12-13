@@ -32,11 +32,12 @@ from django.core.management.base import BaseCommand
 
 from core.geo import extract_url, is_short_link, parse_maps_url, resolve_short_link
 from core.models import Location, validate_coordinate_pair
+from organisations.commands import YardCommandMixin
 
 REQUEST_INTERVAL_S = 1.0
 
 
-class Command(BaseCommand):
+class Command(YardCommandMixin, BaseCommand):
     help = "Fill location coordinates from Google Maps links in the description."
 
     def add_arguments(self, parser):

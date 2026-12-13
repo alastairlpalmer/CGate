@@ -29,10 +29,11 @@ from .models import (
 
 @admin.register(ScheduledRun)
 class ScheduledRunAdmin(admin.ModelAdmin):
-    """Read-only: one row per scheduled task per day (core/jobs.py)."""
+    """Read-only: one row per scheduled task per yard per day (core/jobs.py).
+    A row with no yard is a task for the whole platform."""
 
-    list_display = ('task_name', 'run_key', 'status', 'started_at', 'finished_at')
-    list_filter = ('status', 'task_name')
+    list_display = ('task_name', 'organisation', 'run_key', 'status', 'started_at', 'finished_at')
+    list_filter = ('status', 'task_name', 'organisation')
 
     def has_add_permission(self, request):
         return False
@@ -45,8 +46,8 @@ class ScheduledRunAdmin(admin.ModelAdmin):
 class FailedTaskAdmin(admin.ModelAdmin):
     """Read-only. Run again and Dismiss are on Settings → Background Tasks."""
 
-    list_display = ('task_name', 'failed_at', 'retries', 'resolution', 'resolved_at')
-    list_filter = ('resolution', 'task_name')
+    list_display = ('task_name', 'organisation', 'failed_at', 'retries', 'resolution', 'resolved_at')
+    list_filter = ('resolution', 'task_name', 'organisation')
 
     def has_add_permission(self, request):
         return False
