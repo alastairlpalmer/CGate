@@ -1211,6 +1211,22 @@ class TopicPageTests(TestCase):
         office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
         self.assertIn('href="/horse-owner-updates/"', office)
 
+    def test_the_co_owner_page_compares_a_spreadsheet_with_cgate(self):
+        # 13 December 2026 ("continue improving the website"): a search page for billing co-owners. It does not
+        # claim a change of owners part way through a month (not built).
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['horse-co-ownership-billing']
+        html = self.client.get('/horse-co-ownership-billing/').content.decode()
+        self.assertIn('A spreadsheet, or Cgate', html)
+        for task, sheet, cgate in page['compare']:
+            self.assertIn(escape(task), html)
+            self.assertIn(escape(cgate), html)
+        self.assertIn(escape("The main contact's invoice takes what is left"), html)
+        self.assertNotIn('part way through a month', html)
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/horse-co-ownership-billing/"', office)
+
     def test_your_data_says_how_records_are_kept_safe(self):
         # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
         # today: no hosting region, no certifications, no security.txt (not live).

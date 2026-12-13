@@ -1534,6 +1534,61 @@ TOPIC_PAGES = {
         'updated': date(2026, 12, 13),
         'cta_title': 'See an owner update from your own yard',
     },
+    # Billing co-owners of a horse (13 December 2026: "continue improving the website"). All true of the app
+    # today: invoicing/services.py splits livery and extras by each OwnershipShare percentage, rounds each
+    # owner's share to the penny and gives the remainder to the primary contact; an extra can name the owner who
+    # pays (Bill To); each owner gets their own invoice and statement. Not claimed: a change of owners part way
+    # through a month (docs/OWNERSHIP_WITH_DATES_PLAN.md is not built).
+    'horse-co-ownership-billing': {
+        'area': 'office', 'label': 'Co-owners',
+        'title': 'Billing co-owners of a horse: split livery by share | Cgate',
+        'description': 'Split each horse\'s livery and extras between its co-owners by share. Each owner gets their '
+                       'own invoice, and every penny is billed. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Billing co-owners of a horse',
+        'intro': 'A horse with two or more owners needs each bill split the same way, every month. Cgate splits the '
+                 'livery and the extras by each owner\'s share, and makes each owner their own invoice.',
+        'steps': [
+            ('Set each owner\'s share', 'Add the owners of the horse, each with a percentage, and choose the main '
+                                       'contact.'),
+            ('Record the month', 'Cgate counts the livery days. Staff add extras from the yard, and the office '
+                                 'checks them.'),
+            ('Make the invoices', 'Each owner gets their own invoice, with their share of the livery and the extras. '
+                                  'Send them all at once, and to Xero.'),
+        ],
+        'compare_title': 'A spreadsheet, or Cgate',
+        'compare': [
+            ('Work out each owner\'s share', 'A formula for each horse, checked each month',
+             'Set the shares once. Each invoice uses them'),
+            ('The odd penny', 'Someone rounds it by hand',
+             'The main contact\'s invoice takes it, so every penny is billed'),
+            ('An extra for one owner only', 'A note to remember', 'Choose who pays when you add the extra'),
+            ('Each owner\'s invoice', 'A copy for each owner, by hand', 'Made for each owner from the month\'s records'),
+            ('Sending the invoices', 'One email at a time', 'Send the month\'s invoices at once, and to Xero'),
+        ],
+        'points_title': 'What co-owner billing includes',
+        'points': ['Shares as percentages, with a main contact', 'Livery and extras split by share',
+                   'Every penny billed: the main contact takes the rounding', 'An extra for one owner only, when '
+                   'you choose', 'Each owner\'s own invoice and statement', 'A Xero contact for each owner'],
+        'videos': ['office'],
+        'faq': [
+            ('Can a horse have more than two owners?',
+             'Yes. Add as many owners as the horse has, each with a share.'),
+            ('What happens to the odd penny?',
+             'Each owner\'s share is rounded to the penny. The main contact\'s invoice takes what is left, so the '
+             'full amount is always billed.'),
+            ('Can one owner pay for an extra alone?',
+             'Yes. When you add the extra, choose the owner who pays. If you do not, it is split by share.'),
+            ('Does each co-owner get their own invoice?',
+             'Yes. Each owner\'s invoice has their share of each horse they own, with the livery and the extras.'),
+            ('Do co-owners get owner updates too?',
+             'Yes. Every owner of the horse gets its updates, not only the main contact.'),
+            ('What does it cost?',
+             f'Co-owner billing is in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+        ],
+        'og_image_alt': 'Cgate: billing co-owners of a horse. The Owners screen, in an example yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See your co-owned horses billed in Cgate',
+    },
 }
 
 
