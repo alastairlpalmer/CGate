@@ -81,7 +81,7 @@ def grid(lot_days):
     for column in columns:
         cells = []
         for lot_day in lot_days:
-            cells.append([row for row in column.rows if row.lot_day_id == lot_day.pk])
+            cells.append((lot_day, [row for row in column.rows if row.lot_day_id == lot_day.pk]))
         out.append((column, cells))
     return out
 
@@ -116,8 +116,44 @@ def _set_rider(row, who, user):
     return True
 
 
+def state(row):
+    """What Undo needs to put a row back: its lot, its rider, its place."""
+    from .forms import who_value
+    return {
+        'row': row.pk, 'lot_day': row.lot_day_id,
+        'who': who_value(row.rider_id, row.rider_is_owner), 'position': _index(row),
+    }
+
+
+def _index(row):
+    ids = list(
+        Activity.objects.filter(lot_day_id=row.lot_day_id).order_by('position', 'pk').values_list('pk', flat=True)
+    )
+    return ids.index(row.pk) if row.pk in ids else None
+
+
+def _reorder(row, position):
+    """Put the row at ``position`` in its lot day (phase 2: drag in a lot)."""
+    rows = list(Activity.objects.filter(lot_day_id=row.lot_day_id).exclude(pk=row.pk).order_by('position', 'pk'))
+    position = max(0, min(position, len(rows)))
+    rows.insert(position, row)
+    for number, each in enumerate(rows):
+        if each.position != number:
+            Activity.objects.filter(pk=each.pk).update(position=number)
+            each.position = number
+
+
 @transaction.atomic
-def place(day, *, user, activity=None, horse=None, lot_day=None, who=None):
+def remove_planned(row):
+    """Undo of a horse planned from the tray: the planned row goes. Only a
+    Planned row with no instruction, note or result."""
+    if row.status != Activity.Status.PLANNED or row.instructions.strip() or row.notes.strip():
+        raise PlaceError(f"{row.horse.name} has a record for this date now. Remove it from its menu.")
+    row.delete()
+
+
+@transaction.atomic
+def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, position=None):
     """Put a horse in a lot, give it to a rider, or both.
 
     ``activity``: a row on this date's board. ``horse``: a horse from the
@@ -149,4 +185,6 @@ def place(day, *, user, activity=None, horse=None, lot_day=None, who=None):
                 raise PlaceError(str(error)) from error
     if who is not None:
         _set_rider(activity, who, user)
+    if position is not None:
+        _reorder(activity, position)
     return activity

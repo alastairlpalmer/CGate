@@ -3777,6 +3777,23 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .planner-cell.is-empty { @apply border border-dashed border-light-sage; }
 }
 
+/* Training planner, phase 2: the grip, a horse chosen for tap then tap,
+   "Put here", and the drag (docs/TRAINING_PLANNER_PLAN.md, 4.4). */
+@layer components {
+    .planner-item { @apply flex items-stretch gap-1; }
+    .planner-item > .planner-chip { @apply flex-1 min-w-0; }
+    .planner-grip { @apply shrink-0 inline-flex items-center justify-center w-8 min-h-[44px] rounded-lg text-sage hover:bg-hover-tint hover:text-charcoal cursor-grab touch-none; }
+    .lot-row .planner-grip { @apply w-7 -ml-1; }
+    [data-item].is-chosen { @apply bg-chosen-tint rounded-lg; }
+    [data-item].is-ghost { @apply opacity-40; }
+    [data-drop]:not([data-ordered]) > [data-item].is-ghost { @apply hidden; }
+    [data-drop].is-over { @apply outline-2 outline-dashed outline-forest outline-offset-[-2px] rounded-lg bg-hover-tint; }
+    .planner-drop-col { @apply min-h-[52px]; }
+    .planner-drop-lot:empty { @apply min-h-[44px]; }
+    .planner-put { @apply mx-2 my-1.5 w-[calc(100%-1rem)] min-h-[44px] rounded-lg border border-dashed border-forest text-sm font-medium text-forest bg-white hover:bg-hover-tint; }
+    [data-planner].is-saving { @apply opacity-70 pointer-events-none; }
+}
+
 /* ── Selected ─────────────────────────────────────────────────────────
    Every component's selected state, in one place and last in the file,
    so it wins over each component's own hover (unlayered and last, with the

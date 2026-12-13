@@ -51,7 +51,7 @@ class ViewTests(Base):
         if context['view'] == 'rider':
             return sorted(r.horse.name for c in context['rider_columns'] for r in c.rows)
         if context['view'] == 'grid':
-            return sorted(r.horse.name for c, cells in context['grid_rows'] for cell in cells for r in cell)
+            return sorted(r.horse.name for c, cells in context['grid_rows'] for _, cell in cells for r in cell)
         return sorted(r.horse.name for ld in context['lot_days'] for r in ld.rows)
 
     def test_three_views_show_the_same_rows(self):
@@ -78,7 +78,7 @@ class ViewTests(Base):
     def test_grid_cells(self):
         grid = self.page(view='grid').context['grid_rows']
         sam_cells = next(cells for column, cells in grid if column.name == 'Sam')
-        self.assertEqual([[r.horse.name for r in cell] for cell in sam_cells], [['Ballybrook'], ['Quill']])
+        self.assertEqual([[r.horse.name for r in cell] for _, cell in sam_cells], [['Ballybrook'], ['Quill']])
 
     def test_view_choice_is_kept_on_the_device_and_yard_default_used(self):
         response = self.page(view='rider')
@@ -207,3 +207,69 @@ class SettingTests(Base):
         self.assertEqual(TrainingSettings.load().plan_view, 'rider')
         self.client.post(url, {'board_source': 'lots', 'no_work_days': 3})
         self.assertEqual(TrainingSettings.load().plan_view, 'rider')
+
+
+class DragTests(Base):
+    """Phase 2: the script's JSON answers, the place in a lot, and Undo."""
+
+    def drag(self, **data):
+        return self.client.post(self.place_url(), data, HTTP_ACCEPT='application/json')
+
+    def test_json_answer_with_undo_of_the_old_place(self):
+        row = self.row('Ballybrook')
+        response = self.drag(row=row.pk, lot_day=self.lot2.pk)
+        self.assertEqual(response.status_code, 200)
+        answer = response.json()
+        self.assertTrue(answer['ok'])
+        self.assertEqual(answer['message'], 'Ballybrook: 2nd lot, Sam.')
+        self.assertEqual(answer['undo'], {'row': row.pk, 'lot_day': self.lot1.pk, 'who': str(self.sam.pk), 'position': 0})
+        # Undo puts it back, in its old place.
+        self.drag(**{k: v for k, v in answer['undo'].items()})
+        row.refresh_from_db()
+        self.assertEqual((row.lot_day, row.rider), (self.lot1, self.sam))
+        self.assertEqual(list(self.lot1.activities.order_by('position').values_list('horse__name', flat=True)),
+                         ['Ballybrook', 'Red Kite'])
+
+    def test_position_in_a_lot(self):
+        response = self.drag(row=self.row('Red Kite').pk, lot_day=self.lot1.pk, position=0)
+        self.assertTrue(response.json()['ok'])
+        self.assertEqual(list(self.lot1.activities.order_by('position').values_list('horse__name', flat=True)),
+                         ['Red Kite', 'Ballybrook'])
+
+    def test_drop_on_a_rider_keeps_the_lot(self):
+        self.drag(row=self.row('Quill').pk, who=str(self.jo.pk))
+        row = self.row('Quill')
+        self.assertEqual((row.lot_day, row.rider), (self.lot2, self.jo))
+
+    def test_refused_move_is_a_json_error(self):
+        board.mark_lot_done(self.lot2, user=self.user, today=self.today)
+        response = self.drag(row=self.row('Ballybrook').pk, lot_day=self.lot2.pk)
+        self.assertEqual(response.status_code, 400)
+        self.assertFalse(response.json()['ok'])
+        self.assertEqual(self.row('Ballybrook').lot_day, self.lot1)
+
+    def test_undo_of_a_tray_horse_removes_the_planned_row(self):
+        moon = Horse.objects.create(name='Dancing Moon')
+        services.set_status(moon, HorseTraining.Status.IN_WORK, self.today)
+        answer = self.drag(horse=moon.pk, lot_day=self.lot1.pk).json()
+        self.assertTrue(answer['ok'])
+        self.assertEqual(answer['undo']['remove'], 1)
+        self.drag(**answer['undo'])
+        self.assertFalse(Activity.objects.filter(horse=moon, date=self.today).exists())
+
+    def test_undo_does_not_remove_a_row_with_a_note(self):
+        moon = Horse.objects.create(name='Dancing Moon')
+        services.set_status(moon, HorseTraining.Status.IN_WORK, self.today)
+        answer = self.drag(horse=moon.pk, lot_day=self.lot1.pk).json()
+        Activity.objects.filter(pk=answer['undo']['row']).update(instructions='Easy')
+        response = self.drag(**answer['undo'])
+        self.assertEqual(response.status_code, 400)
+        self.assertTrue(Activity.objects.filter(horse=moon, date=self.today).exists())
+
+    def test_board_loads_the_script_only_for_full_access(self):
+        self.assertContains(self.page(), 'js/planner_drag.js')
+        self.assertContains(self.page(), 'data-planner')
+        self.client.force_login(make_user_with_access('viewer', training='view'))
+        response = self.page()
+        self.assertNotContains(response, 'js/planner_drag.js')
+        self.assertNotContains(response, 'data-grip')
