@@ -2211,7 +2211,7 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     email = models.EmailField(blank=True)
     # The setup checklist on the dashboard (core/setup_checklist.py): hidden
     # by an Administrator before each step is done.
-    setup_checklist_hidden = models.BooleanField(default=False)
+    setup_checklist_hidden = models.BooleanField(default=False, db_default=False)
     website = models.URLField(blank=True)
     vat_registration = models.CharField(
         max_length=50,

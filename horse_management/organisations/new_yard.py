@@ -122,7 +122,13 @@ def set_up_yard(organisation, *, administrator_email='', first_name='', last_nam
             person, made = first_administrator(
                 administrator_email, first_name=first_name, last_name=last_name,
             )
-        set_role(person, administrator_role(organisation))
+            # Also in the new yard's context: from the Django admin, the
+            # request's yard is the staff member's own yard, and row-level
+            # security (organisations/rls.py) hides the new yard's roles.
+            role = administrator_role(organisation)
+            if role is None:  # add_starting_data makes it: never expected
+                raise ValueError(f'The yard {organisation.pk} has no Administrator role.')
+            set_role(person, role)
     return person, made
 
 

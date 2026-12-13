@@ -187,13 +187,29 @@ class PagesWithNoOneSignedInTests(YardTestCase):
 
 class AccountEventTests(YardTestCase):
 
+    def test_an_event_with_no_yard_is_copied_to_each_yard_of_the_person(self):
+        ann = User.objects.create_user('ann', password='pw')
+        set_role(ann, administrator_of(self.yard_b))  # yard A and yard B
+        audit.record(AuditEvent.Action.SIGNED_IN, actor=ann, target=ann)
+        self.assertEqual(
+            sorted(AuditEvent.objects.values_list('organisation_id', flat=True)),
+            [self.yard_a.pk, self.yard_b.pk],
+        )
+
+    def test_a_person_in_no_yard_gets_one_row_for_the_platform(self):
+        staff = User.objects.create_user('staff', password='pw')
+        Membership.objects.filter(user=staff).delete()
+        audit.record(AuditEvent.Action.SIGNED_IN, actor=staff, target=staff)
+        self.assertEqual(list(AuditEvent.objects.values_list('organisation_id', flat=True)), [None])
+
     def test_an_event_with_no_yard_is_seen_by_each_yard_of_the_person(self):
         ann = User.objects.create_user('ann', password='pw')  # yard A
         bob = User.objects.create_user('bob', password='pw')
         Membership.objects.filter(user=bob).update(organisation=self.yard_b)
         audit.record(AuditEvent.Action.SIGNED_IN, actor=ann, target=ann)
         audit.record(AuditEvent.Action.SIGNED_IN, actor=bob, target=bob)
-        self.assertEqual(AuditEvent.objects.filter(organisation__isnull=True).count(), 2)
+        # One copy in each yard of the person: none with no yard.
+        self.assertEqual(AuditEvent.objects.filter(organisation__isnull=True).count(), 0)
         with organisation_context(self.yard_a):
             self.assertEqual([e.target_user for e in audit.yard_events()], [ann])
         with organisation_context(self.yard_b):
