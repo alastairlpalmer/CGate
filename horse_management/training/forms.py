@@ -332,9 +332,10 @@ class HorseTrainingForm(forms.Form):
 class BoardSettingsForm(forms.ModelForm):
     class Meta:
         model = TrainingSettings
-        fields = ['board_source', 'no_work_days']
+        fields = ['board_source', 'no_work_days', 'plan_view']
         widgets = {
             'board_source': forms.RadioSelect,
+            'plan_view': forms.RadioSelect,
             'no_work_days': forms.NumberInput(attrs={'class': 'form-input w-24', 'min': 1, 'max': 60}),
         }
         labels = {'board_source': 'Start a new day', 'no_work_days': '"No work" after (days)'}
@@ -343,6 +344,11 @@ class BoardSettingsForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         labels = dict(TrainingSettings.BoardSource.choices)
         self.fields['board_source'].choices = [(value, labels[value]) for value in TrainingSettings.OFFERED_SOURCES]
+        # A form sent without the view keeps the view the yard has.
+        self.fields['plan_view'].required = False
+
+    def clean_plan_view(self):
+        return self.cleaned_data.get('plan_view') or self.instance.plan_view
 
 
 class LotDayForm(forms.ModelForm):

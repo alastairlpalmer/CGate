@@ -1,6 +1,6 @@
 # Training planner: plan by lot or by rider — plan
 
-**Status:** Plan. Nothing is built. The owner must decide PL1 to PL9 (section 6) before phase 1 starts.
+**Status:** Phase 1 is built (section 10). Phases 2 and 3 are next. The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
 **Date:** 2026-12-13.
 **Parent plans:** [`TRAINING_MODULE_PLAN.md`](TRAINING_MODULE_PLAN.md), [`TRAINING_DASHBOARD_PLAN.md`](TRAINING_DASHBOARD_PLAN.md) and [`TRAINING_BOARD_REDESIGN_PLAN.md`](TRAINING_BOARD_REDESIGN_PLAN.md). Their principles do not change. This plan changes one decision: D10 of the module plan ("no drag tool"), if the owner agrees (PL3).
 
@@ -136,7 +136,9 @@ One endpoint for every move: `POST /training/board/<date>/place/` with the horse
 
 ## 6. Decisions for the owner
 
-| # | Question | Recommended | Why |
+All agreed by the owner on 2026-12-13.
+
+| # | Question | Decided | Why |
 |---|---|---|---|
 | PL1 | One Board with a switch of views, or a separate Riders tab? | **One Board, a switch.** | It is one plan. Two tabs would look like two plans, and a person would not know which one is true. |
 | PL2 | Which view opens first? | **A yard setting in Set up**, and each person's last choice on their device. | A rider-first yard never sees lots first. A head lad who always uses the grid keeps it. |
@@ -174,3 +176,28 @@ Each phase is one pull request, with tests, the usual checks, and a browser chec
 | Drag on a tablet scrolls the page instead. | SortableJS touch delay (about 150 ms). The tap, then tap way is always there. |
 | Wide yards (10 riders) on a computer. | Columns of 220 px at least; the board scrolls sideways inside its card; the page does not. |
 | A third-party script. | MIT licence; the file is in the repository with its licence; no network at run time. |
+
+## 10. What is built
+
+### 10.1 Phase 1
+
+| Part | Where |
+|---|---|
+| The view switch: By lot, By rider, Riders × lots. `?view=` and this device's last choice (a cookie), then the yard's setting. | `training/planner.py` (`chosen_view`), `board.html` |
+| By rider: every active rider, the owner when a row has the owner, then No rider yet. Horses in lot order, each with its lot; "leads" on a second horse in one lot. | `planner.rider_columns`, `partials/planner_riders.html`, `planner_chip.html` |
+| Riders × lots. Not offered on a phone. | `planner.grid`, `partials/planner_grid.html` |
+| Not planned tray, with **Plan**. | `planner.not_planned`, `partials/planner_tray.html` |
+| **Move or give**: one sheet with the lot and the rider, from a horse in the rider views, the tray, or the **…** menu in By lot. | `planner.place`, `views.board_place`, `partials/place_form.html` |
+| Share, Print and TV by rider. | `share.rider_text`, `board_sheet.html` |
+| The setting **Board opens** on Set up. | `TrainingSettings.plan_view`, migration `0014_plan_view.py` |
+| Help guide: "Plan by lot or by rider". | `templates/help/articles/training.html` |
+| Tests: 21. | `training/test_planner.py` |
+
+Departures from the plan:
+
+| # | Change | Why |
+|---|---|---|
+| Q1 | Tap, then tap is in phase 2. In phase 1 a tap opens the **Move or give** sheet: the lot and the rider, then **Save**. | Tap, then tap and drag need the same script and the same endpoint. The sheet works with no script, for a keyboard and a screen reader, and it is the fallback in phase 2. |
+| Q2 | The `place` endpoint is in phase 1 (`/training/board/<date>/place/`). | The sheet posts to it. Phase 2 posts to the same address. |
+| Q3 | "Your horses" shows only in By lot. | In the rider views the rider's horses are already one column. On a computer the card pushed the planner below the first screen. |
+| Q4 | The tray is a column on a computer and a card above the views on a phone. | The page does not scroll sideways at 375 wide. |
