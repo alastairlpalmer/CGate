@@ -488,6 +488,10 @@ Step 4 (`organisations/roles.py`, `core/permissions.py`):
   the Administrator role. If after that the yard has no active
   Administrator, each active superuser becomes one. A superuser with
   another role keeps it, and gets that role's access only.
+- A superuser made later (`createsuperuser`) gets the Administrator
+  role only if the yard has no active Administrator: a new install then
+  has someone who can give the roles
+  (`organisations.roles.make_first_administrator`).
 - A superuser still needs two-step sign-in (the Django admin needs no
   role), and only an Administrator can change a superuser's account.
 - The history of a person's role (the user page, the audit log) still

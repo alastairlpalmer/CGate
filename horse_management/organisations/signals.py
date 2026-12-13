@@ -10,6 +10,9 @@ A membership gives no access by itself: its role does
 (core.permissions.access_map). So a person keeps their membership when
 their role is removed, and the yard still lists them in Settings, Users.
 
+A superuser made when the yard has no active Administrator becomes its
+Administrator, so a new install has someone who can give the roles.
+
 A ``core.UserRole`` row written directly (a test, an older script) is
 copied onto the membership in the role's yard (organisations/roles.py).
 """
@@ -37,6 +40,12 @@ def add_membership_for_user(sender, instance, created, raw=False, **kwargs):
     if raw or not created:
         return
     add_membership(instance.pk)
+    if instance.is_superuser:
+        # createsuperuser in a new install: someone must be able to give
+        # the roles (organisations/roles.py, make_first_administrator).
+        from .roles import make_first_administrator
+
+        make_first_administrator(instance)
 
 
 @receiver(post_save, sender='core.UserRole', dispatch_uid='organisations_membership_for_role')

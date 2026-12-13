@@ -162,6 +162,34 @@ class SuperuserTests(TestCase):
         self.assertEqual(access_map(self.root), ALL_FULL)
 
 
+class FirstAdministratorTests(TestCase):
+    """createsuperuser in a new install: someone must give the roles."""
+
+    def setUp(self):
+        self.administrator = administrator_role()
+
+    def test_the_first_superuser_becomes_the_administrator(self):
+        root = User.objects.create_superuser('root', password='pw')
+        self.assertEqual(role_in_yard(root), self.administrator)
+        self.assertEqual(UserRole.objects.get(user=root).role, self.administrator)
+
+    def test_a_yard_with_an_administrator_is_not_changed(self):
+        boss = User.objects.create_user('boss', password='pw')
+        set_role(boss, self.administrator)
+        root = User.objects.create_superuser('root', password='pw')
+        self.assertIsNone(role_in_yard(root))
+
+    def test_an_inactive_administrator_does_not_count(self):
+        gone = User.objects.create_user('gone', password='pw', is_active=False)
+        set_role(gone, self.administrator)
+        root = User.objects.create_superuser('root', password='pw')
+        self.assertEqual(role_in_yard(root), self.administrator)
+
+    def test_a_person_who_is_not_a_superuser_gets_nothing(self):
+        ann = User.objects.create_user('ann', password='pw')
+        self.assertIsNone(role_in_yard(ann))
+
+
 class FindPeopleByRoleTests(TestCase):
 
     def setUp(self):
@@ -230,9 +258,10 @@ class MigrationTests(TestCase):
 
     def test_with_no_administrator_each_active_superuser_becomes_one(self):
         root = User.objects.create_superuser('root', password='pw')
-        UserRole.objects.create(user=root, role=self.viewer)
+        # As before step 4 (createsuperuser now gives the first one the role).
+        UserRole.objects.update_or_create(user=root, defaults={'role': self.viewer})
         gone = User.objects.create_superuser('gone', password='pw', is_active=False)
-        UserRole.objects.create(user=gone, role=self.viewer)
+        UserRole.objects.update_or_create(user=gone, defaults={'role': self.viewer})
         self.migrate()
         self.assertEqual(role_in_yard(root, DEFAULT_ORGANISATION_ID), self.admin_role)
         self.assertEqual(role_in_yard(gone, DEFAULT_ORGANISATION_ID), self.viewer)

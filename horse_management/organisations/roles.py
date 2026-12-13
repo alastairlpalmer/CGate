@@ -84,6 +84,35 @@ def _copy_to_user_role(user, role):
     user._state.fields_cache.pop('role_assignment', None)
 
 
+def make_first_administrator(user, organisation_id=None):
+    """Give ``user`` the Administrator role if the yard has no active one.
+
+    For a superuser made with ``createsuperuser``: in a new install, or in
+    a yard whose Administrators have all gone, that person can then sign
+    in and give the roles. A yard with an active Administrator is not
+    changed: the superuser needs a role like everyone else (wave 2,
+    decision 1). Migration ``organisations 0004`` does the same for the
+    superusers of before. Returns True if it gave the role.
+    """
+    from core.models import Role
+
+    yard = _yard(organisation_id)
+    has_one = (
+        Membership.objects.filter(
+            organisation_id=yard, role__is_system=True, user__is_active=True,
+        )
+        .exclude(user_id=user.pk)
+        .exists()
+    )
+    if has_one or not user.is_active:
+        return False
+    role = Role._base_manager.filter(organisation_id=yard, is_system=True).order_by('pk').first()
+    if role is None:
+        return False  # a database with no starting roles (the tests)
+    set_role(user, role)
+    return True
+
+
 def with_role(queryset, organisation_id=None, **role_lookups):
     """People of ``queryset`` with a role in that yard (the current yard if
     None) that matches ``role_lookups``: fields of ``Role``, such as
