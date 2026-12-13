@@ -1,0 +1,38 @@
+{% comment %}
+Move or give (docs/TRAINING_PLANNER_PLAN.md, 4.4): the lot for the day and
+the rider for one horse. From the tray it plans the horse.
+{% endcomment %}
+<form method="post" action="{% url 'training_board_place' day.isoformat %}"
+      hx-post="{% url 'training_board_place' day.isoformat %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">
+    {% csrf_token %}
+    {% if activity %}<input type="hidden" name="row" value="{{ activity.pk }}">{% else %}<input type="hidden" name="horse" value="{{ horse.pk }}">{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="px-4 py-3 space-y-4">
+        <fieldset>
+            <legend class="text-sm font-semibold text-charcoal pb-1">Lot</legend>
+            {% for lot_day in lot_days %}
+            <label class="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer">
+                <input type="radio" name="lot_day" value="{{ lot_day.pk }}" class="w-4 h-4 accent-forest"{% if lot_day.pk == current_lot %} checked{% endif %}{% if not lot_day.is_open %} disabled{% endif %} required>
+                <span>{{ lot_day.lot.name }}{% if lot_day.start_time %} <span class="text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %} <span class="text-sage">&middot; {{ lot_day.work_type.name }}</span>{% if not lot_day.is_open %} <span class="badge-neutral">{{ lot_day.get_status_display }}</span>{% endif %}</span>
+            </label>
+            {% empty %}
+            <p class="text-sm text-sage">No open lot on this board. Reopen a lot or add one first.</p>
+            {% endfor %}
+        </fieldset>
+        <fieldset>
+            <legend class="text-sm font-semibold text-charcoal pb-1">Rider</legend>
+            <div class="grid grid-cols-2 gap-x-3">
+                {% for value, label in who_choices %}
+                <label class="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer">
+                    <input type="radio" name="who" value="{{ value }}" class="w-4 h-4 accent-forest"{% if value == current_who %} checked{% endif %}>
+                    <span>{{ label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+        </fieldset>
+    </div>
+    <div class="popup-footer">
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        <button type="submit" class="btn-primary"{% if not lot_days %} disabled{% endif %}>Save</button>
+    </div>
+</form>

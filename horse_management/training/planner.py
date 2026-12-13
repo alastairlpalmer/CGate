@@ -1,0 +1,152 @@
+"""The planner: one day plan, three views (docs/TRAINING_PLANNER_PLAN.md).
+
+The rows of a board do not change between views; only the grouping does.
+``rider_columns`` and ``grid`` group the rows the board view already read.
+``not_planned`` is the tray. ``place`` is the one way to move a horse or
+give it to a rider, for every view (phase 1: the Move or give sheet;
+phase 2: drag and tap, then tap).
+"""
+
+from dataclasses import dataclass, field
+
+from django.db import transaction
+
+from . import board
+from .models import Activity, HorseTraining, LotMember, Rider, TrainingSettings
+
+VIEWS = tuple(TrainingSettings.PlanView.values)
+COOKIE = 'training_view'
+OWNER_KEY = 'owner'
+NONE_KEY = 'none'
+
+
+def chosen_view(request, settings_row):
+    """``?view=`` first, then this device's last choice, then the yard's (PL2)."""
+    value = request.GET.get('view', '')
+    if value in VIEWS:
+        return value, True
+    value = request.COOKIES.get(COOKIE, '')
+    if value in VIEWS:
+        return value, False
+    return settings_row.plan_view, False
+
+
+@dataclass
+class Column:
+    key: str            # rider pk, 'owner' or 'none'
+    name: str
+    rows: list = field(default_factory=list)
+
+
+def _rider_key(row):
+    if row.rider_is_owner:
+        return OWNER_KEY
+    return str(row.rider_id) if row.rider_id else NONE_KEY
+
+
+def _columns(rows):
+    """Every active rider (PL8), the owner when a row has the owner, then
+    "No rider yet". A rider who is archived but has a row today shows too."""
+    columns = {str(r.pk): Column(str(r.pk), r.name) for r in Rider.objects.active()}
+    for row in rows:
+        if row.rider_id and str(row.rider_id) not in columns:
+            columns[str(row.rider_id)] = Column(str(row.rider_id), row.rider.name)
+    if any(row.rider_is_owner for row in rows):
+        columns[OWNER_KEY] = Column(OWNER_KEY, 'The owner')
+    columns[NONE_KEY] = Column(NONE_KEY, 'No rider yet')
+    return columns
+
+
+def rider_columns(lot_days):
+    """By rider: one column for each rider, the horses in lot order."""
+    rows = [row for lot_day in lot_days for row in lot_day.rows]
+    for lot_day in lot_days:
+        for row in lot_day.rows:
+            row.planner_lot = lot_day
+    columns = _columns(rows)
+    for row in rows:
+        columns[_rider_key(row)].rows.append(row)
+    for column in columns.values():
+        seen = set()
+        for row in column.rows:
+            row.leads = row.lot_day_id in seen      # PL7: a second horse in one lot
+            seen.add(row.lot_day_id)
+    return list(columns.values())
+
+
+def grid(lot_days):
+    """Riders × lots: ``[(column, [cell rows for each lot day])]``."""
+    columns = rider_columns(lot_days)
+    out = []
+    for column in columns:
+        cells = []
+        for lot_day in lot_days:
+            cells.append([row for row in column.rows if row.lot_day_id == lot_day.pk])
+        out.append((column, cells))
+    return out
+
+
+def not_planned(day):
+    """Horses in work, on the yard, with no row on this date's board (the tray)."""
+    taken = board.horses_on_board(day)
+    statuses = (
+        HorseTraining.objects.filter(status__in=HorseTraining.ON_BOARD, horse__is_active=True)
+        .exclude(horse_id__in=taken).select_related('horse').order_by('horse__name')
+    )
+    lots = dict(LotMember.objects.filter(horse_id__in=[s.horse_id for s in statuses])
+                .values_list('horse_id', 'lot_id'))
+    return [(s.horse, lots.get(s.horse_id)) for s in statuses]
+
+
+class PlaceError(Exception):
+    pass
+
+
+def _set_rider(row, who, user):
+    from .forms import parse_who
+    rider, is_owner = parse_who(who)
+    if who and not is_owner and rider is None:
+        raise PlaceError("Choose a rider from the list.")
+    if (row.rider_id, row.rider_is_owner) == (rider.pk if rider else None, is_owner):
+        return False
+    row.rider = rider
+    row.rider_is_owner = is_owner
+    row.updated_by = user
+    row.save(update_fields=['rider', 'rider_is_owner', 'updated_by', 'updated_at'])
+    return True
+
+
+@transaction.atomic
+def place(day, *, user, activity=None, horse=None, lot_day=None, who=None):
+    """Put a horse in a lot, give it to a rider, or both.
+
+    ``activity``: a row on this date's board. ``horse``: a horse from the
+    tray (or a horse already on the board, which then moves). ``lot_day``:
+    the lot for the day, or None to keep the lot. ``who``: a rider pk,
+    'owner', '' for no rider, or None to keep the rider. Returns the row.
+    The rules are those of ``board.move_horse`` and ``board.add_horses``.
+    """
+    if lot_day is not None and lot_day.date != day:
+        raise PlaceError("That lot is on another date.")
+    if activity is None and horse is not None:
+        activity = Activity.objects.filter(horse=horse, date=day, lot_day__isnull=False).first()
+    if activity is None:
+        if horse is None or lot_day is None:
+            raise PlaceError("Choose a lot for the horse.")
+        if not lot_day.is_open:
+            raise PlaceError(f"{lot_day.lot.name} is {lot_day.get_status_display().lower()}. Reopen it first.")
+        result = board.add_horses(lot_day, [horse], user=user)
+        if result.left:
+            raise PlaceError(f"{horse.name} has left the yard.")
+        activity = Activity.objects.get(horse=horse, lot_day=lot_day)
+    else:
+        if activity.date != day or activity.lot_day_id is None:
+            raise PlaceError("That horse is not on this board.")
+        if lot_day is not None and lot_day.pk != activity.lot_day_id:
+            try:
+                activity = board.move_horse(activity, lot_day, user=user)
+            except board.BoardError as error:
+                raise PlaceError(str(error)) from error
+    if who is not None:
+        _set_rider(activity, who, user)
+    return activity

@@ -393,6 +393,18 @@ class TrainingSettings(OneRowForEachYard, models.Model):
         default=3, help_text='Show "No work for N days" for a horse in work after this many days.',
     )
 
+    # Planner plan (docs/TRAINING_PLANNER_PLAN.md, PL2): the board view a
+    # person sees first. Each person's last choice is kept on their device.
+    class PlanView(models.TextChoices):
+        LOT = 'lot', 'By lot'
+        RIDER = 'rider', 'By rider'
+        GRID = 'grid', 'Riders × lots'
+
+    plan_view = models.CharField(
+        max_length=6, choices=PlanView.choices, default=PlanView.LOT, db_default=PlanView.LOT,
+        verbose_name='Board opens', help_text='The view of the board that opens first.',
+    )
+
     class Meta:
         verbose_name = 'training settings'
         verbose_name_plural = 'training settings'
