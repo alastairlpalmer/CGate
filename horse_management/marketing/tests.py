@@ -1147,15 +1147,15 @@ class TopicPageTests(TestCase):
                 if name:
                     self.assertIn(f'>{escape(name)}</span>', html)
         self.assertIn('7 of 8 stables occupied · Centre aisle', html)
-        self.assertIn(escape(example['race']), html)
+        self.assertIn(escape(example['update']['summary']), html)
         self.assertIn('Race news', html)
-        for owner, share, amount in example['shares']:
+        for owner, share, amount in example['bill']['rows']:
             self.assertIn(escape(owner), html)
             self.assertIn(amount, html)
         self.assertIn(escape(example['caption']), html)
         self.assertIn('The names and amounts are invented.', html)
         # The bill adds up: the two shares make the livery.
-        self.assertEqual(example['livery'][1], '£1,860.00')
+        self.assertEqual(example['bill']['top'][1], '£1,860.00')
         self.assertEqual(1116 + 744, 1860)
         # Training is coming, not out.
         self.assertIn('Coming very soon', html)
@@ -1164,6 +1164,35 @@ class TopicPageTests(TestCase):
         # The other search pages link to it (Read next), and so does the footer of every page.
         self.assertIn('href="/racing-yard-software/"', self.client.get('/xero-for-livery-yards/').content.decode())
         self.assertIn('href="/racing-yard-software/"', self.client.get('/pricing/').content.decode())
+
+    def test_the_polo_page_shows_ponies_fields_and_patrons(self):
+        # Your request of 13 December 2026: a search page for polo yards. Chukka planning is part of Training,
+        # which is coming very soon.
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['polo-yard-software']
+        html = self.client.get('/polo-yard-software/').content.decode()
+        self.assertIn('Your ponies and your patrons', html)
+        for title, points in page['roles']:
+            self.assertIn(escape(title), html)
+            for point in points:
+                self.assertIn(escape(point), html)
+        example = page['example']
+        self.assertIn('7 of 8 stables occupied · Centre aisle', html)
+        self.assertIn('Quick update', html)
+        self.assertIn(escape(example['update']['word']), html)
+        self.assertNotIn('Race news', html)
+        # The bill adds up: three ponies at 30 days of £45.00.
+        self.assertEqual(example['bill']['top'][1], '£4,050.00')
+        self.assertEqual([amount for _pony, _days, amount in example['bill']['rows']], ['£1,350.00'] * 3)
+        for pony, days, amount in example['bill']['rows']:
+            self.assertIn(escape(pony), html)
+        self.assertIn(escape(example['caption']), html)
+        self.assertIn('Does Cgate plan chukkas and lots?', html)
+        self.assertIn('Coming very soon', html)
+        self.assertNotIn('What your owners see', html)  # that one is the racing example
+        # Linked from the other search pages and the footer.
+        self.assertIn('href="/polo-yard-software/"', self.client.get('/racing-yard-software/').content.decode())
 
     def test_the_racing_and_office_pages_show_what_owners_see(self):
         # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, Prefetch, Q
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -866,6 +866,19 @@ def training_board(request, day=None):
     return response
 
 
+def _place_answer(request, wants_json, back, *, text='', error='', undo=None):
+    """JSON for the planner script, else a message and the board (or the sheet's 204)."""
+    if wants_json:
+        return JsonResponse({'ok': not error, 'message': error or text, 'undo': undo}, status=400 if error else 200)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, text)
+    if is_popup_request(request):
+        return popup_saved_response()
+    return redirect(back)
+
+
 @training_enabled
 @feature_required('training')
 def board_place(request, day):
@@ -888,25 +901,36 @@ def board_place(request, day):
     lot_days = [ld for ld in board.board_days(day) if ld.is_open or (activity and ld.pk == activity.lot_day_id)]
     back = _safe_next(request, _board_url(day))
     if request.method == 'POST':
+        # The script (drag, tap then tap, Undo) asks for JSON; the sheet for a page.
+        wants_json = 'application/json' in request.headers.get('Accept', '')
+        if request.POST.get('remove') and activity is not None:
+            try:
+                planner.remove_planned(activity)
+            except planner.PlaceError as error:
+                return _place_answer(request, wants_json, back, error=str(error))
+            return _place_answer(request, wants_json, back, text=f"{horse.name} is not planned now.")
         lot_value = request.POST.get('lot_day', '')
         target = None
         if lot_value.isdigit():
             target = next((ld for ld in lot_days if ld.pk == int(lot_value)), None)
             if target is None:
+                if wants_json:
+                    return _place_answer(request, True, back, error="That lot is closed or not on this board.")
                 return HttpResponseBadRequest('Choose a lot on this board')
         who = request.POST.get('who')
+        position = request.POST.get('position', '')
+        before = planner.state(activity) if activity else None
         try:
-            row = planner.place(day, user=request.user, activity=activity, horse=horse, lot_day=target, who=who)
+            row = planner.place(
+                day, user=request.user, activity=activity, horse=horse, lot_day=target, who=who,
+                position=int(position) if position.isdigit() else None,
+            )
         except planner.PlaceError as error:
-            messages.error(request, str(error))
-        else:
-            row.refresh_from_db()
-            where = row.lot_day.lot.name
-            rider = row.rider_label or 'no rider'
-            messages.success(request, f"{horse.name}: {where}, {rider}.")
-        if is_popup_request(request):
-            return popup_saved_response()
-        return redirect(back)
+            return _place_answer(request, wants_json, back, error=str(error))
+        row.refresh_from_db()
+        text = f"{horse.name}: {row.lot_day.lot.name}, {row.rider_label or 'no rider'}."
+        undo = before or {'row': row.pk, 'remove': 1}
+        return _place_answer(request, wants_json, back, text=text, undo=undo)
     from .forms import rider_choices, who_value
     current_who = who_value(activity.rider_id, activity.rider_is_owner) if activity else None
     if activity is None:

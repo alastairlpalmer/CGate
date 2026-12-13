@@ -1,6 +1,6 @@
 # Training planner: plan by lot or by rider — plan
 
-**Status:** Phase 1 is built (section 10). Phases 2 and 3 are next. The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
+**Status:** Phases 1 and 2 are built (section 10). Phase 3 is next. The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
 **Date:** 2026-12-13.
 **Parent plans:** [`TRAINING_MODULE_PLAN.md`](TRAINING_MODULE_PLAN.md), [`TRAINING_DASHBOARD_PLAN.md`](TRAINING_DASHBOARD_PLAN.md) and [`TRAINING_BOARD_REDESIGN_PLAN.md`](TRAINING_BOARD_REDESIGN_PLAN.md). Their principles do not change. This plan changes one decision: D10 of the module plan ("no drag tool"), if the owner agrees (PL3).
 
@@ -201,3 +201,23 @@ Departures from the plan:
 | Q2 | The `place` endpoint is in phase 1 (`/training/board/<date>/place/`). | The sheet posts to it. Phase 2 posts to the same address. |
 | Q3 | "Your horses" shows only in By lot. | In the rider views the rider's horses are already one column. On a computer the card pushed the planner below the first screen. |
 | Q4 | The tray is a column on a computer and a card above the views on a phone. | The page does not scroll sideways at 375 wide. |
+
+### 10.2 Phase 2
+
+| Part | Where |
+|---|---|
+| Drag the grip, in the three views, with SortableJS 1.15.6 (MIT, in `static/js/vendor/` with its licence). Not under 640 px (PL4). | `static/js/planner_drag.js` |
+| Tap, then tap: tap the grip, then **Put here** on a lot, a rider or a grid box. Escape stops it. The keyboard: Tab to the grip, Enter, Tab to **Put here**, Enter. | `planner_drag.js` |
+| One endpoint for every way: the `place` address answers the script in JSON, with the old lot, rider and place for **Undo** (10 seconds). Undo of a horse from the tray removes its planned row, but not a row with an instruction or a note. | `views.board_place`, `planner.state`, `planner.remove_planned` |
+| The order in a lot: a drag in **By lot** sets the horse's place. | `planner._reorder` |
+| The browser test: drag between lots, Undo, tap then tap onto a rider, drag into a grid box; on a phone no drag, tap then tap, and no sideways scroll. | `e2e/tests/planner_drag.js` (15 checks) |
+| Tests: 7 more (28 in all). | `training/test_planner.py` |
+
+Departures from the plan:
+
+| # | Change | Why |
+|---|---|---|
+| Q5 | The script loads on the board page only, not in the shared bundle. | The shared bundle has a size limit (`core/tests/test_phone_speed.py`, 122,000 bytes). The planner script made it 1 KB over, and only the owner raises the limit. Other pages do not need it. |
+| Q6 | The keyboard uses Tab between the **Put here** buttons, not the arrow keys. | Tab is the way through buttons on every other page of the app. |
+| Q7 | In a rider column and a grid box the horse's preview is hidden while it moves, and the box under the pointer has a dashed outline. In a lot the preview shows where it goes. | A first browser test found that the preview made the grid rows grow, so the boxes moved under the pointer. The order counts only in a lot. |
+| Q8 | The tray takes no drop. To take a horse off the day, use **Remove from this date** in its menu (as before). | A drop that deletes a record is too easy to do by mistake. |
