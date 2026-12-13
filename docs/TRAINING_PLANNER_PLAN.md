@@ -233,7 +233,7 @@ Departures from the plan:
 | In and out of a lot: **No lot** in the sheet, the **Not in a lot** card in By lot, the **No lot** column in Riders × lots. Only planned work leaves a lot. | `planner._leave_lot`, `partials/planner_free.html` |
 | A rider's order of horses in no lot (By rider, in a yard with no lots). | `Activity.rider_position`, `planner._reorder_rider` |
 | **Done** on each horse in By rider and Riders × lots. | `partials/planner_done.html` |
-| Migration. | `0016_one_day_lots_and_rider_order.py` |
+| Migration. | `0017_one_day_lots_and_rider_order.py` |
 | Tests: 11 more (39 in all); the browser test has 19 checks. | `training/test_planner.py`, `e2e/tests/planner_drag.js` |
 
 Departures from the plan:
