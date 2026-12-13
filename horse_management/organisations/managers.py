@@ -1,36 +1,48 @@
 """The yard manager: every query on a yard model is for the current yard.
 
-Multi-tenancy wave 0, step 3 (docs/MULTI_TENANCY_PLAN.md, section 2.2,
-part 4). Each yard model (organisations/registry.py, groups ``yard_data``
-and ``yard_settings``) uses a manager with ``OrgScopedManagerMixin``:
+Multi-tenancy (docs/MULTI_TENANCY_PLAN.md, section 2.2, part 4). Each yard
+model (organisations/registry.py, groups ``yard_data`` and
+``yard_settings``) uses a manager with ``OrgScopedManagerMixin``:
 
     objects = OrgScopedManager()
     objects = OrgScopedManager.from_queryset(HorseQuerySet)()   # with its own methods
 
-With a current organisation (organisations.context: the request's yard),
-the manager adds ``organisation_id = <current>`` to the query. Related
-managers (``horse.placements``) and the Django admin use it too.
+The manager adds one condition to each query: ``CurrentOrganisation``.
+The condition reads the current organisation (organisations.context: the
+request's yard) **when the query runs**, not when Python makes the
+queryset (wave 1, step 1). So a list that Python makes when it imports a
+module, for example a form's
 
-With no current organisation (a Celery task, a command, a form's list of
-choices built when Python imports the module), ``settings.ORGANISATION_SCOPE``
-decides:
+    horse = forms.ModelChoiceField(queryset=Horse.objects.filter(is_active=True))
 
-- ``warn`` (wave 0, production): the query is not filtered, and the first
-  such query from each place in the code is logged (logger
-  ``organisations.scope``). These lines are the work list for waves 1 and 2.
+shows only the yard of the request that uses the form. Related managers
+(``horse.placements``) and the Django admin use the manager too.
+
+The other side: a queryset must run while its yard is current. A query
+that runs after ``organisation_context`` ends, for example in the body of
+a streaming response, has no yard. The middleware keeps the yard current
+for a streaming response's body (organisations/middleware.py).
+
+With no current organisation when the query runs (a Celery task, a
+command), ``settings.ORGANISATION_SCOPE`` decides:
+
+- ``warn`` (production in waves 0 to 2): the query is not filtered, and
+  the first such query from each place in the code is logged (logger
+  ``organisations.scope``). These lines are the work list for wave 2.
 - ``quiet`` (the tests): the same, with no log.
 - ``strict`` (wave 3): the query is refused with ``OrganisationNotSet``.
   The manager then fails closed: it never returns every yard's rows.
 
-What the manager cannot do on its own (wave 1 checks each one):
+What the manager cannot do on its own:
 
 - A join from another model (``filter(placements__rate=...)``,
-  ``Sum('extra_charges__amount')``) does not go through this manager.
+  ``Sum('extra_charges__amount')``) does not go through this manager. The
+  rows it joins belong to a row of the current yard, and the save guard
+  (organisations/guards.py) keeps a link inside one yard.
 - A foreign key read (``placement.horse``) and ``save()`` use the plain
-  base manager. Wave 1 adds the save guard (section 2.2, part 6).
-- A queryset made with no current organisation stays unfiltered when it is
-  used later: for example ``ModelChoiceField(queryset=Horse.objects.all())``
-  at class level. The ``warn`` log names these places.
+  base manager.
+- Raw SQL (``Model.objects.raw()``, ``connection.cursor()``) has no
+  condition. It must filter by ``organisation_id`` itself.
 """
 
 import logging
@@ -38,7 +50,10 @@ import sys
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import FullResultSet
 from django.db import models
+from django.db.models import F
+from django.db.models.lookups import Lookup
 
 from .context import current_organisation_id
 
@@ -57,7 +72,8 @@ class OrganisationNotSet(RuntimeError):
 def call_site():
     """'path/to/file.py:123' of the first project code that led to the query,
     or '' if there is none. Skips Django and other installed packages, and
-    the code of a manager (this module, core/softdelete.py)."""
+    the code of a manager or a queryset (this module, core/softdelete.py,
+    a model's own queryset methods)."""
     base = str(settings.BASE_DIR)
     frame = sys._getframe(1)
     while frame is not None:
@@ -66,7 +82,7 @@ def call_site():
             filename.startswith(base)
             and filename != __file__
             and 'site-packages' not in filename
-            and not isinstance(frame.f_locals.get('self'), models.Manager)
+            and not isinstance(frame.f_locals.get('self'), (models.Manager, models.QuerySet))
         ):
             return f'{Path(filename).relative_to(base)}:{frame.f_lineno}'
         frame = frame.f_back
@@ -97,13 +113,38 @@ def _no_current_organisation(model):
             )
 
 
+class CurrentOrganisation(Lookup):
+    """``WHERE <table>.organisation_id = <the current organisation>``.
+
+    Django makes the SQL of a query each time the query runs, so the
+    current organisation is read then. With none, ``ORGANISATION_SCOPE``
+    decides (see the module text): no condition, or ``OrganisationNotSet``.
+    """
+
+    lookup_name = 'current_organisation'
+    prepare_rhs = False
+
+    def __init__(self, lhs=None, rhs=None):
+        # Always the model's own key: no join.
+        super().__init__(F('organisation') if lhs is None else lhs, None)
+
+    def as_sql(self, compiler, connection):
+        organisation_id = current_organisation_id()
+        if organisation_id is None:
+            _no_current_organisation(self.lhs.target.model)
+            raise FullResultSet  # no condition: every row
+        lhs_sql, params = self.process_lhs(compiler, connection)
+        return f'{lhs_sql} = %s', (*params, organisation_id)
+
+
 def scope_to_current_organisation(queryset):
-    """``queryset`` filtered by the current organisation (see the module text)."""
-    organisation_id = current_organisation_id()
-    if organisation_id is None:
-        _no_current_organisation(queryset.model)
-        return queryset
-    return queryset.filter(organisation_id=organisation_id)
+    """``queryset`` with the yard condition (see ``CurrentOrganisation``)."""
+    return queryset.filter(CurrentOrganisation())
+
+
+def is_scoped(model):
+    """True if ``model``'s queries are for the current yard: a yard model."""
+    return isinstance(model._default_manager, OrgScopedManagerMixin)
 
 
 class OrgScopedManagerMixin:

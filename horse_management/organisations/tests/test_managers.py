@@ -1,8 +1,9 @@
-"""The yard manager (organisations/managers.py), wave 0: warn mode."""
+"""The yard manager (organisations/managers.py)."""
 
 from unittest.mock import patch
 
-from django.http import HttpResponse
+from django import forms
+from django.http import HttpResponse, StreamingHttpResponse
 from django.test import TestCase, override_settings
 from django.urls import path
 
@@ -20,23 +21,52 @@ def _venue_names(request):
     return HttpResponse(','.join(Venue.objects.order_by('name').values_list('name', flat=True)))
 
 
-urlpatterns = [path('venue-names/', _venue_names)]
+def _streamed_venue_names(request):
+    # The queryset runs while the response sends its body: after the view,
+    # and after the middleware has returned.
+    names = Venue.objects.order_by('name').values_list('name', flat=True)
+    return StreamingHttpResponse(f'{name}\n' for name in names)
 
 
-class YardManagerTests(TestCase):
+urlpatterns = [
+    path('venue-names/', _venue_names),
+    path('streamed-venue-names/', _streamed_venue_names),
+]
+
+
+# Python makes these lists when it imports this module: no yard is current.
+class VenueChoiceForm(forms.Form):
+    venue = forms.ModelChoiceField(queryset=Venue.objects.all())
+
+
+class StableForm(forms.ModelForm):
+    class Meta:
+        model = Stable
+        fields = ['location', 'label', 'position']
+
+
+class TwoYardsTestCase(TestCase):
 
     def setUp(self):
         self.yard_a = Organisation.objects.default()
         self.yard_b = Organisation.objects.create(name="Yard B", slug="yard-b")
         with organisation_context(self.yard_a):
             self.venue_a = Venue.objects.create(name="A gallop")
-            self.location_a = Location.objects.create(name="A field", site="A")
+            self.location_a = Location.objects.create(
+                name="A barn", site="A", location_type=Location.LocationType.BARN)
             Stable.objects.create(location=self.location_a, label="A box", position=1)
         with organisation_context(self.yard_b):
             self.venue_b = Venue.objects.create(name="B gallop")
+            self.location_b = Location.objects.create(
+                name="B barn", site="B", location_type=Location.LocationType.BARN)
             # A row of yard B that points to yard A's location: the related
-            # manager must not show it in yard A.
-            Stable.objects.create(location=self.location_a, label="B box", position=2)
+            # manager must not show it in yard A. The save guard refuses
+            # such a row (test_guards.py); bulk_create does not check it.
+            Stable.objects.bulk_create([
+                Stable(location=self.location_a, label="B box", position=2)])
+
+
+class YardManagerTests(TwoYardsTestCase):
 
     def names(self):
         return sorted(Venue.objects.values_list('name', flat=True))
@@ -82,6 +112,48 @@ class YardManagerTests(TestCase):
         self.assertEqual(self.client.get('/venue-names/').content.decode(), "A gallop")
 
 
+class RunTimeScopeTests(TwoYardsTestCase):
+    """The yard is read when the query runs, not when Python makes it."""
+
+    def test_a_list_made_with_no_yard_is_filtered_when_it_runs(self):
+        venues = Venue.objects.all()  # no yard is current
+        with organisation_context(self.yard_b):
+            self.assertEqual([v.name for v in venues.all()], ["B gallop"])
+        with organisation_context(self.yard_a):
+            self.assertEqual([v.name for v in venues.all()], ["A gallop"])
+
+    def test_the_yard_of_the_run_counts_not_the_yard_of_the_build(self):
+        with organisation_context(self.yard_a):
+            venues = Venue.objects.all()
+        with organisation_context(self.yard_b):
+            self.assertEqual([v.name for v in venues], ["B gallop"])
+
+    def test_a_list_inside_another_query_is_filtered(self):
+        with organisation_context(self.yard_b):
+            stables = Stable.objects.filter(location__in=Location.objects.all())
+            self.assertEqual(stables.count(), 0)  # yard B's box is at yard A's field
+
+    def test_a_form_field_made_at_import_offers_only_the_yard_s_rows(self):
+        with organisation_context(self.yard_b):
+            form = VenueChoiceForm()
+            self.assertEqual(list(form.fields['venue'].queryset), [self.venue_b])
+            self.assertFalse(VenueChoiceForm({'venue': self.venue_a.pk}).is_valid())
+            self.assertTrue(VenueChoiceForm({'venue': self.venue_b.pk}).is_valid())
+
+    def test_a_model_form_made_at_import_offers_only_the_yard_s_rows(self):
+        with organisation_context(self.yard_b):
+            form = StableForm()
+            self.assertEqual(list(form.fields['location'].queryset), [self.location_b])
+            data = {'label': "Box", 'position': 3}
+            self.assertFalse(StableForm({**data, 'location': self.location_a.pk}).is_valid())
+            self.assertTrue(StableForm({**data, 'location': self.location_b.pk}).is_valid())
+
+    @override_settings(ROOT_URLCONF=__name__, ORGANISATION_SCOPE='strict')
+    def test_a_streaming_response_s_body_is_made_in_the_request_s_yard(self):
+        response = self.client.get('/streamed-venue-names/')
+        self.assertEqual(b''.join(response.streaming_content), b"A gallop\n")
+
+
 class NoCurrentOrganisationTests(TestCase):
 
     def setUp(self):
@@ -119,8 +191,9 @@ class NoCurrentOrganisationTests(TestCase):
             self.assertEqual(Venue.objects.count(), 2)
 
     @override_settings(ORGANISATION_SCOPE='strict')
-    def test_strict_refuses_the_query(self):
+    def test_strict_refuses_the_query_when_it_runs(self):
+        venues = Venue.objects.all()  # making the list is not a query
         with self.assertRaises(OrganisationNotSet):
-            Venue.objects.all()
+            list(venues)
         with organisation_context(Organisation.objects.default()):
-            self.assertEqual(Venue.objects.count(), 1)
+            self.assertEqual(venues.count(), 1)

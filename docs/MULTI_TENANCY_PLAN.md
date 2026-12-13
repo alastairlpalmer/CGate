@@ -328,6 +328,22 @@ Organisation 1 is in every database: migration `0002` in production, and
 a `post_migrate` handler after `migrate` and `flush` (a test database).
 So no test base is needed for it.
 
+Wave 1 in steps:
+
+| Step | Work | Status |
+|---|---|---|
+| 1 | The yard manager reads the yard **when a query runs**, not when Python makes the queryset. This closes the 55 places of the work list (`MULTI_TENANCY_MODELS.md`, section 5) with no change to the forms, and a test checks the list of yard rows in every form. The save guard (section 2.2, part 6; `organisations/guards.py`). The body of a streaming response is made in the request's yard. | Built, 11 December 2026 |
+| 2 | People: each list of people that a yard sees (staff to choose, people to tell) shows only the members of the current yard. | To do |
+| 3 | App by app: raw SQL, history tables, saved values in the cache, reports and CSV exports, and what a yard sees of `AuditEvent` and `FailedTask`. A two-yard leak test: a person of yard B opens every page and sees none of yard A's rows. | To do |
+| 4 | Postgres RLS: a policy on each yard table, and the yard set at the start of each transaction. CI runs the tests with a database user that cannot bypass the policies. Production keeps its user until wave 3. | To do |
+
+Step 1 changes when the yard is read. Before, a queryset kept the yard of
+the moment that Python made it; a form's list made at import had no yard,
+and so no filter. Now each query reads the yard when it runs. So a query
+must run while its yard is current: a queryset made inside
+`organisation_context` and read after the block has no yard (in wave 3 it
+is refused).
+
 ### 7.7 What moves back
 
 Pay-now links (board plan: January to February 2027), owner updates v1
