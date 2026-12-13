@@ -98,22 +98,34 @@ def record(action, *, request=None, actor=None, target=None, detail='') -> None:
         actor = getattr(request, 'user', None)
     if actor is not None and not getattr(actor, 'is_authenticated', False):
         actor = None
-    from organisations.context import current_organisation_id
+    from organisations.context import all_organisations, current_organisation_id, organisation_context
 
+    values = dict(
+        action=action,
+        actor=actor,
+        actor_label=_label(actor),
+        target_user=target,
+        target_label=_label(target) if target is not None else '',
+        detail=detail[:500],
+        ip_address=_ip(request),
+    )
     try:
-        AuditEvent.objects.create(
-            # The current yard. With none (a sign-in page, a command), no
-            # yard: an account event is then shown to each yard of the
-            # person (``yard_events``), never to a yard they are not in.
-            organisation_id=current_organisation_id(),
-            action=action,
-            actor=actor,
-            actor_label=_label(actor),
-            target_user=target,
-            target_label=_label(target) if target is not None else '',
-            detail=detail[:500],
-            ip_address=_ip(request),
-        )
+        organisation_id = current_organisation_id()
+        if organisation_id is not None:
+            AuditEvent.objects.create(organisation_id=organisation_id, **values)
+        else:
+            # No current yard (a sign-in page, a command): one copy in each
+            # yard of the person, so each yard sees it in its own log and
+            # row-level security applies to it (wave 2, step 5). A person
+            # in no yard (Cgate staff): one row with no yard, for the
+            # platform only.
+            yards = _yards_of(target if target is not None else actor)
+            for yard in yards:
+                with organisation_context(yard):
+                    AuditEvent.objects.create(organisation_id=yard, **values)
+            if not yards:
+                with all_organisations():
+                    AuditEvent.objects.create(organisation_id=None, **values)
     except Exception:
         logger.exception('Could not write audit event %s', action)
         return
@@ -448,24 +460,28 @@ def merge(*entry_lists, limit=50) -> list[Entry]:
     return entries[:limit]
 
 
-def yard_events():
-    """The account events that the current yard sees: its own, and those
-    with no yard (a sign-in, a command) of a person who is its member
-    (wave 2, step 5). Not another yard's events about the same person."""
-    from django.db.models import F, Q
+def _yards_of(user):
+    """The yards of ``user`` (none for no person, or a person in no yard)."""
+    if user is None or not getattr(user, 'pk', None):
+        return []
+    from organisations.models import Membership
 
+    return list(
+        Membership.objects.filter(user_id=user.pk).order_by('organisation_id')
+        .values_list('organisation_id', flat=True).distinct()
+    )
+
+
+def yard_events():
+    """The account events that the current yard sees: its own. An event
+    with no current yard (a sign-in) has a copy in each yard of its person
+    (``record``), so another yard's events about the same person are not
+    here (wave 2, step 5)."""
     from organisations.managers import CurrentOrganisation
-    from organisations.people import MemberOfCurrentOrganisation
 
     from .models import AuditEvent
 
-    return AuditEvent.objects.filter(
-        Q(CurrentOrganisation())
-        | Q(organisation__isnull=True) & (
-            Q(MemberOfCurrentOrganisation(F('target_user')))
-            | Q(MemberOfCurrentOrganisation(F('actor')))
-        )
-    )
+    return AuditEvent.objects.filter(CurrentOrganisation())
 
 
 def events_for_user(user, limit=50) -> list[Entry]:

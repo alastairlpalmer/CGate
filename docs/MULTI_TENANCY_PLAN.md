@@ -526,8 +526,10 @@ Step 5 (`organisations/middleware.py`, `organisations/context.py`):
   two-step sign-in and active state are theirs. "Remove from this
   yard" keeps their sign-in for their other yard.
 - Audit: an event is recorded in the current yard. An event with no
-  yard (a sign-in, a password change) shows in each yard of the person
-  it is about. The role history reads `UserRole` before migration
+  current yard (a sign-in, a password reset) gets one copy in each yard
+  of the person it is about, so row-level security applies to it. A
+  person in no yard (Cgate staff) gets one row with no yard, for the
+  platform only. The role history reads `UserRole` before migration
   `organisations 0004`, and the membership history after it.
 - Two-step sign-in is needed by an Administrator of any yard.
 - `start_audit_trail` (it runs on each deploy) now runs once for every
