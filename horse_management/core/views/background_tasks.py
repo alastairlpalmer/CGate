@@ -9,6 +9,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from organisations.history import for_current_yard
+
 from .. import jobs, mfa
 from ..models import FailedTask
 
@@ -31,7 +33,8 @@ def background_tasks(request):
         for key, entry in settings.CELERY_BEAT_SCHEDULE.items()
     ]
     return render(request, 'settings/background_tasks.html', {
-        'failures': FailedTask.objects.filter(resolved_at__isnull=True)[:100],
+        # Only this yard's tasks (organisations/history.py).
+        'failures': for_current_yard(FailedTask.objects.filter(resolved_at__isnull=True))[:100],
         'schedule': schedule,
     })
 
@@ -40,7 +43,8 @@ def background_tasks(request):
 @require_POST
 def failed_task_resolve(request, pk):
     _require_admin(request.user)
-    failed = get_object_or_404(FailedTask, pk=pk, resolved_at__isnull=True)
+    failed = get_object_or_404(
+        for_current_yard(FailedTask.objects.all()), pk=pk, resolved_at__isnull=True)
     if request.POST.get('action') == 'run_again':
         jobs.run_again(failed)
         failed.resolution = 'run again'

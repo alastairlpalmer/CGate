@@ -267,7 +267,9 @@ def app_settings(request):
     ctx['can_view_audit_log'] = mfa.is_administrator(request.user)
     if ctx['can_view_audit_log']:
         from ..models import FailedTask
-        ctx['failed_task_count'] = FailedTask.objects.filter(resolved_at__isnull=True).count()
+        from organisations.history import for_current_yard
+        ctx['failed_task_count'] = for_current_yard(
+            FailedTask.objects.filter(resolved_at__isnull=True)).count()
 
     return render(request, 'settings.html', ctx)
 

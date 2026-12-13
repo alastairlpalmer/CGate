@@ -335,7 +335,7 @@ Wave 1 in steps:
 | 1 | The yard manager reads the yard **when a query runs**, not when Python makes the queryset. This closes the 55 places of the work list (`MULTI_TENANCY_MODELS.md`, section 5) with no change to the forms, and a test checks the list of yard rows in every form. The save guard (section 2.2, part 6; `organisations/guards.py`). The body of a streaming response is made in the request's yard. | Built, 11 December 2026 |
 | 2 | People: each list of people that a yard sees shows only the members of the current yard (`organisations/people.py`): Settings, Users and a person's page; the logins to choose for staff, riders and farriers; the vets of C-vet; who is told about an event. Each person belongs to a yard: everyone today is a member of organisation 1 (migration `0003`), and a new person is a member of the yard where they are made. A membership gives no access by itself; the role does. | Built, 11 December 2026 |
 | 3 | Settings for each yard (moved forward from wave 2, part a). `BusinessSettings`, `XeroConnection` and `TrainingSettings` had one row for the whole install (id 1). Now each yard has its own row, with a database rule (`organisations/yard_settings.py`). With no current yard, the code reads organisation 1's row. Without this, a second yard cannot open most pages. `SiteSettings` waits for the unique rules (wave 2, part d). | Built, 11 December 2026 |
-| 4 | App by app: raw SQL, history tables, saved values in the cache, reports and CSV exports, and what a yard sees of `AuditEvent` and `FailedTask`. A two-yard leak test: a person of yard B opens every page and sees none of yard A's rows. | To do |
+| 4 | App by app: raw SQL, history tables, saved values in the cache, reports and CSV exports, and what a yard sees of `AuditEvent` and `FailedTask`. A two-yard leak test: a person of yard B opens every page and sees none of yard A's rows. | Built, 11 December 2026 |
 | 5 | Postgres RLS: a policy on each yard table, and the yard set at the start of each transaction. CI runs the tests with a database user that cannot bypass the policies. Production keeps its user until wave 3. | To do |
 
 Step 1 changes when the yard is read. Before, a queryset kept the yard of
@@ -344,6 +344,31 @@ and so no filter. Now each query reads the yard when it runs. So a query
 must run while its yard is current: a queryset made inside
 `organisation_context` and read after the block has no yard (in wave 3 it
 is refused).
+
+Step 4 found and closed these:
+
+- **History lists.** The audit log (Settings, Audit), the deleted invoices
+  of the reconciliation page, and the list of failed background tasks read
+  tables with no yard manager. `organisations/history.py`
+  (`for_current_yard`) filters them. The history of one row (a horse's
+  changes) needs nothing: the yard manager found the row.
+- **The cache.** The yard name in the sidebar had one cache key for the
+  install. Now it has one key for each yard. The live numbers of the About
+  page are always counted for organisation 1, whoever opens the page.
+- **Raw SQL.** None reads yard rows (a health check, the schema check and
+  the backup test only).
+- **`AuditEvent` and `FailedTask` with no yard.** None today: the release
+  that added the key filled organisation 1 into each old row. A row with
+  no yard is not shown to any yard.
+
+The leak test (`organisations/tests/test_leaks.py`) makes one row of each
+yard model in yard A, with a marker word in each text field
+(`organisations/testing.py`). An Administrator of yard B then opens each
+page that the app names (about 390), with id 1 for each id. No page shows
+the marker or fails. A control test opens the same pages as yard A's
+Administrator: more than 100 show the marker. Reports and CSV exports are
+pages, so the crawl opens them too. Pages that need a word or a date in
+the address (not an id) are not opened yet.
 
 ### 7.7 What moves back
 
