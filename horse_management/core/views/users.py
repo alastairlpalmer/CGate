@@ -111,12 +111,12 @@ def _in_another_yard(user):
     Without this rule, yard B could set the password of yard A's
     Administrator and sign in as them.
     """
-    from organisations.fields import current_or_default_organisation_id
+    from organisations.fields import yard_or_default_id
     from organisations.models import Membership
 
     return (
         Membership.objects.filter(user_id=user.pk)
-        .exclude(organisation_id=current_or_default_organisation_id())
+        .exclude(organisation_id=yard_or_default_id())
         .exists()
     )
 

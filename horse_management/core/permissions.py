@@ -96,9 +96,9 @@ def _kept(user):
 
 
 def _for_current_yard(user):
-    from organisations.fields import current_or_default_organisation_id
+    from organisations.fields import yard_or_default_id
 
-    yard = current_or_default_organisation_id()
+    yard = yard_or_default_id()
     kept = _kept(user)
     if yard not in kept:
         if not user.is_authenticated:

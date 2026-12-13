@@ -21,7 +21,7 @@ their names, so their callers do not change.
 
 from django.db import models
 
-from .fields import current_or_default_organisation_id
+from .fields import yard_or_default_id
 
 
 def one_row_for_each_organisation(model_name):
@@ -50,13 +50,13 @@ class OneRowForEachYard:
     def current(cls):
         """The current yard's row (organisation 1's with no current yard)."""
         row, _ = cls._default_manager.get_or_create(
-            organisation_id=current_or_default_organisation_id())
+            organisation_id=yard_or_default_id())
         return row
 
     @classmethod
     def current_or_defaults(cls):
         """The current yard's row, or an unsaved row with the defaults. Never writes."""
-        organisation_id = current_or_default_organisation_id()
+        organisation_id = yard_or_default_id()
         return (
             cls._default_manager.filter(organisation_id=organisation_id).first()
             or cls(organisation_id=organisation_id)

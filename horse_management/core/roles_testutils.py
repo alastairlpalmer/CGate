@@ -7,7 +7,7 @@ need through these helpers instead.
 
 from django.contrib.auth import get_user_model
 
-from organisations.fields import current_or_default_organisation_id
+from organisations.fields import yard_or_default_id
 from organisations.roles import set_role
 
 from .features import DEFAULT_LEVELS
@@ -39,7 +39,7 @@ def administrator_role():
     """The Administrator role of the current yard (or yard 1)."""
     role, _ = Role.objects.get_or_create(
         name="Administrator",
-        organisation_id=current_or_default_organisation_id(),
+        organisation_id=yard_or_default_id(),
         defaults={"is_system": True},
     )
     return role
@@ -49,7 +49,7 @@ def viewer_role():
     """The Viewer role of the current yard (or yard 1)."""
     role, _ = Role.objects.get_or_create(
         name="Viewer",
-        organisation_id=current_or_default_organisation_id(),
+        organisation_id=yard_or_default_id(),
         defaults={"access": VIEWER_ACCESS},
     )
     return role

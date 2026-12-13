@@ -17,17 +17,45 @@ one yard:
   code still serves requests, and the old code does not know the column.
 
 Wave 3 removes both: a row made with no current organisation is refused
-(docs/MULTI_TENANCY_PLAN.md, section 2.2, part 6).
+(docs/MULTI_TENANCY_PLAN.md, section 2.2, part 6). The ``default`` now
+does this in strict mode (``ORGANISATION_SCOPE``), outside
+``all_organisations()``. In ``warn`` mode it logs the place of each such
+row, so it can be fixed before strict mode.
 """
 
 from django.db import models
 
-from .context import current_organisation_id
+from .context import current_organisation_id, reads_all_organisations
 from .models import DEFAULT_ORGANISATION_ID
 
 
 def current_or_default_organisation_id():
-    """The current organisation's id, else organisation 1 (wave 0 only)."""
+    """The yard of a new row that names no yard (the ``default`` of the key).
+
+    The current yard. With none: organisation 1 inside
+    ``all_organisations()`` (reviewed code: the migrations and their
+    seeds), and in ``warn`` and ``quiet`` mode, where ``warn`` logs the
+    place. Refused in ``strict`` mode (wave 3).
+
+    The migrations name this function, so its name stays.
+    """
+    current = current_organisation_id()
+    if current:
+        return current
+    if not reads_all_organisations():
+        from .managers import no_yard_for_new_row
+
+        no_yard_for_new_row(skip=(__file__,))
+    return DEFAULT_ORGANISATION_ID
+
+
+def yard_or_default_id():
+    """The current yard's id, else organisation 1, with no warning.
+
+    For code that needs a yard and knows that organisation 1 is right with
+    none: the business name and settings on a page with no signed-in
+    person, a new superuser's first membership, the role helpers.
+    """
     return current_organisation_id() or DEFAULT_ORGANISATION_ID
 
 

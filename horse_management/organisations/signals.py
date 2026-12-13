@@ -22,7 +22,7 @@ from django.db import DEFAULT_DB_ALIAS, router
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .fields import current_or_default_organisation_id
+from .fields import yard_or_default_id
 from .models import Membership, make_default_organisation
 
 
@@ -30,7 +30,7 @@ def add_membership(user_id):
     """Make ``user_id`` a member of the current yard (else organisation 1)."""
     Membership.objects.get_or_create(
         user_id=user_id,
-        organisation_id=current_or_default_organisation_id(),
+        organisation_id=yard_or_default_id(),
     )
 
 

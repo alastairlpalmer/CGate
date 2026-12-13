@@ -94,3 +94,50 @@ class PurgeInStrictModeTests(TestCase):
         self.assertEqual(counts['ExtraCharge'], 2)
         with all_organisations():
             self.assertFalse(ExtraCharge.all_objects.filter(pk__in=charges).exists())
+
+
+class NewRowWithNoYardTests(TestCase):
+    """The yard of a new row that names no yard (organisations/fields.py)."""
+
+    def test_the_current_yard(self):
+        from core.models import Owner
+        from organisations.context import organisation_context
+        from organisations.models import Organisation
+
+        yard = Organisation.objects.create(name='East', slug='east')
+        with override_settings(ORGANISATION_SCOPE='strict'), organisation_context(yard):
+            self.assertEqual(Owner(name='Cat').organisation_id, yard.pk)
+
+    def test_strict_mode_refuses_a_new_row_with_no_yard(self):
+        from core.models import Owner
+        from organisations.managers import OrganisationNotSet
+
+        with override_settings(ORGANISATION_SCOPE='strict'):
+            with self.assertRaisesMessage(OrganisationNotSet, 'A new core.Owner row'):
+                Owner(name='Cat')
+
+    def test_all_yards_and_quiet_mode_give_organisation_1(self):
+        from core.models import Owner
+
+        with override_settings(ORGANISATION_SCOPE='strict'), all_organisations():
+            self.assertEqual(Owner(name='Cat').organisation_id, 1)
+        with override_settings(ORGANISATION_SCOPE='quiet'):
+            self.assertEqual(Owner(name='Cat').organisation_id, 1)
+
+    def test_warn_mode_logs_the_place_once(self):
+        from core.models import Owner
+        from organisations import managers
+
+        managers._logged_call_sites.clear()
+        with override_settings(ORGANISATION_SCOPE='warn'):
+            with self.assertLogs('organisations.scope', 'WARNING') as logs:
+                for _ in range(2):
+                    Owner(name='Cat')
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn('No current organisation: a new core.Owner row at organisations/tests/test_wave3.py:', logs.output[0])
+
+    def test_reads_that_need_a_yard_do_not_warn(self):
+        from organisations.fields import yard_or_default_id
+
+        with override_settings(ORGANISATION_SCOPE='strict'):
+            self.assertEqual(yard_or_default_id(), 1)

@@ -185,12 +185,19 @@ the yard, that query can read all yards. Wave 3 adds 2 more guards:
 ### Step 5.1: read the warnings in the logs
 
 1. In Railway, open the **web** service, then **Logs**.
-2. Search for `No current organisation`.
-3. Each line names one place in the code that reads with no yard.
-4. Send the lines to your developer. Each place must be fixed before
-   strict mode (step 5.7). Do the same for the **worker** service.
+2. Search for `No current organisation`. Each line names one place in
+   the code, with one of 2 problems:
+   - "a query on ... is not filtered by yard": the code reads with no yard.
+   - "a new ... row ... goes to organisation 1": the code makes a row with
+     no yard, and the row goes to your own yard.
+3. Send the lines to your developer. Each place must be fixed before
+   strict mode (step 5.8). Do the same for the **worker** and **beat**
+   services.
 
-No lines for 1 week of normal use: you are ready for step 5.7.
+No lines for 1 week of normal use: you are ready for step 5.8.
+
+A line from a command that you ran yourself in the Railway shell (for
+example `loaddata`) is not a problem for the pages.
 
 ### Step 5.2: make a backup
 
@@ -287,8 +294,12 @@ worker, the beat and each other command use `DATABASE_URL`.
 2. Deploy.
 3. Test again (step 5.7).
 
-`migrate` reads all yards also in strict mode, so a data migration still
-changes every yard.
+In strict mode, the app refuses a query with no yard, and a new row with
+no yard. The person sees an error page, and Sentry gets the error. It does
+not show another yard's data.
+
+`migrate` and the nightly clean-up read all yards also in strict mode, so a
+data migration and the clean-up still work for every yard.
 
 ### To go back
 
