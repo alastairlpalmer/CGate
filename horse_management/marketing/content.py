@@ -1226,7 +1226,7 @@ TOPIC_PAGES = {
         'intro': 'Cgate keeps your barns and your owners in one place. See who is in each stable, split each bill '
                  'between co-owners, and send owners updates with photos, race entries and results.',
         # The picture under the heading: a barn's stables beside an owner update (topic.html).
-        'visual': 'marketing/_racing_visual.html',
+        'visual': 'marketing/_topic_visual.html',
         'owner_view': OWNER_VIEW,
         # Its example yard: every name is invented. The race line is the app's own draft, word for word. The
         # bill: 30 days at £62.00 is £1,860.00; 60% and 40% of it are £1,116.00 and £744.00.
@@ -1241,12 +1241,15 @@ TOPIC_PAGES = {
             'moves': [('Night Raid moved into stable 2', 'Today'),
                       ('Quiet Storm and Red Ensign swapped stables', 'Yesterday'),
                       ('Kilbride Lass arrived, in stable 7', '2 Dec')],
-            'horse': 'Copper Comet', 'to': 'Olivia Reed, James Whitlock',
-            'race': 'Copper Comet is declared to run in the Novices\' Hurdle at Ludlow on Thu 17 Dec (2m), ridden '
-                    'by J. Rowe.',
-            'word': 'Schooled well on Tuesday and ate up. We expect a good run.',
-            'livery': ('Livery £62.00 per day · 30 days (1 to 30 Nov 2026)', '£1,860.00'),
-            'shares': [('Olivia Reed', '60%', '£1,116.00'), ('James Whitlock', '40%', '£744.00')],
+            'people': 'Your owners',
+            'update': {'horse': 'Copper Comet', 'chip': 'Race news', 'to': 'Olivia Reed, James Whitlock',
+                       'summary': 'Copper Comet is declared to run in the Novices\' Hurdle at Ludlow on Thu 17 Dec '
+                                  '(2m), ridden by J. Rowe.',
+                       'word': 'Schooled well on Tuesday and ate up. We expect a good run.',
+                       'photo': 'marketing/see_it/horse-bay.webp'},
+            'bill': {'title': 'Copper Comet · November', 'note': 'Split by share',
+                     'top': ('Livery £62.00 per day · 30 days (1 to 30 Nov 2026)', '£1,860.00'),
+                     'rows': [('Olivia Reed', '60%', '£1,116.00'), ('James Whitlock', '40%', '£744.00')]},
             'caption': 'An example racing yard in Cgate. Top Barn, a centre aisle barn, has 7 of its 8 stables in '
                        'use, with the horse\'s name in each stable. Beside it, a race update for Copper Comet waits '
                        'to be sent to both of its owners, with a photo and the yard\'s word. Its November livery of '
@@ -1311,6 +1314,101 @@ TOPIC_PAGES = {
         'og_image_alt': 'Cgate for racing yards: a barn\'s stables and an owner update, in an example yard.',
         'updated': date(2026, 12, 13),
         'cta_title': 'See your barns and owners in Cgate',
+    },
+    # For polo yards (your request of 13 December 2026). All true of the app today: every pony on record, the
+    # map of the fields with who is in each, moving a group in one step, turnout and field rest, barns and
+    # stables (on in production), health and farrier due dates, co-owners billed by share, livery by the day
+    # and extras on each invoice, quick updates to every owner of the pony (Owner updates, on in production),
+    # a login for each groom. Chukka and lot planning is part of Training: "Coming very soon".
+    'polo-yard-software': {
+        'area': 'yard', 'label': 'Polo',
+        'title': 'Polo yard software: ponies, fields and patrons | Cgate',
+        'description': 'For polo yards: every pony on record, who is in each field and stable, farrier and vet due '
+                       'dates, and patrons billed by the day. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Polo yard software',
+        'intro': 'Cgate keeps every pony, field and patron in one place. See where each pony is, keep the farrier '
+                 'and the vet up to date, and bill each patron from your records.',
+        'visual': 'marketing/_topic_visual.html',
+        # Its example yard: every name is invented. The bill: 30 days at £45.00 is £1,350.00 a pony; three ponies
+        # are £4,050.00.
+        'example': {
+            'barn': 'Pony Barn', 'site': 'Home Farm', 'layout': 'Centre aisle',
+            'rows': [[(1, 'Tango', False), (2, 'Bonita', False), (3, 'Gaucha', True), (4, 'Pampa', False)],
+                     [(5, 'Luna', False), (6, 'Mora', False), (7, 'Chispa', False), (8, '', False)]],
+            'in_use': 7, 'stables': 8,
+            'moves': [('Bonita in from the Summer Field, to stable 2', 'Today'),
+                      ('Tango and Luna swapped stables', 'Yesterday'),
+                      ('Chispa arrived, in stable 7', '2 Dec')],
+            'people': 'Your patrons',
+            'update': {'horse': 'Tango, Bonita, Luna', 'chip': 'Quick update', 'to': 'Clara Vane', 'summary': '',
+                       'word': 'All three came back sound from Saturday\'s chukkas. Bonita is in from the field and '
+                               'shod for the season.',
+                       'photo': 'marketing/l2h/horse-tall.webp'},
+            'bill': {'title': 'Clara Vane · November', 'note': '3 ponies',
+                     'top': ('Livery £45.00 per day · 30 days (1 to 30 Nov 2026)', '£4,050.00'),
+                     'rows': [('Tango', '30 days', '£1,350.00'), ('Bonita', '30 days', '£1,350.00'),
+                              ('Luna', '30 days', '£1,350.00')]},
+            'caption': 'An example polo yard in Cgate. Pony Barn, a centre aisle barn, has 7 of its 8 stables in use, '
+                       'with the pony\'s name in each stable, and its latest moves. Beside it, a quick update about '
+                       'three ponies waits to be sent to their patron, Clara Vane, with a photo and the yard\'s word. '
+                       'Her November livery for the three ponies is £4,050.00, £1,350.00 for each pony.',
+        },
+        'roles_title': 'Your ponies and your patrons',
+        'roles': [
+            ('Your ponies and fields', ['Every pony on record: passport, photos, owners and history',
+                                        'A map of your fields, with the ponies in each',
+                                        'Move a group of ponies in one step',
+                                        'Turnout and field rest',
+                                        'A plan of each barn, with who\'s in each stable',
+                                        'Farrier, vet, vaccinations and worming, with a due list for the yard']),
+            ('Your patrons and owners', ['Patrons and co-owners, each with a share of the pony',
+                                         'Livery by the day, and extras such as transport, on each invoice',
+                                         'Staff add extras from the yard, and the office checks them',
+                                         'Quick updates with photos and a voice note, to every owner of the pony',
+                                         'Statements, overdue reminders and Xero']),
+        ],
+        'steps_title': 'How a polo yard uses Cgate',
+        'steps': [
+            ('Put every pony on record', 'Add each pony with its passport, photos and owners. We move your data in '
+                                         'for you.'),
+            ('See where each pony is', 'Each field and barn shows its ponies. Move a group in one step when the '
+                                       'season starts or ends.'),
+            ('Bill each patron from your records', 'Cgate counts each pony\'s days at its rate, adds the extras, and '
+                                                   'makes each patron\'s invoice.'),
+        ],
+        'soon': 'Lots and the lot board, and each pony\'s work. Chukka planning is part of it. In every yard\'s price '
+                'when it\'s out. Design partners use it first and help shape it.',
+        'points_title': 'What a polo yard gets',
+        'points': ['Every pony on record, with a due list for health and the farrier',
+                   'A map of your fields and a plan of each barn', 'Patrons and co-owners, billed by share',
+                   'Livery by the day, extras and monthly invoices', 'Quick updates to owners, with photos',
+                   'Xero, staff logins and the rota'],
+        'videos': ['locations', 'office'],
+        'faq': [
+            ('Does Cgate plan chukkas and lots?',
+             'Not yet. Training is coming very soon: lots, the lot board and each pony\'s work. Design partners '
+             'use it first.'),
+            ('Can we see which ponies are in each field?',
+             'Yes. Each field and barn shows its ponies, on a map of your yard. Move a group of ponies in one step.'),
+            ('Can a patron share a pony with another owner?',
+             'Yes. A pony can have co-owners, each with a share. Each one\'s invoice has their share of the livery '
+             'and the extras.'),
+            ('Can grooms use it on their phone?',
+             'Yes. Cgate works on a phone, a tablet and a computer, and installs on the home screen. Each groom has '
+             'their own login, with access to suit their job.'),
+            ('How do patrons hear about their ponies?',
+             'Send a quick update with photos and a voice note, for one pony or many. Every owner of the pony gets '
+             'it by email, with a link to their own page.'),
+            ('What does it cost?',
+             f'Every yard gets every feature, at one price for its size: {_PRICE_LINE}, plus VAT. Set-up and moving '
+             f'your data in are included.'),
+            ('Can we try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own ponies '
+                                     'and patrons.'),
+        ],
+        'og_image_alt': 'Cgate for polo yards: a barn\'s stables, a quick update and a patron\'s bill, in an example '
+                        'yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See your ponies and patrons in Cgate',
     },
 }
 
