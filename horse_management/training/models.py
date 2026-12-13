@@ -16,6 +16,7 @@ from django.utils import timezone
 from simple_history.models import HistoricalRecords
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
+from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
 
 class WorkTypeQuerySet(models.QuerySet):
@@ -364,8 +365,9 @@ class HorseTraining(models.Model):
         return f"{self.horse}: {self.get_status_display()}"
 
 
-class TrainingSettings(models.Model):
-    """One row for the yard. Edited on Training, Set up, with Training full.
+class TrainingSettings(OneRowForEachYard, models.Model):
+    """One row for each yard (organisations/yard_settings.py). Edited on
+    Training, Set up, with Training full.
 
     Read it with ``TrainingSettings.load()``: it returns the defaults when no
     row exists and never writes (principle 5.3).
@@ -394,17 +396,14 @@ class TrainingSettings(models.Model):
     class Meta:
         verbose_name = 'training settings'
         verbose_name_plural = 'training settings'
+        constraints = [one_row_for_each_organisation('trainingsettings')]
 
     def __str__(self):
         return 'Training settings'
 
-    def save(self, *args, **kwargs):
-        self.pk = 1
-        super().save(*args, **kwargs)
-
     @classmethod
     def load(cls):
-        return cls.objects.filter(pk=1).first() or cls(pk=1)
+        return cls.current_or_defaults()
 
 
 

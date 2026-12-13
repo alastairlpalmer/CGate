@@ -354,7 +354,7 @@ for name in ('Ella Hughes', 'Josh Reed'):
 # its first-run checklist does not show.
 from training.models import LotDay, TrainingSettings  # noqa: E402
 
-TrainingSettings.objects.get_or_create(pk=1)
+TrainingSettings.current()  # the yard's one row (organisations/yard_settings.py)
 for days in range(1, 15):
     day = ago(days)
     if day.weekday() == 6:

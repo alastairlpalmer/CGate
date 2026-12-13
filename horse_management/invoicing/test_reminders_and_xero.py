@@ -17,6 +17,7 @@ from invoicing.models import Invoice, Payment
 from invoicing.reminders import can_remind, parse_days, reminder_days
 from invoicing.services import InvoiceService
 from notifications.tasks import send_overdue_invoice_reminders
+from organisations.models import DEFAULT_ORGANISATION_ID
 from xero_integration.models import XeroInvoiceSync
 from xero_integration.services import _xero_date, check_xero_invoice_status
 
@@ -51,7 +52,7 @@ class DaysTests(TestCase):
     @override_settings(OVERDUE_REMINDER_DAYS=[1, 14, 30])
     def test_settings_or_the_server(self):
         self.assertEqual(reminder_days(), [1, 14, 30])
-        BusinessSettings.objects.update_or_create(pk=1, defaults={'overdue_reminder_days': '7, 21'})
+        BusinessSettings.objects.update_or_create(organisation_id=DEFAULT_ORGANISATION_ID, defaults={'overdue_reminder_days': '7, 21'})
         self.assertEqual(reminder_days(), [7, 21])
 
 
@@ -86,7 +87,7 @@ class SettingsPageTests(TestCase):
 class ScheduleTests(TestCase):
 
     def test_the_job_uses_the_yards_days_and_message(self):
-        BusinessSettings.objects.update_or_create(pk=1, defaults={
+        BusinessSettings.objects.update_or_create(organisation_id=DEFAULT_ORGANISATION_ID, defaults={
             'overdue_reminder_days': '5, 20', 'overdue_reminder_message': 'Call Sam on 07700 900123.'})
         invoice = overdue_invoice(days_overdue=6)
         send_overdue_invoice_reminders()
@@ -97,7 +98,7 @@ class ScheduleTests(TestCase):
         self.assertEqual(invoice.overdue_reminder_count, 1)
 
     def test_not_before_the_first_day(self):
-        BusinessSettings.objects.update_or_create(pk=1, defaults={'overdue_reminder_days': '10'})
+        BusinessSettings.objects.update_or_create(organisation_id=DEFAULT_ORGANISATION_ID, defaults={'overdue_reminder_days': '10'})
         overdue_invoice(days_overdue=6)
         send_overdue_invoice_reminders()
         self.assertEqual(len(mail.outbox), 0)
