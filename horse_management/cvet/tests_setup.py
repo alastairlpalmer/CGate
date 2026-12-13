@@ -10,7 +10,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.utils import timezone
 
-from core.roles_testutils import assign_role, make_admin, make_user_with_access
+from core.roles_testutils import assign_role, make_admin, make_superuser, make_user_with_access
 
 from . import access, setup
 from .models import Practice, PracticeMember, PracticeYardLink
@@ -82,7 +82,7 @@ class JoinTests(TestCase):
 
     def test_an_administrator_is_never_put_in_the_practice(self):
         make_practice()
-        for user in (make_admin(), User.objects.create_superuser('root', password='pw')):
+        for user in (make_admin(), make_superuser('root')):
             self.client.force_login(user)
             response = self.client.get(APP)
             self.assertEqual(response.status_code, 403)
@@ -230,7 +230,7 @@ class SetupPageTests(TestCase):
 
     def test_the_page_does_not_break_for_a_superuser_with_a_practice(self):
         make_practice()
-        self.client.force_login(User.objects.create_superuser('root', password='pw'))
+        self.client.force_login(make_superuser('root'))
         self.assertContains(self.client.get(SETUP), 'Django admin')
         # A login that is not staff gets no link to the admin.
         self.client.force_login(self.admin)
@@ -346,7 +346,7 @@ class SetupDetailsTests(TestCase):
 
     def test_the_page_sends_nobody_to_the_django_admin_for_set_up(self):
         make_practice()
-        self.client.force_login(User.objects.create_superuser('root', password='pw'))
+        self.client.force_login(make_superuser('root'))
         body = self.client.get(SETUP).content.decode()
         for label in ('The practice bills', 'What the yard takes from the practice', 'VAT number',
                       'Letters before a bill number', 'How to pay'):

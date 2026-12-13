@@ -7,7 +7,7 @@ from django.test import TestCase
 from core.features import ALL_FULL, DEFAULT_LEVELS, FEATURES, LEVEL_FULL, LEVEL_HIDDEN, LEVEL_VIEW
 from core.models import Role, UserRole
 from core.permissions import access_map, has_feature_access, role_name_for
-from core.roles_testutils import assign_role, make_admin, make_user_with_access
+from core.roles_testutils import administrator_role, assign_role, make_admin, make_user_with_access
 
 User = get_user_model()
 
@@ -51,10 +51,18 @@ class ResolvedAccessTests(TestCase):
 
 
 class AccessMapTests(TestCase):
-    def test_superuser_gets_full_access_without_any_role(self):
+    def test_superuser_gets_no_access_without_a_role(self):
+        # Wave 2, decision 1: a superuser has access only through a role in
+        # the yard. (The Django admin needs no role.)
         boss = User.objects.create_superuser("boss", password="pw")
+        self.assertEqual(access_map(boss), DEFAULT_LEVELS)
+        self.assertEqual(role_name_for(boss), "No role")
+
+    def test_superuser_gets_the_access_of_their_role(self):
+        boss = User.objects.create_superuser("boss", password="pw")
+        assign_role(boss, administrator_role())
         self.assertEqual(access_map(boss), ALL_FULL)
-        self.assertEqual(role_name_for(boss), "Superuser")
+        self.assertEqual(role_name_for(boss), "Administrator")
 
     def test_user_without_assignment_sees_nothing(self):
         nobody = User.objects.create_user("nobody", password="pw")

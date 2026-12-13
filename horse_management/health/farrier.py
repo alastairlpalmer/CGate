@@ -190,7 +190,7 @@ def ensure_farrier_login(provider):
     from django.db import transaction
     from django.utils.text import slugify
 
-    from core.models import UserRole
+    from organisations.roles import set_role
 
     User = get_user_model()
     with transaction.atomic():
@@ -213,7 +213,7 @@ def ensure_farrier_login(provider):
         )
         user.set_unusable_password()
         user.save()
-        UserRole.objects.create(user=user, role=role)
+        set_role(user, role)
         provider.user = user
         provider.save(update_fields=['user', 'updated_at'])
     return user

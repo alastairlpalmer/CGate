@@ -572,14 +572,14 @@ class ServiceProviderForm(forms.ModelForm):
         from django.contrib.auth import get_user_model
 
         from core.permissions import is_provider_only
+        from organisations.roles import remember_roles
 
         taken = ServiceProvider.objects.exclude(user__isnull=True)
         if self.instance.pk:
             taken = taken.exclude(pk=self.instance.pk)
-        candidates = (
+        candidates = remember_roles(
             members(get_user_model().objects.filter(is_active=True))
             .exclude(pk__in=taken.values('user_id'))
-            .select_related('role_assignment__role')
             .order_by('username')
         )
         allowed = [u.pk for u in candidates if is_provider_only(u)]

@@ -7,8 +7,10 @@ need through these helpers instead.
 
 from django.contrib.auth import get_user_model
 
+from organisations.roles import set_role
+
 from .features import DEFAULT_LEVELS
-from .models import Role, UserRole
+from .models import Role
 
 # Mirrors core/migrations/0026_seed_roles.py as amended by
 # 0027_viewer_restore_read_access (charges/xero readable again) and
@@ -47,12 +49,12 @@ def viewer_role():
 
 
 def assign_role(user, role):
-    UserRole.objects.update_or_create(user=user, defaults={"role": role})
-    # Bust the per-request memo in case the same user object is reused.
-    if hasattr(user, "_feature_access"):
-        del user._feature_access
-    # access_map also keeps the assignment row on the user.
-    user._state.fields_cache.pop("role_assignment", None)
+    """Give ``user`` ``role`` in the role's yard (organisations/roles.py).
+
+    It also forgets the access kept on the user object, in case a test
+    uses the same object again.
+    """
+    set_role(user, role)
     return user
 
 
@@ -61,6 +63,17 @@ def make_admin(username="admin", password="pw", **kwargs):
     user = get_user_model().objects.create_user(
         username=username, password=password, **kwargs
     )
+    return assign_role(user, administrator_role())
+
+
+def make_superuser(username="root", email="", password="pw"):
+    """A superuser with the Administrator role of the current yard.
+
+    Since wave 2, step 4 a superuser gets access in a yard only through a
+    role, like everyone else (organisations/roles.py). The Django admin
+    needs no role.
+    """
+    user = get_user_model().objects.create_superuser(username, email, password)
     return assign_role(user, administrator_role())
 
 

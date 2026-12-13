@@ -10,10 +10,10 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from organisations.people import members
+from organisations.roles import role_in_yard, with_role
 
 from .. import audit, mfa
 from ..account_security import clear_lockout, is_locked_out, sign_out_everywhere
@@ -71,22 +71,24 @@ def _managers_excluding(user_pks):
 
     The single definition of "manager" behind every last-manager lockout
     guard (user demotion/deactivation here, role demotion/deletion in
-    roles.py). Superusers count; so does anyone whose role resolves to Full
-    on the ``users`` feature. The roles table is tiny, so resolving each
-    role in Python is fine.
+    roles.py): anyone whose role in this yard resolves to Full on the
+    ``users`` feature. A superuser counts only through their role. The
+    roles table is tiny, so resolving each role in Python is fine.
     """
     from ..models import Role
 
     manager_role_ids = [r.pk for r in Role.objects.all() if _grants_user_management(r)]
-    return members(User.objects.filter(is_active=True)).exclude(pk__in=user_pks).filter(
-        Q(is_superuser=True) | Q(role_assignment__role_id__in=manager_role_ids)
+    return with_role(
+        members(User.objects.filter(is_active=True)).exclude(pk__in=user_pks),
+        pk__in=manager_role_ids,
     )
 
 
 def _other_administrators(user):
-    """Active Administrators (superusers or the system role) other than ``user``."""
-    return members(User.objects.filter(is_active=True)).exclude(pk=user.pk).filter(
-        Q(is_superuser=True) | Q(role_assignment__role__is_system=True)
+    """Active Administrators (the system role in this yard) other than ``user``."""
+    return with_role(
+        members(User.objects.filter(is_active=True)).exclude(pk=user.pk),
+        is_system=True,
     )
 
 
@@ -106,7 +108,13 @@ def _other_role_managers(user):
 
 
 def _user_history(user):
-    """Account events for ``user`` plus changes to their role assignment."""
+    """Account events for ``user`` plus changes to their role assignment.
+
+    Read from the history of ``UserRole``: in wave 2, step 4 each role
+    change in organisation 1 also writes that copy (organisations/roles.py).
+    Step 5, which gives a person a role in a second yard, reads the history
+    of the membership in this yard instead.
+    """
     from ..models import UserRole
 
     return audit.merge(
@@ -179,11 +187,9 @@ def user_update(request, pk):
     mirroring the business-settings pattern on the settings page.
     """
     # Only a person of this yard (organisations/people.py).
-    target = get_object_or_404(
-        members(User.objects.select_related('role_assignment__role')), pk=pk
-    )
+    target = get_object_or_404(members(), pk=pk)
     is_self = target.pk == request.user.pk
-    current_role = getattr(getattr(target, 'role_assignment', None), 'role', None)
+    current_role = role_in_yard(target)
     is_admin = mfa.is_administrator(request.user)
     if (
         request.method == 'POST'
@@ -191,7 +197,8 @@ def user_update(request, pk):
         and (target.is_superuser or mfa.is_administrator(target))
     ):
         # Changing an Administrator's details, role or password would hand
-        # their access to someone who does not have it.
+        # their access to someone who does not have it. A superuser also
+        # reaches the Django admin, with or without a role.
         messages.error(request, "Only an Administrator can change an Administrator's account.")
         return redirect('user_update', pk=target.pk)
 
@@ -210,12 +217,10 @@ def user_update(request, pk):
                 new_role = form.cleaned_data['role']
                 demoting = (
                     _is_manager(target)
-                    and not target.is_superuser
                     and not _grants_user_management(new_role)
                 )
                 losing_admin = (
-                    not target.is_superuser
-                    and not getattr(new_role, 'is_system', False)
+                    not getattr(new_role, 'is_system', False)
                     and _is_last_administrator(target)
                 )
                 if new_role != current_role and _role_above_own(request, form, new_role):

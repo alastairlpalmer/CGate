@@ -400,7 +400,7 @@ Wave 2 in steps:
 | 1 | Unique rules for each yard (part d). 13 rules are unique for the whole install, so yard B cannot use a value that yard A has: invoice and credit note numbers, Xero ids, role, lot, venue and work type names, the site name of `SiteSettings`, one day note for each date, one locked month, the "dismissed" marks of the attention list, and the dedupe key of a notification. Each rule gets the yard. A CI test fails when a new unique rule on a yard model has no yard and no link to a yard row. Random keys (owner links, form tokens, Telegram codes, the horse `uid`) stay unique for the install: the code finds the row by the key before it knows the yard. The numbers themselves are already for each yard (`BusinessSettings`, wave 1 step 3). | Built, 13 December 2026 |
 | 2 | Background tasks for each yard (part c). A task carries the yard of the code that queued it. Each scheduled task runs once for each yard in its trial or active, in that yard. A command takes `--organisation`. `FailedTask` and `ScheduledRun` record the yard. The nightly backup and the platform's own clean-up stay for the whole install. | Built, 13 December 2026 |
 | 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | Built, 13 December 2026 |
-| 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept, read only, until wave 3. A new yard gets its starting roles and settings (`organisations/new_yard.py`), for the sample yard and the first yards we set up. | To do |
+| 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept as a copy of the role in organisation 1 until wave 3; no code reads it. A superuser has access only through a role (decision 1). The starting roles and settings of a new yard (`organisations/new_yard.py`) move to the onboarding work, with the sample yard. | Built, 13 December 2026 |
 | 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | To do |
 
 Then, with wave 2: support login and "move one yard" (section 7.4).
@@ -470,6 +470,36 @@ Step 3 (`organisations/files.py`):
   file.
 - The migrations change the fields only in Django's record. They
   change no table.
+
+Step 4 (`organisations/roles.py`, `core/permissions.py`):
+
+- `Membership.role`: the person's role in that yard. The role must be
+  a role of the same yard (`Membership.save` refuses another).
+- `access_map`, `is_administrator`, Settings, Users, and the checks
+  that keep one Administrator and one user manager read the role in
+  the current yard. With no current yard (a command, a test), they read
+  organisation 1, as every row is in waves 0 to 2.
+- `set_role(user, role)` gives a role. It also writes `UserRole` for
+  organisation 1, so the code of before this step still works if a
+  deploy goes back. A `UserRole` row written directly (a test, an older
+  script) is copied onto the membership.
+- A superuser gets no access by itself. Migration `organisations 0004`
+  copies each role onto its membership. A superuser with no role gets
+  the Administrator role. If after that the yard has no active
+  Administrator, each active superuser becomes one. A superuser with
+  another role keeps it, and gets that role's access only.
+- A superuser made later (`createsuperuser`) gets the Administrator
+  role only if the yard has no active Administrator: a new install then
+  has someone who can give the roles
+  (`organisations.roles.make_first_administrator`).
+- A superuser still needs two-step sign-in (the Django admin needs no
+  role), and only an Administrator can change a superuser's account.
+- The history of a person's role (the user page, the audit log) still
+  reads `UserRole`, which gets a copy of each change. Step 5, which
+  gives a person a role in a second yard, reads the membership history.
+- `organisations/new_yard.py` moves to the onboarding work: the
+  starting roles are made in 5 migrations today (core 0026 and 0053,
+  staff 0002 and 0004, training 0003). The sample yard needs the same.
 
 ### 7.7 What moves back
 
