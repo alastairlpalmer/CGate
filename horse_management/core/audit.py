@@ -98,16 +98,34 @@ def record(action, *, request=None, actor=None, target=None, detail='') -> None:
         actor = getattr(request, 'user', None)
     if actor is not None and not getattr(actor, 'is_authenticated', False):
         actor = None
+    from organisations.context import all_organisations, current_organisation_id, organisation_context
+
+    values = dict(
+        action=action,
+        actor=actor,
+        actor_label=_label(actor),
+        target_user=target,
+        target_label=_label(target) if target is not None else '',
+        detail=detail[:500],
+        ip_address=_ip(request),
+    )
     try:
-        AuditEvent.objects.create(
-            action=action,
-            actor=actor,
-            actor_label=_label(actor),
-            target_user=target,
-            target_label=_label(target) if target is not None else '',
-            detail=detail[:500],
-            ip_address=_ip(request),
-        )
+        organisation_id = current_organisation_id()
+        if organisation_id is not None:
+            AuditEvent.objects.create(organisation_id=organisation_id, **values)
+        else:
+            # No current yard (a sign-in page, a command): one copy in each
+            # yard of the person, so each yard sees it in its own log and
+            # row-level security applies to it (wave 2, step 5). A person
+            # in no yard (Cgate staff): one row with no yard, for the
+            # platform only.
+            yards = _yards_of(target if target is not None else actor)
+            for yard in yards:
+                with organisation_context(yard):
+                    AuditEvent.objects.create(organisation_id=yard, **values)
+            if not yards:
+                with all_organisations():
+                    AuditEvent.objects.create(organisation_id=None, **values)
     except Exception:
         logger.exception('Could not write audit event %s', action)
         return
@@ -133,7 +151,10 @@ TRACKED_MODELS = [
     ('horses', 'Horse number or link', 'core.HorseIdentifier'),
     ('horses', 'Pedigree record', 'pedigree.PedigreeHorse'),
     ('access', 'Role', 'core.Role'),
+    # A person's role: on UserRole until wave 2, step 4, then on the
+    # membership in each yard (``tracked_history``).
     ('access', 'Role assignment', 'core.UserRole'),
+    ('access', 'Role assignment', 'organisations.Membership'),
     ('settings', 'Business settings', 'core.BusinessSettings'),
 ]
 
@@ -351,27 +372,21 @@ def timeline(category='', before=None, limit=50) -> tuple[list[Entry], datetime 
     there is no more). Each source is asked for ``limit`` rows at most,
     so a page costs the same however long the trail grows.
     """
-    from organisations.history import for_current_yard
-
-    from .models import AuditEvent
-
-    # Only the current yard's rows (organisations/history.py): the history
-    # tables and AuditEvent have no yard manager.
+    # Only the current yard's rows (yard_events, tracked_history): the
+    # history tables and AuditEvent have no yard manager.
     # Gather the newest rows of every source first, then build lines only
     # for the page: building every fetched row (51 a source) cost about
     # four queries a line for lines that were then thrown away.
     candidates = []  # (when, kind, item, category, label)
     if category in ('', 'account'):
-        events = for_current_yard(AuditEvent.objects.all())
+        events = yard_events()
         if before is not None:
             events = events.filter(created_at__lt=before)
         candidates += [(e.created_at, 'event', e, 'account', '') for e in events[:limit + 1]]
     for cat, label, path in TRACKED_MODELS:
         if category not in ('', cat):
             continue
-        history = for_current_yard(apps.get_model(path).history.exclude(
-            history_change_reason=BASELINE_REASON,
-        ))
+        history = tracked_history(path)
         if before is not None:
             history = history.filter(history_date__lt=before)
         history = _with_prev(history).select_related('history_user')
@@ -401,6 +416,28 @@ def timeline(category='', before=None, limit=50) -> tuple[list[Entry], datetime 
     return entries, (entries[-1].when if more and entries else None)
 
 
+def tracked_history(path):
+    """The history of a tracked model that the current yard sees.
+
+    The role of a person was on ``UserRole`` until wave 2, step 4
+    (migration organisations 0004), and is on the membership in each yard
+    from then on. ``UserRole`` still gets a copy of each change in
+    organisation 1, which is not shown a second time; and its history is
+    for the person, not for a yard, so a second yard must not see it.
+    """
+    from organisations.history import for_current_yard
+    from organisations.roles import roles_moved_at
+
+    history = apps.get_model(path).history.exclude(history_change_reason=BASELINE_REASON)
+    if path == 'core.UserRole':
+        moved = roles_moved_at()
+        history = history.filter(history_date__lt=moved) if moved else history.none()
+    elif path == 'organisations.Membership':
+        # A change of role: not a membership made with no role.
+        history = history.exclude(history_type='+', role__isnull=True)
+    return for_current_yard(history)
+
+
 def history_of(history_qs, label, limit=50) -> list[Entry]:
     """Entries for a queryset of historical records, newest first."""
     records = _with_prev(history_qs).select_related('history_user').order_by('-history_date')[:limit]
@@ -423,9 +460,31 @@ def merge(*entry_lists, limit=50) -> list[Entry]:
     return entries[:limit]
 
 
-def events_for_user(user, limit=50) -> list[Entry]:
-    """Account events where ``user`` was the one acted on."""
+def _yards_of(user):
+    """The yards of ``user`` (none for no person, or a person in no yard)."""
+    if user is None or not getattr(user, 'pk', None):
+        return []
+    from organisations.models import Membership
+
+    return list(
+        Membership.objects.filter(user_id=user.pk).order_by('organisation_id')
+        .values_list('organisation_id', flat=True).distinct()
+    )
+
+
+def yard_events():
+    """The account events that the current yard sees: its own. An event
+    with no current yard (a sign-in) has a copy in each yard of its person
+    (``record``), so another yard's events about the same person are not
+    here (wave 2, step 5)."""
+    from organisations.managers import CurrentOrganisation
+
     from .models import AuditEvent
 
-    events = AuditEvent.objects.filter(target_user=user)[:limit]
+    return AuditEvent.objects.filter(CurrentOrganisation())
+
+
+def events_for_user(user, limit=50) -> list[Entry]:
+    """Account events where ``user`` was the one acted on, that this yard sees."""
+    events = yard_events().filter(target_user=user)[:limit]
     return [_event_entry(e) for e in events]

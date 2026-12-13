@@ -55,7 +55,7 @@ from django.db import models
 from django.db.models import F
 from django.db.models.lookups import Lookup
 
-from .context import current_organisation_id
+from .context import current_organisation_id, reads_all_organisations
 
 logger = logging.getLogger('organisations.scope')
 
@@ -95,6 +95,8 @@ def logged_call_sites():
 
 
 def no_current_organisation(model):
+    if reads_all_organisations():
+        return  # organisations.context.all_organisations: reviewed code
     mode = settings.ORGANISATION_SCOPE
     label = model._meta.label
     if mode == 'strict':

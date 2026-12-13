@@ -255,11 +255,20 @@ def stop_links(request, owner_pk):
 
 # ── The owner's page (no sign-in) ───────────────────────────────────────────
 
-def _live_link(key):
+def _live_link(request, key):
+    """The live link of ``key``, at any yard, or None. The rest of the
+    request then works in the link's yard (wave 2, step 5)."""
+    from organisations.context import all_organisations
+    from organisations.middleware import use_yard_of
+
     if not settings.OWNER_UPDATES_ENABLED:
         raise Http404
-    link = OwnerLink.objects.select_related('horse', 'owner').filter(key=key).first()
-    if link is None or not link.is_live:
+    with all_organisations():
+        link = OwnerLink.objects.select_related('horse', 'owner').filter(key=key).first()
+    if link is None:
+        return None
+    use_yard_of(request, link)
+    if not link.is_live:
         return None
     # A sold share ends the link: the page is for the horse's owners now.
     if link.owner not in sending.owners_of(link.horse):
@@ -277,7 +286,7 @@ def _private(response):
 
 def owner_page(request, key):
     """A horse's updates for one owner, from the link in the email."""
-    link = _live_link(key)
+    link = _live_link(request, key)
     if link is None:
         return _private(render(request, 'owner_updates/owner_page_gone.html', status=404))
     OwnerLink.objects.filter(pk=link.pk).update(last_opened_at=timezone.now())
@@ -299,7 +308,7 @@ def _stream(field, content_type=None):
 def owner_photo(request, key, photo_pk):
     """A photo of a sent update, for the owner's page. Only photos that
     went out with an update of this horse."""
-    link = _live_link(key)
+    link = _live_link(request, key)
     if link is None:
         raise Http404
     photo = get_object_or_404(
@@ -315,7 +324,7 @@ VOICE_TYPES = {'m4a': 'audio/mp4', 'mp4': 'audio/mp4', 'aac': 'audio/aac', 'mp3'
 
 
 def owner_voice(request, key, update_pk):
-    link = _live_link(key)
+    link = _live_link(request, key)
     if link is None:
         raise Http404
     update = get_object_or_404(OwnerUpdate, pk=update_pk, horse=link.horse, status=OwnerUpdate.Status.SENT)

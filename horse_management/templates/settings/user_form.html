@@ -74,6 +74,15 @@
     </div>
 
     {% if object %}
+    {% if shared_account %}
+    <!-- ── A person of more than one yard (wave 2, step 5) ── -->
+    <div class="card" data-testid="shared-account">
+        <div class="px-4 py-3">
+            <p class="text-sm font-medium text-charcoal">This person also works at another yard</p>
+            <p class="text-xs text-sage">Their sign-in is their own, not this yard's. Here you can change their role in this yard, or remove them from this yard. Their name, email, password and two-step sign-in stay as they are.</p>
+        </div>
+    </div>
+    {% else %}
     <!-- ── Reset Password ── -->
     <div class="card">
         <div class="section-header">
@@ -208,9 +217,29 @@
         </div>
     </div>
 
+    {% endif %}
+
     {% include "includes/history_panel.html" %}
 
-    {% if not is_self %}
+    {% if shared_account and not is_self %}
+    <!-- ── Remove from this yard ── -->
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">This Yard</h3>
+        </div>
+        <div class="px-4 py-3 flex items-center justify-between">
+            <div>
+                <p class="text-sm font-medium text-charcoal">A member of this yard</p>
+                <p class="text-xs text-sage">Remove them, and they can no longer open this yard. They keep their sign-in for their other yard.</p>
+            </div>
+            <form method="post" hx-confirm="Remove {{ object.email|default:object.username }} from this yard?">
+                {% csrf_token %}
+                <input type="hidden" name="remove_from_yard" value="1">
+                <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Remove from this yard</button>
+            </form>
+        </div>
+    </div>
+    {% elif not is_self %}
     <!-- ── Account Status ── -->
     <div class="card">
         <div class="section-header">

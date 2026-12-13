@@ -73,6 +73,21 @@ def set_role(user, role, organisation_id=None):
     return membership
 
 
+def remove_from_yard(user, organisation_id=None):
+    """``user`` is no longer a member of that yard (the current yard if None).
+
+    For a person who is also in another yard: they keep their sign-in.
+    """
+    from core.permissions import forget_access
+
+    yard = _yard(organisation_id)
+    with transaction.atomic():
+        if yard == DEFAULT_ORGANISATION_ID:
+            _copy_to_user_role(user, None)
+        Membership.objects.filter(user_id=user.pk, organisation_id=yard).delete()
+    forget_access(user)
+
+
 def _copy_to_user_role(user, role):
     from core.models import UserRole
 
@@ -153,3 +168,24 @@ def remember_roles(users, organisation_id=None):
     for user in users:
         remember_role(user, roles.get(user.pk), yard)
     return users
+
+
+_moved_at = []
+
+
+def roles_moved_at():
+    """When migration organisations 0004 moved the roles onto the
+    memberships, or None (a test database, made with no migrations)."""
+    if not _moved_at:
+        from django.db import connection
+        from django.db.migrations.recorder import MigrationRecorder
+
+        recorder = MigrationRecorder(connection)
+        _moved_at.append(
+            recorder.migration_qs
+            .filter(app='organisations', name='0004_role_in_each_yard')
+            .values_list('applied', flat=True)
+            .first()
+            if recorder.has_table() else None
+        )
+    return _moved_at[0]

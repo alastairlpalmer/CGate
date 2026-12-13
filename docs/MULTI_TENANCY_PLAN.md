@@ -401,7 +401,7 @@ Wave 2 in steps:
 | 2 | Background tasks for each yard (part c). A task carries the yard of the code that queued it. Each scheduled task runs once for each yard in its trial or active, in that yard. A command takes `--organisation`. `FailedTask` and `ScheduledRun` record the yard. The nightly backup and the platform's own clean-up stay for the whole install. | Built, 13 December 2026 |
 | 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | Built, 13 December 2026 |
 | 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept as a copy of the role in organisation 1 until wave 3; no code reads it. A superuser has access only through a role (decision 1). The starting roles and settings of a new yard (`organisations/new_yard.py`) move to the onboarding work, with the sample yard. | Built, 13 December 2026 |
-| 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | To do |
+| 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | Built, 13 December 2026 |
 
 Then, with wave 2: support login and "move one yard" (section 7.4).
 
@@ -500,6 +500,44 @@ Step 4 (`organisations/roles.py`, `core/permissions.py`):
 - `organisations/new_yard.py` moves to the onboarding work: the
   starting roles are made in 5 migrations today (core 0026 and 0053,
   staff 0002 and 0004, training 0003). The sample yard needs the same.
+
+Step 5 (`organisations/middleware.py`, `organisations/context.py`):
+
+- The yard of a request is the yard that the signed-in person chose
+  (kept in their session) while they are a member of it. Else it is
+  their first yard with a role, and that yard is kept in the session.
+  A person with no membership, and a request with no signed-in person,
+  have no yard.
+- A person in two or more yards gets a yard switcher in the side menu
+  (`organisations/views.py`, `switch_yard`). It changes only to a yard
+  that the person is a member of.
+- A page with no signed-in person finds its row in every yard
+  (`all_organisations()`), then works in that row's yard
+  (`use_yard_of`): the owner's update link, the unsubscribe link, the
+  farrier's QR code page, the Telegram link code and an email bounce.
+  `all_organisations()` is the reviewed way to read every yard: the
+  manager and the database setting (RLS) let it through.
+- Settings, Users, **Add user**: an email that already has a Cgate
+  sign-in in another yard adds that person to this yard with the role.
+  Their name, email and password stay theirs: they get no invitation
+  and no password is set. No email tells them yet.
+- A person who is also in another yard: this yard changes only their
+  role, or removes them from this yard. Their name, email, password,
+  two-step sign-in and active state are theirs. "Remove from this
+  yard" keeps their sign-in for their other yard.
+- Audit: an event is recorded in the current yard. An event with no
+  current yard (a sign-in, a password reset) gets one copy in each yard
+  of the person it is about, so row-level security applies to it. A
+  person in no yard (Cgate staff) gets one row with no yard, for the
+  platform only. The role history reads `UserRole` before migration
+  `organisations 0004`, and the membership history after it.
+- Two-step sign-in is needed by an Administrator of any yard.
+- `start_audit_trail` (it runs on each deploy) now runs once for every
+  yard. With 2 yards it would stop and ask for `--organisation`, and
+  the deploy would stop.
+- Notes for later: a suspended or closed yard is still usable by its
+  members (billing work). The sign-in page, with no yard, shows
+  organisation 1's name and logo.
 
 ### 7.7 What moves back
 

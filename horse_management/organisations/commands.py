@@ -21,6 +21,7 @@ INSTALL_WIDE_COMMANDS = frozenset({
     'migrate_media_to_s3',  # every file
     'restore_test',
     'schema_check',
+    'start_audit_trail',  # runs on each deploy: the history of every yard
     'telegram_webhook',  # one bot for the platform
     'wait_for_migrations',
 })

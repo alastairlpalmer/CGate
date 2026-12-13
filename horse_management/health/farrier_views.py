@@ -394,13 +394,18 @@ def who(request, token=''):
     from core import ratelimit
     from core.audit import client_ip
 
+    from organisations.middleware import choose_yard, use_yard_of
+
     if request.user.is_authenticated:
         # A farrier goes to Today's visit; staff get the page that
         # explains the farrier page (farrier/staff_notice.html).
         return redirect('farrier:today')
     ip = client_ip(request) or ''
     window = settings.FARRIER_QR_LIMIT_WINDOW
-    if not token or not farrier.qr_token_matches(token):
+    yard = farrier.yard_of_qr_token(token)
+    if yard is not None:
+        use_yard_of(request, yard)  # the yard of the QR code
+    if yard is None:
         status = 200
         if token:
             # Count wrong secrets, so nobody can guess one. A guess is
@@ -422,5 +427,6 @@ def who(request, token=''):
             error = 'Choose your name from the list.'
         else:
             login(request, chosen.user, backend=QR_BACKEND)
+            choose_yard(request, yard)  # their next pages are this yard's
             return redirect('farrier:today')
     return render(request, 'farrier/who.html', {'farriers': farriers, 'error': error, 'token': token})
