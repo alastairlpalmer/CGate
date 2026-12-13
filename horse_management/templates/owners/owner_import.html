@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}Import owners - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Import owners</h1>
+            <p class="page-subtitle">From a CSV file: from Excel, Yardman, miStable or any spreadsheet.</p>
+        </div>
+    </div>
+
+    {% if rows is None %}
+    <div class="card px-4 py-3 space-y-3 text-sm text-charcoal">
+        <ol class="list-decimal pl-5 space-y-1">
+            <li>Save your list of owners as a CSV file. The first row has the column names.</li>
+            <li>Upload it. You see each row before anything is saved.</li>
+            <li>Import. Then import the horses: Horses, Import a file. Its "Owner" column links each horse to its owner.</li>
+        </ol>
+        <p>The columns it reads: {{ columns|join:", " }}. Other names for them work too, for example "Mobile" or "Postcode".
+            <a class="underline" href="{% url 'owner_import_template' %}">Download an empty file</a>.</p>
+        <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3" data-testid="owner-import-upload">
+            {% csrf_token %}
+            <input type="file" name="file" accept=".csv,text/csv" class="form-input" required>
+            <button type="submit" class="btn-primary">Check the file</button>
+        </form>
+    </div>
+    {% else %}
+    <div class="card px-4 py-3 space-y-2 text-sm text-charcoal" data-testid="owner-import-check">
+        <p><span class="font-medium">{{ file_name }}</span>: {{ counts.new|default:0 }} new owners.
+            {% if counts.in_yard %}{{ counts.in_yard }} already in the yard.{% endif %}
+            {% if counts.twice %}{{ counts.twice }} on the file twice.{% endif %}
+            {% if counts.problem %}{{ counts.problem }} with a problem.{% endif %}
+            Nothing is saved yet.</p>
+        {% if unknown %}<p class="text-sage">Columns that are not read: {{ unknown|join:", " }}.</p>{% endif %}
+        <div class="flex flex-wrap gap-3">
+            {% if counts.new %}
+            <form method="post" action="{% url 'owner_import_save' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary" data-testid="owner-import-save">Import {{ counts.new }} owners</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'owner_import_cancel' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary">Cancel</button>
+            </form>
+        </div>
+    </div>
+    <div class="card overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead><tr class="text-left text-sage"><th class="px-3 py-2">Line</th><th class="px-3 py-2">Name</th><th class="px-3 py-2">Email</th><th class="px-3 py-2">Phone</th><th class="px-3 py-2">What happens</th></tr></thead>
+            <tbody class="divide-y divide-light-sage">
+                {% for row in rows %}
+                <tr>
+                    <td class="px-3 py-2">{{ row.number }}</td>
+                    <td class="px-3 py-2">{{ row.values.name|default:"–" }}</td>
+                    <td class="px-3 py-2">{{ row.values.email|default:"" }}</td>
+                    <td class="px-3 py-2">{{ row.values.phone|default:"" }}</td>
+                    <td class="px-3 py-2">
+                        {% if row.status == 'new' %}Added{% elif row.status == 'in_yard' %}Left out: already in the yard{% elif row.status == 'twice' %}Left out: on an earlier row{% else %}Left out{% endif %}
+                        {% for problem in row.problems %}<br><span class="text-error-red">{{ problem }}</span>{% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if batches %}
+    <div class="card px-4 py-3 text-sm text-charcoal space-y-2">
+        <h2 class="section-title">Earlier imports</h2>
+        <p class="text-sage">You can undo an import in its first {{ undo_days }} days. An owner that has records by then (a horse, a stay, an invoice) is kept.</p>
+        <ul class="divide-y divide-light-sage">
+            {% for batch in batches %}
+            <li class="py-2 flex flex-wrap items-center justify-between gap-3">
+                <span>{{ batch.created_at|date:"j M Y H:i" }}: {{ batch.file_name|default:"a file" }}, {{ batch.owner_ids|length }} owners{% if batch.undone_at %} (undone){% endif %}</span>
+                {% if not batch.undone_at %}
+                <form method="post" action="{% url 'owner_import_undo' batch.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-secondary btn-sm">Undo</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
