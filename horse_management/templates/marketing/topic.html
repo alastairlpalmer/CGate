@@ -18,6 +18,8 @@ page does not have (content.py says which) are left out.
 
 {# A picture of the part of the app that answers the search (racing: a barn and an owner update) #}
 {% if topic.visual %}{% include topic.visual %}{% endif %}
+{# On the owner updates page, what an owner sees is the main picture: it comes first. #}
+{% if topic.owner_view and topic.owner_view_first %}{% include "marketing/_owner_view.html" with ov=topic.owner_view %}{% endif %}
 
 {# The steps: how it works, or how to choose #}
 <section class="bg-white" aria-labelledby="steps-title">
@@ -101,7 +103,7 @@ page does not have (content.py says which) are left out.
 {% endif %}
 
 {# What an owner sees (racing): the update email and the owner's own page #}
-{% if topic.owner_view %}{% include "marketing/_owner_view.html" with ov=topic.owner_view %}{% endif %}
+{% if topic.owner_view and not topic.owner_view_first %}{% include "marketing/_owner_view.html" with ov=topic.owner_view %}{% endif %}
 
 {# What is coming (racing: Training), with the design partner link #}
 {% if topic.soon %}

@@ -146,6 +146,17 @@ def about(request):
     })
 
 
+@require_GET
+def your_data(request):
+    """Your data: how Cgate keeps a yard's records safe (content.YOUR_DATA, your request of 13 December 2026)."""
+    if not site_enabled():
+        raise Http404
+    return render(request, 'marketing/your_data.html', {
+        'page': 'your-data', 'data': content.YOUR_DATA,
+        'og_image': 'marketing/og/your-data.jpg', 'og_image_alt': content.YOUR_DATA['og_image_alt'],
+    })
+
+
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def contact(request):
     """The Contact page and its form.

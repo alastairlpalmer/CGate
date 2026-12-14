@@ -83,6 +83,20 @@ Status: built on 10 December 2026. Files: `templates/marketing/_location_to_hors
 2. Live numbers from our own yard on Cgate (your request: our real numbers, to show that Cgate is in use and growing). Up to 7 numbers in large type: sites with horses on them now, barns, fields, every horse ever on Cgate, owners, health records and invoices generated. The site counts them from its own database once an hour (`marketing/stats.py`). A number at 0 is not shown. The numbers count up once when they come into view, but not when the reader asks for reduced motion. A green dot and the words "Live from our own yard on Cgate" sit above them. A small line under them says where they come from: "Counted from our live database. Updated every hour."
 3. Why we built it, in one narrow column, centred (your request of 11 December 2026); what Cgate does for a yard, in lighter cards; how we work with a yard, in the centre.
 
+### Billing co-owners of a horse (13 December 2026: "continue improving the website")
+
+A search page, [`/horse-co-ownership-billing/`](https://c-gate.app/horse-co-ownership-billing/), in the Office area: three steps; "A spreadsheet, or Cgate", task by task (each owner's share, the odd penny, an extra for one owner, each owner's invoice, sending); the Invoices film; the price; six questions. True of `invoicing/services.py` today: livery and extras split by share, each share rounded to the penny, the main contact's invoice takes the rest, an extra can name who pays. **Not claimed:** a change of owners part way through a month (`docs/OWNERSHIP_WITH_DATES_PLAN.md` is not built).
+
+### Horse owner updates (13 December 2026: "continue improving the website")
+
+A search page, [`/horse-owner-updates/`](https://c-gate.app/horse-owner-updates/), in the Office area: "What your owners see" first (the email and the owner's page), then three steps (Cgate drafts it, you add your word, every owner gets it), what the yard does and what the owner gets, the Invoices film, the price and seven questions ("Does Cgate send updates by itself? No."). Every claim is from `docs/OWNER_UPDATES.md`; Owner updates is on in production. The Office page lists it under Read next.
+
+### Your data (your request of 13 December 2026)
+
+A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yard's records safe, linked from the footer of every page and from the Pricing note. Six cards (safe sign-in; the right access for each person; backed up every night; photos and documents; yours to take with you; privacy), a link to the privacy policy, six questions (with FAQPage data) and its own share picture.
+
+Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
+
 ### Polo yards (your request of 13 December 2026)
 
 A search page, [`/polo-yard-software/`](https://c-gate.app/polo-yard-software/), built as the racing page: the same picture (now `_topic_visual.html`, from each page's "example"), with a barn of ponies and its moves, a quick update to a patron about three ponies, and the patron's November bill (3 ponies at 30 days of £45.00: £4,050.00). Your ponies and fields; your patrons and owners; three steps; Training, coming very soon (chukka planning is part of it); the Locations and Invoices films; the price; seven questions with honest answers ("Does Cgate plan chukkas and lots? Not yet."). Its own share picture, in the sitemap, the footer and "Read next". All true of the app today; names and amounts invented.
