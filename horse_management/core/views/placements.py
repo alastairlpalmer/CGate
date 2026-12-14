@@ -145,6 +145,8 @@ class PlacementUpdateView(PopupFormMixin, _PlacementFormViewMixin, FeatureAccess
     model = Placement
     form_class = PlacementForm
     template_name = 'placements/placement_form.html'
+    # The sheet shows the page: "Delete Placement" is only there.
+    popup_full_page = True
 
 
 @feature_required('locations')

@@ -1085,6 +1085,9 @@ class LocationUpdateView(SettingsReturnMixin, LocationFormViewMixin, FeatureAcce
     model = Location
     form_class = LocationForm
     template_name = 'locations/location_form.html'
+    # The sheet shows the page: Convert to Barn, Archive, Restore and
+    # Delete are only there.
+    popup_full_page = True
 
     def get_form_class(self):
         # A barn is edited as a barn whether or not new ones are on offer.

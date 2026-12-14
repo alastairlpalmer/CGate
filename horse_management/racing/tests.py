@@ -270,11 +270,11 @@ class SheetTests(TestCase):
         self.assertContains(response, f'hx-get="{self.edit}" hx-target="#popup-body"')
         self.assertContains(response, 'data-popup-title="Racing colours for The Bramble Partnership"')
 
-    def test_the_sheet_has_the_form_and_a_link_to_the_full_page(self):
+    def test_the_sheet_has_the_form_and_no_link_to_the_full_page(self):
         response = self.client.get(self.edit, **SHEET)
         self.assertContains(response, 'data-testid="colours-sheet-form"')
         self.assertContains(response, 'class="popup-footer"')
-        self.assertContains(response, f'href="{self.edit}" hx-boost="false" class="popup-full-link"')
+        self.assertNotContains(response, 'popup-full-link')
         self.assertContains(response, 'name="in_sheet" value="1"')
         self.assertNotContains(response, '<html')
         self.assertNotContains(response, 'data-testid="remove-colours"')

@@ -312,7 +312,6 @@
             accent: false,  // outlined panel (trigger has data-popup-accent)
             opener: null,   // the trigger element, for focus return + abort
             href: '',       // full-page fallback URL, shown if the load fails
-            fullHref: '',   // the full page of the form in the sheet (the icon in the header)
             flashId: '',    // id of the row the trigger sat in, flashed after a save
             stepAt: 0, stepCount: 0, prevName: '', nextName: '',
 
@@ -371,7 +370,6 @@
                 this.open = false;
                 this.dirty = false;
                 this.accent = false;
-                this.fullHref = '';
                 this.opener = null;
                 setSteps(this, null);
                 document.documentElement.classList.remove('overflow-hidden');
@@ -562,14 +560,6 @@
         var verb = e.detail.requestConfig && e.detail.requestConfig.verb;
         var fresh = !!e.detail.target.querySelector('[data-popup-fresh]');
         if (s) { s.dirty = !!verb && verb !== 'get' && !fresh; }
-        // The form's link to its full page: the header shows it as an icon.
-        var full = e.detail.target.querySelector('a.popup-full-link');
-        if (s) {
-            // A page in the sheet has no such link: its page is the address
-            // that the button asked for.
-            var page = e.detail.target.querySelector('.popup-page');
-            s.fullHref = full ? full.getAttribute('href') : (page ? (s.fullHref || s.href) : '');
-        }
         // A new view starts at its top. A trigger inside the sheet (the
         // stable panel's "Bring a horse from another location") swaps the
         // next view into the same body, and the body kept the scroll of

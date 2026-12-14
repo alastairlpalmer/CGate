@@ -1990,7 +1990,7 @@ def horse_quick_edit(request, pk):
         return redirect('horse_update', pk=horse.pk)
 
     if request.method == 'POST':
-        form = QuickHorseForm(request.POST, instance=horse)
+        form = QuickHorseForm(request.POST, request.FILES, instance=horse)
         if form.is_valid():
             form.save()
             messages.success(request, f"Horse '{horse.name}' updated successfully.")

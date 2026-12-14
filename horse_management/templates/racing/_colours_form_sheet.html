@@ -40,8 +40,6 @@ Context: owner, colours, form, silks, registered_words.
     </div>
 
     <div class="popup-footer">
-        {# hx-boost="false": inside this form a boosted link would inherit hx-target="#popup-body" #}
-        <a href="{% url 'racing:colours_edit' owner.pk %}" hx-boost="false" class="popup-full-link">Open the full form</a>
         {% if colours %}
         <button type="button" class="btn-ghost mr-auto text-error-red" data-testid="remove-colours"
                 hx-post="{% url 'racing:colours_remove' owner.pk %}" hx-push-url="false"

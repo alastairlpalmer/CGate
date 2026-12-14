@@ -388,6 +388,9 @@ class ExtraChargeCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
     template_name = 'billing/charge_form.html'
     success_url = reverse_lazy('charge_list')
     popup_intro = 'Bill something that has no health record, for example transport or feed.'
+    # The sheet shows the page: the horse list with its ticks and "Each
+    # horse's current owner" are not in the short form.
+    popup_full_page = True
 
     def get_form_class(self):
         # The pop-up sheet (a horse's Quick Action) is about one horse; the
@@ -429,6 +432,9 @@ class ExtraChargeCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
         if form.cleaned_data.get('owner'):
             for charge in charges:
                 _warn_if_owner_unrelated(self.request, horse=charge.horse, owner=charge.owner)
+        if self.in_sheet:
+            # In the pop-up sheet: close it and read the page beneath again.
+            return popup_saved_response()
         return HttpResponseRedirect(self.get_success_url())
 
 
@@ -480,6 +486,9 @@ class ExtraChargeUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView):
     form_class = ExtraChargeForm
     template_name = 'billing/charge_form.html'
     success_url = reverse_lazy('charge_list')
+    # The sheet shows the page: the receipt and the history of the charge
+    # are not in the short form.
+    popup_full_page = True
 
     def dispatch(self, request, *args, **kwargs):
         # Access check first: the old order ran get_object() and answered

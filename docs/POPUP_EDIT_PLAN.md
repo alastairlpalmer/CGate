@@ -304,3 +304,27 @@ The work is in three stages:
 
 Tests: `core/tests/test_photo_viewer.py`, `e2e/tests/photo_viewer.js` (lane
 `visits`).
+
+## All of a form is in the panel (14 Dec 2026, built)
+
+The panel had an icon at the top right that left the panel and opened the
+full page of the form. It is removed. The body of the panel scrolls, and
+each form has all of its parts in the panel.
+
+- No link to the full page: not in the header, and not in a form.
+- A form whose page has more than the short form shows its page in the
+  panel (`PopupFormMixin.popup_full_page`): Edit placement (Delete
+  Placement), Edit location (Convert to Barn, Archive, Restore, Delete),
+  Add charge (tick many horses), Edit charge (receipt and history).
+- Edit horse has each box of the full page but "Active". A departure goes
+  through Depart. Owners are changed with Owners on the page of the horse.
+- A vaccination has "Add new vet" in the panel
+  (`PopupFormMixin.popup_custom_field`).
+- The charge page now has "Split by ownership". It was in the short form
+  only.
+- When a panel cannot load, it still shows "Open the full page instead".
+- Browser test: `e2e/tests/popup_all_in_panel.js` opens each panel of the
+  main pages (66) on a phone and on a computer.
+
+Not changed: the preview pane of the horse, owner and invoice lists has
+"Open full page". That link opens the record, not a form.
