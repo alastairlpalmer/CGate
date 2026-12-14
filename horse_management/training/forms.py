@@ -534,3 +534,35 @@ class DayNoteForm(forms.Form):
         help_text='Everyone sees it at the top of the board, on the printed sheet and in the shared text. '
                   'Leave it empty to remove the note.',
     )
+
+
+class NewLotForm(forms.Form):
+    """+ New lot on the board (planner phase 3, PL5): a lot for this day only,
+    or a standing lot for every day."""
+
+    TODAY, EVERY_DAY = 'today', 'every_day'
+
+    name = forms.CharField(max_length=60, widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'For example: Light canters'}))
+    work_type = forms.ModelChoiceField(
+        queryset=WorkType.objects.none(), label='Work', widget=forms.Select(attrs={'class': 'form-select'}),
+        empty_label='Choose the work…',
+    )
+    start_time = forms.TimeField(
+        required=False, label='Time',
+        widget=forms.TimeInput(format='%H:%M', attrs={'class': 'form-input', 'type': 'time'}),
+    )
+    keep = forms.ChoiceField(
+        choices=[(TODAY, 'This day only'), (EVERY_DAY, 'Every day (a standing lot on the Lots tab)')],
+        initial=TODAY, widget=forms.RadioSelect, label='For',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['work_type'].queryset = WorkType.objects.active()
+
+    def clean_name(self):
+        name = self.cleaned_data['name'].strip()
+        clash = Lot.objects.filter(name__iexact=name).first()
+        if clash is not None and not (clash.one_day and self.data.get('keep') == self.TODAY):
+            raise forms.ValidationError(f'A lot called "{clash.name}" exists. Choose another name, or add it from the board.')
+        return name

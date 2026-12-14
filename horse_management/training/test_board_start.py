@@ -178,10 +178,14 @@ class StartCardTests(Base):
         self.assertContains(response, f"The week plan has no lots on {self.today:%A}.")
         self.assertNotContains(response, 'Start the board')
 
-    def test_a_yard_with_no_lots_is_sent_to_make_them(self):
+    def test_a_yard_with_no_lots_plans_by_rider(self):
+        # Planner phase 3 (PL6): no start card; the planner, with a pointer
+        # to the Lots tab for a yard that uses lots.
         Lot.objects.update(is_active=False)
         response = self.page()
-        self.assertContains(response, 'Make your lots')
+        self.assertTrue(response.context['planning'])
+        self.assertTrue(response.context['no_lots'])
+        self.assertContains(response, 'No lots: give each rider their horses.')
         self.assertNotContains(response, 'Start the board')
 
     def test_a_view_role_sees_the_preview_and_cannot_start_or_choose(self):

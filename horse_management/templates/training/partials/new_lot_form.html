@@ -1,0 +1,28 @@
+{% comment %}
++ New lot (docs/TRAINING_PLANNER_PLAN.md, phase 3, PL5): a lot on this
+day's board, for this day only or for every day.
+{% endcomment %}
+<form method="post" action="{% url 'training_board_new_lot' day.isoformat %}"
+      hx-post="{% url 'training_board_new_lot' day.isoformat %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="px-4 py-3 space-y-3">
+        {% for error in form.non_field_errors %}<p class="text-sm text-error-red" role="alert">{{ error }}</p>{% endfor %}
+        {% include "includes/form_field.html" with field=form.name %}
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {% include "includes/form_field.html" with field=form.work_type %}
+            {% include "includes/form_field.html" with field=form.start_time %}
+        </div>
+        <fieldset>
+            <legend class="text-sm font-semibold text-charcoal pb-1">{{ form.keep.label }}</legend>
+            {% for radio in form.keep %}
+            <label class="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer">{{ radio.tag }} {{ radio.choice_label }}</label>
+            {% endfor %}
+        </fieldset>
+        <p class="text-xs text-sage">The lot starts with no horses. Drag horses into it, or select <strong>Plan</strong> on a horse in Not planned.</p>
+    </div>
+    <div class="popup-footer">
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        <button type="submit" class="btn-primary">Add the lot</button>
+    </div>
+</form>

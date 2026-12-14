@@ -229,6 +229,15 @@
     }
 
     window.TrainingPlanner = { init: init };
+    // A pop-up that saves swaps #main-content by hand (popup.js refreshMain):
+    // no script runs and htmx sends no event. Start the new board's planner
+    // from the shared hook, as the other pages' scripts do.
+    window.Yardway = window.Yardway || {};
+    var previousHook = window.Yardway.afterMainSwap;
+    window.Yardway.afterMainSwap = function (main, responseText) {
+        if (previousHook) { previousHook(main, responseText); }
+        init();
+    };
     document.addEventListener('DOMContentLoaded', init);
     document.addEventListener('htmx:afterSettle', init);
     if (document.readyState !== 'loading') { init(); }

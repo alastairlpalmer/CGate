@@ -1,6 +1,6 @@
 # Training planner: plan by lot or by rider — plan
 
-**Status:** Phases 1 and 2 are built (section 10). Phase 3 is next. The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
+**Status:** Built. Phases 1, 2 and 3 are done (section 10). The owner agreed PL1 to PL9 (the recommended answers, section 6) on 2026-12-13.
 **Date:** 2026-12-13.
 **Parent plans:** [`TRAINING_MODULE_PLAN.md`](TRAINING_MODULE_PLAN.md), [`TRAINING_DASHBOARD_PLAN.md`](TRAINING_DASHBOARD_PLAN.md) and [`TRAINING_BOARD_REDESIGN_PLAN.md`](TRAINING_BOARD_REDESIGN_PLAN.md). Their principles do not change. This plan changes one decision: D10 of the module plan ("no drag tool"), if the owner agrees (PL3).
 
@@ -221,3 +221,26 @@ Departures from the plan:
 | Q6 | The keyboard uses Tab between the **Put here** buttons, not the arrow keys. | Tab is the way through buttons on every other page of the app. |
 | Q7 | In a rider column and a grid box the horse's preview is hidden while it moves, and the box under the pointer has a dashed outline. In a lot the preview shows where it goes. | A first browser test found that the preview made the grid rows grow, so the boxes moved under the pointer. The order counts only in a lot. |
 | Q8 | The tray takes no drop. To take a horse off the day, use **Remove from this date** in its menu (as before). | A drop that deletes a record is too easy to do by mistake. |
+
+### 10.3 Phase 3
+
+| Part | Where |
+|---|---|
+| **+ New lot** on the board: a name, the work and a time, for this day only or every day. A one-day lot of the same name is used again on another day; a standing lot of the same name is refused. | `views.board_new_lot`, `forms.NewLotForm`, `partials/new_lot_form.html` |
+| One-day lots: not on the Lots tab, a new board, the week plan or a copy of a board. **This day only** on its card, and **Keep as a lot**. | `Lot.one_day`, `LotQuerySet.active`, `views.lot_keep` |
+| Board rows with no lot (PL6): a horse on the board with a rider and its own work. They count as on the board everywhere (`board.board_rows`): the tray, a status change, Share, Print. | `board.board_rows`, `board.free_rows`, `planner.NO_LOT` |
+| A yard with no lots: no start card; the planner, with **Plan** on each horse in Not planned. No grid (there are no lots). | `views.training_board` |
+| In and out of a lot: **No lot** in the sheet, the **Not in a lot** card in By lot, the **No lot** column in Riders × lots. Only planned work leaves a lot. | `planner._leave_lot`, `partials/planner_free.html` |
+| A rider's order of horses in no lot (By rider, in a yard with no lots). | `Activity.rider_position`, `planner._reorder_rider` |
+| **Done** on each horse in By rider and Riders × lots. | `partials/planner_done.html` |
+| Migration. | `0017_one_day_lots_and_rider_order.py` |
+| Tests: 11 more (39 in all); the browser test has 19 checks. | `training/test_planner.py`, `e2e/tests/planner_drag.js` |
+
+Departures from the plan:
+
+| # | Change | Why |
+|---|---|---|
+| Q9 | The Plan tab (the week by lot) does not show one-day lots. | The Plan tab is the standing lots by day of the week. A one-day lot shows on its board, the Overview and the sheets. |
+| Q10 | Work in no lot that is not confirmed after its date is not a "Not confirmed" lot on the dashboard. The horse's own facts still say "N days not confirmed". | The dashboard item is for a lot. |
+| Q11 | A fault found in the browser test, fixed: after a pop-up saved, the board had no drag until a reload. The pop-up swaps the page by hand; the planner now starts again from the shared hook (`Yardway.afterMainSwap`), and its script loads with `defer` so that the hook is there first. This was there since phase 2, for every pop-up on the board. | `static/js/planner_drag.js`, `board.html` |
+| Q12 | An empty lot has a dashed drop box, 52 px high. | An empty list had no height, so a horse could not be dropped in it. |

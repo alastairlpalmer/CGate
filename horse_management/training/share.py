@@ -62,12 +62,30 @@ def day_title(day):
     return f"Lots, {day:%a} {day.day} {day:%b}"
 
 
-def board_text(day, lot_days, note=''):
-    """The whole board for ``day``: the title, the note for the day, each lot."""
+def free_text(rows):
+    """The horses on the board in no lot (planner phase 3), with their rider."""
+    lines = ['Not in a lot']
+    for number, row in enumerate([r for r in rows if r.status != Activity.Status.NOT_DONE], start=1):
+        line = f"{number}. {row.horse.name}"
+        if row.rider_label:
+            line += f" - {row.rider_label}"
+        line += f". {row.work_type.name}"
+        if row.instructions.strip():
+            line += f". {row.instructions.strip()}"
+        lines.append(line)
+    return '\n'.join(lines)
+
+
+def board_text(day, lot_days, note='', free=()):
+    """The whole board for ``day``: the title, the note for the day, each lot,
+    then the horses in no lot."""
     head = day_title(day)
     if note and note.strip():
         head += '\n' + note.strip()
-    return '\n\n'.join([head] + [lot_text(lot_day) for lot_day in lot_days])
+    parts = [head] + [lot_text(lot_day) for lot_day in lot_days]
+    if free:
+        parts.append(free_text(free))
+    return '\n\n'.join(parts)
 
 
 def rider_text(day, columns, note=''):
@@ -86,9 +104,14 @@ def rider_text(day, columns, note=''):
         for row in rows:
             lot = getattr(row, 'planner_lot', None) or row.lot_day
             text = f"{'leads ' if getattr(row, 'leads', False) else ''}{row.horse.name}"
+            if lot is None:
+                text += f" ({row.work_type.name})"      # no lot: the work is the horse's own
             if row.instructions.strip():
                 text += f" ({row.instructions.strip()})"
-            parts.append(f"{lot.lot.name} {text}" if not getattr(row, 'leads', False) else text)
+            if getattr(row, 'leads', False) or lot is None:
+                parts.append(text)
+            else:
+                parts.append(f"{lot.lot.name} {text}")
         merged = []
         for part, row in zip(parts, rows):
             if getattr(row, 'leads', False) and merged:
