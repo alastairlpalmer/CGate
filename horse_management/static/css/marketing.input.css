@@ -6,6 +6,8 @@
 @source "../../templates/marketing";
 /* The contact form's field classes are set in Python. */
 @source "../../marketing/forms.py";
+/* The help centre shows the app's guides (marketing/help_centre.py). */
+@source "../../templates/help/articles";
 
 @font-face {
     font-family: "DM Sans";
@@ -284,3 +286,21 @@
 .mk-band.is-current { @apply border-forest ring-1 ring-forest; }
 .mk-band-tag { @apply hidden shrink-0 rounded-full bg-forest px-2 py-0.5 text-xs font-semibold text-sand; }
 .mk-band.is-current .mk-band-tag { @apply inline-flex; }
+
+/* The help centre (templates/marketing/help_guide.html): the words of an app
+   guide (templates/help/articles/), in the type of the site. The class
+   names are the app's own (input.css .help-article). */
+@layer components {
+    .mk-help { @apply text-[1.0625rem] leading-relaxed text-charcoal; }
+    .mk-help .help-lead { @apply text-lg text-charcoal-light; }
+    .mk-help h2 { @apply mt-10 mb-3 scroll-mt-24 font-heading text-xl font-semibold text-charcoal sm:text-2xl; }
+    .mk-help h3 { @apply mt-7 mb-2 scroll-mt-24 font-heading text-lg font-semibold text-charcoal; }
+    .mk-help p { @apply my-3; }
+    .mk-help ol.help-steps { @apply my-3 list-decimal space-y-2 pl-6 marker:font-semibold marker:text-forest; }
+    .mk-help ul { @apply my-3 list-disc space-y-1.5 pl-6 marker:text-forest; }
+    .mk-help .help-note { @apply my-4 rounded-lg bg-parchment px-4 py-3 ring-1 ring-charcoal/10; }
+    .mk-help .help-faq dt { @apply mt-5 font-heading font-semibold text-charcoal; }
+    .mk-help .help-faq dd { @apply mt-1 text-charcoal-light; }
+    .mk-help a { @apply font-semibold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
+    .mk-help strong { @apply font-semibold; }
+}

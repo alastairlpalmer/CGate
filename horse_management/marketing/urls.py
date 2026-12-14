@@ -18,6 +18,9 @@ urlpatterns = [
     path('pricing/', views.pricing, name='pricing'),
     path('about/', views.about, name='about'),
     path('your-data/', views.your_data, name='your_data'),
+    # Some of the app's guides, for visitors (content.HELP_CENTRE).
+    path('help-centre/', views.help_index, name='help_centre'),
+    path('help-centre/<slug:slug>/', views.help_guide, name='help_guide'),
     path('contact/', views.contact, name='contact'),
     # For search engines (marketing/search.py).
     path('robots.txt', views.robots_txt, name='robots_txt'),

@@ -121,7 +121,7 @@
     <li>The photos of a treatment show in the injury also, with the mark <strong>Treatment</strong>. You do not add them a second time.</li>
     <li>To change or delete a treatment, select <strong>Edit</strong> on its row. If you delete a treatment, its photos stay on the <strong>Photos</strong> card of the horse.</li>
 </ul>
-<p>When Training is on, the same form also sets the training status of the horse. The Training guide has those steps.</p>
+{% if not public_help %}<p>When Training is on, the same form also sets the training status of the horse. The Training guide has those steps.</p>{% endif %}
 
 <h2 id="several-horses">Record work for several horses at the same time</h2>
 <ol class="help-steps">

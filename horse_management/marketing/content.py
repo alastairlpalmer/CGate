@@ -153,6 +153,28 @@ YOUR_DATA = {
     'og_image_alt': 'Cgate: your data. Backed up every night, a login for each person, yours to export.',
 }
 
+
+# The help centre (your request of 14 December 2026): the in-app guides
+# (core/help.py, templates/help/articles/) that a visitor can read without
+# signing in, at /help-centre/<slug>/. Not public: Training (off in
+# production, TRAINING_ENABLED), Breeding (the site calls it "coming very
+# soon") and Getting started (its sidebar and dashboard lines name both).
+# A guide renders with public_help=True, which leaves out the lines about
+# Training and Breeding (marketing/help_centre.py).
+HELP_CENTRE = {
+    'title': 'Cgate help centre: step-by-step guides | Cgate',
+    'description': 'Step-by-step guides to Cgate yard management software: horses, fields and barns, health, '
+                   'feed, owners, invoices, Xero and the phone app.',
+    'heading': 'Help centre',
+    'intro': 'Step-by-step guides to Cgate. Your team gets the same guides in the app, under Support.',
+    'og_image_alt': 'Cgate help centre: step-by-step guides for you and your team.',
+    'guides': ('install-the-app', 'search', 'notifications', 'profile-and-security',
+               'horses', 'locations', 'feed', 'owners', 'staff',
+               'health', 'farrier',
+               'charges-and-invoices', 'costs-and-finances', 'xero',
+               'users-and-roles'),
+}
+
 # What an owner sees (_owner_view.html; your request of 13 December 2026), on
 # the racing page and the Office page: the update email and the owner's own
 # page, rebuilt from the app's own (notifications/email/owner_update.html,

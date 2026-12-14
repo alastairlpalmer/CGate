@@ -23,9 +23,25 @@ from . import content
 # user, so the root view marks the Home answer (mark_indexable) and the
 # path alone is not enough.
 PUBLIC_PATHS = ('/', *(f'/features/{area["key"]}/' for area in content.AREAS),
-                *(f'/{slug}/' for slug in content.TOPIC_PAGES), '/pricing/', '/about/', '/your-data/', '/contact/',
-                '/privacy/')
+                *(f'/{slug}/' for slug in content.TOPIC_PAGES), '/pricing/', '/about/', '/your-data/',
+                '/help-centre/', *(f'/help-centre/{slug}/' for slug in content.HELP_CENTRE['guides']),
+                '/contact/', '/privacy/')
 INDEXABLE_PATHS = frozenset(PUBLIC_PATHS[1:] + ('/robots.txt', '/sitemap.xml'))
+
+
+def _robots_allow():
+    """The ``Allow`` paths of robots.txt: every public page but Home, made
+    from PUBLIC_PATHS so that no page is left out (/your-data/ was, until
+    14 December 2026). A rule is a start of a path, so /features/ and
+    /help-centre/ cover the pages under them."""
+    rules = []
+    for path in ('/features/', *PUBLIC_PATHS[1:]):
+        if not any(path.startswith(rule) for rule in rules):
+            rules.append(path)
+    return tuple(rules)
+
+
+ROBOTS_ALLOW = _robots_allow()
 
 
 def main_url():
