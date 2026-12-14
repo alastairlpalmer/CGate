@@ -155,7 +155,7 @@ nothing.
                         {# "Rested 26 days", not "Rested · rested 26 days": #}
                         {# the state already carries the word.                #}
                         <span class="loc-row-sub">
-                            {% if site_choice == '_all' %}{{ loc.site|default:"No site" }} &middot; {% endif %}{% if loc.is_barn %}Barn{% if loc.stables %} &middot; {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} &middot; in use{% endif %}{% endif %}
+                            {% if site_choice == '_all' %}{{ loc.site|default:"No site" }} &middot; {% endif %}{% if loc.is_barn %}<span class="loc-kind-tag">Barn</span>{% if loc.stables %} &middot; {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} &middot; in use{% endif %}{% endif %}
                         </span>
                     </span>
                     <span class="shrink-0 text-right">
@@ -184,7 +184,7 @@ nothing.
                     <span class="min-w-0 flex-1 text-left">
                         <span class="loc-row-name">{{ loc.name }}</span>
                         {# The days, as a mapped row has: "Longest rested" sorts by them. #}
-                        <span class="loc-row-sub">{% if site_choice == '_all' %}{{ loc.site|default:"No site" }} &middot; {% endif %}{% if loc.is_barn %}Barn{% if loc.stables %} &middot; {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} &middot; in use{% endif %}{% endif %}</span>
+                        <span class="loc-row-sub">{% if site_choice == '_all' %}{{ loc.site|default:"No site" }} &middot; {% endif %}{% if loc.is_barn %}<span class="loc-kind-tag">Barn</span>{% if loc.stables %} &middot; {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} &middot; in use{% endif %}{% endif %}</span>
                     </span>
                     <span class="loc-row-count{% if not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
                 </button>

@@ -2246,7 +2246,10 @@ a.pane-item-title:hover { @apply text-forest; }
    tinted head strip, so a long pane reads as separate blocks, not one
    white sheet. Same border and tint as .pane-stats above. */
 .pane-section.is-boxed { @apply border-t-0 pt-0 rounded-card border border-light-sage bg-white overflow-hidden; container-type: inline-size; }
-.pane-section.is-boxed > .pane-section-head { @apply px-3 py-2 bg-parchment/60 border-b border-light-sage min-h-9; }
+/* The heading band is a light teal. It was the colour of each second
+   row of the list below it, so a heading looked like a row (December 2026). */
+.pane-section.is-boxed > .pane-section-head { @apply px-3 py-2 bg-forest/15 border-b border-forest/20 min-h-9; }
+.pane-section.is-boxed > .pane-section-head .pane-section-title { @apply text-forest; }
 .pane-box-body { @apply px-3 py-2; }
 .pane-box-body > .pane-list { @apply mt-0; }
 .pane-section.is-boxed .pane-items { @apply mt-0; }
@@ -3076,6 +3079,15 @@ a.pane-item-title:hover { @apply text-forest; }
            bg-white text-left transition-colors duration-100;
 }
 .loc-card.is-unmapped { @apply border-dashed border-sand bg-parchment/60; }
+/* A barn in the list of locations: the full row is teal with white
+   text, so that it is easy to find among the fields (December 2026). No
+   edge bar. A selected barn has the one selected look of the app, so the
+   teal is for a row that is not selected. The phone list (.loc-row) has
+   the same look. */
+:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) { @apply border-solid border-forest bg-forest; }
+:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) :not(.loc-kind-tag) { @apply text-white; }
+:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) .loc-card-fill > span { background: #fff !important; }
+.loc-kind-tag { @apply inline-block align-middle px-1.5 rounded bg-white text-forest text-[10px] font-bold uppercase leading-[16px]; }
 /* The app's one hover and one selected look (docs/HOVER_AND_SELECTED_PLAN.md).
    Hover, from the mouse or from the map via .is-hover, is the light tint;
    the rail scrolls the card into view when its shape is pointed at.
@@ -3083,6 +3095,8 @@ a.pane-item-title:hover { @apply text-forest; }
    this file) and the name in forest. */
 .loc-card:hover,
 .loc-card.is-hover { @apply bg-hover-tint; }
+.loc-card[data-kind="barn"]:not(.is-selected):hover,
+.loc-card[data-kind="barn"]:not(.is-selected).is-hover { @apply bg-forest-light; }
 .loc-card.is-selected,
 .loc-card.is-selected:hover { @apply border-solid; --chosen-edge: 1px; }
 .loc-card.is-selected .loc-card-name { @apply text-forest; }
