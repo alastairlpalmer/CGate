@@ -3798,6 +3798,25 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     [data-planner].is-saving { @apply opacity-70 pointer-events-none; }
 }
 
+/* The round picture beside an owner's name (docs/OWNER_PICTURES.md,
+   core/owner_pictures.py): a picture or logo, the racing colours, or the
+   first letter on the colour of that letter (core/owner_pictures.py,
+   LETTER_COLOURS, in a style attribute). */
+@layer components {
+    /* The size, the shape and the letter are Tailwind utilities in
+       includes/_owner_picture.html, which the app has already. */
+    .owner-picture > img, .owner-picture > svg { @apply block w-full h-full; }
+    .owner-picture > img { object-fit: cover; }
+    /* The preview of a wide logo that is not saved yet: inside the circle, as the app saves it. */
+    .owner-picture > img.is-wide { object-fit: contain; padding: 12%; }
+    /* A thin edge, so a white logo shows on a white page. */
+    .owner-picture.is-picture { position: relative; background-color: #fff; }
+    .owner-picture.is-picture::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(43 43 43 / 0.12); }
+    /* The picture on the owner page: select it to change it. */
+    .owner-picture-edit:hover > .owner-picture { filter: brightness(0.94); }
+    .owner-picture-edit:focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
+}
+
 /* ── Selected ─────────────────────────────────────────────────────────
    Every component's selected state, in one place and last in the file,
    so it wins over each component's own hover (unlayered and last, with the

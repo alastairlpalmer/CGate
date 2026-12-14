@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load ui_extras %}
+{% load ui_extras owner_pictures %}
 
 {% block title %}Owners - Cgate{% endblock %}
 
@@ -72,6 +72,7 @@
         <ul class="divide-y divide-light-sage md:hidden">
             {% for owner in owners %}
             <li class="list-card" data-split-row data-split-pk="{{ owner.pk }}">
+                <span class="mt-0.5">{% owner_picture owner 'md' %}</span>
                 <div class="flex-1 min-w-0">
                     <a href="{% url 'owner_detail' owner.pk %}" class="list-card-link" data-split-link>
                         <span class="list-card-title text-base">{{ owner.name }}</span>
@@ -129,7 +130,11 @@
                     {% for owner in owners %}
                     <tr data-split-row data-split-pk="{{ owner.pk }}">
                         <td>
-                            <a href="{% url 'owner_detail' owner.pk %}" class="link font-medium tap-pad" data-split-link>{{ owner.name }}</a>
+                            {# The picture makes the row a little taller (docs/OWNER_PICTURES.md). #}
+                            <div class="flex items-center gap-3">
+                                {% owner_picture owner 'sm' %}
+                                <a href="{% url 'owner_detail' owner.pk %}" class="link font-medium tap-pad" data-split-link>{{ owner.name }}</a>
+                            </div>
                         </td>
                         <td class="text-sage split-optional">
                             {% if owner.email %}<a href="mailto:{{ owner.email }}" class="block hover:text-forest transition-colors">{{ owner.email }}</a>{% endif %}

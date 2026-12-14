@@ -57,6 +57,9 @@ async function run(kind) {
   await page.locator('#popup-body .form-footer button[type="submit"]').click();
   await page.waitForSelector('#popup-panel', { state: 'hidden' });
   check(t('a save closes the sheet'), true);
+  // The sheet closes first, then the page beneath loads its content again
+  // (popup.js, refreshMain): wait for that, as a person does.
+  await page.locator('#main-content', { hasText: name }).waitFor({ timeout: 5000 }).catch(() => {});
   check(t('the list shows the new provider'), (await page.locator('#main-content', { hasText: name }).count()) === 1);
   check(t('the address is the list'), page.url() === list, page.url());
 

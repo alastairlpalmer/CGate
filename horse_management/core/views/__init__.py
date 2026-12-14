@@ -94,6 +94,7 @@ from .owners import (  # noqa: F401
     owner_preview,
     owner_restore,
 )
+from .owner_picture import owner_picture  # noqa: F401
 from .placements import (  # noqa: F401
     PlacementCreateView,
     PlacementListView,

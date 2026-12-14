@@ -6,8 +6,8 @@ Three operations:
 * ``export_owner`` — everything held about one owner, as a ZIP of CSV files
   plus their uploaded documents (a subject access request).
 * ``erase_contact_details`` — a request to be forgotten, for an archived
-  owner. Removes email, phone, notes, account code and every document,
-  from the live row **and** from the record history, and the notes on
+  owner. Removes email, phone, notes, account code, the picture and every
+  document, from the live row **and** from the record history, and the notes on
   their ownership shares. Name and postal
   address stay, because they are on invoices that the yard must keep for
   ``OWNER_RETENTION_YEARS`` (HMRC: six years) and UK GDPR article
@@ -142,6 +142,12 @@ def export_owner(owner) -> bytes:
                     archive.writestr(f'documents/{d.pk}-{_basename(d.file.name)}', fh.read())
             except (FileNotFoundError, OSError):
                 logger.warning('Export: file for document %s is missing from storage.', d.pk)
+        if owner.picture:
+            try:
+                with owner.picture.open('rb') as fh:
+                    archive.writestr('picture.jpg', fh.read())
+            except (FileNotFoundError, OSError):
+                logger.warning('Export: the picture of owner %s is missing from storage.', owner.pk)
     return buffer.getvalue()
 
 
@@ -162,6 +168,7 @@ def _readme(owner) -> str:
         'charges.csv        Extra charges (vet, farrier and similar).\n'
         'owner_updates.csv  The updates about their horses that were emailed to them.\n'
         'documents.csv      Uploaded documents. The files are in documents/.\n'
+        'picture.jpg        The picture or logo beside their name, if the yard added one.\n'
     )
 
 
@@ -189,6 +196,7 @@ def erase_contact_details(owner, user=None) -> None:
     _clear_share_notes(owner)
     _unlink_sign_in(owner)
     _delete_documents(owner)
+    _delete_picture(owner)
     _forget_owner_updates(owner)
     _record(owner, AuditEvent.Action.OWNER_ERASED, user, 'Contact details and documents erased')
 
@@ -205,6 +213,7 @@ def anonymise_owner(owner, user=None, reason='') -> None:
     _clear_share_notes(owner)
     _unlink_sign_in(owner)
     _delete_documents(owner)
+    _delete_picture(owner)
     _forget_owner_updates(owner)
     from xero_integration.models import XeroContactMapping
     XeroContactMapping.objects.filter(owner=owner).delete()
@@ -323,6 +332,21 @@ def _delete_documents(owner) -> None:
             except Exception:
                 logger.exception('Erase: could not delete the file of document %s', document.pk)
         document.delete()
+
+
+def delete_picture(owner) -> None:
+    """The picture or logo beside the owner's name (docs/OWNER_PICTURES.md):
+    it can be a photo of the person. The file goes when the change is saved."""
+    _delete_picture(owner)
+
+
+def _delete_picture(owner) -> None:
+    from .views.owner_picture import remove_picture
+
+    try:
+        remove_picture(owner)
+    except Exception:
+        logger.exception('Erase: could not delete the picture of owner %s', owner.pk)
 
 
 def _record(owner, action, user, detail) -> None:

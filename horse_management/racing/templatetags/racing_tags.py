@@ -10,10 +10,16 @@ register = template.Library()
 
 @register.simple_tag
 def owner_colours(owner):
-    """The owner's racing colours, or None."""
+    """The owner's racing colours, or None.
+
+    Through the owner's own link, so a page that selected the colours with
+    the owner (or showed the owner's picture) asks no second query."""
     if owner is None or not getattr(owner, 'pk', None):
         return None
-    return RacingColours.objects.filter(owner=owner).first()
+    try:
+        return owner.racing_colours
+    except RacingColours.DoesNotExist:
+        return None
 
 
 @register.simple_tag

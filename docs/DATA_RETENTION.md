@@ -14,6 +14,7 @@ are settings, so a deployment can change them without a code change.
 | Owner name and postal address | Until 6 years after their newest invoice (`OWNER_RETENTION_YEARS`) | HMRC requires invoices, which show them, to be kept for six years | The weekly retention job replaces the name with "Former owner #N" and blanks the address, in the live row and in the record history. Only archived owners. |
 | Owner email, phone, notes, account code | While the owner is a client. On request, sooner. | Needed to send invoices and reminders | **Erase** on the owner's page (archived owners). Also removed by the retention job. |
 | Owner documents (passports, insurance) | While the owner is a client. On request, sooner. | Needed for the livery agreement | Deleted with their files by **Erase** and by the retention job. |
+| Owner picture or logo (docs/OWNER_PICTURES.md) | While the owner is a client. On request, sooner. | Shows beside the owner's name | **Remove** in the picture form. Deleted with its file by **Erase**, by the retention job and when the owner is deleted. Not kept in the record history. In the export as `picture.jpg`. |
 | An owner with no invoices | Until erased, or 6 years after archiving | Nothing needs to be kept | **Erase** removes everything at once. |
 | Invoices, payments, charges | 6 years | HMRC | Kept. After 6 years they no longer name the owner (see first row). |
 | Deleted charges, yard costs, documents | 30 days in Recently Deleted (`SOFT_DELETE_RETENTION_DAYS`) | Recover mistakes | Nightly purge, files included. |
@@ -64,7 +65,7 @@ are settings, so a deployment can change them without a code change.
 1. Make sure nothing is owed and no horse is on the yard under them.
 2. Archive the owner.
 3. **Personal Data → Erase**.
-   - With invoices: email, phone, notes, account code and documents go now,
+   - With invoices: email, phone, notes, account code, the picture and documents go now,
      including earlier copies. Name and address stay on the invoices until
      the retention period ends, then go automatically. Tell the person this:
      UK GDPR article 17(3)(b) allows it.

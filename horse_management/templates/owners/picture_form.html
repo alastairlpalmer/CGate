@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Picture for {{ owner.name }} - Cgate{% endblock %}
+
+{% block content %}
+{# The full page of the picture form. The owner page opens the same form in the side pop-out. #}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Picture for {{ owner.name }}</h1>
+            <p class="page-subtitle">A logo or a photo, in a circle beside the owner's name.</p>
+        </div>
+    </div>
+    <div class="card">
+        {% include 'owners/partials/_picture_form.html' %}
+    </div>
+</div>
+{% endblock %}
