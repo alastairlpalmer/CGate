@@ -1,0 +1,52 @@
+{% load static cache_bust %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ yard.name }} is {{ word }} - Cgate</title>
+    {% include "registration/_auth_head.html" %}
+</head>
+{% comment %}
+The page of a suspended or closed yard (organisations/middleware.py,
+paused_response). Standalone: it reads none of the yard's data.
+{% endcomment %}
+<body class="h-full font-body antialiased bg-parchment text-charcoal">
+    <main class="max-w-md mx-auto px-4 py-16" data-testid="yard-paused">
+        <div class="card p-6 space-y-4">
+            <h1 class="text-xl font-bold text-charcoal">{{ yard.name }} is {{ word }}</h1>
+            {% if closed %}
+            <p class="text-sm text-charcoal">This yard has stopped using Cgate. Its people cannot open it now. Its data is kept for 30 days, then deleted.</p>
+            {% else %}
+            <p class="text-sm text-charcoal">The people of this yard cannot use Cgate until its account is active again. Its data is kept. Nothing is deleted.</p>
+            {% endif %}
+            <p class="text-sm text-sage">
+                {% if support_email %}To ask why, or to start again, email <a class="underline" href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}To ask why, or to start again, contact Cgate.{% endif %}
+            </p>
+
+            {% if open_yards %}
+            <div class="border-t border-sage/20 pt-4 space-y-2">
+                <p class="text-sm font-medium text-charcoal">Your other yards</p>
+                {% for yard_id, yard_name in open_yards %}
+                <form method="post" action="{% url 'switch_yard' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="organisation" value="{{ yard_id }}">
+                    <button type="submit" class="btn-secondary w-full" data-testid="paused-switch-{{ yard_id }}">Open {{ yard_name }}</button>
+                </form>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="flex flex-wrap gap-2 border-t border-sage/20 pt-4">
+                {% if can_give_support %}
+                <a href="{% url 'support_page' %}" class="btn-secondary">Support login</a>
+                {% endif %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary">Sign out</button>
+                </form>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

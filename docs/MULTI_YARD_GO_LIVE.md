@@ -20,6 +20,7 @@ The technical plan is in [MULTI_TENANCY_PLAN.md](MULTI_TENANCY_PLAN.md).
 | 4 | Help a new yard start | You and the yard | 1 hour |
 | 5 | Add the database guard (wave 3) | You, staging first | 2 hours |
 | 6 | Before you sell to more yards | You | Some weeks |
+| 7 | Track and manage each yard | You | 10 min each week |
 
 You can stop after each part. Each part leaves the app in a working state.
 
@@ -42,6 +43,9 @@ Do this on each Railway service: **web**, **worker** and **beat**.
   set `strict` yet. Part 5 tells you when.
 - [ ] **`ORGANISATION_RLS`** is not set (the default is off). Part 5 tells
   you when.
+- [ ] Optional: **`PLATFORM_SUPPORT_EMAIL`**, for example
+  `support@example.com`. The "paused" page of a suspended yard shows it
+  (part 7). Set it on the **web** service only.
 
 ---
 
@@ -112,10 +116,15 @@ menu. They choose the yard to work in.
 
 ### Yard status
 
-- **Trial**: the dashboard shows the setup checklist.
-- **Active**: a paying yard.
-- **Suspended**: **not enforced yet**. A suspended yard can still sign in
-  and work. To stop a yard, make its people inactive in the Django admin.
+- **Trial**: the dashboard shows the setup checklist. The yard works.
+- **Active**: a paying yard. The yard works.
+- **Suspended**: the yard stops. Its data is kept. Its people see a
+  "paused" page (part 7).
+- **Closed**: the yard left. The same as suspended, and the page says that
+  the data is kept for 30 days, then deleted. (You delete it. Nothing is
+  deleted automatically.)
+
+To change the status, see part 7, "Pause or start a yard".
 
 ---
 
@@ -323,6 +332,101 @@ data migration and the clean-up still work for every yard.
 
 ---
 
+## Part 7. Track and manage each yard
+
+Everything is in the Django admin, **Organisations**. Only an active
+superuser sees it. In the side menu of the app, click **All yards**.
+
+### The list of yards
+
+Each row is one yard. The columns:
+
+| Column | What it shows |
+|---|---|
+| Status, Plan | Trial, active, suspended or closed. Filter on the right. |
+| People | The active people in the yard. |
+| Signed in, 30 days | How many of them signed in in the last 30 days. |
+| Last sign-in | The latest sign-in of a person in the yard, or "Never". |
+| Horses | The active horses. |
+| Owners | The owners that are not archived. |
+| Invoices, 30 days | Invoices made in the last 30 days. |
+
+**Each week, look for:**
+
+- A trial yard with **Last sign-in: Never**. The Administrator did not
+  start. Send the invitation again (below), or phone them.
+- A yard with **Signed in, 30 days: 0**. The yard stopped using Cgate.
+- A yard with horses but **Invoices, 30 days: 0**. It does not invoice in
+  Cgate yet. Offer help.
+
+### The page of a yard
+
+Click the name of a yard. The **Overview** at the top shows:
+
+- its status, plan and age (in days);
+- the numbers from the list;
+- the setup steps, with a ✓ for each step that is done;
+- its people: name, email, role, last sign-in. "Invited, has not signed
+  in yet" means that they did not open the invitation;
+- the latest 10 account events (sign-ins, role changes, support logins);
+- the failed background tasks of the yard, if there are some. Click the
+  link to see them.
+
+The buttons:
+
+- **Support login to this yard**: opens the support login page with the
+  yard chosen. Write the reason and start.
+- **Its people**: the yard's memberships in the Django admin.
+- **Status history**: who changed the status or the plan, and when.
+
+### Send the invitation again
+
+1. In the list of yards, tick the yard.
+2. In **Action**, choose **Send the invitation again**. Click **Go**.
+3. Each person of the yard who has never signed in gets a new invitation
+   email. People who signed in before get nothing.
+
+### Pause or start a yard
+
+1. In the list of yards, tick the yard.
+2. In **Action**, choose **Suspend** or **Make active**. Click **Go**.
+3. The status history keeps who did it and when.
+
+You can also change **Status** on the page of the yard. Use **Closed** for
+a yard that left.
+
+**What a suspended or closed yard does:**
+
+- Its people see the "paused" page on each page of the app. The page
+  shows no yard data. It gives `PLATFORM_SUPPORT_EMAIL`, if you set it.
+  They can still sign out and change their password.
+- A person who is also in an open yard works in the open yard. The paused
+  page has a button for each of their open yards.
+- Its owner update links and its farrier QR code stop (the page is not
+  found).
+- Its Telegram link saves nothing. It replies "Your yard is paused".
+  `/stop` still works.
+- Its background tasks (reminders, invoice emails) do not run.
+- Its data is kept. Nothing is deleted.
+- **Support login still opens it.** Use it to export data for the yard.
+
+Make the yard active again, and everything works again at once.
+
+### Errors and use for each yard
+
+- **Sentry**: each error has the tag `organisation` (the yard's number).
+  In Sentry, search `organisation:3` to see the errors of yard 3. An
+  error during a support login also has the tag `support_login: yes`.
+- **PostHog**: each event has `organisation_id`, and the yard is a PostHog
+  **group** (`organisation`) with its status and plan. In PostHog, you
+  can break down a chart by the group. No yard name is sent. Events during
+  a support login have no yard: they are not the yard's own use. The
+  privacy page says this.
+- The yard's number is the **ID** in the address of the yard's page in
+  the Django admin.
+
+---
+
 ## What changed for the people of a yard
 
 - A superuser gets access only through a role in a yard (part 2).
@@ -346,7 +450,8 @@ data migration and the clean-up still work for every yard.
 | Opening balances for owners | Enter them as charges. |
 | Sign-up by the yard itself, and Stripe payments | You add each yard (part 3). |
 | An email when a person is added to another yard | Tell the person yourself. |
-| A suspended yard is stopped | See part 3, "Yard status". |
+| Automatic suspend when a payment fails | It needs Stripe. Suspend the yard yourself (part 7). |
+| Automatic delete 30 days after a yard closes | Delete it yourself, after a backup. |
 | The sign-in page shows the branding of each yard | It shows the branding of yard 1. |
 
 ## Merges for this work
@@ -357,5 +462,6 @@ data migration and the clean-up still work for every yard.
 | Onboarding | New yard, sample yard, support login, setup checklist | `core 0087`, `core 0088` (additive) |
 | Import | Import owners, owner column in the horse import | `core 0089` (a new table) |
 | Go-live | This guide, `MIGRATE_DATABASE_URL`, `migrate` reads all yards | None |
+| Platform | Part 7: the list of yards, the overview, suspend, Sentry and PostHog tags | None |
 
 Make a backup before each merge that has a migration.

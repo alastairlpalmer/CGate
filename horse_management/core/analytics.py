@@ -26,6 +26,10 @@ configured to mask personal data:
 * Person profiles carry a user id and a role. Usernames are sent only when
   ``POSTHOG_SEND_USERNAMES`` is on, because this app lets people sign in with
   an email address.
+* Each event carries the id of its yard (``organisation_id``), and the yard
+  is a PostHog group (``organisation``) with its status and plan: usage can
+  be read for each yard. No yard name is sent. Events of a support login
+  (organisations/support.py) carry no yard: they are not the yard's use.
 """
 
 from __future__ import annotations
@@ -110,6 +114,15 @@ def person_properties_for(user) -> dict:
     return props
 
 
+def yard_for(request) -> dict | None:
+    """The yard of ``request`` for analytics, or None: no yard, or a
+    support login."""
+    organisation = getattr(request, 'organisation', None)
+    if organisation is None or getattr(request, '_cgate_support', None) is not None:
+        return None
+    return {'id': organisation.pk, 'status': organisation.status, 'plan': organisation.plan}
+
+
 def capture(user, event: str, properties: dict | None = None) -> None:
     """Send one event for ``user``. Never raises — analytics must not break a
     request. ``user`` may be ``None`` for events with no signed-in person."""
@@ -128,7 +141,14 @@ def capture(user, event: str, properties: dict | None = None) -> None:
         else:
             did = distinct_id_for(user)
             props.setdefault('$set', person_properties_for(user))
-        client.capture(event, distinct_id=did, properties=props)
+        from organisations.context import current_organisation_id
+
+        extra = {}
+        organisation_id = current_organisation_id()
+        if organisation_id:
+            props.setdefault('organisation_id', organisation_id)
+            extra['groups'] = {'organisation': str(organisation_id)}
+        client.capture(event, distinct_id=did, properties=props, **extra)
     except Exception:
         logger.exception('PostHog capture failed for event %r', event)
 
@@ -163,5 +183,6 @@ def template_context(request) -> dict:
             'debug': settings.POSTHOG_DEBUG,
             'distinct_id': distinct_id_for(user),
             'person_properties': person_properties_for(user),
+            'organisation': yard_for(request),
         }
     }

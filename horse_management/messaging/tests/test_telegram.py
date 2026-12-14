@@ -245,6 +245,18 @@ class MessageTests(TelegramCase):
         self.post(message('/stop'))
         self.assertFalse(ChatLink.objects.exists())
 
+    def test_a_paused_yard_saves_nothing_but_stop_still_works(self):
+        from organisations.models import Organisation
+
+        Organisation.objects.filter(pk=self.link.organisation_id).update(status=Organisation.Status.SUSPENDED)
+        self.post(message('Bella worked well.'))
+        self.assertEqual(self.sent()[-1]['text'], capture.PAUSED)
+        self.post(button('c:1:u'))
+        self.assertEqual(self.sent('answerCallbackQuery')[-1]['text'], capture.PAUSED)
+        self.assertFalse(HorseNote.objects.exists())
+        self.post(message('/stop', message_id=3))
+        self.assertFalse(ChatLink.objects.exists())
+
     def test_cancel_command(self):
         self.post(message(photo=[{'file_id': 'a'}]))
         self.post(message('/cancel', message_id=2))

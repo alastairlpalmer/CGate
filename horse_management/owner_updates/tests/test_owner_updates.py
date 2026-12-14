@@ -384,6 +384,14 @@ class OwnerPageTests(Yard):
         # Bob's link still works.
         self.assertEqual(self.page(OwnerLink.objects.get(owner=self.bob)).status_code, 200)
 
+    def test_a_paused_yard_s_links_stop(self):
+        from organisations.models import Organisation
+
+        Organisation.objects.filter(pk=self.link.organisation_id).update(status=Organisation.Status.SUSPENDED)
+        self.assertEqual(self.page().status_code, 404)
+        Organisation.objects.filter(pk=self.link.organisation_id).update(status=Organisation.Status.ACTIVE)
+        self.assertEqual(self.page().status_code, 200)
+
     def test_a_sold_share_ends_the_link(self):
         OwnershipShare.objects.filter(horse=self.comet, owner=self.bob).delete()
         self.assertEqual(self.page(OwnerLink.objects.get(owner=self.bob)).status_code, 404)

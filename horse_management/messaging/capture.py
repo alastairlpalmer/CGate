@@ -73,6 +73,7 @@ HELP = (
     'where <horse>\ndue\nfield <field>\nweight <horse> <kg>\nmove <horse> to <field>\nfed today'
 )
 GONE = 'This is no longer available.'
+PAUSED = 'Your yard is paused in Cgate. Nothing is saved. Ask your yard manager.'
 
 
 @dataclass

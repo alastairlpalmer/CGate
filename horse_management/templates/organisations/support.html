@@ -30,7 +30,7 @@
             <label for="support-yard" class="text-sm font-medium text-charcoal">Yard</label>
             <select id="support-yard" name="organisation" class="form-input" required>
                 {% for yard in yards %}
-                <option value="{{ yard.pk }}">{{ yard.name }} ({{ yard.get_status_display }})</option>
+                <option value="{{ yard.pk }}"{% if yard.pk == chosen %} selected{% endif %}>{{ yard.name }} ({{ yard.get_status_display }})</option>
                 {% endfor %}
             </select>
         </div>

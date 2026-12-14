@@ -82,7 +82,7 @@ def yards_that_run_tasks():
 
     return list(
         Organisation.objects.filter(
-            status__in=[Organisation.Status.TRIAL, Organisation.Status.ACTIVE],
+            status__in=Organisation.OPEN_STATUSES,
         ).order_by('pk').values_list('pk', flat=True)
     )
 

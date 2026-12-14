@@ -16,6 +16,7 @@ from django.conf import settings
 
 from core.ratelimit import allow
 from organisations.context import organisation_context
+from organisations.models import is_open_yard
 
 from . import capture
 from .models import Platform
@@ -205,6 +206,10 @@ def _on_message(message, request=None):
     if link is None:
         send(chat_id, capture.Reply(capture.NOT_LINKED))
         return
+    # A paused yard saves nothing; /stop still removes the link.
+    if command != '/stop' and not is_open_yard(link.organisation_id):
+        send(chat_id, capture.Reply(capture.PAUSED))
+        return
     with organisation_context(link.organisation_id):
         _acting(request, link)
         send(chat_id, _linked_message(link, message, command, text))
@@ -247,8 +252,13 @@ def _on_button(query, request=None):
         return
     link = capture.find_link(Platform.TELEGRAM, sender_id)
     # The private chat only: its id is the id of the person.
-    if link is None or chat_id != sender_id:
-        text = capture.NOT_LINKED if link is None else capture.GONE
+    if link is None or chat_id != sender_id or not is_open_yard(link.organisation_id):
+        if link is None:
+            text = capture.NOT_LINKED
+        elif chat_id != sender_id:
+            text = capture.GONE
+        else:
+            text = capture.PAUSED
         call('answerCallbackQuery', {'callback_query_id': query_id, 'text': text[:200]})
         return
     with organisation_context(link.organisation_id):
