@@ -86,6 +86,7 @@ urlpatterns = [
     path('owners/<int:pk>/', views.OwnerDetailView.as_view(), name='owner_detail'),
     path('owners/<int:pk>/preview/', views.owner_preview, name='owner_preview'),
     path('owners/<int:pk>/edit/', views.OwnerUpdateView.as_view(), name='owner_update'),
+    path('owners/<int:pk>/contact-notes/', views.owner_contact_notes, name='owner_contact_notes'),
     path('owners/<int:pk>/picture/', views.owner_picture, name='owner_picture'),
     path('owners/<int:pk>/archive/', views.owner_archive, name='owner_archive'),
     path('owners/<int:pk>/restore/', views.owner_restore, name='owner_restore'),

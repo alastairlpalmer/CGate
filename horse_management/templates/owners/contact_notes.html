@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Preferences and notes for {{ owner.name }} - Cgate{% endblock %}
+
+{% block content %}
+<div class="space-y-4 max-w-2xl">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Preferences and notes</h1>
+            <p class="page-subtitle">{{ owner.name }}: how they like to hear from you.</p>
+        </div>
+    </div>
+    <div class="card">
+        {% include 'owners/partials/contact_notes_form.html' %}
+    </div>
+</div>
+{% endblock %}

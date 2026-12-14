@@ -5,10 +5,10 @@ from .models import OwnerLink, OwnerUpdate, RaceEntry
 
 @admin.register(OwnerUpdate)
 class OwnerUpdateAdmin(admin.ModelAdmin):
-    list_display = ('horse', 'kind', 'status', 'period_end', 'sent_at')
+    list_display = ('__str__', 'kind', 'status', 'period_end', 'sent_at')
     list_filter = ('kind', 'status')
-    search_fields = ('horse__name',)
-    raw_id_fields = ('horse', 'race_entry', 'photos')
+    search_fields = ('horse__name', 'owner__name')
+    raw_id_fields = ('horse', 'owner', 'race_entry', 'photos')
     readonly_fields = ('sent_to', 'created_at', 'updated_at')
 
 

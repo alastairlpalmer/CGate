@@ -11,7 +11,10 @@
     screen the page needs a title to say where you are (UX plan B1).
     {% endcomment %}
     <div class="flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
     <h1 class="page-title page-title-list">Owners</h1>
+    {% include 'owners/_owners_switch.html' %}
+    </div>
     {% if feature_access.settings.full %}
     {# The import tool (core/owner_import.py): Administrators only. #}
     <a href="{% url 'owner_import' %}" class="btn-secondary shrink-0 ml-auto max-sm:hidden" data-testid="owner-import">Import owners</a>

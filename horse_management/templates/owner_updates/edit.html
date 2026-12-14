@@ -1,13 +1,13 @@
 {% extends 'base.html' %}
 
-{% block title %}Update for {{ update.horse.name }} - Cgate{% endblock %}
+{% block title %}{{ heading }} - Cgate{% endblock %}
 
 {% block content %}
 <div class="space-y-4 max-w-2xl">
     <div class="page-header">
         <div>
-            <h1 class="page-title">Update for {{ update.horse.name }}</h1>
-            <p class="page-subtitle">{{ update.get_kind_display }}. Add your word, plans and photos.</p>
+            <h1 class="page-title">{{ heading }}</h1>
+            <p class="page-subtitle">{{ update.get_kind_display }}. Add your word{% if update.horse_id %}, plans and photos{% else %} and plans{% endif %}.</p>
         </div>
     </div>
     <div class="card">

@@ -1,16 +1,22 @@
 {% comment %}
-One draft on Ready to send. Context: card {update, owners, no_email,
-share_text}, can_send.
+One draft on Ready to send, and in an owner's panel. Context: card
+{update, owners, everyone, no_email, share_text}, can_send.
 {% endcomment %}
 {% with u=card.update %}
 <li class="p-4 space-y-3" data-testid="update-card" data-update="{{ u.pk }}">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
         <h3 class="font-semibold text-charcoal">
-            <a href="{% url 'horse_detail' u.horse_id %}" class="link">{{ u.horse.name }}</a>
+            {% if u.horse_id %}<a href="{% url 'horse_detail' u.horse_id %}" class="link">{{ u.horse.name }}</a>
+            {% elif u.is_note %}<a href="{% url 'owner_detail' u.owner_id %}" class="link">{{ u.owner.name }}</a>
+            {% else %}Every owner{% endif %}
             <span class="badge-neutral ml-1">{{ u.get_kind_display }}</span>
         </h3>
         <p class="text-xs text-sage">
+            {% if card.everyone %}
+            To every owner with a horse on the yard ({{ card.owners|length }}){% if card.no_email %}, <span class="text-error-red">{{ card.no_email|length }} with no email</span>{% endif %}
+            {% else %}
             To {% for owner in card.owners %}{% if not forloop.first %}, {% endif %}{{ owner.name }}{% if owner in card.no_email %} <span class="text-error-red">(no email)</span>{% endif %}{% empty %}<span class="text-error-red">no owner</span>{% endfor %}
+            {% endif %}
         </p>
     </div>
 
@@ -22,7 +28,7 @@ share_text}, can_send.
 
     {% if u.summary %}<p class="text-sm text-charcoal whitespace-pre-line">{{ u.summary }}</p>{% endif %}
     {% if u.comment %}
-    <div><p class="text-xs font-medium text-sage">From the yard</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.comment }}</p></div>
+    <div>{% if u.horse_id %}<p class="text-xs font-medium text-sage">From the yard</p>{% endif %}<p class="text-sm text-charcoal whitespace-pre-line">{{ u.comment }}</p></div>
     {% endif %}
     {% if u.plans %}
     <div><p class="text-xs font-medium text-sage">Plans</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.plans }}</p></div>
@@ -41,8 +47,8 @@ share_text}, can_send.
     {% if can_send %}
     <div class="flex flex-wrap items-center gap-2">
         <a href="{% url 'owner_updates:edit' u.pk %}" hx-get="{% url 'owner_updates:edit' u.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-           data-popup-title="Update for {{ u.horse.name }}" class="{% if u.needs_word %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" data-testid="add-word">
-            {% if u.needs_word %}Add your word{% else %}Add a word, plans, photos{% endif %}
+           data-popup-title="{% if u.horse_id %}Update for {{ u.horse.name }}{% elif u.is_note %}Note to {{ u.owner.name }}{% else %}Yard news{% endif %}" class="{% if u.needs_word %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" data-testid="add-word">
+            {% if u.needs_word %}Add your word{% elif u.horse_id %}Add a word, plans, photos{% else %}Change{% endif %}
         </a>
         {% if u.can_send %}
         <form method="post" action="{% url 'owner_updates:send' u.pk %}">{% csrf_token %}

@@ -1,0 +1,11 @@
+{% comment %}
+The head of every Updates view: the Owners page's title and its
+[Owners | Updates] switch, as on the list of owners, then the three parts
+of Updates. Context: tab ('inbox', 'quick', 'races'), owners_view,
+updates_waiting (owner_updates.views.updates_view).
+{% endcomment %}
+<div class="flex flex-wrap items-center gap-3">
+    <h1 class="page-title page-title-list">Owners</h1>
+    {% include 'owners/_owners_switch.html' %}
+</div>
+{% include 'owner_updates/_tabs.html' %}

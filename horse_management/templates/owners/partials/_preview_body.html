@@ -81,15 +81,27 @@ racing colours, or the first letter (docs/OWNER_PICTURES.md).
     {% endif %}
 </div>
 
-<!-- ── Contact ── -->
-<section class="pane-section is-boxed">
-    <div class="pane-section-head"><h3 class="pane-section-title">Contact</h3></div>
+<!-- ── Contact ──
+     How they like to hear from you and the yard's notes show always, with
+     their own Edit (core.views.owners.owner_contact_notes). -->
+<section class="pane-section is-boxed" data-testid="owner-contact">
+    <div class="pane-section-head">
+        <h3 class="pane-section-title">Contact</h3>
+        {% if feature_access.owners.full %}
+        <a href="{% url 'owner_contact_notes' owner.pk %}" hx-get="{% url 'owner_contact_notes' owner.pk %}"
+           hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Preferences and notes for {{ owner.name }}" class="pane-section-action" data-testid="contact-notes-edit">Edit preferences</a>
+        {% endif %}
+    </div>
     <div class="pane-box-body">
-    {% if owner.email or owner.invoice_email or owner.updates_email or owner.phone or owner.address or owner.notes %}
     <dl class="pane-list">
         <div class="pane-row">
             <dt class="pane-row-label">Prefers</dt>
             <dd class="pane-row-value">{{ owner.get_preferred_channel_display }}</dd>
+        </div>
+        <div class="pane-row" data-testid="owner-contact-notes">
+            <dt class="pane-row-label">Preferences and notes</dt>
+            <dd class="pane-row-value font-normal whitespace-pre-line">{% if owner.notes %}{{ owner.notes }}{% else %}<span class="text-sage">None yet.</span>{% endif %}</dd>
         </div>
         {% if owner.email %}
         <div class="pane-row">
@@ -125,24 +137,21 @@ racing colours, or the first letter (docs/OWNER_PICTURES.md).
             <dd class="pane-row-value whitespace-pre-line">{{ owner.address }}</dd>
         </div>
         {% endif %}
-        {% if owner.notes %}
-        <div class="pane-row">
-            <dt class="pane-row-label">Notes</dt>
-            <dd class="pane-row-value font-normal">{{ owner.notes }}</dd>
-        </div>
-        {% endif %}
     </dl>
+    {% if not owner.email and not owner.invoice_email and not owner.updates_email and not owner.phone and not owner.address %}
+    <p class="mt-2 text-sm text-sage">No email, phone or address recorded.</p>
+    {% endif %}
     {% if owner.email_bounced_at %}
     <p class="mt-2 text-xs text-error-red">Emails to {{ owner.bounced_address }} are not arriving ({{ owner.email_bounce_reason|default:"bounced" }}, {{ owner.email_bounced_at|date:"j M Y" }}). Nothing more is sent there until the address changes.</p>
     {% endif %}
     {% if owner.updates_address and not owner.email_health_reminders %}
     <p class="mt-2 text-xs text-sage">Health reminder emails are off.</p>
     {% endif %}
-    {% else %}
-    <p class="text-sm text-sage py-1">No contact details recorded.</p>
-    {% endif %}
     </div>
 </section>
+
+<!-- ── Updates: what waits to go to them, a note to them (docs/OWNER_UPDATES.md) ── -->
+{% if owner_updates %}{% include 'owner_updates/_owner_updates.html' %}{% endif %}
 
 <!-- ── Horses ──
      One row each with short columns. Over 6 horses the list stops growing

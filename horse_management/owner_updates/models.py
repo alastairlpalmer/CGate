@@ -2,7 +2,9 @@
 
 - ``OwnerUpdate``: one update about one horse, for every owner of the
   horse. The app drafts the weekly ones and the race news; the yard and
-  the office add their own words, plans and photos, then send.
+  the office add their own words, plans and photos, then send. Two have
+  no horse: yard news, for every owner with a horse on the yard, and a
+  note to one owner, which goes with their next email.
 - ``OwnerLink``: a link that opens the horse's updates for one owner,
   with no password. It runs out, and the yard can stop it.
 - ``RaceEntry``: a race the horse is entered for, and what happened.
@@ -107,7 +109,9 @@ class OwnerUpdateQuerySet(models.QuerySet):
 
 
 class OwnerUpdate(models.Model):
-    """One update about one horse, for every owner of the horse."""
+    """One update about one horse, for every owner of the horse; or yard
+    news, for every owner with a horse on the yard; or a note to one
+    owner (``owner``), for that owner only."""
 
     organisation = organisation_key()
 
@@ -115,6 +119,8 @@ class OwnerUpdate(models.Model):
         WEEKLY = 'weekly', 'Weekly update'
         QUICK = 'quick', 'Quick update'
         RACE = 'race', 'Race news'
+        NEWS = 'news', 'Yard news'
+        NOTE = 'note', 'Note to the owner'
 
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
@@ -123,7 +129,16 @@ class OwnerUpdate(models.Model):
         SENT = 'sent', 'Sent'
         SKIPPED = 'skipped', 'Skipped'
 
-    horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='owner_updates')
+    # Empty for yard news and for a note to one owner.
+    horse = models.ForeignKey('core.Horse', on_delete=models.CASCADE, related_name='owner_updates',
+                              null=True, blank=True)
+    # A note to one owner: only they get it, with their next email.
+    owner = models.ForeignKey('core.Owner', on_delete=models.CASCADE, related_name='update_notes',
+                              null=True, blank=True)
+    # One quick message about several horses makes an update for each
+    # horse with the same batch. An owner of more than one of them gets
+    # the message once, with the names of their horses.
+    batch = models.CharField(max_length=32, blank=True, default='', db_default='')
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.WEEKLY)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     period_start = models.DateField(null=True, blank=True)
@@ -166,11 +181,30 @@ class OwnerUpdate(models.Model):
             models.UniqueConstraint(
                 fields=['horse', 'period_end'], condition=Q(kind='weekly'),
                 name='one_weekly_update_per_horse_and_week'),
+            # A note has its owner and no horse; yard news has neither; the
+            # rest have a horse and no owner.
+            models.CheckConstraint(
+                condition=(Q(kind='note', owner__isnull=False, horse__isnull=True)
+                           | Q(kind='news', owner__isnull=True, horse__isnull=True)
+                           | (Q(owner__isnull=True, horse__isnull=False) & ~Q(kind__in=['note', 'news']))),
+                name='owner_update_horse_or_owner_by_kind'),
         ]
         indexes = [models.Index(fields=['status', 'horse'], name='owner_update_status_horse')]
 
     def __str__(self):
-        return f'{self.get_kind_display()} for {self.horse.name}'
+        if self.horse_id:
+            return f'{self.get_kind_display()} for {self.horse.name}'
+        if self.owner_id:
+            return f'Note to {self.owner.name}'
+        return 'Yard news'
+
+    @property
+    def is_note(self):
+        return self.kind == self.Kind.NOTE
+
+    @property
+    def is_news(self):
+        return self.kind == self.Kind.NEWS
 
     @property
     def needs_word(self):
@@ -188,6 +222,10 @@ class OwnerUpdate(models.Model):
     @property
     def title(self):
         """The heading of the update in the email and on the owner's page."""
+        if self.is_note:
+            return 'A note from the yard'
+        if self.is_news or not self.horse_id:
+            return 'News from the yard'
         if self.kind == self.Kind.WEEKLY and self.period_end:
             return f'{self.horse.name}: the week to {self.period_end.day} {self.period_end:%B}'
         if self.kind == self.Kind.RACE and self.race_entry_id:

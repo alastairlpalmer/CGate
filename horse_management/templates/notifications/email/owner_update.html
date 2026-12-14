@@ -1,9 +1,11 @@
 {% extends "notifications/email/_base.html" %}
 {% comment %}
 An owner update (owner_updates.sending). One email for each owner, with
-the update of each of their horses. Photos come inline (cid:), and the
-link opens the owner's page for the horse, with every update and photo.
-Context: owner, items [{update, link, inline [{photo, cid}]}], business.
+a note to them, yard news and the update of each of their horses. Photos
+come inline (cid:), and each link opens the owner's page for a horse,
+with every update and photo.
+Context: owner, items (sending.email_items: {update, title, horses,
+links [{horse, url}], inline [{photo, cid}]}), horse_names, business.
 {% endcomment %}
 
 {% block extra_styles %}
@@ -19,10 +21,10 @@ Context: owner, items [{update, link, inline [{photo, cid}]}], business.
     <p>Dear {{ owner.name }},</p>
     {% for item in items %}
     <div class="update">
-        <h2>{{ item.update.title }}</h2>
+        <h2>{{ item.title }}</h2>
         {% if item.update.summary %}<p>{{ item.update.summary|linebreaksbr }}</p>{% endif %}
         {% if item.update.comment %}
-        <h3>From the yard</h3>
+        {% if item.update.summary %}<h3>From the yard</h3>{% endif %}
         <p>{{ item.update.comment|linebreaksbr }}</p>
         {% endif %}
         {% if item.update.plans %}
@@ -30,17 +32,17 @@ Context: owner, items [{update, link, inline [{photo, cid}]}], business.
         <p>{{ item.update.plans|linebreaksbr }}</p>
         {% endif %}
         {% if item.inline %}
-        <div class="photos">{% for shot in item.inline %}<img src="cid:{{ shot.cid }}" alt="Photo of {{ item.update.horse.name }}">{% endfor %}</div>
+        <div class="photos">{% for shot in item.inline %}<img src="cid:{{ shot.cid }}" alt="Photo of {{ shot.photo.horse.name }}">{% endfor %}</div>
         {% endif %}
-        {% if item.link %}
-        <a class="link" href="{{ item.link }}">{% if item.update.voice_note %}Listen to the voice note, see{% else %}See{% endif %} the photos and every update for {{ item.update.horse.name }}</a>
-        {% endif %}
+        {% for link in item.links %}{% if link.url %}
+        <a class="link" href="{{ link.url }}">{% if item.update.voice_note and forloop.first %}Listen to the voice note, see{% else %}See{% endif %} the photos and every update for {{ link.horse.name }}</a>{% if not forloop.last %}<br>{% endif %}
+        {% endif %}{% endfor %}
     </div>
     {% endfor %}
     <p>{{ business.business_name }}</p>
 {% endblock %}
 
 {% block footer %}
-    You get this email because you own {% for item in items %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ item.update.horse.name }}{% endfor %} at {{ business.business_name }}.{% if business.email %} Reply to this email to answer the yard.{% endif %}<br>
+    {% if horse_names %}You get this email because you own {{ horse_names }} at {{ business.business_name }}.{% else %}You get this email from {{ business.business_name }}, where you are an owner.{% endif %}{% if business.email %} Reply to this email to answer the yard.{% endif %}<br>
     {{ block.super }}
 {% endblock %}

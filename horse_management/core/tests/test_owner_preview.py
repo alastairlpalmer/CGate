@@ -113,7 +113,11 @@ class OwnerPaneContentTests(OwnerPaneFixture):
 
     def test_an_owner_with_no_contact_details_says_so(self):
         bare = Owner.objects.create(name='Nigel Noemail')
-        self.assertIn('No contact details recorded.', self.pane(bare))
+        body = self.pane(bare)
+        self.assertIn('No email, phone or address recorded.', body)
+        # How they like to hear from you, and the notes, show always.
+        self.assertIn('Preferences and notes', body)
+        self.assertIn('None yet.', body)
 
     def test_it_lists_the_horses_on_the_yard_and_where_they_are(self):
         body = self.pane()

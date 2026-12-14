@@ -1,9 +1,9 @@
 {% comment %}
 The yard's part of an update: its own word, plans, photos and a voice
-note (owner_updates.views.edit). The pop-up sheet and the full page use
-it. Context: form, update, in_popup.
+note (owner_updates.views._edit). The pop-up sheet and the full page use
+it. Yard news and a note to one owner have no horse: words, plans and a
+voice note only. Context: form, update, in_popup, post_url, cancel_url.
 {% endcomment %}
-{% url 'owner_updates:edit' update.pk as post_url %}
 <form method="post" action="{{ post_url }}" enctype="multipart/form-data" hx-boost="false"
       {% if in_popup %}hx-post="{{ post_url }}" hx-encoding="multipart/form-data" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
       data-testid="update-form">
@@ -19,8 +19,14 @@ it. Context: form, update, in_popup.
         <div class="alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
         {% endif %}
 
+        {% if update.is_note %}
+        <p class="text-sm text-sage">Only {{ update.owner.name }} gets this, with their next email. Save it to send it with their horses' updates, or send it now.</p>
+        {% elif not update.horse_id %}
+        <p class="text-sm text-sage">Every owner with a horse on the yard gets this once, with their next email.</p>
+        {% endif %}
         {% include 'includes/form_field.html' with field=form.comment %}
         {% include 'includes/form_field.html' with field=form.plans %}
+        {% if update.horse_id %}
         {% include 'includes/form_field.html' with field=form.summary %}
 
         <fieldset>
@@ -46,6 +52,7 @@ it. Context: form, update, in_popup.
         </fieldset>
 
         {% include 'includes/form_field.html' with field=form.new_photos help="Take or choose up to 6. They go on the horse's photos too." %}
+        {% endif %}
 
         {% if update.voice_note %}
         <div class="flex flex-wrap items-center gap-3">
@@ -60,7 +67,7 @@ it. Context: form, update, in_popup.
         {% if in_popup %}
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         {% else %}
-        <a href="{% url 'owner_updates:inbox' %}" class="btn-secondary">Cancel</a>
+        <a href="{{ cancel_url|default:'/updates/' }}" class="btn-secondary">Cancel</a>
         {% endif %}
         <button type="submit" class="btn-secondary" data-testid="update-save">Save</button>
         <button type="submit" name="then" value="send" class="btn-primary" data-testid="update-save-send">Save and send</button>
