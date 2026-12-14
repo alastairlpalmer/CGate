@@ -2,7 +2,7 @@
 
 **Goal:** Anyone on the yard can see, for each horse, what work it did, when, and what is planned next. A trainer puts horses into lots, gives each lot its work for the day, and confirms it. Staff can also record work for one horse or for many horses in one step. Every piece of work is one record in the database, with its date.
 **Scope:** A new `training` app. A Training section in the sidebar (the "trainer panel"). A Training card on the horse page. No owner login, no offline mode, no drag tool in the first phases (section 12).
-**Status:** Phases 1 to 5 are built, behind `TRAINING_ENABLED` (off by default). The owner confirmed D8 and D11 on 2026-11-20. Sections 17 to 22 record where the builds departed from this plan. Section 23 is the bug and speed review of 2026-11-20. The Training Overview has its own plan, `TRAINING_DASHBOARD_PLAN.md`. D9 (the phone signal) is still to be tested at the yard (section 4.2).
+**Status:** Phases 1 to 5 are built. Training is a module: it shows in a yard only when the server switch `TRAINING_ENABLED` (off by default) and the yard's own switch are both on (section 24). The owner confirmed D8 and D11 on 2026-11-20. Sections 17 to 22 record where the builds departed from this plan. Section 23 is the bug and speed review of 2026-11-20. The Training Overview has its own plan, `TRAINING_DASHBOARD_PLAN.md`. D9 (the phone signal) is still to be tested at the yard (section 4.2).
 **Build estimate:** About 1 to 2 days of build for each of the 6 pull requests, from the speed of the farrier and barns builds. The calendar time is set by the gates: one week of real use after phases 1, 2b and 3 (section 13).
 
 Written for the owner and for an AI coding agent. Read all of it before you write any code.
@@ -1346,3 +1346,23 @@ The pages read 60 days of records for each horse to work out the facts. With 7,0
 | Lots, Log, horse page | 30 to 55 ms | no change |
 
 The number of queries does not grow with the yard (the Overview test checks this). The rest of the time is the template for the board, which shows each horse's row in full.
+
+## 24. Go-live check (14 December 2026)
+
+**Found.** `TRAINING_ENABLED` was one switch for the whole server. With it on, every yard would get Training at once.
+
+**Fixed.** Training is the second module of `organisations/modules.py`, after racing:
+
+- `Organisation.training_enabled`: the yard's own switch. Only platform staff change it, on the yard's page in the Django admin. The history keeps who changed it, and when.
+- `training.access.training_on()` asks both switches. Every Training check uses it: the URLs, the menus, the help guide, the horse page, the dashboard, owner updates and the rate form.
+- Migration `organisations/0006` turns Training on for organisation 1 only. Every other yard, and a new yard, starts with it off.
+- How to switch it: `docs/MULTI_YARD_GO_LIVE.md`, part 7, "Switch Training on or off".
+
+**Checked.** 71 Training pages, opened as a trainer at 390 px and 1280 px wide: no error, no page wider than the screen.
+
+**Decided.** The owner accepted R1 to R8 of `TRAINING_BOARD_REDESIGN_PLAN.md` as built.
+
+**Still open.** D9, the phone signal at the yard (section 4.2): it needs a test at the yard.
+
+**To go live.** Set `TRAINING_ENABLED=True` on the web, worker and beat services. Training then shows in organisation 1. Tick **Training** for each other yard that wants it.
+

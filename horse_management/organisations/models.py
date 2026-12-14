@@ -60,8 +60,13 @@ def make_default_organisation(organisation_model, business_settings_model, using
     # Organisation 1 is the first yard: racing is on for it, as for each yard
     # that existed when the switch came (migration 0005). The model of an
     # older migration state has no such field.
-    if any(field.name == 'racing_enabled' for field in organisation_model._meta.get_fields()):
+    # Training is on for it too (migration 0006): the first yard is the one
+    # that tried Training first. Every other yard starts with it off.
+    names = {field.name for field in organisation_model._meta.get_fields()}
+    if 'racing_enabled' in names:
         defaults['racing_enabled'] = True
+    if 'training_enabled' in names:
+        defaults['training_enabled'] = True
     with transaction.atomic(using=using):
         organisation, made = manager.get_or_create(pk=DEFAULT_ORGANISATION_ID, defaults=defaults)
         if made:
@@ -109,6 +114,11 @@ class Organisation(models.Model):
         'racing', default=False,
         help_text='Racing colours and door tags. Off: the yard sees no racing pages. '
                   'The server switch RACING_ENABLED must also be on.',
+    )
+    training_enabled = models.BooleanField(
+        'training', default=False,
+        help_text='Training: the lot board, the planner and the training log. Off: the yard sees no '
+                  'Training pages. The server switch TRAINING_ENABLED must also be on.',
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

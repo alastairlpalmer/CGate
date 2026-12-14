@@ -19,7 +19,7 @@ class NewYardForm(forms.ModelForm):
 
     class Meta:
         model = Organisation
-        fields = ('name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled')
+        fields = ('name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled', 'training_enabled')
 
     def clean_administrator_email(self):
         from django.contrib.auth import get_user_model
@@ -55,12 +55,12 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     (organisations/middleware.py). The status history keeps who changed it.
 
     Modules (organisations/modules.py): only platform staff switch one on or
-    off for a yard, here. A new yard starts with racing off. The history
+    off for a yard, here. A new yard starts with racing and Training off. The history
     keeps who changed a module, and when.
     """
 
     list_display = ('name', 'status', 'plan', 'created_at')
-    list_filter = ('status', 'plan', 'racing_enabled')
+    list_filter = ('status', 'plan', 'racing_enabled', 'training_enabled')
     search_fields = ('name', 'slug')
     readonly_fields = ('overview', 'created_at', 'updated_at')
     prepopulated_fields = {'slug': ('name',)}
@@ -90,7 +90,7 @@ class OrganisationAdmin(SimpleHistoryAdmin):
 
         found = numbers()
         return (
-            'name', 'status', 'plan', 'racing_enabled',
+            'name', 'status', 'plan', 'racing_enabled', 'training_enabled',
             _numbers_column(found, 'people', 'People'),
             _numbers_column(found, 'recent_sign_ins', f'Signed in, {RECENT_DAYS} days'),
             _numbers_column(found, 'last_sign_in', 'Last sign-in'),
@@ -108,11 +108,11 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     def get_fields(self, request, obj=None):
         if obj is None:
             return (
-                'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled',
+                'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled', 'training_enabled',
                 'administrator_email', 'administrator_first_name', 'administrator_last_name',
             )
         return (
-            'overview', 'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled',
+            'overview', 'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled', 'training_enabled',
             'created_at', 'updated_at',
         )
 

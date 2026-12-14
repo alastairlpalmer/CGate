@@ -660,9 +660,11 @@ LOCATION_NEAR_RADIUS_M = env.int('LOCATION_NEAR_RADIUS_M', default=150)
 # working as one. Temporary — to be removed once the feature is in use.
 BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 
-# Training: work types, the training log for each horse and, later, lots and
-# the lot board (docs/TRAINING_MODULE_PLAN.md). With it off no Training link
-# shows and every Training URL answers 404.
+# Training (docs/TRAINING_MODULE_PLAN.md): the lot board, the planner and the
+# training log. The server switch, off by default. Each yard has its own
+# switch too, which only platform staff change (Organisations in the Django
+# admin; organisations/modules.py): Training shows in a yard only when both
+# are on. Off here: no yard sees Training, and every Training URL answers 404.
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
 
 # Racing yards (docs/DOOR_TAGS_PLAN.md): racing colours on the owner page

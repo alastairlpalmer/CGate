@@ -1880,7 +1880,9 @@ class RateTypeForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from django.conf import settings
-        if not getattr(settings, 'TRAINING_ENABLED', False):
+
+        from training.access import training_on
+        if not training_on():
             # Training phase 5: the tick matters only with Training on.
             self.fields.pop('includes_exercise', None)
         if self.instance.pk:

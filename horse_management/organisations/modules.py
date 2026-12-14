@@ -42,6 +42,7 @@ class Module:
 
 MODULES = (
     Module('racing', 'Racing', 'racing_enabled', 'RACING_ENABLED'),
+    Module('training', 'Training', 'training_enabled', 'TRAINING_ENABLED'),
 )
 BY_KEY = {module.key: module for module in MODULES}
 
