@@ -2,7 +2,7 @@
 
 **Goal:** The office prints a name tag for each stable door in less than 1 minute. The app fills the tag from the horse record. The owner's racing colours are the main part of the tag.
 **For:** Racing yards first. Other yards can use it without the colours.
-**Status:** 14 December 2026. Steps 1 (racing colours), 2 (one door tag) and 3 (many tags) are built, behind `RACING_ENABLED` (default off).
+**Status:** 14 December 2026. Steps 1 (racing colours), 2 (one door tag) and 3 (many tags) are built, behind `RACING_ENABLED` (on by default since 14 December 2026).
 **Build estimate:** 6 to 8 working days, in 3 steps (section 9).
 
 ---
@@ -142,7 +142,7 @@ Access uses the **Horses** feature in the role matrix. View access can print. Fu
 
 ### 8.1 Where the code goes
 
-A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts racing features in a racing module. Door tags are the first part of it. Until the per-yard module switches exist (modules plan, step 0.4), a setting `RACING_ENABLED` (default off) shows or hides it, as `TRAINING_ENABLED` does for training.
+A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts racing features in a racing module. Door tags are the first part of it. Until the per-yard module switches exist (modules plan, step 0.4), a setting `RACING_ENABLED` (on by default since 14 December 2026) shows or hides it, as `TRAINING_ENABLED` does for training.
 
 ### 8.2 Data
 
@@ -214,7 +214,7 @@ Each step is one pull request with its tests.
 
 | Part | Where |
 |---|---|
-| The `racing` app and the `RACING_ENABLED` switch (default off; on in the tests) | `racing/apps.py`, `racing/access.py`, `horse_management/settings.py` |
+| The `racing` app and the `RACING_ENABLED` switch (on by default since 14 December 2026; on in the tests) | `racing/apps.py`, `racing/access.py`, `horse_management/settings.py` |
 | `RacingColours`: one set for each owner. A design needs its own colour, not the colour it is on. A plain part keeps no design colour. | `racing/models.py`, `racing/migrations/0001_initial.py` |
 | The colours in fields, in words and as a drawing (SVG now, ReportLab for step 2) | `racing/silks.py` |
 | The editor. The preview updates after each change and saves nothing. On a phone the preview is small and above the form. | `racing/views.py`, `racing/forms.py`, `templates/racing/colours_form.html`, `templates/racing/_colours_preview.html` |
@@ -222,7 +222,7 @@ Each step is one pull request with its tests.
 | Multi-tenancy: the yard key, the yard manager, the `yard_data` group (in `organisation_groups` on the app config), so row-level security covers the table | `racing/apps.py`, `racing/models.py` |
 | Tests: words, every design on screen and on paper, the model rules, the pages, access, the switch, two yards | `racing/tests.py` |
 
-To use it, set `RACING_ENABLED=True` in the environment.
+It is on by default. To hide it, set `RACING_ENABLED=False` in the environment.
 
 ## 13. What step 2 built
 
