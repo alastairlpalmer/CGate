@@ -816,13 +816,17 @@ class HorseForm(forms.ModelForm):
             'microchip', 'ueln', 'is_active'
         ]
         labels = {
-            'name': 'Yard name',
+            # Was "Yard name", which reads as the name of the yard.
+            'name': 'Horse name',
             'registered_name': 'Registered name',
             'country_of_birth': 'Country (suffix)',
             'ueln': 'UELN',
             # The free text was called "Breeding", like the mare's
             # Breeding card (UX review A3).
             'breeding': 'Lineage notes',
+        }
+        help_texts = {
+            'name': 'The name you use each day',
         }
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-input'}),
