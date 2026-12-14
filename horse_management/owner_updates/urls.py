@@ -17,6 +17,9 @@ urlpatterns = [
     path('updates/races/add/', views.race_form, name='race_add'),
     path('updates/races/<int:pk>/', views.race_form, name='race_edit'),
     path('updates/owners/<int:owner_pk>/stop-links/', views.stop_links, name='stop_links'),
+    path('updates/owners/<int:owner_pk>/note/', views.owner_note, name='owner_note'),
+    path('updates/owners/<int:owner_pk>/draft/', views.owner_draft, name='owner_draft'),
+    path('updates/owners/<int:owner_pk>/send/', views.owner_send, name='owner_send'),
     # The owner's page, from the link in the email: no sign-in.
     path('o/<str:key>/', views.owner_page, name='owner_page'),
     path('o/<str:key>/photo/<int:photo_pk>/', views.owner_photo, name='owner_photo'),

@@ -11,14 +11,8 @@ owner, all their horses in it. An update with a vet visit, a new
 condition, a large cost or a non-runner waits for a personal word.
 {% endcomment %}
 <div class="space-y-4 max-w-4xl">
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Owner updates</h1>
-            <p class="page-subtitle">Read, add your word, send. Every owner of a horse gets its update.</p>
-        </div>
-    </div>
-
-    {% include 'owner_updates/_tabs.html' with tab='inbox' %}
+    {% include 'owner_updates/_head.html' %}
+    <p class="text-sm text-sage">Read, add your word, send. Every owner of a horse gets its update; each owner's updates are in their panel too.</p>
 
     {% if in_quiet_hours %}
     <p class="alert-info" role="note">Quiet hours ({{ quiet_hours }}). What you send now goes when they end.</p>
@@ -64,7 +58,7 @@ condition, a large cost or a non-runner waits for a personal word.
     <section class="card" aria-labelledby="queued-title">
         <div class="section-header"><h2 id="queued-title" class="section-title">Waiting for the morning ({{ queued|length }})</h2></div>
         <ul class="divide-y divide-light-sage text-sm">
-            {% for u in queued %}<li class="px-4 py-2">{{ u.horse.name }} <span class="text-sage">goes at {{ u.send_after|time:"H:i" }}</span></li>{% endfor %}
+            {% for u in queued %}<li class="px-4 py-2">{% if u.horse_id %}{{ u.horse.name }}{% elif u.is_note %}Note to {{ u.owner.name }}{% else %}Yard news{% endif %} <span class="text-sage">goes at {{ u.send_after|time:"H:i" }}</span></li>{% endfor %}
         </ul>
     </section>
     {% endif %}
@@ -89,7 +83,7 @@ condition, a large cost or a non-runner waits for a personal word.
         <ul class="divide-y divide-light-sage text-sm">
             {% for u in recent %}
             <li class="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-                <span>{{ u.title }}</span>
+                <span>{% if u.is_note %}Note to {{ u.owner.name }}{% else %}{{ u.title }}{% endif %}</span>
                 <span class="text-sage">{{ u.sent_at|date:"j M, H:i" }} · {{ u.sent_to|length }} owner{{ u.sent_to|length|pluralize }}</span>
             </li>
             {% endfor %}

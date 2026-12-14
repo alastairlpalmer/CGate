@@ -2,7 +2,11 @@
 
 - Every owner of the horse gets it (all the co-owners, not only the
   primary contact). A horse with no shares goes to the owner of its stay.
-- One email for each owner, with all of their horses' updates in it.
+- Yard news goes to every owner with a horse on the yard; a note to one
+  owner goes to that owner only.
+- One email for each owner, with all of their updates in it: their notes
+  first, then yard news, then their horses. A quick message about several
+  of their horses is in it once, with the names of the horses.
 - No email goes in quiet hours: an update sent then waits for the end of
   them (tasks.send_queued_owner_updates).
 - An owner with no email that works is listed, so the yard can share the
@@ -37,6 +41,27 @@ def owners_of(horse):
         return [share.owner for share in shares]
     stay = horse.current_placement
     return [stay.owner] if stay is not None and stay.owner_id else []
+
+
+def everyone_on_the_yard():
+    """Every owner of a horse on the yard, once each, A to Z: who yard
+    news goes to."""
+    from .drafting import horses_with_owners
+    seen = {}
+    for horse in horses_with_owners():
+        for owner in owners_of(horse):
+            seen.setdefault(owner.pk, owner)
+    return sorted(seen.values(), key=lambda o: o.name.lower())
+
+
+def recipients(update, everyone=None):
+    """Who gets ``update``. ``everyone`` is everyone_on_the_yard(), when
+    the caller has it already."""
+    if update.is_note:
+        return [update.owner] if update.owner_id else []
+    if update.horse_id:
+        return owners_of(update.horse)
+    return everyone if everyone is not None else everyone_on_the_yard()
 
 
 def email_address(owner):
@@ -152,9 +177,10 @@ def _send_now(updates, user, now, result):
 
     bundles = OrderedDict()       # owner -> [update]
     reached = {u.pk: [] for u in updates}
+    everyone = everyone_on_the_yard() if any(u.is_news for u in updates) else None
     for update in updates:
         missing = []
-        for owner in owners_of(update.horse):
+        for owner in recipients(update, everyone):
             if email_address(owner):
                 bundles.setdefault(owner, []).append(update)
             else:
@@ -165,13 +191,13 @@ def _send_now(updates, user, now, result):
     business = BusinessSettings.get_settings()
     for owner, owned in bundles.items():
         address = email_address(owner)
-        items = [{'update': u, 'link': link_url(link_for(u.horse, owner))} for u in owned]
+        items = email_items(owner, owned)
         images = _inline_photos(items)
-        subject = (owned[0].title if len(owned) == 1
-                   else f'News of your {len(owned)} horses from {business.business_name}')
         html = render_to_string('notifications/email/owner_update.html', {
             'owner': owner, 'items': items, 'business': business,
+            'horse_names': _names(sorted({h.name for item in items for h in item['horses']})),
         })
+        subject = _subject(items, business)
         email = message(subject, html, [address])
         if business.email:
             email.reply_to = [business.email]
@@ -209,6 +235,71 @@ def _send_now(updates, user, now, result):
     return result
 
 
+def _names(names):
+    """"Ace", "Ace and Bolt", "Ace, Bolt and Clover"."""
+    names = list(names)
+    if len(names) < 2:
+        return ''.join(names)
+    return f'{", ".join(names[:-1])} and {names[-1]}'
+
+
+# The order of an owner's email: notes to them, yard news, their horses.
+_ORDER = {'note': 0, 'news': 1}
+
+
+def email_items(owner, updates):
+    """The sections of one owner's email, in order. Each is
+    {update, title, horses, links [{horse, url}], photos}. The updates of
+    one batch (a quick message about several horses) make one section."""
+    items, by_batch = [], {}
+    for update in sorted(updates, key=lambda u: (_ORDER.get(u.kind, 2), u.horse.name if u.horse_id else '')):
+        if update.batch and update.horse_id and update.batch in by_batch:
+            item = by_batch[update.batch]
+            item['horses'].append(update.horse)
+            item['updates'].append(update)
+            continue
+        item = {'update': update, 'horses': [update.horse] if update.horse_id else [], 'updates': [update]}
+        if update.batch and update.horse_id:
+            by_batch[update.batch] = item
+        items.append(item)
+    for item in items:
+        update = item['update']
+        if len(item['horses']) > 1:
+            item['title'] = f'{_names(h.name for h in item["horses"])}: news from the yard'
+        else:
+            item['title'] = update.title
+        item['links'] = [{'horse': horse, 'url': link_url(link_for(horse, owner))} for horse in item['horses']]
+        # A batch has the same photos on each horse: the first one's.
+        item['photos'] = list(update.photos.all()[:EMAIL_PHOTOS])
+    # A note or yard news with a voice note: the owner listens on the page
+    # of one of their horses, where it shows too.
+    first = next((h for item in items for h in item['horses']), None)
+    for item in items:
+        if not item['horses'] and item['update'].voice_note:
+            horse = first or _a_horse_of(owner)
+            item['links'] = [{'horse': horse, 'url': link_url(link_for(horse, owner))}] if horse else []
+    return items
+
+
+def _a_horse_of(owner):
+    from .drafting import horses_on_the_yard
+    return horses_on_the_yard().filter(ownership_shares__owner=owner).first()
+
+
+def _subject(items, business):
+    horses = {h.pk for item in items for h in item['horses']}
+    if len(items) == 1 and len(horses) <= 1:
+        update = items[0]['update']
+        if update.is_note:
+            return f'A note from {business.business_name}'
+        if update.is_news:
+            return f'News from {business.business_name}'
+        return items[0]['title']
+    if len(horses) > 1:
+        return f'News of your {len(horses)} horses from {business.business_name}'
+    return f'News from {business.business_name}'
+
+
 def _inline_photos(items):
     """The photos to show in the email itself (cid: images), so the owner
     sees them without opening the page. Sets ``item['inline']`` for the
@@ -217,7 +308,7 @@ def _inline_photos(items):
     images = []
     for item in items:
         shown = []
-        for photo in item['update'].photos.all()[:EMAIL_PHOTOS]:
+        for photo in item['photos']:
             source = photo.thumb or photo.image
             cid = f'photo-{photo.pk}'
             try:

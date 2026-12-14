@@ -3,8 +3,9 @@
 <head>
     {% comment %}
     A horse's updates for one owner, from the link in the email
-    (owner_updates.views.owner_page). No sign-in: the key in the address
-    is the pass. It shows only updates that were sent, and their photos.
+    (owner_updates.views.owner_page), with the notes to them and the yard
+    news they got. No sign-in: the key in the address is the pass. It
+    shows only updates that were sent, and their photos.
     {% endcomment %}
     {% include 'owner_updates/_owner_head.html' %}
     <title>{{ horse.name }} - {{ business.business_name }}</title>
@@ -26,7 +27,7 @@
             {% if update.summary %}<p class="text-sm whitespace-pre-line">{{ update.summary }}</p>{% endif %}
             {% if update.comment %}
             <div>
-                <h3 class="text-sm font-semibold text-forest">From the yard</h3>
+                {% if update.horse_id %}<h3 class="text-sm font-semibold text-forest">From the yard</h3>{% endif %}
                 <p class="text-sm whitespace-pre-line">{{ update.comment }}</p>
             </div>
             {% endif %}

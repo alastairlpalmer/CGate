@@ -1,3 +1,4 @@
+import secrets
 from datetime import timedelta
 
 from django import forms
@@ -95,6 +96,22 @@ class OwnerUpdateForm(forms.ModelForm):
     def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        if not self.instance.horse_id:
+            # Yard news and a note to one owner: the yard's words only. A
+            # photo goes on a horse's record, so it goes with a horse's update.
+            for name in ('summary', 'photos', 'new_photos'):
+                del self.fields[name]
+            note = self.instance.kind == OwnerUpdate.Kind.NOTE
+            self.fields['comment'].label = 'Your note' if note else 'The news'
+            self.fields['comment'].help_text = (
+                'Only this owner gets it, with their next email.' if note
+                else 'Every owner with a horse on the yard gets it.')
+            self.fields['comment'].required = True
+            self.fields['comment'].widget.attrs['placeholder'] = (
+                'For example: the farrier comes on Tuesday.' if not note
+                else 'For example: we will call you about the vet bill.')
+            self.fields['plans'].help_text = ''
+            return
         since = timezone.now() - timedelta(days=PHOTO_DAYS)
         chosen = list(self.instance.photos.values_list('pk', flat=True)) if self.instance.pk else []
         photos = HorsePhoto.objects.filter(horse=self.instance.horse).filter(
@@ -120,20 +137,28 @@ class OwnerUpdateForm(forms.ModelForm):
             update.voice_note = ''
         if self.cleaned_data.get('new_voice_note'):
             copy_voice(update, self.cleaned_data['new_voice_note'])
+        if update.created_by_id is None:
+            update.created_by = self.user
         update.save()
         self.save_m2m()
-        new = save_photos(update.horse, self.cleaned_data.get('new_photos') or [], self.user)
-        if new:
-            update.photos.add(*new)
+        if update.horse_id:
+            new = save_photos(update.horse, self.cleaned_data.get('new_photos') or [], self.user)
+            if new:
+                update.photos.add(*new)
         return update
 
 
 class QuickUpdateForm(forms.Form):
-    """One message for one or many horses, from a phone."""
+    """One message for one or many horses, or for every owner, from a phone."""
 
+    HORSES, EVERYONE = 'horses', 'everyone'
+    about = forms.ChoiceField(
+        label='Who is it for?', initial=HORSES, widget=forms.RadioSelect, required=False,
+        choices=[(HORSES, 'The owners of these horses'), (EVERYONE, 'Every owner (yard news)')],
+    )
     horses = forms.ModelMultipleChoiceField(
-        queryset=Horse.objects.none(), widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
-        error_messages={'required': 'Choose at least one horse.'},
+        required=False, queryset=Horse.objects.none(),
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
     )
     comment = forms.CharField(
         label='What do you want to tell the owners?',
@@ -147,13 +172,34 @@ class QuickUpdateForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields['horses'].queryset = horses if horses is not None else Horse.objects.none()
 
+    def clean(self):
+        data = super().clean()
+        data['about'] = data.get('about') or self.HORSES
+        if data['about'] == self.EVERYONE:
+            if data.get('photos'):
+                self.add_error('photos', 'A photo goes on a horse\'s record, so it goes with an update '
+                                         'about horses. Choose the horses, or send the news without photos.')
+        elif not data.get('horses'):
+            self.add_error('horses', 'Choose at least one horse.')
+        return data
+
     def make(self, user):
-        """An update for each horse, with the same words, photos and voice note."""
+        """Yard news for every owner; or an update for each horse, with
+        the same words, photos and voice note, in one batch: an owner of
+        more than one of the horses gets the message once."""
         data = self.cleaned_data
+        if data['about'] == self.EVERYONE:
+            update = OwnerUpdate(kind=OwnerUpdate.Kind.NEWS, comment=data['comment'],
+                                 plans=data.get('plans', ''), created_by=user)
+            if data.get('voice_note'):
+                copy_voice(update, data['voice_note'])
+            update.save()
+            return [update]
+        batch = secrets.token_hex(8) if len(data['horses']) > 1 else ''
         updates = []
         for horse in data['horses']:
             update = OwnerUpdate(horse=horse, kind=OwnerUpdate.Kind.QUICK, comment=data['comment'],
-                                 plans=data.get('plans', ''), created_by=user)
+                                 plans=data.get('plans', ''), created_by=user, batch=batch)
             if data.get('voice_note'):
                 copy_voice(update, data['voice_note'])
             update.save()

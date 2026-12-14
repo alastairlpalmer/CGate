@@ -1,0 +1,85 @@
+{% comment %}
+One owner's updates, in their panel on the Owners page and on their page
+(docs/OWNER_UPDATES.md, "In each owner"). What waits to go to them (a
+note to them, their horses' updates), and the last ones they got.
+
+- "+ Note": a note to this owner only. It goes with their next email, or
+  now with "Save and send". One note waits at a time; the button opens it.
+- "Draft this week's": the weekly update of each of their horses, now.
+- "Send": the ready ones. A horse's update goes to its co-owners too.
+Yard news goes to every owner at once, so it is sent from the Updates view.
+
+The forms post with no htmx: the page loads again and the Owners page
+opens the same owner's panel (static/js/split_view.js).
+Context: owner, owner_updates (owner_updates.views.owner_updates_context).
+{% endcomment %}
+{% with ou=owner_updates %}
+<section class="pane-section is-boxed" data-testid="owner-updates">
+    <div class="pane-section-head">
+        <h3 class="pane-section-title">Updates</h3>
+        {% if feature_access.owners.full %}
+        <a href="{% url 'owner_updates:owner_note' owner.pk %}" hx-get="{% url 'owner_updates:owner_note' owner.pk %}"
+           hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Note to {{ owner.name }}" class="pane-section-action" data-testid="owner-note">{% if ou.note %}Change the note{% else %}+ Note{% endif %}</a>
+        {% endif %}
+    </div>
+    {% if ou.waiting %}
+    <ul class="pane-items is-striped">
+        {% for u in ou.waiting %}
+        <li class="pane-item" data-testid="owner-update-row">
+            <span class="min-w-0">
+                {% if feature_access.owners.full and u.status == 'draft' %}
+                <a href="{% url 'owner_updates:edit' u.pk %}" hx-get="{% url 'owner_updates:edit' u.pk %}"
+                   hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{% if u.is_note %}Note to {{ owner.name }}{% else %}Update for {{ u.horse.name }}{% endif %}"
+                   class="pane-item-title">{% if u.is_note %}Note to {{ owner.name }}{% else %}{{ u.title }}{% endif %}</a>
+                {% else %}
+                <span class="pane-item-title">{% if u.is_note %}Note to {{ owner.name }}{% else %}{{ u.title }}{% endif %}</span>
+                {% endif %}
+                <span class="pane-item-note">{% if u.is_note %}{{ u.comment|truncatechars:70 }}{% else %}{{ u.get_kind_display }}{% endif %}</span>
+            </span>
+            <span class="pane-item-end">
+                {% if u.status == 'queued' %}<span class="badge-info whitespace-nowrap">Goes at {{ u.send_after|time:"H:i" }}</span>
+                {% elif u.needs_word %}<span class="badge-warning whitespace-nowrap">Needs your word</span>
+                {% elif u.can_send %}<span class="badge-success whitespace-nowrap">Ready</span>
+                {% else %}<span class="badge-neutral whitespace-nowrap">Empty</span>{% endif %}
+            </span>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="pane-box-body text-sm text-sage">Nothing waiting to go to {{ owner.name }}.</p>
+    {% endif %}
+    {% if ou.news %}
+    <p class="px-3 py-1.5 text-xs text-sage border-t border-light-sage">Yard news waits too. It goes to every owner from <a href="{% url 'owner_updates:inbox' %}" class="link">Updates</a>.</p>
+    {% endif %}
+    {% if feature_access.owners.full and ou.ready or feature_access.owners.full and ou.has_horses %}
+    <div class="px-3 py-2 flex flex-wrap items-center gap-2 border-t border-light-sage">
+        {% if ou.ready %}
+        <form method="post" action="{% url 'owner_updates:owner_send' owner.pk %}" hx-boost="false">{% csrf_token %}
+            <button type="submit" class="btn-primary btn-sm" data-testid="owner-send"
+                    title="A horse's update goes to its co-owners too">Send {{ ou.ready|length }} now</button>
+        </form>
+        {% endif %}
+        {% if ou.has_horses %}
+        <form method="post" action="{% url 'owner_updates:owner_draft' owner.pk %}" hx-boost="false">{% csrf_token %}
+            <button type="submit" class="btn-secondary btn-sm" data-testid="owner-draft">Draft this week's</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+    {% if ou.recent %}
+    <div class="border-t border-light-sage">
+        <p class="px-3 pt-2 text-xs font-medium text-sage">Last sent to them</p>
+        <ul class="pane-items">
+            {% for u in ou.recent %}
+            <li class="pane-item">
+                <span class="pane-item-title min-w-0 truncate font-normal">{% if u.is_note %}A note from the yard{% else %}{{ u.title }}{% endif %}</span>
+                <span class="pane-item-end text-xs text-sage whitespace-nowrap">{{ u.sent_at|date:"j M" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</section>
+{% endwith %}

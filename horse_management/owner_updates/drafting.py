@@ -35,15 +35,19 @@ def horses_with_owners():
     return horses_on_the_yard().filter(Q(Exists(shares)) | Q(Exists(stay)))
 
 
-def draft_weekly(today=None, user=None):
+def draft_weekly(today=None, user=None, horses=None):
     """A weekly draft for each horse on the yard with an owner, that has
-    none for this week. Returns the number made. Safe to run twice."""
+    none for this week; or only for ``horses`` (one owner's, from their
+    panel). Returns the number made. Safe to run twice."""
     today = today or timezone.localdate()
     start, end = week_to(today)
     have = set(OwnerUpdate.objects.filter(kind=OwnerUpdate.Kind.WEEKLY, period_end=end)
                .values_list('horse_id', flat=True))
     made = 0
-    for horse in horses_with_owners():
+    chosen = horses_with_owners()
+    if horses is not None:
+        chosen = chosen.filter(pk__in=horses.values('pk'))
+    for horse in chosen:
         if horse.pk in have:
             continue
         news = week_news(horse, start, end)

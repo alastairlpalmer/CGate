@@ -12,9 +12,9 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from .. import audit
-from ..forms import OwnerForm
+from ..forms import OwnerContactNotesForm, OwnerForm
 from ._next import safe_next
-from ._popup import PopupFormMixin
+from ._popup import PopupFormMixin, is_popup_request, popup_saved_response
 from ..permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access
 from ..models import Horse, Owner, OwnershipShare, Placement
 
@@ -167,6 +167,11 @@ class OwnerListView(FeatureAccessMixin, ListView):
         context['active_filter'] = self.active_filter
         context['owner_sort'] = self.sort
         context.update(self._filter_links())
+        # The page's [Owners | Updates] switch (owners/_owners_switch.html).
+        context['owners_view'] = 'owners'
+        if settings.OWNER_UPDATES_ENABLED:
+            from owner_updates.views import updates_waiting
+            context['updates_waiting'] = updates_waiting()
         return context
 
     def _filter_links(self):
@@ -244,6 +249,8 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context['money'] = _owner_money(self.request.user, owner, context['extra_charges'])
         if settings.OWNER_UPDATES_ENABLED:
             from owner_updates.models import OwnerLink
+            from owner_updates.views import owner_updates_context
+            context.update(owner_updates_context(owner))
             links = OwnerLink.objects.live().filter(owner=owner)
             context['owner_links'] = {
                 'live': links.count(),
@@ -310,7 +317,12 @@ def owner_preview_context(user, owner):
     if has_feature_access(user, 'invoices', LEVEL_VIEW):
         invoice_count = owner.invoices.count()
         invoices = list(owner.invoices.all()[:PREVIEW_ROWS])
+    context = {}
+    if settings.OWNER_UPDATES_ENABLED and has_feature_access(user, 'owners', LEVEL_VIEW):
+        from owner_updates.views import owner_updates_context
+        context = owner_updates_context(owner)
     return {
+        **context,
         'owner': owner,
         'horses': horses,
         'departed_horses': departed_horses,
@@ -339,6 +351,26 @@ def owner_preview(request, pk):
         request, 'owners/partials/preview.html',
         owner_preview_context(request.user, owner),
     )
+
+
+@feature_required('owners')
+def owner_contact_notes(request, pk):
+    """How the owner likes to hear from the yard, and the yard's notes:
+    the Edit of the Contact part of the owner's panel and page."""
+    owner = get_object_or_404(Owner, pk=pk)
+    in_popup = is_popup_request(request)
+    if request.method == 'POST':
+        form = OwnerContactNotesForm(request.POST, instance=owner)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f'Preferences and notes for {owner.name} saved.')
+            if in_popup:
+                return popup_saved_response()
+            return redirect(safe_next(request, reverse('owner_detail', args=[owner.pk])))
+    else:
+        form = OwnerContactNotesForm(instance=owner)
+    template = 'owners/partials/contact_notes_form.html' if in_popup else 'owners/contact_notes.html'
+    return render(request, template, {'form': form, 'owner': owner, 'in_popup': in_popup, 'nav': 'owners'})
 
 
 def _owner_money(user, owner, unbilled_charges):

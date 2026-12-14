@@ -50,6 +50,25 @@ def get_grouped_location_choices(include_pk=None):
     return choices
 
 
+OWNER_NOTES_HELP = ('Only the yard sees this. For example: call before 9; not on race days; '
+                    'their manager Sam pays the bills.')
+
+
+class OwnerContactNotesForm(forms.ModelForm):
+    """How the owner likes to hear from the yard, and the yard's notes:
+    the pop-up from the Contact part of the owner's panel and page."""
+
+    class Meta:
+        model = Owner
+        fields = ['preferred_channel', 'notes']
+        widgets = {
+            'preferred_channel': forms.Select(attrs={'class': 'form-select'}),
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 4}),
+        }
+        labels = {'notes': 'Preferences and notes'}
+        help_texts = {'notes': OWNER_NOTES_HELP}
+
+
 class OwnerForm(forms.ModelForm):
     class Meta:
         model = Owner
@@ -68,6 +87,8 @@ class OwnerForm(forms.ModelForm):
             'account_code': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Xero account code'}),
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
         }
+        labels = {'notes': 'Preferences and notes'}
+        help_texts = {'notes': OWNER_NOTES_HELP}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -5,24 +5,30 @@
 {% block content %}
 {% comment %}
 A quick update from a phone (docs/OWNER_UPDATES.md, stage 2): one
-message, photos and a voice note, for one horse or many. Each horse gets
-its own update, so each owner gets only their horses.
+message, photos and a voice note, for one horse or many, or yard news for
+every owner. Each horse gets its own update, so each owner gets only
+their horses; an owner of several of them gets the message once.
 {% endcomment %}
 <div class="space-y-4 max-w-2xl">
-    <div class="page-header">
-        <div>
-            <h1 class="page-title">Quick update</h1>
-            <p class="page-subtitle">One message for one horse or many. Every owner of each horse gets it.</p>
-        </div>
-    </div>
-
-    {% include 'owner_updates/_tabs.html' with tab='quick' %}
+    {% include 'owner_updates/_head.html' %}
+    <p class="text-sm text-sage">One message for one horse or many, or news for every owner.</p>
 
     <form method="post" action="{% url 'owner_updates:quick' %}" enctype="multipart/form-data" hx-boost="false"
           class="card" data-testid="quick-form">
         {% csrf_token %}
-        <div class="px-4 py-3 space-y-4">
-            <fieldset x-data="{ q: '' }" class="{% if form.horses.errors %}field-invalid{% endif %}">
+        <div class="px-4 py-3 space-y-4" x-data="{ about: '{{ form.about.value|default:'horses' }}' }">
+            <fieldset>
+                <legend class="block text-sm font-medium text-charcoal">{{ form.about.label }}</legend>
+                <div class="mt-1 flex flex-wrap gap-x-5" data-testid="quick-about">
+                    {% for option in form.about %}
+                    <label class="flex items-center gap-2 min-h-[44px] cursor-pointer text-sm text-charcoal">
+                        <input type="radio" name="{{ option.data.name }}" value="{{ option.data.value }}" class="w-4 h-4 accent-forest" x-model="about"{% if option.data.selected %} checked{% endif %}>
+                        {{ option.choice_label }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <fieldset x-data="{ q: '' }" x-show="about === 'horses'" class="{% if form.horses.errors %}field-invalid{% endif %}">
                 <legend class="block text-sm font-medium text-charcoal">Horses *</legend>
                 <input type="search" x-model="q" class="form-input mt-1" placeholder="Type to find a horse" aria-label="Find a horse" autocomplete="off">
                 <div class="mt-2 max-h-64 overflow-y-auto divide-y divide-light-sage rounded-md border border-light-sage" data-testid="quick-horses">
@@ -39,7 +45,8 @@ its own update, so each owner gets only their horses.
 
             {% include 'includes/form_field.html' with field=form.comment %}
             {% include 'includes/form_field.html' with field=form.plans help="For example: aim for Newbury in March." %}
-            {% include 'includes/form_field.html' with field=form.photos help="Take or choose up to 6." %}
+            <div x-show="about === 'horses'">{% include 'includes/form_field.html' with field=form.photos help="Take or choose up to 6." %}</div>
+            <p x-show="about === 'everyone'" x-cloak class="text-xs text-sage">Yard news goes to every owner with a horse on the yard, once each. Photos go with an update about horses.</p>
             {% include 'includes/form_field.html' with field=form.voice_note %}
         </div>
         <div class="form-footer">

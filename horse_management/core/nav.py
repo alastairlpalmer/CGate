@@ -35,9 +35,9 @@ NAV_LINKS = (
     # Office (docs/SECTION_DASHBOARDS_PLAN.md 6): /finances/ is the old
     # address of the Office page; Charges holds Costs and the providers.
     ('office', 'office', ('/office/', '/finances/')),
-    ('owners', 'office', ('/owners/',)),
-    # Owner updates (docs/OWNER_UPDATES.md); the owner's own page is /o/.
-    ('owner_updates', 'office', ('/updates/',)),
+    # Owner updates (docs/OWNER_UPDATES.md) are the Updates view of the
+    # Owners page; the owner's own page is /o/.
+    ('owners', 'office', ('/owners/', '/updates/')),
     ('invoices', 'office', ('/invoicing/',)),
     ('charges', 'office', ('/billing/charges/', '/billing/costs/', '/billing/providers/')),
     ('staff', 'office', ('/staff/',)),

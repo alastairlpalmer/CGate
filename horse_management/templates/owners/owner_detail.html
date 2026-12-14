@@ -163,15 +163,23 @@
         <div class="card">
             <div class="section-header">
                 <h2 class="section-title">Contact Information</h2>
+                {% if feature_access.owners.full %}
+                <a href="{% url 'owner_contact_notes' owner.pk %}" hx-get="{% url 'owner_contact_notes' owner.pk %}"
+                   hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="Preferences and notes for {{ owner.name }}" class="link text-sm tap-pad" data-testid="contact-notes-edit">Edit preferences</a>
+                {% endif %}
             </div>
             <div class="px-4 py-3">
                 <dl class="space-y-4">
-                    {% if owner.preferred_channel != 'email' or owner.phone or owner.email %}
+                    {# How they like to hear from you, and the yard's notes: always, with their own Edit (owner_contact_notes). #}
                     <div>
                         <dt class="dt-label">Prefers</dt>
                         <dd class="mt-1 text-sm text-charcoal" data-testid="owner-prefers">{{ owner.get_preferred_channel_display }}</dd>
                     </div>
-                    {% endif %}
+                    <div data-testid="owner-contact-notes">
+                        <dt class="dt-label">Preferences and notes</dt>
+                        <dd class="mt-1 text-sm text-charcoal whitespace-pre-line">{% if owner.notes %}{{ owner.notes }}{% else %}<span class="text-sage">None yet.</span>{% endif %}</dd>
+                    </div>
                     {% if owner.email %}
                     <div>
                         <dt class="dt-label">Email</dt>
@@ -227,14 +235,8 @@
                         <dd class="mt-1 text-sm text-charcoal whitespace-pre-line">{{ owner.address }}</dd>
                     </div>
                     {% endif %}
-                    {% if owner.notes %}
-                    <div>
-                        <dt class="dt-label">Notes</dt>
-                        <dd class="mt-1 text-sm text-charcoal">{{ owner.notes }}</dd>
-                    </div>
-                    {% endif %}
-                    {% if not owner.email and not owner.invoice_email and not owner.updates_email and not owner.phone and not owner.address and not owner.notes %}
-                    <p class="text-sm text-sage italic">No contact details recorded.</p>
+                    {% if not owner.email and not owner.invoice_email and not owner.updates_email and not owner.phone and not owner.address %}
+                    <p class="text-sm text-sage italic">No email, phone or address recorded.</p>
                     {% endif %}
                 </dl>
             </div>
@@ -306,6 +308,7 @@
         <!-- Racing colours and documents (flow into the column under Contact) -->
         {% if racing_enabled %}{% include 'racing/_owner_colours_card.html' %}{% endif %}
         {% include 'documents/_documents_card.html' with documents=owner.documents.all owner=owner %}
+        {% if owner_updates %}{% include 'owner_updates/_owner_updates.html' %}{% endif %}
         {% if owner_links %}{% include 'owner_updates/_owner_card.html' %}{% endif %}
 
     </div>

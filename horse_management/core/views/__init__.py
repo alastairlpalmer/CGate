@@ -90,6 +90,7 @@ from .owners import (  # noqa: F401
     OwnerListView,
     OwnerUpdateView,
     owner_archive,
+    owner_contact_notes,
     owner_delete,
     owner_preview,
     owner_restore,
