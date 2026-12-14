@@ -95,7 +95,7 @@ The form is not boosted: "Save and open PDF" gives a PDF, in a new tab.
         <div class="form-footer flex-wrap">
             <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary max-sm:hidden">Cancel</a>
             <button type="submit" class="btn-secondary" data-testid="save-tag">Save</button>
-            <button type="submit" name="then" value="pdf" formtarget="_blank" class="btn-primary" data-testid="save-tag-pdf">Save and open PDF</button>
+            <button type="submit" name="then" value="pdf"{% if not native_app %} formtarget="_blank"{% endif %} class="btn-primary" data-testid="save-tag-pdf">Save and open PDF</button>
         </div>
     </form>
 

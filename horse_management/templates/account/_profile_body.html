@@ -185,8 +185,12 @@ invalid post shows its errors here, a valid one closes the sheet.
               {% if in_popup %}hx-post="{{ profile_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}>
             {% csrf_token %}
             <input type="hidden" name="action" value="notifications">
+            {% if push_kept %}<input type="hidden" name="keep_push" value="1">{% endif %}
             <div class="px-4 py-4">
                 <p class="text-sm text-sage">Choose what Cgate tells you, and where: in the notification centre, by email{% if push_enabled %}, on your phone{% endif %}.</p>
+                {% if push_kept %}
+                <p class="mt-1 text-xs text-sage" data-testid="push-not-in-app">Notifications to the phone do not work in this app yet. Your choices for the phone are kept for your other devices.</p>
+                {% endif %}
                 {% for group in notification_groups %}
                 <table class="notif-choices" data-testid="notif-choices-{{ group.key }}" @change="sync()">
                     <caption>

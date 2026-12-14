@@ -3,6 +3,8 @@
 from django.conf import settings
 from django.urls import reverse
 
+from .native_app import is_native_app
+
 
 def location_maps(request):
     """``location_maps_enabled`` + the chip's radius, for every template.
@@ -45,8 +47,20 @@ def page_frame(request):
         ),
         # The address of the service worker, or '' when it is switched off
         # (settings.APP_WORKER_ENABLED). js/app_install.js registers it.
-        'app_worker_url': reverse('service_worker') if settings.APP_WORKER_ENABLED else '',
+        # Not in the iPhone app: it has its own "No signal" page, and its
+        # web view gives a worker to no site (docs/TESTFLIGHT_PLAN.md, N3).
+        'app_worker_url': (
+            reverse('service_worker')
+            if settings.APP_WORKER_ENABLED and not is_native_app(request) else ''
+        ),
     }
+
+
+def native_app(request):
+    """``native_app``: the page is open in the iPhone app (core/native_app.py).
+    A page hides the parts that do not work there. It is not a security
+    check."""
+    return {'native_app': is_native_app(request)}
 
 
 def owner_updates(request):

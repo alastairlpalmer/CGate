@@ -58,7 +58,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {% endif %}
 
     {# ── Help to install the app: a phone's browser only (js/app_install.js), on the person's home page ── #}
-    {% if is_home %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
+    {% if is_home and not native_app %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
 
     {% if setup_steps %}{% include 'partials/dashboard/_setup_checklist.html' %}{% endif %}
 

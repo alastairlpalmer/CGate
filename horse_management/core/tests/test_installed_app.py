@@ -465,9 +465,16 @@ class PhoneEventTests(TestCase):
         self.addCleanup(lambda: setattr(analytics, '_client', None))
         self.client.force_login(make_admin('boss'))
 
-    def test_each_event_says_installed_or_browser(self):
+    def test_each_event_says_native_installed_or_browser(self):
         html = self.client.get(reverse('dashboard')).content.decode()
-        self.assertIn("ph.register({ app_display: standalone ? 'installed' : 'browser' });", html)
+        self.assertIn("var inApp = /(^|\\s)CgateApp\\//.test(window.navigator.userAgent || '');", html)
+        self.assertIn("ph.register({ app_display: inApp ? 'native' : (standalone ? 'installed' : 'browser') });", html)
+
+    def test_the_scripts_leave_app_display_to_posthog(self):
+        # One place says where an event came from: the property that
+        # posthog.html registers for every event.
+        connection = (STATIC / 'js' / 'connection.js').read_text()
+        self.assertNotIn('app_display:', connection)
 
     def test_the_events_are_named_in_the_scripts(self):
         connection = (STATIC / 'js' / 'connection.js').read_text()

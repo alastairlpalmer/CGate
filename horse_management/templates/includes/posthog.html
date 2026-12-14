@@ -96,11 +96,14 @@ Two details matter here:
 
             loaded: function (ph) {
                 ph.identify(cfg.distinct_id, cfg.person_properties);
-                // Each event says if it came from the app opened from its
-                // icon or from a browser tab (docs/MOBILE_APP_PLAN.md, D7).
+                // Each event says if it came from the iPhone app ('native':
+                // its user agent has CgateApp/, docs/TESTFLIGHT_PLAN.md, N4),
+                // the app opened from its icon, or a browser tab
+                // (docs/MOBILE_APP_PLAN.md, D7).
                 var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
                     window.navigator.standalone === true;
-                ph.register({ app_display: standalone ? 'installed' : 'browser' });
+                var inApp = /(^|\s)CgateApp\//.test(window.navigator.userAgent || '');
+                ph.register({ app_display: inApp ? 'native' : (standalone ? 'installed' : 'browser') });
                 // The yard (core/analytics.py, yard_for): usage for each yard.
                 // No yard (a support login): the events are not the yard's.
                 if (cfg.organisation) {

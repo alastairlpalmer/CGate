@@ -131,20 +131,30 @@ def profile(request):
         # The link to the Telegram page (messaging/views.py), when it is on.
         'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN and settings.TELEGRAM_WEBHOOK_SECRET),
     }
-    context.update(_notification_context(user))
+    context.update(_notification_context(request))
     template = 'account/_profile_body.html' if context['in_popup'] else 'account/profile.html'
     return render(request, template, context)
 
 
-def _notification_context(user):
+def _notification_context(request):
     """What the Notifications tab shows: the topics, and the phone part
-    when notifications to a phone are on for this app."""
+    when notifications to a phone are on for this app.
+
+    Not the phone part in the iPhone app: its web view cannot get web
+    push (docs/TESTFLIGHT_PLAN.md, item N2). There the form says to keep
+    the person's Phone choices (``keep_push``), which still work on
+    their other devices."""
     from notifications import centre, push
     from notifications.push_views import devices
 
+    from ..native_app import is_native_app
+
+    user = request.user
+    in_app = is_native_app(request)
     context = {
         'notification_groups': centre.preference_groups(user),
-        'push_enabled': push.enabled(),
+        'push_enabled': push.enabled() and not in_app,
+        'push_kept': push.enabled() and in_app,
     }
     if context['push_enabled']:
         context.update({

@@ -31,9 +31,10 @@ import WebKit
 final class WebViewGuard: NSObject, WKNavigationDelegate, WKUIDelegate {
     /// Capacitor's delegate (navigation and UI). The web view holds its
     /// delegates weakly, and Capacitor's bridge holds this one, so this
-    /// strong reference makes no loop. It never changes, so the two
-    /// forwarding methods below can read it from any thread.
-    nonisolated(unsafe) private let capacitor: WebViewDelegationHandler
+    /// strong reference makes no loop. It never changes, and the compiler
+    /// knows that the type is safe to read from any thread, so the two
+    /// forwarding methods below can read it.
+    private let capacitor: WebViewDelegationHandler
     /// The address of the web app, for example https://c-gate.app/?source=app.
     private let home: URL
     /// The local page, capacitor://localhost/no-signal.html.

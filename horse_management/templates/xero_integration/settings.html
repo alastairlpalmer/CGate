@@ -55,12 +55,17 @@
                     Connect your Xero account to push invoices directly from Cgate.
                     Invoices will be created as drafts in Xero for you to review before approving.
                 </p>
+                {% if native_app %}
+                {# Xero's sign-in opens in Safari, which does not have the app's sign-in (docs/TESTFLIGHT_PLAN.md, N9). #}
+                <p class="text-sm text-charcoal" data-testid="xero-connect-computer">To connect Xero, open Cgate on a computer.</p>
+                {% else %}
                 <a href="{% url 'xero_connect' %}" class="btn-primary" hx-boost="false">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m9.193-9.193a4.5 4.5 0 00-6.364 0l-4.5 4.5a4.5 4.5 0 001.242 7.244"/>
                     </svg>
                     Connect to Xero
                 </a>
+                {% endif %}
             {% endif %}
         </div>
     </div>
