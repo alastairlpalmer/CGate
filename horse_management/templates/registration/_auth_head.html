@@ -10,6 +10,8 @@ preloaded here, so no third-party request is needed to sign in.
 {% endcomment %}
 <link rel="stylesheet" href="{% static_v 'css/styles.css' %}">
 <script defer src="{% static_v 'js/alpine.min.js' %}"></script>
+{# Sign in with Google in the iPhone app. Does nothing in a browser. #}
+<script defer src="{% static_v 'js/google_app.js' %}"></script>
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/SourceSans3-Variable.woff2' %}">
 <meta name="theme-color" content="#3D5A63">

@@ -9,6 +9,19 @@ the app from the first build for other farms. The new order of work is
 in [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md), section 7. The
 sections below are updated to match.
 
+**Changed on 14 December 2026.** The owner decided (section 9):
+
+| Decision | Answer |
+|---|---|
+| App name | **C-Gate** |
+| Bundle ID | **`app.cgate.yard`**. It is also the app's own address scheme (`app.cgate.yard://`). |
+| Address of the platform | **`app.c-gate.app`** |
+| Testers | Our own staff first (internal testers) |
+
+Step B of the work (the server and page part of the Google sign-in sheet,
+N1) is built: see "The Google sign-in sheet: what is built" in section
+4.2. The Apple account (step 0) is next for the owner.
+
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
 the "organisation" now or later?
@@ -260,8 +273,8 @@ How the system sign-in sheet works (built before the first build for
 other farms):
 
 1. The person taps **Sign in with Google** in the app.
-2. iOS asks one time: "Cgate wants to use google.com to sign in".
-   **Continue** or **Cancel**.
+2. iOS asks one time: "C-Gate wants to use c-gate.app to sign in" (the
+   address that the sheet opens first). **Continue** or **Cancel**.
 3. A sheet slides up over the app with Google's page. It is Safari, so
    a person who is signed in to Google in Safari taps their account.
 4. The sheet closes by itself. The app is signed in.
@@ -273,6 +286,40 @@ sheet gives the code to the app, and the app gives it to the server,
 which signs the app in. At the start the app makes a secret and sends
 only its hash, and the code works only with that secret, so a copied
 code is of no use. The Google redirect address does not change.
+
+#### The Google sign-in sheet: what is built (14 December 2026)
+
+The server and the page part, with tests. No Mac was needed.
+
+| Part | Where |
+|---|---|
+| `GET /accounts/google/app/start/?challenge=<S256 hash>`: the sheet opens this. It keeps the challenge in the sheet's session and goes to Google. | `core/views/google.py`, `google_app_start` |
+| The callback: for an app attempt it does not sign the sheet in. It sends the sheet to `app.cgate.yard://google-sign-in?code=...`, or `?error=cancelled`, `refused`, `busy` or `failed`. | `google_callback`, `_finish_login` |
+| `POST /accounts/google/app/finish/` (code, verifier, error, next, CSRF token): signs the app's web view in, or shows the message. | `google_app_finish` |
+| The code: signed with `SECRET_KEY`, good for 2 minutes, for one sign-in (it holds the last sign-in time), and only with the verifier. No table. | `_app_code`, `_user_of_app_code` |
+| The page: in the app, the Google button calls the plugin, then posts the answer. A Google button that cannot work in the app is hidden: invite, connect, and every button in a build with no plugin. | `static/js/google_app.js` |
+| Tests | `core/tests/test_google_app_sign_in.py`, `static/js/tests/google_app.test.js` |
+
+**What the shell must give (step C).** A Capacitor plugin named
+`CgateAuth`, with one method:
+
+```
+CgateAuth.signIn({ url, callbackScheme }) -> Promise<{ url }>
+```
+
+- It opens `url` in an `ASWebAuthenticationSession` with
+  `callbackScheme` (`app.cgate.yard`), not ephemeral (so a person who is
+  signed in to Google in Safari taps their account).
+- It resolves with `{ url }`: the full `app.cgate.yard://google-sign-in?...`
+  address that closed the sheet.
+- It rejects with the code `cancelled` when the person closes the sheet.
+  Any other failure rejects with another code.
+- The app registers `app.cgate.yard` as its URL scheme.
+
+**Google Cloud console.** No change for the app: the sheet uses the web
+redirect address. When the platform moves to `app.c-gate.app`, add
+`https://app.c-gate.app/accounts/google/callback/` to the authorised
+redirect URIs.
 
 ### 4.3 The shell
 
@@ -380,14 +427,15 @@ time that those tests run on a real phone.
 ## 9. Decisions needed from you
 
 1. **Apple account type.** Organisation (recommended, if the company
-   exists) or individual?
+   exists) or individual? *Open: the owner enrols.*
 2. **The name** in the App Store, and the bundle ID. The bundle ID
    cannot change after the first upload (`MOBILE_APP_PLAN.md`, D8).
+   *Decided on 14 December 2026: **C-Gate**, `app.cgate.yard`.*
 3. **The address.** One address for the platform, for example
    `app.c-gate.app`, with the marketing site on `c-gate.app`?
-   Recommended: yes (section 2.5).
+   Recommended: yes (section 2.5). *Decided: `app.c-gate.app`.*
 4. **Testers.** Internal testers (our staff) first, then external
-   testers for the farm? Recommended: yes.
+   testers for the farm? Recommended: yes. *Decided: our own staff first.*
 5. **The earlier decision.** On 23 November 2026 the decision was "the
    installed web app first, the stores later" (`MOBILE_APP_PLAN.md`,
    section 9, decision 6), and the CTO review said "no native app store

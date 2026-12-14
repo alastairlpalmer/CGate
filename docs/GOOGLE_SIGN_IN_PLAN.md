@@ -224,9 +224,14 @@ already protects the host name.
 | `/accounts/google/start/` | POST | Makes `state`, `nonce` and the PKCE verifier, then redirects to Google. |
 | `/accounts/google/callback/` | GET | Google sends the person back here. |
 | `/accounts/google/disconnect/` | POST | A signed-in user removes their link. |
+| `/accounts/google/app/start/` | GET | The iPhone app's system sign-in sheet opens this (`TESTFLIGHT_PLAN.md`, N1). |
+| `/accounts/google/app/finish/` | POST | The app's web view signs in with the one-time code. |
 
 `start` is POST only, with a CSRF token. A GET link would let another site
-start a sign-in for the person.
+start a sign-in for the person. `app/start` is a GET, because the sheet
+opens an address. Another site can open it too, but the one-time code goes
+to the app's own address on the same phone, and it is of no use without the
+app's secret (the PKCE-style verifier).
 
 ### 5.5 Flow A: accept an invitation with Google (first time)
 

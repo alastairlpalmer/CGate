@@ -86,8 +86,11 @@
                 {% endfor %}
 
                 {% if google_sign_in_enabled %}
+                {# In the iPhone app, js/google_app.js opens Google in the system sign-in sheet. #}
+                <div data-google-sign-in>
                 <!-- Sign in with Google. The logo is Google's standard "G": keep its four colours. -->
-                <form method="post" action="{% url 'google_start' %}">
+                <form method="post" action="{% url 'google_start' %}" data-google-start
+                      data-app-start="{% url 'google_app_start' %}" data-app-finish="{% url 'google_app_finish' %}">
                     {% csrf_token %}
                     <input type="hidden" name="mode" value="login">
                     <input type="hidden" name="next" value="{{ next }}">
@@ -106,6 +109,7 @@
                     <div class="h-px flex-1 bg-sage/30"></div>
                     <span class="text-xs text-sage">or</span>
                     <div class="h-px flex-1 bg-sage/30"></div>
+                </div>
                 </div>
                 {% endif %}
 
