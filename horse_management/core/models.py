@@ -2209,6 +2209,9 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     address = models.TextField(blank=True)
     phone = models.CharField(max_length=50, blank=True)
     email = models.EmailField(blank=True)
+    # The setup checklist on the dashboard (core/setup_checklist.py): hidden
+    # by an Administrator before each step is done.
+    setup_checklist_hidden = models.BooleanField(default=False, db_default=False)
     website = models.URLField(blank=True)
     vat_registration = models.CharField(
         max_length=50,
@@ -3188,6 +3191,10 @@ class AuditEvent(models.Model):
         OWNER_ERASED = 'owner_erased', "Owner's contact details erased"
         OWNER_ANONYMISED = 'owner_anonymised', 'Owner anonymised'
         RECORDS_IMPORTED = 'records_imported', 'Horse records imported'
+        OWNERS_IMPORTED = 'owners_imported', 'Owners imported'
+        OWNER_IMPORT_UNDONE = 'owner_import_undone', 'Owner import undone'
+        SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
+        SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     action = models.CharField(max_length=40, choices=Action.choices)
@@ -3268,3 +3275,28 @@ class UserProfile(models.Model):
 # Invoice and InvoiceLineItem have been moved to invoicing.models.
 # Re-exported here for backward compatibility with existing imports.
 from invoicing.models import Invoice, InvoiceLineItem  # noqa: F401
+
+
+class OwnerImport(models.Model):
+    """One file of owners brought in with the import tool (core/owner_import.py).
+
+    It keeps the ids of the owners it made, so that the batch can be undone
+    in its first 14 days. The file itself is not kept.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    file_name = models.CharField(max_length=255, blank=True)
+    owner_ids = models.JSONField(default=list)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.file_name or "Owners"} ({len(self.owner_ids)})'

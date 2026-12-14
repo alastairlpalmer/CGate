@@ -174,6 +174,8 @@ class Activity(models.Model):
     # changes back only these rows (5.12).
     lot_action = models.CharField(max_length=8, blank=True)
     position = models.PositiveSmallIntegerField(default=0)
+    # Planner phase 3 (PL6): the order of a rider's horses that are in no lot.
+    rider_position = models.PositiveSmallIntegerField(default=0, db_default=0)
     # Phase 3: where, who and with what.
     venue = models.ForeignKey('Venue', null=True, blank=True, on_delete=models.PROTECT, related_name='activities')
     rider = models.ForeignKey('Rider', null=True, blank=True, on_delete=models.PROTECT, related_name='activities')
@@ -261,7 +263,8 @@ class Activity(models.Model):
 
 class LotQuerySet(models.QuerySet):
     def active(self):
-        return self.filter(is_active=True)
+        """Standing lots: active, and not made for one day (planner plan, PL5)."""
+        return self.filter(is_active=True, one_day=False)
 
 
 class Lot(models.Model):
@@ -283,6 +286,10 @@ class Lot(models.Model):
     )
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
+    # Planner phase 3 (PL5): a lot made on the board for one day only. It is
+    # not on the Lots tab, the week plan or a new board. "Keep as a lot"
+    # makes it standing.
+    one_day = models.BooleanField(default=False, db_default=False)
 
     objects = OrgScopedManager.from_queryset(LotQuerySet)()
 

@@ -57,6 +57,10 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
+The first superuser gets the Administrator role of the yard. A superuser
+made when the yard already has an active Administrator gets no role: an
+Administrator gives them one in Settings, Users.
+
 ### 6. Import existing data (optional)
 
 Place CSV files in the parent directory and run:

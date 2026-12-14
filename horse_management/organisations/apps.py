@@ -18,8 +18,8 @@ class OrganisationsConfig(AppConfig):
     def ready(self):
         from django.db.models.signals import post_migrate
 
-        # Keeps Membership in step with core.UserRole until wave 2 moves
-        # the role onto Membership.
+        # Makes a membership for each new person, and copies a UserRole
+        # row written directly onto the membership (organisations/roles.py).
         from organisations import signals
 
         # Organisation 1 exists after migrate and flush (each test needs it).

@@ -118,12 +118,16 @@ class Membership(models.Model):
     """A person of a yard: staff, a farrier or vet with a sign-in, an owner
     with a portal sign-in.
 
-    It gives no access by itself: the role does (core.UserRole until wave
-    2). The yard's lists of people show only its members
-    (organisations/people.py). Waves 0 to 2: each person belongs to
-    organisation 1 (migration 0003, organisations.signals). Wave 2 moves
-    the role onto this row and removes UserRole (plan, section 2.2, part
-    2). A person can then belong to more than one yard.
+    The role gives the access in this yard (core.permissions.access_map).
+    A membership with no role gives no access. The yard's lists of people
+    show only its members (organisations/people.py). Waves 0 to 2: each
+    person belongs to organisation 1 (migration 0003,
+    organisations.signals). Step 5 of wave 2 lets a person belong to more
+    than one yard, with one role in each.
+
+    ``core.UserRole`` is a copy of the role in organisation 1, so that the
+    code of before wave 2, step 4 still works if a deploy goes back. No
+    code reads it. Wave 3 removes it (organisations/roles.py).
     """
 
     user = models.ForeignKey(
@@ -138,9 +142,18 @@ class Membership(models.Model):
         on_delete=models.PROTECT,
         related_name='memberships',
     )
+    # A role of this yard (save() checks it). PROTECT: a role with members
+    # is deleted only after its members are moved (core/views/roles.py).
+    role = models.ForeignKey(
+        'core.Role',
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name='memberships',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
-    # Who was given access to which yard, and when.
+    # Who was given access to which yard, with which role, and when.
     history = HistoricalRecords()
 
     class Meta:
@@ -153,3 +166,13 @@ class Membership(models.Model):
 
     def __str__(self):
         return f"{self.user} at {self.organisation}"
+
+    def save(self, *args, **kwargs):
+        # A role of yard B must not give access in yard A.
+        # (With RLS on, a role of another yard is not found: also refused.)
+        if self.role_id is not None and self.role.organisation_id != self.organisation_id:
+            raise ValueError(
+                f"Role {self.role_id} is of organisation {self.role.organisation_id}, "
+                f"not of organisation {self.organisation_id}."
+            )
+        super().save(*args, **kwargs)

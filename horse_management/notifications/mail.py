@@ -139,11 +139,15 @@ def unsubscribe_token(owner) -> str:
 def owner_from_token(token: str):
     from core.models import Owner
 
+    from organisations.context import all_organisations
+
     try:
         pk = _signer.unsign(token)
     except BadSignature:
         return None
-    return Owner.objects.filter(pk=pk).first()
+    # At any yard: the link in an email opens with no one signed in.
+    with all_organisations():
+        return Owner.objects.filter(pk=pk).first()
 
 
 def health_unsubscribe_url(owner) -> str | None:

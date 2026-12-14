@@ -87,6 +87,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `billing` | `FeedStock` |  |
 | `billing` | `ServiceItem` |  |
 | `core` | `Owner` | The yard's record of an owner. An owner account above yards comes later (section 2.2, part 11). |
+| `core` | `OwnerImport` | One file of owners from the import tool (`core/owner_import.py`): the ids it made, for undo. |
 | `core` | `Location` |  |
 | `core` | `Stable` |  |
 | `core` | `LocationBoundaryHistory` |  |
@@ -215,7 +216,7 @@ See the note.
 
 | App | Model | Note |
 |---|---|---|
-| `core` | `UserRole` | Replaced by `Membership` (person, yard, role). Kept until wave 2 moves the rows. |
+| `core` | `UserRole` | Replaced by `Membership` (person, yard, role) in wave 2, step 4. Kept as a copy of the role in organisation 1 until wave 3; no code reads its rows. The role history before migration `organisations 0004` reads its history table (`core/audit.py`, `tracked_history`). |
 
 ### Platform (3)
 
@@ -234,7 +235,7 @@ New in wave 0. Not filtered by yard: the app reads them to find the yard.
 | App | Model | Note |
 |---|---|---|
 | `organisations` | `Organisation` | A yard. Organisation 1 is the yard the install served before (migration `0002`, its name from `BusinessSettings`). |
-| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role. Wave 1, step 2: one row for each person (migration `0003`), and a new person is a member of the yard where they are made (`organisations/signals.py`). It gives no access by itself. Wave 2 moves the role onto it. |
+| `organisations` | `Membership` | A person at a yard. Wave 0: one row for each person with a role. Wave 1, step 2: one row for each person (migration `0003`), and a new person is a member of the yard where they are made (`organisations/signals.py`). Wave 2, step 4: it has the person's role in that yard (`role`), and access is read from it (`organisations/roles.py`). With no role, it gives no access. Wave 2, step 5: a person in two yards has two rows, and chooses the yard in the side menu (`organisations/middleware.py`). |
 
 ## 3. Decisions
 

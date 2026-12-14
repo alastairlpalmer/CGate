@@ -42,35 +42,71 @@ DENIED_MESSAGE = (
 
 
 def access_map(user):
-    """The user's resolved feature→level map, memoized on the user object.
+    """The user's resolved feature→level map in the current yard.
 
-    Superusers always get full access (so ``createsuperuser`` accounts work
-    before any Role exists). Anonymous users and users without a role
-    assignment resolve to all-hidden.
+    Read from the role of the user's membership in that yard
+    (organisations/roles.py), and kept on the user object for each yard.
+    A superuser gets no access by itself: only through a role, like
+    everyone else (plan, wave 2, decision 1). Anonymous users and users
+    with no role in the yard resolve to all-hidden.
     """
-    cached = getattr(user, '_feature_access', None)
-    if cached is not None:
-        return cached
+    return _for_current_yard(user)[0]
 
-    if not user.is_authenticated:
-        result, role_name = dict(DEFAULT_LEVELS), ""
-    elif user.is_superuser:
-        result, role_name = dict(ALL_FULL), "Superuser"
+
+def role_for(user):
+    """The user's ``Role`` in the current yard, or None (kept with access_map)."""
+    return _for_current_yard(user)[2]
+
+
+def remember_role(user, role, organisation_id):
+    """Keep ``role`` on ``user`` as their role in that yard.
+
+    ``organisations.roles.remember_roles`` uses it to find the roles of a
+    list of people with one query.
+    """
+    if role is None:
+        result, role_name = dict(DEFAULT_LEVELS), "No role"
     else:
-        from .models import UserRole
-        try:
-            assignment = UserRole.objects.select_related('role').get(user=user)
-        except UserRole.DoesNotExist:
-            result, role_name = dict(DEFAULT_LEVELS), "No role"
-        else:
-            result, role_name = assignment.role.resolved_access(), assignment.role.name
-            # Keep the row on the user, so ``user.role_assignment`` (read by
-            # ``mfa.is_administrator``) does not fetch it and its role again.
-            UserRole._meta.get_field('user').remote_field.set_cached_value(user, assignment)
+        result, role_name = role.resolved_access(), role.name
+    _kept(user)[organisation_id] = (result, role_name, role)
 
-    user._feature_access = result
-    user._role_name = role_name
-    return result
+
+def remember_access(user, organisation_id, access, role_name, role):
+    """Keep ``access`` on ``user`` as their access in that yard (support
+    login: organisations/support.py)."""
+    _kept(user)[organisation_id] = (dict(access), role_name, role)
+
+
+def forget_access(user):
+    """Remove the kept roles from ``user``, after their role changed."""
+    try:
+        del user._access_by_yard
+    except AttributeError:
+        pass
+
+
+def _kept(user):
+    # getattr and setattr, not __dict__: request.user is a lazy object,
+    # which passes them to the user.
+    kept = getattr(user, '_access_by_yard', None)
+    if kept is None:
+        kept = {}
+        user._access_by_yard = kept
+    return kept
+
+
+def _for_current_yard(user):
+    from organisations.fields import yard_or_default_id
+
+    yard = yard_or_default_id()
+    kept = _kept(user)
+    if yard not in kept:
+        if not user.is_authenticated:
+            kept[yard] = (dict(DEFAULT_LEVELS), "", None)
+        else:
+            from organisations.roles import role_in_yard
+            remember_role(user, role_in_yard(user, organisation_id=yard), yard)
+    return kept[yard]
 
 
 def has_feature_access(user, feature, level=LEVEL_VIEW):
@@ -221,6 +257,5 @@ def feature_access_context(request):
 
 
 def role_name_for(user):
-    """Display name of the user's role for badges (memoized with access_map)."""
-    access_map(user)
-    return user._role_name
+    """Display name of the user's role for badges (kept with access_map)."""
+    return _for_current_yard(user)[1]

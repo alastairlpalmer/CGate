@@ -41,7 +41,7 @@ from django.core.exceptions import FieldDoesNotExist
 from django.db import DEFAULT_DB_ALIAS, connections
 
 from . import registry
-from .context import current_organisation_id
+from .context import current_organisation_id, reads_all_organisations
 
 POLICY = 'organisation_isolation'
 CURRENT = 'app.current_organisation'
@@ -91,6 +91,8 @@ def _setting_sql():
     organisation_id = current_organisation_id()
     if organisation_id is not None:
         return _ONE_YARD.format(int(organisation_id))
+    if reads_all_organisations():
+        return _ALL_YARDS  # organisations.context.all_organisations
     if getattr(settings, 'ORGANISATION_SCOPE', 'warn') == 'strict':
         return _NO_YARD
     return _ALL_YARDS

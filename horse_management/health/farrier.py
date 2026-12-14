@@ -139,14 +139,28 @@ def regenerate_qr_token():
     return ended
 
 
-def qr_token_matches(token):
-    """True if ``token`` is the yard's current QR code secret."""
+def yard_of_qr_token(token):
+    """The id of the yard whose current QR code secret is ``token``, or None.
+
+    The QR code page opens with no one signed in, so the secret finds its
+    yard (wave 2, step 5). Each yard's secret is 32 random bytes.
+    """
     import hmac
 
     from core.models import BusinessSettings
+    from organisations.context import all_organisations
 
-    current = BusinessSettings.get_settings().farrier_qr_token
-    return bool(current) and bool(token) and hmac.compare_digest(str(token), current)
+    if not token:
+        return None
+    with all_organisations():
+        row = (
+            BusinessSettings._base_manager.filter(farrier_qr_token=str(token))
+            .values_list('organisation_id', 'farrier_qr_token')
+            .first()
+        )
+    if row is None or not hmac.compare_digest(str(token), row[1]):
+        return None
+    return row[0]
 
 
 def _farrier_role():
@@ -190,7 +204,7 @@ def ensure_farrier_login(provider):
     from django.db import transaction
     from django.utils.text import slugify
 
-    from core.models import UserRole
+    from organisations.roles import set_role
 
     User = get_user_model()
     with transaction.atomic():
@@ -213,7 +227,7 @@ def ensure_farrier_login(provider):
         )
         user.set_unusable_password()
         user.save()
-        UserRole.objects.create(user=user, role=role)
+        set_role(user, role)
         provider.user = user
         provider.save(update_fields=['user', 'updated_at'])
     return user

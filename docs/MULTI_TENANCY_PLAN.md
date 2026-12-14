@@ -236,13 +236,46 @@ queries.
 | Part | What it does | Start | Size |
 |---|---|---|---|
 | **Import tool** | Brings a yard's data in from Yardman, miStable or a spreadsheet (section 7.5) | After wave 0 | 2 to 3 weeks |
-| **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). The pattern is in `training/overview.py`. | After wave 0 | 1 week |
-| **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. The seeds in `tools/qa/` are the start. | After wave 0 | 2 to 3 days |
-| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees | With wave 2 (memberships) | 1 week |
+| **Setup checklist** | A list on the dashboard of what is left: business details and VAT, sites and fields, rates, horses and owners, Xero, staff. Support sees the same list (section 5.1). Built, 13 December 2026 (`core/setup_checklist.py`): it shows to a person who can change Settings while the yard is in its trial, and goes away when each step is done or when they hide it. | After wave 0 | 1 week |
+| **Sample yard** | A demo organisation with made-up horses and owners: for trials, sales demos, Apple's reviewer and screenshots. Built, 13 December 2026 (below). | After wave 0 | 2 to 3 days |
+| **Support login** | Section 5.4: a reason, at most 60 minutes, a banner, an audit record that the yard sees. Built, 13 December 2026 (below). | With wave 2 (memberships) | 1 week |
 | **Move one yard** | Export one organisation's rows and files, and import them into a new organisation (section 5.5). Our own yard, and any temporary install, move onto the platform with it. | With wave 2 | 1 to 1.5 weeks |
 
 Self-serve sign-up and Stripe Billing stay later: we set up the first
 yards ourselves.
+
+**New yard and sample yard: built, 13 December 2026**
+(`organisations/new_yard.py`, `organisations/sample_yard.py`):
+
+- Django admin, Organisations, **Add**: the yard's name, slug, status
+  and its first Administrator's email. The yard gets its starting data
+  and a business name. A new person gets an invitation email to set a
+  password. A person of another yard keeps their sign-in, and gets the
+  Administrator role in the new yard too.
+- The same from the command line: `manage.py create_yard "Name"
+  --admin-email ...` (it prints the invitation link).
+- Starting data: the 8 roles, 12 service items and 18 work types that
+  the migrations seed in a new install. Each yard gets its own copy, from
+  `organisations/starting_data.json`. CI checks the file after the
+  migrations of an empty database (`manage.py starting_data --check`),
+  so a new seed migration cannot be forgotten.
+- `manage.py create_sample_yard --admin-email ...`: a yard with made-up
+  data (2 sites, a barn, 6 owners, 10 horses, rates, vaccinations,
+  farrier visits). The person opens it with the yard switcher.
+
+**Support login: built, 13 December 2026** (`organisations/support.py`):
+
+- Only a superuser (Cgate staff, with two-step sign-in) can use it:
+  account menu, **Support login**. A yard's people get "not found".
+- Each use needs a reason (10 characters or more) and lasts at most 60
+  minutes. A banner shows on each page, with **Close support login**.
+- The yard's audit log shows "Cgate support opened this yard" (who, for
+  how long, why) and "closed this yard" (closed, or the time ran out).
+  Each change support makes has their name, as any change has.
+- Support sees the yard as its Administrator, but invoices, costs,
+  charges and Xero are view only, and the finance pages are hidden.
+- It is kept in the session, not as a membership: when it ends, nothing
+  is left that gives access to the yard.
 
 ### 7.5 The import tool
 
@@ -292,6 +325,23 @@ dry-run pattern of the import commands.
 is kept only until the batch is imported or undone, then deleted. Every
 row is made for the current organisation from the first line of code.
 
+**Built, 13 December 2026 (first part):**
+
+- Owners, **Import owners** (`core/owner_import.py`), Administrators
+  only: upload a CSV, check (new, already in the yard by name or email,
+  twice on the file, a problem), import in one transaction, undo in the
+  first 14 days (an owner with records by then is kept). It reads the
+  usual column names of spreadsheets and of other systems ("Client
+  Name", "Mobile", "Postcode" and more). The file is not kept: the
+  checked rows wait in the session until Import or Cancel.
+- Horses: the horse import that was there (Horses, Fill in records,
+  Import a file: review, then Apply) now reads an **Owner** column. A
+  new horse gets that owner of the yard (by name), and its place and
+  rate when the file has them.
+- Still to do: a Yardman preset (it needs a sample export), placements
+  for each row (each horse its own field and rate), health history, and
+  opening balances.
+
 **Later:** AI help for columns that no preset knows (CTO plan, item 7).
 
 **Size:** 2 to 3 weeks for the tool with one preset, then 2 to 3 days for
@@ -304,7 +354,7 @@ each new preset.
 | Now (week of 14 December) | Owner: name the reviewer, book the penetration test, enrol with Apple. Staging. Backups and a tested restore. The server part of the Google sign-in sheet (`TESTFLIGHT_PLAN.md`, step 2). |
 | Wave 0 (about 2 weeks, with Christmas) | `Organisation` and `Membership`. The key on every yard model, filled with organisation 1. The context and the middleware. The fail-closed manager in the tests. **A CI test that fails when a new yard model has no key**, so the work stops growing at once. The list of models and the new size. Few other model changes in these weeks. |
 | Waves 1 and 2, with wave 4 beside them (about 3 to 4 weeks) | Scope the queries, app by app, with RLS and the two-yard leak test from the start. The shared parts. Beside them: the import tool, the setup checklist, the sample yard, then support login and "move one yard". |
-| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, with `ORGANISATION_RLS` on in production (staging first), and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). |
+| Wave 3 (about 1 week) | The rest of the guards: a database user that cannot bypass RLS, with `ORGANISATION_RLS` on in production (staging first), and the leak test on every page. Remove wave 0's fall-backs to organisation 1 (`organisations/fields.py`). The steps for the platform owner: [MULTI_YARD_GO_LIVE.md](MULTI_YARD_GO_LIVE.md), part 5 (`MIGRATE_DATABASE_URL` for `migrate`; `migrate` reads all yards). |
 | Wave 5 (2 to 3 weeks) | Rehearse the move on staging. Move our yard to the platform address. Use it for one week. The penetration test. Then the farm, through the import tool. |
 
 Wave 0 in steps:
@@ -400,8 +450,8 @@ Wave 2 in steps:
 | 1 | Unique rules for each yard (part d). 13 rules are unique for the whole install, so yard B cannot use a value that yard A has: invoice and credit note numbers, Xero ids, role, lot, venue and work type names, the site name of `SiteSettings`, one day note for each date, one locked month, the "dismissed" marks of the attention list, and the dedupe key of a notification. Each rule gets the yard. A CI test fails when a new unique rule on a yard model has no yard and no link to a yard row. Random keys (owner links, form tokens, Telegram codes, the horse `uid`) stay unique for the install: the code finds the row by the key before it knows the yard. The numbers themselves are already for each yard (`BusinessSettings`, wave 1 step 3). | Built, 13 December 2026 |
 | 2 | Background tasks for each yard (part c). A task carries the yard of the code that queued it. Each scheduled task runs once for each yard in its trial or active, in that yard. A command takes `--organisation`. `FailedTask` and `ScheduledRun` record the yard. The nightly backup and the platform's own clean-up stay for the whole install. | Built, 13 December 2026 |
 | 3 | Files for each yard (part b). A new file goes under `org/<id>/`. The files of today stay where they are; "move one yard" moves them. A signed link is made only for a row that the yard manager found. | Built, 13 December 2026 |
-| 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept, read only, until wave 3. A new yard gets its starting roles and settings (`organisations/new_yard.py`), for the sample yard and the first yards we set up. | To do |
-| 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | To do |
+| 4 | Roles on `Membership` (part e). A person has one role in each yard. Access is read from the role in the current yard. `UserRole` is kept as a copy of the role in organisation 1 until wave 3; no code reads it. A superuser has access only through a role (decision 1). The starting roles and settings of a new yard (`organisations/new_yard.py`) move to the onboarding work, with the sample yard. | Built, 13 December 2026 |
+| 5 | Choose the yard (part e). The middleware reads the yard from the person's session, from their memberships; a person in two yards gets a yard switcher. Settings, Users can add a person who already has an account. A page with no signed-in person (an owner's link, the Telegram webhook, a public page) gets its yard from the row it opens. | Built, 13 December 2026 |
 
 Then, with wave 2: support login and "move one yard" (section 7.4).
 
@@ -450,6 +500,9 @@ Step 2 (`organisations/background.py`, `core/jobs.py`,
   command is in neither list.
 - Before wave 3 (`strict`): the 3 install-wide tasks read yard rows
   with no yard current. They need an explicit "all yards" context then.
+  Done (13 December 2026): the purge runs inside `all_organisations()`
+  and purges each row in its own yard. The backup reads no yard rows
+  (pg_dump), and the enquiries are platform data.
   The backup's failure email goes to yard 1's business address; it
   should go to the platform's address.
 
@@ -470,6 +523,74 @@ Step 3 (`organisations/files.py`):
   file.
 - The migrations change the fields only in Django's record. They
   change no table.
+
+Step 4 (`organisations/roles.py`, `core/permissions.py`):
+
+- `Membership.role`: the person's role in that yard. The role must be
+  a role of the same yard (`Membership.save` refuses another).
+- `access_map`, `is_administrator`, Settings, Users, and the checks
+  that keep one Administrator and one user manager read the role in
+  the current yard. With no current yard (a command, a test), they read
+  organisation 1, as every row is in waves 0 to 2.
+- `set_role(user, role)` gives a role. It also writes `UserRole` for
+  organisation 1, so the code of before this step still works if a
+  deploy goes back. A `UserRole` row written directly (a test, an older
+  script) is copied onto the membership.
+- A superuser gets no access by itself. Migration `organisations 0004`
+  copies each role onto its membership. A superuser with no role gets
+  the Administrator role. If after that the yard has no active
+  Administrator, each active superuser becomes one. A superuser with
+  another role keeps it, and gets that role's access only.
+- A superuser made later (`createsuperuser`) gets the Administrator
+  role only if the yard has no active Administrator: a new install then
+  has someone who can give the roles
+  (`organisations.roles.make_first_administrator`).
+- A superuser still needs two-step sign-in (the Django admin needs no
+  role), and only an Administrator can change a superuser's account.
+- The history of a person's role (the user page, the audit log) still
+  reads `UserRole`, which gets a copy of each change. Step 5, which
+  gives a person a role in a second yard, reads the membership history.
+- `organisations/new_yard.py` moves to the onboarding work: the
+  starting roles are made in 5 migrations today (core 0026 and 0053,
+  staff 0002 and 0004, training 0003). The sample yard needs the same.
+
+Step 5 (`organisations/middleware.py`, `organisations/context.py`):
+
+- The yard of a request is the yard that the signed-in person chose
+  (kept in their session) while they are a member of it. Else it is
+  their first yard with a role, and that yard is kept in the session.
+  A person with no membership, and a request with no signed-in person,
+  have no yard.
+- A person in two or more yards gets a yard switcher in the side menu
+  (`organisations/views.py`, `switch_yard`). It changes only to a yard
+  that the person is a member of.
+- A page with no signed-in person finds its row in every yard
+  (`all_organisations()`), then works in that row's yard
+  (`use_yard_of`): the owner's update link, the unsubscribe link, the
+  farrier's QR code page, the Telegram link code and an email bounce.
+  `all_organisations()` is the reviewed way to read every yard: the
+  manager and the database setting (RLS) let it through.
+- Settings, Users, **Add user**: an email that already has a Cgate
+  sign-in in another yard adds that person to this yard with the role.
+  Their name, email and password stay theirs: they get no invitation
+  and no password is set. No email tells them yet.
+- A person who is also in another yard: this yard changes only their
+  role, or removes them from this yard. Their name, email, password,
+  two-step sign-in and active state are theirs. "Remove from this
+  yard" keeps their sign-in for their other yard.
+- Audit: an event is recorded in the current yard. An event with no
+  current yard (a sign-in, a password reset) gets one copy in each yard
+  of the person it is about, so row-level security applies to it. A
+  person in no yard (Cgate staff) gets one row with no yard, for the
+  platform only. The role history reads `UserRole` before migration
+  `organisations 0004`, and the membership history after it.
+- Two-step sign-in is needed by an Administrator of any yard.
+- `start_audit_trail` (it runs on each deploy) now runs once for every
+  yard. With 2 yards it would stop and ask for `--organisation`, and
+  the deploy would stop.
+- Notes for later: a suspended or closed yard is still usable by its
+  members (billing work). The sign-in page, with no yard, shows
+  organisation 1's name and logo.
 
 ### 7.7 What moves back
 

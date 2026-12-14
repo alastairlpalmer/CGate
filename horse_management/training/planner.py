@@ -57,31 +57,48 @@ def _columns(rows):
     return columns
 
 
-def rider_columns(lot_days):
-    """By rider: one column for each rider, the horses in lot order."""
+class _NoLot:
+    """The "No lot" place of a board (PL6): a lot day that is not one."""
+    pk = 'none'
+    is_open = True
+
+    def __bool__(self):
+        return False
+
+
+NO_LOT = _NoLot()
+
+
+def rider_columns(lot_days, free=()):
+    """By rider: one column for each rider. The horses in lot order, then
+    the horses in no lot (``free``) in the rider's order (phase 3)."""
     rows = [row for lot_day in lot_days for row in lot_day.rows]
     for lot_day in lot_days:
         for row in lot_day.rows:
             row.planner_lot = lot_day
+    for row in free:
+        row.planner_lot = None
+    rows += list(free)
     columns = _columns(rows)
     for row in rows:
         columns[_rider_key(row)].rows.append(row)
     for column in columns.values():
         seen = set()
         for row in column.rows:
-            row.leads = row.lot_day_id in seen      # PL7: a second horse in one lot
+            row.leads = row.lot_day_id is not None and row.lot_day_id in seen      # PL7
             seen.add(row.lot_day_id)
     return list(columns.values())
 
 
-def grid(lot_days):
-    """Riders × lots: ``[(column, [cell rows for each lot day])]``."""
-    columns = rider_columns(lot_days)
+def grid(lot_days, free=(), *, no_lot=False):
+    """Riders × lots: ``[(column, [(lot day, cell rows) for each lot])]``.
+    ``no_lot``: a last "No lot" column (a board with horses in no lot)."""
+    columns = rider_columns(lot_days, free)
     out = []
     for column in columns:
-        cells = []
-        for lot_day in lot_days:
-            cells.append((lot_day, [row for row in column.rows if row.lot_day_id == lot_day.pk]))
+        cells = [(lot_day, [row for row in column.rows if row.lot_day_id == lot_day.pk]) for lot_day in lot_days]
+        if no_lot:
+            cells.append((NO_LOT, [row for row in column.rows if row.lot_day_id is None]))
         out.append((column, cells))
     return out
 
@@ -120,8 +137,9 @@ def state(row):
     """What Undo needs to put a row back: its lot, its rider, its place."""
     from .forms import who_value
     return {
-        'row': row.pk, 'lot_day': row.lot_day_id,
-        'who': who_value(row.rider_id, row.rider_is_owner), 'position': _index(row),
+        'row': row.pk, 'lot_day': row.lot_day_id or NO_LOT.pk,
+        'who': who_value(row.rider_id, row.rider_is_owner),
+        'position': _index(row) if row.lot_day_id else None,
     }
 
 
@@ -143,6 +161,64 @@ def _reorder(row, position):
             each.position = number
 
 
+def _reorder_rider(row, position):
+    """A horse in no lot, at ``position`` in its rider's column (phase 3).
+    The column shows the rider's horses in lots first; they keep their order."""
+    same = (
+        board.board_rows(row.date).filter(rider_id=row.rider_id, rider_is_owner=row.rider_is_owner)
+    )
+    in_lots = same.filter(lot_day__isnull=False).count()
+    free = list(same.filter(lot_day__isnull=True).exclude(pk=row.pk).order_by('rider_position', 'pk'))
+    position = max(0, min(position - in_lots, len(free)))
+    free.insert(position, row)
+    for number, each in enumerate(free):
+        if each.rider_position != number:
+            Activity.objects.filter(pk=each.pk).update(rider_position=number)
+            each.rider_position = number
+
+
+def _first_work(horse):
+    """The work of a horse planned in no lot: its lot's usual work, else the
+    first work type of the yard that is not a rest."""
+    from .models import WorkType
+    from . import services
+    lot = services.standing_lot(horse)
+    if lot is not None and lot.usual_work_type.is_active:
+        return lot.usual_work_type
+    return WorkType.objects.active().exclude(kind=WorkType.Kind.REST).order_by('position', 'name').first()
+
+
+def _plan_free(day, horse, user, work_type=None):
+    """A board row for ``horse`` on ``day`` in no lot, with its usual rider."""
+    if not horse.is_active:
+        raise PlaceError(f"{horse.name} has left the yard.")
+    work_type = work_type or _first_work(horse)
+    if work_type is None:
+        raise PlaceError("Add a work type in Set up first.")
+    defaults = board.horse_defaults([horse.pk]).get(horse.pk, {})
+    last = board.free_rows(day).order_by('-rider_position').values_list('rider_position', flat=True).first()
+    return Activity.objects.create(
+        horse=horse, date=day, work_type=work_type, status=Activity.Status.PLANNED,
+        source=Activity.Source.BOARD, lot_day=None, follows_lot=False,
+        rider_id=defaults.get('rider_id'), rider_is_owner=defaults.get('rider_is_owner', False),
+        gear=defaults.get('gear', ''), rider_position=(last or 0) + 1,
+        created_by=user, updated_by=user,
+    )
+
+
+def _leave_lot(activity, user):
+    """Take a row out of its lot, to no lot (phase 3). Only planned work."""
+    if activity.status != Activity.Status.PLANNED:
+        raise PlaceError(f"{activity.horse.name} is {activity.get_status_display().lower()} in its lot. Only planned work can leave a lot.")
+    activity.lot_day = None
+    activity.follows_lot = False
+    activity.position = 0
+    activity.lot_action = ''
+    activity.updated_by = user
+    activity.save()
+    return activity
+
+
 @transaction.atomic
 def remove_planned(row):
     """Undo of a horse planned from the tray: the planned row goes. Only a
@@ -153,32 +229,40 @@ def remove_planned(row):
 
 
 @transaction.atomic
-def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, position=None):
+def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, position=None, work_type=None):
     """Put a horse in a lot, give it to a rider, or both.
 
     ``activity``: a row on this date's board. ``horse``: a horse from the
     tray (or a horse already on the board, which then moves). ``lot_day``:
-    the lot for the day, or None to keep the lot. ``who``: a rider pk,
-    'owner', '' for no rider, or None to keep the rider. Returns the row.
-    The rules are those of ``board.move_horse`` and ``board.add_horses``.
+    the lot for the day, ``NO_LOT`` for no lot (phase 3), or None to keep
+    the lot. ``who``: a rider pk, 'owner', '' for no rider, or None to keep
+    the rider. ``position``: the place in the lot, or in the rider's column
+    for a horse in no lot. The rules are those of ``board.move_horse`` and
+    ``board.add_horses``. Returns the row.
     """
-    if lot_day is not None and lot_day.date != day:
+    if lot_day and lot_day.date != day:
         raise PlaceError("That lot is on another date.")
     if activity is None and horse is not None:
-        activity = Activity.objects.filter(horse=horse, date=day, lot_day__isnull=False).first()
+        activity = board.board_rows(day).filter(horse=horse).first()
     if activity is None:
         if horse is None or lot_day is None:
             raise PlaceError("Choose a lot for the horse.")
-        if not lot_day.is_open:
-            raise PlaceError(f"{lot_day.lot.name} is {lot_day.get_status_display().lower()}. Reopen it first.")
-        result = board.add_horses(lot_day, [horse], user=user)
-        if result.left:
-            raise PlaceError(f"{horse.name} has left the yard.")
-        activity = Activity.objects.get(horse=horse, lot_day=lot_day)
+        if lot_day is NO_LOT:
+            activity = _plan_free(day, horse, user, work_type)
+        else:
+            if not lot_day.is_open:
+                raise PlaceError(f"{lot_day.lot.name} is {lot_day.get_status_display().lower()}. Reopen it first.")
+            result = board.add_horses(lot_day, [horse], user=user)
+            if result.left:
+                raise PlaceError(f"{horse.name} has left the yard.")
+            activity = Activity.objects.get(horse=horse, lot_day=lot_day)
     else:
-        if activity.date != day or activity.lot_day_id is None:
+        if activity.date != day or not board.board_rows(day).filter(pk=activity.pk).exists():
             raise PlaceError("That horse is not on this board.")
-        if lot_day is not None and lot_day.pk != activity.lot_day_id:
+        if lot_day is NO_LOT:
+            if activity.lot_day_id is not None:
+                activity = _leave_lot(activity, user)
+        elif lot_day is not None and lot_day.pk != activity.lot_day_id:
             try:
                 activity = board.move_horse(activity, lot_day, user=user)
             except board.BoardError as error:
@@ -186,5 +270,9 @@ def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, posit
     if who is not None:
         _set_rider(activity, who, user)
     if position is not None:
-        _reorder(activity, position)
+        if activity.lot_day_id:
+            if lot_day is not None or who is None:      # a drop in a lot, not on a rider
+                _reorder(activity, position)
+        else:
+            _reorder_rider(activity, position)
     return activity

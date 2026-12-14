@@ -6,7 +6,7 @@ from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse
 from django.test import RequestFactory, SimpleTestCase, TestCase, TransactionTestCase, override_settings
-from django.urls import path
+from django.urls import include, path
 
 from core.models import BusinessSettings, UserRole
 from core.roles_testutils import administrator_role, assign_role, viewer_role
@@ -21,7 +21,11 @@ def _show_organisation(request):
     return HttpResponse(f"{current_organisation_id()}|{request.organisation_id}")
 
 
-urlpatterns = [path('organisation-now/', _show_organisation)]
+urlpatterns = [
+    path('organisation-now/', _show_organisation),
+    # The signed-in middleware (sign-in security) reverses the app's URLs.
+    path('', include('horse_management.urls')),
+]
 
 
 class ContextTests(SimpleTestCase):
@@ -64,7 +68,9 @@ class ContextTests(SimpleTestCase):
 
 class MiddlewareTests(SimpleTestCase):
 
-    def test_sets_organisation_1_while_the_view_runs(self):
+    def test_a_request_with_no_person_has_no_yard(self):
+        # Wave 2, step 5: a page with no signed-in person gets its yard
+        # from the row it opens (middleware.use_yard_of), else none.
         seen = []
 
         def view(request):
@@ -72,7 +78,7 @@ class MiddlewareTests(SimpleTestCase):
             return HttpResponse()
 
         CurrentOrganisationMiddleware(view)(RequestFactory().get('/'))
-        self.assertEqual(seen, [(DEFAULT_ORGANISATION_ID, DEFAULT_ORGANISATION_ID)])
+        self.assertEqual(seen, [(None, None)])
         self.assertIsNone(current_organisation_id())
 
     def test_cleared_after_an_error_in_the_view(self):
@@ -85,6 +91,15 @@ class MiddlewareTests(SimpleTestCase):
 
     @override_settings(ROOT_URLCONF=__name__)
     def test_in_the_middleware_list(self):
+        response = self.client.get('/organisation-now/')
+        self.assertEqual(response.content.decode(), "None|None")
+
+
+class SignedInMiddlewareTests(TestCase):
+
+    @override_settings(ROOT_URLCONF=__name__)
+    def test_a_signed_in_person_works_in_their_yard(self):
+        self.client.force_login(User.objects.create_user('ann', password='pw'))
         response = self.client.get('/organisation-now/')
         self.assertEqual(response.content.decode(), f"{DEFAULT_ORGANISATION_ID}|{DEFAULT_ORGANISATION_ID}")
 
@@ -190,6 +205,8 @@ class MembershipTests(TestCase):
         self.assertFalse(Membership.objects.exists())
 
     def test_history_is_kept(self):
+        # The membership is made, then it gets the role (wave 2, step 4).
         assign_role(self.user, viewer_role())
         membership = Membership.objects.get(user=self.user)
-        self.assertEqual(membership.history.count(), 1)
+        self.assertEqual(membership.history.count(), 2)
+        self.assertEqual(membership.history.first().role_id, viewer_role().pk)

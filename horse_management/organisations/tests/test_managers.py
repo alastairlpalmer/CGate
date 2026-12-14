@@ -4,8 +4,9 @@ from unittest.mock import patch
 
 from django import forms
 from django.http import HttpResponse, StreamingHttpResponse
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
-from django.urls import path
+from django.urls import include, path
 
 from billing.models import ExtraCharge
 from core.models import Location, Stable
@@ -13,7 +14,7 @@ from invoicing.models import Payment
 from organisations import managers
 from organisations.context import organisation_context
 from organisations.managers import OrganisationNotSet, OrgScopedManagerMixin
-from organisations.models import Organisation
+from organisations.models import Membership, Organisation
 from training.models import Venue
 
 
@@ -31,6 +32,8 @@ def _streamed_venue_names(request):
 urlpatterns = [
     path('venue-names/', _venue_names),
     path('streamed-venue-names/', _streamed_venue_names),
+    # The signed-in middleware (sign-in security) reverses the app's URLs.
+    path('', include('horse_management.urls')),
 ]
 
 
@@ -108,8 +111,14 @@ class YardManagerTests(TwoYardsTestCase):
 
     @override_settings(ROOT_URLCONF=__name__)
     def test_a_request_sees_only_its_yard(self):
-        # CurrentOrganisationMiddleware makes organisation 1 current.
+        # CurrentOrganisationMiddleware makes the person's yard current.
+        ann = get_user_model().objects.create_user('ann', password='pw')  # a member of yard A
+        self.client.force_login(ann)
         self.assertEqual(self.client.get('/venue-names/').content.decode(), "A gallop")
+        bob = get_user_model().objects.create_user('bob', password='pw')
+        Membership.objects.filter(user=bob).update(organisation=self.yard_b)
+        self.client.force_login(bob)
+        self.assertEqual(self.client.get('/venue-names/').content.decode(), "B gallop")
 
 
 class RunTimeScopeTests(TwoYardsTestCase):
@@ -150,6 +159,7 @@ class RunTimeScopeTests(TwoYardsTestCase):
 
     @override_settings(ROOT_URLCONF=__name__, ORGANISATION_SCOPE='strict')
     def test_a_streaming_response_s_body_is_made_in_the_request_s_yard(self):
+        self.client.force_login(get_user_model().objects.create_user('ann', password='pw'))
         response = self.client.get('/streamed-venue-names/')
         self.assertEqual(b''.join(response.streaming_content), b"A gallop\n")
 

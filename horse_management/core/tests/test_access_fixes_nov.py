@@ -20,7 +20,7 @@ from django.urls import clear_url_caches, reverse
 
 from core import mfa
 from core.models import Document, Owner, Role, UserRole
-from core.roles_testutils import administrator_role, make_admin, make_user_with_access
+from core.roles_testutils import administrator_role, assign_role, make_admin, make_user_with_access
 
 
 class MediaPathTests(TestCase):
@@ -101,7 +101,7 @@ class AdministratorRoleTests(TestCase):
         admin = make_admin()  # someone else stays Administrator
         manager = make_user_with_access('manager', users='full')
         temp = Role.objects.create(name='Temp', access={'users': 'full'})
-        UserRole.objects.filter(user=manager).update(role=temp)
+        assign_role(manager, temp)
         self.client.force_login(manager)
 
         self.client.post(reverse('role_delete', args=[temp.pk]), {

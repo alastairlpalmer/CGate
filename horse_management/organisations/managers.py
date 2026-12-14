@@ -55,7 +55,7 @@ from django.db import models
 from django.db.models import F
 from django.db.models.lookups import Lookup
 
-from .context import current_organisation_id
+from .context import current_organisation_id, reads_all_organisations
 
 logger = logging.getLogger('organisations.scope')
 
@@ -69,11 +69,11 @@ class OrganisationNotSet(RuntimeError):
     """A query on yard data with no current organisation (``strict`` mode)."""
 
 
-def call_site():
+def call_site(skip=()):
     """'path/to/file.py:123' of the first project code that led to the query,
     or '' if there is none. Skips Django and other installed packages, and
     the code of a manager or a queryset (this module, core/softdelete.py,
-    a model's own queryset methods)."""
+    a model's own queryset methods), and the files in ``skip``."""
     base = str(settings.BASE_DIR)
     frame = sys._getframe(1)
     while frame is not None:
@@ -81,6 +81,7 @@ def call_site():
         if (
             filename.startswith(base)
             and filename != __file__
+            and filename not in skip
             and 'site-packages' not in filename
             and not isinstance(frame.f_locals.get('self'), (models.Manager, models.QuerySet))
         ):
@@ -95,6 +96,8 @@ def logged_call_sites():
 
 
 def no_current_organisation(model):
+    if reads_all_organisations():
+        return  # organisations.context.all_organisations: reviewed code
     mode = settings.ORGANISATION_SCOPE
     label = model._meta.label
     if mode == 'strict':
@@ -109,6 +112,39 @@ def no_current_organisation(model):
             logger.warning(
                 'No current organisation: a query on %s at %s is not filtered by yard. '
                 'Wave 3 refuses it (organisations/managers.py).',
+                label, site or 'an unknown place',
+            )
+
+
+def _model_of_new_row():
+    """The label of the model whose new row asks for its yard, or 'yard'."""
+    frame = sys._getframe(1)
+    while frame is not None:
+        instance = frame.f_locals.get('self')
+        if isinstance(instance, models.Model):
+            return instance._meta.label
+        frame = frame.f_back
+    return 'yard'
+
+
+def no_yard_for_new_row(skip=()):
+    """A new yard row with no current organisation, outside
+    ``all_organisations()`` (organisations/fields.py). ``warn``: log the
+    place once; it goes to organisation 1. ``strict`` (wave 3): refuse."""
+    mode = settings.ORGANISATION_SCOPE
+    label = _model_of_new_row()
+    if mode == 'strict':
+        raise OrganisationNotSet(
+            f'A new {label} row with no current organisation. Make it inside '
+            'organisations.context.organisation_context(<organisation>).'
+        )
+    if mode == 'warn':
+        site = call_site(skip=skip)
+        if (label, site) not in _logged_call_sites:
+            _logged_call_sites.add((label, site))
+            logger.warning(
+                'No current organisation: a new %s row at %s goes to organisation 1. '
+                'Wave 3 refuses it (organisations/fields.py).',
                 label, site or 'an unknown place',
             )
 

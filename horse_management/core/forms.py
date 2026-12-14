@@ -2072,10 +2072,21 @@ class UserAccountForm(forms.Form):
                   "(Settings → Users & Roles).",
     )
 
-    def __init__(self, *args, instance=None, can_grant_admin=False, **kwargs):
+    def __init__(self, *args, instance=None, can_grant_admin=False, account_locked=False, **kwargs):
         from .models import Role
         self.instance = instance
         super().__init__(*args, **kwargs)
+        self.account_locked = account_locked
+        if account_locked:
+            # A person of another yard too: their name and email are theirs
+            # (core/views/users.py, _in_another_yard). A disabled field keeps
+            # its first value, whatever the browser sends. It is not
+            # required: a person with no first name still gets a new role.
+            for name in ('first_name', 'last_name', 'email'):
+                self.fields[name].disabled = True
+                self.fields[name].required = False
+                if instance is not None:
+                    self.initial[name] = getattr(instance, name)
         roles = Role.objects.order_by('-is_system', 'name')
         if not can_grant_admin:
             # The Administrator role (is_system) passes every check that is
@@ -2085,6 +2096,8 @@ class UserAccountForm(forms.Form):
 
     def clean_email(self):
         from django.contrib.auth import get_user_model
+        if self.account_locked:
+            return self.instance.email  # theirs: not changed here
         email = self.cleaned_data['email'].strip().lower()
         clashes = get_user_model().objects.filter(
             Q(email__iexact=email) | Q(username__iexact=email)
@@ -2125,12 +2138,41 @@ class UserCreateForm(UserAccountForm):
         widget=forms.PasswordInput(attrs={'class': 'form-input', 'autocomplete': 'new-password'}),
     )
 
+    # A person who already has a sign-in, at another yard (wave 2, step 5):
+    # they are added to this yard with their own sign-in.
+    existing_user = None
+
     @property
     def sends_invite(self):
-        return not self.cleaned_data.get('password1')
+        return self.existing_user is None and not self.cleaned_data.get('password1')
+
+    def clean_email(self):
+        from django.contrib.auth import get_user_model
+
+        from organisations.people import members
+        email = self.cleaned_data['email'].strip().lower()
+        clashes = get_user_model().objects.filter(Q(email__iexact=email) | Q(username__iexact=email))
+        if not clashes.exists():
+            return email
+        if members(clashes).exists():
+            raise forms.ValidationError("A user with this email address is already in this yard.")
+        person = clashes.filter(email__iexact=email).first()
+        if person is None or clashes.count() > 1 or not person.is_active:
+            raise forms.ValidationError(
+                "This email address is used by another Cgate sign-in. Ask Cgate support to help."
+            )
+        self.existing_user = person
+        return email
 
     def clean(self):
         cleaned = super().clean()
+        if self.existing_user is not None:
+            if cleaned.get('password1') or cleaned.get('password2'):
+                self.add_error(
+                    'password1',
+                    "This person already has a Cgate sign-in. Leave the password blank: they use their own.",
+                )
+            return cleaned
         if cleaned.get('password2') and not cleaned.get('password1'):
             self.add_error('password1', "Enter the password, or leave both boxes blank to send an invitation.")
         from django.contrib.auth import get_user_model
@@ -2146,8 +2188,13 @@ class UserCreateForm(UserAccountForm):
 
     def save(self):
         from django.contrib.auth import get_user_model
-        from .models import UserRole
+
+        from organisations.roles import set_role
         data = self.cleaned_data
+        if self.existing_user is not None:
+            # Their name and sign-in stay theirs: only the role is this yard's.
+            set_role(self.existing_user, data['role'])
+            return self.existing_user
         user = get_user_model().objects.create_user(
             username=data['email'],
             email=data['email'],
@@ -2157,14 +2204,20 @@ class UserCreateForm(UserAccountForm):
             first_name=data['first_name'],
             last_name=data['last_name'],
         )
-        UserRole.objects.create(user=user, role=data['role'])
+        set_role(user, data['role'])
         return user
 
 
 class UserUpdateForm(UserAccountForm):
     def save(self):
+        from organisations.roles import set_role
+
         data = self.cleaned_data
         user = self.instance
+        if self.account_locked:
+            # A person of another yard too: this yard sets only their role.
+            set_role(user, data['role'])
+            return user
         # Keep the sign-in identifier in step when the username is the email
         # (accounts created here). Legacy usernames — including email-less
         # accounts like the createsuperuser admin — are left untouched, so
@@ -2176,8 +2229,7 @@ class UserUpdateForm(UserAccountForm):
         user.last_name = data['last_name']
         user.email = data['email']
         user.save()
-        from .models import UserRole
-        UserRole.objects.update_or_create(user=user, defaults={'role': data['role']})
+        set_role(user, data['role'])
         return user
 
 

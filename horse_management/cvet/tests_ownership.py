@@ -30,7 +30,7 @@ from core import audit, gdpr
 from core.features import FEATURES
 from core.models import Horse, Location, Owner, Placement, RateType
 from core.permissions import is_provider_only
-from core.roles_testutils import make_admin, make_user_with_access
+from core.roles_testutils import make_admin, make_superuser, make_user_with_access
 
 from . import access
 from .models import (
@@ -166,9 +166,9 @@ class YardCannotReadClinicalNotesTests(YardFixture):
         return seen, leaks
 
     def test_a_yard_administrator_finds_the_note_on_no_page(self):
-        # A superuser: every yard page, and every screen of the Django
-        # admin, which no role but this one reaches.
-        root = User.objects.create_superuser('root', 'root@example.com', 'pw')
+        # A superuser with the Administrator role: every yard page, and
+        # every screen of the Django admin, which no role but this one reaches.
+        root = make_superuser('root', 'root@example.com', 'pw')
         seen, leaks = self._sweep(root)
         self.assertGreater(seen, 150, 'the sweep did not walk the site')
         self.assertEqual(leaks, [], 'a yard page shows a practice\'s clinical note')
@@ -177,7 +177,7 @@ class YardCannotReadClinicalNotesTests(YardFixture):
         # The same sweep, pointed at text the yard does show. If this
         # finds nothing, the test above proves nothing.
         Horse.objects.filter(pk=self.horse.pk).update(notes=f'yard note {TREATMENT_MARKER}')
-        root = User.objects.create_superuser('root', 'root@example.com', 'pw')
+        root = make_superuser('root', 'root@example.com', 'pw')
         _, leaks = self._sweep(root, stop_at_first=True)
         self.assertTrue(leaks, 'the sweep missed text that a yard page shows')
 
@@ -300,7 +300,7 @@ class PracticeFilesTests(TestCase):
                 clear_url_caches()
 
     def test_a_superuser_cannot_fetch_a_clinical_file(self):
-        self.client.force_login(User.objects.create_superuser('root', 'root@example.com', 'pw'))
+        self.client.force_login(make_superuser('root', 'root@example.com', 'pw'))
         self.assertEqual(
             self._get('/media/cvet/photo/x.jpg', '/media/horses/../cvet/photo/x.jpg', '/media/horses/x.jpg'),
             [404, 404, 200],

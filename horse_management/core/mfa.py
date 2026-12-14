@@ -102,10 +102,15 @@ def passed_by_google(request) -> bool:
 
 
 def is_administrator(user) -> bool:
-    """A superuser, or a user with the seeded Administrator role."""
-    if user.is_superuser:
-        return True
-    role = getattr(getattr(user, 'role_assignment', None), 'role', None)
+    """A user with the seeded Administrator role in the current yard.
+
+    A superuser too only through that role (plan, wave 2, decision 1).
+    """
+    from .permissions import role_for
+
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    role = role_for(user)
     return bool(role and role.is_system)
 
 
@@ -117,7 +122,20 @@ def mfa_required(user) -> bool:
     """
     if not getattr(settings, 'MFA_REQUIRED_FOR_ADMINS', True):
         return False
-    return is_administrator(user) and not is_exempt(user)
+    # A superuser reaches the Django admin, with or without a role. An
+    # Administrator of any of their yards: the check runs before the yard
+    # is chosen (MFAMiddleware), and the person can switch to that yard.
+    return (user.is_superuser or is_administrator_anywhere(user)) and not is_exempt(user)
+
+
+def is_administrator_anywhere(user) -> bool:
+    """True if ``user`` has the Administrator role in any of their yards."""
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    if is_administrator(user):
+        return True  # the current yard: kept on the user, no query
+    from organisations.models import Membership
+    return Membership.objects.filter(user_id=user.pk, role__is_system=True).exists()
 
 
 def is_exempt(user) -> bool:

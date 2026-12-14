@@ -17,10 +17,15 @@ from .context import organisation_context
 INSTALL_WIDE_COMMANDS = frozenset({
     'backup',  # the whole database
     'check_analytics',
+    'create_sample_yard',  # makes a yard
+    'create_yard',  # makes a yard
     'mfa_reset',  # a person, who can be in more than one yard
+    'migrate',  # every yard's rows: a data migration changes them all
     'migrate_media_to_s3',  # every file
     'restore_test',
     'schema_check',
+    'start_audit_trail',  # runs on each deploy: the history of every yard
+    'starting_data',  # compares organisation 1 with the starting data of a new yard
     'telegram_webhook',  # one bot for the platform
     'wait_for_migrations',
 })

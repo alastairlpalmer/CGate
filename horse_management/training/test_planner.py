@@ -273,3 +273,121 @@ class DragTests(Base):
         response = self.page()
         self.assertNotContains(response, 'js/planner_drag.js')
         self.assertNotContains(response, 'data-grip')
+
+
+class NewLotTests(Base):
+    """Phase 3 (PL5): + New lot, for this day only or every day."""
+
+    def new_lot(self, **data):
+        values = {'name': 'Light canters', 'work_type': self.canter.pk, 'start_time': '11:00', 'keep': 'today'}
+        values.update(data)
+        return self.client.post(reverse('training_board_new_lot', args=[self.today.isoformat()]), values, **POPUP)
+
+    def test_a_lot_for_this_day_only(self):
+        self.assertEqual(self.new_lot().status_code, 204)
+        lot = Lot.objects.get(name='Light canters')
+        self.assertTrue(lot.one_day)
+        lot_day = lot.days.get(date=self.today)
+        self.assertEqual((lot_day.work_type, lot_day.start_time.strftime('%H:%M')), (self.canter, '11:00'))
+        lots = self.client.get(reverse('training_lots')).context
+        self.assertNotIn(lot, lots['lots'] + lots['archived_lots'])
+        tomorrow = self.today + timezone.timedelta(days=1)
+        board.start_board(tomorrow, user=self.user, source='lots')
+        self.assertFalse(lot.days.filter(date=tomorrow).exists())
+        self.assertContains(self.page(), 'This day only')
+
+    def test_the_same_one_day_name_is_used_again_on_another_day(self):
+        self.new_lot()
+        tomorrow = self.today + timezone.timedelta(days=1)
+        self.client.post(reverse('training_board_new_lot', args=[tomorrow.isoformat()]),
+                         {'name': 'light canters', 'work_type': self.hack.pk, 'keep': 'today'}, **POPUP)
+        self.assertEqual(Lot.objects.filter(name__iexact='light canters').count(), 1)
+        self.assertEqual(Lot.objects.get(name='Light canters').days.get(date=tomorrow).work_type, self.hack)
+
+    def test_a_standing_lot_of_the_same_name_is_refused(self):
+        response = self.new_lot(name='1st lot')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'A lot called')
+
+    def test_every_day_makes_a_standing_lot_and_keep_as_a_lot(self):
+        self.new_lot(name='Schooling', keep='every_day')
+        self.assertFalse(Lot.objects.get(name='Schooling').one_day)
+        self.new_lot()
+        lot = Lot.objects.get(name='Light canters')
+        self.client.post(reverse('training_lot_keep', args=[lot.pk]))
+        lot.refresh_from_db()
+        self.assertFalse(lot.one_day)
+        self.assertIn(lot, self.client.get(reverse('training_lots')).context['lots'])
+
+
+class NoLotTests(TestCase):
+    """Phase 3 (PL6): a yard with no lots plans a day by rider and marks it done."""
+
+    def setUp(self):
+        self.today = timezone.localdate()
+        self.canter = WorkType.objects.create(name='Canter', kind='ridden', effort=2)
+        self.sam = Rider.objects.create(name='Sam')
+        self.user = make_user_with_access('trainer', training='full', horses='view')
+        self.client.force_login(self.user)
+        self.horse = Horse.objects.create(name='Ballybrook')
+        services.set_status(self.horse, HorseTraining.Status.IN_WORK, self.today)
+        self.url = reverse('training_board_place', args=[self.today.isoformat()])
+
+    def test_plan_by_rider_with_no_lots_and_mark_done(self):
+        response = self.client.get(reverse('training_board'), {'view': 'grid'})
+        self.assertEqual(response.context['view'], 'rider')        # no lots: no grid
+        self.assertEqual([h.name for h, _ in response.context['tray']], ['Ballybrook'])
+        answer = self.client.post(self.url, {'horse': self.horse.pk, 'lot_day': 'none', 'who': str(self.sam.pk)},
+                                  HTTP_ACCEPT='application/json').json()
+        self.assertTrue(answer['ok'])
+        self.assertEqual(answer['message'], 'Ballybrook: no lot, Sam.')
+        row = Activity.objects.get(horse=self.horse, date=self.today)
+        self.assertEqual((row.lot_day, row.rider, row.work_type, row.source), (None, self.sam, self.canter, 'board'))
+        response = self.client.get(reverse('training_board'), {'view': 'rider'})
+        self.assertEqual(response.context['tray'], [])
+        sam = next(c for c in response.context['rider_columns'] if c.name == 'Sam')
+        self.assertEqual([r.horse.name for r in sam.rows], ['Ballybrook'])
+        self.assertIn('Sam: Ballybrook (Canter)', response.context['share_text'])
+        self.client.post(reverse('training_activity_mark', args=[row.pk]), {'action': 'done'})
+        row.refresh_from_db()
+        self.assertEqual(row.status, 'done')
+        # Undo of a tray horse removes the planned row; not now, as it is Done.
+        response = self.client.post(self.url, {'row': row.pk, 'remove': 1}, HTTP_ACCEPT='application/json')
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_status_change_reaches_a_row_in_no_lot(self):
+        planner.place(self.today, user=self.user, horse=self.horse, lot_day=planner.NO_LOT, who='')
+        board.apply_status_to_boards(self.horse, 'resting', self.today, user=self.user)
+        row = Activity.objects.get(horse=self.horse, date=self.today)
+        self.assertEqual((row.status, row.reason), ('not_done', 'resting'))
+
+    def test_rider_order_of_horses_in_no_lot(self):
+        quill = Horse.objects.create(name='Quill')
+        services.set_status(quill, HorseTraining.Status.IN_WORK, self.today)
+        first = planner.place(self.today, user=self.user, horse=self.horse, lot_day=planner.NO_LOT, who=str(self.sam.pk))
+        second = planner.place(self.today, user=self.user, horse=quill, lot_day=planner.NO_LOT, who=str(self.sam.pk))
+        planner.place(self.today, user=self.user, activity=second, who=str(self.sam.pk), position=0)
+        order = list(board.free_rows(self.today).values_list('horse__name', flat=True))
+        self.assertEqual(order, ['Quill', 'Ballybrook'])
+        self.assertNotEqual(first.pk, second.pk)
+
+
+class InAndOutOfALotTests(Base):
+    def test_planned_row_leaves_its_lot_and_comes_back(self):
+        row = self.row('Ballybrook')
+        planner.place(self.today, user=self.user, activity=row, lot_day=planner.NO_LOT)
+        row.refresh_from_db()
+        self.assertIsNone(row.lot_day)
+        self.assertIn(row.horse_id, board.horses_on_board(self.today))
+        grid = self.page(view='grid').context['grid_rows']
+        sam_cells = next(cells for column, cells in grid if column.name == 'Sam')
+        self.assertEqual([r.horse.name for r in sam_cells[-1][1]], ['Ballybrook'])     # the No lot column
+        self.assertContains(self.page(view='lot'), 'Not in a lot')
+        planner.place(self.today, user=self.user, activity=row, lot_day=self.lot2)
+        row.refresh_from_db()
+        self.assertEqual((row.lot_day, row.work_type, row.follows_lot), (self.lot2, self.hack, True))
+
+    def test_done_work_stays_in_its_lot(self):
+        board.mark_lot_done(self.lot1, user=self.user, today=self.today)
+        with self.assertRaises(planner.PlaceError):
+            planner.place(self.today, user=self.user, activity=self.row('Ballybrook'), lot_day=planner.NO_LOT)

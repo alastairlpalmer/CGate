@@ -1,11 +1,11 @@
 """A page with a form opens in the pop-up sheet
 (core.middleware.PopupPageMiddleware)."""
 
-from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
 from billing.models import ServiceProvider
+from core.roles_testutils import make_superuser
 
 SHEET = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
 
@@ -13,7 +13,7 @@ SHEET = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
 class PopupPageTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_superuser('boss', 'boss@example.com', 'pw-For-tests-1')
+        cls.user = make_superuser('boss', 'boss@example.com', 'pw-For-tests-1')
 
     def setUp(self):
         self.client.force_login(self.user)
@@ -71,7 +71,7 @@ class PopupPageTests(TestCase):
 class InvoiceCreateSheetTests(TestCase):
     @classmethod
     def setUpTestData(cls):
-        cls.user = get_user_model().objects.create_superuser('boss', 'boss@example.com', 'pw-For-tests-1')
+        cls.user = make_superuser('boss', 'boss@example.com', 'pw-For-tests-1')
 
     def test_the_sheet_gets_the_form_and_the_preview(self):
         self.client.force_login(self.user)

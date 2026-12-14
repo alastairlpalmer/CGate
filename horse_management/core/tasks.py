@@ -124,10 +124,21 @@ def purge_soft_deleted():
     rebuilt (billing.models.ExtraCharge.purge), and a photo takes its
     files with it (core.models.HorsePhoto.purge).
     """
+    from organisations.context import all_organisations
+
+    # An install-wide task (organisations/background.py): it reads the rows
+    # of every yard, also in strict mode (wave 3), and purges each row in
+    # its own yard.
+    with all_organisations():
+        return _purge_soft_deleted()
+
+
+def _purge_soft_deleted():
     from datetime import timedelta
 
     from billing.models import ExtraCharge, YardCost
     from core.models import Document, HorsePhoto
+    from organisations.context import organisation_context
 
     cutoff = timezone.now() - timedelta(days=settings.SOFT_DELETE_RETENTION_DAYS)
     counts = {}
@@ -135,12 +146,13 @@ def purge_soft_deleted():
         purged = 0
         for row in model.all_objects.filter(deleted_at__lt=cutoff).iterator():
             try:
-                if isinstance(row, Document) and row.file:
-                    row.file.delete(save=False)
-                if hasattr(row, 'purge'):
-                    row.purge()
-                else:
-                    row.delete()
+                with organisation_context(row.organisation_id):
+                    if isinstance(row, Document) and row.file:
+                        row.file.delete(save=False)
+                    if hasattr(row, 'purge'):
+                        row.purge()
+                    else:
+                        row.delete()
                 purged += 1
             except Exception:
                 logger.exception('Purge: could not delete %s %s', model.__name__, row.pk)

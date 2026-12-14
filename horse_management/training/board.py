@@ -17,7 +17,7 @@ request. The rules:
 from dataclasses import dataclass, field
 
 from django.db import IntegrityError, transaction
-from django.db.models import Max, Prefetch
+from django.db.models import Max, Prefetch, Q
 from django.utils import timezone
 from simple_history.utils import bulk_create_with_history, bulk_update_with_history
 
@@ -65,10 +65,24 @@ def on_board_horse_ids():
     )
 
 
-def horses_on_board(day):
-    return set(
-        Activity.objects.filter(date=day, lot_day__isnull=False).values_list('horse_id', flat=True)
+def board_rows(day=None):
+    """The rows on a board: in a lot, or put on the board with no lot
+    (planner phase 3, PL6). A record made on a horse's page is not."""
+    rows = Activity.objects.filter(Q(lot_day__isnull=False) | Q(source=Activity.Source.BOARD))
+    return rows.filter(date=day) if day is not None else rows
+
+
+def free_rows(day):
+    """The board rows of ``day`` that are in no lot."""
+    return (
+        Activity.objects.filter(date=day, lot_day__isnull=True, source=Activity.Source.BOARD)
+        .select_related('horse', 'horse__training', 'work_type', 'rider', 'venue')
+        .order_by('rider_position', 'pk')
     )
+
+
+def horses_on_board(day):
+    return set(board_rows(day).values_list('horse_id', flat=True))
 
 
 def missing_members(lot_day, *, today=None, on_board=None, taken=None):
@@ -609,9 +623,7 @@ def apply_status_to_boards(horse, status, day, *, user, today=None):
     """
     today = today or timezone.localdate()
     result = StatusBoardResult()
-    planned = Activity.objects.select_for_update().filter(
-        horse=horse, lot_day__isnull=False, status=Activity.Status.PLANNED,
-    )
+    planned = board_rows().select_for_update().filter(horse=horse, status=Activity.Status.PLANNED)
     if status not in HorseTraining.ON_BOARD:
         last_past = max(day, today)
         rows = list(planned.filter(date__gte=day, date__lte=last_past))

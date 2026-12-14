@@ -15,10 +15,22 @@ the rider for one horse. From the tray it plans the horse.
                 <input type="radio" name="lot_day" value="{{ lot_day.pk }}" class="w-4 h-4 accent-forest"{% if lot_day.pk == current_lot %} checked{% endif %}{% if not lot_day.is_open %} disabled{% endif %} required>
                 <span>{{ lot_day.lot.name }}{% if lot_day.start_time %} <span class="text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %} <span class="text-sage">&middot; {{ lot_day.work_type.name }}</span>{% if not lot_day.is_open %} <span class="badge-neutral">{{ lot_day.get_status_display }}</span>{% endif %}</span>
             </label>
-            {% empty %}
-            <p class="text-sm text-sage">No open lot on this board. Reopen a lot or add one first.</p>
             {% endfor %}
+            {% if can_leave_lot %}
+            <label class="flex items-center gap-2 min-h-[44px] text-sm cursor-pointer">
+                <input type="radio" name="lot_day" value="{{ no_lot }}" class="w-4 h-4 accent-forest"{% if current_lot == no_lot %} checked{% endif %} required>
+                <span>No lot <span class="text-sage">&middot; the rider takes the horse out on its own</span></span>
+            </label>
+            {% endif %}
         </fieldset>
+        {% if work_types %}
+        <div>
+            <label for="place-work" class="text-sm font-semibold text-charcoal">Work <span class="font-normal text-sage">(in no lot; a lot gives its own work)</span></label>
+            <select id="place-work" name="work" class="form-select">
+                {% for work in work_types %}<option value="{{ work.pk }}"{% if work == first_work %} selected{% endif %}>{{ work.name }}</option>{% endfor %}
+            </select>
+        </div>
+        {% endif %}
         <fieldset>
             <legend class="text-sm font-semibold text-charcoal pb-1">Rider</legend>
             <div class="grid grid-cols-2 gap-x-3">
@@ -33,6 +45,6 @@ the rider for one horse. From the tray it plans the horse.
     </div>
     <div class="popup-footer">
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
-        <button type="submit" class="btn-primary"{% if not lot_days %} disabled{% endif %}>Save</button>
+        <button type="submit" class="btn-primary">Save</button>
     </div>
 </form>

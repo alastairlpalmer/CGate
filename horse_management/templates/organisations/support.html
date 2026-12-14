@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Support login - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Support login</h1>
+            <p class="page-subtitle">Cgate staff only. Open a yard to help it.</p>
+        </div>
+    </div>
+
+    <div class="card px-4 py-3 text-sm text-charcoal space-y-1">
+        <p>You see the yard as its Administrator. Invoices, costs, charges and Xero are view only.</p>
+        <p>It lasts at most {{ max_minutes }} minutes. The yard sees who opened it, when and why, in its audit log.</p>
+    </div>
+
+    {% if support %}
+    <form method="post" action="{% url 'support_end' %}" class="card px-4 py-3 flex items-center justify-between gap-3">
+        {% csrf_token %}
+        <p class="text-sm text-charcoal">A support login is open now.</p>
+        <button type="submit" class="btn-secondary">Close it</button>
+    </form>
+    {% endif %}
+
+    <form method="post" action="{% url 'support_start' %}" class="card px-4 py-3 space-y-3" data-testid="support-form">
+        {% csrf_token %}
+        <div>
+            <label for="support-yard" class="text-sm font-medium text-charcoal">Yard</label>
+            <select id="support-yard" name="organisation" class="form-input" required>
+                {% for yard in yards %}
+                <option value="{{ yard.pk }}">{{ yard.name }} ({{ yard.get_status_display }})</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="support-reason" class="text-sm font-medium text-charcoal">Reason</label>
+            <input id="support-reason" name="reason" class="form-input" required minlength="{{ min_reason }}" maxlength="300"
+                   placeholder="For example: the yard asked for help with its first invoice run">
+        </div>
+        <div>
+            <label for="support-minutes" class="text-sm font-medium text-charcoal">Minutes</label>
+            <input id="support-minutes" name="minutes" type="number" class="form-input" min="1" max="{{ max_minutes }}" value="30" required>
+        </div>
+        <button type="submit" class="btn-primary">Open the yard</button>
+    </form>
+</div>
+{% endblock %}

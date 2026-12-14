@@ -18,7 +18,7 @@ from django.utils import timezone
 from billing.models import ExtraCharge, ServiceItem, ServiceProvider
 from core.models import Horse, Owner, Role
 from core.permissions import is_provider_only
-from core.roles_testutils import assign_role, make_admin, make_user_with_access
+from core.roles_testutils import assign_role, make_admin, make_superuser, make_user_with_access
 from health.models import FarrierVisit, ProviderVisit
 
 User = get_user_model()
@@ -129,10 +129,11 @@ class StaffAreNotFencedTests(TestCase):
         self.assertContains(response, reverse('provider_visit_list'))
         self.assertNotContains(response, 'Ask the yard')
 
-    def test_superuser_without_a_role_gets_the_staff_page_too(self):
+    def test_superuser_with_the_administrator_role_gets_the_staff_page_too(self):
         # Reported on the live site: a superuser opening the QR code
         # address saw "Not linked yet" and read it as no permission.
-        superuser = User.objects.create_superuser('root', 'root@example.com', 'pw')
+        # (Since wave 2, step 4 a superuser has access only through a role.)
+        superuser = make_superuser('root', 'root@example.com', 'pw')
         self.client.force_login(superuser)
         for name in ('today', 'visit_list', 'price_list'):
             with self.subTest(page=name):

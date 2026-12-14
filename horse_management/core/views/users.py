@@ -10,10 +10,10 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from organisations.people import members
+from organisations.roles import role_in_yard, with_role
 
 from .. import audit, mfa
 from ..account_security import clear_lockout, is_locked_out, sign_out_everywhere
@@ -71,22 +71,24 @@ def _managers_excluding(user_pks):
 
     The single definition of "manager" behind every last-manager lockout
     guard (user demotion/deactivation here, role demotion/deletion in
-    roles.py). Superusers count; so does anyone whose role resolves to Full
-    on the ``users`` feature. The roles table is tiny, so resolving each
-    role in Python is fine.
+    roles.py): anyone whose role in this yard resolves to Full on the
+    ``users`` feature. A superuser counts only through their role. The
+    roles table is tiny, so resolving each role in Python is fine.
     """
     from ..models import Role
 
     manager_role_ids = [r.pk for r in Role.objects.all() if _grants_user_management(r)]
-    return members(User.objects.filter(is_active=True)).exclude(pk__in=user_pks).filter(
-        Q(is_superuser=True) | Q(role_assignment__role_id__in=manager_role_ids)
+    return with_role(
+        members(User.objects.filter(is_active=True)).exclude(pk__in=user_pks),
+        pk__in=manager_role_ids,
     )
 
 
 def _other_administrators(user):
-    """Active Administrators (superusers or the system role) other than ``user``."""
-    return members(User.objects.filter(is_active=True)).exclude(pk=user.pk).filter(
-        Q(is_superuser=True) | Q(role_assignment__role__is_system=True)
+    """Active Administrators (the system role in this yard) other than ``user``."""
+    return with_role(
+        members(User.objects.filter(is_active=True)).exclude(pk=user.pk),
+        is_system=True,
     )
 
 
@@ -101,17 +103,37 @@ def _is_last_administrator(user):
     return mfa.is_administrator(user) and not _other_administrators(user).exists()
 
 
+def _in_another_yard(user):
+    """True if ``user`` is also a member of a yard that is not the current one.
+
+    Their sign-in is then their own, not this yard's: this yard changes
+    only their role here, or removes them from here (wave 2, step 5).
+    Without this rule, yard B could set the password of yard A's
+    Administrator and sign in as them.
+    """
+    from organisations.fields import yard_or_default_id
+    from organisations.models import Membership
+
+    return (
+        Membership.objects.filter(user_id=user.pk)
+        .exclude(organisation_id=yard_or_default_id())
+        .exists()
+    )
+
+
 def _other_role_managers(user):
     return _managers_excluding([user.pk])
 
 
 def _user_history(user):
-    """Account events for ``user`` plus changes to their role assignment."""
-    from ..models import UserRole
-
+    """Account events for ``user`` plus changes to their role, that this
+    yard sees (``audit.yard_events``, ``audit.tracked_history``)."""
     return audit.merge(
         audit.events_for_user(user),
-        audit.history_of(UserRole.history.filter(user_id=user.pk), 'Role assignment'),
+        *(
+            audit.history_of(audit.tracked_history(path).filter(user_id=user.pk), 'Role assignment')
+            for path in ('core.UserRole', 'organisations.Membership')
+        ),
     )
 
 
@@ -146,6 +168,17 @@ def user_create(request):
             pass
         elif form.is_valid():
             user = form.save()
+            if form.existing_user is not None:
+                audit.record(
+                    AuditEvent.Action.USER_CREATED, request=request, target=user,
+                    detail=f"Already had a Cgate sign-in: added to this yard. Role: {form.cleaned_data['role']}",
+                )
+                messages.success(
+                    request,
+                    f"{user.email} already has a Cgate sign-in, so they use it for this yard too. "
+                    "They choose this yard from their account menu.",
+                )
+                return redirect('app_settings')
             audit.record(
                 AuditEvent.Action.USER_INVITED if form.sends_invite else AuditEvent.Action.USER_CREATED,
                 request=request, target=user, detail=f"Role: {form.cleaned_data['role']}",
@@ -179,11 +212,9 @@ def user_update(request, pk):
     mirroring the business-settings pattern on the settings page.
     """
     # Only a person of this yard (organisations/people.py).
-    target = get_object_or_404(
-        members(User.objects.select_related('role_assignment__role')), pk=pk
-    )
+    target = get_object_or_404(members(), pk=pk)
     is_self = target.pk == request.user.pk
-    current_role = getattr(getattr(target, 'role_assignment', None), 'role', None)
+    current_role = role_in_yard(target)
     is_admin = mfa.is_administrator(request.user)
     if (
         request.method == 'POST'
@@ -191,11 +222,23 @@ def user_update(request, pk):
         and (target.is_superuser or mfa.is_administrator(target))
     ):
         # Changing an Administrator's details, role or password would hand
-        # their access to someone who does not have it.
+        # their access to someone who does not have it. A superuser also
+        # reaches the Django admin, with or without a role.
         messages.error(request, "Only an Administrator can change an Administrator's account.")
         return redirect('user_update', pk=target.pk)
 
-    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, initial={
+    shared = _in_another_yard(target)
+    if request.method == 'POST' and shared and not (
+        {'save_details', 'remove_from_yard'} & set(request.POST)
+    ):
+        messages.error(
+            request,
+            "This person also works at another yard, so their sign-in is their own. "
+            "Here you can change their role in this yard, or remove them from this yard.",
+        )
+        return redirect('user_update', pk=target.pk)
+
+    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, account_locked=shared, initial={
         'first_name': target.first_name,
         'last_name': target.last_name,
         'email': target.email,
@@ -204,18 +247,35 @@ def user_update(request, pk):
     password_form = AdminSetPasswordForm(user=target)
 
     if request.method == 'POST':
-        if 'save_details' in request.POST:
-            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin)
+        if 'remove_from_yard' in request.POST:
+            if not shared:
+                messages.error(request, "This person works only at this yard: deactivate their account instead.")
+            elif is_self:
+                messages.error(request, "You can't remove yourself from this yard.")
+            elif _is_last_administrator(target):
+                messages.error(request, "This is the only Administrator. Make someone else an Administrator first.")
+            elif _is_manager(target) and not _other_role_managers(target).exists():
+                messages.error(request, "You can't remove the only user with access to Users & Roles.")
+            else:
+                from organisations.roles import remove_from_yard
+                remove_from_yard(target)
+                audit.record(
+                    AuditEvent.Action.USER_DEACTIVATED, request=request, target=target,
+                    detail='Removed from this yard. Their sign-in stays, for their other yard.',
+                )
+                messages.success(request, f"{target.email or target.username} removed from this yard.")
+                return redirect('app_settings')
+
+        elif 'save_details' in request.POST:
+            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin, account_locked=shared)
             if form.is_valid():
                 new_role = form.cleaned_data['role']
                 demoting = (
                     _is_manager(target)
-                    and not target.is_superuser
                     and not _grants_user_management(new_role)
                 )
                 losing_admin = (
-                    not target.is_superuser
-                    and not getattr(new_role, 'is_system', False)
+                    not getattr(new_role, 'is_system', False)
                     and _is_last_administrator(target)
                 )
                 if new_role != current_role and _role_above_own(request, form, new_role):
@@ -418,4 +478,5 @@ def user_update(request, pk):
         'mfa': mfa.mfa_status(target),
         'can_reset_mfa': mfa.is_administrator(request.user) and not is_self,
         'history_entries': _user_history(target),
+        'shared_account': shared,
     })

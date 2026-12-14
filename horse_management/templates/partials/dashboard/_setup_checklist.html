@@ -1,0 +1,26 @@
+{# A new yard's setup checklist (core/setup_checklist.py): while the yard is in its trial. #}
+<section class="card overflow-hidden" aria-labelledby="yard-setup-title" data-testid="setup-checklist">
+    <div class="section-header px-4 pt-3 flex items-center justify-between gap-3">
+        <h2 id="yard-setup-title" class="section-title">Set up your yard</h2>
+        <form method="post" action="{% url 'setup_checklist_hide' %}">
+            {% csrf_token %}
+            <button type="submit" class="text-sm text-sage underline">Hide this list</button>
+        </form>
+    </div>
+    <p class="px-4 pb-2 text-sm text-sage">Do these steps once. This list goes away when each step is done.</p>
+    <ol class="divide-y divide-light-sage border-t border-light-sage">
+        {% for step in setup_steps %}
+        <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+            {% if step.done %}
+            <span class="training-step is-done" aria-hidden="true">&#10003;</span>
+            <span class="flex-1 text-sm text-sage line-through">{{ step.label }}</span>
+            <span class="sr-only">Done</span>
+            {% else %}
+            <span class="training-step" aria-hidden="true">{{ forloop.counter }}</span>
+            <span class="flex-1 text-sm font-medium text-charcoal">{{ step.label }}</span>
+            <a href="{{ step.url }}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0 inline-flex items-center">{{ step.action }}</a>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+</section>
