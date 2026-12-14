@@ -98,6 +98,7 @@ VALID = {
     'health.BreedingRecord': {'ehv_reminders_sent': ''},  # a list of months, not text
     'core.FailedTask': {'resolved_at': None},  # open, so Settings lists it
     'core.HorsePhoto': {'thumb': 'photos/leak-test-thumb.jpg'},  # no thumbnail to make
+    'owner_updates.OwnerUpdate': {'owner': None},  # a horse's update: only a note has an owner
 }
 
 
