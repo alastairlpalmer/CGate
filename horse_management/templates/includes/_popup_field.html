@@ -1,8 +1,11 @@
 {% comment %}
 One field of the pop-up form (includes/popup_form.html). Context: field,
-popup_horse_id.
+popup_horse_id, popup_custom_field, popup_custom_field_template.
 {% endcomment %}
-{% if field.name == 'horse' and popup_horse_id %}
+{% if popup_custom_field and field.name == popup_custom_field %}
+    {# A box that the form draws itself (PopupFormMixin.popup_custom_field) #}
+    {% include popup_custom_field_template %}
+{% elif field.name == 'horse' and popup_horse_id %}
     <input type="hidden" name="horse" value="{{ popup_horse_id }}">
 {% elif field.field.widget.input_type == 'checkbox' %}
     <div class="sm:col-span-2 flex items-center min-h-[44px]">

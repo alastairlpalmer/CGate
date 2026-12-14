@@ -47,7 +47,6 @@ the owner or a date changes (invoicing/forms.py, PREVIEW_HTMX_ATTRS).
         </section>
     </div>
     <div class="popup-footer">
-        <a href="{{ request.get_full_path }}" hx-boost="false" class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         <button type="submit" class="btn-primary">Create invoice</button>
     </div>

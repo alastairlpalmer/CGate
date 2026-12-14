@@ -65,6 +65,28 @@ OWNER_FILTERS = (
     ('no-email', 'No email', False),
 )
 
+# The owner list's sorts (December 2026). A click on a column header sorts
+# by that column; a second click turns the order round. Each column starts
+# in the order a person wants first: names A to Z, the most horses, the
+# largest balance. The list opens on the most horses, for every yard.
+# key: (column, aria-sort, order_by)
+OWNER_SORTS = {
+    'name': ('name', 'ascending', ('name', 'pk')),
+    'name-desc': ('name', 'descending', ('-name', '-pk')),
+    'horses': ('horses', 'descending', ('-horse_count', 'name', 'pk')),
+    'horses-asc': ('horses', 'ascending', ('horse_count', 'name', 'pk')),
+    'balance': ('balance', 'descending', ('-balance', 'name', 'pk')),
+    'balance-asc': ('balance', 'ascending', ('balance', 'name', 'pk')),
+}
+OWNER_SORT_DEFAULT = 'horses'
+# column: (label, first sort, second sort, title of each, needs money access)
+OWNER_SORT_COLUMNS = (
+    ('name', 'Name', 'name', 'name-desc', ('Sort A to Z', 'Sort Z to A'), False),
+    ('horses', 'Horses', 'horses', 'horses-asc', ('Sort most horses first', 'Sort fewest horses first'), False),
+    ('balance', 'Balance', 'balance', 'balance-asc',
+     ('Sort largest balance first', 'Sort smallest balance first'), True),
+)
+
 
 class OwnerListView(FeatureAccessMixin, ListView):
     feature = 'owners'
@@ -93,7 +115,12 @@ class OwnerListView(FeatureAccessMixin, ListView):
 
     @property
     def sort(self):
-        return 'balance' if self.request.GET.get('sort') == 'balance' and self.shows_money else 'name'
+        """The sort key from the URL. An unknown key, or a balance sort for a
+        role that may not see money, gives the default."""
+        key = self.request.GET.get('sort', '')
+        if key not in OWNER_SORTS or (OWNER_SORTS[key][0] == 'balance' and not self.shows_money):
+            return OWNER_SORT_DEFAULT
+        return key
 
     def get_queryset(self):
         queryset = Owner.objects.archived() if self.showing_archived else Owner.objects.active()
@@ -130,9 +157,7 @@ class OwnerListView(FeatureAccessMixin, ListView):
         # The racing colours of each owner, for the picture beside the name
         # (core/owner_pictures.py), in the same query.
         queryset = queryset.select_related('racing_colours')
-        if self.sort == 'balance':
-            return queryset.order_by('-balance', 'name')
-        return queryset.order_by('name')
+        return queryset.order_by(*OWNER_SORTS[self.sort][2])
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -145,7 +170,7 @@ class OwnerListView(FeatureAccessMixin, ListView):
         return context
 
     def _filter_links(self):
-        """The filter chips and the sort link, each a URL that keeps the
+        """The filter chips and the sort headers, each a URL that keeps the
         search and the archived tab, and starts again at page 1."""
         def url(show, sort):
             params = self.request.GET.copy()
@@ -153,8 +178,8 @@ class OwnerListView(FeatureAccessMixin, ListView):
                 params.pop(key, None)
             if show:
                 params['show'] = show
-            if sort == 'balance':
-                params['sort'] = 'balance'
+            if sort != OWNER_SORT_DEFAULT:
+                params['sort'] = sort
             query = params.urlencode()
             return f'?{query}' if query else self.request.path
 
@@ -164,15 +189,25 @@ class OwnerListView(FeatureAccessMixin, ListView):
             {'label': label, 'url': url(key, sort), 'active': key == show}
             for key, label, needs_money in OWNER_FILTERS if self.shows_money or not needs_money
         ]
-        sort_link = None
-        if self.shows_money:
-            sort_link = {
-                'label': 'Sort A–Z' if sort == 'balance' else 'Largest balance first',
-                'url': url(show, 'name' if sort == 'balance' else 'balance'),
+        active_column, direction, _ = OWNER_SORTS[sort]
+        columns = {}
+        for column, label, first, second, titles, needs_money in OWNER_SORT_COLUMNS:
+            if needs_money and not self.shows_money:
+                continue
+            active = column == active_column
+            # The next click: the other order of the column in use, or the
+            # first order of another column.
+            following = second if sort == first else first
+            columns[column] = {
+                'label': label,
+                'url': url(show, following),
+                'active': active,
+                'direction': direction if active else '',
+                'title': titles[0] if following == first else titles[1],
             }
         return {
             'owner_filter_links': links,
-            'owner_sort_link': sort_link,
+            'owner_sort_columns': columns,
             'active_filter_label': next((link['label'] for link in links[1:] if link['active']), ''),
         }
 

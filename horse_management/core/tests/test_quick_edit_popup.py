@@ -38,16 +38,14 @@ class QuickEditTestCase(TestCase):
 
 class QuickEditFormTests(TestCase):
 
-    def test_quick_form_is_the_day_to_day_subset(self):
-        fields = list(QuickHorseForm.base_fields)
-        for name in ('name', 'sex', 'color', 'date_of_birth', 'foaled_year',
-                     'passport_number', 'has_passport', 'notes',
-                     'registered_name', 'microchip', 'ueln', 'country_of_birth'):
-            self.assertIn(name, fields)
-        # A stored age is replaced by a foaling year (one age rule, plan §6.1).
+    def test_quick_form_has_each_field_of_the_full_page_but_active(self):
+        from core.forms import HorseForm
+        fields = set(QuickHorseForm.base_fields)
+        # The sheet has no link to the full page, so each field is here.
         # No Active box: a departure goes through Depart (horse page review D2).
-        for name in ('photo', 'dam_name', 'sire_name', 'breeding', 'age', 'is_active'):
-            self.assertNotIn(name, fields)
+        self.assertEqual(set(HorseForm.base_fields) - fields, {'is_active'})
+        # A stored age is replaced by a foaling year (one age rule, plan §6.1).
+        self.assertNotIn('age', fields)
 
 
 class QuickEditGetTests(QuickEditTestCase):
@@ -63,11 +61,13 @@ class QuickEditGetTests(QuickEditTestCase):
         self.assertContains(response, 'value="Dobbin"')
         # Prefilled selects
         self.assertContains(response, '<option value="gelding" selected')
-        # The rest lives on the full page, one link away
-        self.assertContains(response, f'href="{self.full_url}"')
-        self.assertNotContains(response, 'name="photo"')
-        self.assertNotContains(response, 'name="breeding"')
-        self.assertNotContains(response, 'ownership_shares')
+        # The sheet has no link to the full page: the rest is here too.
+        self.assertNotContains(response, f'href="{self.full_url}"')
+        for name in ('photo', 'breeding', 'dam_name', 'sire_name', 'breeder'):
+            self.assertContains(response, f'name="{name}"')
+        self.assertContains(response, 'hx-encoding="multipart/form-data"')
+        self.assertContains(response, 'data-testid="quick-edit-owners-hint"')
+        self.assertNotContains(response, 'name="is_active"')
 
     def test_outside_the_sheet_it_redirects_to_the_full_edit_page(self):
         self.assertRedirects(self.client.get(self.url), self.full_url)
@@ -95,14 +95,16 @@ class QuickEditPostTests(QuickEditTestCase):
         texts = [str(m) for m in get_messages(follow_up.wsgi_request)]
         self.assertIn("Horse 'Dobbin II' updated successfully.", texts)
 
-    def test_untouched_fields_survive(self):
-        self.horse.dam_name = 'Daisy'
-        self.horse.breeding = 'By Storm out of Daisy'
-        self.horse.save()
-        self.client.post(self.url, self._data(name='Dobbin II'), **POPUP)
+    def test_the_dam_and_the_lineage_notes_are_saved_here(self):
+        """They were on the full page only. The sheet has no link to it."""
+        self.client.post(self.url, self._data(
+            name='Dobbin II', dam_name='Daisy', sire_name='Storm', breeder='Hill Stud',
+            breeding='By Storm out of Daisy',
+        ), **POPUP)
         self.horse.refresh_from_db()
-        self.assertEqual(self.horse.dam_name, 'Daisy')
-        self.assertEqual(self.horse.breeding, 'By Storm out of Daisy')
+        self.assertEqual(
+            (self.horse.dam_name, self.horse.sire_name, self.horse.breeder, self.horse.breeding),
+            ('Daisy', 'Storm', 'Hill Stud', 'By Storm out of Daisy'))
 
     def test_invalid_form_re_renders_in_the_sheet(self):
         response = self.client.post(self.url, self._data(name=''), **POPUP)

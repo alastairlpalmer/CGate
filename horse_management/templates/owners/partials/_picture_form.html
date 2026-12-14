@@ -38,10 +38,6 @@ Context: owner, form, picture (core.owner_pictures.Picture), in_popup.
     </div>
 
     <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
-        {% if in_popup %}
-        {# hx-boost="false": inside this form a boosted link would inherit hx-target="#popup-body" #}
-        <a href="{% url 'owner_picture' owner.pk %}" hx-boost="false" class="popup-full-link">Open the full form</a>
-        {% endif %}
         {% if picture.kind == 'picture' %}
         <button type="submit" name="remove" value="1" class="btn-ghost mr-auto text-error-red" formnovalidate data-testid="owner-picture-remove">Remove</button>
         {% endif %}
