@@ -1,11 +1,12 @@
 {% comment %}
 Quick Edit form — pop-up sheet only (the trigger's href goes to the full
-Edit page, which the view also redirects to outside the sheet). Holds the
-fields people change day to day; profile picture, dam/sire, breeding and
-ownership shares live on the full page, one link away.
+Edit page, which the view also redirects to outside the sheet). Holds
+each box of the full page but "Active": the sheet has no link to the
+full page. Owners are changed in the Owners pop-up of the horse page.
 {% endcomment %}
 <form method="post" action="{% url 'horse_quick_edit' horse.pk %}"
-      hx-post="{% url 'horse_quick_edit' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false">
+      hx-post="{% url 'horse_quick_edit' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+      enctype="multipart/form-data" hx-encoding="multipart/form-data">
     {% csrf_token %}
 
     <div class="px-4 py-3 space-y-3">
@@ -33,19 +34,22 @@ ownership shares live on the full page, one link away.
                 {% include "includes/form_field.html" with field=form.country_of_birth %}
                 {% include "includes/form_field.html" with field=form.breed %}
                 {% include "includes/form_field.html" with field=form.height %}
+                {% include "includes/form_field.html" with field=form.breeder %}
                 {% include "includes/form_field.html" with field=form.markings span="2" %}
+                {% include "includes/form_field.html" with field=form.dam_name label="Dam (Mother)" %}
+                {% include "includes/form_field.html" with field=form.sire_name %}
+                {% include "includes/form_field.html" with field=form.photo label="Profile picture" span="2" help="The picture shown next to the horse's name." %}
             </div>
         </fieldset>
 
         <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 border-t border-light-sage pt-3">
+            {% include "includes/form_field.html" with field=form.breeding span="2" help="Free text sire/dam information" %}
             {% include "includes/form_field.html" with field=form.notes span="2" help="Special notes, for example first winter, lame, needs a rug" %}
         </div>
         {% include "horses/partials/_identity_datalists.html" %}
 
-        <p class="text-xs text-sage border-t border-light-sage pt-3">
-            Profile picture, dam and sire, lineage notes and ownership are on the
-            {# hx-boost="false": inside the form this link would otherwise inherit hx-target="#popup-body" and load the page into the sheet #}
-            <a href="{% url 'horse_update' horse.pk %}" class="link" hx-boost="false">full edit page</a>.
+        <p class="text-xs text-sage border-t border-light-sage pt-3" data-testid="quick-edit-owners-hint">
+            To change the owners, close this panel and select Owners on the page of the horse.
         </p>
     </div>
 

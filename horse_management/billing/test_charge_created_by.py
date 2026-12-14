@@ -164,12 +164,15 @@ class ChargeHistoryTests(ChargeCreatedByBase):
         self.assertContains(response, 'data-testid="history-panel"')
         self.assertEqual(len(response.context['history_entries']), 2)
 
-    def test_the_pop_up_has_no_history(self):
+    def test_the_pop_up_has_the_history_also(self):
+        """The sheet has no link to the full page, so it shows the page."""
         response = self.client.get(
             reverse('charge_update', args=[self.charge.pk]), HTTP_HX_REQUEST='true',
             HTTP_HX_TARGET='popup-body',
         )
-        self.assertNotIn('history_entries', response.context)
+        self.assertContains(response, 'class="popup-page"')
+        self.assertContains(response, 'data-testid="history-panel"')
+        self.assertTrue(response.context['history_entries'])
 
     def test_the_add_page_has_no_history(self):
         response = self.client.get(reverse('charge_create'))

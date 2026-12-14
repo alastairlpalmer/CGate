@@ -17,6 +17,9 @@
         <form id="charge-form" method="post" enctype="multipart/form-data" class="divide-y divide-light-sage">
             {% csrf_token %}
 
+            {# In the pop-up sheet: what the form is for (PopupFormMixin.popup_intro). #}
+            {% if popup_intro %}<p class="px-4 pt-3 text-sm text-charcoal-light">{{ popup_intro }}</p>{% endif %}
+
             {% if form.non_field_errors %}
               <div class="mb-4 p-3 bg-error-red-50 border border-error-red/20 rounded text-sm text-error-red">
                 {% for error in form.non_field_errors %}
@@ -126,6 +129,12 @@
                           <p id="{{ form.description.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.description.errors.0 }}</p>
                         {% endif %}
                     </div>
+                    {% if form.split_by_ownership %}
+                    {# Was in the short form of the pop-up sheet only. #}
+                    <div class="sm:col-span-2 flex items-center min-h-[44px]">
+                        {% include "includes/form_field.html" with field=form.split_by_ownership %}
+                    </div>
+                    {% endif %}
                     <div class="sm:col-span-2">
                         <label for="id_notes" class="block text-sm font-medium text-charcoal">Notes</label>
                         {{ form.notes }}

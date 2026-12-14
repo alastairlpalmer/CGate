@@ -34,8 +34,7 @@ async function run(kind) {
     const close = await page.locator('#popup-panel .popup-close').boundingBox();
     const title = await page.locator('#popup-title').boundingBox();
     check(t('Close is at the top left, above the title'), close.x - box.x < 40 && close.y < title.y, JSON.stringify([close, title]));
-    const href = await page.locator('[data-testid="popup-full-form"]').getAttribute('href');
-    check(t('the icon at the top right goes to the full form'), href === '/billing/providers/add/', href);
+    check(t('the panel has no icon to the full form'), (await page.locator('[data-testid="popup-full-form"]').count()) === 0);
   }
   check(t('the title of the sheet is the name of the form'), (await page.locator('#popup-title').textContent()).trim() === 'Add provider');
   check(t('the heading of the page does not show in the sheet'), await page.locator('#popup-body .page-title').isHidden());

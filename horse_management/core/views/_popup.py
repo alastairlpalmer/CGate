@@ -65,10 +65,27 @@ class PopupFormMixin:
     # fields hid them (docs/MOBILE_APP_PLAN.md, C8). A field that must be
     # filled in is never put there. Empty: every field shows, as before.
     popup_main_fields = ()
+    # True: the sheet shows the page of the form, not the short form. For
+    # a form whose page has parts that the short form cannot draw (the
+    # delete card of a stay, the horse list of a charge). The sheet has no
+    # link to the full page, so the sheet must have all of it.
+    # PopupPageMiddleware puts the page in the sheet.
+    popup_full_page = False
+    # The name of one field that a template draws in place of the usual
+    # box, where the field is in the grid or under "More details" (the Vet
+    # box of a vaccination, with its "Add new vet").
+    popup_custom_field = ''
+    popup_custom_field_template = ''
+
+    @property
+    def in_sheet(self):
+        """The pop-up sheet asked for this view."""
+        return is_popup_request(self.request)
 
     @property
     def in_popup(self):
-        return is_popup_request(self.request)
+        """The sheet asked, and the answer is the short form."""
+        return self.in_sheet and not self.popup_full_page
 
     def get_template_names(self):
         if self.in_popup:
@@ -91,8 +108,11 @@ class PopupFormMixin:
         context['popup_extra_template'] = self.popup_extra_template
         context['popup_main_extra_template'] = self.popup_main_extra_template
         context['popup_main_extra_at'] = self.popup_main_extra_at
+        context['popup_custom_field'] = self.popup_custom_field
+        context['popup_custom_field_template'] = self.popup_custom_field_template
         context['popup_deferred_fields'] = list(self.popup_deferred_fields)
-        context['popup_intro'] = self.popup_intro if self.in_popup else ''
+        # The page of a form in the sheet can show the intro also.
+        context['popup_intro'] = self.popup_intro if self.in_sheet else ''
         context['popup_intro_template'] = self.popup_intro_template if self.in_popup else ''
         empty = self._popup_empty_fields(context.get('form'))
         context['popup_empty_fields'] = empty
@@ -144,9 +164,9 @@ class PopupFormMixin:
 
     def form_valid(self, form):
         response = super().form_valid(form)
-        if not self.in_popup:
+        if not self.in_sheet:
             return response
-        if self.popup_add_another and 'save_and_add' in self.request.POST:
+        if self.in_popup and self.popup_add_another and 'save_and_add' in self.request.POST:
             # Saved: hand back a clean form in the same sheet. The messages
             # the view queued show together on the final refresh.
             self.object = None

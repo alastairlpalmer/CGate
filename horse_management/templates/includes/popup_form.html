@@ -3,8 +3,8 @@ Generic form body for the pop-up sheet, rendered by any view that mixes in
 core.views._popup.PopupFormMixin. Every visible field is laid out on a
 two-column grid (textareas, the horse picker and descriptions span both);
 a ?horse= deep link hides the horse picker because the sheet's title
-already names the horse. The full page stays one link away for anything
-the generic layout leaves out (inline add-a-vet, archive/delete controls).
+already names the horse. The sheet has no link to the full page: a form
+whose page has more than this layout sets PopupFormMixin.popup_full_page.
 {% endcomment %}
 <form method="post" action="{{ request.get_full_path }}"
       hx-post="{{ request.get_full_path }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
@@ -87,9 +87,6 @@ the generic layout leaves out (inline add-a-vet, archive/delete controls).
     </div>
 
     <div class="popup-footer">
-        {# hx-boost="false": inside this form a boosted link would inherit hx-target="#popup-body" #}
-        <a href="{{ request.get_full_path }}" hx-boost="false"
-           class="popup-full-link">Open the full form</a>
         <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
         <button type="submit" class="btn-primary">{{ popup_submit_label }}</button>
         {# With "More details", this button is in there: the footer is one row. #}
