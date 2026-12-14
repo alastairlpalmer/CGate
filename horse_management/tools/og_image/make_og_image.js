@@ -41,6 +41,7 @@ const PAGES = [
     { out: 'og/horse-co-ownership-billing.jpg', title: 'Billing co-owners of a horse', line: 'Livery and extras split by share. Every penny billed.', shot: 'office.jpg' },
     { out: 'og/your-data.jpg', title: 'Your data', line: 'Backed up every night. A login for each person. Yours to export.' },
     { out: 'og/polo-yard-software.jpg', title: 'Polo yard software', line: 'Your ponies, fields and patrons, in one place.', shot: 'locations.jpg' },
+    { out: 'og/help-centre.jpg', title: 'Cgate help centre', line: 'Step-by-step guides for you and your team.' },
 ];
 const MAX_BYTES = 150 * 1024;
 

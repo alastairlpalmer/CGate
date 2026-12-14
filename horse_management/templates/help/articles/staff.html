@@ -9,7 +9,7 @@
     <li>Select <strong>Save</strong>.</li>
 </ol>
 <p>A member of staff does not need a login. To let a person sign in, add a user in <strong>Settings</strong>, <strong>Users</strong>, then select that login on their Staff page. What a login can open is set by its role.</p>
-<p>With Training on, tick <strong>Also a rider</strong> to add the person to the riders too.</p>
+{% if not public_help %}<p>With Training on, tick <strong>Also a rider</strong> to add the person to the riders too.</p>{% endif %}
 
 <h2 id="certificates">Add a certificate</h2>
 <ol class="help-steps">

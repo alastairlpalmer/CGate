@@ -1,0 +1,36 @@
+{% extends "marketing/base.html" %}
+{% comment %}
+The help centre (content.HELP_CENTRE, your request of 14 December 2026):
+the app's guides that a visitor can read, in the app's groups. Each card
+opens the guide (help_guide.html).
+{% endcomment %}
+{% block title %}{{ help.title }}{% endblock %}
+{% block og_title %}{{ help.title }}{% endblock %}
+{% block description %}{{ help.description }}{% endblock %}
+{% block og_description %}{{ help.description }}{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title=help.heading intro=help.intro %}
+
+<section class="bg-white" aria-label="Help guides">
+    <div class="mk-container mk-section space-y-10 sm:space-y-14">
+        {% for group in groups %}
+        <div>
+            <h2 id="group-{{ forloop.counter }}" class="mk-h3">{{ group.name }}</h2>
+            <ul class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-labelledby="group-{{ forloop.counter }}">
+                {% for guide in group.guides %}
+                <li>
+                    <a href="{% url 'marketing:help_guide' guide.slug %}" class="mk-lift flex h-full flex-col rounded-2xl bg-parchment/60 p-5 ring-1 ring-charcoal/10 hover:ring-forest/40">
+                        <span class="font-heading text-lg font-semibold text-charcoal">{{ guide.title }}</span>
+                        <span class="mt-1 leading-relaxed text-charcoal-light">{{ guide.summary }}</span>
+                    </a>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+        <p class="max-w-2xl text-charcoal-light">Cannot find what you need? <a href="{% url 'marketing:contact' %}" class="mk-link">Ask us</a>. We reply within 1 working day.</p>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" with cta_title="See Cgate with your own yard" cta_line="We set you up and move your data in for you." %}
+{% endblock %}

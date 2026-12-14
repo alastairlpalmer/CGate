@@ -97,6 +97,16 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### Help centre (your request of 14 December 2026: "make some help articles public")
+
+A public help centre, [`/help-centre/`](https://c-gate.app/help-centre/), linked from the footer of every page. It shows 15 of the app's 18 guides (`core/help.py`), each at `/help-centre/<slug>/`, in the app's groups. The words are the app's own guide templates (`templates/help/articles/`), so the site and the app always say the same thing (`marketing/help_centre.py`). Each guide has a list of the guides at the side, breadcrumbs (BreadcrumbList data), its questions as FAQPage data and one shared share picture.
+
+- **Not public:** Training (off in production), Breeding (the site calls it "coming very soon") and Getting started (its sidebar and dashboard lines name both).
+- A public guide renders with `public_help=True`. Five lines about Training and Breeding are in `{% if not public_help %}` (Health, Staff, Owners, Users and roles, Horses), so a signed-in user still sees them.
+- A link from one guide to another goes to the public page of that guide. A link to a guide that is not public becomes plain words.
+- The example horse names in the Horses guide are now invented (Bramble, Hilltop Bramble, Copper Ridge).
+- **Fixed at the same time:** `robots.txt` did not allow `/your-data/`, so crawlers could not read it. The `Allow` lines are now made from the sitemap's list (`search.ROBOTS_ALLOW`), and a test checks every page in the sitemap.
+
 ### Polo yards (your request of 13 December 2026)
 
 A search page, [`/polo-yard-software/`](https://c-gate.app/polo-yard-software/), built as the racing page: the same picture (now `_topic_visual.html`, from each page's "example"), with a barn of ponies and its moves, a quick update to a patron about three ponies, and the patron's November bill (3 ponies at 30 days of £45.00: £4,050.00). Your ponies and fields; your patrons and owners; three steps; Training, coming very soon (chukka planning is part of it); the Locations and Invoices films; the price; seven questions with honest answers ("Does Cgate plan chukkas and lots? Not yet."). Its own share picture, in the sitemap, the footer and "Read next". All true of the app today; names and amounts invented.
