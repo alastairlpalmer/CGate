@@ -1,0 +1,64 @@
+name: iPhone app
+
+# Compiles the iPhone app (ios-app/) for the iOS simulator, with no
+# signing, so a mistake in the Swift code shows on the pull request and
+# not first on the Mac. It does not make a build for TestFlight: that is
+# done on a Mac with Xcode (ios-app/README.md).
+#
+# It runs only when ios-app/ or this file changes. A macOS runner uses the
+# Actions minutes of a private repository 10 times faster than Linux, and
+# a run takes about 5 to 10 minutes.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compile for the simulator
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: ios-app/package-lock.json
+
+      - name: Install the Capacitor packages
+        run: npm ci
+
+      - name: Copy the settings and the local pages into the Xcode project
+        run: npx cap sync ios
+
+      - name: Show the Xcode version
+        run: xcodebuild -version
+
+      - name: Compile
+        run: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
