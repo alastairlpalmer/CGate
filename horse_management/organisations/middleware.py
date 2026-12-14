@@ -207,7 +207,11 @@ class CurrentOrganisationMiddleware:
         paused = paused_response(request)
         if paused is not None:
             return paused
-        with organisation_context(organisation_id):
+        from .modules import request_yard
+
+        # The yard row loaded above: the module switches read it with no
+        # query (organisations/modules.py).
+        with organisation_context(organisation_id), request_yard(getattr(request, 'organisation', None)):
             response = self.get_response(request)
         # A view may have chosen the yard of its row (use_yard_of).
         organisation_id = request.organisation_id

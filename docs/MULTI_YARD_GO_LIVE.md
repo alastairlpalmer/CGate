@@ -399,9 +399,10 @@ a time. The yard's own people cannot see or change the switch.
 2. Tick or clear **Racing**. Click **Save**.
 3. The history keeps who did it and when.
 
-The yard sees the change within 1 minute. Racing shows only while the
-server switch `RACING_ENABLED` is also on (it is on by default). Off, no
-yard sees racing.
+The yard's pages change at once. Its background messages (the daily
+summary) can take up to 1 minute. Racing shows only while the server
+switch `RACING_ENABLED` is also on (it is on by default). Off, no yard
+sees racing.
 
 Each yard that existed on 14 December 2026 has racing on. A new yard
 starts with it off.

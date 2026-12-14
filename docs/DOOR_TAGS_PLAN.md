@@ -263,7 +263,7 @@ Built on 14 December 2026. Racing shows in a yard only when both switches are on
 |---|---|
 | The yard's switch. A new yard starts with racing off. Organisation 1 (the first yard on a new server) starts with it on. | `organisations/models.py` |
 | The migration turns racing on for each yard that existed then, so nothing changed for them. | `organisations/migrations/0005_racing_switch.py` |
-| `module_on('racing')`: both switches, for the current yard. The answer is cached for each yard for 60 seconds. A save of the yard clears its cache in that process; another server process sees the change within 60 seconds. | `organisations/modules.py`, `organisations/signals.py` |
+| `module_on('racing')`: both switches, for the current yard. In a request it reads the yard row that the middleware already loaded: no query, and a change shows on the next page. A background task reads a cache (60 seconds for each yard); a save of the yard clears it in that process, and another process sees the change within 60 seconds. | `organisations/modules.py`, `organisations/middleware.py`, `organisations/signals.py` |
 | Every racing check uses it: the pages (404 when off), the owner card, the horse menu, the barn button, the bulk bar, the Settings card, the January reminder, and the **Door tags** notification topic. | `racing/access.py`, `notifications/topics.py` |
 | The switch on the yard's page, on the new-yard form, in the list of yards (a column and a filter) and in the history | `organisations/admin.py` |
 | Tests: the switch in each yard, the server switch, the cache, the migration, the admin, a yard Administrator cannot change it, every racing page with the yard's switch off | `organisations/tests/test_modules.py`, `racing/tests.py` |

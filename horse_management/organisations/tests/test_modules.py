@@ -77,6 +77,22 @@ class ModuleTests(CacheClearedMixin, TestCase):
         self.assertTrue(module_on('racing', self.yard_b.pk))
         self.assertTrue(module_on('racing', self.yard_a.pk))
 
+    def test_in_a_request_it_reads_the_loaded_yard_with_no_query(self):
+        from organisations.modules import request_yard
+
+        # The row as the request loaded it; the database still says off.
+        self.yard_b.racing_enabled = True
+        with organisation_context(self.yard_b), request_yard(self.yard_b), self.assertNumQueries(0):
+            self.assertTrue(module_on('racing'))
+
+    def test_a_loaded_row_of_another_yard_is_not_used(self):
+        from organisations.modules import request_yard
+
+        yard_c = Organisation.objects.create(name='Yard C', slug='yard-c')
+        self.yard_b.racing_enabled = True
+        with organisation_context(yard_c), request_yard(self.yard_b):
+            self.assertFalse(module_on('racing'))
+
     def test_the_migration_turns_racing_on_for_the_yards_that_exist(self):
         migration = import_module('organisations.migrations.0005_racing_switch')
         migration.racing_on_for_existing_yards(apps, SimpleNamespace(connection=SimpleNamespace(alias='default')))

@@ -11,12 +11,17 @@ Each module has:
   whatever the yard's field says.
 
 ``module_on(key)`` reads the current yard's field (organisation 1's with no
-current yard, as the yard settings do: organisations/yard_settings.py).
-The fields are cached for each yard for CACHE_SECONDS. A save of the yard
-clears its key in this process at once; another process sees the change
-when its copy runs out.
+current yard, as the yard settings do: organisations/yard_settings.py):
+
+- in a request, from the yard row that the middleware loaded for the
+  request (``request_yard``): no query, and a change shows on the next page;
+- else (a task, a command) from the cache: the fields are cached for each
+  yard for CACHE_SECONDS. A save of the yard clears its key in this process
+  at once; another process sees the change when its copy runs out.
 """
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 
 from django.conf import settings
@@ -39,6 +44,20 @@ MODULES = (
     Module('racing', 'Racing', 'racing_enabled', 'RACING_ENABLED'),
 )
 BY_KEY = {module.key: module for module in MODULES}
+
+# The yard row that the request loaded (organisations/middleware.py).
+_request_yard = ContextVar('cgate_request_yard', default=None)
+
+
+@contextmanager
+def request_yard(organisation):
+    """While the block runs, ``module_on`` reads ``organisation`` (a loaded
+    Organisation, or None) with no query when it is the current yard."""
+    token = _request_yard.set(organisation)
+    try:
+        yield
+    finally:
+        _request_yard.reset(token)
 
 
 def cache_key(organisation_id):
@@ -72,6 +91,9 @@ def module_on(key, organisation_id=None):
         from .fields import yard_or_default_id
 
         organisation_id = yard_or_default_id()
+    row = _request_yard.get()
+    if row is not None and row.pk == organisation_id:
+        return bool(getattr(row, module.field, False))
     return bool(_fields_of(organisation_id).get(module.field, False))
 
 
