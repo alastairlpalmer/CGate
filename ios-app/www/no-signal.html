@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<!--
+  The app's "No signal" page (docs/TESTFLIGHT_PLAN.md, item N3).
+
+  The app shows it when a page of the web app cannot load because the
+  phone has no connection (ios/App/App/WebViewGuard.swift). It is in the
+  app, so it needs nothing from the network: no files, no fonts.
+  "?to=" is the page to open again.
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No signal - C-Gate</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #F5F2EA;
+    color: #2C2C2C;
+    font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+    box-sizing: border-box;
+    text-align: center;
+  }
+  main { max-width: 22rem; }
+  svg { width: 48px; height: 48px; color: #3D5A63; }
+  h1 { font-size: 24px; margin: 16px 0 8px; }
+  p { margin: 0 0 8px; }
+  button {
+    margin-top: 24px;
+    min-height: 48px;
+    padding: 0 32px;
+    border: 0;
+    border-radius: 12px;
+    background: #3D5A63;
+    color: #FFFFFF;
+    font: inherit;
+    font-weight: 600;
+  }
+  button:active { opacity: 0.8; }
+  .quiet { color: #5C6B66; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M8.288 15.038a5.25 5.25 0 017.424 0M5.106 11.856a9.72 9.72 0 012.52-1.84m3.106-1.02a9.75 9.75 0 018.162 2.86M1.924 8.674a14.2 14.2 0 013.2-2.37m3.42-1.32c4.74-1.18 9.98.05 13.532 3.69M12.53 18.22l-.53.53-.53-.53a.75.75 0 011.06 0z"/></svg>
+  <h1>No signal</h1>
+  <p>C-Gate cannot connect. Make sure that the phone has a signal or Wi-Fi.</p>
+  <p class="quiet">The page opens again when the signal comes back.</p>
+  <button type="button" id="again">Try again</button>
+</main>
+<script>
+(function () {
+  // Open only a web address (https), never a script or a local file.
+  var target = null;
+  try {
+    var to = new URL(new URLSearchParams(window.location.search).get('to'));
+    if (to.protocol === 'https:') target = to.href;
+  } catch (err) {
+    target = null;
+  }
+  var busy = false;
+  function again() {
+    if (busy) return;
+    busy = true;
+    // If nothing opens (for example a second failure), the button works again.
+    window.setTimeout(function () { busy = false; }, 3000);
+    if (target) {
+      // Replace this page, so "back" does not come back to it.
+      window.location.replace(target);
+    } else {
+      window.history.back();
+    }
+  }
+  document.getElementById('again').addEventListener('click', again);
+  window.addEventListener('online', again);
+})();
+</script>
+</body>
+</html>

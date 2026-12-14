@@ -75,6 +75,13 @@ jobs:
         run: |
           npm audit --json > npm-audit.json || true
           node tools/npm_audit_check.js < npm-audit.json
+      - name: npm audit (iPhone app, ios-app/)
+        # The Capacitor packages of the iPhone app (ios-app/package-lock.json),
+        # with the same check script.
+        working-directory: ios-app
+        run: |
+          npm audit --json > npm-audit.json || true
+          node ../horse_management/tools/npm_audit_check.js < npm-audit.json
 
   static-analysis:
     name: Bandit static analysis

@@ -20,7 +20,10 @@ sections below are updated to match.
 
 Step B of the work (the server and page part of the Google sign-in sheet,
 N1) is built: see "The Google sign-in sheet: what is built" in section
-4.2. The Apple account (step 0) is next for the owner.
+4.2. Step C, the shell in `ios-app/`, is written: see "The shell: what is
+built" in section 4.3, and the build guide in
+[`ios-app/README.md`](../ios-app/README.md). The Apple account (step 0)
+and the first build on a Mac are next for the owner.
 
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
@@ -150,9 +153,11 @@ and no list of addresses in the app.
 | A yard code on the first start | Not needed with one platform. Keep it in mind only if a large customer asks for its own database later (`MULTI_TENANCY_PLAN.md`, section 5.10). |
 | **One address, the sign-in finds the yard** | **Use this.** |
 
-For staging and for a temporary install before go-live, the internal
-test builds can have a hidden setting that changes the address. The
-build for other farms has none.
+For staging and for a temporary install before go-live, a separate
+internal test build opens another address. The address is chosen when
+the build is made (`CGATE_APP_URL`, `ios-app/README.md`), so no build has
+a setting that changes it. The build for other farms opens only the
+platform address.
 
 ### 2.5 The address
 
@@ -166,6 +171,9 @@ This is decision 3 of `MULTI_TENANCY_PLAN.md`, and it is now urgent.
   the address, so they change then: installed web apps and their push
   subscriptions, the Xero and Google redirect addresses, saved sign-ins
   and bookmarks. Staff sign in again one time.
+- The iPhone app opens `c-gate.app` until go-live. At go-live, change
+  `DEFAULT_ADDRESS` in `ios-app/capacitor.config.js` to
+  `https://app.c-gate.app` and upload a new build.
 
 ## 3. TestFlight
 
@@ -246,7 +254,7 @@ to make the first build correct. "For the App Store" is the full fix.
 | N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | Do not register the worker in the app. The shell shows its own "No signal" screen. | The same. |
 | N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | One check, `isNativeApp()`. The shell adds `CgateApp/<version>` to its user agent; the server and the scripts read it. It only changes what shows. It is not a security check. Half a day. | The same, plus `app_display: native` in the usage events. |
 | N5 | **Files** (`core/downloads.py`: PDF, CSV, ZIP; `static/js/share_file.js`) | `WKWebView` does not handle a download as Safari does. The share sheet for a PDF may not open. | Test on a phone (section 7). The yard staff seldom download files; the office uses a computer. | If it fails: the shell's share and file plugins. 1 to 2 days. |
-| N6 | **Links out**: 31 `target="_blank"` links and 26 `tel:` and `mailto:` links in `templates/` | **Call** and **Email** on an owner must open the phone and the mail app. A link to another site must open in Safari and not trap the person in the app. | A shell setting, then test each kind. | The same. |
+| N6 | **Links out**: 31 `target="_blank"` links and 26 `tel:` and `mailto:` links in `templates/` | **Call** and **Email** on an owner must open the phone and the mail app. A link to another site must open in Safari and not trap the person in the app. | **Built in the shell** (`WebViewGuard.swift`): `tel:`, `mailto:` and links to other sites open the phone, the mail app or Safari. A new-tab link to a page of the web app (invoice PDF, document, certificate, photo) opens in the app, because Safari does not have the app's sign-in. One case is not covered: a form that opens a new tab (`formtarget="_blank"`, "Save and open PDF" on a racing door tag) goes to Safari. Test each kind (section 7). | The same. |
 | N7 | **Permissions** | iOS needs one line of text for each: camera (photos), photo library, location (maps, "Near you") and microphone (C-vet voice notes). With no text, the app stops when the feature is used. | Write the 4 lines in the shell. | The same. |
 | N8 | **How long a sign-in lasts** (`SESSION_COOKIE_AGE` 7 days, `SESSION_ABSOLUTE_AGE` 30 days) | The same as now, but it feels worse in an app. The app keeps its own sign-in, apart from Safari's, so each person signs in one more time. | No change. | Decision D1 of `MOBILE_APP_PLAN.md`: longer for a phone, then Face ID or passkeys. |
 | N9 | **Xero connection and other set-up** | Xero's sign-in inside the app may not work. | Do the set-up on a computer. Hide **Connect Xero** in the app. | The same. |
@@ -314,7 +322,9 @@ CgateAuth.signIn({ url, callbackScheme }) -> Promise<{ url }>
   address that closed the sheet.
 - It rejects with the code `cancelled` when the person closes the sheet.
   Any other failure rejects with another code.
-- The app registers `app.cgate.yard` as its URL scheme.
+- The app does not register `app.cgate.yard` as a URL scheme: the sheet
+  catches the address itself, and no other app can open it. (Changed in
+  step C.)
 
 **Google Cloud console.** No change for the app: the sheet uses the web
 redirect address. When the platform moves to `app.c-gate.app`, add
@@ -341,6 +351,28 @@ redirect URIs.
 - **What can be written here and what needs a Mac:** the shell code and
   every change to the web app can be written and tested in this
   repository. The build, the signing and the upload need Xcode on a Mac.
+
+#### The shell: what is built (14 December 2026)
+
+Capacitor 9.2, in `ios-app/`. The build guide is
+[`ios-app/README.md`](../ios-app/README.md).
+
+| Part | Where |
+|---|---|
+| The address: `https://c-gate.app/?source=app` until go-live, the same start as the web app on the Home Screen. A staging build sets `CGATE_APP_URL` when it is made. | `capacitor.config.js` |
+| `CgateApp/<version>` at the end of the user agent (N4). The version is the app's version in Xcode. | `ios/App/App/CgateBridgeViewController.swift` |
+| The `CgateAuth` plugin: the Google sign-in sheet (N1), with the contract in section 4.2. It opens only an `https` address on the app's own host, and only with the app's own scheme. | `ios/App/App/CgateAuthPlugin.swift` |
+| "No signal" (N3): a page that cannot load for lack of a connection shows the app's own page, which opens the page again when the signal comes back. A form that cannot go stays on the page, with a message. Other failures (a stopped load) show nothing. Capacitor's `errorPath` is not used: it shows its page for every failure. | `ios/App/App/WebViewGuard.swift`, `www/no-signal.html` |
+| New-tab links (N6), see the table in section 4.2. | `ios/App/App/WebViewGuard.swift` |
+| The back swipe (test 11). | `CgateBridgeViewController.swift` |
+| The 4 permission texts (N7), `ITSAppUsesNonExemptEncryption` = NO, iPhone only, light mode only. | `ios/App/App/Info.plist`, `project.pbxproj` |
+| The page starts under the status bar, as in the web app on the Home Screen. At the bottom it goes to the edge, and the CSS keeps the space for the home bar. | `ios/App/App/App.swift` |
+| Icon and start picture, from the web app's icons. | `scripts/make_images.py` |
+| A GitHub check compiles the app for the simulator when `ios-app/` changes. It runs on a macOS runner, which uses the Actions minutes of a private repository 10 times faster. | `.github/workflows/ios.yml` |
+
+Not in the shell, for step A (the web app): hide the Phone column of the
+notifications, the install card, the service worker and **Connect Xero**
+when the user agent has `CgateApp/` (N2, N3, N4, N9).
 
 ## 5. Only for the App Store (later)
 
@@ -399,10 +431,15 @@ time that those tests run on a real phone.
    app open?
 9. Tap a link to another site. Does it open in Safari? Can you come back?
 10. Open an invoice and tap **Download PDF**. Does the share sheet open?
+    Open a document and a certificate. Do they open in the app (not in
+    Safari with the sign-in page)? Does a swipe from the left edge come
+    back?
 11. Swipe from the left edge. Does it go back one page? If not, turn on
     the back swipe in the shell.
 12. Turn on flight mode and open the app. Does "No signal" show? Turn it
-    off. Does the page load?
+    off. Does the page load? With flight mode on, tap a link: does
+    "No signal" show? Fill in a form and tap Save: does the message
+    "No signal" show, with your typing still on the page?
 13. Leave the app in the background for more than 5 minutes. Does the
     page load again when you come back?
 14. Set the phone's text size to large. Does the layout hold?
@@ -410,8 +447,8 @@ time that those tests run on a real phone.
     with our text?
 16. In the profile, is the Phone column of the notifications hidden?
 17. Is the "Use Cgate as an app" card hidden on the dashboard?
-18. An internal build: change the address to staging in the hidden
-    setting. Does staging open, signed out? (After go-live: sign in as a
+18. A staging build (`CGATE_APP_URL`, `ios-app/README.md`): does staging
+    open, signed out? (After go-live: sign in as a
     person at two yards. Does the app ask which yard?)
 
 ## 8. Costs
