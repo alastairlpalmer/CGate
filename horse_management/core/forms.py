@@ -94,6 +94,46 @@ class OwnerForm(forms.ModelForm):
         return owner
 
 
+class OwnerPictureForm(forms.Form):
+    """A picture or logo for an owner (core.views.owner_picture,
+    docs/OWNER_PICTURES.md). ``remove`` takes the picture away."""
+
+    picture = forms.FileField(
+        required=False, label='Picture or logo',
+        widget=forms.ClearableFileInput(attrs={'accept': 'image/*'}),
+    )
+    remove = forms.BooleanField(required=False)
+
+    def clean_picture(self):
+        upload = self.cleaned_data.get('picture')
+        if not upload:
+            return None
+        from PIL import Image, UnidentifiedImageError
+
+        from .images import normalise_photo
+        from .models import validate_file_size
+
+        upload = normalise_photo(upload)
+        FileExtensionValidator(
+            allowed_extensions=['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'],
+        )(upload)
+        validate_file_size(upload)
+        try:
+            upload.seek(0)
+            with Image.open(upload) as img:
+                img.verify()
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            raise forms.ValidationError('This file is not a picture we can read. Use a JPEG, PNG or HEIC file.')
+        upload.seek(0)
+        return upload
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get('picture') and not cleaned.get('remove') and not self.errors:
+            raise forms.ValidationError('Select a picture or a logo.')
+        return cleaned
+
+
 def owners_for_picker(current_pk=None):
     """Owners a picker offers: the ones in use, plus the record's own owner
     when that owner has since been archived, so an old stay or share can

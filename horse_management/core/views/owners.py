@@ -127,6 +127,9 @@ class OwnerListView(FeatureAccessMixin, ListView):
             queryset = queryset.filter(email_bounced_at__isnull=False)
         elif show == 'no-email':
             queryset = queryset.filter(email='', invoice_email='', updates_email='')
+        # The racing colours of each owner, for the picture beside the name
+        # (core/owner_pictures.py), in the same query.
+        queryset = queryset.select_related('racing_colours')
         if self.sort == 'balance':
             return queryset.order_by('-balance', 'name')
         return queryset.order_by('name')
@@ -180,6 +183,10 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
     model = Owner
     template_name = 'owners/owner_detail.html'
     context_object_name = 'owner'
+
+    def get_queryset(self):
+        # The racing colours for the picture and the colours card, in one query.
+        return super().get_queryset().select_related('racing_colours')
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -292,7 +299,7 @@ def owner_preview(request, pk):
     htmx = getattr(request, 'htmx', None)
     if not htmx or htmx.target != 'owner-preview-body':
         return redirect('owner_detail', pk=pk)
-    owner = get_object_or_404(Owner, pk=pk)
+    owner = get_object_or_404(Owner.objects.select_related('racing_colours'), pk=pk)
     return render(
         request, 'owners/partials/preview.html',
         owner_preview_context(request.user, owner),
@@ -472,6 +479,7 @@ def owner_delete(request, pk):
     try:
         with transaction.atomic():
             gdpr.delete_documents(owner)
+            gdpr.delete_picture(owner)
             # Legacy dated ownership rows go with the owner: the delete
             # confirmation names them (docs/OWNERSHIP_WITH_DATES_PLAN.md).
             owner.horse_ownerships.all().delete()

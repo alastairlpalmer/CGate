@@ -1,0 +1,6 @@
+{% comment %}
+The round picture beside an owner's name ({% owner_picture owner 'sm' %},
+core/owner_pictures.py): the picture or logo, else the racing colours, else
+the first letter on the colour of that letter. Hidden from screen readers:
+the name is beside it.
+{% endcomment %}<span class="owner-picture {{ size_class }}{% if picture.kind == 'picture' %} is-picture{% elif picture.kind == 'letter' %} owner-letter-{{ picture.colour }}{% endif %}" aria-hidden="true"{% if picture.title %} title="{{ picture.title }}"{% endif %} data-testid="owner-picture" data-kind="{{ picture.kind }}">{% if picture.kind == 'picture' %}<img src="{{ picture.url }}" alt="" loading="lazy" decoding="async">{% elif picture.kind == 'colours' %}{{ picture.svg }}{% else %}{{ picture.letter }}{% endif %}</span>

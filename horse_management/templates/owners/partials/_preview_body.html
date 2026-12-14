@@ -1,4 +1,4 @@
-{% load ui_extras %}
+{% load ui_extras owner_pictures %}
 {% comment %}
 One owner's record, sized for a pane. Used by the owner list's pane
 (owners/partials/preview.html) and by the Owner tab of the invoice list's
@@ -11,25 +11,29 @@ Context: core.views.owners.owner_preview_context, and
 
 Every action opens the shared pop-up sheet or its own page, exactly as it
 does from the owner page, so nothing here has to know it is in a pane.
-No photos or avatars: an owner's record is text.
+The round picture beside the name is the owner's picture or logo, their
+racing colours, or the first letter (docs/OWNER_PICTURES.md).
 {% endcomment %}
 
 <!-- ── Who ── -->
-<div class="min-w-0">
-    <h2 class="text-xl font-semibold font-heading text-charcoal leading-tight break-words">{{ owner.name }}</h2>
-    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-        {% if owner.is_archived %}
-        <span class="badge-neutral">Archived</span>
-        {% endif %}
-        {% if owner.email_bounced_at %}
-        <span class="badge-danger">Email not arriving</span>
-        {% endif %}
-        {% if money.overdue %}
-        <span class="badge-danger">Overdue</span>
-        {% endif %}
-        {% if embedded %}
-        <a href="{% url 'owner_detail' owner.pk %}" class="text-xs font-medium text-forest hover:text-forest-light">Open owner page</a>
-        {% endif %}
+<div class="min-w-0 flex items-center gap-3">
+    {% owner_picture owner 'lg' %}
+    <div class="min-w-0">
+        <h2 class="text-xl font-semibold font-heading text-charcoal leading-tight break-words">{{ owner.name }}</h2>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+            {% if owner.is_archived %}
+            <span class="badge-neutral">Archived</span>
+            {% endif %}
+            {% if owner.email_bounced_at %}
+            <span class="badge-danger">Email not arriving</span>
+            {% endif %}
+            {% if money.overdue %}
+            <span class="badge-danger">Overdue</span>
+            {% endif %}
+            {% if embedded %}
+            <a href="{% url 'owner_detail' owner.pk %}" class="text-xs font-medium text-forest hover:text-forest-light">Open owner page</a>
+            {% endif %}
+        </div>
     </div>
 </div>
 

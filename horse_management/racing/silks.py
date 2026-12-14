@@ -356,16 +356,8 @@ def _svg_shape(shape, fill):
     return f'<polygon points="{pts}" fill="{fill}"/>'
 
 
-def to_svg(silks: Silks, *, size=None, prefix=None) -> str:
-    """The drawing as an SVG element.
-
-    Each drawing has its own clip ids (``prefix``), so two drawings on one
-    page do not use each other's outlines. The colours come from
-    ``COLOURS`` only, and the words are escaped, so the result is safe to
-    put in a page.
-    """
-    prefix = prefix or f'silks-{uuid.uuid4().hex[:8]}'
-    size_attr = f' width="{int(size)}" height="{int(size)}"' if size else ''
+def _drawing(silks: Silks, prefix: str):
+    """(defs, shapes) of the drawing in a 100 x 100 box, as SVG text."""
     defs, body = [], []
     for i, (outline, base, shapes) in enumerate(parts(silks)):
         pts = ' '.join(f'{x:.2f},{y:.2f}' for x, y in outline)
@@ -377,9 +369,51 @@ def to_svg(silks: Silks, *, size=None, prefix=None) -> str:
                     f'stroke-width="0.9" stroke-linejoin="round"/>')
     neck = ' '.join(f'{x:.2f},{y:.2f}' for x, y in NECK)
     body.append(f'<polyline points="{neck}" fill="none" stroke="{OUTLINE}" stroke-width="0.7"/>')
+    return ''.join(defs), ''.join(body)
+
+
+def to_svg(silks: Silks, *, size=None, prefix=None) -> str:
+    """The drawing as an SVG element.
+
+    Each drawing has its own clip ids (``prefix``), so two drawings on one
+    page do not use each other's outlines. The colours come from
+    ``COLOURS`` only, and the words are escaped, so the result is safe to
+    put in a page.
+    """
+    prefix = prefix or f'silks-{uuid.uuid4().hex[:8]}'
+    size_attr = f' width="{int(size)}" height="{int(size)}"' if size else ''
+    defs, body = _drawing(silks, prefix)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"{size_attr} '
-            f'role="img" aria-label="{escape(silks.description())}"><defs>{"".join(defs)}</defs>'
-            + ''.join(body) + '</svg>')
+            f'role="img" aria-label="{escape(silks.description())}"><defs>{defs}</defs>{body}</svg>')
+
+
+# --- the round picture of an owner (docs/OWNER_PICTURES.md) ------------------------
+# The jacket and cap in a light circle. An owner with colours and no picture
+# or logo has this beside their name. (The body pattern alone, with a ring
+# of the sleeves colour, looked like a road sign: a sash in a red ring.)
+
+TOKEN_BOX = (-1, 2, 102)      # x, y and side of the square around the circle
+TOKEN_BACKGROUND = '#EEF1EC'
+
+
+def token_svg(silks: Silks, *, prefix=None) -> str:
+    """The colours as a round SVG: the drawing in a light circle.
+
+    Each drawing has its own clip ids (``prefix``). The colours come from
+    ``COLOURS`` only and the words are escaped, so it is safe in a page.
+    """
+    prefix = prefix or f'token-{uuid.uuid4().hex[:8]}'
+    x, y, side = TOKEN_BOX
+    cx, cy, r = x + side / 2, y + side / 2, side / 2
+    defs, body = _drawing(silks, prefix)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x} {y} {side} {side}" '
+            f'role="img" aria-label="{escape(silks.description())}">'
+            f'<defs>{defs}<clipPath id="{prefix}-round"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath></defs>'
+            f'<g clip-path="url(#{prefix}-round)"><circle cx="{cx}" cy="{cy}" r="{r}" fill="{TOKEN_BACKGROUND}"/>'
+            f'{body}</g>'
+            # A thin edge, so the circle shows on a white page.
+            f'<circle cx="{cx}" cy="{cy}" r="{r - 0.6}" fill="none" stroke="{OUTLINE}" '
+            f'stroke-opacity="0.15" stroke-width="1.2"/></svg>')
 
 
 # --- ReportLab -----------------------------------------------------------------------
