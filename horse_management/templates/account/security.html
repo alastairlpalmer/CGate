@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load cache_bust %}
 
 {% block title %}Account Security - Cgate{% endblock %}
 
@@ -45,13 +46,18 @@
             {% endif %}
             {% else %}
             <p class="text-sm text-charcoal"><strong>Not connected.</strong></p>
+            {# Hidden in the iPhone app (js/google_app.js): Google refuses an app's web view. #}
+            <div data-google-sign-in>
             <p class="text-sm text-sage">Connect the Google account for {{ user.email }} to sign in without your password.</p>
             {# hx-boost off: the answer is a redirect to Google, which a background request cannot follow. #}
-            <form method="post" action="{% url 'google_start' %}" hx-boost="false">
+            <form method="post" action="{% url 'google_start' %}" hx-boost="false" data-google-start>
                 {% csrf_token %}
                 <input type="hidden" name="mode" value="connect">
                 <button type="submit" class="btn-primary btn-sm">Connect Google</button>
             </form>
+            </div>
+            {# Here, not in app.bundle.js: every page loads that, and this is for 3 pages. #}
+            <script defer src="{% static_v 'js/google_app.js' %}"></script>
             {% endif %}
         </div>
     </div>

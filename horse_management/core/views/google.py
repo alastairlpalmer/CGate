@@ -8,6 +8,9 @@ Three addresses (docs/GOOGLE_SIGN_IN_PLAN.md, section 5):
   then signs the person in or links the Google account;
 * ``google_disconnect`` removes the signed-in user's own link.
 
+Two more are for the iPhone app (``google_app_start`` and
+``google_app_finish``): see "The iPhone app" below.
+
 Google sign-in never creates a user. The Google account must already be
 linked to a user that an Administrator made. There are two ways to link:
 
@@ -20,14 +23,19 @@ linked to a user that an Administrator made. There are two ways to link:
 The protocol steps are in ``core/google_oidc.py``.
 """
 
+import base64
+import hashlib
 import logging
+import re
 import secrets
 import time
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.core import signing
 from django.db import IntegrityError, transaction
 from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import redirect
@@ -202,6 +210,12 @@ def google_callback(request):
     try:
         profile = _profile_from_callback(request, flow)
     except GoogleSignInError as exc:
+        if flow.get('app_challenge'):
+            # The system sign-in sheet of the app: close it, and let the
+            # app show the message.
+            if exc.reason != 'cancelled':
+                logger.warning('Google sign-in from the app failed: %s', exc.reason)
+            return _to_app(error=APP_CANCELLED if exc.reason == 'cancelled' else APP_FAILED)
         if exc.reason == 'cancelled':
             messages.info(request, "Google sign-in was cancelled.")
         else:
@@ -256,8 +270,15 @@ def _finish_login(request, flow, profile):
             target=identity.user if identity else None,
             detail='User is deactivated' if identity else f'No user is linked to {profile.email}',
         )
+        if flow.get('app_challenge'):
+            return _to_app(error=APP_REFUSED)
         messages.error(request, REFUSED)
         return redirect('login')
+
+    if flow.get('app_challenge'):
+        # The sheet is not signed in. The app signs its own web view in
+        # with the code (google_app_finish).
+        return _to_app(code=_app_code(identity.user, flow['app_challenge']))
 
     # update(), not save(): this is bookkeeping on every sign-in.
     GoogleIdentity.objects.filter(pk=identity.pk).update(last_used_at=timezone.now())
@@ -411,3 +432,168 @@ def google_disconnect(request):
     )
     messages.success(request, "Google account disconnected. Sign in with your email and password.")
     return redirect('account_security')
+
+
+# ── The iPhone app (docs/TESTFLIGHT_PLAN.md, section 4.2, N1) ──────────────
+#
+# Google refuses its sign-in page inside an app's web view (error 403
+# disallowed_useragent). So the app opens Google in the system sign-in
+# sheet (ASWebAuthenticationSession). The sheet is Safari: it has Safari's
+# cookies, not the app's. The steps:
+#
+# 1. The app makes a secret, the verifier, and opens the sheet at
+#    ``google_app_start`` with its SHA-256 hash, the challenge.
+# 2. The sheet goes to Google and comes back to ``google_callback``, as on
+#    the web. The callback does not sign the sheet in. It sends the sheet
+#    to the app's own address with a one-time code
+#    (``app.cgate.yard://google-sign-in?code=...``). iOS closes the sheet
+#    and gives that address to the app that opened the sheet, and to no
+#    other app.
+# 3. The app posts the code and the verifier to ``google_app_finish`` from
+#    its own web view. That signs the web view in.
+#
+# The code is good for APP_CODE_MAX_AGE seconds, for one sign-in, and
+# only with the verifier: a copied code is of no use. It is signed with
+# SECRET_KEY, so it needs no table. It holds the person's last sign-in
+# time, and the sign-in changes it, so it works once (as the invitation
+# link does). The Google redirect address does not change.
+
+APP_CODE_MAX_AGE = 120
+APP_CODE_SALT = 'core.views.google.app-sign-in'
+APP_CALLBACK_HOST = 'google-sign-in'
+# The errors in the app's address. The app posts them to google_app_finish,
+# which shows the message: the words stay on the server.
+APP_CANCELLED = 'cancelled'
+APP_REFUSED = 'refused'
+APP_BUSY = 'busy'
+APP_FAILED = 'failed'
+APP_MESSAGES = {
+    APP_REFUSED: REFUSED,
+    APP_BUSY: "Too many Google sign-in attempts. Wait a few minutes, then try again.",
+}
+# RFC 7636: a challenge is 43 base64url characters; a verifier is 43 to 128
+# unreserved characters.
+_CHALLENGE = re.compile(r'^[A-Za-z0-9_-]{43}$')
+_VERIFIER = re.compile(r'^[A-Za-z0-9._~-]{43,128}$')
+
+
+class _AppRedirect(HttpResponseRedirect):
+    """A redirect to the app's own address scheme, which Django refuses by
+    default."""
+
+    def __init__(self, redirect_to):
+        self.allowed_schemes = [settings.NATIVE_APP_URL_SCHEME]
+        super().__init__(redirect_to)
+
+
+def _to_app(**query):
+    return _AppRedirect(f'{settings.NATIVE_APP_URL_SCHEME}://{APP_CALLBACK_HOST}?{urlencode(query)}')
+
+
+def challenge_of(verifier):
+    """The S256 challenge of a verifier (RFC 7636, section 4.2)."""
+    digest = hashlib.sha256(verifier.encode('ascii')).digest()
+    return base64.urlsafe_b64encode(digest).rstrip(b'=').decode('ascii')
+
+
+def _login_stamp(user):
+    return user.last_login.isoformat() if user.last_login else ''
+
+
+def _app_code(user, challenge):
+    return signing.dumps(
+        {'u': user.pk, 'c': challenge, 'l': _login_stamp(user)}, salt=APP_CODE_SALT, compress=True,
+    )
+
+
+def _user_of_app_code(code, verifier):
+    """The person of a good code and verifier, or None."""
+    from django.contrib.auth import get_user_model
+
+    if not code or not _VERIFIER.match(verifier or ''):
+        return None
+    try:
+        data = signing.loads(code, salt=APP_CODE_SALT, max_age=APP_CODE_MAX_AGE)
+    except signing.BadSignature:  # also an expired code
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get('c'), str):
+        return None
+    if not secrets.compare_digest(challenge_of(verifier).encode(), data['c'].encode()):
+        return None
+    user = get_user_model()._default_manager.filter(pk=data.get('u')).first()
+    if user is None or _login_stamp(user) != data.get('l'):
+        return None  # signed in since: the code is used
+    return user
+
+
+@never_cache
+@require_GET
+def google_app_start(request):
+    """Step 1, in the app's system sign-in sheet: send it to Google.
+
+    A GET, because the sheet opens an address. Another site can open this
+    address too, but the code goes to the app's address on the same phone,
+    and it is of no use without the app's verifier.
+    """
+    _require_enabled()
+    challenge = request.GET.get('challenge', '')
+    if not _CHALLENGE.match(challenge):
+        return _to_app(error=APP_FAILED)
+    ip = audit.client_ip(request) or ''
+    if not ratelimit.allow(
+        'google-start-ip', ip, settings.GOOGLE_SIGN_IN_LIMIT_PER_IP,
+        settings.GOOGLE_SIGN_IN_LIMIT_WINDOW,
+    ):
+        return _to_app(error=APP_BUSY)
+
+    flow = google_oidc.new_flow()
+    flow.update({
+        'mode': MODE_LOGIN,
+        'next': '',
+        'started': int(time.time()),
+        'user_id': None,
+        'app_challenge': challenge,
+    })
+    request.session[SESSION_KEY] = flow
+    return HttpResponseRedirect(google_oidc.authorization_url(
+        redirect_uri=_redirect_uri(request),
+        state=flow['state'],
+        nonce=flow['nonce'],
+        code_verifier=flow['code_verifier'],
+        login_hint='',
+    ))
+
+
+@never_cache
+@require_POST
+def google_app_finish(request):
+    """Step 3, in the app's own web view: sign it in with the code.
+
+    A POST with the CSRF token of the sign-in page, so the code and the
+    verifier are not in an address or a log.
+    """
+    _require_enabled()
+    error = request.POST.get('error', '')
+    if error:
+        if error == APP_CANCELLED:
+            messages.info(request, "Google sign-in was cancelled.")
+        else:
+            messages.error(request, APP_MESSAGES.get(error, FAILED))
+        return redirect('login')
+
+    user = _user_of_app_code(request.POST.get('code', ''), request.POST.get('verifier', ''))
+    if user is None:
+        logger.warning('Google sign-in from the app: the code was refused')
+        messages.error(request, FAILED)
+        return redirect('login')
+    identity = GoogleIdentity.objects.filter(user=user).first()
+    if identity is None or not user.is_active:
+        # Unlinked or deactivated after the sheet closed.
+        messages.error(request, REFUSED)
+        return redirect('login')
+
+    GoogleIdentity.objects.filter(pk=identity.pk).update(last_used_at=timezone.now())
+    # As _finish_login: the same backend, so the same session set-up, audit
+    # event and two-step rules.
+    login(request, user, backend=BACKEND)
+    return HttpResponseRedirect(_safe_next(request))

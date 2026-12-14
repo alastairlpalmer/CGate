@@ -958,6 +958,10 @@ GOOGLE_SIGN_IN_LIMIT_WINDOW = 60 * 60
 # sign-in is not affected. The app cannot see whether a Google account
 # has 2-Step Verification; set to False to ask for the code again.
 GOOGLE_SIGN_IN_SKIPS_TWO_STEP = env.bool('GOOGLE_SIGN_IN_SKIPS_TWO_STEP', default=True)
+# The iPhone app (docs/TESTFLIGHT_PLAN.md): its own address scheme, the
+# app's bundle ID. A Google sign-in that the app started in the system
+# sign-in sheet comes back to <scheme>://google-sign-in (core/views/google.py).
+NATIVE_APP_URL_SCHEME = 'app.cgate.yard'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/accounts/login/'
 LOGIN_URL = '/accounts/login/'
