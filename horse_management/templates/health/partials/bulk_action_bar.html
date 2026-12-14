@@ -25,7 +25,8 @@ title and the accent outline that marks it out from the page behind.
         <div class="flex items-center gap-2 sm:gap-3">
             <!-- Options mirror the server-side gates in health.views:
                  placement actions need horses=full, records need health=full,
-                 training needs training=full (training/bulk.py) -->
+                 training needs training=full (training/bulk.py), door tags
+                 need horses=view (racing.views.door_tags_print) -->
             <label for="bulk-action-type" class="sr-only">Action</label>
             <select id="bulk-action-type" x-model="actionType" class="form-select !mt-0 text-sm py-1.5 flex-1 sm:flex-none">
                 <option value="">Choose action...</option>
@@ -46,6 +47,9 @@ title and the accent outline that marks it out from the page behind.
                 {% if training_enabled and feature_access.training.full and status != 'departed' %}
                 <option value="training">Record Training</option>
                 {% endif %}
+                {% if racing_enabled and feature_access.horses.view %}
+                <option value="door_tags">Print door tags</option>
+                {% endif %}
                 {% if feature_access.horses.full %}
                 <option value="move">Move to Location</option>
                 <option value="expected_departure">Set Expected Departure</option>
@@ -60,9 +64,21 @@ title and the accent outline that marks it out from the page behind.
                     data-popup-accent
                     :disabled="!actionType"
                     :class="actionType ? 'btn-primary' : 'btn-secondary opacity-50 cursor-not-allowed'"
+                    {% if racing_enabled %}x-show="actionType !== 'door_tags'"{% endif %}
                     class="text-sm">
                 Apply to Selected
             </button>
+            {% if racing_enabled and feature_access.horses.view %}
+            {# Door tags have their own pop-up (racing.views.door_tags_print), not the health bulk form. #}
+            <button type="button" x-show="actionType === 'door_tags'" x-cloak
+                    hx-get="{% url 'racing:door_tags_print' %}"
+                    hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                    :hx-vals="JSON.stringify({ horse_ids: Array.from(selectedHorses) })"
+                    data-popup-title="Print door tags"
+                    class="btn-primary text-sm" data-testid="bulk-door-tags">
+                Print door tags
+            </button>
+            {% endif %}
         </div>
     </div>
 </div>

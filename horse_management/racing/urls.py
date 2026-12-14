@@ -11,4 +11,7 @@ urlpatterns = [
     path('horses/<int:horse_pk>/door-tag/', views.door_tag_edit, name='door_tag_edit'),
     path('horses/<int:horse_pk>/door-tag/preview/', views.door_tag_preview, name='door_tag_preview'),
     path('horses/<int:horse_pk>/door-tag/pdf/', views.door_tag_pdf, name='door_tag_pdf'),
+    path('door-tags/print/', views.door_tags_print, name='door_tags_print'),
+    path('door-tags/pdf/', views.door_tags_pdf, name='door_tags_pdf'),
+    path('door-tags/settings/', views.door_tag_settings, name='door_tag_settings'),
 ]

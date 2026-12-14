@@ -16,16 +16,16 @@ until wave 2.
 | Group | Models | What happens |
 |---|---|---|
 | Yard data | 87 | Gets the `organisation` key. Every query is for the current yard. |
-| Yard settings | 4 | Gets the key. One row for each yard, in place of one row for the whole install. |
+| Yard settings | 5 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 3 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
 | The person | 7 | No key. It follows the person to every yard. |
 | Replaced | 1 | See the note. |
 | Platform | 3 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
-| **Total** | **119** | |
+| **Total** | **120** | |
 
-So **94 models get the key**: the 87 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 4 yard settings, and the 3 platform models with a key that can be empty (`ScheduledRun` from wave 2, step 2).
+So **95 models get the key**: the 87 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 5 yard settings, and the 3 platform models with a key that can be empty (`ScheduledRun` from wave 2, step 2).
 
 How the list was made: every model class in a `models.py` file, with
 its links to other models (a script reads the code). Django gave the
@@ -167,7 +167,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `xero_integration` | `XeroContactMapping` |  |
 | `xero_integration` | `XeroInvoiceSync` |  |
 
-### Yard settings (4)
+### Yard settings (5)
 
 Gets the key. One row for each yard, in place of one row for the whole install.
 
@@ -175,6 +175,7 @@ Gets the key. One row for each yard, in place of one row for the whole install.
 |---|---|---|
 | `core` | `SiteSettings` | One row for each yard. |
 | `core` | `BusinessSettings` | One row for each yard (today `pk=1`). `get_settings()` reads the current yard. |
+| `racing` | `DoorTagSettings` | One row for each yard. Added 14 Dec 2026 (docs/DOOR_TAGS_PLAN.md, step 3). Its group is in `organisation_groups` on the app config. |
 | `training` | `TrainingSettings` | One row for each yard. |
 | `xero_integration` | `XeroConnection` | One row for each yard. Each yard connects its own Xero (today `tenants[0]`). |
 

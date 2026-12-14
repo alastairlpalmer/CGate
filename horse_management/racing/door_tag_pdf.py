@@ -128,13 +128,18 @@ def _lines(text, font, size, width, most):
     return out
 
 
-def _qr(canvas, url, x, y, size):
+def qr_matrix(url):
+    """The QR code for ``url``: rows of True (black) and False (white)."""
     import qrcode
 
     qr = qrcode.QRCode(border=0, error_correction=qrcode.constants.ERROR_CORRECT_M)
     qr.add_data(url)
     qr.make(fit=True)
-    matrix = qr.get_matrix()
+    return qr.get_matrix()
+
+
+def _qr(canvas, url, x, y, size):
+    matrix = qr_matrix(url)
     cell = size / len(matrix)
     canvas.setFillColor(_hex(INK))
     for r, row in enumerate(matrix):

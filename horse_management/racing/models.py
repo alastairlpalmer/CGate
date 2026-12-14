@@ -6,6 +6,7 @@ from django.db import models
 
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
+from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
 
 from .door_tag_pdf import DEFAULT_SHEET, DEFAULT_SIZE, SHEETS, SIZES
 from .silks import BODY_DESIGNS, CAP_DESIGNS, COLOURS, SLEEVE_DESIGNS, Silks
@@ -175,3 +176,44 @@ class DoorTag(models.Model):
         for key, text in self.typed.items():
             if not isinstance(text, str) or len(text) > TAG_LINE_MAX:
                 raise ValidationError({'typed': f"The {key} line must be text of {TAG_LINE_MAX} characters or fewer."})
+
+
+class DoorTagSettings(OneRowForEachYard, models.Model):
+    """The yard's door tag defaults (docs/DOOR_TAGS_PLAN.md, step 3).
+
+    One row for each yard (organisations/yard_settings.py). Read it with
+    ``DoorTagSettings.load()``: it gives the defaults when the yard has no
+    row, and never writes.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    size = models.CharField(
+        max_length=4, choices=DoorTag.SIZE_CHOICES, default=DEFAULT_SIZE,
+        help_text="The size of a new tag, and of a print of many tags.",
+    )
+    sheet = models.CharField(
+        max_length=4, choices=DoorTag.SHEET_CHOICES, default=DEFAULT_SHEET, verbose_name='Paper',
+    )
+    show_qr = models.BooleanField(
+        default=False, verbose_name='QR code',
+        help_text="A QR code that opens the horse's page in the app. Only on tags 100 mm high "
+                  "or more: A6, C6, DL and A5.",
+    )
+    # The last print of many tags (a barn, the horses ticked on a list, or
+    # all the horses). The January reminder stops when there is one this year.
+    printed_many_on = models.DateField(null=True, blank=True, editable=False)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'door tag settings'
+        verbose_name_plural = 'door tag settings'
+        constraints = [one_row_for_each_organisation('doortagsettings')]
+
+    def __str__(self):
+        return 'Door tag settings'
+
+    @classmethod
+    def load(cls):
+        return cls.current_or_defaults()

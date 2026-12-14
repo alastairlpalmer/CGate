@@ -41,15 +41,16 @@ on screen it is in cqh. Swapped in after each change in the editor.
             </div>
         </div>
 
-        <div class="shrink-0 border-t border-[#C9CFD4]" style="height: 25cqh; margin: 0 5cqh; padding-top: 3.2cqh;">
+        <div class="relative shrink-0 border-t border-[#C9CFD4]" style="height: 25cqh; margin: 0 5cqh; padding-top: 3.2cqh;">
+            {% if tag.qr %}<div class="absolute right-0" style="bottom: 4cqh; width: 17cqh; height: 17cqh;" data-testid="tag-qr">{% qr_svg content.qr_url %}</div>{% endif %}
             <p class="font-bold text-[#5F6B76]" style="font-size: 3.3cqh; margin-bottom: 1.4cqh;">NOTES</p>
             {% if tag.notes %}
             <div style="font-size: 4.6cqh; line-height: 1.22;" data-testid="tag-notes">
                 {% for line in tag.notes %}<p class="overflow-hidden whitespace-nowrap">{{ line }}</p>{% endfor %}
             </div>
             {% else %}
-            <div class="border-b border-[#C9CFD4]" style="height: 4.4cqh;"></div>
-            <div class="border-b border-[#C9CFD4]" style="height: 7.4cqh;"></div>
+            <div class="border-b border-[#C9CFD4]" style="height: 4.4cqh;{% if tag.qr %} margin-right: 20cqh;{% endif %}"></div>
+            <div class="border-b border-[#C9CFD4]" style="height: 7.4cqh;{% if tag.qr %} margin-right: 20cqh;{% endif %}"></div>
             {% endif %}
         </div>
     </div>

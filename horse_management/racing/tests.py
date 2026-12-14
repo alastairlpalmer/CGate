@@ -1,4 +1,4 @@
-"""Racing colours and door tags (docs/DOOR_TAGS_PLAN.md, steps 1 and 2)."""
+"""Racing colours and door tags (docs/DOOR_TAGS_PLAN.md, steps 1 to 3)."""
 
 import io
 import re
@@ -633,3 +633,291 @@ class DoorTagTwoYardTests(TestCase):
                 self.assertEqual(response.status_code, 404, name)
         with organisation_context(yard_a):
             self.assertEqual(DoorTag.objects.get().notes, 'Kicks')
+
+
+# --- many tags (docs/DOOR_TAGS_PLAN.md, step 3) --------------------------------
+
+class YardMixin:
+    """A barn with 3 stables, 3 horses in it and 1 horse in a field."""
+
+    def make_yard(self):
+        from core.models import Horse, Location, Placement, RateType, Stable, StableStay
+
+        self.owner = Owner.objects.create(name='The Bramble Partnership')
+        rate = RateType.objects.create(name='Full', daily_rate=40)
+        self.barn = Location.objects.create(name='Top barn', location_type=Location.LocationType.BARN)
+        self.field = Location.objects.create(name='Long field')
+        stables = [Stable.objects.create(location=self.barn, label=str(n), position=n) for n in (1, 2, 3)]
+        self.horses = {}
+        # Names not in box order: the print must follow the boxes.
+        for name, stable in (('Zest', stables[0]), ('Apple', stables[2]), ('Mint', stables[1])):
+            horse = Horse.objects.create(name=name)
+            Placement.objects.create(horse=horse, owner=self.owner, location=self.barn, rate_type=rate,
+                                     start_date=date(2026, 1, 1))
+            StableStay.objects.create(horse=horse, stable=stable, start_date=date(2026, 1, 1))
+            self.horses[name] = horse
+        horse = Horse.objects.create(name='Clover')
+        Placement.objects.create(horse=horse, owner=self.owner, location=self.field, rate_type=rate,
+                                 start_date=date(2026, 1, 1))
+        self.horses['Clover'] = horse
+
+
+class BoxOrderTests(YardMixin, TestCase):
+    def test_stables_first_in_their_order_then_the_rest_by_name(self):
+        from core.models import Horse
+
+        from .door_tags import in_box_order
+
+        self.make_yard()
+        extra = Horse.objects.create(name='Bramble')
+        names = [h.name for h in in_box_order(list(self.horses.values()) + [extra])]
+        self.assertEqual(names, ['Zest', 'Mint', 'Apple', 'Bramble', 'Clover'])
+
+
+class DoorTagSettingsTests(TestCase):
+    def setUp(self):
+        from core.models import Horse
+
+        self.horse = Horse.objects.create(name='Hedgerow Star')
+        self.client.force_login(make_admin())
+        self.page = reverse('racing:door_tag_settings')
+
+    def test_the_defaults_with_no_row_and_nothing_written(self):
+        from .models import DoorTagSettings
+
+        defaults = DoorTagSettings.load()
+        self.assertEqual((defaults.size, defaults.sheet, defaults.show_qr), ('C6', 'tag', False))
+        self.assertFalse(DoorTagSettings.objects.exists())
+
+    def test_a_new_tag_starts_with_the_yard_s_size_and_paper(self):
+        from .door_tags import tag_of
+        from .models import DoorTagSettings
+
+        DoorTagSettings(size='C7', sheet='a4').save()
+        tag = tag_of(self.horse)
+        self.assertEqual((tag.size, tag.sheet), ('C7', 'a4'))
+
+    def test_saving_the_settings_keeps_one_row(self):
+        from .models import DoorTagSettings
+
+        for size in ('A5', 'DL'):
+            response = self.client.post(self.page, {'size': size, 'sheet': 'a4', 'show_qr': 'on'})
+            self.assertRedirects(response, reverse('app_settings') + '#set-door-tags',
+                                 fetch_redirect_response=False)
+        row = DoorTagSettings.objects.get()
+        self.assertEqual((row.size, row.sheet, row.show_qr), ('DL', 'a4', True))
+
+    def test_the_settings_page_has_a_door_tags_card(self):
+        response = self.client.get(reverse('app_settings'))
+        self.assertContains(response, 'data-testid="door-tag-settings-card"')
+        self.assertContains(response, self.page)
+
+    def test_only_full_access_to_settings_changes_them(self):
+        from .models import DoorTagSettings
+
+        self.client.force_login(make_user_with_access('office', horses='full'))
+        self.assertEqual(self.client.get(self.page).status_code, 302)
+        self.assertEqual(self.client.post(self.page, {'size': 'A5', 'sheet': 'tag'}).status_code, 403)
+        self.assertFalse(DoorTagSettings.objects.exists())
+
+    @override_settings(RACING_ENABLED=False)
+    def test_with_racing_off_there_are_no_settings(self):
+        self.assertNotContains(self.client.get(reverse('app_settings')), 'door-tag-settings-card')
+        self.assertEqual(self.client.get(self.page).status_code, 404)
+
+
+class QrTests(SimpleTestCase):
+    def content(self, **fields):
+        from .door_tag_pdf import TagContent
+
+        return TagContent(name='Hedgerow Star', qr_url='https://yard.example/horses/1/', **fields)
+
+    def test_a_qr_code_only_on_tags_100_mm_high_or_more(self):
+        from .door_tag_pdf import SIZES, layout_for_size, render
+
+        for size, (_label, _w, height) in SIZES.items():
+            with self.subTest(size=size):
+                self.assertEqual(layout_for_size(self.content(), size).qr, height >= 100)
+                self.assertTrue(render([self.content(notes='Kicks')], size, 'tag').startswith(b'%PDF'))
+
+    def test_the_screen_qr_code_is_squares_only(self):
+        from .templatetags.racing_tags import qr_svg
+
+        svg = qr_svg('https://yard.example/horses/1/?a=<b>')
+        self.assertTrue(svg.startswith('<svg'))
+        self.assertNotIn('yard.example', svg)
+        self.assertEqual(qr_svg(''), '')
+
+
+def page_mm(pdf):
+    """The width and height of the first page of ``pdf``, in whole mm."""
+    width, height = re.search(rb'/MediaBox \[\s*0 0 ([\d.]+) ([\d.]+)\s*\]', pdf).groups()
+    return round(float(width) / 72 * 25.4), round(float(height) / 72 * 25.4)
+
+
+class ManyTagsViewTests(YardMixin, TestCase):
+    def setUp(self):
+        self.make_yard()
+        self.client.force_login(make_admin())
+        self.print = reverse('racing:door_tags_print')
+        self.pdf = reverse('racing:door_tags_pdf')
+        self.popup = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
+
+    def test_the_barn_page_has_door_tags(self):
+        response = self.client.get(reverse('location_detail', args=[self.barn.pk]))
+        self.assertContains(response, f'{self.print}?location={self.barn.pk}')
+        response = self.client.get(reverse('location_detail', args=[self.field.pk]))
+        self.assertNotContains(response, 'data-testid="location-door-tags"')
+
+    def test_the_horse_list_bulk_bar_offers_door_tags(self):
+        response = self.client.get(reverse('horse_list'))
+        self.assertContains(response, '<option value="door_tags">Print door tags</option>', html=True)
+        self.assertContains(response, 'data-testid="bulk-door-tags"')
+
+    def test_the_barn_print_lists_the_horses_in_box_order(self):
+        response = self.client.get(self.print, {'location': self.barn.pk}, **self.popup)
+        self.assertNotContains(response, '<html')
+        self.assertContains(response, '3 tags')
+        self.assertContains(response, 'Zest, Mint, Apple')
+        self.assertContains(response, f'name="location" value="{self.barn.pk}"')
+        self.assertContains(response, '<option value="C6" selected>', html=False)
+
+    def test_the_print_page_for_a_direct_visit(self):
+        response = self.client.get(self.print, {'location': self.barn.pk})
+        self.assertContains(response, 'Print door tags')
+        self.assertContains(response, '<html')
+
+    def test_the_selected_horses(self):
+        ids = [self.horses['Clover'].pk, self.horses['Mint'].pk]
+        response = self.client.get(self.print, {'horse_ids': ids}, **self.popup)
+        self.assertContains(response, '2 tags')
+        self.assertContains(response, 'Mint, Clover')
+
+    def test_all_the_horses(self):
+        response = self.client.get(self.print, {'all': '1'}, **self.popup)
+        self.assertContains(response, '4 tags')
+
+    def test_no_horses_named_is_not_found(self):
+        self.assertEqual(self.client.get(self.print).status_code, 404)
+        self.assertEqual(self.client.get(self.pdf).status_code, 404)
+        self.assertEqual(self.client.get(self.pdf, {'horse_ids': ['999999']}).status_code, 404)
+
+    def test_the_pdf_of_a_barn(self):
+        from .models import DoorTagSettings
+
+        response = self.client.get(self.pdf, {'location': self.barn.pk, 'size': 'C7', 'sheet': 'a4'})
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertIn('Top barn', response['Content-Disposition'])
+        self.assertTrue(response.content.startswith(b'%PDF'))
+        self.assertEqual(page_mm(response.content), (297, 210))  # A4, landscape: 4 C7 tags
+        self.assertEqual(DoorTagSettings.objects.get().printed_many_on, date.today())
+
+    def test_one_tag_on_each_page_is_the_size_of_the_tag(self):
+        response = self.client.get(self.pdf, {'horse_ids': [self.horses['Zest'].pk], 'size': 'C7', 'sheet': 'tag'})
+        self.assertEqual(page_mm(response.content), (114, 81))
+
+    def test_too_many_horses(self):
+        with patch('racing.views.MOST_TAGS', 2):
+            response = self.client.get(self.print, {'location': self.barn.pk}, **self.popup)
+            self.assertContains(response, 'More than 2 horses')
+            self.assertEqual(self.client.get(self.pdf, {'location': self.barn.pk}).status_code, 400)
+
+    def test_with_the_qr_code_on(self):
+        from .models import DoorTagSettings
+
+        DoorTagSettings(show_qr=True).save()
+        horse = self.horses['Zest']
+        response = self.client.get(reverse('racing:door_tag_edit', args=[horse.pk]))
+        self.assertContains(response, 'data-testid="tag-qr"')
+        response = self.client.get(self.pdf, {'location': self.barn.pk})
+        self.assertTrue(response.content.startswith(b'%PDF'))
+
+    def test_view_access_prints(self):
+        self.client.force_login(make_user_with_access('viewer', horses='view', locations='view'))
+        self.assertEqual(self.client.get(self.print, {'location': self.barn.pk}).status_code, 200)
+        self.assertEqual(self.client.get(self.pdf, {'location': self.barn.pk}).status_code, 200)
+
+    def test_no_access_gets_nothing(self):
+        self.client.force_login(make_user_with_access('nobody', owners='view'))
+        self.assertEqual(self.client.get(self.print, {'location': self.barn.pk}).status_code, 302)
+        self.assertEqual(self.client.get(self.pdf, {'location': self.barn.pk}).status_code, 302)
+
+    @override_settings(RACING_ENABLED=False)
+    def test_with_racing_off_nothing_shows(self):
+        response = self.client.get(reverse('location_detail', args=[self.barn.pk]))
+        self.assertNotContains(response, 'data-testid="location-door-tags"')
+        self.assertNotContains(self.client.get(reverse('horse_list')), 'value="door_tags"')
+        self.assertEqual(self.client.get(self.print, {'all': '1'}).status_code, 404)
+        self.assertEqual(self.client.get(self.pdf, {'all': '1'}).status_code, 404)
+
+
+class JanuaryReminderTests(YardMixin, TestCase):
+    def setUp(self):
+        self.make_yard()
+        self.user = make_admin()
+
+    def items(self, day):
+        from core.dashboard.attention import collect
+
+        return [item for item in collect(self.user, today=day) if item.kind == 'door_tags']
+
+    def test_a_yard_with_no_door_tags_gets_no_reminder(self):
+        self.assertEqual(self.items(date(2027, 1, 3)), [])
+
+    def test_the_first_week_of_january_only(self):
+        DoorTag.objects.create(horse=self.horses['Zest'])
+        for day, shown in ((date(2026, 12, 31), False), (date(2027, 1, 1), True),
+                           (date(2027, 1, 7), True), (date(2027, 1, 8), False)):
+            with self.subTest(day=day):
+                self.assertEqual(len(self.items(day)), int(shown))
+        item = self.items(date(2027, 1, 3))[0]
+        self.assertEqual(item.key, 'door-tags-2027')
+        self.assertIn('?all=1', item.url)
+
+    def test_a_print_of_many_tags_this_year_stops_it(self):
+        self.client.force_login(self.user)
+        RacingColours.objects.create(owner=self.owner, body='royal_blue')
+        with patch('django.utils.timezone.localdate', return_value=date(2026, 12, 20)):
+            self.client.get(reverse('racing:door_tags_pdf'), {'location': self.barn.pk})
+        self.assertEqual(len(self.items(date(2027, 1, 3))), 1)
+        with patch('django.utils.timezone.localdate', return_value=date(2027, 1, 2)):
+            self.client.get(reverse('racing:door_tags_pdf'), {'location': self.barn.pk})
+        self.assertEqual(self.items(date(2027, 1, 3)), [])
+
+    @override_settings(RACING_ENABLED=False)
+    def test_with_racing_off_there_is_no_reminder(self):
+        DoorTag.objects.create(horse=self.horses['Zest'])
+        self.assertEqual(self.items(date(2027, 1, 3)), [])
+
+    def test_the_notification_topic_shows_only_while_racing_is_on(self):
+        from notifications import topics
+
+        topic = topics.of_kind('door_tags')
+        self.assertEqual(topic.key, 'door_tags')
+        self.assertTrue(topics.may_get(self.user, topic))
+        with override_settings(RACING_ENABLED=False):
+            self.assertFalse(topics.may_get(self.user, topic))
+
+
+@override_settings(ORGANISATION_SCOPE='quiet')
+class ManyTagsTwoYardTests(TestCase):
+    def test_a_yard_cannot_print_another_yard_s_barn_or_horses(self):
+        from core.models import Horse, Location
+
+        yard_a = Organisation.objects.default()
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        with organisation_context(yard_a):
+            barn = Location.objects.create(name='Yard A barn', location_type=Location.LocationType.BARN)
+            horse = Horse.objects.create(name='Yard A horse')
+        with organisation_context(yard_b):
+            admin_b = make_admin('admin-b')
+        self.client.force_login(admin_b)
+        with patch('organisations.middleware.organisation_id_for_request', return_value=yard_b.pk):
+            for name in ('door_tags_print', 'door_tags_pdf'):
+                url = reverse(f'racing:{name}')
+                self.assertEqual(self.client.get(url, {'location': barn.pk}).status_code, 404, name)
+            self.assertEqual(self.client.get(reverse('racing:door_tags_pdf'), {'horse_ids': [horse.pk]}).status_code, 404)
+            response = self.client.get(reverse('racing:door_tags_print'), {'horse_ids': [horse.pk]},
+                                       HTTP_HX_REQUEST='true', HTTP_HX_TARGET='popup-body')
+            self.assertContains(response, 'No horses to print.')
+            self.assertNotContains(response, 'Yard A horse')

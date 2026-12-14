@@ -40,6 +40,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
             <a href="#reminders" class="settings-nav-sublink">Reminders</a>
             <a href="#set-vaccinations" class="settings-nav-sublink">Vaccination types</a>
             <a href="#set-providers" class="settings-nav-sublink">Service providers</a>
+            {% if racing_enabled %}<a href="#set-door-tags" class="settings-nav-sublink">Door tags</a>{% endif %}
         </div>
         <a href="#billing" class="settings-nav-link" :class="current === 'billing' && 'is-active'" :aria-current="current === 'billing' ? 'page' : null" @click.prevent="show('billing')">Billing</a>
         <div class="settings-nav-sub" x-show="current === 'billing'" x-cloak>
@@ -533,6 +534,11 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                 {% endfor %}
             </div>
         </div>
+
+        {% if racing_enabled %}
+        <!-- ── Door tags (racing) ── -->
+        {% include 'racing/_settings_card.html' %}
+        {% endif %}
     </section>
 
     <!-- ══ Billing ══ -->

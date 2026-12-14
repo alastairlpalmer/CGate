@@ -3,7 +3,7 @@
 from django import forms
 
 from .door_tags import NO_COLOURS
-from .models import COLOUR_CHOICES, PLAIN, TAG_LINE_MAX, TAG_LINES, DoorTag, RacingColours
+from .models import COLOUR_CHOICES, PLAIN, TAG_LINE_MAX, TAG_LINES, DoorTag, DoorTagSettings, RacingColours
 from .silks import BODY_DESIGNS, CAP_DESIGNS, SLEEVE_DESIGNS, Silks
 
 DESIGN_FIELDS = ('body_design', 'sleeve_design', 'cap_design')
@@ -124,3 +124,26 @@ class DoorTagForm(forms.Form):
         for name in ('colours_choice', 'size', 'sheet'):
             self.fields[name].widget.attrs['class'] = 'form-select'
         self.fields['colours_choice'].widget.attrs['x-model'] = 'choice'
+
+
+class DoorTagSettingsForm(forms.ModelForm):
+    """The yard's door tag defaults (Settings, Yard setup, Door tags)."""
+
+    class Meta:
+        model = DoorTagSettings
+        fields = ['size', 'sheet', 'show_qr']
+        labels = {'size': 'Size', 'sheet': 'Paper', 'show_qr': 'Show a QR code'}
+        widgets = {
+            'size': forms.Select(attrs={'class': 'form-select'}),
+            'sheet': forms.Select(attrs={'class': 'form-select'}),
+            'show_qr': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+        }
+
+
+class DoorTagsPrintForm(forms.Form):
+    """The size and paper of one print of many tags. Starts with the yard's defaults."""
+
+    size = forms.ChoiceField(choices=DoorTag.SIZE_CHOICES, label='Size',
+                             widget=forms.Select(attrs={'class': 'form-select'}))
+    sheet = forms.ChoiceField(choices=DoorTag.SHEET_CHOICES, label='Paper',
+                              widget=forms.Select(attrs={'class': 'form-select'}))

@@ -8,11 +8,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from core.models import PRIMARY_SHARE_ORDER, Horse, OwnershipShare
+from core.models import PRIMARY_SHARE_ORDER, Horse, OwnershipShare, StableStay
 from pedigree.models import PedigreeHorse
 
 from .door_tag_pdf import TagContent
-from .models import TAG_LINES, DoorTag, RacingColours
+from .models import TAG_LINES, DoorTag, DoorTagSettings, RacingColours
 
 LABELS = {
     'name': 'Name',
@@ -123,8 +123,26 @@ def born_text(horse) -> str:
 # --- the tag ------------------------------------------------------------------
 
 def tag_of(horse) -> DoorTag:
-    """The horse's saved door tag, or a new one that is all from the record."""
-    return DoorTag.objects.filter(horse=horse).select_related('colours__owner').first() or DoorTag(horse=horse)
+    """The horse's saved door tag, or a new one that is all from the record,
+    in the yard's size and paper (DoorTagSettings)."""
+    tag = DoorTag.objects.filter(horse=horse).select_related('colours__owner').first()
+    if tag is None:
+        defaults = DoorTagSettings.load()
+        tag = DoorTag(horse=horse, size=defaults.size, sheet=defaults.sheet)
+    return tag
+
+
+def in_box_order(horses) -> list:
+    """Horses in a stable first: barn by barn, in the order of its stables.
+    Then the other horses, by name. The order to walk along the doors."""
+    horses = list(horses)
+    place = {}
+    stays = (StableStay.objects.filter(horse__in=horses, end_date__isnull=True)
+             .select_related('stable__location').order_by('start_date', 'pk'))
+    for stay in stays:  # the newest stay last, so it wins
+        place[stay.horse_id] = (stay.stable.location.name.lower(), stay.stable.location_id,
+                                stay.stable.position, stay.stable_id)
+    return sorted(horses, key=lambda h: (h.pk not in place, place.get(h.pk, ('', 0, 0, 0)), h.name.lower()))
 
 
 class TagView:

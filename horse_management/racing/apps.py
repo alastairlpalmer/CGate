@@ -14,4 +14,5 @@ class RacingConfig(AppConfig):
     organisation_groups = {
         'RacingColours': 'yard_data',
         'DoorTag': 'yard_data',
+        'DoorTagSettings': 'yard_settings',
     }
