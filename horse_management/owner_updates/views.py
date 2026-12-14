@@ -268,8 +268,10 @@ def _live_link(request, key):
     if link is None:
         return None
     use_yard_of(request, link)
-    if not link.is_live:
-        return None
+    from organisations.models import is_open_yard
+
+    if not link.is_live or not is_open_yard(link.organisation_id):
+        return None  # a suspended or closed yard: its links stop
     # A sold share ends the link: the page is for the horse's owners now.
     if link.owner not in sending.owners_of(link.horse):
         return None

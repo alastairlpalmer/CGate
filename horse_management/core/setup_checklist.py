@@ -13,9 +13,9 @@ from django.urls import reverse
 
 def steps(request):
     """The steps, or None when the list is not shown."""
-    from organisations.models import Membership, Organisation
+    from organisations.models import Organisation
 
-    from .models import BusinessSettings, Horse, Location, Owner, Placement, RateType
+    from .models import BusinessSettings
     from .permissions import LEVEL_FULL, has_feature_access
 
     # The middleware keeps the request's yard (organisations/middleware.py):
@@ -28,6 +28,24 @@ def steps(request):
     business = BusinessSettings.get_settings()
     if business.setup_checklist_hidden:
         return None
+    result = yard_steps(organisation, business)
+    if all(step['done'] for step in result):
+        return None
+    return result
+
+
+def yard_steps(organisation, business=None):
+    """Each step of ``organisation``, done or not, with no access check.
+
+    Run with the yard current (``organisation_context``). Also for the
+    platform's view of a yard (organisations/overview.py).
+    """
+    from organisations.models import Membership
+
+    from .models import BusinessSettings, Horse, Location, Owner, Placement, RateType
+
+    if business is None:
+        business = BusinessSettings.get_settings()
     settings_url = reverse('app_settings')
     result = [
         {'key': 'business', 'label': 'Add your business details: address, email, VAT',
@@ -50,8 +68,6 @@ def steps(request):
          'done': Membership.objects.filter(organisation_id=organisation.pk).count() > 1,
          'url': reverse('user_create'), 'action': 'Add a user'},
     ]
-    if all(step['done'] for step in result):
-        return None
     return result
 
 

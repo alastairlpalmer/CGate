@@ -588,9 +588,17 @@ Step 5 (`organisations/middleware.py`, `organisations/context.py`):
 - `start_audit_trail` (it runs on each deploy) now runs once for every
   yard. With 2 yards it would stop and ask for `--organisation`, and
   the deploy would stop.
-- Notes for later: a suspended or closed yard is still usable by its
-  members (billing work). The sign-in page, with no yard, shows
-  organisation 1's name and logo.
+- A suspended or closed yard is stopped (`organisations/middleware.py`,
+  `paused_response`): its members see the "paused" page, its public links
+  (owner updates, farrier QR code, Telegram) stop, and its tasks do not
+  run. Support login still opens it. `Organisation.is_open`,
+  `is_open_yard()`.
+- Platform view (`organisations/overview.py`, `organisations/admin.py`):
+  counts for each yard in 4 queries, the overview of one yard, the
+  actions suspend, make active and send the invitation again. Sentry tag
+  and PostHog group `organisation` (the id, never the name).
+- Notes for later: the sign-in page, with no yard, shows organisation 1's
+  name and logo. Suspend on a failed payment (Stripe) is not built.
 
 ### 7.7 What moves back
 
