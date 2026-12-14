@@ -198,6 +198,11 @@
     .data-table thead { @apply bg-light-sage/60; }
     .data-table th { @apply px-4 py-2 text-left text-[11px] font-semibold text-forest uppercase tracking-wider; }
     .data-table td { @apply px-4 py-2 text-sm; }
+    /* A header that sorts its column (owner list): the arrow is faint on a
+       column not in use, full on the one in use. */
+    .th-sort { @apply inline-flex items-center gap-1 rounded-sm hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage; }
+    .th-sort svg { @apply w-3 h-3 shrink-0 opacity-40; }
+    .th-sort-on svg { @apply opacity-100; }
     .data-table tbody tr { @apply border-b border-light-sage transition-colors duration-150 hover:bg-hover-tint; }
     /* A table with many columns: less side padding, so it fits its card. */
     .data-table.is-dense th, .data-table.is-dense td { @apply px-3; }
@@ -3080,12 +3085,9 @@ a.pane-item-title:hover { @apply text-forest; }
    teal is for a row that is not selected. The phone list (.loc-row) has
    the same look. */
 :is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) { @apply border-solid border-forest bg-forest; }
-:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) :is(.loc-card-name, .loc-row-name, .loc-card-count, .loc-row-count) { @apply text-white; }
-:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) :is(.loc-card-sub, .loc-row-sub, .loc-card-unit, .loc-row-pin) { @apply text-white/80; }
-:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) .loc-card-fill { @apply bg-white/25; }
+:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) :not(.loc-kind-tag) { @apply text-white; }
 :is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) .loc-card-fill > span { background: #fff !important; }
-.loc-kind-tag { @apply inline-block align-middle px-1.5 rounded bg-forest text-white text-[10px] font-bold uppercase tracking-wide leading-[16px]; }
-:is(.loc-card, .loc-row)[data-kind="barn"]:not(.is-selected) .loc-kind-tag { @apply bg-white text-forest; }
+.loc-kind-tag { @apply inline-block align-middle px-1.5 rounded bg-white text-forest text-[10px] font-bold uppercase leading-[16px]; }
 /* The app's one hover and one selected look (docs/HOVER_AND_SELECTED_PLAN.md).
    Hover, from the mouse or from the map via .is-hover, is the light tint;
    the rail scrolls the card into view when its shape is pointed at.
