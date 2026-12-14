@@ -546,7 +546,7 @@ def send_push(recipients, payload):
 
     from messaging import notify as telegram
 
-    from . import push
+    from . import apns, push
     from .centre import push_settings, unread_count
 
     # Telegram is one more place for a phone notification (messaging/notify.py).
@@ -558,8 +558,10 @@ def send_push(recipients, payload):
     keys = None
     for user in get_user_model().objects.filter(pk__in=rows, is_active=True):
         device = push.enabled() and push.has_device(user)
+        # The iPhone app gets it from Apple (notifications/apns.py).
+        app = apns.enabled() and apns.has_device(user)
         chat = telegram.wants(user)
-        if not (device or chat) or push_settings(user).is_quiet(hour):
+        if not (device or app or chat) or push_settings(user).is_quiet(hour):
             continue
         message = dict(payload, badge=unread_count(user))
         if rows[user.pk]:
@@ -567,6 +569,8 @@ def send_push(recipients, payload):
         if device:
             keys = keys or push.key_pair()
             sent += push.send_to_user(user, message, keys=keys)
+        if app:
+            sent += apns.send_to_user(user, message)
         if chat:
             sent += int(telegram.send_to_user(user, message))
     return f"Sent {sent} push notification(s)"
@@ -587,7 +591,7 @@ def send_push_summaries(now=None):
 
     from messaging import notify as telegram
 
-    from . import push
+    from . import apns, push
     from .centre import push_summary, unread_count
     from .models import PushSettings, PushSubscription
 
@@ -600,12 +604,14 @@ def send_push_summaries(now=None):
     sent = 0
     with_device = set(
         PushSubscription.objects.values_list('user_id', flat=True).distinct()) if push.enabled() else set()
-    if not with_device and not chats:
+    # The iPhone app gets it from Apple (notifications/apns.py).
+    with_app = apns.user_ids() if apns.enabled() else set()
+    if not with_device and not with_app and not chats:
         return "Sent 0 push summary(ies)"
     # Before a day is claimed: if this worker cannot read the key, the
     # task fails (Settings shows it) and each summary can still go later.
     keys = push.key_pair() if with_device else None
-    for user in get_user_model().objects.filter(pk__in=with_device | chats, is_active=True):
+    for user in get_user_model().objects.filter(pk__in=with_device | with_app | chats, is_active=True):
         settings_row, _ = PushSettings.objects.get_or_create(user=user)
         if not settings_row.summary_hour <= now.hour <= settings_row.summary_hour + SUMMARY_LATE_HOURS:
             continue
@@ -628,6 +634,10 @@ def send_push_summaries(now=None):
             took = bool(push.send_to_user(
                 user, summary, ttl=push.TTL_SUMMARY, topic='summary', keys=keys,
             ))
+        if user.pk in with_app:
+            took = bool(apns.send_to_user(
+                user, summary, ttl=push.TTL_SUMMARY, topic='summary',
+            )) or took
         if user.pk in chats:
             took = telegram.send_to_user(user, summary) or took
         sent += int(took)

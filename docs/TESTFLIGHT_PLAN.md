@@ -23,8 +23,10 @@ N1) is built: see "The Google sign-in sheet: what is built" in section
 4.2. Step C, the shell in `ios-app/`, is written: see "The shell: what is
 built" in section 4.3, and the build guide in
 [`ios-app/README.md`](../ios-app/README.md). Step A, the web app's part
-(N2, N3, N4, N9), is built: see the table in section 4.2. The Apple
-account (step 0) and the first build on a Mac are next for the owner.
+(N2, N3, N4, N9), is built: see the table in section 4.2. Native push
+through Apple (N2) is built too: see "Notifications: what is built" in
+section 4.3. The Apple account (step 0), the APNs key and the first build
+on a Mac are next for the owner.
 
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
@@ -251,7 +253,7 @@ to make the first build correct. "For the App Store" is the full fix.
 | # | Part | What happens in the shell | For TestFlight | For the App Store |
 |---|---|---|---|---|
 | N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | **Built now, not later** (changed on 10 December 2026): Google opens in the system sign-in sheet (`ASWebAuthenticationSession`) and comes back to the app with a one-time code. 2 to 3 days. The server part needs no Mac. Until it is in a build, the app hides the Google button, and **a person who signs in with Google only has no password and cannot get in** (see the note under the table). | The same. Also guideline 4.8 (section 5). |
-| N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | **Built (step A):** in the app the profile has no Phone column and no "Notifications on this device"; it says that phone notifications do not work in the app yet. A save there keeps the person's Phone choices for their other devices (`keep_push`, `notifications/centre.py`). Email and the notifications in the app still work. | Native push through Apple (APNs): a push plugin in the shell, an APNs key, and a second sender next to `push.py` that uses the same topics. About 1 week. |
+| N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | **Built (native push, 14 December 2026):** the app gets notifications through Apple (APNs), with the same topics and choices as web push. See "Notifications: what is built" in section 4.3. Until the APNs key is set on the server, the app shows step A's text: phone notifications do not work in the app yet, and a save keeps the person's Phone choices for their other devices (`keep_push`, `notifications/centre.py`). | The same. |
 | N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | **Built:** the app gets no worker address (`core/context_processors.py`), and the shell shows its own "No signal" screen (step C). | The same. |
 | N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | **Built (step A):** the shell adds `CgateApp/<version>` to its user agent. The server reads it (`core/native_app.py`, the template value `native_app`): no install card in the app. The usage events say `app_display: native` (`templates/includes/posthog.html`). The refresh after 5 minutes in the background already runs on every phone. It only changes what shows. It is not a security check. | The same, plus `app_display: native` in the usage events. |
 | N5 | **Files** (`core/downloads.py`: PDF, CSV, ZIP; `static/js/share_file.js`) | `WKWebView` does not handle a download as Safari does. The share sheet for a PDF may not open. | Test on a phone (section 7). The yard staff seldom download files; the office uses a computer. | If it fails: the shell's share and file plugins. 1 to 2 days. |
@@ -375,6 +377,28 @@ Step A (the web app, 14 December 2026) is built too: see N2, N3, N4 and N9
 in the table in section 4.2. In the app, "Save and open PDF" on a racing
 door tag opens the PDF in the app, not in a new tab.
 
+#### Notifications: what is built (14 December 2026)
+
+Native push through Apple (APNs), N2. The owner's steps (the key and the
+Railway variables) are in [`ios-app/README.md`](../ios-app/README.md),
+"One time: the key for notifications".
+
+| Part | Where |
+|---|---|
+| The push plugin (`@capacitor/push-notifications` 9.0.2). A notification shows as a banner when the app is open too. | `ios-app/package.json`, `capacitor.config.js` |
+| The "Push Notifications" capability, and the device token that goes to the plugin. | `ios/App/App/App.entitlements`, `AppDelegate.swift` |
+| A device of the app: one row for each phone (`AppPushDevice`). It belongs to the person, not to a yard. | `notifications/models.py` |
+| The second sender, next to `push.py`. It uses HTTP/2 (`httpx`) and a key that Apple gives (`.p8`). It uses the same topics, the same choices and the same daily summary as web push. A phone that Apple says is gone is deleted. | `notifications/apns.py`, `notifications/tasks.py` |
+| "Notifications on this device" in the profile: **Turn on**, **Send a test**, **Turn off**. The list of devices shows the person's phones with the app and their browsers. | `static/js/native_push.js`, `notifications/push_views.py`, `templates/account/_profile_body.html` |
+| A tap on a notification opens its page in the app. Only a page of the web app opens. | `static/js/native_push.js` |
+| **Sign out** stops the notifications to that phone. | `static/js/native_push.js`, `notifications/signals.py` |
+| The privacy page says that Apple's service delivers the notification and can read its text. | `templates/core/privacy.html` |
+
+Not built: a number on the app icon (a badge). The settings: `APNS_KEY_ID`,
+`APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID` (default
+`app.cgate.yard`) and `APNS_SANDBOX` (for a build from Xcode only), on the
+**web** and **worker** services. With no key, the app works as in step A.
+
 ## 5. Only for the App Store (later)
 
 TestFlight for internal testers has no review. These items matter for
@@ -382,7 +406,7 @@ Beta App Review (external testers) and for the full App Store review.
 
 | Item | Rule | What to do |
 |---|---|---|
-| **Minimum functionality** (guideline 4.2) | Apple refuses an app that is only a website in a frame. Developers report this rejection for Capacitor apps. Beta App Review uses the same guidelines; reports say that it is often less strict, but do not depend on it. | Add native parts that help the person: native push (N2), the native "No signal" screen (N3), the share sheet (N5), Face ID, and the QR scan of roadmap item 1.4. |
+| **Minimum functionality** (guideline 4.2) | Apple refuses an app that is only a website in a frame. Developers report this rejection for Capacitor apps. Beta App Review uses the same guidelines; reports say that it is often less strict, but do not depend on it. | Add native parts that help the person: native push (N2, built), the native "No signal" screen (N3, built), the share sheet (N5), Face ID, and the QR scan of roadmap item 1.4. |
 | **Login services** (guideline 4.8) | An app that uses a third-party sign-in, for example Google, may also have to offer a sign-in with privacy features such as Sign in with Apple. | Keep Google hidden in the app (N1), or add Sign in with Apple. Read the current text of 4.8 first. |
 | **Account deletion** (guideline 5.1.1(v)) | An app that lets people make an account must let them delete it in the app. In Cgate, an Administrator invites each person. | Read the current text before the App Store review. Ask Apple if it is not clear. |
 | **App privacy details** | A form in App Store Connect: what data the app collects and why. | List PostHog, Sentry and the other sub-processors (`LAUNCH_READINESS_PLAN.md`, section 4). |
@@ -404,7 +428,7 @@ the shell, the sign-in and a few scripts, not the models.
 | 4 | **Tests on a real iPhone** (section 7). Correct what fails (N5, N6). | You test; Claude corrects | 2 to 3 days |
 | 5 | **The farm:** on the platform at go-live (about March 2027), or on a temporary install before then (section 2.3). It can use the installed web app from day 1. | You and Claude | — |
 | 6 | **External TestFlight** for the farm: send the build to Beta App Review with the staging login, then send the public link. | You | Review: often 1 to 2 days, can be longer |
-| 7 | **Before the App Store:** native push (N2), universal links (N10), section 5. | Claude, then you | 2 to 4 weeks |
+| 7 | **Before the App Store:** universal links (N10), section 5. Native push (N2) is built: set the APNs key first (`ios-app/README.md`). | Claude, then you | 1 to 3 weeks |
 
 Steps 1 and 2 can start before Apple says yes. Step 3 needs the Apple
 account. Our own staff can use the app from TestFlight about **2 weeks**
@@ -446,11 +470,23 @@ time that those tests run on a real phone.
 14. Set the phone's text size to large. Does the layout hold?
 15. Open the Locations map. Does the app ask for the location one time,
     with our text?
-16. In the profile, is the Phone column of the notifications hidden?
+16. Notifications (after the APNs key is set on the server): in the
+    profile, open **Notifications**. Tap **Turn on notifications**. Does
+    iOS ask one time? Tap **Send a test**. Does the test come, with the
+    app open and with the app closed? Tap the notification. Does the app
+    open the dashboard? With no APNs key on the server: is the Phone column
+    hidden, with the text that phone notifications do not work in the app?
 17. Is the "Use Cgate as an app" card hidden on the dashboard?
 18. A staging build (`CGATE_APP_URL`, `ios-app/README.md`): does staging
     open, signed out? (After go-live: sign in as a
     person at two yards. Does the app ask which yard?)
+19. Notifications from the yard: ask a person to make a task for you. Does
+    the notification come? Tap it. Does the app open the task? Does the
+    daily summary come at its time?
+20. Sign out of the app. Ask a person to make a task for you. Does no
+    notification come to that phone?
+21. Turn off notifications for C-Gate in the iPhone's Settings. Open the
+    profile again. Does it say that notifications are blocked?
 
 ## 8. Costs
 

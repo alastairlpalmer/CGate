@@ -82,10 +82,12 @@ class WorkerAndCardTests(AppTestCase):
         self.assertNotIn('data-install-card', html)
 
 
-@override_settings(WEB_PUSH_ENABLED=True)
+@override_settings(WEB_PUSH_ENABLED=True, APNS_KEY_ID='')
 class NotificationTabTests(AppTestCase):
-    """N2: the app cannot get web push. Its form has no Phone part, and a
-    save there keeps the Phone choices for the person's other devices."""
+    """N2: the app cannot get web push. With no Apple key on the server
+    (notifications/apns.py), its form has no Phone part, and a save there
+    keeps the Phone choices for the person's other devices. With the key:
+    notifications/test_apns.py."""
 
     def page(self, agent):
         return self.get(reverse('profile') + '?tab=notifications', agent).content.decode()

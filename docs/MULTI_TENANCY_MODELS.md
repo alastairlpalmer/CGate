@@ -19,11 +19,11 @@ until wave 2.
 | Yard settings | 5 | Gets the key. One row for each yard, in place of one row for the whole install. |
 | Platform, with a yard key that can be empty | 3 | Gets a key that can be empty. |
 | C-vet practice data | 12 | No yard key. Already kept for one practice (`practice` key, `cvet/access.py`). |
-| The person | 7 | No key. It follows the person to every yard. |
+| The person | 8 | No key. It follows the person to every yard. |
 | Replaced | 1 | See the note. |
 | Platform | 3 | No key. One for the whole platform. |
 | Organisation and members | 2 | New in wave 0. Not filtered by yard: the app reads them to find the yard. |
-| **Total** | **120** | |
+| **Total** | **121** | |
 
 So **95 models get the key**: the 87 yard models (with the 2 pedigree models, and the 3 of messaging capture added on 11 Dec 2026), the 5 yard settings, and the 3 platform models with a key that can be empty (`ScheduledRun` from wave 2, step 2).
 
@@ -197,7 +197,7 @@ No yard key. Already kept for one practice (`practice` key, `cvet/access.py`).
 |---|---|
 | `cvet` | `Practice`, `PracticeMember`, `Client`, `ClientHorse`, `Visit`, `ClinicalNote`, `PriceItem`, `NoteLine`, `Bill`, `BillLine`, `ClinicalFile`, `SyncReceipt` |
 
-### The person (7)
+### The person (8)
 
 No key. It follows the person to every yard.
 
@@ -210,6 +210,7 @@ No key. It follows the person to every yard.
 | `notifications` | `NotificationTopicPreference` | The person's choice for each topic. **Decide in wave 2:** the same at every yard, or one for each yard. |
 | `notifications` | `PushSettings` | The person's summary hour and quiet hours. |
 | `notifications` | `PushSubscription` | A device of the person. |
+| `notifications` | `AppPushDevice` | An iPhone of the person, with the C-Gate app (Apple push, `notifications/apns.py`). |
 
 ### Replaced (1)
 

@@ -191,6 +191,36 @@ class PushSubscription(models.Model):
         return f'{self.label or "Device"} of {self.user}'
 
 
+class AppPushDevice(models.Model):
+    """One iPhone with the C-Gate app that said yes to notifications
+    (notifications/apns.py, docs/TESTFLIGHT_PLAN.md, item N2).
+
+    The phone gets its ``token`` from Apple. A message to the token goes
+    through Apple's push service, and only a sender with the app's Apple
+    key (settings.APNS_*) can send it, so the token alone lets nobody
+    send.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='app_push_devices',
+    )
+    # Hexadecimal, as the app gives it, in small letters.
+    token = models.CharField(max_length=200, unique=True)
+    # "iPhone": for the list in the profile.
+    label = models.CharField(max_length=80, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    last_ok_at = models.DateTimeField(null=True, blank=True)
+    # Sends that Apple refused for this token, one after the other. A
+    # send that works sets 0.
+    failures = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.label or "iPhone"} of {self.user} (app)'
+
+
 class PushKey(models.Model):
     """This yard's key pair for web push (VAPID, RFC 8292). One row.
 

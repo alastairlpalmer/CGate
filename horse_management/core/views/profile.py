@@ -140,25 +140,29 @@ def _notification_context(request):
     """What the Notifications tab shows: the topics, and the phone part
     when notifications to a phone are on for this app.
 
-    Not the phone part in the iPhone app: its web view cannot get web
-    push (docs/TESTFLIGHT_PLAN.md, item N2). There the form says to keep
-    the person's Phone choices (``keep_push``), which still work on
-    their other devices."""
-    from notifications import centre, push
+    In the iPhone app, web push does not work (its web view has no
+    service worker). The phone part there uses Apple's push service
+    (``push_native``, notifications/apns.py, docs/TESTFLIGHT_PLAN.md item
+    N2), when the server has the Apple key. Without the key, there is no
+    phone part in the app, and the form says to keep the person's Phone
+    choices (``keep_push``), which still work on their other devices."""
+    from notifications import apns, centre, push
     from notifications.push_views import devices
 
     from ..native_app import is_native_app
 
     user = request.user
     in_app = is_native_app(request)
+    native = in_app and apns.enabled()
     context = {
         'notification_groups': centre.preference_groups(user),
-        'push_enabled': push.enabled() and not in_app,
-        'push_kept': push.enabled() and in_app,
+        'push_enabled': push.enabled() and (native or not in_app),
+        'push_native': native,
+        'push_kept': push.enabled() and in_app and not native,
     }
     if context['push_enabled']:
         context.update({
-            'push_public_key': push.public_key(),
+            'push_public_key': '' if native else push.public_key(),
             'push_devices': devices(user),
             'push_settings': centre.push_settings(user),
             'hours': [(hour, f'{hour:02d}:00') for hour in range(24)],

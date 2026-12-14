@@ -15,9 +15,13 @@ from django.dispatch import receiver
 def forget_this_device(sender, request, user, **kwargs):
     if user is None or request is None:
         return
-    from .models import PushSubscription
-    from .push_views import SESSION_KEY
+    from .models import AppPushDevice, PushSubscription
+    from .push_views import APP_SESSION_KEY, SESSION_KEY
 
     device_id = request.session.get(SESSION_KEY)
     if device_id:
         PushSubscription.objects.filter(pk=device_id, user=user).delete()
+    # The iPhone app (notifications/apns.py).
+    app_device_id = request.session.get(APP_SESSION_KEY)
+    if app_device_id:
+        AppPushDevice.objects.filter(pk=app_device_id, user=user).delete()

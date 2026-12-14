@@ -18,6 +18,7 @@ The plan and the reasons are in
 | "No signal" page | Shows when a page cannot load because there is no connection. A form that cannot go stays on the page, with a message. | `ios/App/App/WebViewGuard.swift`, `www/no-signal.html` |
 | New-tab links | A new-tab link to a page of the web app (an invoice PDF, a document) opens in the app. A link to another site opens in Safari. | `ios/App/App/WebViewGuard.swift` |
 | Back swipe | A swipe from the left edge goes back one page. | `ios/App/App/CgateBridgeViewController.swift` |
+| Notifications | Notifications through Apple, in place of the web app's notifications (web push does not work in the app). The person turns them on in **Profile → Notifications**. A tap opens the page of the notification. | `@capacitor/push-notifications`, `ios/App/App/AppDelegate.swift`, `ios/App/App/App.entitlements`; the server: `horse_management/notifications/apns.py` |
 | Permissions | The texts that iOS shows before the camera, the photos, the location and the microphone. | `ios/App/App/Info.plist` |
 | Icon and start picture | The horseshoe icon of the web app. | `scripts/make_images.py` |
 
@@ -72,8 +73,10 @@ Do this first. It shows that the project opens and runs.
    **App**.
    - Description: `C-Gate`
    - Bundle ID: **Explicit**, `app.cgate.yard`
-   - Capabilities: none.
+   - Capabilities: tick **Push Notifications**. Nothing more.
    - Click **Continue**, then **Register**.
+   - If you made the App ID before, without Push Notifications: click
+     the App ID, tick **Push Notifications**, and click **Save**.
 2. On <https://appstoreconnect.apple.com>, open **Apps**. Click **+**, then
    **New App**.
    - Platforms: **iOS**
@@ -86,6 +89,45 @@ Do this first. It shows that the project opens and runs.
    - User access: **Full Access**
 3. In Xcode, open **Xcode → Settings → Accounts**. Add your Apple
    Account.
+
+### One time: the key for notifications
+
+The server needs a key from Apple to send notifications to the app. Do
+this yourself. The key is a secret: do not put it in GitHub, in an email
+or in a chat (Claude included).
+
+1. On <https://developer.apple.com/account>, open **Certificates, IDs &
+   Profiles → Keys**. Click **+**.
+   - Key name: `C-Gate notifications`
+   - Tick **Apple Push Notifications service (APNs)**. If Apple asks for
+     an environment, choose **Sandbox & Production**.
+   - Click **Continue**, then **Register**.
+2. Click **Download**. You get a file `AuthKey_<key ID>.p8`. Apple lets
+   you download it **one time only**. Keep it in your password manager.
+3. Write down two codes:
+   - the **Key ID** (10 characters, on the page of the key),
+   - your **Team ID** (10 characters, at the top right of the page, or
+     in **Membership details**).
+4. In Railway, open the web service, then **Variables**. Add:
+   - `APNS_KEY_ID`: the Key ID
+   - `APNS_TEAM_ID`: the Team ID
+   - `APNS_PRIVATE_KEY`: open the `.p8` file in TextEdit, and copy all
+     of its text, with the `BEGIN` and `END` lines.
+
+   Add the same three to the **worker** service: the worker sends the
+   notifications. Railway restarts both services.
+5. For a staging server, use the same key: add the same three variables
+   there.
+
+When the three are set, **Profile → Notifications** in the app shows
+**Turn on notifications**. When one is missing, it shows the note
+"Notifications to the phone do not work in this app yet", and the
+person's choices for the phone are kept.
+
+`APNS_SANDBOX`: leave it out. A build from TestFlight uses Apple's
+normal service. Only a build that Xcode puts on a phone with **⌘R** uses
+Apple's test service: for that, set `APNS_SANDBOX=True` on the server
+that the build opens (staging), and take it away after the test.
 
 ### Each build
 
@@ -107,6 +149,8 @@ Do this first. It shows that the project opens and runs.
    **App** target, then **Signing & Capabilities**.
    - Turn on **Automatically manage signing**.
    - Team: the company.
+   - **Push Notifications** shows under the signing part. If it does
+     not, click **+ Capability** and choose **Push Notifications**.
 
    Xcode remembers this on your Mac. It also changes one line in
    `project.pbxproj`. You can keep that change, or send Claude the Team
@@ -174,6 +218,9 @@ python ios-app/scripts/make_images.py
 | The app stops at once with "could not load index.html" | Run `npx cap sync ios`, then build again. |
 | "No account for team" or a signing error | Step 2 of "Each build": choose the team again. |
 | The upload says that the build number is used | Set a higher **Build** number (step 3). |
+| Xcode says that the profile does not include the Push Notifications capability, or the `aps-environment` entitlement | Tick **Push Notifications** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
+| The app does not show **Turn on notifications** | The three `APNS_` variables are not on the web service in Railway, or Railway has not restarted. |
+| **Send a test** says "The test did not go" | Look at the log of the web service in Railway (the test goes from there; the other notifications go from the worker). "BadDeviceToken": `APNS_SANDBOX` is wrong for this build (see "The key for notifications"). "InvalidProviderToken": the Key ID, the Team ID or the key text is wrong. |
 
 ## A check on each pull request
 

@@ -91,6 +91,11 @@ crispy-tailwind~=1.0.3
 # Xero API integration
 requests~=2.34.2
 
+# Notifications to the iPhone app (notifications/apns.py). Apple's push
+# service speaks HTTP/2 only, and requests does not: httpx with its http2
+# extra (h2) does.
+httpx[http2]~=0.29.0
+
 # Field boundaries (location mapping): polygon validation, winding order,
 # simplification, point-in-polygon and badge anchors, all server-side.
 shapely~=2.1
