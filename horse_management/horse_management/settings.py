@@ -665,11 +665,11 @@ BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 # shows and every Training URL answers 404.
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
 
-# Racing yards (docs/DOOR_TAGS_PLAN.md): racing colours on the owner page,
-# then door tags. With it off no racing colours show and every Racing URL
-# answers 404. To be replaced by the per-yard module switch
-# (docs/MODULES_PLAN.md, step 0.4).
-RACING_ENABLED = env.bool('RACING_ENABLED', default=False)
+# Racing yards (docs/DOOR_TAGS_PLAN.md): racing colours on the owner page
+# and door tags. On by default since 14 December 2026. With it off no racing
+# colours show and every Racing URL answers 404. To be replaced by the
+# per-yard module switch (docs/MODULES_PLAN.md, step 0.4).
+RACING_ENABLED = env.bool('RACING_ENABLED', default=True)
 
 # Owner updates (docs/OWNER_UPDATES.md): a weekly update drafted for each
 # horse, quick updates from a phone, race news, and a page for each owner
