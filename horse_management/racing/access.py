@@ -1,14 +1,21 @@
-"""The RACING_ENABLED switch: with it off, every Racing URL is 404 and no
-racing colours show on the owner page."""
+"""The racing switch: with racing off for the yard, every Racing URL is 404
+and no racing colours or door tags show.
+
+Racing is on for a yard when both are on (organisations/modules.py): the
+server switch RACING_ENABLED, and the yard's own switch
+(``Organisation.racing_enabled``), which only platform staff change.
+"""
 
 from functools import wraps
 
-from django.conf import settings
 from django.http import Http404
 
+from organisations.modules import module_on
 
-def racing_on():
-    return bool(getattr(settings, 'RACING_ENABLED', False))
+
+def racing_on(organisation_id=None):
+    """Is racing on for the yard (the current yard by default)?"""
+    return module_on('racing', organisation_id)
 
 
 def racing_enabled(view_func):

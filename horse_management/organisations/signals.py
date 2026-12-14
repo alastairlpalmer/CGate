@@ -15,6 +15,8 @@ Administrator, so a new install has someone who can give the roles.
 
 A ``core.UserRole`` row written directly (a test, an older script) is
 copied onto the membership in the role's yard (organisations/roles.py).
+
+A saved yard clears its cached modules (organisations/modules.py).
 """
 
 from django.conf import settings
@@ -60,6 +62,21 @@ def copy_user_role(sender, instance, raw=False, **kwargs):
     if membership.role_id != instance.role_id:
         membership.role_id = instance.role_id
         membership.save(update_fields=['role'])
+
+
+@receiver(post_save, sender='organisations.Organisation', dispatch_uid='organisations_clear_module_cache')
+def clear_module_cache(sender, instance, **kwargs):
+    """A yard saved: its modules (organisations/modules.py) are read again.
+
+    Cleared now, and again after the commit: a request that read the old
+    value before the commit does not keep it for the whole cache time.
+    """
+    from django.db import transaction
+
+    from .modules import clear_cache
+
+    clear_cache(instance.pk)
+    transaction.on_commit(lambda: clear_cache(instance.pk))
 
 
 @receiver(post_delete, sender='core.UserRole', dispatch_uid='organisations_membership_role_removed')

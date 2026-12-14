@@ -56,11 +56,14 @@ def make_default_organisation(organisation_model, business_settings_model, using
             .filter(pk=1).values_list('business_name', flat=True).first()
             or FALLBACK_NAME
         )
+    defaults = {'name': name, 'slug': slug_for(name), 'status': 'active'}
+    # Organisation 1 is the first yard: racing is on for it, as for each yard
+    # that existed when the switch came (migration 0005). The model of an
+    # older migration state has no such field.
+    if any(field.name == 'racing_enabled' for field in organisation_model._meta.get_fields()):
+        defaults['racing_enabled'] = True
     with transaction.atomic(using=using):
-        organisation, made = manager.get_or_create(
-            pk=DEFAULT_ORGANISATION_ID,
-            defaults={'name': name, 'slug': slug_for(name), 'status': 'active'},
-        )
+        organisation, made = manager.get_or_create(pk=DEFAULT_ORGANISATION_ID, defaults=defaults)
         if made:
             reset_id_sequence(organisation_model, using=using)
     return organisation, made
@@ -99,6 +102,14 @@ class Organisation(models.Model):
     # Where this yard's data is kept, for example "eu-west-2". Empty until
     # the regions of each provider are checked (Launch plan, P1).
     data_region = models.CharField(max_length=50, blank=True)
+    # The modules that platform staff switch on or off for this yard
+    # (organisations/modules.py). The yard's own people cannot change them.
+    # The history keeps who changed one, and when.
+    racing_enabled = models.BooleanField(
+        'racing', default=False,
+        help_text='Racing colours and door tags. Off: the yard sees no racing pages. '
+                  'The server switch RACING_ENABLED must also be on.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
