@@ -97,6 +97,13 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### Door tags on the racing page, and guide links (14 December 2026: "continue improving the website")
+
+- **Door tags in your owners' colours** on the racing page (`_door_tag.html`, `content.DOOR_TAG`). Built in the app on 14 December 2026 (`docs/DOOR_TAGS_PLAN.md`, steps 1 to 3). The example tag is the app's own preview, drawn from the PDF's own layout (`marketing/demo.py`, `door_tag`), so the site and the paper agree. Copper Comet, box 1, in her owner's royal blue silks; every name is invented, as on Home and the racing example. Her age goes up on 1 January, as on a real tag.
+- Also: a line in the racing page's barns and owners lists, its points and a new question; a line in the Yard page's Barns and stables group, marked "(racing yards)".
+- **Not claimed:** door tags for every yard. Racing is on in a yard only when the yard's own switch is on, which we set up (section 15 of the door tags plan). The server switch `RACING_ENABLED` is on by default.
+- **Each feature group links to its public help guide** ("Read the guide: Horses"), from `content.GROUP_GUIDES`. Owner updates has no guide in the app yet, so it has no link.
+
 ### Help centre (your request of 14 December 2026: "make some help articles public")
 
 A public help centre, [`/help-centre/`](https://c-gate.app/help-centre/), linked from the footer of every page. It shows 15 of the app's 18 guides (`core/help.py`), each at `/help-centre/<slug>/`, in the app's groups. The words are the app's own guide templates (`templates/help/articles/`), so the site and the app always say the same thing (`marketing/help_centre.py`). Each guide has a list of the guides at the side, breadcrumbs (BreadcrumbList data), its questions as FAQPage data and one shared share picture.
