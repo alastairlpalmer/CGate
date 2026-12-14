@@ -2,7 +2,7 @@
 
 **Goal:** The office prints a name tag for each stable door in less than 1 minute. The app fills the tag from the horse record. The owner's racing colours are the main part of the tag.
 **For:** Racing yards first. Other yards can use it without the colours.
-**Status:** 14 December 2026. Steps 1 (racing colours), 2 (one door tag) and 3 (many tags) are built, behind `RACING_ENABLED` (on by default since 14 December 2026).
+**Status:** 14 December 2026. Steps 1 (racing colours), 2 (one door tag) and 3 (many tags) are built. Racing has a switch for each yard, which only platform staff change (section 15), and the server switch `RACING_ENABLED` (on by default).
 **Build estimate:** 6 to 8 working days, in 3 steps (section 9).
 
 ---
@@ -142,7 +142,7 @@ Access uses the **Horses** feature in the role matrix. View access can print. Fu
 
 ### 8.1 Where the code goes
 
-A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts racing features in a racing module. Door tags are the first part of it. Until the per-yard module switches exist (modules plan, step 0.4), a setting `RACING_ENABLED` (on by default since 14 December 2026) shows or hides it, as `TRAINING_ENABLED` does for training.
+A new app, `racing`. The modules plan (`docs/MODULES_PLAN.md`, section 6a) puts racing features in a racing module. Door tags are the first part of it. Racing shows in a yard when two switches are on: the server switch `RACING_ENABLED` (on by default) and the yard's own switch, which only platform staff change (section 15). The yard's switch is the first part of the module switches in the modules plan (step 0.4).
 
 ### 8.2 Data
 
@@ -222,7 +222,7 @@ Each step is one pull request with its tests.
 | Multi-tenancy: the yard key, the yard manager, the `yard_data` group (in `organisation_groups` on the app config), so row-level security covers the table | `racing/apps.py`, `racing/models.py` |
 | Tests: words, every design on screen and on paper, the model rules, the pages, access, the switch, two yards | `racing/tests.py` |
 
-It is on by default. To hide it, set `RACING_ENABLED=False` in the environment.
+The server switch is on by default. To hide racing in every yard, set `RACING_ENABLED=False` in the environment. For one yard, see section 15.
 
 ## 13. What step 2 built
 
@@ -251,3 +251,21 @@ Not in step 2 (step 3 built both):
 | The QR code: it opens the horse's page. Only on tags 100 mm high or more (all sizes except C7). The preview shows it too. | `racing/door_tag_pdf.py` (`qr_matrix`), `racing/templatetags/racing_tags.py` (`qr_svg`) |
 | The January reminder: **Print the door tags again** in Needs action, from 1 to 7 January, for a yard that uses door tags. It stops after a print of many tags this year. An Administrator can dismiss it for the year. It is also a **Door tags** row on the profile's Notifications tab (in the app, by email, to the phone), only while racing is on. | `racing/attention.py`, `core/dashboard/attention.py`, `core/sections.py`, `notifications/topics.py` |
 | Tests: box order, the settings, the QR code, the pages, the PDF size and paper, access, the switch, the reminder, two yards | `racing/tests.py` |
+
+## 15. The racing switch for each yard
+
+Built on 14 December 2026. Racing shows in a yard only when both switches are on:
+
+1. The server switch `RACING_ENABLED` in the environment. On by default. Off: no yard sees racing.
+2. The yard's own switch, `Organisation.racing_enabled`. Only platform staff change it, on the yard's page in the Django admin (Organisations). The yard's own people cannot see or change it. The yard's history keeps who changed it, and when.
+
+| Part | Where |
+|---|---|
+| The yard's switch. A new yard starts with racing off. Organisation 1 (the first yard on a new server) starts with it on. | `organisations/models.py` |
+| The migration turns racing on for each yard that existed then, so nothing changed for them. | `organisations/migrations/0005_racing_switch.py` |
+| `module_on('racing')`: both switches, for the current yard. The answer is cached for each yard for 60 seconds. A save of the yard clears its cache in that process; another server process sees the change within 60 seconds. | `organisations/modules.py`, `organisations/signals.py` |
+| Every racing check uses it: the pages (404 when off), the owner card, the horse menu, the barn button, the bulk bar, the Settings card, the January reminder, and the **Door tags** notification topic. | `racing/access.py`, `notifications/topics.py` |
+| The switch on the yard's page, on the new-yard form, in the list of yards (a column and a filter) and in the history | `organisations/admin.py` |
+| Tests: the switch in each yard, the server switch, the cache, the migration, the admin, a yard Administrator cannot change it, every racing page with the yard's switch off | `organisations/tests/test_modules.py`, `racing/tests.py` |
+
+To switch racing on or off for a yard: Django admin → Organisations → the yard → **Racing** → Save.

@@ -58,6 +58,10 @@ class Topic:
     # A setting that switches the area on. While it is off, nobody gets
     # the topic and Settings does not list it (owner updates).
     switch: str = ''
+    # A module that must be on for the person's yard (organisations/
+    # modules.py). While it is off there, nobody of that yard gets the
+    # topic and Settings does not list it (racing).
+    module: str = ''
 
 
 TOPICS = (
@@ -95,7 +99,7 @@ TOPICS = (
           switch='OWNER_UPDATES_ENABLED'),
     Topic('door_tags', 'Door tags', 'On 1 January the ages go up. Print the door tags again.',
           JOBS, Category.ACTION, ('door_tags',), ('horses',), push=True,
-          switch='RACING_ENABLED'),
+          module='racing'),
     Topic('staff_certificates', 'Staff certificates', 'A certificate of a member of staff runs out within 30 days.',
           JOBS, Category.ACTION, ('certificate',), ('staff',), push=True),
 
@@ -129,10 +133,16 @@ def in_group(group):
 
 def may_get(user, topic):
     """Can this person's role see an area the topic is about, and is the
-    area switched on?"""
+    area switched on (for the current yard: the person's yard in a request,
+    the yard of the task in a task)?"""
     from django.conf import settings
 
     from core.permissions import has_feature_access
     if topic.switch and not getattr(settings, topic.switch, False):
         return False
+    if topic.module:
+        from organisations.modules import module_on
+
+        if not module_on(topic.module):
+            return False
     return any(has_feature_access(user, feature) for feature in topic.features)

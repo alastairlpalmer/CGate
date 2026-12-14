@@ -666,9 +666,10 @@ BARNS_ENABLED = env.bool('BARNS_ENABLED', default=False)
 TRAINING_ENABLED = env.bool('TRAINING_ENABLED', default=False)
 
 # Racing yards (docs/DOOR_TAGS_PLAN.md): racing colours on the owner page
-# and door tags. On by default since 14 December 2026. With it off no racing
-# colours show and every Racing URL answers 404. To be replaced by the
-# per-yard module switch (docs/MODULES_PLAN.md, step 0.4).
+# and door tags. The server switch, on by default. Each yard has its own
+# switch too, which only platform staff change (Organisations in the Django
+# admin; organisations/modules.py): racing shows in a yard only when both
+# are on. Off here: no yard sees racing, and every Racing URL answers 404.
 RACING_ENABLED = env.bool('RACING_ENABLED', default=True)
 
 # Owner updates (docs/OWNER_UPDATES.md): a weekly update drafted for each

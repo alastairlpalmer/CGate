@@ -75,9 +75,11 @@ Use one of the 2 methods.
 3. Write the yard's **name**. The **slug** is made from the name if you
    leave it empty.
 4. Set **Status** to **Trial**.
-5. Write the email, first name and last name of the yard's
+5. Tick **Racing** only for a racing yard (part 7, "Switch racing on or
+   off"). A new yard starts with racing off.
+6. Write the email, first name and last name of the yard's
    **first Administrator**.
-6. Click **Save**.
+7. Click **Save**.
 
 What happens:
 
@@ -344,6 +346,7 @@ Each row is one yard. The columns:
 | Column | What it shows |
 |---|---|
 | Status, Plan | Trial, active, suspended or closed. Filter on the right. |
+| Racing | ✓ when racing is on for the yard. Filter on the right. |
 | People | The active people in the yard. |
 | Signed in, 30 days | How many of them signed in in the last 30 days. |
 | Last sign-in | The latest sign-in of a person in the yard, or "Never". |
@@ -377,7 +380,7 @@ The buttons:
 - **Support login to this yard**: opens the support login page with the
   yard chosen. Write the reason and start.
 - **Its people**: the yard's memberships in the Django admin.
-- **Status history**: who changed the status or the plan, and when.
+- **Status history**: who changed the status, the plan or racing, and when.
 
 ### Send the invitation again
 
@@ -385,6 +388,23 @@ The buttons:
 2. In **Action**, choose **Send the invitation again**. Click **Go**.
 3. Each person of the yard who has never signed in gets a new invitation
    email. People who signed in before get nothing.
+
+### Switch racing on or off
+
+Racing is racing colours on the owner page and door tags
+(`docs/DOOR_TAGS_PLAN.md`). Only platform staff switch it, for one yard at
+a time. The yard's own people cannot see or change the switch.
+
+1. Click the name of the yard.
+2. Tick or clear **Racing**. Click **Save**.
+3. The history keeps who did it and when.
+
+The yard sees the change within 1 minute. Racing shows only while the
+server switch `RACING_ENABLED` is also on (it is on by default). Off, no
+yard sees racing.
+
+Each yard that existed on 14 December 2026 has racing on. A new yard
+starts with it off.
 
 ### Pause or start a yard
 

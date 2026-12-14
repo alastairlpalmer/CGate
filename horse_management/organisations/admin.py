@@ -19,7 +19,7 @@ class NewYardForm(forms.ModelForm):
 
     class Meta:
         model = Organisation
-        fields = ('name', 'slug', 'status', 'plan', 'data_region')
+        fields = ('name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled')
 
     def clean_administrator_email(self):
         from django.contrib.auth import get_user_model
@@ -53,14 +53,19 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     overview.py), with a link to support login. Status: trial and active
     yards work; a suspended or closed yard's people see the "paused" page
     (organisations/middleware.py). The status history keeps who changed it.
+
+    Modules (organisations/modules.py): only platform staff switch one on or
+    off for a yard, here. A new yard starts with racing off. The history
+    keeps who changed a module, and when.
     """
 
     list_display = ('name', 'status', 'plan', 'created_at')
-    list_filter = ('status', 'plan')
+    list_filter = ('status', 'plan', 'racing_enabled')
     search_fields = ('name', 'slug')
     readonly_fields = ('overview', 'created_at', 'updated_at')
     prepopulated_fields = {'slug': ('name',)}
     actions = ('make_active', 'suspend', 'send_invitations_again')
+    # A racing change shows in the history's Changes column ("Racing: False → True").
     history_list_display = ('status', 'plan')
 
     # Platform staff only: a yard's Administrator with is_staff does not
@@ -85,7 +90,7 @@ class OrganisationAdmin(SimpleHistoryAdmin):
 
         found = numbers()
         return (
-            'name', 'status', 'plan',
+            'name', 'status', 'plan', 'racing_enabled',
             _numbers_column(found, 'people', 'People'),
             _numbers_column(found, 'recent_sign_ins', f'Signed in, {RECENT_DAYS} days'),
             _numbers_column(found, 'last_sign_in', 'Last sign-in'),
@@ -103,10 +108,13 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     def get_fields(self, request, obj=None):
         if obj is None:
             return (
-                'name', 'slug', 'status', 'plan', 'data_region',
+                'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled',
                 'administrator_email', 'administrator_first_name', 'administrator_last_name',
             )
-        return ('overview', 'name', 'slug', 'status', 'plan', 'data_region', 'created_at', 'updated_at')
+        return (
+            'overview', 'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled',
+            'created_at', 'updated_at',
+        )
 
     @admin.display(description='Overview')
     def overview(self, obj):

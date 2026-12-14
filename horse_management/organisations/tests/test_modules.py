@@ -1,0 +1,135 @@
+"""The modules that platform staff switch on or off for each yard
+(organisations/modules.py). Racing is the first."""
+
+from importlib import import_module
+from types import SimpleNamespace
+
+from django.apps import apps
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.cache import cache
+from django.db import models
+from django.test import TestCase, override_settings
+from django.urls import reverse
+
+from organisations.context import organisation_context
+from organisations.models import Organisation
+from organisations.modules import BY_KEY, MODULES, module_on
+from organisations.new_yard import create_yard
+
+User = get_user_model()
+
+
+class CacheClearedMixin:
+    def setUp(self):
+        # The switch is cached for each yard; the test database rolls back,
+        # the cache does not.
+        cache.clear()
+        self.addCleanup(cache.clear)
+        super().setUp()
+
+
+class ModuleTests(CacheClearedMixin, TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.yard_a = Organisation.objects.default()
+        self.yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+
+    def test_each_module_has_a_field_and_a_server_switch(self):
+        self.assertEqual(set(BY_KEY), {'racing'})
+        for module in MODULES:
+            field = Organisation._meta.get_field(module.field)
+            self.assertIsInstance(field, models.BooleanField)
+            self.assertFalse(field.default, module.key)
+            self.assertTrue(hasattr(settings, module.setting), module.setting)
+
+    def test_a_new_yard_starts_with_racing_off_and_yard_1_with_it_on(self):
+        self.assertTrue(self.yard_a.racing_enabled)
+        self.assertFalse(self.yard_b.racing_enabled)
+        yard, _person, _made = create_yard('Hill Farm', administrator_email='sam@hillfarm.example')
+        self.assertFalse(yard.racing_enabled)
+
+    def test_it_reads_the_current_yard(self):
+        with organisation_context(self.yard_a):
+            self.assertTrue(module_on('racing'))
+        with organisation_context(self.yard_b):
+            self.assertFalse(module_on('racing'))
+        self.assertTrue(module_on('racing', self.yard_a.pk))
+        self.assertFalse(module_on('racing', self.yard_b.pk))
+
+    def test_with_no_current_yard_it_reads_organisation_1(self):
+        self.assertTrue(module_on('racing'))
+
+    @override_settings(RACING_ENABLED=False)
+    def test_the_server_switch_off_turns_it_off_in_every_yard(self):
+        self.assertFalse(module_on('racing', self.yard_a.pk))
+
+    def test_a_yard_that_does_not_exist_has_no_modules(self):
+        self.assertFalse(module_on('racing', 999_999))
+
+    def test_the_cache_saves_queries_and_a_saved_yard_is_read_again(self):
+        self.assertFalse(module_on('racing', self.yard_b.pk))
+        with self.assertNumQueries(0):
+            self.assertFalse(module_on('racing', self.yard_b.pk))
+        self.yard_b.racing_enabled = True
+        self.yard_b.save()
+        self.assertTrue(module_on('racing', self.yard_b.pk))
+        self.assertTrue(module_on('racing', self.yard_a.pk))
+
+    def test_the_migration_turns_racing_on_for_the_yards_that_exist(self):
+        migration = import_module('organisations.migrations.0005_racing_switch')
+        migration.racing_on_for_existing_yards(apps, SimpleNamespace(connection=SimpleNamespace(alias='default')))
+        self.yard_b.refresh_from_db()
+        self.assertTrue(self.yard_b.racing_enabled)
+
+
+class AdminSwitchTests(CacheClearedMixin, TestCase):
+    """Only platform staff switch a module, on the yard's page in the
+    Django admin (Organisations)."""
+
+    def setUp(self):
+        super().setUp()
+        self.root = User.objects.create_superuser('root', 'root@example.com', 'pw')
+        self.client.force_login(self.root)
+        self.yard = Organisation.objects.create(name='Yard B', slug='yard-b')
+        self.change = reverse('admin:organisations_organisation_change', args=[self.yard.pk])
+
+    def test_platform_staff_switch_racing_on_and_the_history_keeps_who(self):
+        self.assertContains(self.client.get(self.change), 'name="racing_enabled"')
+        response = self.client.post(self.change, {
+            'name': 'Yard B', 'slug': 'yard-b', 'status': 'trial', 'plan': '', 'data_region': '',
+            'racing_enabled': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.yard.refresh_from_db()
+        self.assertTrue(self.yard.racing_enabled)
+        latest = self.yard.history.first()
+        self.assertTrue(latest.racing_enabled)
+        self.assertEqual(latest.history_user, self.root)
+        self.assertTrue(module_on('racing', self.yard.pk))
+
+    def test_the_list_of_yards_shows_and_filters_racing(self):
+        response = self.client.get(reverse('admin:organisations_organisation_changelist'), {'racing_enabled__exact': '0'})
+        self.assertContains(response, 'column-racing_enabled')
+        self.assertContains(response, 'Yard B')
+
+    def test_the_new_yard_form_offers_racing_off(self):
+        response = self.client.get(reverse('admin:organisations_organisation_add'))
+        self.assertContains(response, 'name="racing_enabled"')
+        self.assertFalse(response.context['adminform'].form['racing_enabled'].value())
+
+    def test_a_yard_administrator_cannot_open_the_switch(self):
+        from core.roles_testutils import make_admin
+
+        administrator = make_admin('yard-admin')
+        administrator.is_staff = True
+        administrator.save()
+        self.client.force_login(administrator)
+        self.assertNotEqual(self.client.get(self.change).status_code, 200)
+        self.client.post(self.change, {
+            'name': 'Yard B', 'slug': 'yard-b', 'status': 'trial', 'plan': '', 'data_region': '',
+            'racing_enabled': 'on',
+        })
+        self.yard.refresh_from_db()
+        self.assertFalse(self.yard.racing_enabled)

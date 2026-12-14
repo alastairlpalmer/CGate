@@ -1,4 +1,5 @@
-"""Racing colours and door tags (docs/DOOR_TAGS_PLAN.md, steps 1 to 3)."""
+"""Racing colours and door tags (docs/DOOR_TAGS_PLAN.md, steps 1 to 3),
+and the racing switch for each yard (organisations/modules.py)."""
 
 import io
 import re
@@ -255,7 +256,7 @@ class ViewTests(TestCase):
 class TwoYardTests(TestCase):
     def test_a_yard_cannot_open_or_change_another_yard_s_colours(self):
         yard_a = Organisation.objects.default()
-        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b', racing_enabled=True)
         with organisation_context(yard_a):
             owner = Owner.objects.create(name='Yard A owner')
             RacingColours.objects.create(owner=owner, body='royal_blue')
@@ -617,7 +618,7 @@ class DoorTagTwoYardTests(TestCase):
         from core.models import Horse
 
         yard_a = Organisation.objects.default()
-        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b', racing_enabled=True)
         with organisation_context(yard_a):
             horse = Horse.objects.create(name='Yard A horse')
             DoorTag.objects.create(horse=horse, notes='Kicks')
@@ -905,7 +906,7 @@ class ManyTagsTwoYardTests(TestCase):
         from core.models import Horse, Location
 
         yard_a = Organisation.objects.default()
-        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b', racing_enabled=True)
         with organisation_context(yard_a):
             barn = Location.objects.create(name='Yard A barn', location_type=Location.LocationType.BARN)
             horse = Horse.objects.create(name='Yard A horse')
@@ -921,3 +922,89 @@ class ManyTagsTwoYardTests(TestCase):
                                        HTTP_HX_REQUEST='true', HTTP_HX_TARGET='popup-body')
             self.assertContains(response, 'No horses to print.')
             self.assertNotContains(response, 'Yard A horse')
+
+
+# --- the racing switch for each yard (organisations/modules.py) ---------------
+
+class YardSwitchTests(YardMixin, TestCase):
+    """Racing off for the yard (only platform staff change it): the same
+    as the server switch off, for this yard only."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        # The switch is cached for each yard; the test database rolls back,
+        # the cache does not.
+        cache.clear()
+        self.addCleanup(cache.clear)
+        self.make_yard()
+        self.user = make_admin()
+        self.client.force_login(self.user)
+        self.yard = Organisation.objects.default()
+        self.yard.racing_enabled = False
+        self.yard.save()
+
+    def test_racing_off_for_the_yard_hides_every_page(self):
+        horse = self.horses['Zest']
+        RacingColours.objects.create(owner=self.owner, body='royal_blue')
+        DoorTag.objects.create(horse=horse)
+        self.assertNotContains(self.client.get(reverse('owner_detail', args=[self.owner.pk])), 'racing-colours-card')
+        self.assertNotContains(self.client.get(reverse('horse_detail', args=[horse.pk])),
+                               reverse('racing:door_tag_edit', args=[horse.pk]))
+        self.assertNotContains(self.client.get(reverse('location_detail', args=[self.barn.pk])),
+                               'data-testid="location-door-tags"')
+        self.assertNotContains(self.client.get(reverse('horse_list')), 'value="door_tags"')
+        settings_page = self.client.get(reverse('app_settings'))
+        self.assertNotContains(settings_page, 'door-tag-settings-card')
+        # The yard's own people have no switch: only platform staff.
+        self.assertNotContains(settings_page, 'racing_enabled')
+        for url in (
+            reverse('racing:colours_edit', args=[self.owner.pk]),
+            reverse('racing:door_tag_edit', args=[horse.pk]),
+            reverse('racing:door_tag_pdf', args=[horse.pk]),
+            reverse('racing:door_tag_settings'),
+        ):
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(self.client.get(reverse('racing:door_tags_pdf'), {'all': '1'}).status_code, 404)
+
+    def test_no_january_reminder_and_no_notification_topic(self):
+        from core.dashboard.attention import collect
+        from notifications import topics
+
+        DoorTag.objects.create(horse=self.horses['Zest'])
+        items = [item for item in collect(self.user, today=date(2027, 1, 3)) if item.kind == 'door_tags']
+        self.assertEqual(items, [])
+        self.assertFalse(topics.may_get(self.user, topics.BY_KEY['door_tags']))
+
+    def test_switched_on_again_it_all_comes_back(self):
+        self.yard.racing_enabled = True
+        self.yard.save()
+        self.assertContains(self.client.get(reverse('owner_detail', args=[self.owner.pk])), 'racing-colours-card')
+        self.assertEqual(self.client.get(reverse('racing:colours_edit', args=[self.owner.pk])).status_code, 200)
+
+
+@override_settings(ORGANISATION_SCOPE='quiet')
+class YardSwitchTwoYardTests(TestCase):
+    def setUp(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    def test_each_yard_has_its_own_switch(self):
+        yard_a = Organisation.objects.default()
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        self.assertTrue(yard_a.racing_enabled)
+        self.assertFalse(yard_b.racing_enabled)  # a new yard starts with racing off
+        with organisation_context(yard_a):
+            owner_a = Owner.objects.create(name='Yard A owner')
+            admin_a = make_admin('admin-a')
+        with organisation_context(yard_b):
+            owner_b = Owner.objects.create(name='Yard B owner')
+            admin_b = make_admin('admin-b')
+        for admin, yard, owner, status in ((admin_a, yard_a, owner_a, 200), (admin_b, yard_b, owner_b, 404)):
+            self.client.force_login(admin)
+            with self.subTest(yard=yard.name), \
+                    patch('organisations.middleware.organisation_id_for_request', return_value=yard.pk):
+                self.assertEqual(self.client.get(reverse('racing:colours_edit', args=[owner.pk])).status_code, status)
