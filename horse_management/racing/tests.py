@@ -252,6 +252,61 @@ class ViewTests(TestCase):
         self.assertFalse(RacingColours.objects.exists())
 
 
+SHEET = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
+
+
+class SheetTests(TestCase):
+    """The editor in the side pop-out of the owner page."""
+
+    def setUp(self):
+        self.owner = Owner.objects.create(name='The Bramble Partnership')
+        self.client.force_login(make_admin())
+        self.edit = reverse('racing:colours_edit', args=[self.owner.pk])
+        self.preview = reverse('racing:colours_preview', args=[self.owner.pk])
+        self.remove = reverse('racing:colours_remove', args=[self.owner.pk])
+
+    def test_the_owner_page_opens_the_editor_in_the_sheet(self):
+        response = self.client.get(reverse('owner_detail', args=[self.owner.pk]))
+        self.assertContains(response, f'hx-get="{self.edit}" hx-target="#popup-body"')
+        self.assertContains(response, 'data-popup-title="Racing colours for The Bramble Partnership"')
+
+    def test_the_sheet_has_the_form_and_a_link_to_the_full_page(self):
+        response = self.client.get(self.edit, **SHEET)
+        self.assertContains(response, 'data-testid="colours-sheet-form"')
+        self.assertContains(response, 'class="popup-footer"')
+        self.assertContains(response, f'href="{self.edit}" hx-boost="false" class="popup-full-link"')
+        self.assertContains(response, 'name="in_sheet" value="1"')
+        self.assertNotContains(response, '<html')
+        self.assertNotContains(response, 'data-testid="remove-colours"')
+
+    def test_a_save_in_the_sheet_closes_it(self):
+        response = self.client.post(self.edit, VALID, **SHEET)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response['HX-Trigger'], 'popup:saved')
+        self.assertEqual(RacingColours.objects.get().body, 'royal_blue')
+
+    def test_an_error_stays_in_the_sheet(self):
+        response = self.client.post(self.edit, {**VALID, 'body_design_colour': ''}, **SHEET)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-testid="colours-sheet-form"')
+        self.assertContains(response, 'Select the colour of the body design.')
+        self.assertFalse(RacingColours.objects.exists())
+
+    def test_the_sheet_preview_puts_the_drawing_beside_the_words(self):
+        response = self.client.post(self.preview, {**VALID, 'in_sheet': '1'})
+        self.assertNotContains(response, 'md:flex-col')
+        response = self.client.post(self.preview, VALID)
+        self.assertContains(response, 'md:flex-col')
+
+    def test_remove_in_the_sheet_closes_it(self):
+        RacingColours.objects.create(owner=self.owner, body='royal_blue')
+        self.assertContains(self.client.get(self.edit, **SHEET), 'data-testid="remove-colours"')
+        response = self.client.post(self.remove, **SHEET)
+        self.assertEqual(response.status_code, 204)
+        self.assertEqual(response['HX-Trigger'], 'popup:saved')
+        self.assertFalse(RacingColours.objects.exists())
+
+
 @override_settings(ORGANISATION_SCOPE='quiet')
 class TwoYardTests(TestCase):
     def test_a_yard_cannot_open_or_change_another_yard_s_colours(self):

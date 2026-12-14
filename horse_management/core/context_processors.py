@@ -26,7 +26,9 @@ def barns(request):
 
 def training(request):
     """``training_enabled``: whether to show Training in the menus."""
-    return {'training_enabled': settings.TRAINING_ENABLED}
+    from training.access import training_on
+
+    return {'training_enabled': training_on()}
 
 
 def page_frame(request):

@@ -159,3 +159,65 @@ def make_avatar_thumbnail(photo_file, size=THUMB_SIZE):
             photo_file.seek(0)
         except Exception:
             pass
+
+
+# An owner's picture (docs/OWNER_PICTURES.md): the edge of the square, px.
+OWNER_PICTURE_SIZE = 320
+# A picture with sides nearer than this ratio is a photo: it fills the circle.
+_SQUARE_ENOUGH = 1.25
+# A logo of another shape fits inside the circle: its diagonal is this part
+# of the circle's width, so its corners are not cut off.
+_LOGO_DIAGONAL = 0.86
+
+
+def make_owner_picture(upload, size=OWNER_PICTURE_SIZE):
+    """A square JPEG for an owner's round picture, from an upload.
+
+    A photo (sides near the same length) is cropped to fill the square. A
+    logo of another shape (a wide name) is made smaller to fit inside the
+    circle, on white, so no part of it is cut off. A see-through part
+    becomes white, not black. The JPEG has no EXIF (no place, no camera).
+
+    Returns a ``ContentFile``, or ``None`` when the upload cannot be read.
+    """
+    import math
+
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageOps
+
+    try:
+        upload.seek(0)
+        image = Image.open(upload)
+        if image.size[0] * image.size[1] > _MAX_PIXELS:
+            # Too many pixels to decode safely (see _MAX_PIXELS).
+            return None
+        if image.format == 'JPEG':
+            # Decode at a reduced size: the result is small.
+            image.draft('RGB', (2 * size, 2 * size))
+        image = ImageOps.exif_transpose(image)
+        if image.mode in ('RGBA', 'LA', 'P', 'PA'):
+            image = image.convert('RGBA')
+            white = Image.new('RGBA', image.size, (255, 255, 255, 255))
+            image = Image.alpha_composite(white, image)
+        image = image.convert('RGB')
+        width, height = image.size
+        if max(width, height) / max(min(width, height), 1) <= _SQUARE_ENOUGH:
+            image = ImageOps.fit(image, (size, size), Image.LANCZOS)
+        else:
+            scale = _LOGO_DIAGONAL * size / math.hypot(width, height)
+            inner = (max(1, round(width * scale)), max(1, round(height * scale)))
+            square = Image.new('RGB', (size, size), (255, 255, 255))
+            square.paste(image.resize(inner, Image.LANCZOS),
+                         ((size - inner[0]) // 2, (size - inner[1]) // 2))
+            image = square
+        buffer = io.BytesIO()
+        image.save(buffer, format='JPEG', quality=85)
+        return ContentFile(buffer.getvalue())
+    except Exception:
+        logger.exception("Owner picture failed for %r", getattr(upload, 'name', upload))
+        return None
+    finally:
+        try:
+            upload.seek(0)
+        except Exception:
+            pass

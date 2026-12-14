@@ -76,7 +76,8 @@ Use one of the 2 methods.
    leave it empty.
 4. Set **Status** to **Trial**.
 5. Tick **Racing** only for a racing yard (part 7, "Switch racing on or
-   off"). A new yard starts with racing off.
+   off"). Tick **Training** only for a yard that plans ridden work (part 7,
+   "Switch Training on or off"). A new yard starts with both off.
 6. Write the email, first name and last name of the yard's
    **first Administrator**.
 7. Click **Save**.
@@ -347,6 +348,7 @@ Each row is one yard. The columns:
 |---|---|
 | Status, Plan | Trial, active, suspended or closed. Filter on the right. |
 | Racing | ✓ when racing is on for the yard. Filter on the right. |
+| Training | ✓ when Training is on for the yard. Filter on the right. |
 | People | The active people in the yard. |
 | Signed in, 30 days | How many of them signed in in the last 30 days. |
 | Last sign-in | The latest sign-in of a person in the yard, or "Never". |
@@ -406,6 +408,24 @@ sees racing.
 
 Each yard that existed on 14 December 2026 has racing on. A new yard
 starts with it off.
+
+### Switch Training on or off
+
+Training is the lot board, the planner, the training log and the Training
+Overview (`docs/TRAINING_MODULE_PLAN.md`). Only platform staff switch it,
+for one yard at a time, in the same way as racing:
+
+1. Click the name of the yard.
+2. Tick or clear **Training**. Click **Save**.
+3. The history keeps who did it and when.
+
+Training shows only while the server switch `TRAINING_ENABLED` is also on.
+It is off by default: set `TRAINING_ENABLED=True` on the **web**, **worker** and
+**beat** services first. Off, no yard sees Training, whatever its tick.
+
+Organisation 1 (the first yard) has Training on. Every other yard, and a
+new yard, starts with it off. So the server switch on shows Training in the
+first yard only, until you tick it for another yard.
 
 ### Pause or start a yard
 

@@ -1,0 +1,52 @@
+{% extends "marketing/base.html" %}
+{% load marketing_search %}
+{% comment %}
+One guide of the help centre (marketing/help_centre.py). The words are the
+app's own guide (templates/help/articles/<slug>.html), rendered with
+public_help=True. On a wide screen the list of guides is at the side.
+{% endcomment %}
+{% block title %}{{ guide.title }} | Cgate help centre{% endblock %}
+{% block og_title %}{{ guide.title }} | Cgate help centre{% endblock %}
+{% block description %}{{ guide.summary }} Step-by-step help for Cgate yard management software.{% endblock %}
+{% block og_description %}{{ guide.summary }} Step-by-step help for Cgate yard management software.{% endblock %}
+{% block structured_data %}{% url 'marketing:help_centre' as index_path %}{% breadcrumb_json_ld help.heading index_path guide.title request.path %}{% faq_json_ld faq %}{% endblock %}
+{% block content %}
+<section class="border-b border-charcoal/10 bg-parchment pt-16 lg:pt-20" aria-labelledby="page-title">
+    <div class="mk-container py-8 sm:py-12">
+        <nav aria-label="Breadcrumb" class="text-sm text-charcoal-light">
+            <a href="{% url 'marketing:help_centre' %}" class="mk-link">{{ help.heading }}</a>
+            <span aria-hidden="true"> / </span>
+            <span>{{ guide.group }}</span>
+        </nav>
+        <h1 id="page-title" class="mk-h1 mt-3 max-w-3xl">{{ guide.title }}</h1>
+    </div>
+</section>
+
+<section class="bg-white">
+    <div class="mk-container py-10 sm:py-16 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-12">
+        <nav aria-label="Help guides" class="hidden lg:block">
+            <div class="sticky top-24">
+                {% for group in groups %}
+                <p class="mt-5 text-sm font-semibold text-charcoal first:mt-0">{{ group.name }}</p>
+                <ul class="mt-1.5 space-y-0.5 text-sm">
+                    {% for each in group.guides %}
+                    <li><a href="{% url 'marketing:help_guide' each.slug %}" class="block rounded-md px-2.5 py-1.5 {% if each.slug == guide.slug %}bg-parchment font-semibold text-charcoal{% else %}text-charcoal-light hover:bg-parchment hover:text-charcoal{% endif %}"{% if each.slug == guide.slug %} aria-current="page"{% endif %}>{{ each.title }}</a></li>
+                    {% endfor %}
+                </ul>
+                {% endfor %}
+            </div>
+        </nav>
+
+        <div class="min-w-0 max-w-3xl">
+            <article class="mk-help" aria-labelledby="page-title">{{ article }}</article>
+            <div class="mt-10 rounded-2xl bg-parchment/60 p-5 ring-1 ring-charcoal/10 sm:p-6">
+                <p class="font-heading text-lg font-semibold text-charcoal">Cannot find the answer?</p>
+                <p class="mt-1 text-charcoal-light"><a href="{% url 'marketing:contact' %}" class="mk-link">Ask us</a>. We reply within 1 working day.</p>
+            </div>
+            <p class="mt-6 lg:hidden"><a href="{% url 'marketing:help_centre' %}" class="mk-link">All guides</a></p>
+        </div>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" with cta_title="See Cgate with your own yard" cta_line="We set you up and move your data in for you." %}
+{% endblock %}

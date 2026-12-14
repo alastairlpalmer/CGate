@@ -17,7 +17,7 @@ from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
 from django.views.decorators.http import require_GET, require_http_methods, require_safe
 
-from . import content, demo, search, stats, videos
+from . import content, demo, help_centre, search, stats, videos
 from .forms import ContactForm
 from .models import ContactMessage
 
@@ -157,6 +157,31 @@ def your_data(request):
     })
 
 
+@require_GET
+def help_index(request):
+    """/help-centre/: the guides that a visitor can read (content.HELP_CENTRE)."""
+    if not site_enabled():
+        raise Http404
+    return render(request, 'marketing/help_centre.html', {
+        'page': 'help', 'help': content.HELP_CENTRE, 'groups': help_centre.grouped(),
+        'og_image': 'marketing/og/help-centre.jpg', 'og_image_alt': content.HELP_CENTRE['og_image_alt'],
+    })
+
+
+@require_GET
+def help_guide(request, slug):
+    """/help-centre/<slug>/: one guide, with the same words as in the app."""
+    guide = help_centre.guide(slug) if site_enabled() else None
+    if guide is None:
+        raise Http404
+    article = help_centre.article(guide)
+    return render(request, 'marketing/help_guide.html', {
+        'page': 'help', 'help': content.HELP_CENTRE, 'guide': guide, 'article': article,
+        'faq': help_centre.faq(article), 'groups': help_centre.grouped(),
+        'og_image': 'marketing/og/help-centre.jpg', 'og_image_alt': f'{guide.title}: a Cgate help guide.',
+    })
+
+
 @require_http_methods(['GET', 'HEAD', 'POST'])
 def contact(request):
     """The Contact page and its form.
@@ -249,12 +274,7 @@ def robots_txt(request):
         lines = [
             'User-agent: *',
             'Allow: /$',  # Home only: "/" alone would allow every path.
-            'Allow: /features/',
-            *(f'Allow: /{slug}/' for slug in content.TOPIC_PAGES),
-            'Allow: /pricing/',
-            'Allow: /about/',
-            'Allow: /contact/',
-            'Allow: /privacy/',
+            *(f'Allow: {path}' for path in search.ROBOTS_ALLOW),
             'Allow: /sitemap.xml',  # A crawler may skip a sitemap that these rules block.
             # The sign-in page is linked from every page. Google must read
             # its noindex header, or it can list the bare address.

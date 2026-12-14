@@ -163,6 +163,9 @@ if getattr(settings, 'SERVE_MEDIA', False) and not settings.DEBUG:
         # this they fell to "unknown prefix", superusers only, and every
         # other login saw a broken image (pre-launch review).
         ('people/', None),
+        # An owner's picture or logo (docs/OWNER_PICTURES.md): it shows
+        # beside the owner's name, also in the invoice list's pane.
+        ('owners/', 'owners'),
     )
 
     PRACTICE_MEDIA_PREFIX = 'cvet/'
@@ -218,6 +221,8 @@ if getattr(settings, 'SERVE_MEDIA', False) and not settings.DEBUG:
                 # A farrier's login may load horse profile photos (the
                 # farrier page shows them) and nothing else here.
                 if prefix == 'horses/' and is_provider_only(request.user):
+                    break
+                if prefix == 'owners/' and has_feature_access(request.user, 'invoices', LEVEL_VIEW):
                     break
                 if feature and not has_feature_access(
                     request.user, feature, LEVEL_VIEW

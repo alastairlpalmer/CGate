@@ -135,6 +135,13 @@ class Owner(models.Model):
         help_text="This owner's sign-in, for the owner portal. Gives no access to the yard office.",
     )
     notes = models.TextField(blank=True)
+    # A logo for a business, or a photo (docs/OWNER_PICTURES.md). Kept only
+    # as a small square JPEG that the app makes (core.images
+    # .make_owner_picture); the upload itself is not kept. Changed on its
+    # own page (core.views.owner_picture), not in the owner form.
+    picture = models.ImageField(
+        'picture or logo', upload_to=YardPath('owners/pictures/'), blank=True, null=True, editable=False,
+    )
     is_archived = models.BooleanField(
         default=False,
         help_text="Hidden from lists and pickers; every record is kept.",
@@ -145,8 +152,9 @@ class Owner(models.Model):
 
     objects = OrgScopedManager.from_queryset(OwnerQuerySet)()
     # Owner contact details change history (core/audit.py). It holds
-    # personal data, so a GDPR erasure must clear it too.
-    history = HistoricalRecords(excluded_fields=['updated_at'])
+    # personal data, so a GDPR erasure must clear it too. Not the picture:
+    # an erasure deletes its file, and no copy of its name stays behind.
+    history = HistoricalRecords(excluded_fields=['updated_at', 'picture'])
 
     class Meta:
         ordering = ['name']

@@ -20,8 +20,12 @@ HOSTS = [MAIN, PREVIEW, 'testserver']
 PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
           '/livery-yard-invoicing/', '/how-to-choose-livery-yard-software/', '/livery-yard-spreadsheet/',
           '/racing-yard-software/', '/polo-yard-software/', '/horse-owner-updates/',
-          '/horse-co-ownership-billing/', '/pricing/', '/about/', '/your-data/', '/contact/',
-          '/privacy/')
+          '/horse-co-ownership-billing/', '/pricing/', '/about/', '/your-data/', '/help-centre/',
+          '/help-centre/install-the-app/', '/help-centre/search/', '/help-centre/notifications/',
+          '/help-centre/profile-and-security/', '/help-centre/horses/', '/help-centre/locations/',
+          '/help-centre/feed/', '/help-centre/owners/', '/help-centre/staff/', '/help-centre/health/',
+          '/help-centre/farrier/', '/help-centre/charges-and-invoices/', '/help-centre/costs-and-finances/',
+          '/help-centre/xero/', '/help-centre/users-and-roles/', '/contact/', '/privacy/')
 SITEMAP_NS = '{http://www.sitemaps.org/schemas/sitemap/0.9}'
 JSON_LD = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 
@@ -51,6 +55,15 @@ class RobotsTxtTests(TestCase):
         # One group for every crawler: no search crawler is named or blocked.
         self.assertEqual(response.content.decode().count('User-agent:'), 1)
         self.assertNotIn('X-Robots-Tag', response)
+
+    def test_every_page_in_the_sitemap_may_be_crawled(self):
+        # /your-data/ was in the sitemap but not allowed, until 14 December 2026.
+        lines = self.client.get('/robots.txt', HTTP_HOST=MAIN).content.decode().splitlines()
+        allowed = [line.removeprefix('Allow: ') for line in lines if line.startswith('Allow: ')]
+        for path in PUBLIC[1:]:
+            self.assertTrue(any(path.startswith(rule) for rule in allowed), path)
+        self.assertIn('Allow: /help-centre/', lines)
+        self.assertIn('Allow: /your-data/', lines)
 
     def test_another_host_may_crawl_nothing(self):
         response = self.client.get('/robots.txt', HTTP_HOST=PREVIEW)
@@ -240,6 +253,8 @@ class PageHeadTests(TestCase):
             '/your-data/': 'og/your-data.jpg',
             '/horse-owner-updates/': 'og/horse-owner-updates.jpg',
             '/horse-co-ownership-billing/': 'og/horse-co-ownership-billing.jpg',
+            '/help-centre/': 'og/help-centre.jpg',
+            '/help-centre/feed/': 'og/help-centre.jpg',
         }
         for path, picture in pictures.items():
             html = self.html(path, PREVIEW)
@@ -258,7 +273,7 @@ class PageHeadTests(TestCase):
                                                         'how-to-choose-livery-yard-software',
                                                         'livery-yard-spreadsheet', 'racing-yard-software',
                                                         'polo-yard-software', 'your-data', 'horse-owner-updates',
-                                                        'horse-co-ownership-billing')]:
+                                                        'horse-co-ownership-billing', 'help-centre')]:
             path = finders.find(f'marketing/{name}')
             self.assertIsNotNone(path, name)
             with Image.open(path) as picture:

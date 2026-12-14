@@ -83,6 +83,21 @@ def faq_json_ld(faq):
     })
 
 
+@register.simple_tag(takes_context=True)
+def breadcrumb_json_ld(context, *crumbs):
+    """A ``BreadcrumbList`` block: the way from Home to this page. ``crumbs``
+    are pairs of words and path, for example 'Help centre' '/help-centre/'."""
+    request = context['request']
+    pairs = [('Home', '/'), *zip(crumbs[::2], crumbs[1::2])]
+    return _json_ld({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': [{'@type': 'ListItem', 'position': number, 'name': name,
+                             'item': search.absolute_url(request, path)}
+                            for number, (name, path) in enumerate(pairs, start=1)],
+    })
+
+
 @register.simple_tag
 def site_verification():
     """The meta tags that prove to Google and Bing that the site is yours
