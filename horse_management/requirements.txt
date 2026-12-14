@@ -19,10 +19,6 @@ asgiref==3.12.1 \
     #   django
     #   django-axes
     #   django-htmx
-backoff==2.2.1 \
-    --hash=sha256:03f829f5bb1923180821643f8753b0502c3b682293992485b0eef2807afa5cba \
-    --hash=sha256:63579f9a0628e06278f7e47b7d7d5b6ce20dc65c5e96a6f3ca99a6adca0396e8
-    # via posthog
 billiard==4.3.2 \
     --hash=sha256:37735a7b4117aafa73532b3b493db4c02fb85c0e69d5f3447f113fd30ff27872 \
     --hash=sha256:9eb83c99b1cf7acb1fed86c1dfd477157000a1a2c0108005c1e5837b55d2acba
@@ -983,9 +979,9 @@ pillow-heif==1.9.0 \
     --hash=sha256:f66f56973d61ef5f247a1d03a2c14fdd6263c52d254eec6cbe4817ae6492ce7d \
     --hash=sha256:f66f56973d61ef5f247a1d03a2c14fdd6263c52d254eec6cbe4817ae6492ce7d
     # via -r requirements.in
-posthog==7.86.3 \
-    --hash=sha256:3752f30405cc461123558dee554b4d3d58a0a46df7ee57ee988bb0a95073635d \
-    --hash=sha256:ca3b940ec8cf542b1625c8db45a284bee9461d01f24e655ed1ac3d6f3111a810
+posthog==8.16.1 \
+    --hash=sha256:1c7baaccc0e58e76d184429c8979d15962c87444031e882895ce0440a449fbb3 \
+    --hash=sha256:fb5123808ecfe8063f9dc2df85d2a8d747f02264862a1555acf298057ef4c105
     # via -r requirements.in
 prompt-toolkit==3.0.53 \
     --hash=sha256:01c0891d7f9237d5e339f7d3e42cdae80b7534abb1c7c0e3352efba6231492f2 \
@@ -1196,6 +1192,7 @@ urllib3==2.8.0 \
     --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
     # via
     #   botocore
+    #   posthog
     #   requests
     #   sentry-sdk
 vine==5.1.0 \
