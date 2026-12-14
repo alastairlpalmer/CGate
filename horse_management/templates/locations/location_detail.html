@@ -284,7 +284,7 @@
                     <tr>
                         <td class="text-sage tabular-nums" data-label="Date">{{ fo.date|date:"j M Y" }}</td>
                         <td data-label="Type">
-                            <span class="badge-neutral">{{ fo.get_feed_type_display }}</span>
+                            <span class="badge-neutral">{{ fo.feed_type.name }}</span>
                         </td>
                         <td class="text-charcoal" data-label="Quantity">{{ fo.quantity|default:"—" }}</td>
                         {% if feature_access.costs.view %}<td class="text-right font-medium text-charcoal tabular-nums" data-label="Cost">{{ fo.total_cost|gbp }}</td>{% endif %}

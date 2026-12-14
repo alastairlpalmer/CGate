@@ -20,6 +20,7 @@ from billing.models import ExtraCharge
 from core import audit
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
+from billing.models import FeedType
 
 
 class ChargeCreatedByBase(TestCase):
@@ -87,7 +88,7 @@ class CreatedByTests(ChargeCreatedByBase):
         admin = make_admin(username='feeder')
         self.client.force_login(admin)
         response = self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
             'recharge_horses': [str(self.horse.pk)], 'notes': '',
         })

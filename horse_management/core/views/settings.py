@@ -27,6 +27,17 @@ from core.templatetags.ui_extras import gbp
 logger = logging.getLogger(__name__)
 
 
+def _feed_types():
+    """The yard's feed types, in use first, with ``used``: a record has it."""
+    from billing.models import FeedOut, FeedStock, FeedType
+
+    FeedType.ensure_defaults()
+    return FeedType.objects.annotate(
+        used=models.Exists(FeedOut.objects.filter(feed_type=models.OuterRef('pk')))
+        | models.Exists(FeedStock.objects.filter(feed_type=models.OuterRef('pk'))),
+    ).order_by('-is_active', 'name')
+
+
 def _location_groups(queryset):
     """Group locations by site with the archive/delete state each row needs.
 
@@ -237,6 +248,7 @@ def app_settings(request):
                 key=lambda i: (ServiceItem.Category.values.index(i.category), i.sort_order, i.name),
             ),
             'vaccination_types': VaccinationType.objects.all(),
+            'feed_types': _feed_types(),
             'location_groups': _location_groups(
                 Location.objects.active().order_by('site', 'name')
             ),

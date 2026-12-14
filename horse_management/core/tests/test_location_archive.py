@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Horse, Location, Owner, Placement, RateType
+from billing.models import FeedType
 
 User = get_user_model()
 
@@ -101,11 +102,11 @@ class LocationArchiveTests(TestCase):
         self.assertTrue(Location.objects.filter(pk=loc.pk).exists())
 
     def test_delete_is_blocked_by_feed_records(self):
-        from billing.models import FeedOut, FeedType
+        from billing.models import FeedOut
 
         loc = Location.objects.create(name='Hay Field', site='Colgate')
         FeedOut.objects.create(
-            location=loc, date=timezone.localdate(), feed_type=FeedType.HAY,
+            location=loc, date=timezone.localdate(), feed_type=FeedType.starting('hay'),
         )
         self.client.post(reverse('location_delete', args=[loc.pk]))
         self.assertTrue(Location.objects.filter(pk=loc.pk).exists())

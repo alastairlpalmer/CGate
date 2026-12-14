@@ -987,11 +987,12 @@ def _feed(ctx):
         if key in balances:
             balances[key] -= float(row['total'] or 0)
 
-    type_labels = dict(FeedType.choices)
+    type_labels = dict(FeedType.objects.values_list('pk', 'name'))
     unit_labels = dict(FeedUnit.choices)
     full = ctx.can('feed', LEVEL_FULL)
     items = []
-    for (site, feed_type, unit), balance in sorted(balances.items()):
+    ordered = sorted(balances.items(), key=lambda item: (item[0][0], type_labels.get(item[0][1], ''), item[0][2]))
+    for (site, feed_type, unit), balance in ordered:
         if balance >= LOW_STOCK_THRESHOLD:
             continue
         actions = []
@@ -1004,7 +1005,7 @@ def _feed(ctx):
         items.append(AttentionItem(
             kind='feed',
             severity='overdue' if balance <= 0 else 'info',
-            title=f'{type_labels.get(feed_type, feed_type)} · {site}',
+            title=f'{type_labels.get(feed_type, "Feed")} · {site}',
             detail=f'Feed stock · {left}',
             url=reverse('feed_dashboard') + '?' + urlencode({'site': site, 'feed_type': feed_type}),
             site=site if site != 'Unassigned' else '',

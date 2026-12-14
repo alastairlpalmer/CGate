@@ -21,6 +21,7 @@ from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_user_with_access
 from health.models import FarrierVisit, VetVisit
 from health.views import health_tab_url
+from billing.models import FeedType
 
 
 class MoneyVisibilityBase(TestCase):
@@ -158,7 +159,7 @@ class LocationFeedCostTests(MoneyVisibilityBase):
     def setUp(self):
         super().setUp()
         FeedOut.objects.create(
-            location=self.location, date=self.today, feed_type='hay',
+            location=self.location, date=self.today, feed_type=FeedType.starting('hay'),
             total_cost=Decimal('66.61'),
         )
         self.url = reverse('location_detail', args=[self.location.pk]) + '?tab=feed'

@@ -25,6 +25,9 @@ urlpatterns = [
     path('feed-stock/adjust/', views.feed_stock_adjust, name='feed_stock_adjust'),
     path('feed-stock/clear/', views.feed_stock_clear, name='feed_stock_clear'),
     path('feed-out/<int:location_pk>/add/', views.feed_out_create, name='feed_out_create'),
+    path('feed-types/add/', views.FeedTypeCreateView.as_view(), name='feed_type_create'),
+    path('feed-types/<int:pk>/edit/', views.FeedTypeUpdateView.as_view(), name='feed_type_update'),
+    path('feed-types/<int:pk>/remove/', views.feed_type_remove, name='feed_type_remove'),
 
     # Supplier autocomplete
     path('api/suppliers/', views.supplier_autocomplete, name='supplier_autocomplete'),

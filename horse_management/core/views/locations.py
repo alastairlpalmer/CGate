@@ -888,7 +888,7 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
             from billing.models import FeedOut
             context['feed_outs'] = FeedOut.objects.filter(
                 location=self.object
-            ).select_related('yard_cost').order_by('-date')[:50]
+            ).select_related('yard_cost', 'feed_type').order_by('-date')[:50]
 
         # Usage analytics tab data
         if context['current_tab'] == 'usage':

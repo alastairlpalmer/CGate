@@ -179,6 +179,38 @@
    }
   }
  ],
+ "billing.FeedType": [
+  {
+   "name": "Hay",
+   "cost_category": "hay",
+   "is_active": true
+  },
+  {
+   "name": "Haylage",
+   "cost_category": "hay",
+   "is_active": true
+  },
+  {
+   "name": "Straw",
+   "cost_category": "straw",
+   "is_active": true
+  },
+  {
+   "name": "Hard Feed",
+   "cost_category": "feed",
+   "is_active": true
+  },
+  {
+   "name": "Supplements",
+   "cost_category": "supplements",
+   "is_active": true
+  },
+  {
+   "name": "Other",
+   "cost_category": "feed",
+   "is_active": true
+  }
+ ],
  "billing.ServiceItem": [
   {
    "name": "Vaccination - Flu",

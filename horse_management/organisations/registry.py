@@ -56,6 +56,7 @@ MODEL_GROUPS = {
     'billing.ExtraCharge': YARD_DATA,
     'billing.FeedOut': YARD_DATA,
     'billing.FeedStock': YARD_DATA,
+    'billing.FeedType': YARD_DATA,
     'billing.ServiceItem': YARD_DATA,
     'billing.ServiceProvider': YARD_DATA,
     'billing.YardCost': YARD_DATA,

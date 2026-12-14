@@ -39,6 +39,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
             <a href="#set-locations" class="settings-nav-sublink">Locations</a>
             <a href="#reminders" class="settings-nav-sublink">Reminders</a>
             <a href="#set-vaccinations" class="settings-nav-sublink">Vaccination types</a>
+            <a href="#set-feed-types" class="settings-nav-sublink">Feed types</a>
             <a href="#set-providers" class="settings-nav-sublink">Service providers</a>
             {% if racing_enabled %}<a href="#set-door-tags" class="settings-nav-sublink">Door tags</a>{% endif %}
         </div>
@@ -508,6 +509,40 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                 </div>
                 {% empty %}
                 <p class="settings-empty">No vaccination types configured.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ── Feed Types ── -->
+        {% comment %}The yard's own feed types: the lists in the feed forms
+        and the feed messages (billing.FeedType). Remove deletes a type with
+        no records; a type with records is only taken out of the lists.{% endcomment %}
+        <div id="set-feed-types" class="card overflow-hidden">
+            <div class="section-header">
+                <h3 class="section-title">Feed Types</h3>
+                <a href="{% url 'feed_type_create' %}" hx-get="{% url 'feed_type_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add feed type" class="btn-primary btn-sm">Add Type</a>
+            </div>
+            <div class="settings-rows">
+                {% for ft in feed_types %}
+                <div class="settings-row">
+                    <div class="settings-row-main">
+                        <span class="settings-row-title truncate{% if not ft.is_active %} text-sage{% endif %}">{{ ft.name }}</span>
+                        <span class="settings-row-meta">Costs go to {{ ft.get_cost_category_display }}{% if ft.used %} &middot; Has records{% endif %}</span>
+                    </div>
+                    <div class="settings-actions">
+                        {% if not ft.is_active %}<span class="badge-warning">Not in use</span>{% endif %}
+                        <a href="{% url 'feed_type_update' ft.pk %}" hx-get="{% url 'feed_type_update' ft.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit feed type" class="settings-action" aria-label="Edit {{ ft.name }}">Edit</a>
+                        {% if ft.is_active or not ft.used %}
+                        <form method="post" action="{% url 'feed_type_remove' ft.pk %}" class="inline"
+                              hx-confirm="{% if ft.used %}Remove {{ ft.name }} from the feed forms? Its records keep it.{% else %}Delete {{ ft.name }}? It has no records.{% endif %}">
+                            {% csrf_token %}
+                            <button type="submit" class="settings-action-danger" aria-label="Remove {{ ft.name }}">Remove</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% empty %}
+                <p class="settings-empty">No feed types yet.</p>
                 {% endfor %}
             </div>
         </div>

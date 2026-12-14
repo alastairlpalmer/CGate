@@ -8,8 +8,9 @@ A fixed format, no AI (docs/MESSAGING_CAPTURE_PLAN.md, "Feed"):
 - How much: a number (2, 0.5, 1.5), or a word (a, one to ten, half).
 - Unit: small bale, large bale, round bale, large square bale, bag, kg,
   tonne. "bale" alone: the bot asks which.
-- Feed: hay, haylage, hard feed, supplements. With a bale and no feed,
-  it is hay. With a bag, kg or tonne and no feed, the bot asks.
+- Feed: the name of one of the yard's feed types (Settings, Feed Types),
+  for example hay, haylage, straw. With a bale and no feed, it is the
+  type named Hay, if the yard has one. Otherwise the bot asks.
 - Field: the name of a location of the yard, or part of it. The names come
   from the yard's own locations; none is in this code.
 - "fed yesterday 1 large bale top field": the day before. With no day, today.
@@ -27,7 +28,7 @@ from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 
 from billing.feed import cost_from_stock
-from billing.models import FeedOut, FeedType, FeedUnit
+from billing.models import DEFAULT_FEED_TYPES, FeedOut, FeedType, FeedUnit
 from core.models import Location
 from core.permissions import LEVEL_FULL, has_feature_access
 
@@ -63,13 +64,11 @@ _UNITS = (
     (r'(?:kgs?|kilos?|kilograms?)', FeedUnit.KG),
     (r'(?:tonnes?|tons?)', FeedUnit.TONNES),
 )
-_FEEDS = (
-    (r'haylage', FeedType.HAYLAGE),
-    (r'hay', FeedType.HAY),
-    (r'straw', FeedType.STRAW),
-    (r'hard\s+feed', FeedType.HARD_FEED),
-    (r'supplements?', FeedType.SUPPLEMENTS),
-)
+# The names that parse() knows when it is not given the yard's own.
+DEFAULT_NAMES = tuple(name for _key, name, _category in DEFAULT_FEED_TYPES)
+# The feed of a bale with no feed named, if the yard has a type of this name.
+BALE_FEED = 'Hay'
+FEED_BUTTONS = 10
 _BALES = (FeedUnit.SMALL_BALES, FeedUnit.LARGE_BALES, FeedUnit.ROUND_BALES, FeedUnit.LARGE_SQUARE)
 # One and many, as a person says them.
 _UNIT_WORDS = {
@@ -80,10 +79,6 @@ _UNIT_WORDS = {
     FeedUnit.BAGS: ('bag', 'bags'),
     FeedUnit.KG: ('kg', 'kg'),
     FeedUnit.TONNES: ('tonne', 'tonnes'),
-}
-_FEED_WORDS = {
-    FeedType.HAY: 'hay', FeedType.HAYLAGE: 'haylage', FeedType.STRAW: 'straw', FeedType.HARD_FEED: 'hard feed',
-    FeedType.SUPPLEMENTS: 'supplements', FeedType.OTHER: 'other feed',
 }
 
 
@@ -102,10 +97,23 @@ def _take(patterns, text):
     return None, text
 
 
-def parse(text):
-    """``(quantity, unit, feed_type, place)`` from a message in the fixed
-    format, or None when the message is not a feed out. ``unit`` and
-    ``feed_type`` can be '' (the person selects them)."""
+def _feed_patterns(names):
+    """(pattern, name) for each feed name, the longest first, so that
+    "haylage" is not read as "hay". A plural "s" is optional."""
+    patterns = []
+    for name in sorted({n.strip() for n in names if n and n.strip()}, key=len, reverse=True):
+        words = [re.escape(word) for word in name.split()]
+        last = words[-1]
+        words[-1] = (last[:-1] if last.lower().endswith('s') else last) + 's?'
+        patterns.append((r'\s+'.join(words), name))
+    return patterns
+
+
+def parse(text, feed_names=DEFAULT_NAMES):
+    """``(quantity, unit, feed, place)`` from a message in the fixed
+    format, or None when the message is not a feed out. ``feed`` is one of
+    ``feed_names`` as given. ``unit`` and ``feed`` can be '' (the person
+    selects them)."""
     start = _START.match(text or '')
     if start is None:
         return None
@@ -118,16 +126,18 @@ def parse(text):
     except InvalidOperation:
         return None
     rest = rest[number.end():]
+    feeds = _feed_patterns(feed_names)
     # "2 hay bales" and "2 bales of hay" are the same.
-    feed_type, rest = _take(_FEEDS, rest)
+    feed_type, rest = _take(feeds, rest)
     unit, rest = _take(_UNITS, rest)
     if unit is None:
         return None
     if feed_type is None:
         rest = re.sub(r'^of\b\s*', '', rest, flags=re.I)
-        feed_type, rest = _take(_FEEDS, rest)
+        feed_type, rest = _take(feeds, rest)
     if feed_type is None:
-        feed_type = FeedType.HAY if unit in ('', *_BALES) else ''
+        bale_feed = next((name for name in feed_names if name.lower() == BALE_FEED.lower()), '')
+        feed_type = bale_feed if unit in ('', *_BALES) else ''
     place = re.sub(r'^(?:to|in|into|at|for|@)\b\s*', '', rest, flags=re.I)
     place = re.sub(r'^the\b\s*', '', place, flags=re.I).strip(' .,!')
     return quantity, unit, feed_type, place
@@ -147,7 +157,7 @@ def describe(feed_out):
         one, many = _UNIT_WORDS.get(feed_out.unit, ('', ''))
         number = feed_out.quantity_numeric.normalize()
         amount = f"{number:f} {one if number == 1 else many}".strip()
-    name = _FEED_WORDS.get(feed_out.feed_type, feed_out.feed_type)
+    name = feed_out.feed_type.name.lower()
     return f'{amount} of {name}' if amount else name
 
 
@@ -155,7 +165,7 @@ def _today_list(link):
     if not (link.user.is_active and has_feature_access(link.user, 'feed')):
         return _reply('Your role in Cgate cannot see feed.')
     today = timezone.localdate()
-    rows = list(FeedOut.objects.filter(date=today).select_related('location').order_by('location__name', 'pk')[:40])
+    rows = list(FeedOut.objects.filter(date=today).select_related('location', 'feed_type').order_by('location__name', 'pk')[:40])
     if not rows:
         return _reply('No feed out is recorded for today.')
     lines = [f'Feed out today: {len(rows)}']
@@ -189,10 +199,13 @@ def new(link, text, message_ref):
     one (it is then a note or the name of a horse)."""
     if re.fullmatch(r'\s*(?:fed|feed)\s+today\s*\??\s*', text or '', re.I):
         return _today_list(link)
-    parsed = parse(text)
+    FeedType.ensure_defaults()
+    types = {feed_type.name: feed_type for feed_type in FeedType.objects.active()}
+    parsed = parse(text, tuple(types))
     if parsed is None:
         return _reply(FORMAT) if _looks_like_feed(text) else None
-    quantity, unit, feed_type, place = parsed
+    quantity, unit, feed_name, place = parsed
+    feed_type = types.get(feed_name)
     if not can_record_feed(link.user):
         return _reply('Your role in Cgate cannot record feed. Speak to an administrator of your yard.')
     if quantity <= 0 or quantity > MAX_QUANTITY:
@@ -240,7 +253,7 @@ def _amount(capture):
 
 
 def _summary(capture):
-    return f'{_amount(capture)} of {_FEED_WORDS.get(capture.feed_type, capture.feed_type)}'
+    return f'{_amount(capture)} of {capture.feed_type.name.lower()}'
 
 
 def _day(capture):
@@ -255,8 +268,9 @@ def _step(capture, replace=False):
         buttons = [(_UNIT_WORDS[unit][0].capitalize(), f'c:{capture.pk}:n:{unit}') for unit in _BALES]
         return _reply('What size of bale?', [buttons[:2], buttons[2:], cancel], replace=replace)
     if not capture.feed_type:
-        buttons = [(_FEED_WORDS[feed].capitalize(), f'c:{capture.pk}:t:{feed}') for feed in FeedType.values]
-        return _reply('What feed?', [buttons[:2], buttons[2:4], buttons[4:], cancel], replace=replace)
+        buttons = [(feed.name, f'c:{capture.pk}:t:{feed.pk}') for feed in FeedType.objects.active()[:FEED_BUTTONS]]
+        rows = [buttons[start:start + 2] for start in range(0, len(buttons), 2)]
+        return _reply('What feed?', [*rows, cancel], replace=replace)
     day = _day(capture)
     text = (
         f'Feed out, not saved yet:\n{_summary(capture)}\n'
@@ -286,12 +300,15 @@ def press(capture, action, value):
         capture.unit = value
         capture.save(update_fields=['unit'])
         return _step(capture, replace=True)
-    if action == 't' and not capture.feed_type and value in FeedType.values:
-        capture.feed_type = value
+    if action == 't' and not capture.feed_type and value.isdigit():
+        feed_type = FeedType.objects.active().filter(pk=int(value)).first()
+        if feed_type is None:
+            return _reply('This feed type is not in use now. Select another.', notice=True)
+        capture.feed_type = feed_type
         capture.save(update_fields=['feed_type'])
         return _step(capture, replace=True)
     if action == 'e' and capture.unit:
-        capture.feed_type = ''
+        capture.feed_type = None
         capture.save(update_fields=['feed_type'])
         return _step(capture, replace=True)
     if action == 'y' and capture.unit and capture.feed_type:
