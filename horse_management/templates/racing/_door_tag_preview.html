@@ -1,0 +1,58 @@
+{% load racing_tags %}
+{% comment %}
+A door tag on screen. ``tag`` is the PDF's own layout
+(racing/door_tag_pdf.py, layout): the same lines, cut in the same
+places, in the same sizes. Each size is a part of the tag's height, so
+on screen it is in cqh. Swapped in after each change in the editor.
+{% endcomment %}
+<div id="tag-preview" class="space-y-2" aria-live="polite" data-testid="tag-preview">
+    <div class="w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-light-sage text-[#1F2933] flex flex-col leading-none"
+         style="aspect-ratio: {{ width_mm }} / {{ height_mm }}; container-type: size;">
+        <div class="flex shrink-0 items-center justify-between font-bold whitespace-nowrap"
+             style="height: 18cqh; padding: 0 5cqh; gap: 3cqh; background: {{ tag.head }}; color: {{ tag.ink_on_head }};">
+            <span class="overflow-hidden" style="font-size: {{ tag.name_size|floatformat:'2u' }}cqh;" data-testid="tag-name">{{ tag.name }}</span>
+            {% if tag.box %}<span class="shrink-0" style="font-size: 6.2cqh;">{{ tag.box }}</span>{% endif %}
+        </div>
+        {% if content.silks %}
+        <div class="flex shrink-0{% if tag.white_edge %} border-b border-[#C9CFD4]{% endif %}" style="height: 3cqh;">
+            {% for colour in tag.strip %}<span class="flex-1" style="background: {{ colour }};"></span>{% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="flex min-h-0 flex-1 overflow-hidden" style="padding: 3.5cqh 5cqh 0; gap: 4cqh;">
+            {% if content.silks %}
+            <div class="flex shrink-0 flex-col items-center text-center text-[#5F6B76]" style="width: 30cqw;">
+                <div style="height: {{ tag.silks_size|floatformat:'2u' }}cqh; width: {{ tag.silks_size|floatformat:'2u' }}cqh;">{% silks_svg content.silks %}</div>
+                <div style="font-size: 3.2cqh; line-height: 1.2; margin-top: 0.4cqh;" data-testid="tag-colours-words">
+                    {% for line in tag.words %}<span class="block whitespace-nowrap">{{ line }}</span>{% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            <div class="min-w-0 flex-1 whitespace-nowrap">
+                {% for row in tag.rows %}
+                <div style="margin-bottom: 2.2cqh;">
+                    <p class="font-bold text-[#5F6B76]" style="font-size: 3.3cqh; margin-bottom: 0.8cqh;">{{ row.title }}</p>
+                    {% for line in row.lines %}
+                    <p class="overflow-hidden{% if row.bold %} font-bold{% endif %}" style="font-size: {{ row.size|floatformat:'2u' }}cqh; line-height: 1.18;">{{ line }}</p>
+                    {% endfor %}
+                    {% if row.sub %}<p class="overflow-hidden text-[#5F6B76]" style="font-size: 3.9cqh; line-height: 1.2;">{{ row.sub }}</p>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="relative shrink-0 border-t border-[#C9CFD4]" style="height: 25cqh; margin: 0 5cqh; padding-top: 3.2cqh;">
+            {% if tag.qr %}<div class="absolute right-0" style="bottom: 4cqh; width: 17cqh; height: 17cqh;" data-testid="tag-qr">{% qr_svg content.qr_url %}</div>{% endif %}
+            <p class="font-bold text-[#5F6B76]" style="font-size: 3.3cqh; margin-bottom: 1.4cqh;">NOTES</p>
+            {% if tag.notes %}
+            <div style="font-size: 4.6cqh; line-height: 1.22;" data-testid="tag-notes">
+                {% for line in tag.notes %}<p class="overflow-hidden whitespace-nowrap">{{ line }}</p>{% endfor %}
+            </div>
+            {% else %}
+            <div class="border-b border-[#C9CFD4]" style="height: 4.4cqh;{% if tag.qr %} margin-right: 20cqh;{% endif %}"></div>
+            <div class="border-b border-[#C9CFD4]" style="height: 7.4cqh;{% if tag.qr %} margin-right: 20cqh;{% endif %}"></div>
+            {% endif %}
+        </div>
+    </div>
+    <p class="text-xs text-sage">{{ size_label }}.</p>
+</div>

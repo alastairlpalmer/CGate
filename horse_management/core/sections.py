@@ -44,10 +44,12 @@ SECTIONS = {
         collectors=frozenset({
             'vaccination', 'farrier', 'worming', 'vet', 'egg_count', 'document',
             'departure', 'departure_expected', 'feed', 'capacity', 'calendar',
+            'door_tags',
         }),
         kinds=frozenset({
             'vaccination', 'farrier', 'worming', 'vet', 'egg_count', 'document',
             'departure', 'departure_expected', 'feed', 'capacity', 'calendar',
+            'door_tags',
         }),
         timeline=frozenset({'horses', 'health', 'feed'}),
         widgets=('metrics', 'upcoming', 'near_you', 'activity'),

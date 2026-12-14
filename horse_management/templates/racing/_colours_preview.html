@@ -1,0 +1,18 @@
+{% load racing_tags %}
+{% comment %}
+The drawing and the words of the colours on the form, as they are now
+(racing/views.py, colours_preview). Swapped into the editor on each
+change. Context: silks, registered_words.
+{% endcomment %}
+{# A small drawing beside the words on a phone, a large one above them on a computer. #}
+<div id="silks-preview" class="flex items-center gap-3 md:flex-col md:text-center" aria-live="polite" data-testid="silks-preview">
+    {% if silks.body %}
+    <div class="w-24 h-24 shrink-0 md:w-48 md:h-48">{% silks_svg silks %}</div>
+    <div class="space-y-1">
+        <p class="text-sm text-charcoal" data-testid="silks-words">{% if registered_words %}{{ registered_words }}{% else %}{{ silks.description }}{% endif %}</p>
+        {% if registered_words %}<p class="text-xs text-sage">The registered description. The app makes: {{ silks.description }}</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="w-24 h-24 shrink-0 md:w-48 md:h-48 flex items-center justify-center rounded-card bg-light-sage/40 p-2 text-center text-sm text-sage">Select the body colour</div>
+    {% endif %}
+</div>

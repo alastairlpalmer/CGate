@@ -100,6 +100,15 @@
                 </div>
             </div>
             {% endif %}
+            {% if racing_enabled and location.is_barn and horses and feature_access.horses.view %}
+            {# The door tags of the horses in this barn, in box order (docs/DOOR_TAGS_PLAN.md, step 3). #}
+            <a href="{% url 'racing:door_tags_print' %}?location={{ location.pk }}"
+               hx-get="{% url 'racing:door_tags_print' %}?location={{ location.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Door tags for {{ location.name }}" class="btn-secondary" data-testid="location-door-tags">
+                <svg class="w-4 h-4" aria-hidden="true"><use href="#i-document"/></svg>
+                Door tags
+            </a>
+            {% endif %}
             <a href="{% url 'location_update' location.pk %}" hx-get="{% url 'location_update' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ location.name }}" class="btn-secondary">
                 <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
                 Edit

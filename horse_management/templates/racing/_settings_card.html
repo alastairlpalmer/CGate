@@ -1,0 +1,32 @@
+{% load racing_tags %}
+{% comment %}
+Door tags on Settings, Yard setup (templates/settings.html), when racing
+is on. The yard's defaults; Edit opens racing.views.door_tag_settings.
+{% endcomment %}
+{% door_tag_defaults as door_tags %}
+<div id="set-door-tags" class="card overflow-hidden" data-testid="door-tag-settings-card">
+    <div class="section-header">
+        <h3 class="section-title">Door tags</h3>
+        <a href="{% url 'racing:door_tag_settings' %}" class="btn-secondary btn-sm">Edit</a>
+    </div>
+    <div class="settings-rows">
+        <div class="settings-row">
+            <div class="settings-row-main">
+                <span class="settings-row-title">Size</span>
+                <span class="settings-row-meta">{{ door_tags.get_size_display }}</span>
+            </div>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-main">
+                <span class="settings-row-title">Paper</span>
+                <span class="settings-row-meta">{{ door_tags.get_sheet_display }}</span>
+            </div>
+        </div>
+        <div class="settings-row">
+            <div class="settings-row-main">
+                <span class="settings-row-title">QR code</span>
+                <span class="settings-row-meta">{% if door_tags.show_qr %}On, on tags 100 mm high or more{% else %}Off{% endif %}</span>
+            </div>
+        </div>
+    </div>
+</div>

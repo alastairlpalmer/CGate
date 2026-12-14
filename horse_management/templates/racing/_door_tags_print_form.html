@@ -1,0 +1,46 @@
+{% comment %}
+Print the door tags of many horses (racing.views.door_tags_print): the
+size and the paper, then the PDF in a new tab. Shared by the pop-up sheet
+and the full page (racing/door_tags_print.html). The hidden fields name
+the horses again for the PDF: a barn, the horses ticked on a list, or
+all the horses on the yard.
+{% endcomment %}
+<form method="get" action="{% url 'racing:door_tags_pdf' %}" target="_blank" hx-boost="false"
+      data-testid="door-tags-print-form"
+      {% if in_popup %}@submit="setTimeout(() => $store.popup.close(), 0)"{% endif %}>
+    {% for name, value in chosen.query %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+
+    <div class="px-4 py-3 space-y-3">
+        {% if not chosen.horses %}
+        <p class="text-sm text-sage" data-testid="door-tags-none">No horses to print.</p>
+        {% elif too_many %}
+        <div class="alert-warning" role="alert">More than {{ most_tags }} horses. Print one barn at a time.</div>
+        {% else %}
+        <p class="text-sm text-charcoal" data-testid="door-tags-count">
+            <strong>{{ chosen.horses|length }} tag{{ chosen.horses|length|pluralize }}</strong>:
+            {{ names|join:", " }}{% if more %} and {{ more }} more{% endif %}.
+        </p>
+        <p class="text-xs text-sage">In box order: barn by barn, then the horses that are not in a stable.</p>
+        <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            {% include "includes/form_field.html" with field=form.size %}
+            {% include "includes/form_field.html" with field=form.sheet %}
+        </div>
+        {% if show_qr %}<p class="text-xs text-sage">Tags 100 mm high or more have a QR code to the horse's page.</p>{% endif %}
+        {% if can_change_defaults %}
+        <p class="text-xs"><a href="{% url 'racing:door_tag_settings' %}" class="font-medium text-forest underline underline-offset-2">Change the yard's defaults</a></p>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% else %}
+        <a href="{% url 'horse_list' %}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary" data-testid="door-tags-open-pdf"{% if not chosen.horses or too_many %} disabled{% endif %}>
+            <svg class="w-4 h-4" aria-hidden="true"><use href="#i-download"/></svg>
+            Open PDF
+        </button>
+    </div>
+</form>

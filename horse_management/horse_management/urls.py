@@ -126,6 +126,8 @@ urlpatterns = [
     # C-vet (docs/C_VET_PLAN.md). The prefix is the service worker's scope.
     path('c-vet/', include('cvet.urls')),
     path('training/', include('training.urls')),
+    # Racing (docs/DOOR_TAGS_PLAN.md). Every URL is 404 while RACING_ENABLED is off.
+    path('racing/', include('racing.urls')),
     path('staff/', include('staff.urls')),
     path('pedigree/', include('pedigree.urls')),
     path('xero/', include('xero_integration.urls')),
