@@ -78,10 +78,13 @@ class PausedYardTests(TestCase):
         self.assertContains(response, 'Nothing is deleted', status_code=403)
         self.assertNotContains(response, 'Bea of Hill Farm', status_code=403)
 
-    def test_a_closed_yard_says_when_its_data_goes(self):
+    def test_a_closed_yard_says_its_data_is_kept(self):
+        # Nothing deletes the data of a closed yard automatically, so the
+        # page does not give a date.
         self.pause(CLOSED)
         response = self.client.get(reverse('dashboard'))
-        self.assertContains(response, '30 days', status_code=403)
+        self.assertContains(response, 'Its data is kept until the yard asks Cgate to delete it.', status_code=403)
+        self.assertNotContains(response, '30 days', status_code=403)
 
     @override_settings(PLATFORM_SUPPORT_EMAIL='help@cgate.example')
     def test_the_page_gives_the_support_email(self):

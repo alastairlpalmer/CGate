@@ -16,7 +16,7 @@ paused_response). Standalone: it reads none of the yard's data.
         <div class="card p-6 space-y-4">
             <h1 class="text-xl font-bold text-charcoal">{{ yard.name }} is {{ word }}</h1>
             {% if closed %}
-            <p class="text-sm text-charcoal">This yard has stopped using Cgate. Its people cannot open it now. Its data is kept for 30 days, then deleted.</p>
+            <p class="text-sm text-charcoal">This yard has stopped using Cgate. Its people cannot open it now. Its data is kept until the yard asks Cgate to delete it.</p>
             {% else %}
             <p class="text-sm text-charcoal">The people of this yard cannot use Cgate until its account is active again. Its data is kept. Nothing is deleted.</p>
             {% endif %}
