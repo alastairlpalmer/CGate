@@ -1194,6 +1194,61 @@ class TopicPageTests(TestCase):
         # Linked from the other search pages and the footer.
         self.assertIn('href="/polo-yard-software/"', self.client.get('/racing-yard-software/').content.decode())
 
+    def test_the_owner_updates_page_says_a_person_sends_each_one(self):
+        # 13 December 2026 ("continue improving the website"): a search page for owner updates.
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['horse-owner-updates']
+        html = self.client.get('/horse-owner-updates/').content.decode()
+        self.assertIn(escape('What the yard does, and what the owner gets'), html)
+        for title, points in page['roles']:
+            for point in points:
+                self.assertIn(escape(point), html)
+        self.assertIn('Nothing is sent until you send it', html)
+        self.assertIn('No. Cgate drafts them. A person reads each one and sends it.', html)
+        self.assertIn('What your owners see', html)  # the email and the owner's page
+        # The Office page lists it under Read next.
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/horse-owner-updates/"', office)
+
+    def test_the_co_owner_page_compares_a_spreadsheet_with_cgate(self):
+        # 13 December 2026 ("continue improving the website"): a search page for billing co-owners. It does not
+        # claim a change of owners part way through a month (not built).
+        from .content import TOPIC_PAGES
+
+        page = TOPIC_PAGES['horse-co-ownership-billing']
+        html = self.client.get('/horse-co-ownership-billing/').content.decode()
+        self.assertIn('A spreadsheet, or Cgate', html)
+        for task, sheet, cgate in page['compare']:
+            self.assertIn(escape(task), html)
+            self.assertIn(escape(cgate), html)
+        self.assertIn(escape("The main contact's invoice takes what is left"), html)
+        self.assertNotIn('part way through a month', html)
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        self.assertIn('href="/horse-co-ownership-billing/"', office)
+
+    def test_your_data_says_how_records_are_kept_safe(self):
+        # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
+        # today: no hosting region, no certifications, no security.txt (not live).
+        from .content import YOUR_DATA
+
+        html = self.client.get('/your-data/').content.decode()
+        self.assertIn(f'<title>{escape(YOUR_DATA["title"])}</title>', html)
+        for _icon, title, points in YOUR_DATA['sections']:
+            self.assertIn(escape(title), html)
+            for point in points:
+                self.assertIn(escape(point), html)
+        for question, _answer in YOUR_DATA['faq']:
+            self.assertIn(escape(question), html)
+        self.assertIn('"@type": "FAQPage"', html)
+        self.assertIn('href="/privacy/"', html)
+        for claim in ('ISO 27001', 'SOC 2', 'Cyber Essentials', 'security.txt', 'UK servers', 'in the UK'):
+            self.assertNotIn(claim, html)
+        # Every page links to it from the footer, and Pricing from its note.
+        for path in ('/', '/pricing/', '/about/'):
+            self.assertIn('href="/your-data/"', self.client.get(path).content.decode(), path)
+        self.assertIn('How we keep your data safe', self.client.get('/pricing/').content.decode())
+
     def test_the_racing_and_office_pages_show_what_owners_see(self):
         # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.
         from .content import OWNER_VIEW
@@ -1211,7 +1266,7 @@ class TopicPageTests(TestCase):
             self.assertIn('See the photos and every update for Copper Comet', html, path)
             self.assertIn('Reply to this email to answer the yard.', html, path)
             self.assertIn(escape(OWNER_VIEW['caption']), html, path)
-        # Only those two pages.
+        # Not on Home or the Yard page (the owner updates page has it too).
         self.assertNotIn('What your owners see', self.client.get('/').content.decode())
         self.assertNotIn('What your owners see',
                          self.client.get(reverse('marketing:feature', args=['yard'])).content.decode())

@@ -17,6 +17,7 @@ urlpatterns = [
     *[path(f'{slug}/', views.topic, {'slug': slug}, name=f'topic-{slug}') for slug in content.TOPIC_PAGES],
     path('pricing/', views.pricing, name='pricing'),
     path('about/', views.about, name='about'),
+    path('your-data/', views.your_data, name='your_data'),
     path('contact/', views.contact, name='contact'),
     # For search engines (marketing/search.py).
     path('robots.txt', views.robots_txt, name='robots_txt'),

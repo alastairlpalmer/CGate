@@ -89,6 +89,70 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
+# "Your data" (/your-data/, your request of 13 December 2026): how Cgate keeps
+# a yard's records safe. Only what the code does today (settings.py, core/mfa.py,
+# core/features.py, core/backup/, core/gdpr.py, core/views/exports.py), and the
+# providers as the privacy policy names them. Not claimed, because it is not
+# confirmed: a hosting region, encryption at rest, certifications, a tested
+# restore, separation between yards in the database, or security.txt (it is
+# not live). Backups are on in production (D3, 7 December 2026).
+YOUR_DATA = {
+    'title': 'Your data: how Cgate keeps your yard\'s records safe | Cgate',
+    'description': 'Backed up every night and encrypted, a login for each person with the right access, two-step '
+                   'sign-in, and your data yours to export at any time.',
+    'heading': 'Your data',
+    'intro': 'Your yard\'s records are yours. This is how Cgate keeps them safe, who can see them, and how you take '
+             'them with you.',
+    'sections': [
+        ('security', 'Safe sign-in', ['Every page comes over HTTPS only',
+                                      'Passwords are stored only as one-way hashes, and weak or common ones are '
+                                      'refused',
+                                      'Five wrong passwords lock the account for 30 minutes',
+                                      'Two-step sign-in with an authenticator app, required for administrators',
+                                      'Signed out after 7 days without use',
+                                      'Sign out every other device in one step']),
+        ('staff', 'The right access for each person', ['A login for each person, never a shared one',
+                                                       'Each role sets every part of Cgate to Hidden, View only or '
+                                                       'Full',
+                                                       'Invoices, payments, owners and settings keep a history of who '
+                                                       'changed what',
+                                                       'Sign-ins, password changes and data exports are in an audit '
+                                                       'log, for administrators']),
+        ('check', 'Backed up every night', ['The database and your uploaded files, every night',
+                                            'Encrypted before the backup leaves the server',
+                                            'Copies kept for a year: 7 daily, 4 weekly and 12 monthly',
+                                            'Deleted charges, costs and documents can be restored for 30 days']),
+        ('receipt', 'Photos and documents', ['Kept in a private store, not on the open web',
+                                             'Each one opens only through a link that stops working after 15 '
+                                             'minutes']),
+        ('arrow', 'Yours to take with you', ['Export your horses, owners, charges and invoices as CSV, at any time',
+                                             'Download everything about one owner in one file, when they ask',
+                                             'Erase an owner\'s personal details when they ask']),
+        ('owners', 'Privacy', ['We do not sell your data, and we do not use it for advertising',
+                               'Visitors to this website are counted with no cookie and no IP address',
+                               '"Do not measure me" and Global Privacy Control are respected']),
+    ],
+    'faq': [
+        ('Can we take our data with us?',
+         'Yes. Export your horses, owners, charges and invoices as CSV at any time. Each export needs a login with '
+         'access to that part of Cgate.'),
+        ('Where is our data kept?',
+         'With the providers that our privacy policy names: Railway runs the app, Supabase holds the database, and '
+         'Cloudflare R2 holds uploaded files and the backups.'),
+        ('Do you sell our data or use it for advertising?',
+         'No. We do not sell your data, and we do not use it for advertising.'),
+        ('Can every member of staff see the invoices?',
+         'No. Each person sees only what their role allows. A role sets every part of Cgate to Hidden, View only or '
+         'Full.'),
+        ('What happens to an owner\'s details when they ask us to delete them?',
+         'Erase removes their email, phone, notes and documents. Names and addresses on invoices are kept for 6 '
+         'years, as HMRC asks, and then replaced automatically.'),
+        ('How do we report a security problem?',
+         'Tell us on the contact page. We reply within 1 working day.'),
+    ],
+    'og_image_alt': 'Cgate: your data. Backed up every night, a login for each person, yours to export.',
+}
+
 # What an owner sees (_owner_view.html; your request of 13 December 2026), on
 # the racing page and the Office page: the update email and the owner's own
 # page, rebuilt from the app's own (notifications/email/owner_update.html,
@@ -1409,6 +1473,121 @@ TOPIC_PAGES = {
                         'yard.',
         'updated': date(2026, 12, 13),
         'cta_title': 'See your ponies and patrons in Cgate',
+    },
+    # Owner updates, for every kind of yard (13 December 2026: "continue improving the website"). All true of
+    # the app today, with Owner updates on (it is in production): docs/OWNER_UPDATES.md, sections 1 to 6.
+    'horse-owner-updates': {
+        'area': 'office', 'label': 'Owner updates',
+        'title': 'Horse owner updates: photos and news for every owner | Cgate',
+        'description': 'Each week Cgate drafts an update for each horse from your records. Add your word and photos, '
+                       'then send it to every owner. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Horse owner updates',
+        'intro': 'Owners want to hear about their horse. Each week Cgate drafts an update for each horse from what '
+                 'the yard recorded. Add your word and photos, and send it to every owner.',
+        'owner_view': OWNER_VIEW, 'owner_view_first': True,
+        'roles_title': 'What the yard does, and what the owner gets',
+        'roles': [
+            ('The yard', ['Each Friday, a draft for each horse from the week\'s records',
+                          'Moves, the farrier, vaccinations and worming go in by themselves',
+                          'A vet visit, a new condition or a large cost waits for your own word',
+                          'Add your word, plans, photos and a voice note',
+                          'A quick update for one horse or many, from your phone',
+                          'Nothing is sent until you send it']),
+            ('The owner', ['One email with all their horses\' updates',
+                           'Up to 3 photos in the email, and the rest on their own page',
+                           'Their own page for each horse, with no password',
+                           'Replies go straight to the yard',
+                           'Nothing arrives at night: quiet hours hold it until the morning']),
+        ],
+        'steps': [
+            ('Cgate drafts it', 'Each Friday morning, a draft for each horse covers the last 7 days: moves, the '
+                                'farrier, vaccinations, worming and photos.'),
+            ('You add your word', 'Read the drafts, and add your word, plans and photos. A vet visit or a large '
+                                  'cost waits for your word before it can go.'),
+            ('Every owner gets it', 'One email for each owner, with all their horses. Its link opens their own '
+                                    'page, with every update and photo.'),
+        ],
+        'points_title': 'What is in owner updates',
+        'points': ['A weekly draft for each horse', 'Quick updates from your phone, with photos and a voice note',
+                   'Race entries, declarations and results', 'Every co-owner gets it', 'Quiet hours at night',
+                   'Share from your phone when an owner has no email'],
+        'videos': ['office'],
+        'faq': [
+            ('Does Cgate send updates by itself?',
+             'No. Cgate drafts them. A person reads each one and sends it.'),
+            ('What goes in the weekly draft?',
+             'The last 7 days from your records: moves, the farrier, vaccinations, worming and photos. A vet visit, '
+             'a new condition or a large cost waits for your own word, and the amount is not in the text.'),
+            ('Do co-owners get it too?',
+             'Yes. Every owner of the horse gets it, not only the main contact. An owner of several horses gets one '
+             'email with all of them.'),
+            ('What if an owner has no email address?',
+             'Share the update from your phone instead, by WhatsApp or a text message, then mark it as shared.'),
+            ('Can an owner reply?', 'Yes. Replies go to your yard\'s email address.'),
+            ('How long does the owner\'s link work?',
+             'For 90 days after the last update that carried it, and only while they own the horse. You can stop an '
+             'owner\'s links at any time, for example after a sale.'),
+            ('What does it cost?',
+             f'Owner updates are in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+        ],
+        'og_image_alt': 'Cgate: horse owner updates. The update email and the owner\'s own page, in an example yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See an owner update from your own yard',
+    },
+    # Billing co-owners of a horse (13 December 2026: "continue improving the website"). All true of the app
+    # today: invoicing/services.py splits livery and extras by each OwnershipShare percentage, rounds each
+    # owner's share to the penny and gives the remainder to the primary contact; an extra can name the owner who
+    # pays (Bill To); each owner gets their own invoice and statement. Not claimed: a change of owners part way
+    # through a month (docs/OWNERSHIP_WITH_DATES_PLAN.md is not built).
+    'horse-co-ownership-billing': {
+        'area': 'office', 'label': 'Co-owners',
+        'title': 'Billing co-owners of a horse: split livery by share | Cgate',
+        'description': 'Split each horse\'s livery and extras between its co-owners by share. Each owner gets their '
+                       'own invoice, and every penny is billed. From ' + FROM_PRICE + ' a month.',
+        'heading': 'Billing co-owners of a horse',
+        'intro': 'A horse with two or more owners needs each bill split the same way, every month. Cgate splits the '
+                 'livery and the extras by each owner\'s share, and makes each owner their own invoice.',
+        'steps': [
+            ('Set each owner\'s share', 'Add the owners of the horse, each with a percentage, and choose the main '
+                                       'contact.'),
+            ('Record the month', 'Cgate counts the livery days. Staff add extras from the yard, and the office '
+                                 'checks them.'),
+            ('Make the invoices', 'Each owner gets their own invoice, with their share of the livery and the extras. '
+                                  'Send them all at once, and to Xero.'),
+        ],
+        'compare_title': 'A spreadsheet, or Cgate',
+        'compare': [
+            ('Work out each owner\'s share', 'A formula for each horse, checked each month',
+             'Set the shares once. Each invoice uses them'),
+            ('The odd penny', 'Someone rounds it by hand',
+             'The main contact\'s invoice takes it, so every penny is billed'),
+            ('An extra for one owner only', 'A note to remember', 'Choose who pays when you add the extra'),
+            ('Each owner\'s invoice', 'A copy for each owner, by hand', 'Made for each owner from the month\'s records'),
+            ('Sending the invoices', 'One email at a time', 'Send the month\'s invoices at once, and to Xero'),
+        ],
+        'points_title': 'What co-owner billing includes',
+        'points': ['Shares as percentages, with a main contact', 'Livery and extras split by share',
+                   'Every penny billed: the main contact takes the rounding', 'An extra for one owner only, when '
+                   'you choose', 'Each owner\'s own invoice and statement', 'A Xero contact for each owner'],
+        'videos': ['office'],
+        'faq': [
+            ('Can a horse have more than two owners?',
+             'Yes. Add as many owners as the horse has, each with a share.'),
+            ('What happens to the odd penny?',
+             'Each owner\'s share is rounded to the penny. The main contact\'s invoice takes what is left, so the '
+             'full amount is always billed.'),
+            ('Can one owner pay for an extra alone?',
+             'Yes. When you add the extra, choose the owner who pays. If you do not, it is split by share.'),
+            ('Does each co-owner get their own invoice?',
+             'Yes. Each owner\'s invoice has their share of each horse they own, with the livery and the extras.'),
+            ('Do co-owners get owner updates too?',
+             'Yes. Every owner of the horse gets its updates, not only the main contact.'),
+            ('What does it cost?',
+             f'Co-owner billing is in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+        ],
+        'og_image_alt': 'Cgate: billing co-owners of a horse. The Owners screen, in an example yard.',
+        'updated': date(2026, 12, 13),
+        'cta_title': 'See your co-owned horses billed in Cgate',
     },
 }
 
