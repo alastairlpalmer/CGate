@@ -3075,8 +3075,7 @@ a.pane-item-title:hover { @apply text-forest; }
    a "Barn" tag, so that it is easy to find among the fields (December
    2026). The phone list (.loc-row) has the same look. */
 .loc-card[data-kind="barn"], .loc-row[data-kind="barn"] {
-    @apply border-solid border-forest/50 bg-forest/15;
-    box-shadow: inset 4px 0 0 --theme(--color-forest);
+    @apply border-solid border-forest/50 bg-forest/15 border-l-4 border-l-forest;
 }
 .loc-kind-tag { @apply inline-block align-middle px-1.5 rounded bg-forest text-white text-[10px] font-bold uppercase tracking-wide leading-[16px]; }
 /* The app's one hover and one selected look (docs/HOVER_AND_SELECTED_PLAN.md).
