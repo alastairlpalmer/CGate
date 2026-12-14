@@ -7,7 +7,8 @@
 The racing colours editor (docs/DOOR_TAGS_PLAN.md, section 6). The
 preview on the right shows the drawing and the words after each change
 (hx-post to racing:colours_preview, which saves nothing). On a phone the
-preview is above the form.
+preview is above the form. The owner page opens the same fields in the
+side pop-out (racing/_colours_form_sheet.html); this page is its full form.
 {% endcomment %}
 <div class="max-w-4xl mx-auto space-y-4">
 
@@ -32,43 +33,7 @@ preview is above the form.
                  hx-target="#silks-preview" hx-select="#silks-preview" hx-swap="outerHTML"
                  hx-push-url="false" hx-sync="this:queue last">
 
-                <fieldset class="px-4 py-3 space-y-3">
-                    <legend class="text-sm font-semibold text-charcoal mb-2">Body</legend>
-                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                        {% include "includes/form_field.html" with field=form.body %}
-                        {% include "includes/form_field.html" with field=form.body_design %}
-                        <div class="sm:col-span-2" x-show="body_design !== 'plain'" x-cloak>
-                            {% include "includes/form_field.html" with field=form.body_design_colour %}
-                        </div>
-                    </div>
-                </fieldset>
-
-                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
-                    <legend class="text-sm font-semibold text-charcoal mb-2">Sleeves</legend>
-                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                        {% include "includes/form_field.html" with field=form.sleeves %}
-                        {% include "includes/form_field.html" with field=form.sleeve_design %}
-                        <div class="sm:col-span-2" x-show="sleeve_design !== 'plain'" x-cloak>
-                            {% include "includes/form_field.html" with field=form.sleeve_design_colour %}
-                        </div>
-                    </div>
-                </fieldset>
-
-                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
-                    <legend class="text-sm font-semibold text-charcoal mb-2">Cap</legend>
-                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-                        {% include "includes/form_field.html" with field=form.cap %}
-                        {% include "includes/form_field.html" with field=form.cap_design %}
-                        <div class="sm:col-span-2" x-show="cap_design !== 'plain'" x-cloak>
-                            {% include "includes/form_field.html" with field=form.cap_design_colour %}
-                        </div>
-                    </div>
-                </fieldset>
-
-                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
-                    <legend class="text-sm font-semibold text-charcoal mb-2">Words</legend>
-                    {% include "includes/form_field.html" with field=form.registered_words help="The app makes the words from the colours. Type the words here only if the registered words are not the same." %}
-                </fieldset>
+                {% include 'racing/_colours_fields.html' %}
             </div>
 
             <div class="md:col-span-2 md:order-2 order-1 border-b md:border-b-0 md:border-l border-light-sage px-4 py-4">

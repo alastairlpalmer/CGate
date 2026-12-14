@@ -1,0 +1,53 @@
+{% comment %}
+The racing colours editor in the side pop-out (racing.views.colours_edit,
+docs/DOOR_TAGS_PLAN.md, section 6). The fields are the same as on the full
+page (racing/_colours_fields.html). The preview stays at the top of the
+sheet while the fields move under it, and changes after each change
+(hx-post to racing:colours_preview, which saves nothing). A save answers
+204 + popup:saved: the sheet closes and the owner page shows the colours.
+Context: owner, colours, form, silks, registered_words.
+{% endcomment %}
+<form method="post" action="{% url 'racing:colours_edit' owner.pk %}" novalidate
+      hx-post="{% url 'racing:colours_edit' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+      data-testid="colours-sheet-form"
+      x-data='{ body_design: "{{ form.body_design.value|default:"plain"|escapejs }}", sleeve_design: "{{ form.sleeve_design.value|default:"plain"|escapejs }}", cap_design: "{{ form.cap_design.value|default:"plain"|escapejs }}" }'>
+    {% csrf_token %}
+    {# The preview draws itself for the sheet: the drawing beside the words. #}
+    <input type="hidden" name="in_sheet" value="1">
+
+    <div class="sticky top-0 z-10 bg-white border-b border-light-sage px-4 py-3" data-testid="colours-sheet-preview">
+        <h3 class="dt-label mb-2">Preview</h3>
+        {% include 'racing/_colours_preview.html' with in_sheet=True %}
+    </div>
+
+    {% if form.non_field_errors %}
+    <div class="px-4 pt-3" role="alert">
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3">
+            <p class="text-sm font-medium text-error-red">This wasn't saved:</p>
+            {% for error in form.non_field_errors %}<p class="text-sm text-error-red mt-1">{{ error }}</p>{% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {# px-4 on a phone; from sm the sheet gives each box of the form px-5 (input.css). #}
+    <div class="px-4"
+         hx-post="{% url 'racing:colours_preview' owner.pk %}"
+         hx-trigger="change, input delay:400ms"
+         hx-target="#silks-preview" hx-select="#silks-preview" hx-swap="outerHTML"
+         hx-push-url="false" hx-sync="this:queue last">
+        <p class="pt-3 text-xs text-sage">The door tag of each horse that runs in these colours shows them.</p>
+        {% include 'racing/_colours_fields.html' with fieldset_x='px-0' %}
+    </div>
+
+    <div class="popup-footer">
+        {# hx-boost="false": inside this form a boosted link would inherit hx-target="#popup-body" #}
+        <a href="{% url 'racing:colours_edit' owner.pk %}" hx-boost="false" class="popup-full-link">Open the full form</a>
+        {% if colours %}
+        <button type="button" class="btn-ghost mr-auto text-error-red" data-testid="remove-colours"
+                hx-post="{% url 'racing:colours_remove' owner.pk %}"
+                hx-confirm="Remove the racing colours of {{ owner.name }}?">Remove</button>
+        {% endif %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        <button type="submit" class="btn-primary">Save colours</button>
+    </div>
+</form>

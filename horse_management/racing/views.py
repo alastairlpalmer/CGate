@@ -20,7 +20,7 @@ from core.downloads import attachment_header
 from core.features import LEVEL_FULL, LEVEL_VIEW
 from core.models import Horse, Location, Owner
 from core.permissions import feature_required, has_feature_access
-from core.views._popup import is_popup_request
+from core.views._popup import is_popup_request, popup_saved_response
 
 from .access import racing_enabled
 from .door_tag_pdf import DEFAULT_SIZE, SHEETS, SIZES, layout_for_size
@@ -37,19 +37,27 @@ def _colours_of(owner):
 @racing_enabled
 @feature_required('owners', LEVEL_FULL)
 def colours_edit(request, owner_pk):
+    """The colours editor: in the side pop-out from the owner page, or a full page.
+
+    In the pop-out a save answers 204 + popup:saved, so the sheet closes and
+    the owner page shows the colours and the message.
+    """
     owner = get_object_or_404(Owner, pk=owner_pk)
     colours = _colours_of(owner)
+    in_popup = is_popup_request(request)
     if request.method == 'POST':
         form = RacingColoursForm(request.POST, instance=colours or RacingColours(owner=owner))
         if form.is_valid():
             form.save()
             messages.success(request, f"Racing colours saved for {owner.name}.")
+            if in_popup:
+                return popup_saved_response()
             return redirect('owner_detail', pk=owner.pk)
         silks = silks_from_data(request.POST)
     else:
         form = RacingColoursForm(instance=colours)
         silks = colours.silks if colours else silks_from_data({})
-    return render(request, 'racing/colours_form.html', {
+    return render(request, 'racing/_colours_form_sheet.html' if in_popup else 'racing/colours_form.html', {
         'owner': owner,
         'colours': colours,
         'form': form,
@@ -68,6 +76,7 @@ def colours_preview(request, owner_pk):
         'owner': owner,
         'silks': silks_from_data(request.POST),
         'registered_words': request.POST.get('registered_words', '').strip()[:200],
+        'in_sheet': request.POST.get('in_sheet') == '1',
     })
 
 
@@ -79,6 +88,8 @@ def colours_remove(request, owner_pk):
     deleted, _ = RacingColours.objects.filter(owner=owner).delete()
     if deleted:
         messages.success(request, f"Racing colours removed from {owner.name}.")
+    if is_popup_request(request):
+        return popup_saved_response()
     return redirect('owner_detail', pk=owner.pk)
 
 

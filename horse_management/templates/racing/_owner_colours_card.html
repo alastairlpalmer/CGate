@@ -8,7 +8,11 @@ Shown when racing is on for the yard. Context: owner.
     <div class="section-header">
         <h2 class="section-title">Racing colours</h2>
         {% if feature_access.owners.full %}
-        <a href="{% url 'racing:colours_edit' owner.pk %}" class="link text-sm tap-pad">{% if colours %}Edit{% else %}Add{% endif %}</a>
+        {# Opens the editor in the side pop-out; the link is the full page without JavaScript. #}
+        <a href="{% url 'racing:colours_edit' owner.pk %}"
+           hx-get="{% url 'racing:colours_edit' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Racing colours for {{ owner.name }}"
+           class="link text-sm tap-pad" data-testid="racing-colours-edit">{% if colours %}Edit{% else %}Add{% endif %}</a>
         {% endif %}
     </div>
     <div class="p-4">

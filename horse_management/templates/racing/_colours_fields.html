@@ -1,0 +1,45 @@
+{% comment %}
+The fields of the racing colours editor: body, sleeves, cap and words.
+Shared by the full page (racing/colours_form.html) and the side pop-out
+(racing/_colours_form_sheet.html). The form around them holds the Alpine
+state that shows the colour of a design only when there is a design.
+Context: form; fieldset_x, the space at the sides of each part (the sheet
+gives its own space, so it sends px-0).
+{% endcomment %}
+<fieldset class="{{ fieldset_x|default:'px-4' }} py-3 space-y-3">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Body</legend>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        {% include "includes/form_field.html" with field=form.body %}
+        {% include "includes/form_field.html" with field=form.body_design %}
+        <div class="sm:col-span-2" x-show="body_design !== 'plain'" x-cloak>
+            {% include "includes/form_field.html" with field=form.body_design_colour %}
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="border-t border-light-sage {{ fieldset_x|default:'px-4' }} py-3 space-y-3">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Sleeves</legend>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        {% include "includes/form_field.html" with field=form.sleeves %}
+        {% include "includes/form_field.html" with field=form.sleeve_design %}
+        <div class="sm:col-span-2" x-show="sleeve_design !== 'plain'" x-cloak>
+            {% include "includes/form_field.html" with field=form.sleeve_design_colour %}
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="border-t border-light-sage {{ fieldset_x|default:'px-4' }} py-3 space-y-3">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Cap</legend>
+    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+        {% include "includes/form_field.html" with field=form.cap %}
+        {% include "includes/form_field.html" with field=form.cap_design %}
+        <div class="sm:col-span-2" x-show="cap_design !== 'plain'" x-cloak>
+            {% include "includes/form_field.html" with field=form.cap_design_colour %}
+        </div>
+    </div>
+</fieldset>
+
+<fieldset class="border-t border-light-sage {{ fieldset_x|default:'px-4' }} py-3 space-y-3">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Words</legend>
+    {% include "includes/form_field.html" with field=form.registered_words help="The app makes the words from the colours. Type the words here only if the registered words are not the same." %}
+</fieldset>
