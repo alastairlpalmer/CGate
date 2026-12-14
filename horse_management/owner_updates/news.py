@@ -49,7 +49,9 @@ def week_news(horse, start, end):
     news = News()
     span = {'horse': horse, 'date__gte': start, 'date__lte': end}
 
-    if settings.TRAINING_ENABLED:
+    from training.access import training_on
+
+    if training_on(horse.organisation_id):
         from training.models import Activity
         done = list(
             Activity.objects.filter(status=Activity.Status.DONE, **span)

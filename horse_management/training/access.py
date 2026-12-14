@@ -1,13 +1,21 @@
-"""The TRAINING_ENABLED switch: with it off, every Training URL is 404."""
+"""The Training switch: with Training off for the yard, every Training URL
+is 404 and no Training part shows on another page.
+
+Training is on for a yard when both are on (organisations/modules.py): the
+server switch TRAINING_ENABLED, and the yard's own switch
+(``Organisation.training_enabled``), which only platform staff change.
+"""
 
 from functools import wraps
 
-from django.conf import settings
 from django.http import Http404
 
+from organisations.modules import module_on
 
-def training_on():
-    return bool(getattr(settings, 'TRAINING_ENABLED', False))
+
+def training_on(organisation_id=None):
+    """Is Training on for the yard (the current yard by default)?"""
+    return module_on('training', organisation_id)
 
 
 class TrainingEnabledMixin:

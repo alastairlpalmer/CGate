@@ -1,6 +1,6 @@
 # Training board redesign — plan
 
-**Status:** Built (section 9). Revision 2 of the plan. Training stays behind `TRAINING_ENABLED`. The owner has not yet decided R1 to R8 (section 6): the build uses the recommended answers.
+**Status:** Built (section 9). Revision 2 of the plan. Training stays behind `TRAINING_ENABLED`. The owner accepted R1 to R8 as built (the recommended answers, section 6) on 2026-12-14.
 **Date:** 2026-11-25.
 **Parent plans:** [`TRAINING_MODULE_PLAN.md`](TRAINING_MODULE_PLAN.md) and [`TRAINING_DASHBOARD_PLAN.md`](TRAINING_DASHBOARD_PLAN.md). The principles in section 5 of the module plan do not change.
 **Method:** the workflow of [open-claude-design](https://github.com/stefan1ne/open-claude-design): a brief, the brand tokens that exist, a first pass that is visible early, a five-point critique, then a revision (section 2).
@@ -144,7 +144,7 @@ One migration, `training/migrations/0011_board_redesign.py`. No older migration 
 
 ## 6. Decisions for the owner
 
-The plan uses the recommended answer until the owner says otherwise.
+The owner accepted the recommended answers, as built, on 2026-12-14.
 
 | # | Question | Recommended, and used | Why |
 |---|---|---|---|

@@ -1,5 +1,5 @@
 """The modules that platform staff switch on or off for each yard
-(organisations/modules.py). Racing is the first."""
+(organisations/modules.py). Racing is the first, Training the second."""
 
 from importlib import import_module
 from types import SimpleNamespace
@@ -37,7 +37,7 @@ class ModuleTests(CacheClearedMixin, TestCase):
         self.yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
 
     def test_each_module_has_a_field_and_a_server_switch(self):
-        self.assertEqual(set(BY_KEY), {'racing'})
+        self.assertEqual(set(BY_KEY), {'racing', 'training'})
         for module in MODULES:
             field = Organisation._meta.get_field(module.field)
             self.assertIsInstance(field, models.BooleanField)
@@ -149,3 +149,71 @@ class AdminSwitchTests(CacheClearedMixin, TestCase):
         })
         self.yard.refresh_from_db()
         self.assertFalse(self.yard.racing_enabled)
+
+
+@override_settings(TRAINING_ENABLED=True)
+class TrainingSwitchTests(CacheClearedMixin, TestCase):
+    """Training is a module: on for a yard only when the server switch and
+    the yard's own switch are both on (training go-live check, 14 Dec 2026)."""
+
+    def setUp(self):
+        super().setUp()
+        from core.roles_testutils import make_admin
+
+        self.yard_a = Organisation.objects.default()
+        self.yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        self.client.force_login(make_admin('boss'))
+
+    def switch(self, on):
+        Organisation.objects.filter(pk=self.yard_a.pk).update(training_enabled=on)
+        cache.clear()
+
+    def test_yard_1_starts_with_training_on_and_a_new_yard_with_it_off(self):
+        self.assertTrue(self.yard_a.training_enabled)
+        self.assertFalse(self.yard_b.training_enabled)
+        yard, _person, _made = create_yard('Hill Farm', administrator_email='sam@hillfarm.example')
+        self.assertFalse(yard.training_enabled)
+        self.assertTrue(module_on('training', self.yard_a.pk))
+        self.assertFalse(module_on('training', self.yard_b.pk))
+
+    @override_settings(TRAINING_ENABLED=False)
+    def test_the_server_switch_off_turns_training_off_in_every_yard(self):
+        from training.access import training_on
+
+        self.assertFalse(training_on(self.yard_a.pk))
+        self.assertEqual(self.client.get(reverse('training_home')).status_code, 404)
+
+    def test_the_migration_turns_training_on_for_yard_1_only(self):
+        self.switch(False)
+        migration = import_module('organisations.migrations.0006_training_switch')
+        migration.training_on_for_the_first_yard(apps, SimpleNamespace(connection=SimpleNamespace(alias='default')))
+        self.yard_a.refresh_from_db()
+        self.yard_b.refresh_from_db()
+        self.assertTrue(self.yard_a.training_enabled)
+        self.assertFalse(self.yard_b.training_enabled)
+
+    def test_a_yard_with_training_off_sees_no_training(self):
+        page = self.client.get(reverse('dashboard'))
+        self.assertContains(page, 'href="/training/"')
+        self.assertEqual(self.client.get(reverse('training_home')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('help_article', args=['training'])).status_code, 200)
+        self.switch(False)
+        self.assertNotContains(self.client.get(reverse('dashboard')), 'href="/training/"')
+        self.assertEqual(self.client.get(reverse('training_home')).status_code, 404)
+        self.assertEqual(self.client.get(reverse('training_board')).status_code, 404)
+        self.assertEqual(self.client.get(reverse('help_article', args=['training'])).status_code, 404)
+
+    def test_platform_staff_switch_training_on_and_the_history_keeps_who(self):
+        root = User.objects.create_superuser('root', 'root@example.com', 'pw')
+        self.client.force_login(root)
+        change = reverse('admin:organisations_organisation_change', args=[self.yard_b.pk])
+        self.assertContains(self.client.get(change), 'name="training_enabled"')
+        response = self.client.post(change, {
+            'name': 'Yard B', 'slug': 'yard-b', 'status': 'trial', 'plan': '', 'data_region': '',
+            'training_enabled': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        self.yard_b.refresh_from_db()
+        self.assertTrue(self.yard_b.training_enabled)
+        self.assertEqual(self.yard_b.history.first().history_user, root)
+        self.assertTrue(module_on('training', self.yard_b.pk))
