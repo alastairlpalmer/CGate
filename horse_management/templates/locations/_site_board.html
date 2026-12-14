@@ -102,7 +102,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
                                 <span class="loc-card-sub">
                                     {% if loc.is_barn %}
                                     {# A barn has stables, not grass (plan 3.3). #}
-                                    <span class="font-semibold text-forest">Barn</span>{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}
+                                    <span class="loc-kind-tag">Barn</span>{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}
                                     {% else %}
                                     <span style="color: {{ loc.rest_colour }}" class="font-semibold">{{ loc.rest_label }}</span>
                                     {% if loc.rest_days is not None %}<span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %}<span class="text-sage/50">&middot;</span> in use{% endif %}
@@ -140,7 +140,7 @@ open on arrival (?open=<pk>, from the Usage tab's bars).
                             <span class="min-w-0 flex-1 text-left">
                                 <span class="loc-card-name">{{ loc.name }}</span>
                                 {# The days, as a mapped card has: "Longest rested" sorts by them. #}
-                                <span class="loc-card-sub">{% if loc.is_barn %}Barn{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} <span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} <span class="text-sage/50">&middot;</span> in use{% endif %}{% endif %}</span>
+                                <span class="loc-card-sub">{% if loc.is_barn %}<span class="loc-kind-tag">Barn</span>{% if loc.stables %} <span class="text-sage/50">&middot;</span> {{ loc.stables.0 }} of {{ loc.stables.1 }} stable{{ loc.stables.1|pluralize }}{% endif %}{% else %}{{ loc.rest_label }}{% if loc.rest_days is not None %} <span class="text-sage/50">&middot;</span> rested {{ loc.rest_days }} day{{ loc.rest_days|pluralize }}{% elif loc.count %} <span class="text-sage/50">&middot;</span> in use{% endif %}{% endif %}</span>
                             </span>
                             <span class="loc-card-count{% if not loc.count %} is-quiet{% endif %}">{{ loc.count }}{% if loc.capacity %}/{{ loc.capacity }}{% endif %}</span>
                         </button>

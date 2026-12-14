@@ -3071,6 +3071,14 @@ a.pane-item-title:hover { @apply text-forest; }
            bg-white text-left transition-colors duration-100;
 }
 .loc-card.is-unmapped { @apply border-dashed border-sand bg-parchment/60; }
+/* A barn in the list of locations: a teal row with a thick teal edge and
+   a "Barn" tag, so that it is easy to find among the fields (December
+   2026). The phone list (.loc-row) has the same look. */
+.loc-card[data-kind="barn"], .loc-row[data-kind="barn"] {
+    @apply border-solid border-forest/50 bg-forest/15;
+    box-shadow: inset 4px 0 0 --theme(--color-forest);
+}
+.loc-kind-tag { @apply inline-block align-middle px-1.5 rounded bg-forest text-white text-[10px] font-bold uppercase tracking-wide leading-[16px]; }
 /* The app's one hover and one selected look (docs/HOVER_AND_SELECTED_PLAN.md).
    Hover, from the mouse or from the map via .is-hover, is the light tint;
    the rail scrolls the card into view when its shape is pointed at.
@@ -3078,6 +3086,8 @@ a.pane-item-title:hover { @apply text-forest; }
    this file) and the name in forest. */
 .loc-card:hover,
 .loc-card.is-hover { @apply bg-hover-tint; }
+.loc-card[data-kind="barn"]:hover,
+.loc-card[data-kind="barn"].is-hover { @apply bg-forest/20; }
 .loc-card.is-selected,
 .loc-card.is-selected:hover { @apply border-solid; --chosen-edge: 1px; }
 .loc-card.is-selected .loc-card-name { @apply text-forest; }
