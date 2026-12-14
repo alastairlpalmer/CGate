@@ -30,6 +30,8 @@ class ParseTests(SimpleTestCase):
             'fed 0,5 tonne hay top field': (Decimal('0.5'), 'tonnes', 'hay', 'top field'),
             'fed: 1 big bale Top Field': (Decimal('1'), 'large_bales', 'hay', 'Top Field'),
             'fed 1 large bale': (Decimal('1'), 'large_bales', 'hay', ''),
+            'fed 2 small bales of straw to Top Field': (Decimal('2'), 'small_bales', 'straw', 'Top Field'),
+            'fed a straw bale top field': (Decimal('1'), '', 'straw', 'top field'),
         }
         for text, expected in cases.items():
             with self.subTest(text):

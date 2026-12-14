@@ -593,9 +593,17 @@ class FeedType(models.TextChoices):
     """Shared feed type choices used by FeedOut and FeedStock."""
     HAY = 'hay', 'Hay'
     HAYLAGE = 'haylage', 'Haylage'
+    STRAW = 'straw', 'Straw'
     HARD_FEED = 'hard_feed', 'Hard Feed'
     SUPPLEMENTS = 'supplements', 'Supplements'
     OTHER = 'other', 'Other'
+
+
+def feed_cost_category(feed_type):
+    """The YardCost category for a feed type: its own where there is one."""
+    return {
+        FeedType.HAY: 'hay', FeedType.HAYLAGE: 'hay', FeedType.STRAW: 'straw',
+    }.get(feed_type, 'feed')
 
 
 class FeedUnit(models.TextChoices):

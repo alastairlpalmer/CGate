@@ -66,6 +66,7 @@ _UNITS = (
 _FEEDS = (
     (r'haylage', FeedType.HAYLAGE),
     (r'hay', FeedType.HAY),
+    (r'straw', FeedType.STRAW),
     (r'hard\s+feed', FeedType.HARD_FEED),
     (r'supplements?', FeedType.SUPPLEMENTS),
 )
@@ -81,7 +82,7 @@ _UNIT_WORDS = {
     FeedUnit.TONNES: ('tonne', 'tonnes'),
 }
 _FEED_WORDS = {
-    FeedType.HAY: 'hay', FeedType.HAYLAGE: 'haylage', FeedType.HARD_FEED: 'hard feed',
+    FeedType.HAY: 'hay', FeedType.HAYLAGE: 'haylage', FeedType.STRAW: 'straw', FeedType.HARD_FEED: 'hard feed',
     FeedType.SUPPLEMENTS: 'supplements', FeedType.OTHER: 'other feed',
 }
 

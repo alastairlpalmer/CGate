@@ -33,7 +33,7 @@ from .forms import (
     FeedStockForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
 )
 from . import charge_requests
-from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost, feed_cost_category
 from core.templatetags.ui_extras import gbp
 
 
@@ -1008,7 +1008,7 @@ class FeedStockCreateView(FeatureAccessMixin, CreateView):
         # A yard cost only for a delivery: waste or an adjustment is not a
         # new purchase.
         if stock.entry_type == FeedStock.EntryType.DELIVERY and stock.cost and stock.cost > 0:
-            cat = 'hay' if stock.feed_type in ('hay', 'haylage') else 'feed'
+            cat = feed_cost_category(stock.feed_type)
             YardCost.objects.create(
                 category=cat,
                 date=stock.date,
@@ -1135,7 +1135,7 @@ def feed_out_create(request, location_pk):
                 # here double-counted every bale in cost reporting (~£1,500
                 # reported for £500 actually spent once fed out + recharged).
                 if not cost_from_stock and feed_out.total_cost > 0:
-                    cat = 'hay' if feed_out.feed_type in ('hay', 'haylage') else 'feed'
+                    cat = feed_cost_category(feed_out.feed_type)
                     yard_cost = YardCost.objects.create(
                         category=cat,
                         date=feed_out.date,
