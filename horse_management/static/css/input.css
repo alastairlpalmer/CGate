@@ -198,6 +198,11 @@
     .data-table thead { @apply bg-light-sage/60; }
     .data-table th { @apply px-4 py-2 text-left text-[11px] font-semibold text-forest uppercase tracking-wider; }
     .data-table td { @apply px-4 py-2 text-sm; }
+    /* A header that sorts its column (owner list): the arrow is faint on a
+       column not in use, full on the one in use. */
+    .th-sort { @apply inline-flex items-center gap-1 rounded-sm hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage; }
+    .th-sort svg { @apply w-3 h-3 shrink-0 opacity-40; }
+    .th-sort-on svg { @apply opacity-100; }
     .data-table tbody tr { @apply border-b border-light-sage transition-colors duration-150 hover:bg-hover-tint; }
     /* A table with many columns: less side padding, so it fits its card. */
     .data-table.is-dense th, .data-table.is-dense td { @apply px-3; }

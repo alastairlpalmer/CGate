@@ -47,9 +47,13 @@
         {% for link in owner_filter_links %}
         <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
         {% endfor %}
-        {% if owner_sort_link %}
-        <a href="{{ owner_sort_link.url }}" class="ml-auto text-sm link tap-pad" data-testid="owner-sort">{{ owner_sort_link.label }}</a>
-        {% endif %}
+        {# A phone shows cards, not a table: the sorts are links here. A wide screen sorts from the column headers. #}
+        <div class="md:hidden ml-auto flex items-center gap-3 text-sm" data-testid="owner-sort-phone">
+            <span class="text-sage">Sort</span>
+            {% for key, col in owner_sort_columns.items %}
+            {% include 'owners/partials/_sort_link.html' with phone=True %}
+            {% endfor %}
+        </div>
     </nav>
 
     <!-- Owners Table -->
@@ -118,11 +122,20 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>Name</th>
+                        {# Click a header to sort by it; click again to turn the order round (OWNER_SORT_COLUMNS). #}
+                        {% with col=owner_sort_columns.name key='name' %}
+                        <th{% if col.active %} aria-sort="{{ col.direction }}"{% endif %}>{% include 'owners/partials/_sort_link.html' %}</th>
+                        {% endwith %}
                         {# The pane shows the contact details and the actions, so the list gives their width back. #}
                         <th class="split-optional">Contact</th>
-                        <th>Horses</th>
-                        {% if shows_money %}<th class="text-right">Balance</th>{% endif %}
+                        {% with col=owner_sort_columns.horses key='horses' %}
+                        <th{% if col.active %} aria-sort="{{ col.direction }}"{% endif %}>{% include 'owners/partials/_sort_link.html' %}</th>
+                        {% endwith %}
+                        {% if shows_money %}
+                        {% with col=owner_sort_columns.balance key='balance' %}
+                        <th class="text-right"{% if col.active %} aria-sort="{{ col.direction }}"{% endif %}>{% include 'owners/partials/_sort_link.html' %}</th>
+                        {% endwith %}
+                        {% endif %}
                         <th class="split-optional">Actions</th>
                     </tr>
                 </thead>
