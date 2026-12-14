@@ -22,8 +22,9 @@ Step B of the work (the server and page part of the Google sign-in sheet,
 N1) is built: see "The Google sign-in sheet: what is built" in section
 4.2. Step C, the shell in `ios-app/`, is written: see "The shell: what is
 built" in section 4.3, and the build guide in
-[`ios-app/README.md`](../ios-app/README.md). The Apple account (step 0)
-and the first build on a Mac are next for the owner.
+[`ios-app/README.md`](../ios-app/README.md). Step A, the web app's part
+(N2, N3, N4, N9), is built: see the table in section 4.2. The Apple
+account (step 0) and the first build on a Mac are next for the owner.
 
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
@@ -250,14 +251,14 @@ to make the first build correct. "For the App Store" is the full fix.
 | # | Part | What happens in the shell | For TestFlight | For the App Store |
 |---|---|---|---|---|
 | N1 | **Sign in with Google** (`core/google_oidc.py`) | Google blocks its sign-in page inside an embedded web view (error 403 `disallowed_useragent`, since 2021). | **Built now, not later** (changed on 10 December 2026): Google opens in the system sign-in sheet (`ASWebAuthenticationSession`) and comes back to the app with a one-time code. 2 to 3 days. The server part needs no Mac. Until it is in a build, the app hides the Google button, and **a person who signs in with Google only has no password and cannot get in** (see the note under the table). | The same. Also guideline 4.8 (section 5). |
-| N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | Hide the Phone column in the app. Email and the notifications in the app still work. | Native push through Apple (APNs): a push plugin in the shell, an APNs key, and a second sender next to `push.py` that uses the same topics. About 1 week. |
-| N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | Do not register the worker in the app. The shell shows its own "No signal" screen. | The same. |
-| N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | One check, `isNativeApp()`. The shell adds `CgateApp/<version>` to its user agent; the server and the scripts read it. It only changes what shows. It is not a security check. Half a day. | The same, plus `app_display: native` in the usage events. |
+| N2 | **Notifications to the phone** (`notifications/push.py`, `static/js/push.js`) | Web push works only for a web app on the Home Screen. In the shell, `push.js` says "add the app to the Home Screen", which is wrong. | **Built (step A):** in the app the profile has no Phone column and no "Notifications on this device"; it says that phone notifications do not work in the app yet. A save there keeps the person's Phone choices for their other devices (`keep_push`, `notifications/centre.py`). Email and the notifications in the app still work. | Native push through Apple (APNs): a push plugin in the shell, an APNs key, and a second sender next to `push.py` that uses the same topics. About 1 week. |
+| N3 | **Service worker** (`static/js/app_worker.js`) | `WKWebView` runs a service worker only for "app-bound domains", and that setting can stop the shell's plugins. | **Built:** the app gets no worker address (`core/context_processors.py`), and the shell shows its own "No signal" screen (step C). | The same. |
+| N4 | **"Installed app" checks** (`app_install.js`, `connection.js`, `push.js`) | They test `display-mode: standalone`, which is false in the shell. So the "Use Cgate as an app" card shows inside the app, the refresh after 5 minutes in the background (A4) does not run, and usage events say `browser`. | **Built (step A):** the shell adds `CgateApp/<version>` to its user agent. The server reads it (`core/native_app.py`, the template value `native_app`): no install card in the app. The usage events say `app_display: native` (`templates/includes/posthog.html`). The refresh after 5 minutes in the background already runs on every phone. It only changes what shows. It is not a security check. | The same, plus `app_display: native` in the usage events. |
 | N5 | **Files** (`core/downloads.py`: PDF, CSV, ZIP; `static/js/share_file.js`) | `WKWebView` does not handle a download as Safari does. The share sheet for a PDF may not open. | Test on a phone (section 7). The yard staff seldom download files; the office uses a computer. | If it fails: the shell's share and file plugins. 1 to 2 days. |
 | N6 | **Links out**: 31 `target="_blank"` links and 26 `tel:` and `mailto:` links in `templates/` | **Call** and **Email** on an owner must open the phone and the mail app. A link to another site must open in Safari and not trap the person in the app. | **Built in the shell** (`WebViewGuard.swift`): `tel:`, `mailto:` and links to other sites open the phone, the mail app or Safari. A new-tab link to a page of the web app (invoice PDF, document, certificate, photo) opens in the app, because Safari does not have the app's sign-in. One case is not covered: a form that opens a new tab (`formtarget="_blank"`, "Save and open PDF" on a racing door tag) goes to Safari. Test each kind (section 7). | The same. |
 | N7 | **Permissions** | iOS needs one line of text for each: camera (photos), photo library, location (maps, "Near you") and microphone (C-vet voice notes). With no text, the app stops when the feature is used. | Write the 4 lines in the shell. | The same. |
 | N8 | **How long a sign-in lasts** (`SESSION_COOKIE_AGE` 7 days, `SESSION_ABSOLUTE_AGE` 30 days) | The same as now, but it feels worse in an app. The app keeps its own sign-in, apart from Safari's, so each person signs in one more time. | No change. | Decision D1 of `MOBILE_APP_PLAN.md`: longer for a phone, then Face ID or passkeys. |
-| N9 | **Xero connection and other set-up** | Xero's sign-in inside the app may not work. | Do the set-up on a computer. Hide **Connect Xero** in the app. | The same. |
+| N9 | **Xero connection and other set-up** | Xero's sign-in inside the app may not work. | **Built (step A):** in the app, Settings says "Connect on a computer" in place of **Connect**, and the connect address sends the person back with the same words. | The same. |
 | N10 | **Links in emails** (invitations, invoices) | They open in Safari, not in the app. | No change: a new person sets a password in Safari, then signs in to the app. | Universal links (`apple-app-site-association` on each install). 1 to 2 days. |
 
 Note on N1, people with no password. A person who was invited to sign
@@ -370,9 +371,9 @@ Capacitor 9.2, in `ios-app/`. The build guide is
 | Icon and start picture, from the web app's icons. | `scripts/make_images.py` |
 | A GitHub check compiles the app for the simulator when `ios-app/` changes. It runs on a macOS runner, which uses the Actions minutes of a private repository 10 times faster. | `.github/workflows/ios.yml` |
 
-Not in the shell, for step A (the web app): hide the Phone column of the
-notifications, the install card, the service worker and **Connect Xero**
-when the user agent has `CgateApp/` (N2, N3, N4, N9).
+Step A (the web app, 14 December 2026) is built too: see N2, N3, N4 and N9
+in the table in section 4.2. In the app, "Save and open PDF" on a racing
+door tag opens the PDF in the app, not in a new tab.
 
 ## 5. Only for the App Store (later)
 

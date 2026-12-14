@@ -232,6 +232,7 @@ TEMPLATES = [
                 'core.context_processors.owner_updates',
                 'core.context_processors.google_sign_in',
                 'core.context_processors.page_frame',
+                'core.context_processors.native_app',
                 'core.user_photos.context',
                 'marketing.context_processors.marketing',
             ],

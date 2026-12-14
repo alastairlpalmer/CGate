@@ -623,6 +623,9 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                                 {% csrf_token %}
                                 <button type="submit" class="settings-action-danger">Disconnect</button>
                             </form>
+                        {% elif native_app %}
+                            {# Xero's sign-in opens in Safari, which does not have the app's sign-in (N9). #}
+                            <span class="settings-row-meta" data-testid="xero-connect-computer">Connect on a computer</span>
                         {% else %}
                             <a href="{% url 'xero_connect' %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect</a>
                         {% endif %}

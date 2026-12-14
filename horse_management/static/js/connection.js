@@ -194,15 +194,10 @@
     }
     Yardway.notice = notice;
 
-    function installed() {
-        var match = root.matchMedia ? root.matchMedia('(display-mode: standalone)').matches : false;
-        return !!match || root.navigator.standalone === true;
-    }
-    // Each event says if it came from the app opened from its icon.
+    // Each event says where it came from (browser, installed, native):
+    // templates/includes/posthog.html registers app_display for all events.
     Yardway.track = function (name, properties) {
-        var all = { app_display: installed() ? 'installed' : 'browser' };
-        Object.keys(properties || {}).forEach(function (key) { all[key] = properties[key]; });
-        return track(root.posthog, name, all);
+        return track(root.posthog, name, properties);
     };
 
     // ── Time limits ──

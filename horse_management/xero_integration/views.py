@@ -8,6 +8,7 @@ import secrets
 from django.contrib import messages
 from django.db.models import Q
 
+from core.native_app import is_native_app
 from core.permissions import LEVEL_VIEW, feature_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -41,6 +42,13 @@ def xero_settings(request):
 @feature_required('xero')
 def xero_connect(request):
     """Initiate OAuth flow by redirecting to Xero."""
+    if is_native_app(request):
+        # In the iPhone app, Xero's sign-in opens in Safari, which does not
+        # have the app's sign-in, so the callback could not finish
+        # (docs/TESTFLIGHT_PLAN.md, N9). The page hides the button; this
+        # stops an old page or a bookmark too.
+        messages.info(request, 'To connect Xero, open Cgate on a computer.')
+        return redirect('app_settings')
     state = secrets.token_urlsafe(32)
     conn = XeroConnection.get_connection()
     conn.oauth_state = state

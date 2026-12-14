@@ -142,12 +142,18 @@ def save_preferences(user, data):
     ``only_overdue``, ``quiet_from``, ``quiet_to``).
 
     Only the topics on the person's form are saved. One that their role
-    cannot get keeps its value, for the day the role changes."""
+    cannot get keeps its value, for the day the role changes.
+
+    ``keep_push``: the form has no Phone column (the iPhone app, which
+    cannot get web push), so each topic keeps its saved Phone choice."""
+    channels = topics.CHANNELS
+    if data.get('keep_push'):
+        channels = tuple(channel for channel in channels if channel != 'push')
     turned_off = []
     for topic in topics.TOPICS:
         if not topics.may_get(user, topic):
             continue
-        choice = {channel: data.get(f'{topic.key}_{channel}') == 'on' for channel in topics.CHANNELS}
+        choice = {channel: data.get(f'{topic.key}_{channel}') == 'on' for channel in channels}
         NotificationTopicPreference.objects.update_or_create(
             user=user, topic=topic.key, defaults=choice,
         )

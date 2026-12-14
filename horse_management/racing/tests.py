@@ -598,6 +598,15 @@ class DoorTagViewTests(TestCase):
         self.assertEqual(tag.notes, 'Kicks')
         self.assertIsNotNone(tag.updated_by)
 
+    def test_save_and_open_pdf_opens_a_new_tab_in_a_browser_only(self):
+        # In the iPhone app a new tab from a form goes to Safari, which does
+        # not have the app's sign-in (docs/TESTFLIGHT_PLAN.md, N6).
+        button = 'value="pdf" formtarget="_blank"'
+        self.assertContains(self.client.get(self.edit), button)
+        in_app = self.client.get(self.edit, HTTP_USER_AGENT='Mozilla/5.0 (iPhone) Mobile/15E148 CgateApp/1.0')
+        self.assertContains(in_app, 'data-testid="save-tag-pdf"')
+        self.assertNotContains(in_app, 'formtarget')
+
     def test_save_and_open_pdf(self):
         response = self.client.post(self.edit, {**self.form_data(), 'then': 'pdf'})
         self.assertRedirects(response, self.pdf, fetch_redirect_response=False)
