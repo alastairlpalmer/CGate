@@ -22,4 +22,16 @@ class AppDelegate: NSObject, UIApplicationDelegate {
     ) -> UIInterfaceOrientationMask {
         ApplicationDelegateProxy.shared.application(application, supportedInterfaceOrientationsFor: window)
     }
+
+    // Notifications through Apple (docs/TESTFLIGHT_PLAN.md, item N2). Apple
+    // gives the phone's token to the app delegate; the push plugin
+    // (@capacitor/push-notifications) waits for it in these two messages,
+    // and gives it to the page (static/js/native_push.js).
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        NotificationCenter.default.post(name: .capacitorDidRegisterForRemoteNotifications, object: deviceToken)
+    }
+
+    func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
+        NotificationCenter.default.post(name: .capacitorDidFailToRegisterForRemoteNotifications, object: error)
+    }
 }

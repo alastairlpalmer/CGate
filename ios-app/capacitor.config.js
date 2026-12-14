@@ -48,6 +48,14 @@ module.exports = {
     // (env(safe-area-inset-bottom) in the CSS).
     contentInset: 'never',
   },
+  plugins: {
+    // Notifications through Apple (docs/TESTFLIGHT_PLAN.md, item N2;
+    // static/js/native_push.js). A notification that comes while the app
+    // is open shows as a banner too, as it does when the app is closed.
+    PushNotifications: {
+      presentationOptions: ['banner', 'list', 'sound'],
+    },
+  },
   // The user agent ("CgateApp/<version>"), the Google sign-in sheet and the
   // back swipe are set in Swift: ios/App/App/CgateBridgeViewController.swift.
 };

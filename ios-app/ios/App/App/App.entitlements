@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Notifications through Apple (docs/TESTFLIGHT_PLAN.md, item N2).
+	     "development" here: a TestFlight or App Store build gets
+	     "production" when Xcode signs it for distribution. -->
+	<key>aps-environment</key>
+	<string>development</string>
+</dict>
+</plist>

@@ -935,6 +935,25 @@ WEB_PUSH_CONTACT = env('WEB_PUSH_CONTACT', default='')
 # notifications/push.py does not list.
 WEB_PUSH_EXTRA_HOSTS = [h.strip().lower() for h in env.list('WEB_PUSH_EXTRA_HOSTS', default=[]) if h.strip()]
 
+# Notifications to the iPhone app, through Apple (notifications/apns.py,
+# docs/TESTFLIGHT_PLAN.md item N2). Apple gives the key: in the Apple
+# developer account, Certificates, Identifiers & Profiles, then Keys, a key
+# with "Apple Push Notifications service". All three set: the app's
+# Notifications tab offers notifications in the iPhone app. One empty: it
+# does not, and nothing goes to Apple. WEB_PUSH_ENABLED=False also stops it.
+# The key ID (10 characters) and the Team ID (10 characters).
+APNS_KEY_ID = env('APNS_KEY_ID', default='').strip()
+APNS_TEAM_ID = env('APNS_TEAM_ID', default='').strip()
+# The text of the .p8 file, with its BEGIN and END lines. A secret: set it
+# in Railway's variables, never in the code. "\n" in place of each line
+# break is also accepted.
+APNS_PRIVATE_KEY = env('APNS_PRIVATE_KEY', default='')
+# The app's bundle ID (ios-app/README.md). Apple sends to this app only.
+APNS_BUNDLE_ID = env('APNS_BUNDLE_ID', default='app.cgate.yard').strip()
+# True: Apple's test service, for a build that Xcode put on a phone. A
+# TestFlight or App Store build uses the normal service (False).
+APNS_SANDBOX = env.bool('APNS_SANDBOX', default=False)
+
 # Login settings
 # Users can sign in with their email address (or legacy username).
 # AxesStandaloneBackend must come first. It refuses a locked-out identity

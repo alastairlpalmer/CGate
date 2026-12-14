@@ -128,6 +128,9 @@ class SizeBudgetTests(SimpleTestCase):
     # Raised from 120,000 on 8 December 2026 (owner's decision): the
     # pop-up panel (#455) and the owner picker together were 120,504.
     SCRIPTS_LIMIT = 122_000  # the scripts in <head> are 120.5 KB today
+    # The iPhone app loads one more script (js/native_push.js, about 3.4
+    # KB): its notifications through Apple. A browser does not load it.
+    APP_SCRIPTS_EXTRA = 4_000
     MARKETING_STYLES_LIMIT = 20_000  # marketing.css is about 8 KB today
 
     base = Path(settings.BASE_DIR)
@@ -149,13 +152,27 @@ class SizeBudgetTests(SimpleTestCase):
         size = self.compressed('css/marketing.css')
         self.assertLess(size, self.MARKETING_STYLES_LIMIT, f'marketing.css is {size} bytes compressed')
 
-    def test_the_scripts_every_page_loads_are_under_their_limit(self):
+    def head_scripts(self, *, in_app):
         head = (self.base / 'templates' / 'base.html').read_text().split('</head>')[0]
-        scripts = re.findall(r"<script[^>]*src=\"{% static_v '(js/[^']+)' %}\"", head)
+        if not in_app:
+            # Only the iPhone app loads what is in {% if native_app %}.
+            head = re.sub(r'{% if native_app %}.*?{% endif %}', '', head, flags=re.S)
+        return re.findall(r"<script[^>]*src=\"{% static_v '(js/[^']+)' %}\"", head)
+
+    def test_the_scripts_every_page_loads_are_under_their_limit(self):
+        scripts = self.head_scripts(in_app=False)
         self.assertIn('js/app.bundle.js', scripts)
+        self.assertNotIn('js/native_push.js', scripts)
         self.assertGreater(len(self.bundle_list()), 10)
         size = sum(self.compressed(path) for path in scripts)
         self.assertLess(size, self.SCRIPTS_LIMIT, f'{len(scripts)} scripts, {size} bytes compressed')
+
+    def test_the_scripts_of_the_iphone_app_are_under_their_limit(self):
+        scripts = self.head_scripts(in_app=True)
+        self.assertIn('js/native_push.js', scripts)
+        size = sum(self.compressed(path) for path in scripts)
+        limit = self.SCRIPTS_LIMIT + self.APP_SCRIPTS_EXTRA
+        self.assertLess(size, limit, f'{len(scripts)} scripts, {size} bytes compressed')
 
 
 class ScriptBundleTests(SimpleTestCase):

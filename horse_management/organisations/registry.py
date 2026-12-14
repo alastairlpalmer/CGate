@@ -150,6 +150,7 @@ MODEL_GROUPS = {
     'notifications.NotificationTopicPreference': PERSON,
     'notifications.PushSettings': PERSON,
     'notifications.PushSubscription': PERSON,
+    'notifications.AppPushDevice': PERSON,
     # REPLACED
     'core.UserRole': REPLACED,
     # PLATFORM
