@@ -565,7 +565,7 @@ def lot_archive(request, pk):
 @feature_required('training')
 def lot_add_horses(request, pk):
     """Pick horses for a lot. A horse in another lot shows that lot's name."""
-    lot = get_object_or_404(Lot, pk=pk, is_active=True)
+    lot = get_object_or_404(Lot, pk=pk, is_active=True, one_day=False)
     if request.method == 'POST':
         ids = [i for i in request.POST.getlist('horses') if i.isdigit()]
         horses = list(Horse.objects.filter(pk__in=ids).order_by('name'))
@@ -613,7 +613,7 @@ def lot_member_action(request, pk):
         messages.success(request, f"{horse.name} removed from {member.lot.name}.{note}")
     elif action == 'move':
         target_id = request.POST.get('lot', '')
-        target = Lot.objects.filter(pk=target_id, is_active=True).first() if target_id.isdigit() else None
+        target = Lot.objects.active().filter(pk=target_id).first() if target_id.isdigit() else None
         if target is None:
             messages.error(request, "Choose the lot to move to.")
         else:
@@ -751,6 +751,23 @@ def _board_start(request, day, settings_row, last_board, can_change):
     }
 
 
+_ROW = 987654321      # a number no real row or horse has, swapped for the real one
+
+
+def _row_links():
+    """The links of a board row, as patterns: {row} and {horse}."""
+    def pattern(name, kind):
+        return reverse(name, args=[_ROW]).replace(str(_ROW), '{' + kind + '}')
+    return {
+        'mark': pattern('training_activity_mark', 'row'),
+        'update': pattern('training_activity_update', 'row'),
+        'delete': pattern('training_activity_delete', 'row'),
+        'note': pattern('training_note_create', 'horse'),
+        'profile': pattern('training_horse_profile', 'horse'),
+        'injury': pattern('injury_create', 'horse'),
+    }
+
+
 @training_enabled
 @feature_required('training', LEVEL_VIEW)
 def training_board(request, day=None):
@@ -797,16 +814,23 @@ def training_board(request, day=None):
     # No Done button on work dated after its horse left the yard: Done
     # there is refused (services.left_before).
     gone = services.left_before(rows) if any(not r.horse.is_active for r in rows) else {}
+    # Each link of a board row, from one pattern per page (a {% url %} for
+    # each link of 120 rows was a sixth of the page's time).
+    links = _row_links()
     for row in rows:
         row.left_before = row.pk in gone
+        row.u = {name: pattern.format(row=row.pk, horse=row.horse_id) for name, pattern in links.items()}
     on_board = board.on_board_horse_ids() if lot_days and can_change else set()
     taken = board.horses_on_board(day) if lot_days else set()
     horse_count = 0
+    # One read of the lots' members for every lot's "not on this board" hint.
+    lot_members = board.members_by_lot([ld.lot_id for ld in lot_days]) if lot_days and can_change else {}
     for lot_day in lot_days:
         lot_day.rows = by_day.get(lot_day.pk, [])
         horse_count += len(lot_day.rows)
         lot_day.missing = (
-            board.missing_members(lot_day, today=today, on_board=on_board, taken=taken) if can_change else []
+            board.missing_members(lot_day, today=today, on_board=on_board, taken=taken,
+                                  members=lot_members.get(lot_day.lot_id, [])) if can_change else []
         )
         lot_day.can_mark_done = lot_day.is_open and day <= today
         lot_day.other_days = [other for other in lot_days if other.pk != lot_day.pk and other.is_open]
@@ -869,6 +893,7 @@ def training_board(request, day=None):
         'can_change': can_change,
         'can_record_health': has_feature_access(request.user, 'health', LEVEL_FULL),
         'board_url': request.get_full_path(),
+        'place_url': reverse('training_board_place', args=[day.isoformat()]),
         'day_note': day_note,
         'share_title': share.day_title(day),
         'share_text': rider_share or (
@@ -983,7 +1008,8 @@ def board_place(request, day):
         position = request.POST.get('position', '')
         work_id = request.POST.get('work', '')
         work = WorkType.objects.active().filter(pk=int(work_id)).first() if work_id.isdigit() else None
-        before = planner.state(activity) if activity else None
+        existing = activity or board.board_rows(day).filter(horse=horse).first()
+        before = planner.state(existing) if existing else None      # Undo puts back what was there
         try:
             row = planner.place(
                 day, user=request.user, activity=activity, horse=horse, lot_day=target, who=who,
@@ -1038,7 +1064,7 @@ def board_start(request, day):
 @require_POST
 def board_add_lot(request, day, lot_pk):
     day = _parse_day(day)
-    lot = get_object_or_404(Lot, pk=lot_pk, is_active=True)
+    lot = get_object_or_404(Lot, pk=lot_pk, is_active=True, one_day=False)
     lot_day = board.add_lot_to_board(lot, day, user=request.user)
     messages.success(request, f"{lot.name} added to the board.")
     return redirect(_board_url(day, f'lot-day-{lot_day.pk}'))
@@ -1213,7 +1239,7 @@ def setup_archive(request, kind, pk):
 @feature_required('training')
 def lot_week_plan(request, pk):
     """The usual work and venue of one lot for each day of the week."""
-    lot = get_object_or_404(Lot.objects.select_related('usual_work_type'), pk=pk, is_active=True)
+    lot = get_object_or_404(Lot.objects.select_related('usual_work_type'), pk=pk, is_active=True, one_day=False)
     form = WeekPlanForm(request.POST or None, lot=lot)
     if request.method == 'POST' and form.is_valid():
         form.save()

@@ -3784,7 +3784,11 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .planner-item > .planner-chip { @apply flex-1 min-w-0; }
     .planner-grip { @apply shrink-0 inline-flex items-center justify-center w-8 min-h-[44px] rounded-lg text-sage hover:bg-hover-tint hover:text-charcoal cursor-grab touch-none; }
     .lot-row .planner-grip { @apply w-7 -ml-1; }
-    [data-item].is-chosen { @apply bg-chosen-tint rounded-lg; }
+    [data-item].is-chosen, [data-item].is-drag-chosen { @apply bg-chosen-tint rounded-lg; }
+    /* No JS, no grips: a grip does nothing until the script has started. */
+    [data-planner]:not([data-planner-ready]) [data-grip] { @apply invisible; }
+    /* Fixed: it takes no place in the board's grid and does not push the rows. */
+    .planner-hint { top: calc(var(--app-bar-h, 4rem) + 0.5rem); @apply fixed z-30 left-1/2 -translate-x-1/2 w-max max-w-[calc(100vw-2rem)] rounded-lg bg-forest px-3 py-2 text-sm text-white shadow; }
     [data-item].is-ghost { @apply opacity-40; }
     [data-drop]:not([data-ordered]) > [data-item].is-ghost { @apply hidden; }
     [data-drop].is-over { @apply outline-2 outline-dashed outline-forest outline-offset-[-2px] rounded-lg bg-hover-tint; }

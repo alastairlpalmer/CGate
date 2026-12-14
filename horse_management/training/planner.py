@@ -242,6 +242,13 @@ def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, posit
     """
     if lot_day and lot_day.date != day:
         raise PlaceError("That lot is on another date.")
+    # One move of a horse at a time: two drops of one tray horse at once
+    # made two rows (no database rule stops a row in no lot twice).
+    from core.models import Horse
+    horse_id = horse.pk if horse is not None else (activity.horse_id if activity is not None else None)
+    if horse_id is None:
+        raise PlaceError("Choose a horse.")
+    Horse.objects.select_for_update().filter(pk=horse_id).first()
     if activity is None and horse is not None:
         activity = board.board_rows(day).filter(horse=horse).first()
     if activity is None:
@@ -263,6 +270,9 @@ def place(day, *, user, activity=None, horse=None, lot_day=None, who=None, posit
             if activity.lot_day_id is not None:
                 activity = _leave_lot(activity, user)
         elif lot_day is not None and lot_day.pk != activity.lot_day_id:
+            if activity.lot_day_id is None and activity.status != Activity.Status.PLANNED:
+                raise PlaceError(f"{activity.horse.name} is {activity.get_status_display().lower()} in no lot. "
+                                 "Only planned work moves into a lot.")
             try:
                 activity = board.move_horse(activity, lot_day, user=user)
             except board.BoardError as error:

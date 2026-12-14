@@ -4,10 +4,10 @@ opens the Move or give sheet; with View it opens the training profile.
 ``show_lot``: the lot as a tag (By rider).
 {% endcomment %}
 {% if can_change %}
-<a href="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+<a href="{{ place_url }}?row={{ row.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{{ place_url }}?row={{ row.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
    data-popup-title="Move or give {{ row.horse.name }}" class="planner-chip">
 {% else %}
-<a href="{% url 'training_horse_profile' row.horse.pk %}" class="planner-chip">
+<a href="{{ row.u.profile }}" class="planner-chip">
 {% endif %}
     <span class="min-w-0 flex-1">
         <span class="planner-chip-name">{{ row.horse.name }}</span>
