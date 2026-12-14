@@ -160,3 +160,19 @@ def init(dsn, environment='production', release='', traces_sample_rate=0.0):
         before_send=before_send,
     )
     return True
+
+
+def tag_yard(organisation_id, support=False):
+    """Mark this request's or task's errors with its yard.
+
+    Sentry tag ``organisation``: the yard's id, or ``none``. With support
+    login on, also ``support_login: yes``. An id is not personal data; the
+    yard's name is in the Django admin. Does nothing without Sentry.
+    """
+    try:
+        import sentry_sdk
+    except ImportError:  # pragma: no cover - sentry-sdk is a requirement
+        return
+    sentry_sdk.set_tag('organisation', str(organisation_id) if organisation_id else 'none')
+    if support:
+        sentry_sdk.set_tag('support_login', 'yes')

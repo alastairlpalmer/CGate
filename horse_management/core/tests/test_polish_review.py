@@ -112,5 +112,6 @@ class TrainingRemoveConfirmTests(TestCase):
         from pathlib import Path
 
         board = (Path(__file__).resolve().parents[2] / 'templates/training/board.html').read_text()
-        i = board.index("training_activity_delete")
+        # The delete link is the row's pattern (row.u.delete), not a {% url %} a row.
+        i = board.index("row.u.delete")
         self.assertIn('hx-confirm="Remove', board[i:i + 300])

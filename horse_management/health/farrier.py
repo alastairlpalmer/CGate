@@ -160,6 +160,10 @@ def yard_of_qr_token(token):
         )
     if row is None or not hmac.compare_digest(str(token), row[1]):
         return None
+    from organisations.models import is_open_yard
+
+    if not is_open_yard(row[0]):
+        return None  # a suspended or closed yard: its QR code stops
     return row[0]
 
 

@@ -1,0 +1,75 @@
+{% comment %}
+The platform's view of one yard (organisations/overview.py), on its page in
+the Django admin, Organisations. Counts and dates only.
+{% endcomment %}
+<div data-testid="yard-overview" style="max-width: 60em;">
+    <p>
+        <strong>{{ yard.get_status_display }}</strong>
+        {% if yard.status == 'trial' %}for {{ age_days }} day{{ age_days|pluralize }}{% else %}· on Cgate for {{ age_days }} day{{ age_days|pluralize }}{% endif %}
+        · made {{ yard.created_at|date:"j M Y" }}
+        {% if not yard.is_open %}· <strong>its people see the "paused" page; its tasks, links and Telegram stop</strong>{% endif %}
+    </p>
+
+    <table style="margin: 0.5em 0 1em;">
+        <tr><th>People with a sign-in</th><td>{{ numbers.people }} ({{ numbers.with_role }} with a role{% if invited %}, {{ invited }} invited who have not signed in{% endif %})</td></tr>
+        <tr><th>Signed in, last {{ recent_days }} days</th><td>{{ numbers.recent_sign_ins }}</td></tr>
+        <tr><th>Last sign-in</th><td>{{ numbers.last_sign_in|date:"j M Y H:i"|default:"Never" }}</td></tr>
+        <tr><th>Horses (active)</th><td>{{ numbers.horses }}</td></tr>
+        <tr><th>Owners</th><td>{{ numbers.owners }}</td></tr>
+        <tr><th>Invoices, last {{ recent_days }} days</th><td>{{ numbers.recent_invoices }}</td></tr>
+        <tr><th>Background tasks that failed</th><td>{% if open_failures %}<a href="{% url 'admin:core_failedtask_changelist' %}?organisation__id__exact={{ yard.pk }}">{{ open_failures }} not dealt with</a>{% else %}None{% endif %}</td></tr>
+    </table>
+
+    <p>
+        <a class="button" href="{% url 'support_page' %}?yard={{ yard.pk }}" data-testid="overview-support">Support login to this yard</a>
+        <a class="button" href="{% url 'admin:organisations_membership_changelist' %}?organisation__id__exact={{ yard.pk }}">Its people</a>
+        <a class="button" href="{% url 'admin:organisations_organisation_history' yard.pk %}">Status history</a>
+    </p>
+
+    <h3 style="margin-top: 1.5em;">Set-up: {{ steps_done }} of {{ steps|length }} steps done</h3>
+    <ul>
+        {% for step in steps %}
+        <li>{% if step.done %}✓{% else %}–{% endif %} {{ step.label }}</li>
+        {% endfor %}
+    </ul>
+
+    <h3 style="margin-top: 1.5em;">People</h3>
+    {% if people %}
+    <table>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Last sign-in</th><th></th></tr></thead>
+        <tbody>
+        {% for person in people %}
+        <tr>
+            <td>{{ person.name }}</td>
+            <td>{{ person.email }}</td>
+            <td>{{ person.role }}</td>
+            <td>{{ person.last_sign_in|date:"j M Y H:i"|default:"–" }}</td>
+            <td>{{ person.state }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    <p class="help">To send the invitations again: on the list of yards, select this yard, then the action "Send the invitation again".</p>
+    {% else %}
+    <p>No people yet.</p>
+    {% endif %}
+
+    <h3 style="margin-top: 1.5em;">Latest account events</h3>
+    {% if events %}
+    <table>
+        <thead><tr><th>When</th><th>What</th><th>Who</th><th>About</th></tr></thead>
+        <tbody>
+        {% for event in events %}
+        <tr>
+            <td>{{ event.created_at|date:"j M Y H:i" }}</td>
+            <td>{{ event.get_action_display }}</td>
+            <td>{{ event.actor_label|default:"–" }}</td>
+            <td>{{ event.target_label|default:"–" }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>No account events yet.</p>
+    {% endif %}
+</div>

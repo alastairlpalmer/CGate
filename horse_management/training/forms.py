@@ -321,7 +321,7 @@ class HorseTrainingForm(forms.Form):
 
     def __init__(self, *args, current_lot=None, **kwargs):
         super().__init__(*args, **kwargs)
-        lots = Q(is_active=True)
+        lots = Q(is_active=True, one_day=False)     # not a lot for one day (planner phase 3)
         if current_lot is not None:
             lots |= Q(pk=current_lot.pk)
         self.fields['lot'].queryset = Lot.objects.filter(lots)

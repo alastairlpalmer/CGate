@@ -82,7 +82,10 @@ class ReliableTask(Task):
     def __call__(self, *args, **kwargs):
         from organisations.context import organisation_context
 
+        from core.monitoring import tag_yard
+
         organisation_id = _yard_of_task(self)
+        tag_yard(organisation_id)  # a failed task's report says its yard
         if organisation_id is None:
             return self._run(None, args, kwargs)
         with organisation_context(organisation_id):

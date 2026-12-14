@@ -54,8 +54,14 @@ def support_page(request):
     from .models import Organisation
 
     _support_staff_only(request)
+    # ?yard=<id>: from a yard's page in the Django admin (its overview).
+    try:
+        chosen = int(request.GET.get('yard') or 0)
+    except (TypeError, ValueError):
+        chosen = 0
     return render(request, 'organisations/support.html', {
         'yards': Organisation.objects.order_by('name'),
+        'chosen': chosen,
         'max_minutes': support.MAX_MINUTES,
         'min_reason': support.MIN_REASON_LENGTH,
         'support': support.active(request),

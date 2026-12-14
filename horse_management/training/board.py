@@ -85,15 +85,25 @@ def horses_on_board(day):
     return set(board_rows(day).values_list('horse_id', flat=True))
 
 
-def missing_members(lot_day, *, today=None, on_board=None, taken=None):
+def members_by_lot(lot_ids):
+    """``{lot_id: [LotMember, ...]}`` in order, in one query (the board)."""
+    out = {lot_id: [] for lot_id in lot_ids}
+    for member in LotMember.objects.filter(lot_id__in=lot_ids).select_related('horse').order_by('position', 'pk'):
+        out.setdefault(member.lot_id, []).append(member)
+    return out
+
+
+def missing_members(lot_day, *, today=None, on_board=None, taken=None, members=None):
     """Standing members that could go on this lot day but are on no lot day
-    of its date (the hint in 8.2). Past boards never change, so none."""
+    of its date (the hint in 8.2). Past boards never change, so none.
+    ``members``: the lot's members, when the caller read them already."""
     today = today or timezone.localdate()
     if lot_day.date < today or not lot_day.is_open:
         return []
     on_board = on_board_horse_ids() if on_board is None else on_board
     taken = horses_on_board(lot_day.date) if taken is None else taken
-    members = LotMember.objects.filter(lot_id=lot_day.lot_id).select_related('horse').order_by('position', 'pk')
+    if members is None:
+        members = LotMember.objects.filter(lot_id=lot_day.lot_id).select_related('horse').order_by('position', 'pk')
     return [m.horse for m in members if m.horse_id in on_board and m.horse_id not in taken]
 
 
@@ -169,14 +179,15 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
     the old day is not copied, so a day cancelled for weather copies whole.
     ``save=False`` is the preview: the lot days are not saved (5.3)."""
     by_lot = {ld.lot_id: ld for ld in lot_days}
-    rows, taken, copied_lots = [], set(), set()
+    rows, taken, copied_lots, skipped = [], set(), set(), set()
     sources = (
         LotDay.objects.filter(date=copy_from).select_related('work_type')
         .prefetch_related(Prefetch('activities', queryset=Activity.objects.select_related('work_type')))
     )
     for source in sources:
         target = by_lot.get(source.lot_id)
-        if target is None:          # the lot is archived now
+        if target is None:          # the lot is archived now, or was for one day
+            skipped |= {a.horse_id for a in source.activities.all()}
             continue
         copied_lots.add(source.lot_id)
         # An archived work type is not copied: the lot keeps the work it
@@ -212,6 +223,12 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
     for lot_day in lot_days:
         if lot_day.lot_id not in copied_lots:
             rows += _rows_from_members(lot_day, on_board, placed, user)
+    # A horse that was in a lot that is not copied (a one-day lot, or one
+    # archived since) goes into its standing lot.
+    if skipped - placed:
+        for lot_day in lot_days:
+            if lot_day.lot_id in copied_lots:
+                rows += _rows_from_members(lot_day, set(on_board) & (skipped - placed), placed, user)
     return rows
 
 
@@ -270,6 +287,10 @@ def _lot_day_fields(lot, week_plan):
 def _start_rows(lot_days, plan, user, *, on_board=None, save=True):
     """The Planned rows the source gives. They are not saved here."""
     on_board = on_board_horse_ids() if on_board is None else on_board
+    if lot_days:
+        # A horse planned in no lot (planner phase 3) is on the board already:
+        # a date with only such rows has no lot day, and can still be started.
+        on_board = set(on_board) - horses_on_board(lot_days[0].date)
     if plan.source in ('lots', 'week_plan'):
         rows, taken = [], set()
         for lot_day in lot_days:
@@ -533,6 +554,7 @@ def add_horses(lot_day, horses, *, user, today=None):
     done = lot_day.status == LotDay.Status.DONE and lot_day.date <= today
     result = AddResult()
     present = set(lot_day.activities.values_list('horse_id', flat=True))
+    free = {row.horse_id: row for row in free_rows(lot_day.date)}
     defaults = horse_defaults([h.pk for h in horses])
     for horse in horses:
         if not horse.is_active:
@@ -540,6 +562,12 @@ def add_horses(lot_day, horses, *, user, today=None):
             continue
         if horse.pk in present:
             result.already.append(horse.name)
+            continue
+        if horse.pk in free and not done:
+            # On the board in no lot (planner phase 3): it moves into this lot.
+            move_horse(free[horse.pk], lot_day, user=user)
+            present.add(horse.pk)
+            result.added.append(horse.name)
             continue
         row = _row(
             lot_day, horse.pk, _next_position(lot_day), user, defaults,

@@ -101,6 +101,17 @@ Two details matter here:
                 var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
                     window.navigator.standalone === true;
                 ph.register({ app_display: standalone ? 'installed' : 'browser' });
+                // The yard (core/analytics.py, yard_for): usage for each yard.
+                // No yard (a support login): the events are not the yard's.
+                if (cfg.organisation) {
+                    ph.register({ organisation_id: cfg.organisation.id });
+                    ph.group('organisation', String(cfg.organisation.id), {
+                        status: cfg.organisation.status, plan: cfg.organisation.plan
+                    });
+                } else {
+                    ph.unregister('organisation_id');
+                    if (ph.resetGroups) ph.resetGroups();
+                }
                 capturePageview();
             }
         });

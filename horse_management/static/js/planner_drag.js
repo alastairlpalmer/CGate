@@ -81,16 +81,68 @@
         });
     }
 
-    function refresh() {
-        // Read the board again: the counts, the leads tags, the tray.
+    function refresh(root) {
+        // Read the board again: the counts, the leads tags, the tray. The
+        // source is the planner (hx-push-url="false"), not <body>: a move
+        // adds no entry to the browser history. A failed read resolves;
+        // the caller sees that the old root is still on the page.
         var url = window.location.pathname + window.location.search;
         if (window.htmx) {
-            return window.htmx.ajax('GET', url, {
-                target: '#main-content', select: '#main-content', swap: 'outerHTML'
-            });
+            return Promise.resolve(window.htmx.ajax('GET', url, {
+                source: root, target: '#main-content', select: '#main-content', swap: 'outerHTML'
+            })).catch(function () { /* the old board stays */ });
         }
         window.location.reload();
         return Promise.resolve();
+    }
+
+    // After a move the board is new: put the focus back on the moved horse
+    // (its grip), else on the page, so a keyboard user does not start again
+    // from the top.
+    function focusAfter(rowId) {
+        var grip = rowId ? document.querySelector('[data-planner] [data-item][data-row="' + rowId + '"] [data-grip]') : null;
+        var main = document.getElementById('main-content');
+        if (grip && grip.offsetParent !== null) { grip.focus(); return; }
+        if (main) {
+            if (!main.hasAttribute('tabindex')) { main.setAttribute('tabindex', '-1'); }
+            main.focus();
+        }
+    }
+
+    // Save, read the board again, then say what changed. The board is never
+    // left dimmed: the old root clears "saving" when the read did not
+    // replace it, and the message says the save and the read apart.
+    function settle(root, answer) {
+        var stale = root.isConnected;
+        root.classList.remove('is-saving');
+        if (!answer) {
+            notice('error', 'The move was not saved: no answer from the server.');
+            return;
+        }
+        if (!answer.ok) {
+            notice('error', answer.message);
+            return;
+        }
+        var text = answer.message + (stale ? ' The board did not refresh: reload the page.' : '');
+        notice('info', text, answer.undo ? {
+            label: 'Undo',
+            run: function () {
+                var fresh = document.querySelector('[data-planner]');
+                if (!fresh) { return; }
+                fresh.classList.add('is-saving');
+                post(fresh, undoData(answer.undo)).then(function (back) {
+                    return refresh(fresh).then(function () {
+                        fresh.classList.remove('is-saving');
+                        notice(back.ok ? 'info' : 'error', back.ok ? 'Undone.' : back.message);
+                        focusAfter(back.ok ? answer.undo.row : null);
+                    });
+                }, function () {
+                    fresh.classList.remove('is-saving');
+                    notice('error', 'Undo did not work: no answer from the server.');
+                });
+            }
+        } : null);
+        focusAfter(answer.undo && answer.undo.row);
     }
 
     function undoData(undo) {
@@ -104,36 +156,26 @@
     function send(root, item, list, index) {
         root.classList.add('is-saving');
         return post(root, payloadFor(item, list, index)).then(function (answer) {
-            return refresh().then(function () {
-                if (!answer.ok) {
-                    notice('error', answer.message);
-                    return;
-                }
-                notice('info', answer.message, answer.undo ? {
-                    label: 'Undo',
-                    run: function () {
-                        var fresh = document.querySelector('[data-planner]');
-                        if (!fresh) { return; }
-                        post(fresh, undoData(answer.undo)).then(function (back) {
-                            refresh().then(function () {
-                                notice(back.ok ? 'info' : 'error', back.ok ? 'Undone.' : back.message);
-                            });
-                        });
-                    }
-                } : null);
-            });
-        }).catch(function () {
-            refresh();
-            notice('error', 'The move was not saved: no answer from the server.');
+            return refresh(root).then(function () { settle(root, answer); });
+        }, function () {
+            return refresh(root).then(function () { settle(root, null); });
         });
     }
 
     // ── Tap, then tap ──────────────────────────────────────────────────
+    // The chosen horse is kept here, not read back from a class: Sortable
+    // has its own class (is-drag-chosen) and takes it off on mouseup, before
+    // the click that must cancel the choice.
+    var chosenItem = null;
+
     function cancelChoice(root) {
-        var chosen = root.querySelector('[data-item].is-chosen');
-        if (chosen) { chosen.classList.remove('is-chosen'); }
+        var chosen = chosenItem && root.contains(chosenItem) ? chosenItem : null;
+        chosenItem = null;
+        Array.prototype.forEach.call(root.querySelectorAll('[data-item].is-chosen'), function (el) {
+            el.classList.remove('is-chosen');
+        });
         root.classList.remove('is-choosing');
-        Array.prototype.forEach.call(root.querySelectorAll('[data-put]'), function (b) { b.remove(); });
+        Array.prototype.forEach.call(root.querySelectorAll('[data-put], [data-choose-hint]'), function (b) { b.remove(); });
         return chosen;
     }
 
@@ -141,6 +183,7 @@
         var name = item.dataset.name || 'the horse';
         root.classList.add('is-choosing');
         item.classList.add('is-chosen');
+        chosenItem = item;
         var first = null;
         Array.prototype.forEach.call(root.querySelectorAll('[data-drop]'), function (list) {
             if (list.hasAttribute('data-tray') || list.hasAttribute('data-closed')) { return; }
@@ -160,7 +203,14 @@
             if (!first) { first = button; }
         });
         if (first) { first.focus(); }
-        notice('info', 'Choose where ' + name + ' goes. Escape to stop.');
+        // Said in the planner, not as a message: a message would take the
+        // place of the last move's Undo, and it would outlive the choice.
+        var hint = document.createElement('p');
+        hint.className = 'planner-hint';
+        hint.setAttribute('data-choose-hint', '');
+        hint.setAttribute('role', 'status');
+        hint.textContent = 'Choose where ' + name + ' goes. Tap the grip again or press Escape to stop.';
+        root.insertAdjacentElement('afterbegin', hint);
     }
 
     function bindTaps(root) {
@@ -182,9 +232,13 @@
 
     // ── Drag ───────────────────────────────────────────────────────────
     function bindDrag(root, Sortable) {
-        if (window.innerWidth < PHONE) { return; }      // PL4: tap, then tap on a phone
+        // PL4: tap, then tap on a phone. The width can change (a turned
+        // tablet, a narrower window): drag goes off and on with it.
+        var wide = window.matchMedia('(min-width: ' + PHONE + 'px)');
+        var sortables = [];
         Array.prototype.forEach.call(root.querySelectorAll('[data-drop]'), function (list) {
-            Sortable.create(list, {
+            sortables.push(Sortable.create(list, {
+                disabled: !wide.matches,
                 group: { name: 'planner', pull: true, put: !list.hasAttribute('data-tray') && !list.hasAttribute('data-closed') },
                 draggable: '[data-item]',
                 handle: '[data-grip]',
@@ -196,7 +250,7 @@
                 animation: 120,
                 emptyInsertThreshold: 24,   // an empty lot, rider or cell takes a drop near it
                 ghostClass: 'is-ghost',
-                chosenClass: 'is-chosen',
+                chosenClass: 'is-drag-chosen',
                 onStart: function () { cancelChoice(root); root.classList.add('is-dragging'); },
                 // In a rider column or a grid cell the order does not count, and
                 // the horse's preview stays hidden (CSS): it does not push the
@@ -214,14 +268,22 @@
                     if (event.to === event.from && event.oldIndex === event.newIndex) { return; }
                     send(root, event.item, event.to, event.newIndex);
                 }
-            });
+            }));
         });
+        function follow() {
+            if (!root.isConnected) { stopFollowing(); return; }
+            sortables.forEach(function (sortable) { sortable.option('disabled', !wide.matches); });
+        }
+        function stopFollowing() {
+            if (wide.removeEventListener) { wide.removeEventListener('change', follow); } else { wide.removeListener(follow); }
+        }
+        if (wide.addEventListener) { wide.addEventListener('change', follow); } else { wide.addListener(follow); }
     }
 
     function init() {
         var root = document.querySelector('[data-planner]');
         if (!root || root.dataset.plannerReady) { return; }
-        root.dataset.plannerReady = '1';
+        root.dataset.plannerReady = '1';      // CSS: the grips show from now (no JS, no grips)
         bindTaps(root);
         loadSortable(root.dataset.sortableSrc).then(function (Sortable) {
             if (Sortable && document.body.contains(root)) { bindDrag(root, Sortable); }
@@ -239,6 +301,8 @@
         init();
     };
     document.addEventListener('DOMContentLoaded', init);
+    // afterSwap, before the new board is painted: its grips do not blink.
+    document.addEventListener('htmx:afterSwap', init);
     document.addEventListener('htmx:afterSettle', init);
     if (document.readyState !== 'loading') { init(); }
 }());

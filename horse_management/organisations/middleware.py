@@ -19,15 +19,16 @@ SESSION_KEY = 'cgate_organisation_id'
 
 
 def _memberships(user):
-    """The memberships of ``user``, with their role and yard name: the
-    yards where they have a role first, then in the order they joined."""
+    """The memberships of ``user``, with their role and yard: the open
+    yards first (trial or active), and in each group the yards where they
+    have a role first, then in the order they joined."""
     rows = (
         Membership.objects.filter(user_id=user.pk)
         .select_related('role', 'organisation')
         .order_by('pk')
     )
     # sorted() keeps the order of joining inside each group.
-    return sorted(rows, key=lambda row: row.role_id is None)
+    return sorted(rows, key=lambda row: (not row.organisation.is_open, row.role_id is None))
 
 
 def yards_of(user):
@@ -50,7 +51,11 @@ def organisation_id_for_request(request):
     if not getattr(user, 'is_authenticated', False):
         return None
     rows = _memberships(user)
-    request._cgate_yards = [(row.organisation_id, row.organisation.name) for row in rows]
+    request._cgate_yards = [
+        (row.organisation_id, row.organisation.name if row.organisation.is_open else f'{row.organisation.name} (paused)')
+        for row in rows
+    ]
+    request._cgate_open_yards = [(row.organisation_id, row.organisation.name) for row in rows if row.organisation.is_open]
     from . import support
 
     session = getattr(request, 'session', None)
@@ -71,6 +76,69 @@ def organisation_id_for_request(request):
 
     remember_role(user, row.role, row.organisation_id)
     return row.organisation_id
+
+
+# The pages that a person of a suspended or closed yard can still open.
+PAUSED_ALLOWED_NAMES = (
+    'logout', 'switch_yard', 'support_page', 'support_start', 'support_end',
+    'password_change', 'password_change_done', 'mfa_verify', 'health_check',
+)
+
+
+def _allowed_while_paused(request):
+    from django.conf import settings
+    from django.urls import NoReverseMatch, reverse
+
+    path = request.path
+    if path.startswith(settings.STATIC_URL):
+        return True
+    # Platform staff manage the yard in the Django admin.
+    if request.user.is_superuser and path.startswith(f'/{settings.ADMIN_URL}'):
+        return True
+    for name in PAUSED_ALLOWED_NAMES:
+        try:
+            if path == reverse(name):
+                return True
+        except NoReverseMatch:
+            continue
+    return False
+
+
+def paused_response(request):
+    """The "paused" page when the request's yard is suspended or closed,
+    else None. Support login (organisations/support.py) opens any yard.
+
+    The page reads no yard data. An htmx request (a tap on a link, a
+    background poll) gets a redirect, so the whole page changes.
+    """
+    organisation = getattr(request, 'organisation', None)
+    if organisation is None or organisation.is_open or getattr(request, '_cgate_support', None) is not None:
+        return None
+    if _allowed_while_paused(request):
+        return None
+    from django.conf import settings
+    from django.http import HttpResponse
+    from django.middleware.csrf import get_token
+    from django.template import loader
+    from django.urls import reverse
+
+    from . import support
+    from .models import Organisation
+
+    if request.headers.get('HX-Request'):
+        return HttpResponse(status=200, headers={'HX-Redirect': reverse('dashboard')})
+    closed = organisation.status == Organisation.Status.CLOSED
+    # No request in the context: the context processors read yard data.
+    html = loader.get_template('organisations/yard_paused.html').render({
+        'csrf_token': get_token(request),
+        'yard': organisation,
+        'closed': closed,
+        'word': 'closed' if closed else 'paused',
+        'open_yards': getattr(request, '_cgate_open_yards', []),
+        'support_email': getattr(settings, 'PLATFORM_SUPPORT_EMAIL', ''),
+        'can_give_support': support.can_give_support(request.user),
+    })
+    return HttpResponse(html, status=403)
 
 
 def choose_yard(request, organisation_id):
@@ -133,6 +201,12 @@ class CurrentOrganisationMiddleware:
     def __call__(self, request):
         organisation_id = organisation_id_for_request(request)
         request.organisation_id = organisation_id
+        from core.monitoring import tag_yard
+
+        tag_yard(organisation_id, support=getattr(request, '_cgate_support', None) is not None)
+        paused = paused_response(request)
+        if paused is not None:
+            return paused
         with organisation_context(organisation_id):
             response = self.get_response(request)
         # A view may have chosen the yard of its row (use_yard_of).

@@ -978,6 +978,9 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Where messages from the public Contact page are emailed (comma-separated).
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
+# Where a yard writes to the platform (Cgate itself): on the page that the
+# people of a suspended or closed yard see (organisations/middleware.py).
+PLATFORM_SUPPORT_EMAIL = env('PLATFORM_SUPPORT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
 # Where the films of the feature pages are (marketing/videos.py): a folder
 # on a storage bucket or CDN that holds <name>.mp4 and <name>.webm. Empty:

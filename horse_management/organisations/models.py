@@ -113,6 +113,27 @@ class Organisation(models.Model):
     def __str__(self):
         return self.name
 
+    # A yard that works: its people sign in, its tasks run, its links open.
+    # Suspended and closed yards keep their data, but their people see the
+    # "paused" page (organisations/middleware.py), and their tasks, links
+    # and Telegram messages stop.
+    OPEN_STATUSES = (Status.TRIAL, Status.ACTIVE)
+
+    @property
+    def is_open(self):
+        return self.status in self.OPEN_STATUSES
+
+
+def is_open_yard(organisation_id):
+    """True when the yard ``organisation_id`` is in its trial or active.
+
+    For the pages and messages with no signed-in person (an owner's link,
+    the farrier's QR code, Telegram): a suspended or closed yard's stop.
+    """
+    if not organisation_id:
+        return False
+    return Organisation.objects.filter(pk=organisation_id, status__in=Organisation.OPEN_STATUSES).exists()
+
 
 class Membership(models.Model):
     """A person of a yard: staff, a farrier or vet with a sign-in, an owner

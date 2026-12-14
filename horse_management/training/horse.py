@@ -15,6 +15,8 @@ from core.permissions import LEVEL_FULL, LEVEL_VIEW, has_feature_access
 
 from . import load
 from .access import training_on
+from django.db.models import Q
+
 from .models import Activity, HorseTraining, LotMember, TrainingSettings
 
 RECENT_DAYS = 14
@@ -119,7 +121,8 @@ def training_card(user, horse):
         'status_since': status_row.status_since if status_row else None,
         'status_notes': status_row.notes if status_row else '',
         'lot': member.lot if member else None,
-        'today_row': rows.filter(date=today, lot_day__isnull=False).select_related('lot_day__lot').first(),
+        'today_row': rows.filter(date=today).filter(Q(lot_day__isnull=False) | Q(source=Activity.Source.BOARD))
+        .select_related('lot_day__lot').first(),
         **_load_facts(horse, today, status_row),
         'coming_up': list(rows.filter(date__gt=today).order_by('date', 'pk')[:COMING_UP]),
         'recent': list(
