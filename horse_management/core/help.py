@@ -71,7 +71,7 @@ GUIDES = [
     Guide('locations', 'Locations and the map', 'Fields, sites and barns, the map, and resting a field.',
           'The yard', features=('locations',), keywords=('field', 'paddock', 'site', 'barn', 'stable', 'map', 'rest', 'capacity', 'move horses', 'group')),
     Guide('feed', 'Feed', 'Feed stock, feeding out and low stock.',
-          'The yard', features=('feed',), keywords=('hay', 'haylage', 'stock', 'feed out')),
+          'The yard', features=('feed',), keywords=('hay', 'haylage', 'straw', 'stock', 'feed out')),
     Guide('training', 'Training', 'Work types and what each horse did, for one horse or many.',
           'The yard', features=('training',), requires_module='training',
           keywords=('exercise', 'work', 'canter', 'ride', 'lunge', 'walker', 'lot', 'trainer')),
