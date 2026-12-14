@@ -18,8 +18,9 @@ from django.core.exceptions import ObjectDoesNotExist
 from django.utils.safestring import mark_safe
 
 # The colour of each letter: A and N have the first, B and O the next, and
-# so on. White text on each has a contrast of 4.5:1 or more (WCAG AA). The
-# classes .owner-letter-0 to -13 in static/css/input.css use these colours.
+# so on. White text on each has a contrast of 4.5:1 or more (WCAG AA).
+# includes/_owner_picture.html puts the colour in a style attribute, as the
+# coat colour dots do, so that styles.css needs no rule for each colour.
 LETTER_COLOURS = (
     '#2F7A4F',  # A N  green
     '#A0522D',  # B O  sienna
@@ -77,6 +78,11 @@ class Picture:
     letter: str = ''
     colour: int = OTHER
     title: str = ''     # shown when the pointer is on it: the colours in words
+
+    @property
+    def background(self) -> str:
+        """The colour behind the letter, as #RRGGBB."""
+        return (*LETTER_COLOURS, OTHER_COLOUR)[self.colour]
 
 
 def _colours(owner):

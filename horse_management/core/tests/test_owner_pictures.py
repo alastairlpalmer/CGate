@@ -20,7 +20,7 @@ from PIL import Image
 from core import gdpr
 from core.images import OWNER_PICTURE_SIZE, make_owner_picture
 from core.models import Owner
-from core.owner_pictures import LETTER_COLOURS, OTHER, OTHER_COLOUR, initial, letter_colour, picture_of
+from core.owner_pictures import LETTER_COLOURS, OTHER, OTHER_COLOUR, Picture, initial, letter_colour, picture_of
 from core.roles_testutils import make_admin, make_user_with_access
 from organisations.context import organisation_context
 from organisations.models import Organisation
@@ -89,10 +89,10 @@ class LetterTests(SimpleTestCase):
         for colour in (*LETTER_COLOURS, OTHER_COLOUR):
             self.assertGreaterEqual(contrast_with_white(colour), 4.5, colour)
 
-    def test_the_styles_use_the_same_colours(self):
-        css = Path(settings.BASE_DIR, 'static', 'css', 'input.css').read_text()
-        for number, colour in enumerate((*LETTER_COLOURS, OTHER_COLOUR)):
-            self.assertIn(f'.owner-letter-{number} {{ background-color: {colour}; }}', css)
+    def test_the_picture_has_the_colour_of_its_letter(self):
+        self.assertEqual(Picture('letter', letter='A', colour=0).background, LETTER_COLOURS[0])
+        self.assertEqual(Picture('letter', letter='L', colour=11).background, '#6E4B3A')
+        self.assertEqual(Picture('letter', letter='7', colour=OTHER).background, OTHER_COLOUR)
 
 
 class TokenTests(SimpleTestCase):
@@ -300,7 +300,7 @@ class ListTests(TestCase):
         kinds = re.findall(r'data-kind="(\w+)"', response.content.decode())
         # The table and the cards on a phone: two of each.
         self.assertEqual(sorted(set(kinds)), ['colours', 'letter', 'picture'])
-        self.assertContains(response, 'owner-letter-11')  # L
+        self.assertContains(response, 'style="background-color: #6E4B3A"')  # L
         words = RacingColours.objects.get(owner=with_colours).words
         self.assertContains(response, f'title="{words}"')
 

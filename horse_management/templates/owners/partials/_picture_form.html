@@ -17,7 +17,7 @@ Context: owner, form, picture (core.owner_pictures.Picture), in_popup.
         </div>
         {% endif %}
         <div class="flex items-center gap-4">
-            <span class="owner-picture owner-picture-xl is-picture" x-show="preview" x-cloak>
+            <span class="owner-picture is-picture inline-flex shrink-0 rounded-full overflow-hidden w-24 h-24" x-show="preview" x-cloak>
                 <img :src="preview" alt="" :class="{ 'is-wide': wide }"
                      @load="wide = Math.max($el.naturalWidth, $el.naturalHeight) > 1.25 * Math.min($el.naturalWidth, $el.naturalHeight)">
             </span>

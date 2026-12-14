@@ -7,10 +7,11 @@ from ..owner_pictures import picture_of
 
 register = template.Library()
 
-# The size of the circle: Tailwind classes in static/css/input.css.
-SIZES = {'sm': 'owner-picture-sm', 'md': 'owner-picture-md', 'lg': 'owner-picture-lg', 'xl': 'owner-picture-xl'}
+# The sizes of the circle. includes/_owner_picture.html holds the Tailwind
+# classes of each, so that Tailwind finds them there.
+SIZES = ('sm', 'md', 'lg', 'xl')
 
 
 @register.inclusion_tag('includes/_owner_picture.html')
 def owner_picture(owner, size='md'):
-    return {'picture': picture_of(owner), 'size_class': SIZES.get(size, SIZES['md'])}
+    return {'picture': picture_of(owner), 'size': size if size in SIZES else 'md'}

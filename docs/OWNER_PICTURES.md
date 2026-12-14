@@ -70,7 +70,7 @@ See [`DATA_RETENTION.md`](DATA_RETENTION.md).
 | The tag `{% owner_picture owner 'sm' %}` | `core/templatetags/owner_pictures.py`, `templates/includes/_owner_picture.html` |
 | The colours circle | `racing/silks.py`, `token_svg` |
 | The form and the view | `core/forms.py` (`OwnerPictureForm`), `core/views/owner_picture.py`, `templates/owners/partials/_picture_form.html` |
-| Styles | `static/css/input.css`, `.owner-picture` and `.owner-letter-0` to `-13` |
+| Styles | `static/css/input.css`, `.owner-picture` (the size and shape are Tailwind utilities in `includes/_owner_picture.html`; the letter colour is a style attribute) |
 | Tests | `core/tests/test_owner_pictures.py` |
 
 The owner list, the owner page and the preview load the racing colours with the owners (`select_related`), so the pictures ask no more database queries.

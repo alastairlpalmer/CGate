@@ -20,9 +20,9 @@
             {# The owner's picture (docs/OWNER_PICTURES.md). Full access: select it to change it. #}
             {% if feature_access.owners.full %}
             <a href="{% url 'owner_picture' owner.pk %}" hx-get="{% url 'owner_picture' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Picture for {{ owner.name }}" class="owner-picture-edit" aria-label="Change the picture of {{ owner.name }}" title="Change the picture" data-testid="owner-picture-edit">
+               data-popup-title="Picture for {{ owner.name }}" class="owner-picture-edit relative inline-flex shrink-0 rounded-full" aria-label="Change the picture of {{ owner.name }}" title="Change the picture" data-testid="owner-picture-edit">
                 {% owner_picture owner 'lg' %}
-                <span class="owner-picture-edit-badge" aria-hidden="true"><svg class="w-3 h-3"><use href="#i-pencil"/></svg></span>
+                <span class="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-white text-forest border border-light-sage shadow-sm flex items-center justify-center" aria-hidden="true"><svg class="w-3 h-3"><use href="#i-pencil"/></svg></span>
             </a>
             {% else %}
             {% owner_picture owner 'lg' %}
