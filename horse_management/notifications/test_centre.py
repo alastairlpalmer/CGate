@@ -89,7 +89,8 @@ class PreferenceTests(CentreTestBase):
     def test_rows_only_offer_topics_the_role_can_see(self):
         self.assertEqual(
             self._topics(self.groom),
-            ['documents', 'departures', 'rates', 'arrivals', 'moves', 'leaves'],
+            # door_tags: the test settings switch racing on.
+            ['documents', 'departures', 'rates', 'door_tags', 'arrivals', 'moves', 'leaves'],
         )
         self.assertEqual(self._topics(self.bookkeeper), ['invoices_due', 'invoice_paid', 'invoice_overdue'])
 

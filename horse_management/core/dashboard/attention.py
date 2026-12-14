@@ -40,7 +40,7 @@ SEVERITY_ORDER = {'overdue': 0, 'due': 1, 'info': 2}
 # "day" and would otherwise never surface.
 INBOX_ALWAYS = frozenset({
     'egg_count', 'document', 'departure', 'feed', 'rate', 'capacity', 'training_no_work', 'charge_request',
-    'certificate', 'owner_update',
+    'certificate', 'owner_update', 'door_tags',
 })
 
 # Kinds the health bulk form can record for several horses at once.
@@ -91,6 +91,7 @@ KIND_LABELS = {
     'invoice': 'Invoice',
     'charge_request': 'Charge requests',
     'owner_update': 'Owner updates',
+    'door_tags': 'Door tags',
     'certificate': 'Staff certificate',
     'feed': 'Feed stock',
     'capacity': 'Over capacity',
@@ -118,6 +119,7 @@ CATEGORY_OF_KIND = {
     'invoice': 'money',
     'charge_request': 'money',
     'owner_update': 'yard',
+    'door_tags': 'yard',
     'certificate': 'documents',
 }
 
@@ -917,6 +919,12 @@ def _owner_updates(ctx):
     return collect_owner_updates(ctx)
 
 
+def _door_tags(ctx):
+    """Racing yards, in the first week of January: print the door tags again."""
+    from racing.attention import collect as collect_door_tags
+    return collect_door_tags(ctx)
+
+
 def _staff_certificates(ctx):
     """Staff certificates that expired, or expire within 30 days
     (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1). Only the newest of each
@@ -1132,6 +1140,7 @@ COLLECTORS = (
     ('invoice', 'invoices', _invoices),
     ('charge_request', 'charges', _charge_requests),
     ('owner_update', 'owners', _owner_updates),
+    ('door_tags', 'horses', _door_tags),
     ('certificate', 'staff', _staff_certificates),
     ('feed', 'feed', _feed),
     ('capacity', 'locations', _capacity),

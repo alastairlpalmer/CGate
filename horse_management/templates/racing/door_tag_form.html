@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Door tag for {{ horse.name }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+The door tag editor (docs/DOOR_TAGS_PLAN.md, section 6). Each line
+starts with the text from the horse record. Text that is not the
+record's text is for the tag only, and the horse record does not
+change. "Use the record" puts the record's text back.
+
+The preview shows the tag after each change (hx-post to
+racing:door_tag_preview, which saves nothing). On a phone the preview
+is above the form. Alpine keeps the text of each line (editor_state in
+racing/views.py, door_tag_edit). When the colours change, the colours
+in words change too, if nobody typed them.
+
+The form is not boosted: "Save and open PDF" gives a PDF, in a new tab.
+{% endcomment %}
+{{ editor_state|json_script:"door-tag-state" }}
+<div class="max-w-5xl mx-auto space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Door tag</h1>
+            <p class="page-subtitle">For {{ horse.name }}. The text comes from the horse record. Text that you change here is for the tag only.</p>
+        </div>
+    </div>
+
+    <form method="post" class="card" novalidate hx-boost="false" data-testid="door-tag-form"
+          x-data="Object.assign(JSON.parse(document.getElementById('door-tag-state').textContent), {
+              record(key) { return key === 'colours_words' ? (this.words[this.choice] || '') : (this.records[key] || ''); },
+              typed(key) { return (this.values[key] || '').trim() !== this.record(key).trim(); },
+              useRecord(key, el) { this.values[key] = this.record(key); this.$nextTick(() => el.dispatchEvent(new Event('change', { bubbles: true }))); },
+          })"
+          x-init="$watch('choice', (now, before) => {
+              if ((values.colours_words || '').trim() === (words[before] || '').trim()) {
+                  values.colours_words = words[now] || '';
+                  $nextTick(() => $refs.words.dispatchEvent(new Event('change', { bubbles: true })));
+              }
+          })">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+        <div class="alert-error mx-4 mt-3" role="alert">{{ form.non_field_errors.0 }}</div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 md:grid-cols-5">
+            <div class="md:col-span-3 md:order-1 order-2"
+                 hx-post="{% url 'racing:door_tag_preview' horse.pk %}"
+                 hx-trigger="change, input delay:400ms"
+                 hx-target="#tag-preview" hx-select="#tag-preview" hx-swap="outerHTML"
+                 hx-push-url="false" hx-sync="this:queue last">
+
+                <fieldset class="px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">On the tag</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% for field in line_fields %}
+                        {% include 'racing/_door_tag_line.html' with key=field.name %}
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Colours</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% include "includes/form_field.html" with field=form.colours_choice help="Set the colours on the owner page." %}
+                        <div x-show="choice !== 'none'" x-cloak>
+                            {% include 'racing/_door_tag_line.html' with field=form.colours_words key='colours_words' ref='words' %}
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Notes</legend>
+                    {% include "includes/form_field.html" with field=form.notes %}
+                </fieldset>
+
+                <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                    <legend class="text-sm font-semibold text-charcoal mb-2">Print</legend>
+                    <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                        {% include "includes/form_field.html" with field=form.size help="Most door holders take C6." %}
+                        {% include "includes/form_field.html" with field=form.sheet help="On A4, cut along the lines." %}
+                    </div>
+                </fieldset>
+            </div>
+
+            <div class="md:col-span-2 md:order-2 order-1 border-b md:border-b-0 md:border-l border-light-sage px-4 py-4">
+                <div class="md:sticky md:top-20">
+                    <h2 class="dt-label mb-2 md:mb-3">Preview</h2>
+                    {% include 'racing/_door_tag_preview.html' %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-footer flex-wrap">
+            <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary max-sm:hidden">Cancel</a>
+            <button type="submit" class="btn-secondary" data-testid="save-tag">Save</button>
+            <button type="submit" name="then" value="pdf" formtarget="_blank" class="btn-primary" data-testid="save-tag-pdf">Save and open PDF</button>
+        </div>
+    </form>
+
+</div>
+{% endblock %}

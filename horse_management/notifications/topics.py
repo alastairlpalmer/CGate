@@ -93,6 +93,9 @@ TOPICS = (
     Topic('owner_updates', 'Owner updates', 'Owner updates wait to be sent, or a horse has had no update for a time.',
           JOBS, Category.ACTION, ('owner_update',), ('owners',), push=True,
           switch='OWNER_UPDATES_ENABLED'),
+    Topic('door_tags', 'Door tags', 'On 1 January the ages go up. Print the door tags again.',
+          JOBS, Category.ACTION, ('door_tags',), ('horses',), push=True,
+          switch='RACING_ENABLED'),
     Topic('staff_certificates', 'Staff certificates', 'A certificate of a member of staff runs out within 30 days.',
           JOBS, Category.ACTION, ('certificate',), ('staff',), push=True),
 

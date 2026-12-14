@@ -1,0 +1,24 @@
+{% load racing_tags %}
+{% comment %}
+Racing colours on the owner's page (docs/DOOR_TAGS_PLAN.md, section 3).
+Shown when RACING_ENABLED is on. Context: owner.
+{% endcomment %}
+{% owner_colours owner as colours %}
+<div class="card" data-testid="racing-colours-card">
+    <div class="section-header">
+        <h2 class="section-title">Racing colours</h2>
+        {% if feature_access.owners.full %}
+        <a href="{% url 'racing:colours_edit' owner.pk %}" class="link text-sm tap-pad">{% if colours %}Edit{% else %}Add{% endif %}</a>
+        {% endif %}
+    </div>
+    <div class="p-4">
+        {% if colours %}
+        <div class="flex items-center gap-4">
+            <div class="w-24 h-24 shrink-0">{% silks_svg colours.silks %}</div>
+            <p class="text-sm text-charcoal" data-testid="racing-colours-words">{{ colours.words }}</p>
+        </div>
+        {% else %}
+        <p class="text-sm text-sage">No racing colours.{% if feature_access.owners.full %} Add them, and the door tags of this owner's horses show them.{% endif %}</p>
+        {% endif %}
+    </div>
+</div>

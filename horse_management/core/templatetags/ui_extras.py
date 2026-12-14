@@ -165,6 +165,7 @@ KIND_ICONS = {
     'invoice': 'pound',
     'charge_request': 'pound',
     'owner_update': 'share',
+    'door_tags': 'document',
     'certificate': 'document',
     'feed': 'hay',
     'capacity': 'fence',
