@@ -124,8 +124,8 @@ menu. They choose the yard to work in.
 - **Suspended**: the yard stops. Its data is kept. Its people see a
   "paused" page (part 7).
 - **Closed**: the yard left. The same as suspended, and the page says that
-  the data is kept for 30 days, then deleted. (You delete it. Nothing is
-  deleted automatically.)
+  the data is kept until the yard asks Cgate to delete it. Nothing is
+  deleted automatically. When the yard asks, make a backup, then delete it.
 
 To change the status, see part 7, "Pause or start a yard".
 
@@ -492,7 +492,7 @@ Make the yard active again, and everything works again at once.
 | Sign-up by the yard itself, and Stripe payments | You add each yard (part 3). |
 | An email when a person is added to another yard | Tell the person yourself. |
 | Automatic suspend when a payment fails | It needs Stripe. Suspend the yard yourself (part 7). |
-| Automatic delete 30 days after a yard closes | Delete it yourself, after a backup. |
+| Automatic delete of the data of a closed yard | The data is kept until the yard asks. Then delete it yourself, after a backup. |
 | The sign-in page shows the branding of each yard | It shows the branding of yard 1. |
 
 ## Merges for this work

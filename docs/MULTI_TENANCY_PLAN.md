@@ -116,7 +116,7 @@ Measure: days from sign-up to first invoice sent (activation). Target: under 14 
 
 - The whole database is backed up as today, plus Supabase point-in-time recovery.
 - **Restore one yard:** a command exports one organisation's rows and files to an encrypted archive, and imports it into a fresh organisation. Test this every quarter, as `BACKUP_RESTORE.md` does for the full database.
-- **Leaving yard:** the yard downloads a full export (CSV and PDFs). C-gate keeps the data for 30 days, then deletes it. A deletion record goes to the audit log.
+- **Leaving yard:** the yard downloads a full export (CSV and PDFs). C-gate keeps the data for 30 days, then deletes it. A deletion record goes to the audit log. (Built: the data is kept until the yard asks for it to be deleted. Nothing deletes it automatically. The closed-yard page says this.)
 - Owner data requests (access, erasure) stay the yard's job. The yard is the controller and C-gate is the processor. The tools in `core/gdpr.py` work per organisation.
 
 ### 5.6 Billing for yards

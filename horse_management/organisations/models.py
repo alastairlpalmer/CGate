@@ -94,7 +94,8 @@ class Organisation(models.Model):
         ACTIVE = 'active', 'Active'
         # No payment after the trial or a failed payment (plan, section 5.1).
         SUSPENDED = 'suspended', 'Suspended'
-        # The yard left. Its data is kept for 30 days, then deleted (5.5).
+        # The yard left. Its data is kept until the yard asks for it to be
+        # deleted. Nothing deletes it automatically (docs/MULTI_YARD_GO_LIVE.md).
         CLOSED = 'closed', 'Closed'
 
     name = models.CharField(max_length=200)
