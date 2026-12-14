@@ -516,9 +516,9 @@ class OwnerListMoneyAndFilterTests(TestCase):
 
     def test_the_page_shows_the_balance_column_and_chips(self):
         page = self.client.get(reverse('owner_list')).content.decode()
-        self.assertIn('>Balance<', page)
+        self.assertIn('data-testid="owner-sort-balance"', page)
         self.assertIn('£110.00', page)
-        for label in ('Owes money', 'Overdue', 'Email not arriving', 'No email', 'Largest balance first'):
+        for label in ('Owes money', 'Overdue', 'Email not arriving', 'No email', 'Sort largest balance first'):
             self.assertIn(label, page)
 
     def test_a_filter_keeps_the_search_and_drops_the_page(self):
@@ -535,7 +535,8 @@ class OwnerListMoneyAndFilterTests(TestCase):
         self.client.force_login(make_user_with_access('nomoney', owners='view'))
         response = self.client.get(reverse('owner_list'), {'show': 'owes', 'sort': 'balance'})
         page = response.content.decode()
-        self.assertNotIn('>Balance<', page)
+        self.assertNotIn('owner-sort-balance', page)
+        self.assertNotIn('balance first', page)
         self.assertNotIn('£110.00', page)
         self.assertNotIn('Owes money', page)
         self.assertIn('Email not arriving', page)
@@ -551,6 +552,108 @@ class OwnerListMoneyAndFilterTests(TestCase):
         with CaptureQueriesContext(connection) as many:
             self.client.get(reverse('owner_list'))
         self.assertEqual(len(few.captured_queries), len(many.captured_queries))
+
+
+class OwnerListSortTests(TestCase):
+    """The owner list sorts from its column headers (December 2026): Name
+    A to Z, Horses by number, Balance by amount. A second click turns the
+    order round. The list opens on the most horses first, for every yard."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from invoicing.models import Invoice
+
+        today = timezone.localdate()
+        location = Location.objects.create(name='Top paddock', site='Home')
+        rate = RateType.objects.create(name='Grass', daily_rate=Decimal('5.00'))
+
+        def owner(name, horses, owes=None):
+            person = Owner.objects.create(name=name)
+            for i in range(horses):
+                horse = Horse.objects.create(name=f'{name} horse {i}')
+                OwnershipShare.objects.create(
+                    horse=horse, owner=person, share_percentage=Decimal('100'), is_primary_contact=True)
+                Placement.objects.create(horse=horse, owner=person, location=location, rate_type=rate,
+                                         start_date=today - timedelta(days=5))
+            if owes:
+                Invoice.objects.create(
+                    owner=person, invoice_number=f'S-{person.pk}', period_start=date(2026, 3, 1),
+                    period_end=date(2026, 3, 31), subtotal=Decimal(owes), total=Decimal(owes),
+                    status=Invoice.Status.SENT)
+            return person
+
+        cls.amy = owner('Amy Able', 1, owes='300')
+        cls.ben = owner('Ben Bold', 3, owes='20')
+        cls.cat = owner('Cat Cole', 2)
+        cls.dan = owner('Dan Dale', 3)
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def names(self, **params):
+        return [o.name for o in self.client.get(reverse('owner_list'), params).context['owners']]
+
+    def test_the_list_opens_on_the_most_horses_first(self):
+        # Ben and Dan have 3 each: A to Z between them.
+        self.assertEqual(self.names(), ['Ben Bold', 'Dan Dale', 'Cat Cole', 'Amy Able'])
+
+    def test_fewest_horses_first(self):
+        self.assertEqual(self.names(sort='horses-asc'), ['Amy Able', 'Cat Cole', 'Ben Bold', 'Dan Dale'])
+
+    def test_name_a_to_z_and_z_to_a(self):
+        self.assertEqual(self.names(sort='name'), ['Amy Able', 'Ben Bold', 'Cat Cole', 'Dan Dale'])
+        self.assertEqual(self.names(sort='name-desc'), ['Dan Dale', 'Cat Cole', 'Ben Bold', 'Amy Able'])
+
+    def test_balance_largest_and_smallest_first(self):
+        self.assertEqual(self.names(sort='balance'), ['Amy Able', 'Ben Bold', 'Cat Cole', 'Dan Dale'])
+        self.assertEqual(self.names(sort='balance-asc'), ['Cat Cole', 'Dan Dale', 'Ben Bold', 'Amy Able'])
+
+    def test_an_unknown_sort_gives_the_default(self):
+        self.assertEqual(self.names(sort='nonsense'), self.names())
+
+    def test_a_role_without_invoices_cannot_sort_by_balance(self):
+        self.client.force_login(make_user_with_access('nomoney-sort', owners='view'))
+        self.assertEqual(self.names(sort='balance'), self.names())
+
+    def test_the_headers_link_to_the_next_order(self):
+        response = self.client.get(reverse('owner_list'))
+        columns = response.context['owner_sort_columns']
+        # Horses is in use (most first): a click turns it to fewest first.
+        self.assertTrue(columns['horses']['active'])
+        self.assertEqual(columns['horses']['direction'], 'descending')
+        self.assertEqual(columns['horses']['url'], '?sort=horses-asc')
+        # Another column starts in its own first order.
+        self.assertEqual(columns['name']['url'], '?sort=name')
+        self.assertEqual(columns['balance']['url'], '?sort=balance')
+        page = response.content.decode()
+        self.assertIn('aria-sort="descending"', page)
+        self.assertIn('title="Sort fewest horses first"', page)
+
+    def test_a_second_click_turns_the_order_round_and_back(self):
+        columns = self.client.get(reverse('owner_list'), {'sort': 'name'}).context['owner_sort_columns']
+        self.assertEqual(columns['name']['url'], '?sort=name-desc')
+        self.assertEqual(columns['name']['direction'], 'ascending')
+        self.assertFalse(columns['horses']['active'])
+        # The default needs no ?sort= in the address.
+        self.assertEqual(columns['horses']['url'], reverse('owner_list'))
+        columns = self.client.get(reverse('owner_list'), {'sort': 'name-desc'}).context['owner_sort_columns']
+        self.assertEqual(columns['name']['url'], '?sort=name')
+
+    def test_a_sort_keeps_the_filter_and_search_and_drops_the_page(self):
+        response = self.client.get(reverse('owner_list'), {'search': 'a', 'show': 'owes', 'page': '1'})
+        columns = response.context['owner_sort_columns']
+        self.assertEqual(columns['name']['url'], '?search=a&show=owes&sort=name')
+        # And a filter chip keeps the sort.
+        response = self.client.get(reverse('owner_list'), {'sort': 'name-desc'})
+        chips = {link['label']: link['url'] for link in response.context['owner_filter_links']}
+        self.assertEqual(chips['Owes money'], '?show=owes&sort=name-desc')
+
+    def test_a_phone_has_the_sorts_over_the_cards(self):
+        page = self.client.get(reverse('owner_list')).content.decode()
+        self.assertIn('data-testid="owner-sort-phone"', page)
+        self.assertIn('data-testid="owner-sort-horses-phone"', page)
 
 
 class OwnerPickerTests(TestCase):
