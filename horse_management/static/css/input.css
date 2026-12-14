@@ -949,9 +949,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .popup-footer {
     @apply sticky bottom-0 border-t border-light-sage px-4 py-2 bg-parchment flex justify-end gap-2 z-10;
 }
-/* The link to the full page of a form. The header of the sheet shows it as
-   an icon (popup.js reads its address), so the footer has buttons only. */
-.popup-full-link { display: none; }
 @media (max-width: 639px) {
     .popup-footer { flex-wrap: wrap; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
     .popup-footer > a, .popup-footer > button { flex: 1 1 0%; }
@@ -1073,7 +1070,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 /* The header of the sheet (includes/_popup_sheet.html). */
 .popup-header { @apply grid items-center gap-x-3 px-4 py-2 border-b border-light-sage; grid-template-columns: minmax(0, 1fr); grid-auto-flow: column; }
 .popup-header h2 { @apply text-lg font-semibold text-charcoal truncate; }
-.popup-tools { display: none; }
 .popup-close { @apply -mr-2; }
 /* The arrows to the record before and after (includes/_popup_sheet.html).
    A phone: the arrows and "2 of 5", beside Close. From `sm`: the names too. */
@@ -1089,12 +1085,11 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 @media (min-width: 640px) {
     .popup-header {
         @apply px-5 pt-3 pb-3 border-b-0;
-        grid-template-columns: auto minmax(0, 1fr) auto;
-        grid-template-areas: "close steps tools" "title title title";
+        grid-template-columns: auto minmax(0, 1fr);
+        grid-template-areas: "close steps" "title title";
         row-gap: 0.5rem;
     }
     .popup-header h2 { grid-area: title; font-size: 1.5rem; line-height: 2rem; letter-spacing: -0.01em; }
-    .popup-tools { grid-area: tools; @apply flex items-center gap-1 -mr-2; }
     .popup-close { grid-area: close; @apply -ml-2 mr-0; }
     .popup-stepper { grid-area: steps; justify-self: start; }
     .popup-step-name { display: inline; }

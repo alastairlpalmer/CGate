@@ -1111,6 +1111,9 @@ class HealthRecordSuccessUrlMixin:
 class VaccinationCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'vaccination_type', 'date_given')
+    # The Vet box has "Add new vet", as in the full form.
+    popup_custom_field = 'vet'
+    popup_custom_field_template = 'health/partials/_vet_field.html'
     feature = 'health'
     model = Vaccination
     form_class = VaccinationForm
@@ -1138,6 +1141,9 @@ class VaccinationCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordS
 class VaccinationUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixin, UpdateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'vaccination_type', 'date_given')
+    # The Vet box has "Add new vet", as in the full form.
+    popup_custom_field = 'vet'
+    popup_custom_field_template = 'health/partials/_vet_field.html'
     feature = 'health'
     model = Vaccination
     form_class = VaccinationForm

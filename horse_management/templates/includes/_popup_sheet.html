@@ -22,6 +22,10 @@ Add `data-popup-accent` to a trigger and the panel gets the accent
 outline (`popup-panel-accent`): a thick brand-coloured border and a
 tinted header, for sheets that act on many records at once (the bulk
 action form) and must not be mistaken for the page behind them.
+
+The sheet has no link to the full page of a form (December 2026). All of
+a form is in the sheet, and the body scrolls. A form whose page has more
+than its short form shows the page here (PopupFormMixin.popup_full_page).
 {% endcomment %}
 <div x-data x-show="$store.popup.open" x-cloak
      class="popup-wrap fixed inset-0 z-[60] flex items-end sm:items-stretch justify-center sm:justify-end p-0 sm:p-3"
@@ -54,7 +58,7 @@ action form) and must not be mistaken for the page behind them.
         </div>
 
         <!-- Header. A phone: the title, then Close. From `sm`: Close at the
-             top left, the tools at the top right, and a large title below
+             top left, and a large title below
              (styles: .popup-header in input.css). -->
         <div class="popup-header shrink-0">
             <h2 id="popup-title" x-text="$store.popup.title"></h2>
@@ -71,14 +75,6 @@ action form) and must not be mistaken for the page behind them.
                     <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                 </button>
             </nav>
-            <div class="popup-tools">
-                <a x-show="$store.popup.fullHref" :href="$store.popup.fullHref" hx-boost="false"
-                   class="btn-icon" title="Open the full form" aria-label="Open the full form" data-testid="popup-full-form">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9m11.25-5.25v4.5m0-4.5h-4.5m4.5 0L15 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15m11.25 5.25v-4.5m0 4.5h-4.5m4.5 0L15 15"/>
-                    </svg>
-                </a>
-            </div>
             <button type="button" class="btn-icon popup-close" aria-label="Close" @click="$store.popup.close()">
                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>

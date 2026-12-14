@@ -229,7 +229,10 @@ class PlacementEditSheetTests(Phase5TestCase):
         url = reverse('placement_update', args=[self.placement.pk])
         response = self.client.get(url, **POPUP)
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, 'includes/popup_form.html')
+        # The page of the form, in the sheet: "Delete Placement" is only there.
+        self.assertTemplateNotUsed(response, 'includes/popup_form.html')
+        self.assertContains(response, 'class="popup-page"')
+        self.assertContains(response, reverse('placement_delete', args=[self.placement.pk]))
         response = self.client.post(url, {
             'horse': self.horse.pk, 'owner': self.owner.pk, 'location': self.other_location.pk,
             'rate_type': self.rate.pk, 'start_date': self.placement.start_date.isoformat(),

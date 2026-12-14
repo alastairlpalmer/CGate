@@ -4,6 +4,10 @@ actions, Charge, and Owner/Location edit served inside the pop-up sheet.
 Each view keeps its full page outside the sheet; inside it (HX-Target:
 popup-body) it renders the generic partial, re-renders it on errors, and
 answers a valid save with 204 + popup:saved.
+
+The sheet has no link to the full page. A form whose page has more than
+the generic partial shows its page in the sheet (popup_full_page): Add
+charge and Edit location here.
 """
 
 from datetime import timedelta
@@ -22,6 +26,12 @@ from health.models import (
 from health.views import health_tab_url
 
 POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
+# The views that show their page in the sheet (PopupFormMixin.popup_full_page).
+FULL_PAGE = {'charge_create', 'location_update'}
+
+
+def _name(spec):
+    return spec[0] if isinstance(spec, tuple) else spec
 
 
 def _first_choice(form_class, field_name, **form_kwargs):
@@ -82,7 +92,8 @@ class PopupGenericFormTestCase(TestCase):
             # A visit for an injury can have no reason (docs/INJURY_CARE_PLAN.md, 2.3): the date is needed.
             }, {'date': ''}),
             ('charge_create', q, ExtraCharge, {
-                'horse': self.horse.pk, 'owner': self.owner.pk,
+                # The page of the form: the horses are ticks.
+                'horses': [self.horse.pk], 'owner': self.owner.pk,
                 'charge_type': _first_choice(ExtraChargeForm, 'charge_type'),
                 'date': today, 'description': 'Rug wash', 'amount': '12.50',
             }, {'amount': ''}),
@@ -111,12 +122,19 @@ class PopupGenericFormTests(PopupGenericFormTestCase):
             with self.subTest(url=url):
                 response = self.client.get(url, **POPUP)
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, 'includes/popup_form.html')
                 self.assertNotContains(response, '<html')
+                # The sheet has no link to the full page of the form.
+                self.assertNotContains(response, 'Open the full form')
+                self.assertNotContains(response, 'popup-full-link')
+                if _name(spec) in FULL_PAGE:
+                    self.assertTemplateNotUsed(response, 'includes/popup_form.html')
+                    self.assertContains(response, 'class="popup-page"')
+                    self.assertContains(response, 'form-footer')
+                    continue
+                self.assertTemplateUsed(response, 'includes/popup_form.html')
                 self.assertContains(response, f'hx-post="{url}"')
                 self.assertContains(response, 'hx-target="#popup-body"')
                 self.assertContains(response, 'popup-footer')
-                self.assertContains(response, 'Open the full form')
                 if query:
                     # ?horse= deep link: the picker becomes a hidden field
                     self.assertContains(response, f'<input type="hidden" name="horse" value="{self.horse.pk}">')
@@ -154,7 +172,10 @@ class PopupGenericFormTests(PopupGenericFormTestCase):
                 before = model.objects.count()
                 response = self.client.post(url, {**data, **bad}, **POPUP)
                 self.assertEqual(response.status_code, 200)
-                self.assertTemplateUsed(response, 'includes/popup_form.html')
+                if _name(spec) in FULL_PAGE:
+                    self.assertContains(response, 'class="popup-page"')
+                else:
+                    self.assertTemplateUsed(response, 'includes/popup_form.html')
                 self.assertContains(response, 'This field is required')
                 self.assertNotIn('HX-Trigger', response)
                 self.assertEqual(model.objects.count(), before)
@@ -183,8 +204,9 @@ class PopupGenericFormTests(PopupGenericFormTestCase):
         self.assertEqual(self.client.get(reverse('vaccination_create'), **POPUP).status_code, 200)
 
     def test_multipart_forms_declare_the_encoding(self):
+        # The page of a form in the sheet: htmx reads the enctype of the form.
         response = self.client.get(reverse('charge_create'), **POPUP)
-        self.assertContains(response, 'hx-encoding="multipart/form-data"')
+        self.assertContains(response, 'enctype="multipart/form-data"')
         response = self.client.get(reverse('vaccination_create'), **POPUP)
         self.assertNotContains(response, 'hx-encoding=')
 

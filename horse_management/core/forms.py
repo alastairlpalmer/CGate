@@ -969,11 +969,12 @@ class HorseForm(forms.ModelForm):
 
 
 class QuickHorseForm(HorseForm):
-    """The day-to-day subset of HorseForm for the pop-up sheet.
+    """HorseForm for the pop-up sheet: each field of the full Edit page
+    but "Active" (and the same validation, via inheritance).
 
-    Profile picture, dam/sire, breeding text and ownership shares stay on
-    the full Edit page; everything else (and the same validation, via
-    inheritance) is here.
+    The sheet has no link to the full page (December 2026), so the
+    profile picture, breeder, dam, sire and lineage notes are here too.
+    Owners are changed in the Owners pop-up, as on the full page.
     """
 
     class Meta(HorseForm.Meta):
@@ -981,9 +982,10 @@ class QuickHorseForm(HorseForm):
         # closes the stay too (UX review D2). The full edit page keeps it.
         fields = [
             'name', 'registered_name', 'sex', 'color', 'date_of_birth',
-            'country_of_birth', 'breed', 'markings',
+            'country_of_birth', 'breed', 'markings', 'breeder',
+            'dam_name', 'sire_name', 'photo',
             'passport_number', 'passport_issuer', 'has_passport',
-            'microchip', 'ueln', 'notes',
+            'microchip', 'ueln', 'breeding', 'notes',
         ]
 
     def _update_errors(self, errors):

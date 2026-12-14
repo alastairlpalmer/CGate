@@ -1,0 +1,45 @@
+{% comment %}
+The Vet box of a vaccination, with "Add new vet": type a name and the vet
+is made and selected (health.views.quick_add_vet). In the full form
+(health/vaccination_form.html) and in the pop-up sheet
+(PopupFormMixin.popup_custom_field). Context: form.
+{% endcomment %}
+<div x-data="{ adding: false }">
+    <label for="{{ form.vet.id_for_label }}" class="text-sm font-medium text-charcoal">Vet</label>
+    <div class="input-group">
+        {{ form.vet }}
+        <button type="button"
+                @click="adding = !adding"
+                class="input-group-button text-sm"
+                title="Add new vet"
+                :aria-label="adding ? 'Cancel adding vet' : 'Add new vet'">
+            <span x-text="adding ? '✕' : '+'"></span>
+        </button>
+    </div>
+    {% if form.vet.errors %}
+      <p id="{{ form.vet.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.vet.errors.0 }}</p>
+    {% endif %}
+
+    <!-- Inline add vet -->
+    <div x-show="adding" x-cloak class="mt-2 flex gap-2">
+        <input type="text" id="new-vet-name" placeholder="Vet name" class="form-input flex-1">
+        <button type="button"
+                class="btn-primary px-3 py-1.5 text-sm"
+                onclick="
+                  const name = document.getElementById('new-vet-name').value.trim();
+                  if (!name) return;
+                  fetch('{% url 'quick_add_vet' %}', {
+                    method: 'POST',
+                    headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/x-www-form-urlencoded'},
+                    body: 'vet_name=' + encodeURIComponent(name)
+                  })
+                  .then(r => r.text())
+                  .then(html => {
+                    const sel = document.getElementById('{{ form.vet.id_for_label }}');
+                    sel.insertAdjacentHTML('beforeend', html);
+                    sel.value = sel.options[sel.options.length - 1].value;
+                    document.getElementById('new-vet-name').value = '';
+                  });
+                ">Add</button>
+    </div>
+</div>
