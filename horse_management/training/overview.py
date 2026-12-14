@@ -215,11 +215,15 @@ def _horse_url(horse_id):
 
 # ─── Today ───────────────────────────────────────────────────────────
 
-def today_block(today, lot_days):
+def today_block(today, lot_days, *, free=True):
     rows = list(
         Activity.objects.filter(lot_day__in=lot_days)
         .select_related('horse', 'rider').order_by('position', 'pk')
     )
+    if free:
+        # Horses on the board in no lot (planner phase 3): in Riders and in
+        # Not going out, though in no lot's count.
+        rows += list(board.free_rows(today))
     by_day = {}
     for row in rows:
         by_day.setdefault(row.lot_day_id, []).append(row)
@@ -388,7 +392,7 @@ def build(today, *, lot=None, show_health=False):
     lot_days = board.board_days(today)
     if lot is not None:
         lot_days = [ld for ld in lot_days if ld.lot_id == lot.pk]
-    today_data = today_block(today, lot_days)
+    today_data = today_block(today, lot_days, free=lot is None)
     rest = not_in_work(today, scope=scope, show_health=show_health, large=large)
 
     # One read of the horses in work and their records, for Needs attention

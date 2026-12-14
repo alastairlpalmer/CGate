@@ -32,7 +32,7 @@ A planned row dated today or earlier can be confirmed here.
     {% if training_card.today_row %}
     <p class="px-4 pt-2 text-sm">
         <span class="text-sage">Today:</span>
-        <a href="{% url 'training_board' %}#lot-day-{{ training_card.today_row.lot_day_id }}" class="link tap-pad">{{ training_card.today_row.lot_day.lot.name }}</a>,
+        {% if training_card.today_row.lot_day_id %}<a href="{% url 'training_board' %}#lot-day-{{ training_card.today_row.lot_day_id }}" class="link tap-pad">{{ training_card.today_row.lot_day.lot.name }}</a>,{% else %}<a href="{% url 'training_board' %}" class="link tap-pad">No lot</a>,{% endif %}
         {{ training_card.today_row.work_type.name }}
         {% include 'training/_status_badge.html' with activity=training_card.today_row %}
     </p>

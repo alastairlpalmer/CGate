@@ -69,11 +69,18 @@ async function run(kind) {
     const listA = page.locator(`[data-drop][data-lot-day="${d.lotA}"]`);
     const listB = page.locator(`[data-drop][data-lot-day="${d.lotB}"]`);
     await listB.scrollIntoViewIfNeeded();
+    const history = await page.evaluate(() => window.history.length);
     await drag(page, listA.locator(`[data-item]`).first().locator('[data-grip]'), listB.locator('[data-item]').first());
     await settle(page);
     check(t('a drag puts the horse in the other lot'), row(h0, d.day).split(' ')[0] === d.lotB, row(h0, d.day));
     const toast = page.locator('#toast-container');
     check(t('a message says where it went, with Undo'), (await toast.innerText()).includes(': Plan D B') && await toast.locator('button', { hasText: 'Undo' }).isVisible());
+    check(t('a move adds no entry to the browser history'), await page.evaluate(() => window.history.length) === history);
+    check(t('after a move the focus is on the moved horse'), await page.evaluate(() => {
+      const el = document.activeElement;
+      return !!(el && el.matches('[data-grip]') && el.closest('[data-item]').textContent.includes('Planner D0'));
+    }));
+    check(t('the board is not left dimmed'), await page.evaluate(() => !document.querySelector('[data-planner].is-saving')));
     await shot('1-dragged');
     await toast.locator('button', { hasText: 'Undo' }).click();
     await settle(page);
@@ -84,6 +91,10 @@ async function run(kind) {
     await settle(page);
     const item = page.locator(`[data-item][data-row]`, { has: page.locator(`text=Planner D1`) }).first();
     await item.locator('[data-grip]').click();
+    await item.locator('[data-grip]').click();
+    check(t('a second tap on the same grip stops the choice'), (await page.locator('[data-put], [data-choose-hint]').count()) === 0);
+    await item.locator('[data-grip]').click();
+    check(t('the choice is said in the planner, not as a message'), await page.locator('[data-choose-hint]').isVisible());
     const put = page.locator(`[data-drop][data-who="${d.riderB}"] + [data-put]`);
     check(t('tap on the grip shows Put here on each rider'), await put.isVisible() && (await page.locator('[data-put]').count()) > 2);
     await shot('2-choosing');
@@ -128,8 +139,12 @@ async function run(kind) {
   } else {
     await board('lot');
     await settle(page);
-    const bound = await page.evaluate(() => [...document.querySelectorAll('[data-drop]')].some((l) => window.Sortable && window.Sortable.get(l)));
-    check(t('no drag on a phone (PL4)'), !bound);
+    await page.waitForTimeout(300);
+    const live = await page.evaluate(() => [...document.querySelectorAll('[data-drop]')].some((l) => {
+      const s = window.Sortable && window.Sortable.get(l);
+      return s && !s.option('disabled');
+    }));
+    check(t('no drag on a phone (PL4)'), !live);
     const listA = page.locator(`[data-drop][data-lot-day="${d.lotA}"]`);
     const grip = listA.locator('[data-item]').first().locator('[data-grip]');
     const box = await grip.boundingBox();

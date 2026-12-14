@@ -12,7 +12,7 @@ Not planned: horses in work, on the yard, with no row on this date's board
         <li class="planner-item" data-item data-horse="{{ horse.pk }}" data-name="{{ horse.name }}">
             {% if can_change %}<button type="button" class="planner-grip" data-grip aria-label="Move {{ horse.name }}" title="Drag, or tap then tap where it goes"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg></button>
             
-            <a href="{% url 'training_board_place' day.isoformat %}?horse={{ horse.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{% url 'training_board_place' day.isoformat %}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+            <a href="{{ place_url }}?horse={{ horse.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{{ place_url }}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                data-popup-title="Plan {{ horse.name }}, {{ day|date:'D j M' }}" class="planner-chip">
                 <span class="planner-chip-name">{{ horse.name }}</span><span class="planner-chip-act">Plan</span>
             </a>

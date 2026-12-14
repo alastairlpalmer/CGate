@@ -75,7 +75,7 @@ def build(day, *, today):
         counts.setdefault(row['lot_day_id'], {})[row['status']] = row['n']
     on_week = {ld.lot_id for ld in lot_days}
     lots = list(
-        Lot.objects.filter(Q(is_active=True) | Q(pk__in=on_week)).select_related('usual_work_type')
+        Lot.objects.filter(Q(is_active=True, one_day=False) | Q(pk__in=on_week)).select_related('usual_work_type')
         .annotate(size=Count('members', filter=Q(members__horse__is_active=True)))
         .order_by('position', 'name')
     )

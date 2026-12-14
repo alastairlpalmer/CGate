@@ -244,3 +244,45 @@ Departures from the plan:
 | Q10 | Work in no lot that is not confirmed after its date is not a "Not confirmed" lot on the dashboard. The horse's own facts still say "N days not confirmed". | The dashboard item is for a lot. |
 | Q11 | A fault found in the browser test, fixed: after a pop-up saved, the board had no drag until a reload. The pop-up swaps the page by hand; the planner now starts again from the shared hook (`Yardway.afterMainSwap`), and its script loads with `defer` so that the hook is there first. This was there since phase 2, for every pop-up on the board. | `static/js/planner_drag.js`, `board.html` |
 | Q12 | An empty lot has a dashed drop box, 52 px high. | An empty list had no height, so a horse could not be dropped in it. |
+
+## 11. Review: bugs and speed (14 Dec 2026)
+
+A second review of the planner, after phase 3. Two reviews ran: one of the server code, one of the script and the templates (in a browser). Each bug below has a test.
+
+### Server bugs fixed
+
+| # | Bug | Fix | Where |
+|---|---|---|---|
+| R1 | A drop from a stale tray (the horse was on the board already) gave an Undo that deleted the horse's row. | Undo puts back the row that was there. | `views.board_place` |
+| R2 | Two drops of the same horse at the same time could make two rows. | `place` locks the horse first. | `planner.place` |
+| R3 | A new board (from lots or the week plan) added a horse a second time when it was planned in no lot. | The start skips horses on the board already. | `board._start_rows` |
+| R4 | A copy of a board lost a horse that was in a one-day lot (the one-day lot is not copied). | The horse goes into its standing lot. | `board._rows_from_copy` |
+| R5 | One-day lots were offered as standing lots: the horse's training form, Add horses, Move to lot, Add lot to board, the week plan, the Plan tab. | These lists show standing lots only. | `forms`, `plan`, `views` |
+| R6 | Add horse to a lot made a second row for a horse planned in no lot. | It moves the no-lot row into the lot. | `board.add_horses` |
+| R7 | A Done row in no lot could be moved into a lot. | Refused: only planned work moves. | `planner.place` |
+| R8 | The Overview and the horse's Training card did not show a horse planned in no lot. | Both show it, as "No lot". | `overview.today_block`, `horse.training_card` |
+
+### Script and template bugs fixed
+
+| # | Bug | Fix |
+|---|---|---|
+| R9 | When the board did not refresh after a save, the board stayed dimmed and took no taps. The message said "not saved", but it was saved, and there was no Undo. | The board is never left dimmed. The message says the save and the refresh apart, with Undo. |
+| R10 | Each move and each Undo added an entry to the browser history. | The refresh does not push the address (`hx-push-url="false"` on the planner). |
+| R11 | On a computer, a second tap on the same grip did not stop the choice. | The drag has its own class (`is-drag-chosen`); the chosen horse is kept in the script. |
+| R12 | After "Put here" or Undo, the keyboard focus went to the top of the page. | The focus goes to the moved horse's grip. |
+| R13 | Drag stayed on when the window became narrow, and stayed off when it became wide (PL4). | Drag follows the width (`matchMedia`). |
+| R14 | "Choose where X goes" stayed 10 seconds after the choice, and took the place of the last move's Undo. | It is a hint in the planner, not a message, and goes with the choice. |
+| R15 | With no script, each grip was a button that did nothing. | The grips show when the script has started. |
+| R16 | A comment in `board.html` over two lines showed as text on the page. | Two one-line comments. |
+
+### Speed
+
+119 horses on today's board, 7,000 records. The times are for the whole page on the server.
+
+| Page | Before | After | What changed |
+|---|---|---|---|
+| Board, By lot | 245 ms, 35 queries | about 185 ms, 30 queries | The per-row "Move to" forms are gone (Move or give, drag and tap then tap do it). Each row's links are made from one pattern, not 18 `{% url %}` look-ups a row (2,137 on the page). The lot members are read in one query. |
+| Board, By rider | not measured | 150 to 180 ms | The same row links. |
+| Board, Riders × lots | not measured | 135 to 170 ms | The same row links. |
+
+Tests: 7 more server tests (`ReviewFixTests`), and the browser test has 24 checks (5 more).

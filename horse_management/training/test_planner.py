@@ -391,3 +391,69 @@ class InAndOutOfALotTests(Base):
         board.mark_lot_done(self.lot1, user=self.user, today=self.today)
         with self.assertRaises(planner.PlaceError):
             planner.place(self.today, user=self.user, activity=self.row('Ballybrook'), lot_day=planner.NO_LOT)
+
+
+class ReviewFixTests(Base):
+    """Bugs found in the planner review of 2026-12-14 (plan, section 11)."""
+
+    def json(self, **data):
+        return self.client.post(self.place_url(), data, HTTP_ACCEPT='application/json')
+
+    def test_undo_of_a_stale_tray_drop_does_not_delete_the_existing_row(self):
+        row = self.row('Quill')            # on the board already, in lot 2
+        answer = self.json(horse=self.horses['Quill'].pk, lot_day=self.lot1.pk).json()
+        self.assertTrue(answer['ok'])
+        self.assertNotIn('remove', answer['undo'])
+        self.json(**answer['undo'])
+        row.refresh_from_db()
+        self.assertEqual(row.lot_day, self.lot2)
+
+    def test_start_skips_a_horse_planned_in_no_lot(self):
+        tomorrow = self.today + timezone.timedelta(days=1)
+        planner.place(tomorrow, user=self.user, horse=self.horses['Quill'], lot_day=planner.NO_LOT, who='')
+        board.start_board(tomorrow, user=self.user, source='lots')
+        self.assertEqual(Activity.objects.filter(horse=self.horses['Quill'], date=tomorrow).count(), 1)
+
+    def test_copy_keeps_a_horse_that_was_in_a_one_day_lot(self):
+        light = Lot.objects.create(name='Light', usual_work_type=self.canter, one_day=True)
+        light_day = board.add_lot_to_board(light, self.today, user=self.user)
+        planner.place(self.today, user=self.user, activity=self.row('Quill'), lot_day=light_day)
+        tomorrow = self.today + timezone.timedelta(days=1)
+        board.start_board(tomorrow, user=self.user, source='copy')
+        row = Activity.objects.get(horse=self.horses['Quill'], date=tomorrow)
+        self.assertEqual(row.lot_day.lot, self.second)        # its standing lot
+
+    def test_one_day_lots_are_not_standing_choices(self):
+        light = Lot.objects.create(name='Light', usual_work_type=self.canter, one_day=True)
+        from training.forms import HorseTrainingForm
+        self.assertNotIn(light, HorseTrainingForm().fields['lot'].queryset)
+        from training import plan
+        lots = [row['lot'] if isinstance(row, dict) else getattr(row, 'lot', row) for row in plan.build(self.today, today=self.today).get('lots', [])]
+        self.assertNotIn(light, lots)
+        self.assertEqual(self.client.get(reverse('training_lot_week_plan', args=[light.pk])).status_code, 404)
+
+    def test_add_horse_to_a_lot_moves_its_row_in_no_lot(self):
+        quill = self.row('Quill')
+        planner.place(self.today, user=self.user, activity=quill, lot_day=planner.NO_LOT)
+        board.add_horses(self.lot1, [self.horses['Quill']], user=self.user)
+        self.assertEqual(Activity.objects.filter(horse=self.horses['Quill'], date=self.today).count(), 1)
+        quill.refresh_from_db()
+        self.assertEqual(quill.lot_day, self.lot1)
+
+    def test_done_work_in_no_lot_does_not_move_into_a_lot(self):
+        quill = self.row('Quill')
+        planner.place(self.today, user=self.user, activity=quill, lot_day=planner.NO_LOT)
+        Activity.objects.filter(pk=quill.pk).update(status='done')
+        quill.refresh_from_db()
+        with self.assertRaises(planner.PlaceError):
+            planner.place(self.today, user=self.user, activity=quill, lot_day=self.lot1)
+
+    def test_overview_and_horse_card_show_a_horse_in_no_lot(self):
+        quill = self.row('Quill')
+        planner.place(self.today, user=self.user, activity=quill, lot_day=planner.NO_LOT, who=str(self.jo.pk))
+        # The horse page shows the card only for a horse with a done record.
+        Activity.objects.create(horse=self.horses['Quill'], date=self.today - timezone.timedelta(days=1),
+                                work_type=self.hack, status=Activity.Status.DONE)
+        riders = dict(self.client.get(reverse('training_home')).context['today_data']['riders'])
+        self.assertIn('Quill', riders.get('Jo', []))
+        self.assertContains(self.client.get(reverse('horse_detail', args=[self.horses['Quill'].pk])), 'No lot')

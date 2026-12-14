@@ -1,6 +1,6 @@
 {# Done for one horse in the rider views (planner phase 3): a rider marks their own horses. #}
 {% if can_change and row.can_mark_done and not row.left_before %}
-<form method="post" action="{% url 'training_activity_mark' row.pk %}" class="shrink-0 flex">
+<form method="post" action="{{ row.u.mark }}" class="shrink-0 flex">
     {% csrf_token %}
     <input type="hidden" name="action" value="done">
     <input type="hidden" name="next" value="{{ board_url }}">

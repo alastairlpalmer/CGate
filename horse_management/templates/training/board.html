@@ -120,7 +120,7 @@
     {% if view == 'grid' %}<p class="text-xs text-sage sm:hidden">Riders × lots is for a wider screen. Turn the phone, or choose By rider.</p>{% endif %}
     {% endif %}
 
-    <div class="{% if tray %}planner-layout{% endif %}"{% if can_change and planning %} data-planner data-view="{{ view }}" data-place-url="{% url 'training_board_place' day.isoformat %}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
+    <div class="{% if tray %}planner-layout{% endif %}"{% if can_change and planning %} data-planner hx-push-url="false" data-view="{{ view }}" data-place-url="{{ place_url }}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
     {% if tray %}{% include 'training/partials/planner_tray.html' %}{% endif %}
     <div class="min-w-0">
     {% if view == 'rider' %}{% include 'training/partials/planner_riders.html' %}
@@ -191,10 +191,10 @@
                     {% if can_change %}<button type="button" class="planner-grip" data-grip aria-label="Move {{ row.horse.name }}" title="Drag, or tap then tap where it goes"><svg class="w-4 h-4" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="3.5" r="1.3"/><circle cx="10.5" cy="3.5" r="1.3"/><circle cx="5.5" cy="8" r="1.3"/><circle cx="10.5" cy="8" r="1.3"/><circle cx="5.5" cy="12.5" r="1.3"/><circle cx="10.5" cy="12.5" r="1.3"/></svg></button>{% endif %}
                     <span class="w-5 shrink-0 text-right text-sm text-sage tabular-nums">{{ forloop.counter }}</span>
                     {% if can_change %}
-                    <a href="{% url 'training_activity_update' row.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_activity_update' row.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                    <a href="{{ row.u.update }}?next={{ board_url|urlencode }}" hx-get="{{ row.u.update }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                        data-popup-title="{{ row.horse.name }}, {{ day|date:'D j M' }}" class="lot-row-main">
                     {% else %}
-                    <a href="{% url 'training_horse_profile' row.horse.pk %}" class="lot-row-main">
+                    <a href="{{ row.u.profile }}" class="lot-row-main">
                     {% endif %}
                         <span class="lot-row-name">
                             <span class="font-medium text-charcoal truncate">{{ row.horse.name }}</span>
@@ -220,14 +220,14 @@
                     {% if can_change %}
                     <span class="flex items-center gap-1 shrink-0">
                         {% if row.can_mark_done and not row.left_before %}
-                        <form method="post" action="{% url 'training_activity_mark' row.pk %}">
+                        <form method="post" action="{{ row.u.mark }}">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="done">
                             <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ lot_day.pk }}">
                             <button type="submit" class="btn-secondary btn-sm px-3" aria-label="Mark {{ row.horse.name }} done">Done</button>
                         </form>
                         {% elif row.status == 'not_done' %}
-                        <form method="post" action="{% url 'training_activity_mark' row.pk %}">
+                        <form method="post" action="{{ row.u.mark }}">
                             {% csrf_token %}
                             <input type="hidden" name="action" value="planned">
                             <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ lot_day.pk }}">
@@ -241,7 +241,7 @@
                             <div x-show="open" x-cloak class="row-menu">
                                 {% if row.status == 'planned' %}
                                 <button type="button" class="row-menu-item" x-show="!why" @click="why = true">Did not work&hellip;</button>
-                                <form x-show="why" x-cloak method="post" action="{% url 'training_activity_mark' row.pk %}">
+                                <form x-show="why" x-cloak method="post" action="{{ row.u.mark }}">
                                     {% csrf_token %}
                                     <input type="hidden" name="action" value="not_done">
                                     <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ lot_day.pk }}">
@@ -253,7 +253,7 @@
                                 {% endif %}
                                 <div x-show="!why">
                                 {% if row.status == 'done' %}
-                                <form method="post" action="{% url 'training_activity_mark' row.pk %}">
+                                <form method="post" action="{{ row.u.mark }}">
                                     {% csrf_token %}
                                     <input type="hidden" name="action" value="undo_done">
                                     <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ lot_day.pk }}">
@@ -265,22 +265,16 @@
                                 <a href="{% url 'vet_visit_create' %}?horse={{ row.horse.pk }}" hx-get="{% url 'vet_visit_create' %}?horse={{ row.horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Vet visit for {{ row.horse.name }}" class="row-menu-item">Record a vet visit</a>
                                 {% endif %}
                                 {% if can_record_health %}
-                                <a href="{% url 'injury_create' row.horse.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'injury_create' row.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ row.horse.name }}" class="row-menu-item">Record an injury</a>
+                                <a href="{{ row.u.injury }}?next={{ board_url|urlencode }}" hx-get="{{ row.u.injury }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Injury for {{ row.horse.name }}" class="row-menu-item">Record an injury</a>
                                 {% endif %}
-                                <a href="{% url 'training_note_create' row.horse.pk %}?next={{ board_url|urlencode }}" hx-get="{% url 'training_note_create' row.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Note about {{ row.horse.name }}" class="row-menu-item">Add a note about {{ row.horse.name }}</a>
-                                <a href="{% url 'training_horse_profile' row.horse.pk %}" class="row-menu-item">Training profile</a>
-                                <a href="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{% url 'training_board_place' day.isoformat %}?row={{ row.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                                <a href="{{ row.u.note }}?next={{ board_url|urlencode }}" hx-get="{{ row.u.note }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Note about {{ row.horse.name }}" class="row-menu-item">Add a note about {{ row.horse.name }}</a>
+                                <a href="{{ row.u.profile }}" class="row-menu-item">Training profile</a>
+                                <a href="{{ place_url }}?row={{ row.pk }}&amp;next={{ board_url|urlencode }}" hx-get="{{ place_url }}?row={{ row.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                                    data-popup-title="Move or give {{ row.horse.name }}" class="row-menu-item">Move or give to a rider&hellip;</a>
-                                {% for other in lot_day.other_days %}
-                                <form method="post" action="{% url 'training_activity_move' row.pk %}">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="lot_day" value="{{ other.pk }}">
-                                    <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ other.pk }}">
-                                    <button type="submit" class="row-menu-item">Move to {{ other.lot.name }}</button>
-                                </form>
-                                {% endfor %}
+                                {# "Move to" each lot was one form a row for each lot: "Move or give", #}
+                                {# drag and tap then tap do it now (planner plan, section 11). #}
                                 {# A confirm: the record and anything typed on it go, with no Undo. #}
-                                <form method="post" action="{% url 'training_activity_delete' row.pk %}"
+                                <form method="post" action="{{ row.u.delete }}"
                                       hx-confirm="Remove {{ row.horse.name }} from this date? The record and its notes are deleted.">
                                     {% csrf_token %}
                                     <input type="hidden" name="next" value="{{ board_url }}#lot-day-{{ lot_day.pk }}">

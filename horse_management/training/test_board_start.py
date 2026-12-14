@@ -125,10 +125,11 @@ class PreviewIsWhatStartMakesTests(Base):
         self.assertFalse(board.start_board(self.today, user=self.user, source='week_plan').created)
 
     def test_the_queries_do_not_grow_with_the_horses(self):
-        with self.assertNumQueries(9):
+        # 10: one is the horses already on the board in no lot (planner phase 3).
+        with self.assertNumQueries(10):
             board.preview_board(self.today, 'lots')
         services.add_to_lot(self.second, [Horse.objects.create(name=f'Horse {i}') for i in range(25)])
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             board.preview_board(self.today, 'lots')
 
 
