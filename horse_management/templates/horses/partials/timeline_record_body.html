@@ -2,16 +2,16 @@
 {% comment %}
 The details of a Timeline row of the full record (core/horse_record.py,
 docs/HORSE_TIMELINE_RECORD.md): a Diary note, a training note, the photos
-of a day, a measurement, a document, a departure.
+of a day, a measurement, a document, a departure. Who added the row is in
+its head (timeline_added_by.html), not here.
 Needs: event, horse, feature_access.
 {% endcomment %}
 {% if event.type == 'note' %}
 <p class="text-charcoal break-words" data-testid="timeline-note">{{ event.obj.text|linebreaksbr }}</p>
-<p class="text-sage text-xs mt-0.5">{% if event.obj.author %}{{ event.obj.author }} &middot; {% endif %}{{ event.obj.created_at|date:"H:i" }}</p>
+<p class="text-sage text-xs mt-0.5">{{ event.obj.created_at|date:"H:i" }}</p>
 
 {% elif event.type == 'training_note' %}
 <p class="text-charcoal break-words" data-testid="timeline-training-note">{{ event.obj.text|linebreaksbr }}</p>
-{% if event.obj.created_by %}<p class="text-sage text-xs mt-0.5">{{ event.obj.created_by.get_full_name|default:event.obj.created_by.get_username }}</p>{% endif %}
 
 {% elif event.type == 'photos' %}
 <p class="text-charcoal font-medium">{{ event.obj.label }}</p>
@@ -29,7 +29,7 @@ Needs: event, horse, feature_access.
 
 {% elif event.type == 'document' %}
 <p class="text-charcoal font-medium"><a href="{% url 'document_open' event.obj.pk %}" target="_blank" rel="noopener" class="link" hx-boost="false">{{ event.obj.title }}</a></p>
-<p class="text-sage text-xs mt-0.5">{{ event.obj.get_doc_type_display }} &middot; added{% if event.obj.uploaded_by %} by {{ event.obj.uploaded_by.get_full_name|default:event.obj.uploaded_by.get_username }}{% endif %}{% if event.obj.expiry_date %} &middot; expires {{ event.obj.expiry_date|date:"j M Y" }}{% endif %}</p>
+<p class="text-sage text-xs mt-0.5">{{ event.obj.get_doc_type_display }}{% if event.obj.expiry_date %} &middot; expires {{ event.obj.expiry_date|date:"j M Y" }}{% endif %}</p>
 
 {% elif event.type == 'departure' %}
 <p class="text-charcoal font-medium">Left {{ event.obj.location.name }}</p>

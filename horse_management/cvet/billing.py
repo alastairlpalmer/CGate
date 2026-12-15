@@ -297,6 +297,7 @@ def send_note_to_yard(note, link):
                     records.append(Vaccination.objects.create(
                         horse=note.horse, vaccination_type=vaccination_type, date_given=note.seen_on,
                         vet=link.service_provider, cost=cost_of([line]), notes=source,
+                        created_by=note.author,
                     ))
                 else:
                     other.append(line)
@@ -314,7 +315,7 @@ def send_note_to_yard(note, link):
                 visit_record = VetVisit.objects.create(
                     horse=note.horse, date=note.seen_on, vet=link.service_provider,
                     reason=(reason or 'Vet visit')[:500], follow_up_date=follow_up,
-                    cost=cost_of(other), notes=source,
+                    cost=cost_of(other), notes=source, created_by=note.author,
                 )
                 records.append(visit_record)
                 made['vet_visit'] = visit_record.pk

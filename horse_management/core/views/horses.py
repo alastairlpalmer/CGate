@@ -1263,7 +1263,9 @@ def build_horse_timeline(
             continue
         seen.add(key)
         event['attention'] = obj.is_overdue
-    return timeline
+    # Who added each row: a person of the yard or a supplier
+    # (docs/TIMELINE_ADDED_BY_PLAN.md). One query for all the rows.
+    return horse_record.mark_added_by(timeline)
 
 
 # The horse list's rows in the order shown, kept in the session for the
