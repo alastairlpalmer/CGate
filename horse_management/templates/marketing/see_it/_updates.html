@@ -1,0 +1,78 @@
+{% load static %}{% comment %}
+"Owner updates" (the Owner updates tile, _tiles.html; your request of 15
+December 2026), made from your screenshots of Owners → Updates. Owners →
+Updates → By owner → Olivia Reed → Copper Comet's weekly update, "Needs your
+word" → Add your word: a word from the yard, plans, photos and a voice note
+→ Save: Ready → Send now. Every name is invented; Olivia Reed's picture is
+her racing colours (content.DOOR_TAG). The steps (content.SCROLL_DEMOS) are
+classes on the figure: at-quick, at-form, typed, planned, photos, voiced,
+saved, toast.
+{% endcomment %}
+<div class="sd-screen sdh sdo sdu" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/updates</span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_office_side.html" with at="owners" %}
+
+        <div class="l2h-main">
+            {# ── Owners → Updates, by owner ── #}
+            <div class="sdu-page">
+                <p class="sdu-top"><b>Owners</b><span class="sdh-seg"><i>Owners</i><i class="is-on">Updates <em>2</em></i></span></p>
+                <p class="sdu-row"><span class="sdh-seg"><i class="is-on">By owner</i><i>Quick update</i><i>Races</i></span></p>
+                <p class="sdu-filters"><i class="is-on">To do <em>3</em></i><i>Needs your word <em><span class="sdu-n0">1</span><span class="sdu-n1">0</span></em></i><i>Ready <em><span class="sdu-n0">0</span><span class="sdu-n1">1</span></em></i><i>No news <em>2</em></i><i>All <em>3</em></i></p>
+                <div class="sdu-owners">
+                    <div class="sdu-owner is-pick" data-sd-at="row-olivia">
+                        <p class="sdu-oh"><span class="sdu-token">{{ updates_silks.list }}</span><b>Olivia Reed</b><i class="sdu-chip is-word"><span class="sdu-n0">1 needs your word</span><span class="sdu-n1">1 ready</span></i></p>
+                        <p class="sdu-hr"><span>Copper Comet</span><i class="sdu-chip is-word"><span class="sdu-n0">Needs your word</span><span class="sdu-n1">Ready</span></i></p>
+                        <p class="sdu-hr"><span>Harbour Light</span><i class="sdu-chip">Started</i></p>
+                    </div>
+                    <div class="sdu-owner"><p class="sdu-oh"><span class="sdu-av">H</span><b>Helen Marsh</b></p><p class="sdu-hr"><span>Fern</span><small>No update yet</small></p><p class="sdu-hr"><span>Clover</span><small>No update yet</small></p></div>
+                    <div class="sdu-owner"><p class="sdu-oh"><span class="sdu-av">T</span><b>Tom Hart</b></p><p class="sdu-hr"><span>Saffron</span><small>No update yet</small></p></div>
+                    <div class="sdu-owner"><p class="sdu-oh"><span class="sdu-av">R</span><b>Raj Patel</b></p><p class="sdu-hr"><span>Juniper</span><small>No update yet</small></p></div>
+                </div>
+            </div>
+
+            <div class="l2h-dim sdh-dim"></div>
+
+            {# ── Olivia Reed: her updates ── #}
+            <div class="sdh-quick sdu-quick">
+                <p class="sdh-qbar"><span>˄&ensp;˅</span><span>1 of 3</span><span class="sdh-qopen">Open full page</span><span>✕</span></p>
+                <div class="sdh-qbody">
+                    <p class="sdu-qh"><span class="sdu-token is-big">{{ updates_silks.panel }}</span><span><b>Olivia Reed</b><small>Likes: Email · Owner page</small></span></p>
+                    <p class="sdu-qtabs"><i class="is-on">Updates</i><i>Their email</i></p>
+                    <p class="sdu-note">A note only Olivia Reed gets, in this email.<i>+ Note</i></p>
+                    <div class="sdu-card">
+                        <p class="sdu-ch"><b>Copper Comet</b><i class="sdu-chip is-word"><span class="sdu-n0">Needs your word</span><span class="sdu-n1">Ready</span></i></p>
+                        <p class="sdu-small">Weekly update · to Olivia Reed and James Whitlock</p>
+                        <p class="sdu-from">From the records: a vet visit on Tuesday (lame left fore); moved to Top Barn, stable 1.</p>
+                        <p class="sdu-said"><b>A word from the yard</b>Schooled well on Tuesday and ate up. We expect a good run.</p>
+                        <p class="sdu-kept"><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" width="1000" height="730"><span class="sdu-vchip">▶ Voice note · 0:24</span></p>
+                        <p class="sdu-acts"><i class="is-add" data-sd-at="add-word">Add your word</i><i class="is-send" data-sd-at="send">Send now</i><i>Skip</i></p>
+                    </div>
+                    <p class="sdu-last"><b>Last sent to Olivia Reed</b><span>Copper Comet: weekly update<small>8 Dec</small></span><span>Harbour Light: news from the yard<small>5 Dec</small></span></p>
+                </div>
+            </div>
+
+            {# ── Add your word: a word, plans, photos and a voice note ── #}
+            <div class="sdh-form sdu-form">
+                <p class="sdh-fbar"><span>✕</span><span>⤢</span></p>
+                <p class="sdh-ftitle">Copper Comet · weekly update</p>
+                <p class="sdh-label">A word from the yard</p>
+                <p class="sdh-in sdu-area"><span class="sdu-ph sdu-p1">How is the horse? What do you see?</span><span class="sdu-t1">Schooled well on Tuesday and ate up. We expect a good run.</span></p>
+                <p class="sdh-label">Plans</p>
+                <p class="sdh-in"><span class="sdu-ph sdu-p2">For example: aim for Newbury in March.</span><span class="sdu-t2">Aim for Ludlow on Thursday.</span></p>
+                <p class="sdh-label">Photos to send <small>· 6 at most</small></p>
+                <p class="sdu-photos"><span class="sdu-pbtn">Take photo</span><span class="sdu-pbtn">From gallery</span><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" width="1000" height="730"></p>
+                <p class="sdh-label">Voice note</p>
+                <p class="sdu-voice" data-sd-at="voice"><span class="sdu-v0"><i>Choose file</i>No file chosen</span><span class="sdu-v1"><b>▶</b><em></em><small>0:24</small></span></p>
+                <p class="sdu-change">▸ Change what the app wrote</p>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="save">Save</i></p>
+            </div>
+
+            <p class="l2h-toast sdh-toast">✓ Update sent to Olivia Reed and James Whitlock</p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

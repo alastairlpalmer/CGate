@@ -97,12 +97,14 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
-### EXPLORING: feature tiles (your request of 15 December 2026)
+### "See it working": feature tiles (your request of 15 December 2026; built, in place of the 3 acts)
 
-**Your idea:** split each feature out into tiles that fold over each other, as on notion.com. A tile opens over the page, and you scroll through a quick demo. The demo starts from the full screen of the app, as a user sees it. Short words, with a small line under each title on what the feature gives the yard. More tiles can come later.
+**Your idea:** split each feature out into tiles that fold over each other, as on notion.com. A tile opens over the page, and you scroll through a quick demo that starts from the full screen of the app, as a user sees it. Short words, with a small line under each title on what the feature gives the yard. More tiles can come later.
 
-**Prototype (branch only, not live):**
-- **The row:** "See each part working", with arrows. 9 tiles, side by side, each over the edge of the one before. Each tile has a title, a short line, a photo with a colour, and a still of the app. A tile opens wider on hover.
+**Your decisions (15 December 2026):** the tiles replace the 3 acts (D-T1). Not answered, so the prototype's choices stay, and you can change them: the scroll moves an open demo (D-T2); the 9 tiles below (D-T3); photos with a colour (D-T4).
+
+**What is built:**
+- **The row:** "See each part working", with arrows. 9 tiles, each over the edge of the one before, each with a title, a short line, a photo with a colour, and a still of the app. A tile opens wider on hover.
   - Horses ("Each horse's records in one place.")
   - Stables and fields ("See where every horse is.")
   - Health and farrier ("Know what is due. Bill the owner.")
@@ -110,26 +112,16 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
   - Invoices and Xero ("Monthly invoices, sent to Xero.")
   - Owner updates ("Drafted each week. Add a voice note.")
   - Never miss a thing ("What needs doing, in one list.")
-  - Training and Breeding ("Coming soon.")
-- **Open:** "See it working" opens the demo over the page: the full screen of the app, with the pointer and the clicks. The scroll inside it moves the demo on, and back. There is a progress bar, and a "Next" button to go to the next feature. Esc or ✕ closes it. These are the 6 full-screen demos made from your screenshots on 10 December (`see_it/*.html`), brought back from git.
-- **Not ready:**
-  - Owner updates has no full-screen demo yet.
-  - The old "Never miss a thing" demo shows WhatsApp and "Reply YES to mark it as done". Neither is built, so it must change before it goes live.
-- **Phone:** the tiles scroll sideways, one at a time. The open demo fills the screen, but the app screen is small. A taller window, so that the camera zooms in on each step, is for the build.
+  - Training and Breeding ("Coming soon", with no demo).
+- **Open:** "See it working" opens the demo over the page: the full screen of the app, with the pointer and the clicks. The scroll inside it moves the demo on, and back. There is a progress bar, "Next" to go to the next feature, and Esc or ✕ to close it (the focus goes back to the tile). The demos are the full-screen demos made from your screenshots (`see_it/*.html`, `content.SCROLL_DEMOS`).
+- **New demo: Owner updates** (`see_it/_updates.html`), from your screenshots of Owners → Updates. Olivia Reed's update for Copper Comet needs the yard's word → Add your word: a word, plans, two photos and a voice note → Save: Ready → Send now.
+- **Remade: Never miss a thing** (`see_it/_notifications.html`). The day's summary comes at 07:00 by email and on the phone → the notifications → Needs action → Record vaccination, for 3 horses. WhatsApp and "Reply YES" are gone: they are not built.
+- **Phone:** the tiles scroll sideways, one at a time. The open demo fills the screen, and the camera zooms in on each step.
+- **Without the script:** the row of tiles with their stills, and no button to open a demo. **With less motion asked for:** a demo opens at its last step.
+- **Taken out:** the 3 acts (`_flow.html`, `flow/*`, `content.FLOW`, `demo.flow`, their styles, script and tests). Home's own stylesheet is 16.8 KB (the limit is 20 KB).
+- **Checks:** the tests, axe (the row and an open demo, on a computer, a phone and with less motion: clean), and no open button without the script.
 
-**Decisions for you:**
-- **D-T1. Where the tiles go:**
-  - (a) In place of the 3 acts.
-  - (b) Below the 3 acts (the prototype).
-  - (c) Tiles only, with a first tile "How it fits together" that opens the 3 acts.
-- **D-T2. How an open demo moves:**
-  - (a) The scroll moves it (the prototype).
-  - (b) It plays by itself, with a pause button.
-  - (c) Back and Next buttons, one step at a time.
-- **D-T3. Which tiles, and in what order:** the 9 above. Possible new tiles: Feed, Staff and the rota, Door tags (racing), Charges and requests.
-- **D-T4. The tile pictures:** photos with a colour (the prototype), plain colours, or your own yard photos.
-
-### "See it working" by role (your request of 15 December 2026; built)
+### "See it working" by role (15 December 2026; built, then replaced the same day by the feature tiles)
 
 **Your point:** the section shows functions, not outcomes. A yard has three core users: the yard staff, the trainer or manager, and the office. Together they send out the invoices and the owner updates. The section must show that, quickly. "Never miss a thing" is part of the story: reminders and records sent from a phone.
 

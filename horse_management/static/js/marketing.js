@@ -213,117 +213,8 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     });
 })();
 
-// "See it working" by role on Home (templates/marketing/_flow.html; your
-// request of 15 December 2026): three acts. 1, each role records; 2, the
-// work becomes charges and an owner update; 3, the invoices and the update
-// go out. The section stays at the top of the screen (CSS sticky) while the
-// visitor scrolls past it, about 4 screens (data-fl-len of each act). How
-// far the visitor has scrolled picks the act and moves its windows on;
-// scrolling up moves them back. Nothing moves by itself. Each window's
-// column has data-fl-steps; the scroll sets st-1, st-2 ... on it, and the
-// CSS shows each part from its step (data-fl-show) or until it
-// (data-fl-hide). On a wide screen an act's windows move at the same time;
-// under 1024px (.is-narrow) they show one at a time (data-col on the act).
-// A click (data-fl-tap) plays once, when the scroll goes forward past its
-// step. The stage is scaled (--fl-z) so that an act fits the screen. With
-// less motion asked for, or without the script, each act shows its last
-// step, one under the other.
-(function () {
-    'use strict';
-    var box = document.querySelector('[data-fl]');
-    if (!box || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-    var track = box.querySelector('[data-fl-track]');
-    var pin = box.querySelector('[data-fl-pin]');
-    var wrap = box.querySelector('[data-fl-wrap]');
-    var stage = box.querySelector('[data-fl-stage]');
-    var labels = Array.prototype.slice.call(box.querySelectorAll('[data-fl-step]'));
-    var bars = Array.prototype.slice.call(box.querySelectorAll('[data-fl-bar]'));
-    var narrow = window.matchMedia('(max-width: 1023px)');
-    var acts = Array.prototype.slice.call(box.querySelectorAll('[data-fl-act]')).map(function (el) {
-        return {
-            el: el,
-            len: parseFloat(el.getAttribute('data-fl-len')) || 1,
-            cols: Array.prototype.slice.call(el.querySelectorAll('[data-fl-col]')).map(function (col) {
-                return { el: col, steps: parseInt(col.getAttribute('data-fl-steps'), 10) || 1, at: -1 };
-            })
-        };
-    });
-    var total = acts.reduce(function (sum, act) { return sum + act.len; }, 0);
-    box.style.setProperty('--fl-screens', String(total));
-    // On a phone one window shows at a time: the first, until the scroll moves on (so it can be measured).
-    acts.forEach(function (act) { act.el.setAttribute('data-col', '0'); });
-    box.classList.add('is-live');
-
-    function tap(col, step) {
-        Array.prototype.forEach.call(col.el.querySelectorAll('[data-fl-tap="' + step + '"]'), function (el) {
-            el.classList.remove('is-tapped');
-            void el.offsetWidth;
-            el.classList.add('is-tapped');
-            window.setTimeout(function () { el.classList.remove('is-tapped'); }, 850);
-        });
-    }
-    function setStep(col, step) {
-        if (step === col.at) { return; }
-        for (var k = 1; k <= 6; k += 1) { col.el.classList.toggle('st-' + k, k <= step); }
-        // A click plays only going forward, and not when the page opens part way.
-        if (col.at >= 0 && step > col.at) {
-            for (var s = col.at + 1; s <= step; s += 1) { tap(col, s); }
-        }
-        col.at = step;
-    }
-    function stepAt(col, part) {
-        return Math.min(col.steps, Math.floor(part * (col.steps + 1)));
-    }
-    function fit() {
-        box.classList.toggle('is-narrow', narrow.matches);
-        var pad = window.getComputedStyle(wrap);
-        stage.style.setProperty('--fl-w', (wrap.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)) + 'px');
-        var high = 0;
-        acts.forEach(function (act) { high = Math.max(high, act.el.offsetHeight); });
-        stage.style.setProperty('--fl-h', high + 'px');
-        // Smaller to fit the screen's height; never larger, so it keeps to the page's column.
-        var room = wrap.clientHeight - 12;
-        stage.style.setProperty('--fl-z', String(high > 0 ? Math.min(1, room / high) : 1));
-    }
-    function update() {
-        ticking = false;
-        var range = track.offsetHeight - pin.offsetHeight;
-        var done = range > 0 ? Math.min(1, Math.max(0, -track.getBoundingClientRect().top / range)) : 0;
-        if (done > 0.01) { box.classList.add('is-going'); }
-        var at = done * total;
-        var start = 0;
-        acts.forEach(function (act, i) {
-            var local = Math.min(1, Math.max(0, (at - start) / act.len));
-            var on = (at >= start && at < start + act.len) || (i === acts.length - 1 && at >= start);
-            var past = !on && at >= start + act.len;
-            act.el.classList.toggle('is-on', on);
-            act.el.classList.toggle('is-past', past);
-            act.el.classList.toggle('is-next', !on && !past);
-            if (labels[i]) { labels[i].classList.toggle('is-on', on); }
-            if (bars[i]) { bars[i].style.transform = 'scaleX(' + (past ? 1 : on ? local : 0) + ')'; }
-            var count = act.cols.length;
-            var shown = narrow.matches ? Math.min(count - 1, Math.floor(local * count)) : -1;
-            act.el.setAttribute('data-col', String(Math.max(0, shown)));
-            act.cols.forEach(function (col, n) {
-                var part = local;
-                if (shown >= 0) { part = n < shown ? 1 : n > shown ? 0 : local * count - shown; }
-                setStep(col, past ? col.steps : stepAt(col, part));
-            });
-            start += act.len;
-        });
-    }
-    var ticking = false;
-    function onScroll() {
-        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () { fit(); onScroll(); });
-    fit();
-    update();
-})();
-
-// Feature tiles on Home (templates/marketing/_tiles.html; exploration of
-// 15 December 2026): a row of tiles, each over the edge of the one before.
+// "See it working" on Home: the feature tiles (templates/marketing/_tiles.html;
+// your request of 15 December 2026): a row of tiles, each over the edge of the one before.
 // The arrows move the row. A tile's button opens its demo over the page:
 // the full screen of the app (the demos of templates/marketing/see_it/,
 // with their steps from content.SCROLL_DEMOS), moved on by the scroll
@@ -349,6 +240,8 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     var demo = null;
     var openIndex = -1;
     var opener = null;
+    // The buttons that open a demo show only with the script.
+    box.classList.add('is-ready');
 
     // One demo: its screen, scaled to the window, and its steps.
     function makeDemo(panel) {

@@ -208,38 +208,12 @@ OWNER_VIEW = {
                'weekly update, each with the yard\'s word and a photo.',
 }
 
-# "See it working" by role (docs/MARKETING_SITE_PLAN.md, "See it working" by
-# role; your request of 15 December 2026): three acts about outcomes, not
-# functions. The example yard is the racing page's: Hill Farm Stables, Top
-# Barn, Copper Comet, owned 60% by Olivia Reed and 40% by James Whitlock. Every
-# name and number is invented (marketing/demo.py, flow). Each step is in the
-# app today; a message from a phone never bills an owner, so it is a record
-# only here.
-FLOW = {
-    'heading': 'One record for the yard, the trainer and the office',
-    'lead': 'Invoices and owner updates go out with no double entry.',
-    'steps': ['Record', 'Charge and update', 'Send'],
-    'roles': [
-        ('yard', 'Yard staff', 'locations', 'Moves and feed, recorded from the yard.'),
-        ('trainer', 'Trainer or manager', 'health', 'Vet visits with their cost and photos.'),
-        ('office', 'Office', 'owners', 'Each owner\'s horses, shares and updates.'),
-    ],
-    'acts': [
-        {'key': 'record', 'title': 'Everyone records it once, where they are.'},
-        {'key': 'update', 'title': 'Each job becomes a charge or an update.',
-         'line': 'Add your word, photos and a voice note.'},
-        {'key': 'send', 'title': 'Invoices and updates go out, right first time.',
-         'line': 'Split by share, sent by email and to Xero. Payments come back from Xero.'},
-    ],
-}
-
-# Feature tiles (exploration of 15 December 2026, your request: tiles that
-# fold over each other, as on notion.com; a tile opens to a quick demo that
-# starts from the full screen of the app). Each tile: its title, a short line
-# on what it gives the yard, a photo behind it, and the full-screen demo it
-# opens (SCROLL_DEMOS key). "build" marks a demo that is not ready: Owner
-# updates has no full-screen demo yet, and the old Notifications demo shows
-# WhatsApp and "Reply YES", which are not built. Short words only.
+# Feature tiles, "See it working" on Home (your request of 15 December 2026:
+# tiles that fold over each other, as on notion.com, in place of the 3 acts;
+# a tile opens to a quick demo that starts from the full screen of the app).
+# Each tile: its title, a short line on what it gives the yard, a photo
+# behind it, and the full-screen demo it opens (SCROLL_DEMOS key). Training
+# and Breeding are "Coming soon", with no demo. Short words only.
 TILES = {
     'heading': 'See each part working',
     'lead': 'Pick a part of Cgate. It opens a short demo of the app.',
@@ -255,9 +229,9 @@ TILES = {
         {'key': 'finances', 'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
          'demo': 'finances', 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#24405A'},
         {'key': 'updates', 'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
-         'demo': None, 'build': True, 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C'},
+         'demo': 'updates', 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C'},
         {'key': 'notifications', 'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
-         'demo': 'notifications', 'build': True, 'photo': 'marketing/l2h/map-field.webp', 'tint': '#3D5A63'},
+         'demo': 'notifications', 'photo': 'marketing/l2h/map-field.webp', 'tint': '#3D5A63'},
         {'key': 'training', 'title': 'Training', 'line': 'Coming soon.', 'soon': True,
          'poster': 'marketing/videos/training.jpg', 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#55534C'},
         {'key': 'breeding', 'title': 'Breeding', 'line': 'Coming soon.', 'soon': True,
@@ -691,26 +665,50 @@ SCROLL_DEMOS = [
                'form': [712, 36, 568, 710], 'photo': [236, 60, 560, 700]}},
     # "Notifications", tagline "Never miss a thing" (templates/marketing/see_it/_notifications.html).
     {'key': 'notifications', 'tab': 'Notifications', 'icon': 'bell', 'film': None,
-     'title': 'Notifications',
-     'line': 'Never miss a thing. What needs doing comes to you, with reminders by email and WhatsApp. Reply '
-             'YES, and it\'s done.',
-     'caption': 'The notifications open over the Office page: a horse moved, an invoice sent, owner updates to '
-                'send. Needs action shows a vaccination that is five days overdue for three horses. Cgate sends '
-                'a reminder by email and WhatsApp; the reply YES marks the vaccination as done.',
+     'title': 'Never miss a thing',
+     # Remade on 15 December 2026: the day's summary by email and on the phone, then Needs action. No
+     # WhatsApp and no "Reply YES": they are not built.
+     'line': 'One summary of the work to do each day, by email and on your phone. Do each job from the list.',
+     'caption': 'At 07:00 the day\'s summary comes by email and on the phone: a vaccination is five days overdue '
+                'for three horses. In Cgate, Needs action shows it, and Record vaccination records it for all three.',
      'steps': [
-         {'at': .05, 'move': 'nav-notes', 'cam': 'nav'},
-         {'at': .11, 'click': True, 'on': ['at-notes'], 'cam': 'panel'},
-         {'at': .21, 'move': 'tab-need'},
-         {'at': .26, 'click': True, 'on': ['need']},
-         {'at': .34, 'move': 'remind'},
-         {'at': .39, 'click': True, 'on': ['reminding'], 'cam': 'cards', 'move': None},
-         {'at': .48, 'on': ['delivered']},
-         {'at': .57, 'on': ['replied']},
-         {'at': .66, 'on': ['recorded']},
-         {'at': .76, 'on': ['toast'], 'cam': 'panel'},
+         {'at': .04, 'on': ['reminding'], 'cam': 'cards'},
+         {'at': .14, 'on': ['delivered']},
+         {'at': .26, 'off': ['reminding'], 'move': 'nav-notes', 'cam': 'nav'},
+         {'at': .32, 'click': True, 'on': ['at-notes'], 'cam': 'panel'},
+         {'at': .42, 'move': 'tab-need'},
+         {'at': .48, 'click': True, 'on': ['need']},
+         {'at': .58, 'move': 'record'},
+         {'at': .64, 'click': True, 'on': ['recorded']},
+         {'at': .76, 'on': ['toast'], 'move': None},
      ],
      'parts': {'start': [200, 36, 560, 700], 'nav': [0, 300, 470, 536], 'panel': [200, 36, 460, 575],
                'cards': [650, 100, 600, 750]}},
+    # "Owner updates" (templates/marketing/see_it/_updates.html; 15 December 2026, from your screenshots of
+    # Owners → Updates): the weekly update gets the yard's word, plans, photos and a voice note, then goes out.
+    {'key': 'updates', 'tab': 'Owner updates', 'icon': 'mail', 'film': None,
+     'title': 'Owner updates',
+     'line': 'Cgate drafts each horse\'s update every week. Add your word, photos and a voice note, then send it.',
+     'caption': 'Owners, Updates: Olivia Reed\'s update for Copper Comet needs the yard\'s word. Add your word '
+                'opens the form: a word from the yard, plans, two photos and a voice note. Saved, it is ready, and '
+                'Send now sends it to both of Copper Comet\'s owners.',
+     'steps': [
+         {'at': .05, 'move': 'row-olivia', 'cam': 'list'},
+         {'at': .11, 'click': True, 'on': ['at-quick'], 'cam': 'panel'},
+         {'at': .2, 'move': 'add-word'},
+         {'at': .26, 'click': True, 'on': ['at-form'], 'cam': 'form', 'move': None},
+         {'at': .34, 'on': ['typed']},
+         {'at': .42, 'on': ['planned']},
+         {'at': .5, 'on': ['photos']},
+         {'at': .56, 'move': 'voice'},
+         {'at': .62, 'click': True, 'on': ['voiced']},
+         {'at': .68, 'move': 'save'},
+         {'at': .73, 'click': True, 'on': ['saved'], 'off': ['at-form'], 'cam': 'panel', 'move': None},
+         {'at': .82, 'move': 'send'},
+         {'at': .88, 'click': True, 'on': ['toast'], 'move': None},
+     ],
+     'parts': {'start': [200, 36, 600, 700], 'list': [200, 36, 600, 700], 'panel': [806, 36, 474, 790],
+               'form': [690, 36, 590, 790]}},
 ]
 # "Dashboard to Horses": what the screens show. Every name is invented;
 # the photos are real (static/marketing/see_it/).
