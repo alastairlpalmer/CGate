@@ -218,13 +218,16 @@ no cross-customer isolation boundary to get wrong.
 **Monitoring**
 - Sentry reports unhandled errors from both the web process and the Celery
   worker. Off until `SENTRY_DSN` is set.
-- `send_default_pii` is False. That alone does not stop request bodies
-  or local variables, so `max_request_body_size='never'` and
-  `include_local_variables=False` are set too. `core/monitoring.py` also
+- sentry-sdk 3: `DATA_COLLECTION` in `core/monitoring.py` turns off the
+  signed-in user and IP address, cookies, request bodies, query strings,
+  local variables, database query values and task arguments. Headers are
+  an allow-list (no `X-Forwarded-For`, `Cookie` or `Referer`).
+  `max_request_body_size='never'` is set too. `core/monitoring.py` also
   scrubs this app's own secrets and strips query strings before an event
-  is sent. The app
-  holds personal data; the default Sentry configuration would send more of
-  it than is acceptable.
+  is sent. The app holds personal data; the default Sentry configuration
+  would send more of it than is acceptable.
+  `core/tests/test_monitoring.py` sends a request error through the real
+  SDK and checks that none of this leaves.
 
 **Supply chain and CI**
 - `.github/workflows/ci.yml` — lint, missing migrations, Django checks,

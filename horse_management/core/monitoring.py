@@ -14,10 +14,14 @@ report that carries a request body or a full local-variable dump would
 copy that personal data to a third party, and the yard has no record of it
 going. So:
 
-* ``send_default_pii`` stays False. Sentry then omits cookies and the
-  user's IP address. It does NOT omit the request body or local
-  variables, so ``max_request_body_size='never'`` and
-  ``include_local_variables=False`` are set as well.
+* ``DATA_COLLECTION`` turns off each kind of data that sentry-sdk 3
+  collects by itself. Its defaults collect more than version 2 did: the
+  signed-in user and their IP address, cookies, request bodies, query
+  strings, local variables, database query values and task arguments.
+  Each one is off here. Headers are an allow-list, because the IP
+  address is also in ``X-Forwarded-For`` and ``X-Real-Ip``, which the
+  version 3 deny-list does not remove.
+* ``max_request_body_size='never'`` stays as a second stop for bodies.
 * ``_scrub`` removes this app's own secrets from anything that is sent,
   because a traceback frame can hold settings values as local variables.
 * Query strings are stripped. The search box puts owner and horse names
@@ -53,6 +57,42 @@ SENSITIVE_KEYS = frozenset({
 })
 
 MASK = '[Filtered]'
+
+# What sentry-sdk 3 may collect by itself (its ``data_collection`` option).
+# A kind that is not named here is collected: the SDK defaults are on.
+# Tested in core/tests/test_monitoring.py.
+SAFE_HEADERS = [
+    'user-agent',
+    'accept',
+    'accept-language',
+    'content-type',
+    'content-length',
+    'host',
+    'hx-request',
+    'hx-target',
+    'hx-trigger',
+]
+
+DATA_COLLECTION = {
+    # The signed-in user (id, email, username) and the IP address.
+    'user_info': False,
+    'cookies': {'mode': 'off'},
+    # Only these headers. Every other header is sent as '[Filtered]'.
+    'http_headers': {'request': {'mode': 'allowlist', 'terms': SAFE_HEADERS}},
+    # Request bodies hold form data: owner details, clinical notes.
+    'http_bodies': [],
+    # The search box puts owner and horse names into ?q=.
+    'url_query_params': {'mode': 'off'},
+    # Local variables hold model rows and connection strings.
+    'stack_frame_variables': False,
+    # The values in a database query, and a task's arguments.
+    'database_query_data': False,
+    'queues': False,
+    # Not used by this app. Off, so a new integration sends nothing.
+    'graphql': {'document': False, 'variables': False},
+    'gen_ai': {'inputs': False, 'outputs': False},
+    'mcp': {'inputs': False, 'outputs': False},
+}
 
 
 def _is_sensitive(key) -> bool:
@@ -148,14 +188,11 @@ def init(dsn, environment='production', release='', traces_sample_rate=0.0):
                 event_level=logging.ERROR,  # an event from ERROR up
             ),
         ],
-        # False: no request bodies, no cookies, no IP addresses. See the
-        # module docstring — this app's data is personal data.
-        send_default_pii=False,
-        # send_default_pii=False does not stop these two. Request bodies
-        # hold form data (owner details, clinical notes), and local
-        # variables hold model rows and connection strings.
+        # No user, IP address, cookies, bodies, query strings or local
+        # variables. See DATA_COLLECTION and the module docstring: this
+        # app's data is personal data.
+        data_collection=DATA_COLLECTION,
         max_request_body_size='never',
-        include_local_variables=False,
         traces_sample_rate=traces_sample_rate,
         before_send=before_send,
     )

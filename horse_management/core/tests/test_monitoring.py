@@ -6,11 +6,18 @@ party with no record of it going, so the scrubbing here is the point of the
 feature as much as the reporting is.
 """
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
+from django.urls import path
 
 from core import monitoring
 
 FAKE_DSN = 'https://examplePublicKey@o0.ingest.sentry.io/0'
+
+# Personal data in a request (WhatSentrySendsTests). Kept here, away from
+# _failing_view: Sentry sends a few lines of source code around an error,
+# and those lines must not hold the data the test looks for.
+OWNER_FORM = b'name=Hannah+Ellis&email=hannah%40example.com'
+PERSONAL = ('Hannah', 'hannah', '203.0.113.9', '198.51.100.7', '198.51.100.8', 's3ss10n', 'forest')
 
 
 class InitTests(SimpleTestCase):
@@ -32,8 +39,121 @@ class InitTests(SimpleTestCase):
             monitoring.init(dsn=FAKE_DSN)
         options = init.call_args.kwargs
         self.assertEqual(options['max_request_body_size'], 'never')
-        self.assertFalse(options['include_local_variables'])
-        self.assertFalse(options['send_default_pii'])
+        collect = options['data_collection']
+        self.assertFalse(collect['user_info'])
+        self.assertEqual(collect['cookies'], {'mode': 'off'})
+        self.assertEqual(collect['http_bodies'], [])
+        self.assertEqual(collect['url_query_params'], {'mode': 'off'})
+        self.assertFalse(collect['stack_frame_variables'])
+        self.assertFalse(collect['database_query_data'])
+        self.assertFalse(collect['queues'])
+        self.assertEqual(collect['http_headers']['request']['mode'], 'allowlist')
+
+
+def _failing_view(environ, start_response):
+    """Fails while a local variable holds what the person typed."""
+    typed = environ['QUERY_STRING']  # noqa: F841
+    raise RuntimeError('boom')
+
+
+def _failing_django_view(request):
+    """Fails after Django has read the form that was posted."""
+    posted = request.POST.dict()  # noqa: F841
+    raise RuntimeError('boom')
+
+
+urlpatterns = [path('owners/', _failing_django_view)]
+
+
+class WhatSentrySendsTests(SimpleTestCase):
+    """An error in a request, through the real SDK: the event that would
+    leave this app has none of the request's personal data."""
+
+    def capture(self, app, environ):
+        import sentry_sdk
+        from unittest import mock
+
+        events = []
+
+        class Keep(sentry_sdk.transport.Transport):
+            def capture_envelope(self, envelope):
+                event = envelope.get_event()
+                if event is not None:
+                    events.append(event)
+
+        real_init = sentry_sdk.init
+        with mock.patch('sentry_sdk.init', side_effect=lambda **kw: real_init(transport=Keep(), **kw)):
+            monitoring.init(dsn=FAKE_DSN)
+        try:
+            try:
+                app(environ, lambda *args: None)
+            except RuntimeError:
+                pass  # a plain WSGI app raises; Django answers with a 500
+            sentry_sdk.flush()
+        finally:
+            sentry_sdk.init(dsn='')
+        self.assertEqual(len(events), 1)
+        return events[0]
+
+    def test_an_error_in_a_request_sends_no_personal_data(self):
+        import io
+        import json
+
+        from sentry_sdk.integrations.wsgi import SentryWsgiMiddleware
+
+        body = OWNER_FORM
+        event = self.capture(SentryWsgiMiddleware(_failing_view), {
+            'REQUEST_METHOD': 'POST',
+            'PATH_INFO': '/owners/',
+            'QUERY_STRING': 'q=Hannah+Ellis',
+            'SERVER_NAME': 'testserver',
+            'SERVER_PORT': '80',
+            'wsgi.url_scheme': 'http',
+            'wsgi.input': io.BytesIO(body),
+            'CONTENT_LENGTH': str(len(body)),
+            'CONTENT_TYPE': 'application/x-www-form-urlencoded',
+            'REMOTE_ADDR': '203.0.113.9',
+            'HTTP_X_FORWARDED_FOR': '198.51.100.7',
+            'HTTP_X_REAL_IP': '198.51.100.8',
+            'HTTP_COOKIE': 'sessionid=s3ss10n; theme=forest',
+            'HTTP_REFERER': 'http://testserver/owners/?q=Hannah+Ellis',
+            'HTTP_USER_AGENT': 'TestPhone/1.0',
+        })
+        sent = json.dumps(event)
+        for personal in PERSONAL:
+            self.assertNotIn(personal, sent)
+        self.assertNotIn('user', event)
+        self.assertEqual(event['request']['url'], 'http://testserver/owners/')
+        # An allowed header still helps to find the fault.
+        self.assertEqual(event['request']['headers']['User-Agent'], 'TestPhone/1.0')
+        frames = event['exception']['values'][-1]['stacktrace']['frames']
+        self.assertTrue(frames)
+        self.assertFalse(any('vars' in frame for frame in frames))
+
+    @override_settings(ROOT_URLCONF='core.tests.test_monitoring', MIDDLEWARE=[])
+    def test_django_does_not_send_the_posted_form(self):
+        """Django's own handler reads the request body; Sentry must not."""
+        import io
+        import json
+
+        from django.core.handlers.wsgi import WSGIHandler
+
+        body = OWNER_FORM
+        event = self.capture(WSGIHandler(), {
+            'REQUEST_METHOD': 'POST',
+            'PATH_INFO': '/owners/',
+            'SERVER_NAME': 'testserver',
+            'SERVER_PORT': '80',
+            'wsgi.url_scheme': 'http',
+            'wsgi.input': io.BytesIO(body),
+            'CONTENT_LENGTH': str(len(body)),
+            'CONTENT_TYPE': 'application/x-www-form-urlencoded',
+            'REMOTE_ADDR': '203.0.113.9',
+        })
+        sent = json.dumps(event)
+        for personal in PERSONAL:
+            self.assertNotIn(personal, sent)
+        self.assertNotIn('data', event['request'])
 
 
 class SensitiveKeyTests(SimpleTestCase):
