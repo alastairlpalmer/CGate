@@ -43,7 +43,7 @@ GROUPS = [
      'line': 'A plan of each barn, with who\'s in each stable.',
      'points': ['A plan of each barn: a courtyard, a centre aisle or a row', 'Who\'s in each stable, and how many '
                 'are free', 'Put a horse in a stable, swap two, and undo', 'Day turnout for barn horses',
-                'Each stable keeps its history']},
+                'Each stable keeps its history', 'Door tags in each owner\'s racing colours (racing yards)']},
     {'key': 'feed', 'area': 'yard', 'icon': 'feed', 'title': 'Feed',
      'line': 'What goes out to each field, and what\'s in stock.',
      'points': ['Feed for each field', 'Feed stock', 'Feed charged to owners']},
@@ -208,6 +208,35 @@ OWNER_VIEW = {
                'weekly update, each with the yard\'s word and a photo.',
 }
 
+# Door tags for racing yards (docs/DOOR_TAGS_PLAN.md, steps 1 to 3, built on
+# 14 December 2026): a name tag for each stable door, filled from the horse
+# record, in the owner's racing colours. On in a yard when racing is on for
+# it (RACING_ENABLED, on by default, and the yard's own switch, which we set
+# up), so the site says it is for racing yards. The example tag is drawn by
+# the app's own tag code (marketing/demo.py, door_tag): Copper Comet as on
+# Home (PEDIGREE) and the racing example. Every name is invented.
+DOOR_TAG = {
+    'title': 'Door tags in your owners\' colours',
+    'lead': 'Print a name tag for each stable door. Cgate fills it from the horse\'s record, in the racing colours '
+            'of its owner.',
+    'points': [
+        'Name, box, breeding, age and owners, from the horse\'s record',
+        'Each owner\'s racing colours, drawn and said in words',
+        'Change a line for the tag only: the horse\'s record stays as it is',
+        'Five sizes, from C7 to A5: one tag on a page, or many on A4 with cut lines',
+        'Print the tags of a whole barn in one go, in box order',
+        'On 1 January every age goes up: Cgate reminds you to print them again',
+    ],
+    'colours': {'body': 'royal_blue', 'body_design': 'chevron', 'body_design_colour': 'white', 'sleeves': 'red',
+                'cap': 'white'},
+    'tag': {'name': 'Copper Comet', 'box': 'Box 1', 'breeding': 'Kilbrook Star (IRE) – Silver Lark (GB)',
+            'dam_line': 'Dam by Harbour Light (FR)', 'born_year': 2023, 'born_words': 'bay filly',
+            'owners': 'Olivia Reed and James Whitlock', 'notes': 'Box walker. Feed last.'},
+    'caption': 'An example door tag in Cgate, C6 size. Copper Comet, box 1: the header is in royal blue, the main '
+               'colour of her owner\'s silks, with a drawing of the silks (royal blue, white chevron, red sleeves, '
+               'white cap), her breeding, her age, her two owners and a note for the door.',
+}
+
 # "In the yard, on your phone" on Home (_on_the_move.html; your request of 11
 # December 2026), in place of Yard and Office and "One record, used
 # everywhere". All true of the app today: a groom with "Request charges"
@@ -339,6 +368,14 @@ PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map
                 'Costs', 'Xero',
                 'Phone, tablet and computer', 'Set-up and data move']
 PRICING_SOON = ['Training', 'Breeding']
+
+# The public help guide for each feature group (content.HELP_CENTRE): the
+# feature pages link to it, so a yard can see how it works before it buys.
+GROUP_GUIDES = {
+    'horses': 'horses', 'health': 'health', 'stables': 'locations', 'feed': 'feed', 'maps': 'locations',
+    'owners': 'owners', 'staff': 'staff', 'invoicing': 'charges-and-invoices', 'charges': 'charges-and-invoices',
+    'xero': 'xero',
+}
 
 # Every feature group, for checks (tests).
 FEATURES = GROUPS + [EVERY_YARD]
@@ -1314,6 +1351,7 @@ TOPIC_PAGES = {
         # The picture under the heading: a barn's stables beside an owner update (topic.html).
         'visual': 'marketing/_topic_visual.html',
         'owner_view': OWNER_VIEW,
+        'door_tag': DOOR_TAG,
         # Its example yard: every name is invented. The race line is the app's own draft, word for word. The
         # bill: 30 days at £62.00 is £1,860.00; 60% and 40% of it are £1,116.00 and £744.00.
         'example': {
@@ -1348,8 +1386,10 @@ TOPIC_PAGES = {
                                         'Who is in each stable, and how many stables are free',
                                         'Move a horse to a stable, swap two horses, and undo',
                                         'Day turnout for barn horses, for one horse or the whole barn',
-                                        'Each stable keeps its history']),
+                                        'Each stable keeps its history',
+                                        'Door tags in each owner\'s racing colours, for a whole barn at once']),
             ('Your owners', ['Owners and co-owners, each with a share of the horse',
+                             'Each owner\'s racing colours on their record',
                              'Livery and extras split by share on each owner\'s invoice',
                              'A weekly update for each horse, drafted for you, with photos and a voice note',
                              'Race entries, declarations and results, sent to every owner of the horse',
@@ -1369,7 +1409,8 @@ TOPIC_PAGES = {
         'soon': 'Lots and the lot board, each horse\'s work, and the gallops. In every yard\'s price when it\'s out. '
                 'Design partners use it first and help shape it.',
         'points_title': 'What a racing yard gets',
-        'points': ['A plan of every barn, with who is in each stable', 'Owners and co-owners, billed by share',
+        'points': ['A plan of every barn, with who is in each stable', 'Door tags in each owner\'s racing colours',
+                   'Owners and co-owners, billed by share',
                    'Owner updates with photos, voice notes, race entries and results',
                    'Health: vaccinations, farrier, vet visits and worming', 'Invoices, statements and overdue reminders',
                    'Xero, staff and the rota'],
@@ -1388,6 +1429,10 @@ TOPIC_PAGES = {
             ('Can an owner see all their horse\'s updates in one place?',
              'Yes. Each update email has a link to the owner\'s own page, with the horse\'s updates, photos and voice '
              'notes. It needs no password, and the yard can stop the link at any time.'),
+            ('Can Cgate print the name tags for our stable doors?',
+             'Yes. Cgate fills each door tag from the horse\'s record: its name, box, breeding, age and owners, in '
+             'the racing colours of its owner, with a note for the door. Print one tag, or every tag in a barn in '
+             'box order, in five sizes from C7 to A5.'),
             ('Can we show the stables as they are laid out?',
              'Yes. Each barn is a courtyard, a centre aisle or a row, with numbered stables. A tack room or a feed '
              'room can take a place in the plan.'),
@@ -1398,7 +1443,7 @@ TOPIC_PAGES = {
              f'your data in are included.'),
         ],
         'og_image_alt': 'Cgate for racing yards: a barn\'s stables and an owner update, in an example yard.',
-        'updated': date(2026, 12, 13),
+        'updated': date(2026, 12, 14),
         'cta_title': 'See your barns and owners in Cgate',
     },
     # For polo yards (your request of 13 December 2026). All true of the app today: every pony on record, the

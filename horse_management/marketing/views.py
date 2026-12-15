@@ -90,6 +90,8 @@ def topic(request, slug):
     page['videos'] = [videos.film(video) for video in page['videos']]
     return render(request, 'marketing/topic.html', {
         'page': 'features', 'topic': page, 'from_price': content.FROM_PRICE,
+        # The example door tag (racing), drawn by the app's own tag code.
+        'door_tag': demo.door_tag(timezone.localdate()) if page.get('door_tag') else None,
         # The share picture (tools/og_image/): a still from its first film.
         'og_image': f'marketing/og/{slug}.jpg', 'og_image_alt': page['og_image_alt'],
     })
@@ -110,6 +112,9 @@ def feature(request, area):
     if page is None:
         raise Http404
     page['videos'] = [videos.film(video) for video in page['videos']]
+    # Each group links to its public help guide (content.GROUP_GUIDES).
+    page['groups'] = [{**group, 'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], ''))}
+                      for group in page['groups']]
     response = render(request, 'marketing/feature.html', {
         'page': 'features', 'area': page, 'partner': content.PARTNER,
         # The share picture (tools/og_image/): a still from the area's lead video.

@@ -113,3 +113,28 @@ class HelpCentreTests(TestCase):
         for slug in HELP_CENTRE['guides']:
             self.assertIn(slug, guides.GUIDES_BY_SLUG)
             self.assertFalse(guides.GUIDES_BY_SLUG[slug].requires_setting, slug)
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class FeatureGuideLinkTests(TestCase):
+    """Each feature group links to its public help guide (content.GROUP_GUIDES)."""
+
+    def test_each_group_links_to_its_guide(self):
+        yard = self.client.get(reverse('marketing:feature', args=['yard'])).content.decode()
+        for slug, title in (('horses', 'Horses'), ('health', 'Health'), ('locations', 'Locations and the map'),
+                            ('feed', 'Feed')):
+            self.assertIn(f'href="/help-centre/{slug}/"', yard)
+            self.assertIn(f'Read the guide: {title}', yard)
+        office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
+        for slug in ('owners', 'staff', 'charges-and-invoices', 'xero'):
+            self.assertIn(f'href="/help-centre/{slug}/"', office)
+
+    def test_every_linked_guide_is_public(self):
+        from .content import GROUP_GUIDES, GROUPS
+
+        keys = {group['key'] for group in GROUPS}
+        for key, slug in GROUP_GUIDES.items():
+            self.assertIn(key, keys)
+            self.assertIn(slug, HELP_CENTRE['guides'])
+        # Owner updates has no guide in the app yet: no link.
+        self.assertNotIn('updates', GROUP_GUIDES)

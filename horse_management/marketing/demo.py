@@ -92,3 +92,24 @@ def home(today):
         'before': f'{_pounds(unbilled - charge)} unbilled', 'after': f'{_pounds(unbilled)} unbilled',
         'total_before': _pounds(unbilled - charge), 'total_after': _pounds(unbilled),
     }}
+
+
+def door_tag(today):
+    """The racing page's example door tag (content.DOOR_TAG), drawn by the
+    app's own tag code: the same lines, sizes and silks as the editor's
+    preview (racing/door_tag_pdf.py, layout; templates/racing/_door_tag_preview.html).
+    Her age goes up on 1 January, as on a real tag."""
+    from racing.door_tag_pdf import SIZES, TagContent, layout_for_size
+    from racing.silks import Silks
+
+    from .content import DOOR_TAG
+
+    example = DOOR_TAG['tag']
+    born = f'{example["born_year"]} · {example["born_words"]} · {today.year - example["born_year"]}yo'
+    content = TagContent(
+        name=example['name'], box=example['box'], breeding=example['breeding'], dam_line=example['dam_line'],
+        born=born, owners=example['owners'], notes=example['notes'], silks=Silks(**DOOR_TAG['colours']),
+    )
+    label, width, height = SIZES['C6']
+    return {'content': content, 'tag': layout_for_size(content, 'C6'), 'size_label': label,
+            'width_mm': width, 'height_mm': height}

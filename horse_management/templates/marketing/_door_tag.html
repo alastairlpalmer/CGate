@@ -1,0 +1,28 @@
+{% comment %}
+Door tags in the owners' colours (content.DOOR_TAG, racing page). The tag
+is the app's own preview (templates/racing/_door_tag_preview.html), drawn
+from the same layout as the PDF (marketing/demo.py, door_tag). Still and
+for the eye: the caption says what it shows. Needs "dt" (content.DOOR_TAG)
+and the preview's context (tag, content, size_label, width_mm, height_mm).
+{% endcomment %}
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="door-tag-title">
+    <div class="mk-container mk-section">
+        <figure class="grid items-center gap-10 lg:grid-cols-2 lg:gap-16" aria-labelledby="door-tag-title">
+            <div data-reveal>
+                <h2 id="door-tag-title" class="mk-h2">{{ dt.title }}</h2>
+                <p class="mk-lead mt-4 max-w-xl">{{ dt.lead }}</p>
+                <ul class="mt-6 grid max-w-xl gap-2.5">
+                    {% for point in dt.points %}<li class="flex items-start gap-2.5 text-charcoal">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>{% endfor %}
+                </ul>
+            </div>
+            <div data-reveal>
+                <div class="rounded-2xl bg-parchment p-5 ring-1 ring-charcoal/10 sm:p-8" aria-hidden="true">
+                    <div class="mx-auto max-w-md">
+                        {% include "racing/_door_tag_preview.html" %}
+                    </div>
+                </div>
+            </div>
+            <figcaption class="sr-only">{{ dt.caption }}</figcaption>
+        </figure>
+    </div>
+</section>
