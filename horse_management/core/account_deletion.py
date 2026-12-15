@@ -11,8 +11,9 @@ What goes (``delete_account``):
   password cannot be used, and the account is off;
 - every membership of a yard, and the role in it;
 - two-step sign-in (the authenticator and the recovery codes), the Google
-  account link, the profile (phone, photo, sizes), the excusal from
-  two-step sign-in, the dashboard layout;
+  account link, the Apple ID link (and Apple is told to end it, as Apple
+  asks), the profile (phone, photo, sizes), the excusal from two-step
+  sign-in, the dashboard layout;
 - the notifications to the person, their choices, the phones and browsers
   that get their push notifications, the links to Telegram (photos and
   notes that are saved stay);
@@ -191,8 +192,20 @@ def _delete_personal_rows(user):
     )
     from organisations.models import Membership
 
-    from .models import DashboardPreference, GoogleIdentity, MFAExemption, UserProfile, UserRole
+    from . import apple_sign_in
+    from .models import (
+        AppleIdentity,
+        DashboardPreference,
+        GoogleIdentity,
+        MFAExemption,
+        UserProfile,
+        UserRole,
+    )
 
+    for identity in AppleIdentity._base_manager.filter(user=user):
+        # Apple is told once the deletion is saved, not before: a rollback
+        # keeps the link, and Apple must then keep it too.
+        apple_sign_in.revoke_after_commit(identity.client_id, identity.refresh_token)
     for link in ChatLink._base_manager.filter(user=user):
         unlink(link, by_user=user)
     for profile in UserProfile.objects.filter(user=user):
@@ -207,7 +220,7 @@ def _delete_personal_rows(user):
     for membership in Membership.objects.filter(user=user):
         membership.delete()
     for model in (
-        UserRole, UserProfile, GoogleIdentity, MFAExemption, TOTPDevice, StaticDevice,
+        UserRole, UserProfile, GoogleIdentity, AppleIdentity, MFAExemption, TOTPDevice, StaticDevice,
         Notification, NotificationPreference, NotificationTopicPreference, PushSettings,
         PushSubscription, AppPushDevice, DashboardPreference,
     ):

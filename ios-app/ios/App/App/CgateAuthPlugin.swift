@@ -17,17 +17,33 @@ import UIKit
 ///
 /// It rejects with the code `cancelled` when the person closes the sheet,
 /// and with another code for every other failure.
+///
+/// Sign in with Apple (docs/APPLE_SIGN_IN.md) uses Apple's own sheet
+/// (Face ID), not a web page:
+///
+///     Capacitor.Plugins.CgateAuth.appleSignIn({ nonce }) -> Promise<{ code }>
+///
+/// The page (horse_management/static/js/apple_app.js) gets the nonce from
+/// the server and posts the code back to the server, which swaps it at
+/// Apple. No name and no email address are asked for. It rejects with
+/// `cancelled` when the person closes the sheet.
 @objc(CgateAuthPlugin)
 final class CgateAuthPlugin: CAPPlugin, CAPBridgedPlugin {
     let identifier = "CgateAuthPlugin"
     let jsName = "CgateAuth"
     let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "signIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise)
     ]
 
     /// The open sheet. Only used on the main thread. The sheet closes if
     /// nothing holds it.
     private var session: ASWebAuthenticationSession?
+
+    /// The open Sign in with Apple request and the page's call that waits
+    /// for it. Only used on the main thread.
+    private var appleController: ASAuthorizationController?
+    private var appleCall: CAPPluginCall?
 
     @objc func signIn(_ call: CAPPluginCall) {
         // Open only the app's own address: the sheet shares Safari's
@@ -81,6 +97,74 @@ final class CgateAuthPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.reject("The sign-in sheet did not open.", "failed")
             }
         }
+    }
+}
+
+// MARK: - Sign in with Apple
+
+extension CgateAuthPlugin {
+    @objc func appleSignIn(_ call: CAPPluginCall) {
+        // The server's value for this attempt. Apple puts it in the ID
+        // token, and the server checks it there.
+        guard let nonce = call.getString("nonce"), !nonce.isEmpty, nonce.count <= 200 else {
+            call.reject("The sign-in value from the server is missing.", "refused")
+            return
+        }
+        DispatchQueue.main.async {
+            guard self.appleCall == nil, self.session == nil else {
+                call.reject("A sign-in sheet is already open.", "busy")
+                return
+            }
+            let request = ASAuthorizationAppleIDProvider().createRequest()
+            // No name and no email address: the server needs Apple's ID
+            // for the person only.
+            request.requestedScopes = []
+            request.nonce = nonce
+            let controller = ASAuthorizationController(authorizationRequests: [request])
+            controller.delegate = self
+            controller.presentationContextProvider = self
+            self.appleCall = call
+            self.appleController = controller
+            controller.performRequests()
+        }
+    }
+
+    /// The waiting call, once: the request is over.
+    fileprivate func takeAppleCall() -> CAPPluginCall? {
+        let call = appleCall
+        appleCall = nil
+        appleController = nil
+        return call
+    }
+}
+
+extension CgateAuthPlugin: ASAuthorizationControllerDelegate {
+    func authorizationController(controller: ASAuthorizationController,
+                                 didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let call = takeAppleCall() else { return }
+        guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let data = credential.authorizationCode,
+              let code = String(data: data, encoding: .utf8), !code.isEmpty else {
+            call.reject("Apple gave no sign-in code.", "failed")
+            return
+        }
+        call.resolve(["code": code])
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        guard let call = takeAppleCall() else { return }
+        if let error = error as? ASAuthorizationError, error.code == .canceled {
+            call.reject("The person closed the sign-in sheet.", "cancelled")
+        } else {
+            call.reject("Sign in with Apple did not finish.", "failed", error)
+        }
+    }
+}
+
+extension CgateAuthPlugin: ASAuthorizationControllerPresentationContextProviding {
+    /// The window that shows Apple's sheet: the app's window.
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        return bridge?.webView?.window ?? ASPresentationAnchor()
     }
 }
 

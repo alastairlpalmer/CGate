@@ -35,9 +35,9 @@
             {% if google_identity %}
             <p class="text-sm text-charcoal"><strong>Connected.</strong> You can sign in with the Google account {{ google_identity.email }}.</p>
             <p class="text-sm text-sage">{% if google_identity.last_used_at %}Last used {{ google_identity.last_used_at|date:"j M Y" }}.{% else %}Not used yet.{% endif %}</p>
-            {% if has_password %}
+            {% if has_password or apple_identity %}
             <form method="post" action="{% url 'google_disconnect' %}"
-                  hx-confirm="Disconnect Google? You will sign in with your email and password.">
+                  hx-confirm="Disconnect Google? You will sign in with {% if has_password %}your email and password{% else %}Apple{% endif %}.">
                 {% csrf_token %}
                 <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Disconnect</button>
             </form>
@@ -58,6 +58,38 @@
             </div>
             {# Here, not in app.bundle.js: every page loads that, and this is for 3 pages. #}
             <script defer src="{% static_v 'js/google_app.js' %}"></script>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- ── Sign in with Apple ── -->
+    {% if apple_sign_in_enabled or apple_identity %}
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">Sign In with Apple</h3>
+        </div>
+        <div class="px-4 py-3 space-y-3">
+            {% if apple_identity %}
+            <p class="text-sm text-charcoal"><strong>Connected.</strong> You can sign in with your Apple ID.</p>
+            <p class="text-sm text-sage">{% if apple_identity.last_used_at %}Last used {{ apple_identity.last_used_at|date:"j M Y" }}.{% else %}Not used yet.{% endif %}</p>
+            {% if has_password or google_identity %}
+            <form method="post" action="{% url 'apple_disconnect' %}"
+                  hx-confirm="Disconnect Apple? You will sign in with {% if has_password %}your email and password{% else %}Google{% endif %}.">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Disconnect</button>
+            </form>
+            {% else %}
+            <p class="text-xs text-sage">You have no password, so Apple is your only way to sign in and cannot be disconnected here.</p>
+            {% endif %}
+            {% elif apple_sign_in_enabled %}
+            <p class="text-sm text-charcoal"><strong>Not connected.</strong></p>
+            <p class="text-sm text-sage">Connect your Apple ID to sign in without your password. Apple does not give us your name or email address.</p>
+            <div class="max-w-xs">
+            {% include 'account/_apple_sign_in.html' with mode='connect' label='Continue with Apple' next='' %}
+            </div>
+            {# Here, not in app.bundle.js: every page loads that, and this is for 3 pages. #}
+            <script defer src="{% static_v 'js/apple_app.js' %}"></script>
             {% endif %}
         </div>
     </div>

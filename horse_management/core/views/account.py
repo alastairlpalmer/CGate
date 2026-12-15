@@ -89,11 +89,12 @@ def account_security(request):
     """The user's own security page: password, two-step sign-in, devices."""
     from ..mfa import mfa_status
 
-    from ..models import GoogleIdentity
+    from ..models import AppleIdentity, GoogleIdentity
 
     return render(request, 'account/security.html', {
         'mfa': mfa_status(request.user),
         'google_identity': GoogleIdentity.objects.filter(user=request.user).first(),
+        'apple_identity': AppleIdentity.objects.filter(user=request.user).first(),
         'has_password': request.user.has_usable_password(),
     })
 
@@ -217,7 +218,7 @@ def mfa_verify(request):
 
     from .. import mfa
 
-    if request.user.is_verified() or mfa.passed_by_google(request):
+    if request.user.is_verified() or mfa.passed_by_provider(request):
         return redirect(_safe_next(request))
     if request.method == 'GET' and mfa.pass_remembered_device(request):
         return redirect(_safe_next(request))

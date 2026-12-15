@@ -121,7 +121,7 @@ label: the app does not keep who ended the stay.
 
 ## Steps
 
-1. Migrations `core 0092` and `health 0025`: add `created_by` to the
+1. Migrations `core 0093` and `health 0025`: add `created_by` to the
    models of section 2.
 2. `AddedBy`, and use it on those models.
 3. C-vet: set `created_by` when it makes yard records.

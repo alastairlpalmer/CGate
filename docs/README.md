@@ -26,6 +26,7 @@
 | [`CODEBASE_REVIEW.md`](CODEBASE_REVIEW.md) | Full review of the codebase, numbered by part. Several tests cite it. |
 | [`LOCATION_MAPPING_PLAN.md`](LOCATION_MAPPING_PLAN.md) | Design for coordinates, field boundaries and the map tab. |
 | [`BARNS_AND_STABLES_PLAN.md`](BARNS_AND_STABLES_PLAN.md) | Phased plan for barns, numbered stables and day turnout. |
+| [`APPLE_SIGN_IN.md`](APPLE_SIGN_IN.md) | Sign in with Apple (App Review Guideline 4.8): what it does and keeps, the app's sheet and the website's page, and the set-up steps (the App ID, the key, the Services ID, the Railway variables). Built. |
 | [`GOOGLE_SIGN_IN_PLAN.md`](GOOGLE_SIGN_IN_PLAN.md) | Review of the sign-in and invitation code, and a phased plan for sign-in with Google. |
 | [`DASHBOARD_REDESIGN_PLAN.md`](DASHBOARD_REDESIGN_PLAN.md) | Dashboard redesign. |
 | [`POPUP_EDIT_PLAN.md`](POPUP_EDIT_PLAN.md) | Popup editing. |

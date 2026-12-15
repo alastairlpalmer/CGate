@@ -416,8 +416,11 @@ def google_disconnect(request):
     identity = GoogleIdentity.objects.filter(user=request.user).first()
     if identity is None:
         return redirect('account_security')
-    if not request.user.has_usable_password():
-        # Without a password the Google account is the only way in.
+    from .apple import other_way_in
+
+    if not other_way_in(request.user, besides='google'):
+        # Without a password or an Apple ID, the Google account is the
+        # only way in.
         messages.error(
             request,
             "You have no password, so Google is your only way to sign in. "

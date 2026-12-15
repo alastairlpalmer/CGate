@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0091_account_deleted_event"),
+        ("core", "0092_apple_identity"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
