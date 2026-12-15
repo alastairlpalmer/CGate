@@ -10,32 +10,31 @@ NAMES = {
 }
 
 
+def _check_now(schema_editor):
+    """Run the foreign key checks that wait for the end of the transaction.
+
+    On Postgres, a table with waiting checks cannot be changed in the same
+    transaction ("pending trigger events"). The table changes are in the
+    next migration (0006), and this makes the checks run now too.
+    """
+    if schema_editor.connection.vendor == 'postgresql':
+        schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
+
+
 def to_table(apps, schema_editor):
     db = schema_editor.connection.alias
     Capture = apps.get_model('messaging', 'Capture')
     FeedType = apps.get_model('billing', 'FeedType')
     rows = Capture.objects.using(db).exclude(feed_type='')
     # order_by(): with the model's ordering ('-created_at', '-pk') in the
-    # query, distinct() gives each row, and the same rows are then updated
-    # again. On PostgreSQL, a row updated twice in one transaction queues the
-    # checks of its deferred foreign keys, and the ALTER TABLE below then
-    # fails ("pending trigger events").
+    # query, distinct() gives each row, and the same rows are updated again
+    # for each one.
     for organisation_id, key in rows.order_by().values_list('organisation_id', 'feed_type').distinct():
         feed_type = FeedType.objects.using(db).filter(
             organisation_id=organisation_id, name=NAMES.get(key, '')).first()
         if feed_type is not None:
             rows.filter(organisation_id=organisation_id, feed_type=key).update(feed_kind_id=feed_type.pk)
-    _run_deferred_checks(schema_editor)
-
-
-def _run_deferred_checks(schema_editor):
-    """Run now the foreign key checks that wait for the end of the transaction.
-
-    PostgreSQL does not let this migration alter a table that has checks
-    still waiting, and the schema changes come after the data changes.
-    """
-    if schema_editor.connection.vendor == 'postgresql':
-        schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
+    _check_now(schema_editor)
 
 
 def to_keys(apps, schema_editor):
@@ -45,7 +44,7 @@ def to_keys(apps, schema_editor):
     for row in Capture.objects.using(db).exclude(feed_kind=None).select_related('feed_kind').iterator():
         Capture.objects.using(db).filter(pk=row.pk).update(
             feed_type=keys.get(row.feed_kind.name.lower(), 'other'))
-    _run_deferred_checks(schema_editor)
+    _check_now(schema_editor)
 
 
 class Migration(migrations.Migration):
@@ -64,6 +63,4 @@ class Migration(migrations.Migration):
                 related_name='+', to='billing.feedtype'),
         ),
         migrations.RunPython(to_table, to_keys),
-        migrations.RemoveField(model_name='capture', name='feed_type'),
-        migrations.RenameField(model_name='capture', old_name='feed_kind', new_name='feed_type'),
     ]
