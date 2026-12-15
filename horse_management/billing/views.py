@@ -30,10 +30,10 @@ from core.views._undo import undo_tag
 
 from .forms import (
     ChargeRequestApproveForm, ChargeRequestForm, ChargeRequestRefuseForm, ExtraChargeForm, FeedOutForm,
-    FeedStockForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
+    FeedStockForm, FeedTypeForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
 )
 from . import charge_requests
-from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceProvider, YardCost
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, FeedType, ServiceProvider, YardCost
 from core.templatetags.ui_extras import gbp
 
 
@@ -906,9 +906,14 @@ def yard_cost_duplicate(request, pk):
 def feed_dashboard(request):
     """Standalone feed store dashboard."""
     from core.models import Location
-    from .models import FeedType, FeedUnit
+    from .models import FeedUnit
 
+    FeedType.ensure_defaults()
+    # The filter is a type's id. Anything else (an old link with a word)
+    # shows every type.
     feed_filter = request.GET.get('feed_type', '')
+    if not feed_filter.isdigit():
+        feed_filter = ''
     site_filter = request.GET.get('site', '')
 
     stock_qs = FeedStock.objects.all()
@@ -939,13 +944,15 @@ def feed_dashboard(request):
             balances[key] = {'in': 0, 'out': 0}
         balances[key]['out'] += float(s['total'] or 0)
 
+    # Every type, in use or not: a removed type can still have stock.
+    type_names = dict(FeedType.objects.values_list('pk', 'name'))
     stock_summary = []
-    for (site, ft, unit), vals in sorted(balances.items()):
+    for (site, ft, unit), vals in sorted(balances.items(), key=lambda item: (item[0][0], type_names.get(item[0][1], ''), item[0][2])):
         balance = vals['in'] - vals['out']
         stock_summary.append({
             'site': site,
             'feed_type': ft,
-            'feed_type_display': dict(FeedType.choices).get(ft, ft),
+            'feed_type_display': type_names.get(ft, ''),
             'unit': unit,
             'unit_display': dict(FeedUnit.choices).get(unit, unit),
             'total_in': vals['in'],
@@ -954,20 +961,20 @@ def feed_dashboard(request):
         })
 
     ledger = []
-    for s in stock_qs.order_by('-date')[:30]:
+    for s in stock_qs.select_related('feed_type').order_by('-date')[:30]:
         ledger.append({
             # Waste and downward adjustments are stored negative: show them
             # as stock going out ("-3"), not "+-3".
             'date': s.date, 'direction': 'in' if s.quantity >= 0 else 'out', 'site': s.site or '',
-            'feed_type': s.get_feed_type_display(), 'quantity': abs(s.quantity),
+            'feed_type': s.feed_type.name, 'quantity': abs(s.quantity),
             'unit': s.get_unit_display(), 'entry_type': s.get_entry_type_display(),
             'detail': s.supplier or s.notes or s.get_entry_type_display(),
             'cost': s.cost if s.cost else None,
         })
-    for fo in out_qs.select_related('location').order_by('-date')[:30]:
+    for fo in out_qs.select_related('location', 'feed_type').order_by('-date')[:30]:
         ledger.append({
             'date': fo.date, 'direction': 'out', 'site': fo.location.site,
-            'feed_type': fo.get_feed_type_display(), 'quantity': fo.quantity_numeric,
+            'feed_type': fo.feed_type.name, 'quantity': fo.quantity_numeric,
             'unit': fo.get_unit_display(), 'entry_type': 'Feed Out',
             'detail': fo.location.name,
             'cost': fo.total_cost if fo.total_cost else None,
@@ -980,7 +987,7 @@ def feed_dashboard(request):
     return render(request, 'billing/feed_dashboard.html', {
         'stock_summary': stock_summary,
         'ledger': ledger,
-        'feed_types': FeedType.choices,
+        'feed_types': [(str(pk), name) for pk, name in FeedType.objects.values_list('pk', 'name')],
         'all_sites': all_sites,
         'current_feed_filter': feed_filter,
         'current_site_filter': site_filter,
@@ -999,6 +1006,10 @@ class FeedStockCreateView(FeatureAccessMixin, CreateView):
         initial['date'] = timezone.localdate()
         return initial
 
+    def get_form(self, form_class=None):
+        FeedType.ensure_defaults()
+        return super().get_form(form_class)
+
     def get_success_url(self):
         return reverse_lazy('feed_dashboard')
 
@@ -1008,15 +1019,15 @@ class FeedStockCreateView(FeatureAccessMixin, CreateView):
         # A yard cost only for a delivery: waste or an adjustment is not a
         # new purchase.
         if stock.entry_type == FeedStock.EntryType.DELIVERY and stock.cost and stock.cost > 0:
-            cat = 'hay' if stock.feed_type in ('hay', 'haylage') else 'feed'
+            cat = stock.feed_type.cost_category
             YardCost.objects.create(
                 category=cat,
                 date=stock.date,
                 supplier=stock.supplier,
-                description=f"Feed delivery: {stock.quantity} {stock.get_unit_display()} {stock.get_feed_type_display()}",
+                description=f"Feed delivery: {stock.quantity} {stock.get_unit_display()} {stock.feed_type.name}",
                 amount=stock.cost,
             )
-        messages.success(self.request, f"Logged {stock.quantity} {stock.get_unit_display()} of {stock.get_feed_type_display()}.")
+        messages.success(self.request, f"Logged {stock.quantity} {stock.get_unit_display()} of {stock.feed_type.name}.")
         return response
 
 
@@ -1024,14 +1035,14 @@ class FeedStockCreateView(FeatureAccessMixin, CreateView):
 def feed_stock_adjust(request):
     """Manually adjust feed stock (reduce/increase without a feed-out)."""
     from .forms import FeedStockForm
-    from .models import FeedType, FeedUnit
 
+    FeedType.ensure_defaults()
     if request.method == 'POST':
         form = FeedStockForm(request.POST)
         if form.is_valid():
             # FeedStockForm.clean makes waste negative.
             stock = form.save()
-            messages.success(request, f"Stock adjusted: {stock.quantity:+g} {stock.get_unit_display()} {stock.get_feed_type_display()} at {stock.site}.")
+            messages.success(request, f"Stock adjusted: {stock.quantity:+g} {stock.get_unit_display()} {stock.feed_type.name} at {stock.site}.")
             return redirect('feed_dashboard')
     else:
         form = FeedStockForm(initial={
@@ -1053,6 +1064,62 @@ def feed_stock_clear(request):
     return render(request, 'billing/feed_stock_clear.html', {
         'count': FeedStock.objects.count(),
     })
+
+
+# ─── Feed types (Settings, Feed Types) ───────────────────────────────
+
+class _FeedTypeFormView(SettingsReturnMixin, FeatureAccessMixin):
+    """Add or change a feed type. Opened only from Settings, so it always
+    goes back there."""
+
+    feature = 'settings'
+    settings_group = 'set-feed-types'
+    model = FeedType
+    form_class = FeedTypeForm
+    template_name = 'billing/feed_type_form.html'
+
+    def opened_from_settings(self):
+        return True
+
+    def get_success_url(self):
+        return self.settings_url()
+
+
+class FeedTypeCreateView(_FeedTypeFormView, CreateView):
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Feed type \u201c{self.object.name}\u201d added.")
+        return response
+
+
+class FeedTypeUpdateView(_FeedTypeFormView, UpdateView):
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Feed type \u201c{self.object.name}\u201d saved.")
+        return response
+
+
+@feature_required('settings')
+@require_POST
+def feed_type_remove(request, pk):
+    """Remove a feed type. A type that a record uses is kept for its records
+    and taken out of the forms. A type with no records is deleted."""
+    feed_type = get_object_or_404(FeedType, pk=pk)
+    back = reverse('app_settings') + '#set-feed-types'
+    if feed_type.in_use():
+        if feed_type.is_active:
+            feed_type.is_active = False
+            feed_type.save(update_fields=['is_active', 'updated_at'])
+        messages.success(
+            request,
+            f"\u201c{feed_type.name}\u201d is not in the feed forms now. Its records keep it. "
+            "To use it again, edit it and select In use.",
+        )
+        return redirect(back)
+    name = feed_type.name
+    feed_type.delete()
+    messages.success(request, f"Feed type \u201c{name}\u201d deleted.")
+    return redirect(back)
 
 
 @feature_required('costs', LEVEL_VIEW)
@@ -1103,6 +1170,7 @@ def feed_out_create(request, location_pk):
     request_only = charge_requests.can_request(request.user)
     can_recharge = request_only or charge_requests.can_bill(request.user)
 
+    FeedType.ensure_defaults()
     if request.method == 'POST':
         form = FeedOutForm(request.POST)
         if not can_recharge:
@@ -1135,11 +1203,11 @@ def feed_out_create(request, location_pk):
                 # here double-counted every bale in cost reporting (~£1,500
                 # reported for £500 actually spent once fed out + recharged).
                 if not cost_from_stock and feed_out.total_cost > 0:
-                    cat = 'hay' if feed_out.feed_type in ('hay', 'haylage') else 'feed'
+                    cat = feed_out.feed_type.cost_category
                     yard_cost = YardCost.objects.create(
                         category=cat,
                         date=feed_out.date,
-                        description=f"Feed out: {feed_out.get_feed_type_display()} to {location.name}"
+                        description=f"Feed out: {feed_out.feed_type.name} to {location.name}"
                                     + (f" ({feed_out.quantity})" if feed_out.quantity else ""),
                         amount=feed_out.total_cost,
                     )
@@ -1189,7 +1257,7 @@ def feed_out_create(request, location_pk):
                             (feed_out.total_cost - per_horse * count) / Decimal('0.01')
                         )
                         description = (
-                            f"{feed_out.get_feed_type_display()} - {location.name}"
+                            f"{feed_out.feed_type.name} - {location.name}"
                             + (f" ({feed_out.quantity})" if feed_out.quantity else "")
                         )
                         for i, (horse, owner) in enumerate(billable):

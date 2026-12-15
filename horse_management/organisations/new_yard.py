@@ -27,6 +27,7 @@ STARTING_DATA_FILE = Path(__file__).with_name('starting_data.json')
 # row, and the fields that are copied.
 STARTING_MODELS = {
     'core.Role': ('name', ('name', 'description', 'is_system', 'access')),
+    'billing.FeedType': ('name', ('name', 'cost_category', 'is_active')),
     'billing.ServiceItem': ('name', ('name', 'category', 'farrier_work', 'price', 'sort_order', 'is_active')),
     'training.WorkType': (
         'name', ('name', 'kind', 'effort', 'position', 'default_minutes', 'price', 'is_active'),

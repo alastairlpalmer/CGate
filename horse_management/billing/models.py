@@ -14,6 +14,7 @@ from core.softdelete import SoftDeleteModel
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
 from django.db.models import F, Q
+from django.db.models.functions import Lower
 from simple_history.models import HistoricalRecords
 
 from core.templatetags.ui_extras import gbp
@@ -589,13 +590,87 @@ class ChargeRequest(models.Model):
         return self.list_price is not None and self.amount == self.list_price
 
 
-class FeedType(models.TextChoices):
-    """Shared feed type choices used by FeedOut and FeedStock."""
-    HAY = 'hay', 'Hay'
-    HAYLAGE = 'haylage', 'Haylage'
-    HARD_FEED = 'hard_feed', 'Hard Feed'
-    SUPPLEMENTS = 'supplements', 'Supplements'
-    OTHER = 'other', 'Other'
+# The feed types that each yard starts with: (old key, name, cost category).
+# A yard then adds, renames and removes its own (Settings, Feed Types).
+# The old key is what a feed record stored before feed types were a table
+# (migration 0033); nothing else reads it.
+DEFAULT_FEED_TYPES = (
+    ('hay', 'Hay', 'hay'),
+    ('haylage', 'Haylage', 'hay'),
+    ('straw', 'Straw', 'straw'),
+    ('hard_feed', 'Hard Feed', 'feed'),
+    ('supplements', 'Supplements', 'supplements'),
+    ('other', 'Other', 'feed'),
+)
+
+
+class FeedTypeQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(is_active=True)
+
+
+class FeedType(models.Model):
+    """A kind of feed or bedding that a yard keeps: hay, straw, a mix.
+
+    Each yard has its own list. A type that a record uses is never deleted:
+    it is removed from the forms (``is_active`` off) and the records keep it.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager.from_queryset(FeedTypeQuerySet)()
+
+    name = models.CharField(max_length=60)
+    # Where the cost of a delivery goes in Costs.
+    cost_category = models.CharField(
+        'costs go to', max_length=20, choices=YardCost.CostCategory.choices,
+        default=YardCost.CostCategory.FEED,
+    )
+    is_active = models.BooleanField('in use', default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+        constraints = [
+            models.UniqueConstraint(
+                Lower('name'), 'organisation', name='feedtype_one_name_in_yard',
+                violation_error_message='Your yard has a feed type with this name.',
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def ensure_defaults(cls):
+        """Give the current yard the starting types when it has none.
+
+        A yard gets them when it is made (organisations/new_yard.py). This
+        is for a yard or a test database that has lost them.
+        """
+        if not cls.objects.exists():
+            for _key, name, category in DEFAULT_FEED_TYPES:
+                cls.objects.create(name=name, cost_category=category)
+
+    @classmethod
+    def starting(cls, key):
+        """The current yard's type for a starting key, such as 'hay'.
+
+        The yard gets the starting types first if it has none. None when
+        the yard renamed or removed that type.
+        """
+        cls.ensure_defaults()
+        names = {k: n for k, n, _c in DEFAULT_FEED_TYPES}
+        return cls.named(names[key])
+
+    @classmethod
+    def named(cls, name):
+        """The type of the current yard with this name (any case), or None."""
+        return cls.objects.filter(name__iexact=name).first()
+
+    def in_use(self):
+        """True when a feed record uses this type."""
+        return self.feed_outs.exists() or self.stock_entries.exists()
 
 
 class FeedUnit(models.TextChoices):
@@ -621,7 +696,7 @@ class FeedOut(models.Model):
         related_name='feed_outs',
     )
     date = models.DateField()
-    feed_type = models.CharField(max_length=20, choices=FeedType.choices)
+    feed_type = models.ForeignKey(FeedType, on_delete=models.PROTECT, related_name='feed_outs')
     quantity = models.CharField(
         max_length=100, blank=True,
         help_text="e.g. 2 bales, 10kg, half a round bale"
@@ -661,7 +736,7 @@ class FeedOut(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_feed_type_display()} - {self.location.name} ({self.date})"
+        return f"{self.feed_type.name} - {self.location.name} ({self.date})"
 
 
 class FeedStock(models.Model):
@@ -679,7 +754,7 @@ class FeedStock(models.Model):
         max_length=100, blank=True,
         help_text="Which site is this stock stored at (e.g. Colgate, Somerford)"
     )
-    feed_type = models.CharField(max_length=20, choices=FeedType.choices)
+    feed_type = models.ForeignKey(FeedType, on_delete=models.PROTECT, related_name='stock_entries')
     date = models.DateField()
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     unit = models.CharField(max_length=20, choices=FeedUnit.choices)
@@ -705,7 +780,7 @@ class FeedStock(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_entry_type_display()}: {self.quantity} {self.get_unit_display()} {self.get_feed_type_display()} ({self.date})"
+        return f"{self.get_entry_type_display()}: {self.quantity} {self.get_unit_display()} {self.feed_type.name} ({self.date})"
 
 
 class ServiceItemQuerySet(models.QuerySet):

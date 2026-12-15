@@ -24,6 +24,7 @@ from health.models import (
     WormEggCount, WormingTreatment,
 )
 from invoicing.models import Invoice, Payment
+from billing.models import FeedType
 
 
 class DashboardDataTestCase(TestCase):
@@ -525,7 +526,7 @@ class ActivityTests(DashboardDataTestCase):
             )
         FeedOut.objects.create(
             location=self.somerford, date=self.today - timedelta(days=150),
-            feed_type='hay', quantity='2 bales',
+            feed_type=FeedType.starting('hay'), quantity='2 bales',
         )
         days = activity.recent(self.admin, today=self.today)
         texts = [e.text for d in days for e in d['events']]

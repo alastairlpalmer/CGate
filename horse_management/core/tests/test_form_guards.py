@@ -13,6 +13,7 @@ from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin
 from health.forms import FarrierVisitForm
 from health.models import FarrierVisit
+from billing.models import FeedType
 
 
 class ArchivedLocationFormTests(TestCase):
@@ -90,7 +91,7 @@ class ZeroCostRechargeTests(TestCase):
         resp = self.client.post(
             reverse('feed_out_create', args=[self.location.pk]),
             {
-                'date': timezone.localdate().isoformat(), 'feed_type': 'hay',
+                'date': timezone.localdate().isoformat(), 'feed_type': FeedType.starting('hay').pk,
                 'quantity': '2 bales', 'total_cost': '', 'is_recharged': 'on',
                 'recharge_horses': [str(self.horse.pk), 'abc'], 'notes': '',
             },
@@ -104,7 +105,7 @@ class ZeroCostRechargeTests(TestCase):
         resp = self.client.post(
             reverse('feed_out_create', args=[self.location.pk]),
             {
-                'date': timezone.localdate().isoformat(), 'feed_type': 'hay',
+                'date': timezone.localdate().isoformat(), 'feed_type': FeedType.starting('hay').pk,
                 'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
                 'recharge_horses': [str(self.horse.pk)], 'notes': '',
             },

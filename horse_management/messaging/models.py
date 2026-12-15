@@ -142,7 +142,7 @@ class Capture(models.Model):
     # A feed out: where, what and how much. An empty value is one that the
     # person has not selected yet.
     location = models.ForeignKey('core.Location', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
-    feed_type = models.CharField(max_length=20, blank=True)
+    feed_type = models.ForeignKey('billing.FeedType', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     unit = models.CharField(max_length=20, blank=True)
     quantity = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     feed_out = models.ForeignKey('billing.FeedOut', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')

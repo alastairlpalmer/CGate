@@ -14,22 +14,25 @@ from messaging import capture, feed
 from messaging.models import Capture, ChatLink, Platform
 
 from .test_capture import data_of, labels, no_fetch
+from billing.models import FeedType
 
 
 class ParseTests(SimpleTestCase):
     def test_the_fixed_format(self):
         cases = {
-            'fed 1 large bale whitaker': (Decimal('1'), 'large_bales', 'hay', 'whitaker'),
-            'Fed 2 small bales of haylage to Top Field': (Decimal('2'), 'small_bales', 'haylage', 'Top Field'),
-            'feed 1.5 round bales in the long acre.': (Decimal('1.5'), 'round_bales', 'hay', 'long acre'),
-            'fed half a large square bale top': (Decimal('0.5'), 'large_square', 'hay', 'top'),
-            'fed a bale top field': (Decimal('1'), '', 'hay', 'top field'),
-            'fed two hay bales top field': (Decimal('2'), '', 'hay', 'top field'),
-            'fed 3 bags of hard feed at Top Field': (Decimal('3'), 'bags', 'hard_feed', 'Top Field'),
+            'fed 1 large bale whitaker': (Decimal('1'), 'large_bales', 'Hay', 'whitaker'),
+            'Fed 2 small bales of haylage to Top Field': (Decimal('2'), 'small_bales', 'Haylage', 'Top Field'),
+            'feed 1.5 round bales in the long acre.': (Decimal('1.5'), 'round_bales', 'Hay', 'long acre'),
+            'fed half a large square bale top': (Decimal('0.5'), 'large_square', 'Hay', 'top'),
+            'fed a bale top field': (Decimal('1'), '', 'Hay', 'top field'),
+            'fed two hay bales top field': (Decimal('2'), '', 'Hay', 'top field'),
+            'fed 3 bags of hard feed at Top Field': (Decimal('3'), 'bags', 'Hard Feed', 'Top Field'),
             'fed 10kg top field': (Decimal('10'), 'kg', '', 'top field'),
-            'fed 0,5 tonne hay top field': (Decimal('0.5'), 'tonnes', 'hay', 'top field'),
-            'fed: 1 big bale Top Field': (Decimal('1'), 'large_bales', 'hay', 'Top Field'),
-            'fed 1 large bale': (Decimal('1'), 'large_bales', 'hay', ''),
+            'fed 0,5 tonne hay top field': (Decimal('0.5'), 'tonnes', 'Hay', 'top field'),
+            'fed: 1 big bale Top Field': (Decimal('1'), 'large_bales', 'Hay', 'Top Field'),
+            'fed 1 large bale': (Decimal('1'), 'large_bales', 'Hay', ''),
+            'fed 2 small bales of straw to Top Field': (Decimal('2'), 'small_bales', 'Straw', 'Top Field'),
+            'fed a straw bale top field': (Decimal('1'), '', 'Straw', 'top field'),
         }
         for text, expected in cases.items():
             with self.subTest(text):
@@ -74,7 +77,7 @@ class SaveTests(FeedCase):
         record = FeedOut.objects.get()
         self.assertEqual(
             (record.location, record.date, record.feed_type, record.unit, record.quantity_numeric, record.quantity),
-            (self.field, self.today, 'hay', 'large_bales', Decimal('1'), '1 large bale'))
+            (self.field, self.today, FeedType.starting('hay'), 'large_bales', Decimal('1'), '1 large bale'))
         self.assertEqual(record.notes, 'Sent from Telegram by Sam Reed.')
         self.assertFalse(record.is_recharged)
         self.assertEqual(record.total_cost, Decimal('0.00'))
@@ -96,7 +99,7 @@ class SaveTests(FeedCase):
         self.assertEqual(Capture.objects.count(), 1)
 
     def test_the_cost_comes_from_the_latest_delivery_and_makes_no_yard_cost(self):
-        FeedStock.objects.create(site='Home', feed_type='hay', date=self.today, quantity=10,
+        FeedStock.objects.create(site='Home', feed_type=FeedType.starting('hay'), date=self.today, quantity=10,
                                  unit='large_bales', cost=Decimal('400.00'))
         costs = YardCost.objects.count()
         self.press(self.send('fed 2 large bales top field'), 'Save')
@@ -118,10 +121,10 @@ class SaveTests(FeedCase):
     def test_bags_with_no_feed_ask_the_feed(self):
         reply = self.send('fed 3 bags top field')
         self.assertEqual(reply.text, 'What feed?')
-        reply = self.press(reply, 'Hard feed')
+        reply = self.press(reply, 'Hard Feed')
         self.assertIn('3 bags of hard feed', reply.text)
         self.press(reply, 'Save')
-        self.assertEqual(FeedOut.objects.get().feed_type, 'hard_feed')
+        self.assertEqual(FeedOut.objects.get().feed_type.name, 'Hard Feed')
 
     def test_change_the_feed(self):
         reply = self.send('fed 1 large bale top field')
@@ -130,7 +133,7 @@ class SaveTests(FeedCase):
         reply = self.press(reply, 'Haylage')
         self.assertIn('1 large bale of haylage', reply.text)
         self.press(reply, 'Save')
-        self.assertEqual(FeedOut.objects.get().feed_type, 'haylage')
+        self.assertEqual(FeedOut.objects.get().feed_type.name, 'Haylage')
 
     def test_cancel_saves_nothing(self):
         reply = self.press(self.send('fed 1 large bale top field'), 'Cancel')

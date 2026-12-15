@@ -10,6 +10,7 @@ from django.utils import timezone
 from billing.models import FeedOut, FeedStock, YardCost
 from core.models import Location
 from core.roles_testutils import make_admin
+from billing.models import FeedType
 
 
 class Base(TestCase):
@@ -21,7 +22,7 @@ class Base(TestCase):
 
     def stock(self, **fields):
         data = {
-            'site': 'Main', 'feed_type': 'hay', 'date': self.today.isoformat(),
+            'site': 'Main', 'feed_type': FeedType.starting('hay').pk, 'date': self.today.isoformat(),
             'quantity': '10', 'unit': 'small_bales', 'entry_type': 'delivery',
             'supplier': '', 'cost': '', 'notes': '',
         }
@@ -53,7 +54,7 @@ class FeedStockTests(Base):
 
     def test_a_negative_feed_out_is_refused_not_a_500(self):
         response = self.client.post(reverse('feed_out_create', args=[self.main.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity_numeric': '-2', 'unit': 'small_bales', 'total_cost': '',
         })
         self.assertEqual(response.status_code, 200)
@@ -61,7 +62,7 @@ class FeedStockTests(Base):
 
     def test_waste_shows_as_stock_going_out(self):
         FeedStock.objects.create(
-            site='Main', feed_type='hay', date=self.today, quantity=Decimal('-3'),
+            site='Main', feed_type=FeedType.starting('hay'), date=self.today, quantity=Decimal('-3'),
             unit='small_bales', entry_type='waste',
         )
         response = self.client.get(reverse('feed_dashboard'))
@@ -72,15 +73,15 @@ class AutoCostTests(Base):
 
     def test_a_feed_out_takes_its_own_sites_price(self):
         FeedStock.objects.create(
-            site='Main', feed_type='hay', date=self.today - timedelta(days=10),
+            site='Main', feed_type=FeedType.starting('hay'), date=self.today - timedelta(days=10),
             quantity=Decimal('10'), unit='round_bales', cost=Decimal('300'),
         )
         FeedStock.objects.create(
-            site='Other', feed_type='hay', date=self.today - timedelta(days=1),
+            site='Other', feed_type=FeedType.starting('hay'), date=self.today - timedelta(days=1),
             quantity=Decimal('10'), unit='round_bales', cost=Decimal('900'),
         )
         self.client.post(reverse('feed_out_create', args=[self.main.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity_numeric': '1', 'unit': 'round_bales', 'total_cost': '',
         })
         self.assertEqual(FeedOut.objects.get().total_cost, Decimal('30.00'))

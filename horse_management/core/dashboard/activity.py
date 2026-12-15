@@ -351,10 +351,10 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
 
     if can('feed'):
         from billing.models import FeedOut
-        for feed in (FeedOut.objects.filter(location__site=site) if site else FeedOut.objects).select_related('location').order_by('-date', '-pk')[:limit]:
+        for feed in (FeedOut.objects.filter(location__site=site) if site else FeedOut.objects).select_related('location', 'feed_type').order_by('-date', '-pk')[:limit]:
             events.append(Event(
                 date=feed.date, kind='feed',
-                what=f'{feed.get_feed_type_display()} fed out',
+                what=f'{feed.feed_type.name} fed out',
                 names=[Name(feed.location.name, reverse('location_detail', args=[feed.location_id]) + '?tab=feed')],
                 site=feed.location.site, sort_ts=_ts(feed.created_at),
             ))

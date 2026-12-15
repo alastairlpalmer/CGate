@@ -23,7 +23,7 @@ from django.utils import timezone
 if os.environ.get('DEMO_YARD') != '1' or 'sqlite' not in settings.DATABASES['default']['ENGINE']:
     raise SystemExit('seed_demo.py runs only on a throwaway SQLite database with DEMO_YARD=1 (use make.py).')
 
-from billing.models import ExtraCharge, FeedOut, ServiceProvider  # noqa: E402
+from billing.models import ExtraCharge, FeedOut, FeedType, ServiceProvider  # noqa: E402
 from core.models import (  # noqa: E402
     BusinessSettings, Horse, Location, OwnershipShare, Placement, RateType, Stable, StableStay,
 )
@@ -394,7 +394,7 @@ for place, days, feed, quantity in (
     ('Long Meadow', 1, 'hay', '2 bales'), ('Top Field', 1, 'hay', '3 bales'), ('Mare Paddock', 2, 'haylage', '1 bale'),
     ('Long Meadow', 3, 'hay', '2 bales'), ('Bottom Paddock', 4, 'hay', '1 bale'),
 ):
-    FeedOut.objects.create(location=places[place], date=ago(days), feed_type=feed, quantity=quantity)
+    FeedOut.objects.create(location=places[place], date=ago(days), feed_type=FeedType.starting(feed), quantity=quantity)
 
 # Two months of invoices, made by the app's own sums. October's are all
 # paid. November's went out on 1 December, and five owners have paid, one

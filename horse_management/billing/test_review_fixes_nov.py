@@ -19,6 +19,7 @@ from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin
 from health.models import VetVisit
 from health.views import sync_record_charge
+from billing.models import FeedType
 
 
 class Base(TestCase):
@@ -40,7 +41,7 @@ class Base(TestCase):
 
     def _feed_out(self, total, horses):
         return self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay', 'quantity': '2 bales',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk, 'quantity': '2 bales',
             'total_cost': total, 'is_recharged': 'on',
             'recharge_horses': [h.pk for h in horses],
         })

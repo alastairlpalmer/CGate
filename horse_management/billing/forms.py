@@ -15,7 +15,7 @@ from core.models import Horse, prime_current_owners
 from core.widgets import MoneyInput
 from organisations.people import members
 
-from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, ServiceItem, ServiceProvider, YardCost
+from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, FeedType, ServiceItem, ServiceProvider, YardCost
 
 # ─── Services directory picker ────────────────────────────────────────
 #
@@ -458,6 +458,54 @@ class YardCostForm(forms.ModelForm):
         return data
 
 
+class FeedTypeForm(forms.ModelForm):
+    """A yard's feed type (Settings, Feed Types)."""
+
+    class Meta:
+        model = FeedType
+        fields = ['name', 'cost_category', 'is_active']
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Straw, Shavings, Chaff'}),
+            'cost_category': forms.Select(attrs={'class': 'form-select'}),
+            'is_active': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+        }
+        help_texts = {
+            'cost_category': 'Where the cost of a delivery goes in Costs.',
+            'is_active': 'A type that is not in use is not in the lists of the feed forms. Its records stay.',
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk is None:
+            # A new type is in use. The add page has no "In use" box, and
+            # a box that is not sent reads as off.
+            del self.fields['is_active']
+
+    def clean_name(self):
+        name = ' '.join((self.cleaned_data.get('name') or '').split())
+        if not name:
+            raise forms.ValidationError('Enter a name.')
+        # The model's rule is for the yard, and the form has no yard field,
+        # so Django does not check it: this check does.
+        others = FeedType.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            others = others.exclude(pk=self.instance.pk)
+        if others.exists():
+            raise forms.ValidationError('Your yard has a feed type with this name.')
+        return name
+
+
+def limit_feed_types(form):
+    """Only the yard's types in use, and the record's own type if it was removed."""
+    field = form.fields.get('feed_type')
+    if field is None:
+        return
+    FeedType.ensure_defaults()
+    current = getattr(form.instance, 'feed_type_id', None)
+    field.queryset = FeedType.objects.filter(Q(is_active=True) | Q(pk=current)).order_by('name')
+    field.empty_label = 'Select a feed type'
+
+
 class FeedOutForm(forms.ModelForm):
     class Meta:
         model = FeedOut
@@ -478,6 +526,7 @@ class FeedOutForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['total_cost'].required = False
+        limit_feed_types(self)
 
 
     def clean_quantity_numeric(self):
@@ -519,6 +568,7 @@ class FeedStockForm(forms.ModelForm):
         # The adjust page has no cost field: a required cost meant it could
         # never save (and showed no error).
         self.fields['cost'].required = False
+        limit_feed_types(self)
 
     def clean_cost(self):
         return self.cleaned_data.get('cost') or Decimal('0.00')

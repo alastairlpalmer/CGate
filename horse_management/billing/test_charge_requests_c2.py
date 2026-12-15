@@ -25,6 +25,7 @@ from core.dashboard import attention, metrics
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
 from health.models import ProviderVisit, VetVisit
+from billing.models import FeedType
 
 POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
 
@@ -73,7 +74,7 @@ class C2Base(TestCase):
 class FeedGapTests(C2Base):
     def _feed_out(self):
         return self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
             'recharge_horses': [str(self.horse.pk)], 'notes': '',
         })
@@ -173,7 +174,7 @@ class ApproveTests(C2Base):
     def test_approving_a_feed_share_makes_a_feed_charge(self):
         self.client.force_login(self.yard)
         self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
             'recharge_horses': [str(self.horse.pk)], 'notes': '',
         })
@@ -358,7 +359,7 @@ class YardPaysTests(C2Base):
     def test_a_feed_share_has_no_yard_cost_box(self):
         self.client.force_login(self.yard)
         self.client.post(reverse('feed_out_create', args=[self.location.pk]), {
-            'date': self.today.isoformat(), 'feed_type': 'hay',
+            'date': self.today.isoformat(), 'feed_type': FeedType.starting('hay').pk,
             'quantity': '2 bales', 'total_cost': '30.00', 'is_recharged': 'on',
             'recharge_horses': [str(self.horse.pk)], 'notes': '',
         })

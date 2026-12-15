@@ -18,6 +18,7 @@ from messaging import capture
 from messaging.models import Capture, ChatLink, Platform
 
 from .test_capture import data_of, labels, no_fetch
+from billing.models import FeedType
 
 MEDIA = tempfile.mkdtemp(prefix='messaging-commands-')
 PDF = b'%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n'
@@ -94,7 +95,7 @@ class QuestionTests(Case):
         self.assertEqual(reply.text, 'Nothing needs action now.')
 
     def test_field_gives_the_horses_and_the_last_feed(self):
-        FeedOut.objects.create(location=self.low, date=self.today, feed_type='hay', quantity='1 large bale',
+        FeedOut.objects.create(location=self.low, date=self.today, feed_type=FeedType.starting('hay'), quantity='1 large bale',
                                quantity_numeric=1, unit='large_bales')
         reply = self.send('field low')
         self.assertIn('Low Field · Home', reply.text)
