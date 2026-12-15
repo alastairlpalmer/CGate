@@ -25,3 +25,12 @@
 # of the branch and would keep failing the scan. The owner of the
 # repository chose this entry on 4 December 2026.
 0aecf9802328be33c0937572c798a24160196768:horse_management/static/js/tests/push.test.js:generic-api-key:52
+
+# The letters for the demo login's new password (setup_staging,
+# docs/STAGING.md) were a literal: 54 letters and digits, without 0, 1, i,
+# l, o, I, L and O. It is not a secret: each password is made at random
+# from it, and the list is in the code. The name has "PASSWORD" in it and
+# the text is long and varied, so the scanner could not tell it apart from
+# a key. The next commit makes the list from string.ascii_letters and
+# string.digits, but this commit stays in the history of the branch.
+6153f638e6c121c9848ff81f69c00b5036ceab0e:horse_management/organisations/management/commands/setup_staging.py:generic-api-key:33
