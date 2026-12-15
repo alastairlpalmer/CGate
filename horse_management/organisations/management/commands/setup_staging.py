@@ -16,6 +16,8 @@ made up.
 ``--new-password`` gives the demo login a new password (the old one stops).
 """
 
+import string
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
@@ -29,8 +31,9 @@ from organisations.roles import set_role
 from organisations.sample_yard import SAMPLE_NAME, create_sample_yard
 
 DEMO_ROLE = 'Yard manager'
-# No 0/O, 1/l/I: the password is read from a screen and typed.
-PASSWORD_CHARACTERS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'
+# Letters and digits, but not 0, 1, i, l, o, I, L or O: the password is read
+# from a screen and typed.
+PASSWORD_CHARACTERS = ''.join(c for c in string.ascii_letters + string.digits if c not in '01ilIoOL')
 
 
 class Command(BaseCommand):
