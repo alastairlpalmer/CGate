@@ -26,7 +26,10 @@ def to_table(apps, schema_editor):
     Capture = apps.get_model('messaging', 'Capture')
     FeedType = apps.get_model('billing', 'FeedType')
     rows = Capture.objects.using(db).exclude(feed_type='')
-    for organisation_id, key in rows.values_list('organisation_id', 'feed_type').distinct():
+    # order_by(): with the model's ordering ('-created_at', '-pk') in the
+    # query, distinct() gives each row, and the same rows are updated again
+    # for each one.
+    for organisation_id, key in rows.order_by().values_list('organisation_id', 'feed_type').distinct():
         feed_type = FeedType.objects.using(db).filter(
             organisation_id=organisation_id, name=NAMES.get(key, '')).first()
         if feed_type is not None:
