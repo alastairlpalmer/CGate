@@ -22,7 +22,7 @@ are settings, so a deployment can change them without a code change.
 | Record history (invoices, payments, charges, owners, roles, business settings) | As the record | Audit trail | Owner history is cleared with the owner (rows above). A charge's history is deleted with the charge when Recently Deleted purges it. |
 | Sign-in and account events | 2 years (`AUDIT_EVENT_RETENTION_DAYS`) | Security investigation | Weekly retention job. |
 | Messages from the public Contact page (`marketing.ContactMessage`: topic, name, email, phone, yard name, number of horses, message, the quote from the Pricing page, when it arrived, when it was emailed, handled or not) | 2 years after it arrives (`MARKETING_ENQUIRY_RETENTION_DAYS`, 730 days) | To answer the question and follow it up | A weekly job (`marketing.tasks.delete_old_enquiries`, Sunday) deletes it, handled or not. The copy emailed to `MARKETING_CONTACT_EMAIL`: by hand (see below). The IP address is not saved with the message: the rate limit keeps a count under a hash of it for one hour, in the cache. |
-| Staff accounts | While employed | Access | Deactivate on leaving; delete when no longer needed. |
+| Staff accounts | While employed | Access | Deactivate on leaving; delete when no longer needed. The person can also delete their own sign-in: **Account Security → Delete Your Account** (section "A person deletes their own sign-in"). |
 | Staff page: a person's name, job, phone, email, sites, dates, photo, notes, login link, and the history of these (`staff.StaffMember`) | Until 6 years after the day they left (`STAFF_RETENTION_YEARS`) | Common UK guidance for employment records; a claim can come up to 6 years later | The weekly retention job deletes the person, their certificates and files, and the record history. **Delete** on the person's page does the same at once. |
 | A member of staff's emergency contact (name, phone, relationship) | While the person works at the yard | Needed on the day of an accident | Encrypted in the database. Deleted, with its copies in the record history, when the Office enters the day the person left. |
 | Staff certificates and their copies (first aid, trailer licence, BHS stages) | As the person's record | Insurers ask for them | Deleted with the person. **Delete** next to a certificate deletes it and its copy at once. |
@@ -72,6 +72,39 @@ are settings, so a deployment can change them without a code change.
    - Without invoices: everything goes now.
 4. **Outside Yardway, by hand:** delete or archive their contact in Xero,
    and delete emails to and from them in the yard's mailbox.
+
+## A person deletes their own sign-in
+
+Each person with a sign-in can delete it: **Account Security → Delete
+Your Account**, in the iPhone app or on the website
+(`core/account_deletion.py`). Apple asks for this in each app with
+accounts (App Review Guideline 5.1.1(v)). The password, or a two-step
+code, confirms it.
+
+| What goes at once | What stays |
+|---|---|
+| The email address, the name and the password (the account row stays, as "Deleted person #N", with no personal data, so that the history of each record still has a "who") | The yard's own records: horses, health records, invoices, staff hours |
+| Each membership of a yard, and the role | An owner, staff member, rider or farrier on the yard's file: the yard's details stay, without the link to the sign-in |
+| Two-step sign-in, the Google link, the profile (phone, photo), the notifications and the push devices, the Telegram links (saved photos and notes stay) | The history of each record: it names "Deleted person #N" |
+| Every session, and the failed sign-ins of the email address | |
+| The email address in the account events of each yard: they name "Deleted person #N" | |
+
+It is refused for:
+
+- the only Administrator of an open yard: they give the role to another
+  person first;
+- platform staff (a superuser): another platform administrator removes
+  the account in the Django admin;
+- a member of a vet practice on C-vet: the practice removes them first.
+
+Each yard gets the event "Account deleted by its owner" in its audit log.
+
+**Not reached:** backups (12 months at most), emails already sent, Xero.
+PostHog has the person's usage events under `user:<id>`, with no name,
+unless `POSTHOG_SEND_USERNAMES` is on: then delete the person
+`user:<id>` in PostHog by hand. The yard's own records about the person
+(an owner's invoices, a staff member's hours) are the yard's: the person
+asks the yard (the sections above).
 
 ## Who outside the yard sees personal data
 
