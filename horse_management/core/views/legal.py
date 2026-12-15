@@ -7,7 +7,7 @@ from django.views.decorators.http import require_GET
 from core.models import BusinessSettings
 
 # Change this date each time the policy text changes.
-PRIVACY_LAST_UPDATED = '14 December 2026'
+PRIVACY_LAST_UPDATED = '15 December 2026'
 
 
 @require_GET

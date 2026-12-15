@@ -380,3 +380,55 @@ def mfa_disable(request):
         audit.record(AuditEvent.Action.MFA_DISABLED, request=request, target=request.user)
         messages.success(request, "Two-step sign-in is off.")
     return redirect('account_security')
+
+
+# ── Delete your account (core/account_deletion.py) ──────────────────────────
+
+@login_required
+def account_delete(request):
+    """The person deletes their own account (Apple guideline 5.1.1(v)).
+
+    The password, or a two-step code, confirms it. A login with neither (a
+    Google sign-in only) confirms it with a sign-in less than
+    REAUTH_SECONDS ago, as "Confirm it is you" does.
+    """
+    from django.contrib.auth import logout
+
+    from .. import account_deletion
+    from .. import reauth as reauth_rules
+
+    user = request.user
+    blockers = account_deletion.blockers(user)
+    has_password = user.has_usable_password()
+    has_code = reauth_rules.can_confirm_with_code(user)
+    error = ''
+    if request.method == 'POST' and not blockers:
+        secret = request.POST.get('secret', '').strip()
+        if not ratelimit.allow('account-delete-user', str(user.pk), 10, 15 * 60):
+            error = 'Too many tries. Wait 15 minutes, then try again.'
+        elif (has_password or has_code) and not reauth_rules.check(user, password=secret, code=secret):
+            error = 'That did not match your password or a code. Your account is not deleted.'
+        elif not (has_password or has_code) and not reauth_rules.recently_confirmed(request):
+            error = 'Sign out, then sign in again, and do this within 10 minutes.'
+        else:
+            try:
+                account_deletion.delete_account(user, request=request)
+            except account_deletion.DeletionRefused as refused:
+                error = str(refused)
+            else:
+                logout(request)
+                return redirect('account_deleted')
+    from organisations.models import Organisation
+
+    return render(request, 'account/delete.html', {
+        'yards': Organisation.objects.filter(memberships__user=user).order_by('name').values_list('name', flat=True),
+        'blockers': blockers,
+        'has_password': has_password,
+        'has_code': has_code,
+        'error': error,
+    }, status=400 if error else 200)
+
+
+def account_deleted(request):
+    """After the deletion: the person is signed out. No sign-in needed."""
+    return render(request, 'account/deleted.html')

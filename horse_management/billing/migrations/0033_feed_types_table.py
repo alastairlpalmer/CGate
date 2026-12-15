@@ -62,7 +62,10 @@ def to_table(apps, schema_editor):
         types = _types_of(FeedType, organisation_id, db)
         for model in (FeedOut, FeedStock):
             rows = model.objects.using(db).filter(organisation_id=organisation_id)
-            for key in rows.values_list('feed_type', flat=True).distinct():
+            # order_by(): with the model's ordering ('-date') in the query,
+            # distinct() gives a key once for each date, and the same rows
+            # are updated again for each one.
+            for key in rows.order_by().values_list('feed_type', flat=True).distinct():
                 if key not in types:
                     # Not a key that the app ever had: keep it as its own type.
                     made = FeedType.objects.using(db).create(

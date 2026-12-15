@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Your Account - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto space-y-4 settings-page">
+    {% include 'includes/settings_back.html' with group='you' %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Delete Your Account</h1>
+            <p class="page-subtitle">{{ user.email|default:user.username }}</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">What is deleted</h3>
+        </div>
+        <div class="px-4 py-3 space-y-2 text-sm text-charcoal">
+            <p><strong>You cannot undo this.</strong></p>
+            <ul class="list-disc pl-5 space-y-1">
+                <li>Your sign-in: your email address, your name and your password.</li>
+                <li>Your access to {% for yard in yards %}{{ yard }}{% if not forloop.last %}, {% endif %}{% empty %}the yards{% endfor %}.</li>
+                <li>Two-step sign-in, the link to Google, and your phone number and photo.</li>
+                <li>Your notifications, and the phones and browsers that get them.</li>
+                <li>Your links to Telegram. The photos and notes that are saved stay.</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">What the yard keeps</h3>
+        </div>
+        <div class="px-4 py-3 space-y-2 text-sm text-charcoal">
+            <ul class="list-disc pl-5 space-y-1">
+                <li>Each yard keeps its own records: for example the horses, the health records, the invoices and the staff hours. A record that you made or changed shows &ldquo;Deleted person&rdquo;.</li>
+                <li>If a yard has you on file as an owner, a staff member or a rider, the yard keeps those details. An invoice must be kept for 6 years. To ask about these records, contact the yard.</li>
+                <li>Backups: deleted data goes from all backups within 12 months (<a href="{% url 'privacy_policy' %}" class="link">privacy policy</a>).</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="section-header">
+            <h3 class="section-title">Delete</h3>
+        </div>
+        <div class="px-4 py-3 space-y-3">
+            {% if blockers %}
+            <div class="alert-error" role="alert">
+                <p class="text-sm font-medium">You cannot delete your account yet:</p>
+                <ul class="list-disc pl-5 text-sm space-y-1 mt-1">
+                    {% for reason in blockers %}<li>{{ reason }}</li>{% endfor %}
+                </ul>
+            </div>
+            {% else %}
+            {# hx-boost off: the answer signs you out and opens a page outside the app's menu. #}
+            <form method="post" action="{% url 'account_delete' %}" hx-boost="false" class="space-y-3">
+                {% csrf_token %}
+                {% if error %}<p class="text-sm text-error-red" role="alert">{{ error }}</p>{% endif %}
+                {% if has_password or has_code %}
+                <div>
+                    <label for="id_secret" class="block text-sm font-medium text-charcoal mb-1.5">
+                        {% if has_password %}Your password{% if has_code %}, or a code from your app{% endif %}{% else %}A code from your app, or a recovery code{% endif %}
+                    </label>
+                    <input type="{% if has_password %}password{% else %}text{% endif %}" name="secret" id="id_secret" required
+                           autocomplete="{% if has_password %}current-password{% else %}one-time-code{% endif %}"
+                           autocapitalize="none" spellcheck="false"
+                           class="block w-full rounded-lg border-sage/30 focus:border-sage focus:ring-sage text-base px-3 py-2.5 border shadow-xs min-h-[44px]">
+                </div>
+                {% else %}
+                <p class="text-sm text-sage">Your account has no password and no two-step sign-in. If you signed in less than 10 minutes ago, you can delete it now. If not, sign out, sign in again, and come back here.</p>
+                {% endif %}
+                <button type="submit" class="btn-secondary w-full min-h-[44px] text-error-red border-error-red/30 hover:bg-error-red-50">Delete My Account</button>
+            </form>
+            {% endif %}
+            <p class="text-sm"><a href="{% url 'account_security' %}" class="link">Cancel</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

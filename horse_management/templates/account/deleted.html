@@ -1,0 +1,12 @@
+{% extends "account/_auth_layout.html" %}
+{% block title %}Account deleted{% endblock %}
+{% block heading %}Your account is deleted{% endblock %}
+{% block subtitle %}You are signed out.{% endblock %}
+{% block card %}
+<div class="space-y-3 text-sm text-charcoal">
+    <p>Your sign-in, your access to the yards and your personal details are deleted.</p>
+    <p>Each yard keeps its own records, for example invoices. To ask about those records, contact the yard.</p>
+    <a href="{% url 'login' %}" class="btn-primary w-full min-h-[44px] inline-flex items-center justify-center">Back to Sign In</a>
+</div>
+{% endblock %}
+{% block signout %}{% endblock %}

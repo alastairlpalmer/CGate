@@ -3204,6 +3204,7 @@ class AuditEvent(models.Model):
         OWNER_IMPORT_UNDONE = 'owner_import_undone', 'Owner import undone'
         SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
         SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
+        ACCOUNT_DELETED = 'account_deleted', 'Account deleted by its owner'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     action = models.CharField(max_length=40, choices=Action.choices)
