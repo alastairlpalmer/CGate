@@ -47,7 +47,7 @@ django-simple-history~=3.13
 django-csp~=4.0
 # Fernet encryption for the Xero OAuth tokens at rest.
 # Floor is 50.0.0: everything below it carries PYSEC-2026-3552.
-cryptography~=50.0
+cryptography~=51.0
 
 # WSGI server (Railway / any always-on host; not used by Vercel)
 gunicorn~=27.0
