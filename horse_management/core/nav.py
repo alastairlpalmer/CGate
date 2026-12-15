@@ -19,7 +19,6 @@ from __future__ import annotations
 # the order of the sidebar, for reading.
 NAV_LINKS = (
     ('dashboard', '', ('/',)),
-    ('yard', 'yard', ('/yard/',)),
     ('horses', 'yard', ('/horses/',)),
     ('locations', 'yard', ('/locations/', '/placements/')),
     ('health', 'yard', ('/health/',)),
@@ -29,12 +28,11 @@ NAV_LINKS = (
     ('conditions', 'yard', ('/health/conditions-and-worming/', '/health/conditions/',
                             '/health/worming/', '/health/egg-counts/')),
     ('feed', 'yard', ('/billing/feed',)),
-    ('manage', 'manage', ('/manage/',)),
     ('training', 'manage', ('/training/',)),
     ('breeding', 'manage', ('/health/breeding/',)),
-    # Office (docs/SECTION_DASHBOARDS_PLAN.md 6): /finances/ is the old
-    # address of the Office page; Charges holds Costs and the providers.
-    ('office', 'office', ('/office/', '/finances/')),
+    # The groups have no page of their own (docs/SECTION_DASHBOARDS_PLAN.md
+    # 11): /yard/, /office/ and /manage/ only redirect. Charges holds Costs
+    # and the providers.
     # Owner updates (docs/OWNER_UPDATES.md) are the Updates view of the
     # Owners page; the owner's own page is /o/.
     ('owners', 'office', ('/owners/', '/updates/')),

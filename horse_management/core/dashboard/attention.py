@@ -156,9 +156,6 @@ class AttentionItem:
     amount: Decimal | None = None
     actions: list = field(default_factory=list)
     key: str = ''
-    # For a general calendar item: the section page it was put on, or ''
-    # for every page (core.sections.holds).
-    section: str = ''
 
     @property
     def category(self):
@@ -1122,7 +1119,6 @@ def _calendar_entries(ctx):
                 site=site,
                 actions=actions,
                 key=f'calendar-{entry.pk}-{day:%Y%m%d}' if entry.repeat else f'calendar-{entry.pk}',
-                section=entry.section,
             ))
     return items
 
@@ -1153,7 +1149,7 @@ COLLECTORS = (
 # ── Public API ───────────────────────────────────────────────────────────────
 
 def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
-            placements=None, include_muted=False, section=None):
+            placements=None, include_muted=False):
     """Every attention item the user may see, most urgent first.
 
     ``site`` keeps items standing on that site plus items with no site
@@ -1167,10 +1163,6 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
     caller that names its ``kinds`` is a page about those kinds (Health,
     Farrier) and gets them whatever the switch says; ``include_muted``
     does the same for a caller that wants everything.
-
-    ``section`` (a core.sections.Section) is a section page: only its
-    collectors run, only its items are kept, and the kinds switched off
-    in Settings stay off, as on the main dashboard.
     """
     today = today or timezone.localdate()
     ctx = _Context(user, today, horizon_days)
@@ -1184,8 +1176,6 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
     for kind, feature, collector in COLLECTORS:
         if kinds is not None and kind not in kinds:
             continue
-        if section is not None and kind not in section.collectors:
-            continue
         if kind in muted:
             continue
         if not ctx.can(feature):
@@ -1193,9 +1183,6 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
         items.extend(collector(ctx))
     if site:
         items = [item for item in items if not item.site or item.site == site]
-    if section is not None:
-        from ..sections import holds
-        items = [item for item in items if holds(section, item)]
     items.sort(key=lambda item: item.sort_key)
     return items
 

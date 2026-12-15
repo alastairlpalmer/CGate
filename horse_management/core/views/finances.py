@@ -1,8 +1,8 @@
 """
-The money of the Office page (docs/SECTION_DASHBOARDS_PLAN.md 6): the
-revenue/cost trend with its forecast, the site capacity chart, and the
-month's revenue and costs for its figures. The Finances overview page was
-here; /finances/ now sends people to the Office page.
+The Dashboard's charts (docs/SECTION_DASHBOARDS_PLAN.md 11, C4): the
+revenue/cost trend with its forecast, and the site capacity chart. They
+were the Finances overview page, then the Office page; /finances/ now
+opens the Dashboard.
 """
 
 import calendar
@@ -32,7 +32,7 @@ def _to_date(val):
 def revenue_by_month(since):
     """``{first of month: revenue}`` from ``since``: invoices paid, sent or
     overdue, by the month their period ends, net of VAT and of credit notes.
-    The Office page's revenue chart and its "Revenue this month" figure."""
+    The Dashboard's revenue chart."""
     revenue_qs = (
         Invoice.objects.filter(
             # Overdue is invoiced revenue that is not yet paid, the same as
@@ -64,7 +64,7 @@ def revenue_by_month(since):
 
 def costs_by_month(since):
     """``{first of month: costs}`` from ``since``: charges (what the yard
-    paid) and yard costs. The cost chart and "Costs this month"."""
+    paid) and yard costs. The cost chart."""
     # .order_by() clears the models' Meta.ordering ('-date'): an ORDER BY
     # inside a UNION arm is a DatabaseError on SQLite and breaks the
     # month grouping everywhere else.
@@ -94,30 +94,25 @@ def costs_by_month(since):
     return cost_map
 
 
-def month_totals(today):
-    """``(revenue, costs)`` of the month of ``today``, by the charts' rules."""
-    month = today.replace(day=1)
-    return revenue_by_month(month).get(month, 0), costs_by_month(month).get(month, 0)
-
-
 @login_required
 def finances(request):
-    """The Finances overview is the Office page now (docs/SECTION_DASHBOARDS_PLAN.md 6).
-    Old links and bookmarks land there."""
-    return redirect('office_dashboard')
+    """The old Finances overview: its charts are on the Dashboard now
+    (docs/SECTION_DASHBOARDS_PLAN.md 11, C1). Old links and bookmarks land
+    there."""
+    return redirect('dashboard')
 
 
 @feature_required('finances')
-def office_charts(request):
-    """HTMX partial: the revenue and capacity charts of the Office page,
-    loaded after first paint. A fault says so: a chart of zeros read as
+def dashboard_charts(request):
+    """HTMX partial: the Dashboard's revenue and capacity charts, loaded
+    after first paint. A fault says so: a chart of zeros read as
     "no money moved" (pre-launch review)."""
     try:
         context = chart_context(timezone.localdate())
     except Exception:
-        logger.exception("Office charts error")
+        logger.exception("Dashboard charts error")
         context = {'load_failed': True}
-    return render(request, 'partials/finances/office_charts.html', context)
+    return render(request, 'partials/finances/dashboard_charts.html', context)
 
 
 def chart_context(today):

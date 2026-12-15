@@ -68,11 +68,7 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
         {% with nav=request.path|nav_active section=request.path|nav_section %}
         <nav id="app-sidebar-nav" class="flex-1 overflow-y-auto px-3 pb-2 space-y-0.5">
 
-            {% comment %}A role that can open one section only has that page as
-            its home, under its group's header: no Dashboard link
-            (docs/SECTION_DASHBOARDS_PLAN.md 8).{% endcomment %}
-            {% home_section as home %}
-            {% if feature_access.dashboard.view and not home %}
+            {% if feature_access.dashboard.view %}
             <a href="{% url 'dashboard' %}" data-nav="dashboard"
                class="{% if nav == 'dashboard' %}nav-link-active{% else %}nav-link{% endif %}" title="Dashboard">
                 <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
@@ -83,20 +79,18 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
 
             {% comment %}The Yard group needs a Yard area: Horses, Locations, Health or
             Feed. Charges alone gives the farrier visits, but no Yard group: the
-            Charges page links to them (docs/SECTION_DASHBOARDS_PLAN.md R6).{% endcomment %}
-            {% section_visible 'yard' as has_yard %}
-            {% if has_yard %}
+            Charges page links to them (docs/SECTION_DASHBOARDS_PLAN.md R6).
+            A click on the name opens the group's first page: Horses, or the
+            next page that the role can open (core.sections.first_url,
+            docs/SECTION_DASHBOARDS_PLAN.md 11). The chevron opens or closes
+            the list. The name has no data-nav: syncNav marks the page it
+            opens, in the list, and opens the group. On the rail, fromRail()
+            also widens the sidebar.{% endcomment %}
+            {% section_url 'yard' as yard_url %}
+            {% if yard_url %}
             <div class="nav-group{% if section == 'yard' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'yard' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
-                {% comment %}The Yard page (docs/SECTION_DASHBOARDS_PLAN.md D9): the icon and
-                the name open it, and the chevron opens or closes the list. The
-                link carries only nav-link or nav-link-active (syncNav sets it).
-                On the rail, fromRail() also widens the sidebar and opens the
-                group. A role that cannot open the page keeps the plain button.{% endcomment %}
-                {% section_url 'yard' as yard_url %}
-                {% if yard_url %}
                 <div class="nav-branch-row flex items-center gap-1">
-                    <a href="{{ yard_url }}" data-nav="yard"
-                       class="{% if nav == 'yard' %}nav-link-active{% else %}nav-link{% endif %}" title="Yard" @click="fromRail()">
+                    <a href="{{ yard_url }}" class="nav-link" title="Yard" @click="fromRail()">
                         <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-barn"/></svg>
                         <span class="sidebar-label">Yard</span>
                     </a>
@@ -106,14 +100,6 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                         <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                     </button>
                 </div>
-                {% else %}
-                <button type="button" class="nav-link nav-group-btn" title="Yard" @click="toggle()"
-                        aria-controls="nav-group-yard" aria-expanded="{% if section == 'yard' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
-                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-barn"/></svg>
-                    <span class="sidebar-label flex-1 text-left">Yard</span>
-                    <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                </button>
-                {% endif %}
                 <div id="nav-group-yard" class="nav-tree" x-show="open" x-collapse{% if section != 'yard' %} style="display: none"{% endif %}>
                     {% if feature_access.horses.view %}
                     <a href="{% url 'horse_list' %}" data-nav="horses"
@@ -160,14 +146,13 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
             </div>
             {% endif %}
 
-            {% if training_enabled and feature_access.training.view or feature_access.breeding.view %}
+            {% comment %}Manage opens Training, or Breeding when the role cannot open Training
+            or Training is off (docs/SECTION_DASHBOARDS_PLAN.md 11).{% endcomment %}
+            {% section_url 'manage' as manage_url %}
+            {% if manage_url %}
             <div class="nav-group{% if section == 'manage' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'manage' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
-                {% comment %}The light Manage page (docs/SECTION_DASHBOARDS_PLAN.md 7, D9).{% endcomment %}
-                {% section_url 'manage' as manage_url %}
-                {% if manage_url %}
                 <div class="nav-branch-row flex items-center gap-1">
-                    <a href="{{ manage_url }}" data-nav="manage"
-                       class="{% if nav == 'manage' %}nav-link-active{% else %}nav-link{% endif %}" title="Manage" @click="fromRail()">
+                    <a href="{{ manage_url }}" class="nav-link" title="Manage" @click="fromRail()">
                         <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
                         <span class="sidebar-label">Manage</span>
                     </a>
@@ -177,14 +162,6 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                         <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                     </button>
                 </div>
-                {% else %}
-                <button type="button" class="nav-link nav-group-btn" title="Manage" @click="toggle()"
-                        aria-controls="nav-group-manage" aria-expanded="{% if section == 'manage' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
-                    <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>
-                    <span class="sidebar-label flex-1 text-left">Manage</span>
-                    <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                </button>
-                {% endif %}
                 <div id="nav-group-manage" class="nav-tree" x-show="open" x-collapse{% if section != 'manage' %} style="display: none"{% endif %}>
                     {% if training_enabled and feature_access.training.view %}
                     <a href="{% url 'training_home' %}" data-nav="training"
@@ -198,15 +175,14 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
             </div>
             {% endif %}
 
-            {% if feature_access.owners.view or feature_access.finances.view or feature_access.invoices.view or feature_access.costs.view or feature_access.charges.view or feature_access.staff.view or feature_access.staff_hours.view %}
+            {% comment %}Office opens Owners, or the next page that the role can open: Invoices,
+            Charges, Costs, Staff, Staff hours (docs/SECTION_DASHBOARDS_PLAN.md 11).
+            Finances overview alone gives no group: its charts are on the Dashboard.{% endcomment %}
+            {% section_url 'office' as office_url %}
+            {% if office_url %}
             <div class="nav-group{% if section == 'office' %} is-open has-active{% endif %}" x-data="navGroup({% if section == 'office' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
-                {% comment %}The Office page (docs/SECTION_DASHBOARDS_PLAN.md 6, D9): the
-                Finances overview, with Owners, Invoices and Charges under it.{% endcomment %}
-                {% section_url 'office' as office_url %}
-                {% if office_url %}
                 <div class="nav-branch-row flex items-center gap-1">
-                    <a href="{{ office_url }}" data-nav="office"
-                       class="{% if nav == 'office' %}nav-link-active{% else %}nav-link{% endif %}" title="Office" @click="fromRail()">
+                    <a href="{{ office_url }}" class="nav-link" title="Office" @click="fromRail()">
                         <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
                         <span class="sidebar-label">Office</span>
                     </a>
@@ -216,14 +192,6 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                         <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
                     </button>
                 </div>
-                {% else %}
-                <button type="button" class="nav-link nav-group-btn" title="Office" @click="toggle()"
-                        aria-controls="nav-group-office" aria-expanded="{% if section == 'office' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
-                    <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 14.15v4.25c0 1.094-.787 2.036-1.872 2.18-2.087.277-4.216.42-6.378.42s-4.291-.143-6.378-.42c-1.085-.144-1.872-1.086-1.872-2.18v-4.25m16.5 0a2.18 2.18 0 00.75-1.661V8.706c0-1.081-.768-2.015-1.837-2.175a48.114 48.114 0 00-3.413-.387m4.5 8.006c-.194.165-.42.295-.673.38A23.978 23.978 0 0112 15.75c-2.648 0-5.195-.429-7.577-1.22a2.016 2.016 0 01-.673-.38m0 0A2.18 2.18 0 013 12.489V8.706c0-1.081.768-2.015 1.837-2.175a48.111 48.111 0 013.413-.387m7.5 0V5.25A2.25 2.25 0 0013.5 3h-3a2.25 2.25 0 00-2.25 2.25v.894m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
-                    <span class="sidebar-label flex-1 text-left">Office</span>
-                    <svg class="nav-group-chev" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                </button>
-                {% endif %}
                 <div id="nav-group-office" class="nav-tree" x-show="open" x-collapse{% if section != 'office' %} style="display: none"{% endif %}>
                     {% if feature_access.owners.view %}
                     <a href="{% url 'owner_list' %}" data-nav="owners"

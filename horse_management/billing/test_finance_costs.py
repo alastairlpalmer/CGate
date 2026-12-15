@@ -26,6 +26,7 @@ class FinanceCostTests(TestCase):
             horse=horse, owner=owner, charge_type='farrier', date=today, description='Trim',
             amount=Decimal('30.00'),
         )
-        # The Office page holds the old Finances overview's figures.
-        response = self.client.get(reverse('office_dashboard'))
-        self.assertEqual({m['key']: m['value'] for m in response.context['metrics']}['costs'], '£130.00')
+        # The Dashboard's cost chart (docs/SECTION_DASHBOARDS_PLAN.md 11).
+        from core.views.finances import costs_by_month
+        month = today.replace(day=1)
+        self.assertEqual(costs_by_month(month)[month], 130.0)

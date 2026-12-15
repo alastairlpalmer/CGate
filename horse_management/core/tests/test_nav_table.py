@@ -36,8 +36,11 @@ class ActiveKeyTests(SimpleTestCase):
             '/billing/feed-stock/add/': 'feed',
             '/training/': 'training',
             '/owners/5/': 'owners',
-            '/office/': 'office',
-            '/finances/': 'office',
+            # The old group pages only redirect (docs/SECTION_DASHBOARDS_PLAN.md 11).
+            '/yard/': '',
+            '/office/': '',
+            '/manage/': '',
+            '/finances/': '',
             '/invoicing/': 'invoices',
             '/invoicing/debtors/': 'invoices',
             '/billing/charges/': 'charges',
@@ -68,7 +71,6 @@ class ActiveKeyTests(SimpleTestCase):
         self.assertEqual(nav.section_of('/health/farrier/'), 'yard')
         self.assertEqual(nav.section_of('/billing/feed/'), 'yard')
         self.assertEqual(nav.section_of('/health/breeding/'), 'manage')
-        self.assertEqual(nav.active_key('/manage/'), 'manage')
         self.assertEqual(nav.section_of('/billing/charges/'), 'office')
         self.assertEqual(nav.section_of('/help/horses/'), '')
 
@@ -106,8 +108,11 @@ class PageTests(TestCase):
         sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
         keys = set(re.findall(r'data-nav="(\w+)"', sidebar))
         self.assertEqual(
-            keys, {'dashboard', 'yard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
-                   'feed', 'manage', 'breeding', 'office', 'owners', 'invoices', 'charges', 'staff', 'settings',
+            # The group names (Yard, Manage, Office) have no key: each opens
+            # its first page, and syncNav marks that page
+            # (docs/SECTION_DASHBOARDS_PLAN.md 11).
+            keys, {'dashboard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
+                   'feed', 'breeding', 'owners', 'invoices', 'charges', 'staff', 'settings',
                    'support'}
             | ({'training'} if 'data-nav="training"' in sidebar else set()))
         self.assertNotIn('data-nav-match', html)

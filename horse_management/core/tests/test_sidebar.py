@@ -177,7 +177,8 @@ class SidebarGroupAccessTests(TestCase):
         nav = _nav(self.client.get(reverse('feed_dashboard')).content.decode())
         self.assertIn('id="nav-group-yard"', nav)
         self.assertIn(f'href="{reverse("feed_dashboard")}"', nav)
-        self.assertNotIn('nav-branch', nav)
+        # No Health branch (the group's own row is nav-branch-row).
+        self.assertNotRegex(nav, r'nav-branch(?!-row)')
         self.assertNotIn('id="nav-group-manage"', nav)
         self.assertNotIn('id="nav-group-office"', nav)
 

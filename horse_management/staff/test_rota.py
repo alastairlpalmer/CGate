@@ -186,15 +186,14 @@ class YardFigureTests(RotaBase):
         StaffMember.objects.filter(pk=self.pat.pk).update(is_active=False)
         self.assertEqual(rota.figure(self.today, ''), 0)
 
-    def test_the_yard_page_shows_it(self):
-        from core import sections
-
+    def test_the_dashboard_shows_it(self):
+        # It was the Yard page's figure (docs/SECTION_DASHBOARDS_PLAN.md 11, C4).
         Shift.objects.create(staff=self.pat, date=self.today, part='all')
-        tiles = metrics.build(self.office, section=sections.SECTIONS['yard'], today=self.today)
+        tiles = metrics.build(self.office, today=self.today)
         tile = next(t for t in tiles if t['key'] == 'on_today')
         self.assertEqual((tile['label'], tile['value']), ('On today', 1))
         groom = make_user_with_access('groom', health='full')
-        tiles = metrics.build(groom, section=sections.SECTIONS['yard'], today=self.today)
+        tiles = metrics.build(groom, today=self.today)
         self.assertNotIn('on_today', [t['key'] for t in tiles])
 
 

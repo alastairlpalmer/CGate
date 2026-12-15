@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load ui_extras %}
 
-{% block title %}{{ section_label|default:'Dashboard' }} - Cgate{% endblock %}
+{% block title %}Dashboard - Cgate{% endblock %}
 
 {% block content %}
 {% comment %}placeSiteTools: the location chip and site choice live in the
@@ -21,9 +21,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {# menu, which opens downwards from this header, opened behind the cards. #}
     <div class="page-header zone-enter relative z-30" style="--i:0">
         <div class="min-w-0">
-            {% comment %}A section page (core.sections) is named by its section;
-            the main dashboard greets (docs/SECTION_DASHBOARDS_PLAN.md D1, D11).{% endcomment %}
-            <h1 class="page-title">{% if section_label %}{{ section_label }}{% else %}{{ greeting }}, {{ user.first_name|default:user.username }}{% endif %}</h1>
+            <h1 class="page-title">{{ greeting }}, {{ user.first_name|default:user.username }}</h1>
             {% comment %}What needs doing lives in the notification centre now
             (notifications/centre.py). The count here opens it on its
             Needs action tab.{% endcomment %}
@@ -57,8 +55,8 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     <div class="alert-error">The dashboard could not load its data. The error has been logged; try again in a moment.</div>
     {% endif %}
 
-    {# ── Help to install the app: a phone's browser only (js/app_install.js), on the person's home page ── #}
-    {% if is_home and not native_app %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
+    {# ── Help to install the app: a phone's browser only (js/app_install.js) ── #}
+    {% if not native_app %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
 
     {% if setup_steps %}{% include 'partials/dashboard/_setup_checklist.html' %}{% endif %}
 
@@ -96,12 +94,12 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
             {% if near_you_card %}
             {% include 'partials/dashboard/near_you.html' %}
             {% endif %}
-            {% comment %}The Office page's main block: the revenue and capacity
-            charts of the old Finances overview, after first paint
-            (core.views.finances.office_charts).{% endcomment %}
+            {% comment %}The revenue and capacity charts of the old Finances
+            overview and Office page, after first paint
+            (core.views.finances.dashboard_charts, docs/SECTION_DASHBOARDS_PLAN.md 11).{% endcomment %}
             {% if 'charts' in visible %}
             <section class="zone-enter" style="--i:3" aria-label="Revenue and capacity" data-testid="charts-zone">
-                <div data-lazy-load hx-get="{% url 'office_charts' %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
+                <div data-lazy-load hx-get="{% url 'dashboard_charts' %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
                     <div class="card overflow-hidden" aria-busy="true">
                         <div class="section-header"><h2 class="section-title">Revenue vs Costs</h2></div>
                         <div class="p-4"><div class="skeleton-card h-64"></div></div>
@@ -119,7 +117,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
                 Timeline took its hx-target="this": a tap on a horse or on
                 Movements loaded that page inside the Timeline box.{% endcomment %}
                 <div class="h-full" data-testid="timeline-loader"
-                     data-lazy-load hx-get="{% url 'dashboard_activity' %}{% if section %}?section={{ section }}{% endif %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
+                     data-lazy-load hx-get="{% url 'dashboard_activity' %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false">
                 <div class="card overflow-hidden h-full" aria-busy="true">
                     <div class="section-header"><h2 class="section-title" id="timeline-title">Timeline</h2></div>
                     <div class="p-4 space-y-3">
@@ -159,7 +157,7 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     </section>
     {% endif %}
 
-    {% if not visible and not section %}
+    {% if not visible %}
     <div class="card p-6 text-center">
         <p class="text-sm text-sage mb-3">Your dashboard is empty.</p>
         <a href="{% url 'app_settings' %}" class="btn-primary btn-xs">Customize Dashboard</a>

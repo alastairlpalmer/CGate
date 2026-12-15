@@ -29,7 +29,7 @@ from .models import ChargeRequest, ExtraCharge
 ZERO = Decimal('0.00')
 
 # A request that waits longer than this many days is marked on the To
-# approve tab, the Office page and Notifications (C2).
+# approve tab, the Dashboard and Notifications (C2).
 OLD_DAYS = 7
 
 

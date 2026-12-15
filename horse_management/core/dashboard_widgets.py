@@ -4,7 +4,7 @@ Single source of truth for widget keys, display names and the feature area
 each one belongs to. Consumed by ``DashboardPreference`` (default layout and
 per-user visibility) and by the dashboard views and template.
 
-The dashboard is six zones, each answering one question; every zone is a
+The dashboard is seven zones, each answering one question; every zone is a
 widget a user can switch off in Settings. What needs doing is not a zone:
 it lives in the notification centre (notifications/centre.py), and the
 dashboard's headline counts it and opens it. Zones render in a designed
@@ -19,6 +19,9 @@ is kept for compatibility but not used for placement.
               (only with LOCATION_MAPS_ENABLED; see ``requires_setting``)
   in_foal     mares in foal (renders only when there are any)
   money       the month's billing position
+  charts      revenue against costs, and each site's horses against its
+              places (the old Finances overview; docs/SECTION_DASHBOARDS_PLAN.md
+              11, C4)
   activity    the Timeline: what changed, newest first, filtered to
               the kinds the viewer's role may see (key kept from
               "What changed")
@@ -38,6 +41,8 @@ WIDGETS = [
     {"key": "in_foal",    "name": "In foal",        "group": "main", "feature": "breeding"},
     {"key": "money",      "name": "Money",          "group": "main", "feature": "invoices"},
     {"key": "activity",   "name": "Timeline",       "group": "main", "feature": "dashboard"},
+    # Last, so the stored order of the zones before it does not change.
+    {"key": "charts",     "name": "Revenue and capacity", "group": "main", "feature": "finances"},
 ]
 
 WIDGETS_BY_KEY = {w["key"]: w for w in WIDGETS}

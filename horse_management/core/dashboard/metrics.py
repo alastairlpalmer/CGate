@@ -29,24 +29,23 @@ from core.templatetags.ui_extras import gbp
 ZERO = Decimal('0')
 
 
-def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=None, items=None):
+def build(user, *, site='', today=None, needs_action=0, in_foal=None, items=None):
     """The tiles this user may see, in reading order.
 
     ``needs_action`` is the headline count the dashboard has already
     worked out; ``in_foal`` is the In foal list when the dashboard has
-    loaded it (None: count it here). ``section`` (core.sections) is a
-    section page, which has its own figures; ``items`` are the attention
-    items that page has read, which its figures count without a query.
+    loaded it (None: count it here); ``items`` are the attention items the
+    dashboard has read, which Staff certificates counts without a query.
+
+    The figures of the old Yard and Office pages that show only when
+    something waits (To approve, Staff certificates, Staff hours), and On
+    today while the yard uses the rota, are here too
+    (docs/SECTION_DASHBOARDS_PLAN.md 11, C4). They take no room otherwise.
     """
     today = today or timezone.localdate()
 
     def can(feature):
         return has_feature_access(user, feature, LEVEL_VIEW)
-
-    if section is not None and section.key == 'yard':
-        return _yard(user, site, today, needs_action, items or [], can)
-    if section is not None and section.key == 'office':
-        return _office(user, site, today, needs_action, items or [], can)
 
     tiles = []
     if can('horses') or can('owners'):
@@ -57,6 +56,10 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=No
             tiles.append(_owners(stays))
     if can('locations'):
         tiles.append(_ground(site))
+    if can('staff'):
+        tile = _on_today(today, site)
+        if tile:
+            tiles.append(tile)
     tiles.append(_notifications(needs_action))
     if can('breeding'):
         tile = _in_foal(user, site, today, in_foal)
@@ -65,6 +68,18 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, section=No
             tiles.append(tile)
     if can('invoices'):
         tiles.append(_outstanding(today))
+    if has_feature_access(user, 'charges', LEVEL_FULL):
+        tile = _to_approve(today)
+        if tile['value']:
+            tiles.append(tile)
+    if can('staff'):
+        tile = _staff_certificates(items or [])
+        if tile['value']:
+            tiles.append(tile)
+    if can('staff_hours'):
+        tile = _staff_hours(today)
+        if tile:
+            tiles.append(tile)
     return tiles
 
 
@@ -77,32 +92,6 @@ def _notifications(needs_action):
         'url': '',
         'tone': 'alert' if needs_action else '',
     }
-
-
-# How far ahead the Yard page's "Health due" figure looks.
-HEALTH_DUE_DAYS = 7
-HEALTH_KINDS = frozenset({'vaccination', 'farrier', 'worming', 'vet', 'egg_count'})
-
-
-def _yard(user, site, today, needs_action, items, can):
-    """The Yard page's figures (docs/SECTION_DASHBOARDS_PLAN.md 5):
-    Horses, Capacity, Health due, Notifications and Feed, and On today
-    when the yard uses the rota (Staff, S3)."""
-    tiles = []
-    if can('horses'):
-        tiles.append(_horses(site, _open_stays(site)))
-    if can('locations'):
-        tiles.append(_ground(site))
-    if can('health'):
-        tiles.append(_health_due(items, today))
-    tiles.append(_notifications(needs_action))
-    if can('feed'):
-        tiles.append(_feed(items))
-    if can('staff'):
-        tile = _on_today(today, site)
-        if tile:
-            tiles.append(tile)
-    return tiles
 
 
 def _on_today(today, site):
@@ -121,79 +110,10 @@ def _on_today(today, site):
     }
 
 
-def _office(user, site, today, needs_action, items, can):
-    """The Office page's figures (docs/SECTION_DASHBOARDS_PLAN.md 6): the
-    Finances overview's four (Outstanding, Unbilled, Revenue and Costs this
-    month), Owners, Notifications, and Xero only when it has a problem.
-    To approve shows when a charge request or a farrier visit waits, and
-    Staff when a staff certificate is due (from ``items``: no query), and
-    Staff hours while last month is not sent to payroll (one query).
-    The Money card's numbers come from the same place
-    (core.dashboard.money.snapshot), so the page shows each number once,
-    as figures; Outstanding keeps the card's age bar. Drafts to send are in
-    Notifications."""
-    from . import money
-
-    tiles = []
-    if can('owners'):
-        tiles.append(_owners(_open_stays(site)))
-    snap = money.snapshot(user, today=today)
-    inv = snap['invoices']
-    if inv is not None:
-        tiles.append({
-            'key': 'outstanding', 'label': 'Outstanding', 'value': gbp(inv['outstanding']),
-            'meta': (f"{inv['overdue_count']} overdue · {gbp(inv['overdue_total'])}"
-                     if inv['overdue_count'] else 'Nothing overdue'),
-            'url': reverse('aged_debtors'), 'tone': 'alert' if inv['overdue_count'] else '',
-            # The age of what is owed, as the Money card drew it.
-            'bar': [b for b in inv['aged'] if b['pct']] if inv['outstanding'] else [],
-        })
-    if snap['unbilled'] is not None:
-        tiles.append({
-            'key': 'unbilled', 'label': 'Unbilled', 'value': gbp(snap['unbilled']),
-            'meta': 'Not yet on an invoice', 'url': reverse('charge_list'), 'tone': '',
-        })
-    if has_feature_access(user, 'charges', LEVEL_FULL):
-        # Only when something waits, as Xero shows only with a problem:
-        # an eighth figure squeezes the others on a laptop screen.
-        tile = _to_approve(today)
-        if tile['value']:
-            tiles.append(tile)
-    if can('staff'):
-        tile = _staff_certificates(items)
-        if tile['value']:
-            tiles.append(tile)
-    if can('staff_hours'):
-        tile = _staff_hours(today)
-        if tile:
-            tiles.append(tile)
-    if can('finances'):
-        from ..views.finances import month_totals
-        revenue, costs = month_totals(today)
-        tiles.append({
-            'key': 'revenue', 'label': 'Revenue this month', 'value': gbp(revenue),
-            'meta': 'Invoiced (paid and sent)', 'url': reverse('invoice_list'), 'tone': '',
-        })
-        tiles.append({
-            'key': 'costs', 'label': 'Costs this month', 'value': gbp(costs),
-            'meta': 'Charges and yard costs', 'url': reverse('costs_list'), 'tone': '',
-        })
-    tiles.append(_notifications(needs_action))
-    xero = snap['xero']
-    if xero and xero['configured'] and (not xero['connected'] or xero['errors']):
-        tiles.append({
-            'key': 'xero', 'label': 'Xero', 'value': xero['errors'] or 'Off',
-            'meta': 'Disconnected' if not xero['connected'] else f"sync error{'s' if xero['errors'] != 1 else ''}",
-            'url': reverse('xero_settings') if not xero['connected'] else reverse('invoice_list'),
-            'tone': 'alert',
-        })
-    return tiles
-
-
 def _staff_certificates(items):
     """Staff certificates that expired or expire within 30 days
-    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1), counted from the page's
-    attention items."""
+    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1), counted from the
+    dashboard's attention items."""
     certificates = [item for item in items if item.kind == 'certificate']
     expired = sum(1 for item in certificates if item.is_overdue)
     due = len(certificates) - expired
@@ -259,31 +179,6 @@ def _to_approve(today):
     return {
         'key': 'to_approve', 'label': 'To approve', 'value': requests + visits,
         'meta': meta, 'url': reverse('charge_approvals'), 'tone': 'alert' if old else '',
-    }
-
-
-def _health_due(items, today):
-    """Health jobs overdue or due in the next week, from the page's items."""
-    from datetime import timedelta
-
-    end = today + timedelta(days=HEALTH_DUE_DAYS)
-    due = [i for i in items if i.kind in HEALTH_KINDS and i.due_date is not None and i.due_date <= end]
-    overdue = sum(1 for i in due if i.due_date < today)
-    return {
-        'key': 'health_due', 'label': 'Health due', 'value': len(due),
-        'meta': f'{overdue} overdue' if overdue else ('In the next 7 days' if due else 'Nothing this week'),
-        'url': reverse('health_dashboard'), 'tone': 'alert' if overdue else '',
-    }
-
-
-def _feed(items):
-    """Feed stock that is low or gone, from the page's items."""
-    low = [i for i in items if i.kind == 'feed']
-    out = sum(1 for i in low if i.severity == 'overdue')
-    return {
-        'key': 'feed', 'label': 'Feed low', 'value': len(low),
-        'meta': f'{out} out of stock' if out else ('Running low' if low else 'Stock is fine'),
-        'url': reverse('feed_dashboard'), 'tone': 'alert' if low else '',
     }
 
 

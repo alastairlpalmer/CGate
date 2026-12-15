@@ -120,6 +120,7 @@ class FinancesRevenueTests(Base):
             invoice=invoice, date=self.today, amount=Decimal('60.00'),
             method=Payment.Method.CREDIT_NOTE,
         )
-        # The Office page holds the old Finances overview's figures.
-        response = self.client.get(reverse('office_dashboard'))
-        self.assertEqual({m['key']: m['value'] for m in response.context['metrics']}['revenue'], '£50.00')
+        # The Dashboard's revenue chart (docs/SECTION_DASHBOARDS_PLAN.md 11).
+        from core.views.finances import revenue_by_month
+        month = self.today.replace(day=1)
+        self.assertEqual(revenue_by_month(month)[month], 50.0)

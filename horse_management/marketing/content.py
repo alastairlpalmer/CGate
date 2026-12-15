@@ -1011,7 +1011,7 @@ RESULTS = [
     ('receipt', 'Track expenses',
      'Yard costs with the receipt, owner costs on the next invoice, and revenue against costs each month.',
      'Record yard costs, such as hay and rent, with the supplier, the VAT and a photo of the receipt. A cost '
-     'that an owner pays goes on their next invoice. The Office page shows revenue against costs each month.'),
+     'that an owner pays goes on their next invoice. The dashboard shows revenue against costs each month.'),
     ('staff', 'Keep the team aligned',
      'A login for each person. Staff record the work on their phones, and the office sees it at once.',
      'Each person has their own login, with access to suit their job. Staff see what is due, and record the '

@@ -103,7 +103,7 @@ class FinancesFailureTests(TestCase):
         self.client.force_login(make_admin('finfail'))
         # The charts of the Office page (once the Finances page).
         with mock.patch('core.views.finances.chart_context', side_effect=RuntimeError('boom')):
-            response = self.client.get(reverse('office_charts'))
+            response = self.client.get(reverse('dashboard_charts'))
         self.assertContains(response, 'The charts did not load')
 
 

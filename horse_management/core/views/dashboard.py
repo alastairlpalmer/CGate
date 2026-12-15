@@ -1,9 +1,11 @@
 """Home dashboard views.
 
-The page is six zones (see ``core.dashboard_widgets``). The first response
-carries the headline, the yard's figures, the calendar, the Near you map
-and the In foal block; Money and the Timeline load afterwards
-through their own endpoints so the page paints fast. The data comes from
+The page is seven zones (see ``core.dashboard_widgets``). It is the one
+dashboard: the Yard, Office and Manage pages went in December 2026
+(docs/SECTION_DASHBOARDS_PLAN.md 11). The first response carries the
+headline, the yard's figures, the calendar, the Near you map and the In
+foal block; Money, the charts and the Timeline load afterwards through
+their own endpoints so the page paints fast. The data comes from
 ``core.dashboard``; these views only assemble it.
 """
 
@@ -14,7 +16,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Q
-from django.http import Http404, HttpResponse
+from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -27,7 +29,7 @@ from ..dashboard import calendar as calendar_data
 from ..dashboard import money as money_data
 from ..dashboard import upcoming as upcoming_data
 from ..models import BusinessSettings, DashboardPreference, Horse, Location, Owner, SiteSettings
-from ..permissions import deny, feature_required, has_feature_access
+from ..permissions import feature_required, has_feature_access, is_provider_only
 from ..search import is_fuzzy_match
 
 logger = logging.getLogger(__name__)
@@ -110,8 +112,8 @@ def near_you_payload(request):
         'sites': sites,
         'all_pks': all_pks,
         'near_radius_m': settings.LOCATION_NEAR_RADIUS_M,
-        # 'dashboard': the page a site choice stays on (the dashboard, or a
-        # section page such as /yard/), for the GPS chip's site link.
+        # 'dashboard': the page a site choice stays on, for the GPS chip's
+        # site link.
         'urls': {'horses': reverse('horse_list'), 'dashboard': request.path},
     }
 
@@ -186,15 +188,16 @@ def _empty_context(request):
     }
 
 
-@feature_required('dashboard')
+@login_required
 def dashboard(request):
-    """Main dashboard view. A role that can open only one section opens on
-    that section's page instead (core.sections.home_section, plan
-    section 8); a site choice in the address goes with it."""
-    home = sections.home_section(request.user)
-    if home is not None:
-        target = reverse(home.url_name)
-        return redirect(f'{target}?{request.GET.urlencode()}' if request.GET else target)
+    """The Dashboard. Every role with Dashboard access opens here
+    (docs/SECTION_DASHBOARDS_PLAN.md 11, C3). Signing in lands on ``/``,
+    so a role without the Dashboard goes to its first page, with no
+    "access denied": nothing went wrong."""
+    if not has_feature_access(request.user, 'dashboard'):
+        if is_provider_only(request.user):
+            return redirect('farrier:today')
+        return redirect(sections.home_url(request.user))
     try:
         return _dashboard_inner(request)
     except Exception:
@@ -204,88 +207,19 @@ def dashboard(request):
         return render(request, 'dashboard.html', _empty_context(request))
 
 
-@feature_required('dashboard')
-def section_dashboard(request, section):
-    """A section page: the dashboard filtered to one sidebar group
-    (core.sections, docs/SECTION_DASHBOARDS_PLAN.md). The role needs the
-    dashboard and at least one area of the section."""
-    chosen = sections.get(section)
-    if chosen is None:
-        raise Http404
-    if not sections.visible_to(request.user, chosen):
-        return deny(request)
-    try:
-        if chosen.key == 'manage':
-            return _manage_page(request, chosen)
-        return _dashboard_inner(request, chosen)
-    except Exception:
-        if settings.DEBUG:
-            raise
-        logger.exception("Section page error: %s", section)
-        context = _empty_context(request)
-        context.update(section=chosen.key, section_label=chosen.label)
-        return render(request, 'dashboard.html', context)
+@login_required
+def section_redirect(request, section):
+    """/yard/, /office/ and /manage/: the addresses of the old section
+    pages (docs/SECTION_DASHBOARDS_PLAN.md 11, C1). A bookmark or the phone
+    app opens the first page of the group, as a click on the group's name
+    does. A role without the group opens on its first page."""
+    return redirect(sections.first_url(request.user, section) or sections.home_url(request.user))
 
 
-def _manage_page(request, section):
-    """The light Manage page (core.dashboard.manage, plan section 7): the
-    figures, then a card for Training and one for Breeding, each only when
-    the yard uses it."""
-    from ..dashboard import manage as manage_data
-
+def _dashboard_inner(request):
     today = timezone.localdate()
     pref = DashboardPreference.get_for(request.user)
-    site, sites = _site_context(request, pref)
-    items = attention.collect(request.user, site=site, today=today, section=section)
-    items, _ = dismissals.without_dismissed(items)
-    inbox_items, upcoming_items = attention.split(items, today)
-    summary = attention.summary(attention.rows(inbox_items, request.user), upcoming_items, today)
-    data = manage_data.build(
-        request.user, site=site, today=today, items=items, needs_action=summary['things'])
-    return render(request, 'manage.html', {
-        **data,
-        'today': today,
-        'site': site,
-        'sites': sites,
-        'section': section.key,
-        'section_label': section.label,
-        'is_home': _is_home(request.user, section),
-        # The figures' phone line (partials/dashboard/_yard_counts.html).
-        'visible': {'metrics'},
-        'metrics_quiet': not any(m['tone'] for m in data['metrics']),
-    })
-
-
-def _section_widgets(user, section):
-    """The parts a section page shows: its own list, less the parts the
-    role's access or the yard's settings leave out. The dashboard's
-    per-person switches in Settings are for the main dashboard only."""
-    from ..dashboard_widgets import WIDGETS_BY_KEY, widget_available
-    from ..permissions import LEVEL_VIEW
-    shown = set()
-    for key in section.widgets:
-        if key in sections.PAGE_PARTS:
-            if has_feature_access(user, sections.PAGE_PARTS[key], LEVEL_VIEW):
-                shown.add(key)
-        elif (has_feature_access(user, WIDGETS_BY_KEY[key]['feature'], LEVEL_VIEW)
-              and widget_available(WIDGETS_BY_KEY[key])):
-            shown.add(key)
-    return shown
-
-
-def _scope(request):
-    """The section a partial is for (``?section=yard``), or None for the
-    main dashboard. A section the role cannot see is a denial."""
-    section = sections.get(request.GET.get('section'))
-    if section is not None and not sections.visible_to(request.user, section):
-        raise PermissionDenied
-    return section
-
-
-def _dashboard_inner(request, section=None):
-    today = timezone.localdate()
-    pref = DashboardPreference.get_for(request.user)
-    visible = pref.visible_keys() if section is None else _section_widgets(request.user, section)
+    visible = pref.visible_keys()
     site, sites = _site_context(request, pref)
 
     # The headline counts what needs doing, so the list is always read.
@@ -294,7 +228,6 @@ def _dashboard_inner(request, section=None):
     items = attention.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
-        section=section,
     )
     # What an Administrator dismissed leaves the dashboard, for everyone.
     items, dismissed_count = dismissals.without_dismissed(items)
@@ -317,8 +250,7 @@ def _dashboard_inner(request, section=None):
     if 'metrics' in visible:
         yard_metrics = metrics.build(
             request.user, site=site, today=today, needs_action=summary['things'],
-            in_foal=in_foal if 'in_foal' in visible else None,
-            section=section, items=items,
+            in_foal=in_foal if 'in_foal' in visible else None, items=items,
         )
 
     departure_ids = [
@@ -358,17 +290,9 @@ def _dashboard_inner(request, section=None):
         'near_you': near_you,
         'near_you_card': near_you_card_data,
         'near_you_maps': near_you_maps,
-        # A section page (core.sections): its key and name, '' on the
-        # main dashboard. The template names the page by it, and the parts
-        # that load later ask for the same section.
-        'section': section.key if section else '',
-        'section_label': section.label if section else '',
-        # The person's home page: the main dashboard, or the one section
-        # page a one-section role opens on. The install card shows there.
-        'is_home': _is_home(request.user, section),
-        # A new yard's setup checklist (core/setup_checklist.py): the main
-        # dashboard only, while the yard is in its trial.
-        'setup_steps': setup_checklist.steps(request) if section is None else None,
+        # A new yard's setup checklist (core/setup_checklist.py), while
+        # the yard is in its trial.
+        'setup_steps': setup_checklist.steps(request),
     }
     return render(request, 'dashboard.html', context)
 
@@ -383,14 +307,6 @@ def setup_checklist_hide(request):
     business.save(update_fields=['setup_checklist_hidden'])
     messages.success(request, "The setup list is hidden. Settings has each part.")
     return redirect('dashboard')
-
-
-def _is_home(user, section):
-    """True when the page is the person's home page (core.sections.home_section)."""
-    if section is None:
-        return True
-    home = sections.home_section(user)
-    return home is not None and home.key == section.key
 
 
 @login_required
@@ -409,10 +325,6 @@ def attention_dismiss(request):
             if made == 1 else
             f"Dismissed {made} items. They no longer show on the dashboard for anyone.",
         )
-    # Back to the page the button was on: a section page, or the main dashboard.
-    section = sections.get(request.POST.get('section'))
-    if section is not None and sections.visible_to(request.user, section):
-        return redirect(section.url_name)
     return redirect('dashboard')
 
 
@@ -432,10 +344,10 @@ def attention_restore(request):
 @feature_required('dashboard')
 def dashboard_calendar(request):
     """HTMX partial: the calendar card for another month, or another day.
-    ``?section=yard`` is the calendar of a section page."""
+    A page from before the section pages went may still send
+    ``?section=``: it is ignored (docs/SECTION_DASHBOARDS_PLAN.md 11.4)."""
     pref = DashboardPreference.get_for(request.user)
-    section = _scope(request)
-    if section is None and 'upcoming' not in pref.visible_keys():
+    if 'upcoming' not in pref.visible_keys():
         return HttpResponse('')
     today = timezone.localdate()
     month = calendar_data.parse_month(request.GET.get('month'), today)
@@ -444,11 +356,9 @@ def dashboard_calendar(request):
     items = attention.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
-        section=section,
     )
     items, _ = dismissals.without_dismissed(items)
     return render(request, 'partials/dashboard/calendar.html', {
-        'section': section.key if section else '',
         'calendar': calendar_data.build(items, today, month, selected),
         'upcoming': upcoming_data.build(items, request.user, today),
         'can_dismiss': dismissals.can_dismiss(request.user),
@@ -474,11 +384,10 @@ def dashboard_money(request):
 
 @feature_required('dashboard')
 def dashboard_activity(request):
-    """HTMX partial: the Timeline, loaded after first paint.
-    ``?section=yard`` reads only that section's records."""
+    """HTMX partial: the Timeline, loaded after first paint. An old
+    ``?section=`` is ignored, as on the calendar."""
     pref = DashboardPreference.get_for(request.user)
-    section = _scope(request)
-    if section is None and 'activity' not in pref.visible_keys():
+    if 'activity' not in pref.visible_keys():
         return HttpResponse('')
     today = timezone.localdate()
     # The saved choice can be All sites ('_all'), No site ('_none') or a
@@ -486,8 +395,7 @@ def dashboard_activity(request):
     # as it does the rest of the dashboard (core.site_choice).
     site = pref.site if pref.site in board.site_names() else ''
     days = activity_data.recent(
-        request.user, site=site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS,
-        sources=section.timeline if section else None)
+        request.user, site=site, today=today, limit=TIMELINE_ROWS, max_rows=TIMELINE_ROWS)
     return render(request, 'partials/dashboard/activity.html', {
         'days': days,
         'groups': activity_data.groups(days),

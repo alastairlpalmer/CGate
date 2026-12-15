@@ -148,9 +148,8 @@ class StaffAreNotFencedTests(TestCase):
         user = make_user_with_access(username='groom', dashboard='full', horses='full')
         self.client.force_login(user)
         response = self.client.get(TODAY_URL)
-        # Their home page: a Yard-only role opens on the Yard page
-        # (docs/SECTION_DASHBOARDS_PLAN.md 8).
-        self.assertRedirects(response, reverse('yard_dashboard'), fetch_redirect_response=False)
+        # Their home page: the Dashboard (docs/SECTION_DASHBOARDS_PLAN.md 11).
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
 
     def test_anonymous_users_go_to_the_name_picker(self):
         # The QR code opens /farrier/; signed out, that is "Who is on the

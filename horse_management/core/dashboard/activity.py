@@ -205,9 +205,9 @@ def _stable_events(limit, site=''):
 def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS, sources=None, kinds=None):
     """The newest events the user may see, grouped by day.
 
-    ``sources`` (a set of access areas, from core.sections) limits the
-    records read to a section page's: the Yard page reads horses, health
-    and feed, and not money. None reads every area the user may see.
+    ``sources`` (a set of access areas) limits the records read to those
+    areas: the Health page reads health only. None reads every area the
+    user may see.
 
     ``kinds`` (a set of event kinds, for example ``{'vet', 'vaccination'}``)
     keeps only those kinds. The Health page's Vet timeline uses it, and the
@@ -218,7 +218,7 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
     can = lambda feature: allowed(feature) and (sources is None or feature in sources)  # noqa: E731
     want = lambda kind: kinds is None or kind in kinds  # noqa: E731
     # A record's cost is money, so only users who can see charges see it.
-    # It is part of the record, so it shows on a section page without money.
+    # It is part of the record, so it shows on a page that reads no money.
     cost = _cost if allowed('charges') else (lambda record: None)  # noqa: E731
 
     where = {}
