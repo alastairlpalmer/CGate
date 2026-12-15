@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
 const ROOT = path.resolve(__dirname, '..', '..');
 const ORIGIN = 'http://og-image.invalid';
 const PAGE = '/tools/og_image/og_image.html';
-const TYPES = { '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
+const TYPES = { '.html': 'text/html', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
 const POSTERS = '/static/marketing/videos/';
 // Each page's words match its title on the site (marketing/content.py).
 const PAGES = [

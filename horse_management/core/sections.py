@@ -1,24 +1,28 @@
-"""The sections of the app that have a page of their own (docs/SECTION_DASHBOARDS_PLAN.md).
+"""The 3 groups of the sidebar: Yard, Manage and Office
+(docs/SECTION_DASHBOARDS_PLAN.md, section 11).
 
-A section page is the dashboard, filtered to one sidebar group: Yard first
-(Phase 1); Office and Manage follow. This table says, for each section:
+A group has no page of its own. A click on its name opens the first page
+of the group that the role can open, in the sidebar's order: Yard opens
+Horses, Manage opens Training and Office opens Owners, or the next page
+when the role cannot open that one. This table says, for each group:
 
 - ``features``: the access areas it covers. A role that can view one of
-  them sees the page.
-- ``collectors``: the attention collectors (core.dashboard.attention) to
-  run. The others are not run at all, which saves their queries.
-- ``kinds``: the attention item kinds that belong to it. A horse's
-  document is Yard; an owner's document (no horse) is not.
-- ``timeline``: the access areas whose records the Timeline reads
-  (core.dashboard.activity.recent ``sources``).
-- ``widgets``: the dashboard parts the page shows.
+  them sees the group. Charges alone gives the farrier visits, but no Yard
+  group (R6).
+- ``pages``: its pages in the sidebar's order, each as ``(feature,
+  url name)``. Farrier is a Yard page for a role with Charges and no
+  Health; with Health, Health comes first.
 
-The main dashboard (``section=''``) is every section at once.
+The sidebar (templates/includes/_sidebar.html) shows the same pages with
+the same rules. Every role with the Dashboard opens on the Dashboard; a
+role without it opens on its first page (``home_url``).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from django.urls import reverse
 
 from .permissions import LEVEL_VIEW, has_feature_access
 
@@ -27,81 +31,54 @@ from .permissions import LEVEL_VIEW, has_feature_access
 class Section:
     key: str
     label: str
-    url_name: str
     features: tuple
-    collectors: frozenset
-    kinds: frozenset
-    timeline: frozenset
-    widgets: tuple
+    pages: tuple
 
 
 SECTIONS = {
     'yard': Section(
         key='yard',
         label='Yard',
-        url_name='yard_dashboard',
         features=('horses', 'locations', 'health', 'feed'),
-        collectors=frozenset({
-            'vaccination', 'farrier', 'worming', 'vet', 'egg_count', 'document',
-            'departure', 'departure_expected', 'feed', 'capacity', 'calendar',
-            'door_tags',
-        }),
-        kinds=frozenset({
-            'vaccination', 'farrier', 'worming', 'vet', 'egg_count', 'document',
-            'departure', 'departure_expected', 'feed', 'capacity', 'calendar',
-            'door_tags',
-        }),
-        timeline=frozenset({'horses', 'health', 'feed'}),
-        widgets=('metrics', 'upcoming', 'near_you', 'activity'),
+        pages=(
+            ('horses', 'horse_list'),
+            ('locations', 'location_list'),
+            ('health', 'health_dashboard'),
+            ('charges', 'farrier_list'),
+            ('feed', 'feed_dashboard'),
+        ),
     ),
-    # Phase 2: Office holds Owners, Invoices and Charges (with Costs), and
-    # its page is the Finances overview (docs/SECTION_DASHBOARDS_PLAN.md 6).
-    'office': Section(
-        key='office',
-        label='Office',
-        url_name='office_dashboard',
-        # Staff and Staff hours (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1
-        # and S2). Never
-        # charge_requests: a groom with Request charges would see Office.
-        features=('owners', 'invoices', 'charges', 'costs', 'finances', 'staff', 'staff_hours'),
-        collectors=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
-                              'owner_update'}),
-        kinds=frozenset({'invoice', 'charge_request', 'certificate', 'rate', 'document', 'calendar',
-                         'owner_update'}),
-        timeline=frozenset({'charges', 'invoices'}),
-        widgets=('metrics', 'upcoming', 'activity', 'charts'),
-    ),
-    # Phase 3: a light page with only what the yard uses: Training,
-    # Breeding, or both (docs/SECTION_DASHBOARDS_PLAN.md 7). It has its own
-    # template (manage.html), not the dashboard's grid, so no widgets.
     'manage': Section(
         key='manage',
         label='Manage',
-        url_name='manage_dashboard',
         features=('training', 'breeding'),
-        collectors=frozenset({'training', 'breeding'}),
-        kinds=frozenset({
-            'training_board', 'training_unconfirmed', 'training_no_work', 'training_review',
-            'foal', 'scan', 'ehv', 'foal_check', 'foal_passport', 'calendar',
-        }),
-        timeline=frozenset({'training'}),
-        widgets=(),
+        pages=(
+            ('training', 'training_home'),
+            ('breeding', 'breeding_list'),
+        ),
+    ),
+    # Staff and Staff hours (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1 and
+    # S2). Never charge_requests: a groom with Request charges would get an
+    # Office group with no page in it. Not finances: its charts are on the
+    # Dashboard now, so it has no Office page.
+    'office': Section(
+        key='office',
+        label='Office',
+        features=('owners', 'invoices', 'charges', 'costs', 'staff', 'staff_hours'),
+        pages=(
+            ('owners', 'owner_list'),
+            ('invoices', 'invoice_list'),
+            ('charges', 'charge_list'),
+            ('costs', 'costs_list'),
+            ('staff', 'staff_list'),
+            ('staff_hours', 'staff_hours'),
+        ),
     ),
 }
 
-# Parts of a section page that are not dashboard widgets, with the access
-# area each needs: the Office page's revenue and capacity charts.
-PAGE_PARTS = {'charts': 'finances'}
-
-# The choices of CalendarEntry.section: where a general calendar item shows.
-# Blank: on the main dashboard and every section page.
-# Only a page with a calendar can show an item (the light Manage page has none).
-CALENDAR_CHOICES = (('', 'Every page'),) + tuple(
-    (key, s.label) for key, s in SECTIONS.items() if 'upcoming' in s.widgets)
-
 
 def get(key):
-    """The Section for ``key``, or None (the main dashboard, or no such section)."""
+    """The Section for ``key``, or None."""
     return SECTIONS.get(key or '')
 
 
@@ -120,41 +97,29 @@ def visible_to(user, section):
     return any(feature_on(user, feature) for feature in section.features)
 
 
-def holds(section, item):
-    """True when an attention item belongs to the section's page."""
-    if section is None:
-        return True
-    if item.kind == 'calendar':
-        # A general calendar item shows where it was put, or everywhere.
-        return getattr(item, 'section', '') in ('', section.key)
-    if item.kind == 'document':
-        # A horse's document is Yard; an owner's (no horse) is Office.
-        return (item.horse_id is not None) == (section.key == 'yard')
-    return item.kind in section.kinds
-
-
-# ── Phase 4: the home page (docs/SECTION_DASHBOARDS_PLAN.md 8) ──
-
-def home_section(user):
-    """The one section a role can open, or None.
-
-    A role that can see exactly one section (a bookkeeper: Office only; a
-    groom: Yard only) opens on that section's page: ``/``, signing in and
-    "access denied" all go there. Every other role keeps the main
-    dashboard. A role without the dashboard has no section page either.
-    """
-    if not getattr(user, 'is_authenticated', False):
-        return None
-    if not has_feature_access(user, 'dashboard', LEVEL_VIEW):
-        return None
-    shown = [section for section in SECTIONS.values() if visible_to(user, section)]
-    return shown[0] if len(shown) == 1 else None
+def first_url(user, key):
+    """The address that a click on the group's name opens: the first page
+    of the group that the role can open, or '' when the role has no such
+    group."""
+    section = get(key)
+    if section is None or not getattr(user, 'is_authenticated', False):
+        return ''
+    if not visible_to(user, section):
+        return ''
+    for feature, url_name in section.pages:
+        if feature_on(user, feature):
+            return reverse(url_name)
+    return ''
 
 
 def home_url(user):
-    """The address of the person's home page: their one section's page, or
-    the main dashboard."""
-    from django.urls import reverse
-
-    section = home_section(user)
-    return reverse(section.url_name) if section else reverse('dashboard')
+    """The person's first page: the Dashboard; for a role without it, the
+    first page of its first group; failing that, Settings, which always
+    shows at least the Account section."""
+    if has_feature_access(user, 'dashboard', LEVEL_VIEW):
+        return reverse('dashboard')
+    for key in SECTIONS:
+        url = first_url(user, key)
+        if url:
+            return url
+    return reverse('app_settings')

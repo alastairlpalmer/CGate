@@ -1,6 +1,6 @@
 # Section dashboards: a page for Yard, Office and Manage
 
-Status: Phases 0 and 1 (alastairlpalmer/CGate#409), Phase 2 (alastairlpalmer/CGate#411) and Phase 3 (alastairlpalmer/CGate#412) are merged. Phase 4 and the bug review (8.1) are built.
+Status: Phases 0 to 4 are merged. **Section 11 (15 December 2026) replaces the section pages with one dashboard.** Sections 0 to 8 are the history of the section pages.
 
 **Revision 2 (7 December 2026):** Office holds Owners, Invoices and Charges (with Costs), and the Finances overview becomes the Office page (decision 2). Manage gets a light page that shows only what the yard uses: Training, Breeding, or both (decision 3).
 
@@ -258,3 +258,63 @@ The request: egg counts were a headline part of `/health/`, but they are routine
 - **Phase 2 moves pages.** Old links to `/finances/` must keep working, and the help guides that say "Finances" must change.
 - **The stylesheet was nearly at its size limit:** 44,869 of 45,000 bytes, compressed (`core/tests/test_phone_speed.py`). The phases reused existing classes to stay under it. **Decision (7 December 2026):** the limit is now 48,000 bytes.
 - **The Manage page can be almost empty** for a yard that has started neither Training nor Breeding. The Set up card is for that case.
+
+---
+
+## 11. One dashboard (15 December 2026)
+
+**The request (15 December 2026):** "I now think the way you work suits going straight to the first page within each section. Please consolidate the dashboard into the TOP dashboard page. And then when you click each the sections: Yard Manage Office You default into the first page under each one on clicking the parent item (Horses, Training, Owners respectively). Consider all user level and make sure that there aren't any bugs."
+
+### 11.1 Decisions
+
+| # | Question | Decision |
+|---|---|---|
+| C1 | The Yard, Office and Manage pages | **They go.** `/yard/`, `/office/` and `/manage/` stay as redirects to the first page of their group, so bookmarks and the phone app keep working. `/finances/` goes to the Dashboard, because the charts are there now. |
+| C2 | A click on a group name in the sidebar | **It opens the first page of the group that the role can open**, in the sidebar's order. Yard: Horses, Locations, Health, Farrier, Feed. Manage: Training, Breeding. Office: Owners, Invoices, Charges, Costs, Staff, Staff hours. The chevron still opens or closes the list. On the rail, the click also widens the sidebar (as D9). |
+| C3 | Where a role opens | **Every role with Dashboard access opens on the Dashboard.** The one-section home (section 8) goes. A role without the Dashboard opens on its first page, with no error. Before, it got "access denied" and the Settings page. |
+| C4 | What moves to the Dashboard | **The revenue and capacity charts** (Finances overview access): a new zone, **Revenue and capacity**, that each person can hide in Settings. **The figures that show only when something waits:** To approve, Staff certificates and Staff hours. **On today**, when the yard uses the rota. |
+| C5 | What does not move | Health due and Feed low (they are in Notifications and the calendar). Revenue and Costs this month (the chart shows them). Unbilled and Xero (the Money card shows them). Training today and the Manage figures (Training is now the first page of Manage; In foal is already on the Dashboard). |
+| C6 | The calendar's **Show on** field | **It goes.** The Dashboard shows every item. The database column stays for one release, because the old code reads it while a deploy runs. A later change can drop it. |
+| C7 | Phone | The first tab is always **Dashboard**. In the More sheet the group names are headings again: the **Overview** links go. |
+| C8 | The Money card's link | **Office →** becomes **Invoices →**. |
+| C9 | The starter roles' text | "Opens on the Yard page" and "Opens on the Office page" go. A data migration changes the text only where a yard did not edit it. |
+
+### 11.2 Every user level
+
+| Role (access) | Opens on | Yard opens | Manage opens | Office opens |
+|---|---|---|---|---|
+| Administrator | Dashboard | Horses | Training (Breeding when Training is off) | Owners |
+| Yard manager (starter role) | Dashboard | Horses | Training, or Breeding | Owners |
+| Yard staff (starter role, a groom) | Dashboard (was the Yard page) | Horses | no group | no group |
+| Office (starter role) | Dashboard (was the Office page) | no group | no group | Owners |
+| Invoices only (a bookkeeper) | Dashboard | no group | no group | Invoices |
+| Charges only | Dashboard | no group (R6) | no group | Charges |
+| Costs only | Dashboard | no group | no group | Costs |
+| Staff hours only | Dashboard | no group | no group | Staff hours |
+| Breeding only | Dashboard | no group | Breeding | no group |
+| Finances overview only | Dashboard, with the charts | no group | no group | no group (it has no page now) |
+| No Dashboard, Horses only | Horses (was an error) | Horses | no group | no group |
+| No Dashboard and no page | Settings (as before) | | | |
+| A farrier (provider login) | The farrier page (as before) | | | |
+
+The rule for "no group" does not change: a group shows when the role can open one of its areas (R6: Charges alone gives no Yard group).
+
+### 11.3 Build steps
+
+1. `core/sections.py`: the 3 groups, each with its areas and its pages in the sidebar's order. `first_url(user, key)` and `home_url(user)`. The section-page parts go (collectors, kinds, timeline, widgets, `holds`, `home_section`, `CALENDAR_CHOICES`).
+2. `core/urls.py`: `/yard/`, `/office/` and `/manage/` redirect to `first_url`, or to `home_url` for a role without the group.
+3. `core/views/dashboard.py`: no redirect for a one-section role; a role without the Dashboard goes to `home_url`. `section_dashboard`, the Manage page and `?section=` go. The calendar and Timeline parts ignore an old `?section=`. Dismiss goes back to the Dashboard. `core/permissions.deny` sends every role to `home_url`.
+4. `core/dashboard/metrics.py`: one set of figures, with the waiting figures of C4. `core/dashboard/manage.py` and `templates/manage.html` go.
+5. `core/dashboard/attention.py`: the `section` filter goes.
+6. `core/dashboard_widgets.py`: the `charts` zone (feature `finances`).
+7. Templates: the sidebar, the tab bar and More sheet (`base.html`), `dashboard.html`, the Money card, the calendar card, the Dismiss button, the calendar item form.
+8. `core/nav.py`: the `yard`, `manage` and `office` rows go.
+9. Help: Getting started, Costs and finances, Staff, Users and roles. The Finances text in the role editor.
+10. Tests: a new `core/tests/test_one_dashboard.py` replaces `test_section_dashboards.py`; the other tests that open a section page change. The browser test `timeline_links.js` checks `/` only.
+
+### 11.4 Risks
+
+- **A redirect loop:** a group's first page must open for the role, or `deny()` sends it back. A test opens the first page of each group for each role and expects 200.
+- **A page left open from before the deploy** asks for `?section=yard`. The parts ignore it.
+- **Saved dashboard layouts:** the new **Revenue and capacity** zone shows by default for everyone with Finances overview access (`DashboardPreference.resolved_layout`).
+- **The strip of figures can get long** for an administrator. The waiting figures show only when something waits.

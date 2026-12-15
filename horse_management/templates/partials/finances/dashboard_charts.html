@@ -1,9 +1,10 @@
 {% comment %}
-The Office page's charts (docs/SECTION_DASHBOARDS_PLAN.md 6), loaded after
-first paint by core.views.finances.office_charts: revenue against costs,
-with a 6-month forecast, and each site's horses against its places. They
-were the Finances overview page. Chart.js loads by itself the first time a
-canvas appears (base.html); the script below waits for it.
+The Dashboard's charts (docs/SECTION_DASHBOARDS_PLAN.md 11, C4), loaded
+after first paint by core.views.finances.dashboard_charts: revenue against
+costs, with a 6-month forecast, and each site's horses against its places.
+They were the Finances overview page, then the Office page. Chart.js loads
+by itself the first time a canvas appears (base.html); the script below
+waits for it.
 {% endcomment %}
 {% if load_failed %}
 <div class="card p-4" role="alert">

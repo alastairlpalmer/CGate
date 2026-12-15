@@ -7,7 +7,7 @@ All views are re-exported here so that urls.py imports remain unchanged.
 from .dashboard import (  # noqa: F401
     attention_dismiss, attention_restore, dashboard, dashboard_activity, dashboard_calendar, dashboard_money, quick_find,
     setup_checklist_hide,
-    section_dashboard,
+    section_redirect,
 )
 from .analytics_proxy import posthog_proxy  # noqa: F401
 from .owner_import import (  # noqa: F401
@@ -16,7 +16,7 @@ from .owner_import import (  # noqa: F401
 from .calendar_entries import calendar_entry_add, calendar_entry_edit  # noqa: F401
 from .boundary_import import boundary_import_match, boundary_import_upload  # noqa: F401
 from .documents import document_create, document_delete, document_open, document_restore  # noqa: F401
-from .finances import finances, office_charts  # noqa: F401
+from .finances import dashboard_charts, finances  # noqa: F401
 from .notes import horse_note_add, horse_note_delete  # noqa: F401
 from .photos import horse_photo_add, horse_photo_delete, horse_photo_restore, horse_photo_set_profile  # noqa: F401
 from .horses import (  # noqa: F401

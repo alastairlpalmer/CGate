@@ -1,8 +1,7 @@
 {% comment %}
 Today's lots, one row each: name, time, work and venue, a progress bar, and
 a status badge. A row opens the lot on the board. Context: today_data
-(training.overview.today_block). The Training Overview and the Manage page
-(manage.html, docs/SECTION_DASHBOARDS_PLAN.md D5) both show it.
+(training.overview.today_block). The Training Overview shows it.
 {% endcomment %}
 <ul class="divide-y divide-light-sage">
     {% for lot_day in today_data.lot_days %}

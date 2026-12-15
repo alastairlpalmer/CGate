@@ -125,7 +125,12 @@ class QueryCountTestCase(TestCase):
         # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).
         # +1 for the staff certificates collector: one query for the
         # certificates of current staff, with View on Staff (S1).
-        self.assertMaxQueries(reverse('dashboard'), 36)
+        # +4 for the figures of the old Yard and Office pages, which are on
+        # the Dashboard now (docs/SECTION_DASHBOARDS_PLAN.md 11, C4): On
+        # today (one rota count), To approve (the waiting charge requests
+        # and the farrier visits to bill) and Staff hours (one sum). Each is
+        # one aggregate, whatever the number of rows.
+        self.assertMaxQueries(reverse('dashboard'), 40)
 
     def test_finances_query_count(self):
         # Measured 9 (revenue, costs union, placements, capacity, two
@@ -135,4 +140,4 @@ class QueryCountTestCase(TestCase):
         # the credit notes taken off revenue, +1 for the rate prices the
         # forecast reads (RatePrice). The charts are the Office page's now
         # (docs/SECTION_DASHBOARDS_PLAN.md 6); its figures are on the page.
-        self.assertMaxQueries(reverse('office_charts'), 15)
+        self.assertMaxQueries(reverse('dashboard_charts'), 15)

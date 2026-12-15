@@ -20,17 +20,18 @@ urlpatterns = [
     path('_partials/dashboard/activity/', views.dashboard_activity, name='dashboard_activity'),
     path('setup-checklist/hide/', views.setup_checklist_hide, name='setup_checklist_hide'),
     path('calendar/add/', views.calendar_entry_add, name='calendar_entry_add'),
-    # The section pages (core.sections, docs/SECTION_DASHBOARDS_PLAN.md)
-    path('yard/', views.section_dashboard, {'section': 'yard'}, name='yard_dashboard'),
-    path('office/', views.section_dashboard, {'section': 'office'}, name='office_dashboard'),
-    path('manage/', views.section_dashboard, {'section': 'manage'}, name='manage_dashboard'),
-    path('_partials/office/charts/', views.office_charts, name='office_charts'),
+    # The old section pages: each opens the first page of its group
+    # (core.sections, docs/SECTION_DASHBOARDS_PLAN.md 11).
+    path('yard/', views.section_redirect, {'section': 'yard'}, name='yard_redirect'),
+    path('office/', views.section_redirect, {'section': 'office'}, name='office_redirect'),
+    path('manage/', views.section_redirect, {'section': 'manage'}, name='manage_redirect'),
+    path('_partials/dashboard/charts/', views.dashboard_charts, name='dashboard_charts'),
     path('calendar/<int:pk>/', views.calendar_entry_edit, name='calendar_entry_edit'),
     path('dashboard/needs-action/dismiss/', views.attention_dismiss, name='attention_dismiss'),
     path('dashboard/needs-action/restore/', views.attention_restore, name='attention_restore'),
     path('_partials/quick-find/', views.quick_find, name='quick_find'),
 
-    # Finances overview
+    # The old Finances overview: its charts are on the Dashboard.
     path('finances/', views.finances, name='finances'),
 
     # Horses

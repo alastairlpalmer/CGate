@@ -72,7 +72,7 @@ class FeedOutTests(Base):
         costs = self.client.get(reverse('costs_list'))
         self.assertEqual(costs.context['month_total'], Decimal('500.00'))
         # The Office page's charts (the old Finances overview).
-        finances = self.client.get(reverse('office_charts'))
+        finances = self.client.get(reverse('dashboard_charts'))
         self.assertEqual(finances.status_code, 200)
         monthly = finances.context['chart_data']['monthly']
         self.assertEqual(monthly['costs'][monthly['forecastStart'] - 1], 500.0)

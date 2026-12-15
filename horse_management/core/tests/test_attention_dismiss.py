@@ -77,28 +77,20 @@ class DismissTests(DashboardDataTestCase):
         self.vax.save(update_fields=['next_due_date'])
         self.assertIn(self.item.key, self.keys_on_dashboard())
 
-    def test_dismissing_on_a_section_page_goes_back_to_it(self):
-        # The calendar's Dismiss button is on the Yard and Office pages too
-        # (docs/SECTION_DASHBOARDS_PLAN.md): the reader stays on that page.
+    def test_an_old_section_field_goes_to_the_dashboard(self):
+        # A calendar left open from before the section pages went still
+        # sends ``section`` (docs/SECTION_DASHBOARDS_PLAN.md 11.4).
         response = self.client.post(
             reverse('attention_dismiss'), {'item': dismissals.token(self.item), 'section': 'yard'})
-        self.assertRedirects(response, reverse('yard_dashboard'), fetch_redirect_response=False)
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
         self.assertNotIn(self.item.key, self.keys_on_dashboard())
 
-    def test_a_section_that_is_not_one_goes_to_the_dashboard(self):
-        response = self.client.post(
-            reverse('attention_dismiss'), {'item': dismissals.token(self.item), 'section': 'nowhere'})
-        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
-
-    def test_the_calendar_button_names_its_section_page(self):
+    def test_the_calendar_button_sends_no_section(self):
         due = self.item.due_date
         query = {'month': f'{due:%Y-%m}', 'day': due.isoformat()}
-        on_yard = self.client.get(reverse('dashboard_calendar'), {**query, 'section': 'yard'})
-        self.assertContains(on_yard, dismissals.token(self.item))
-        self.assertContains(on_yard, '<input type="hidden" name="section" value="yard">')
-        on_main = self.client.get(reverse('dashboard_calendar'), query)
-        self.assertContains(on_main, dismissals.token(self.item))
-        self.assertNotContains(on_main, 'name="section"')
+        response = self.client.get(reverse('dashboard_calendar'), {**query, 'section': 'yard'})
+        self.assertContains(response, dismissals.token(self.item))
+        self.assertNotContains(response, 'name="section"')
 
     def test_dismissing_twice_is_one_row(self):
         self.dismiss()

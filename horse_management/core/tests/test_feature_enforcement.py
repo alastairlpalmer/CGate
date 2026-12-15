@@ -37,8 +37,16 @@ class EnforcementMatrixTests(TestCase):
         messages = list(resp.wsgi_request._messages)
         self.assertIn("Your role doesn't include access", str(messages[0]))
 
-    def test_hidden_read_falls_back_to_settings_when_dashboard_hidden(self):
+    def test_hidden_read_goes_to_the_first_page_when_dashboard_hidden(self):
+        # A role without the Dashboard opens on its first page
+        # (core.sections.home_url, docs/SECTION_DASHBOARDS_PLAN.md 11).
         user = make_user_with_access(username="h2", invoices="view")
+        self.client.force_login(user)
+        resp = self.client.get(_url("horse_list"))
+        self.assertRedirects(resp, reverse("invoice_list"))
+
+    def test_hidden_read_falls_back_to_settings_with_no_page(self):
+        user = make_user_with_access(username="h2b")
         self.client.force_login(user)
         resp = self.client.get(_url("horse_list"))
         self.assertRedirects(resp, reverse("app_settings"))
@@ -89,7 +97,7 @@ class EnforcementMatrixTests(TestCase):
             "settings": _url("rate_type_create"),
             "users": _url("user_create"),
             # The Finances overview is the Office page's charts now.
-            "finances": _url("office_charts"),
+            "finances": _url("dashboard_charts"),
             "dashboard": _url("dashboard"),
         }
         for feature, url in full_map.items():
@@ -160,9 +168,9 @@ class NavigationVisibilityTests(TestCase):
         role.name = "Bookkeeper"
         role.save()
         self.client.force_login(user)
-        # Office only: the home page is the Office page (docs/SECTION_DASHBOARDS_PLAN.md 8).
+        # Every role with the Dashboard opens on it (docs/SECTION_DASHBOARDS_PLAN.md 11).
         response = self.client.get(reverse("dashboard"), follow=True)
-        self.assertEqual(response.request["PATH_INFO"], reverse("office_dashboard"))
+        self.assertEqual(response.request["PATH_INFO"], reverse("dashboard"))
         html = response.content.decode()
         self.assertIn("Invoices", html)
         self.assertIn("Bookkeeper", html)

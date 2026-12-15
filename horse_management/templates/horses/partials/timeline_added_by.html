@@ -1,0 +1,10 @@
+{% comment %}
+Who added a Timeline row: a person of the yard or a supplier
+(core.horse_record.mark_added_by, docs/TIMELINE_ADDED_BY_PLAN.md).
+Nothing when the app does not know. Needs: event.
+Small and quiet: one colour for each group, never rust ("needs
+attention"). The text says the group too, so the colour is not the only
+signal. Only utilities that styles.css has already: it is at its size
+limit (core/tests/test_phone_speed.py).
+{% endcomment %}
+{% for who in event.by %}<span class="inline-flex items-center gap-1 max-w-full rounded-full px-1.5 text-[11px] font-medium leading-4 whitespace-nowrap {% if who.group == 'supplier' %}bg-info-blue-50 text-info-blue{% else %}bg-sage-50 text-sage{% endif %}" title="{{ who.title }}" data-testid="added-by" data-group="{{ who.group }}"><svg class="w-3 h-3 shrink-0" aria-hidden="true"><use href="#{{ who.icon }}"/></svg><span class="sr-only">Added by {{ who.name }}, {{ who.kind|lower }}</span><span class="truncate" aria-hidden="true">{{ who.text }}</span></span>{% endfor %}{% if event.by_more %}<span class="text-[11px] font-medium leading-4 text-sage" title="Added by {{ event.by_more }} more"><span class="sr-only">and {{ event.by_more }} more</span><span aria-hidden="true">+{{ event.by_more }}</span></span>{% endif %}

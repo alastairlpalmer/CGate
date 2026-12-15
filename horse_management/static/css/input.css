@@ -2350,24 +2350,20 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 
 /* The nav: Dashboard, a divider, then the Yard, Manage and Office
-   drop-downs. A group's button is a nav-link with a chevron; the group that
-   holds the current page has white text and a sand icon. Its pages hang
+   drop-downs. The group that holds the current page has white text and a
+   sand icon. Its pages hang
    from a tree line under the icon, and the current one has sand text and a
    sand dot.
    syncNav (base.html) rewrites each link's class to nav-link or
    nav-link-active, so the tree is styled from .nav-tree, not on the <a>. */
 .nav-divider { @apply my-2 mx-3 border-t border-white/10; }
-.nav-group-btn { @apply w-full; }
 .nav-group-chev { @apply w-4 h-4 shrink-0 text-white/50 transition-transform duration-150; }
 .nav-group.is-open .nav-group-chev { rotate: 90deg; }
-.nav-group.has-active > .nav-group-btn { @apply text-white font-semibold; }
-.nav-group.has-active > .nav-group-btn > svg:first-child { color: #E6E1D1; }
-/* A group with a page of its own (the Yard page, docs/SECTION_DASHBOARDS_PLAN.md
-   D9) uses Health's row (.nav-branch-row): the icon and the name are a link
-   to the page, and the chevron is a button of its own (.nav-group-toggle).
-   The link is a plain nav-link (syncNav sets its class): on the page it is
-   nav-link-active, as the Dashboard link is; on a page under it the group
-   marks it as the button above is marked. */
+/* A group uses Health's row (.nav-branch-row): the icon and the name are a
+   link to the group's first page (docs/SECTION_DASHBOARDS_PLAN.md 11), and
+   the chevron is a button of its own (.nav-group-toggle). The link is
+   always a plain nav-link: the page it opens is marked in the tree, and the
+   group marks the name. */
 .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white font-semibold; }
 .nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #E6E1D1; }
 
@@ -2615,13 +2611,11 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-collapsed .sidebar-user-dots,
 .sidebar-collapsed .side-search-kbd { display: none; }
 .sidebar-collapsed .app-sidebar nav a { justify-content: center; padding-left: 0; padding-right: 0; }
-.sidebar-collapsed .app-sidebar nav .nav-group-btn { justify-content: center; padding-left: 0; padding-right: 0; }
 /* On the rail a group is its icon: no chevron, no tree (x-show sets an
    inline display, so this needs !important). The group that holds the
    current page gets the active tile, so the rail still says where you are. */
 .sidebar-collapsed .nav-group-chev { display: none; }
 .sidebar-collapsed .app-sidebar .nav-group > .nav-tree { display: none !important; }
-.sidebar-collapsed .nav-group.has-active > .nav-group-btn { @apply text-white bg-sand/10 ring-sand/25; }
 .sidebar-collapsed .nav-group-toggle { display: none; }
 .sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-sand/10 ring-sand/25; }
 .sidebar-collapsed .nav-divider { @apply mx-1; }
@@ -3865,7 +3859,6 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .date-quick-btn[aria-pressed="true"],
 .chip-on,
 .sheet-nav-item-active,
-.sheet-group-link.is-active,
 .segmented-thumb,
 .chip-on:hover,
 .choice-chip-btn.is-on:hover {
