@@ -136,9 +136,10 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 
 **Flows from your screenshots** (every name and number invented; the screenshots stay out of GitHub):
 - **Horse record (15 December 2026):** Horses list → select Copper Comet → the quick view at the side (photo, Move, Record, Depart, Edit, then the timeline) → **Record** → **Vet visit** → the pop-out at the side: date (Today), vet, reason, cost, a photo → **Save** → the visit at the top of the timeline. Left out: the form's line about the training status (Training is not live).
+- **Locations (15 December 2026):** the map of all the land (fields with their counts, the key) → filter to **Barns** (the map goes to the barns) → select a barn (Stables top yard: Move horses, Feed out, Stables, the horses here) → select a horse (the quick view at the side: photo, "Stables top yard · Stable 6", Move, Record) → **Move** to another place (a barn or a field) → **Open full profile** (the horse's page: placement, pedigree, Due, timeline, Record). The map is the real map with the place names and roads' names taken out, as in the current Locations demo (`see_it/_locations.html`), which already has most of these steps. Left out: the Training button on the horse's page.
 
 **Screenshots I need from you** (computer size; a phone one where marked):
-1. A barn's stables plan, with a horse being moved into a stable (and on a phone).
+1. ~~A barn's stables plan, with a horse being moved.~~ Received (the map, barns, a horse's quick view, Move, the full profile). A phone one is still useful.
 2. ~~A horse's page: the record, the timeline, and the visit form.~~ Received (vet visit).
 3. An owner's panel or page: the horses and shares, and the new Updates section.
 4. Adding a charge on a horse (the pop-out panel), and a charge request waiting for approval.
