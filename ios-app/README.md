@@ -119,8 +119,10 @@ or in a chat (Claude included).
 
    Add the same three to the **worker** service: the worker sends the
    notifications. Railway restarts both services.
-5. For a staging server, use the same key: add the same three variables
-   there.
+5. For a staging server, the same key works. But put it there only if
+   nobody else can read the staging variables (`docs/STAGING.md`,
+   part 4): the key is a secret. On staging, notifications go only to
+   the testers in `STAGING_EMAIL_ALLOWED`.
 
 When the three are set, **Profile → Notifications** in the app shows
 **Turn on notifications**. When one is missing, it shows the note

@@ -62,7 +62,11 @@ def absolute_url(request, path):
 
 
 def on_main_host(request):
-    """True unless SITE_URL is set and this request came to another host."""
+    """True unless SITE_URL is set and this request came to another host.
+    Never on a staging copy (core/staging.py): search engines keep out,
+    and it sends no usage events."""
+    if getattr(settings, 'STAGING', False):
+        return False
     url = main_url()
     if not url:
         return True

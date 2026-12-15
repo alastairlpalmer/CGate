@@ -266,8 +266,13 @@ def send(device, payload: dict, *, ttl: int = push.TTL_EVENT, topic: str = '', c
 
 def send_to_user(user, payload: dict, *, ttl: int = push.TTL_EVENT, topic: str = '') -> int:
     """Send to each iPhone of one person. Returns how many took it."""
+    from core.staging import may_contact
+
     from .models import AppPushDevice
 
+    # A staging copy reaches the testers only (core/staging.py).
+    if not may_contact(user):
+        return 0
     devices = list(AppPushDevice.objects.filter(user=user))
     if not devices or not enabled():
         return 0

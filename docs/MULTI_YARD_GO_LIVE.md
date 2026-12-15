@@ -188,8 +188,8 @@ Use this when a yard asks for help.
 
 ## Part 5. Add the database guard (wave 3)
 
-**Do this on staging first.** Do it in production only after staging works
-for 1 week.
+**Do this on staging first** ([`STAGING.md`](STAGING.md)). Do it in
+production only after staging works for 1 week.
 
 ### Why
 

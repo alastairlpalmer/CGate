@@ -24,6 +24,7 @@ INSTALL_WIDE_COMMANDS = frozenset({
     'migrate_media_to_s3',  # every file
     'restore_test',
     'schema_check',
+    'setup_staging',  # makes the sample yard and a demo login (staging only)
     'start_audit_trail',  # runs on each deploy: the history of every yard
     'starting_data',  # compares organisation 1 with the starting data of a new yard
     'telegram_webhook',  # one bot for the platform
