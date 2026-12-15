@@ -59,6 +59,17 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home and Contact, 9 December 2026 (your feedback):** the film section's lead says what the joined-up records do for a yard. "Better records in the yard" is one screen: one "See all the features" button to `/features/yard/`, Yard and Office side by side with each part by name, and "One record, used everywhere" (`content.JOINED`): 4 jobs in the yard and what each does in the office. On first view they light up once, under 5 seconds, with the parts they use. The menu's Features, `/features/` (301) and About's link go to `/features/yard/`, not to Home. Beside "A horse CRM for your whole yard", an invented racehorse's pedigree (`content.PEDIGREE`) builds as the page scrolls, then opens as its horse page in the app (`_pedigree_build.html`). Later the same day (your feedback): the build is slower (it uses most of the time the picture is in the window), and at the end a camera moves back from the tree to show the whole horse page round it: the side bar, the horse, its owner and box, its timeline and record. Invented data only. Contact is one short screen: the heading and next steps on the left, the form on the right, Send in view on a laptop.
 
+### Home: two offers in place of the invoice section (your request of 15 December 2026)
+
+The section under the hero was "From a <visit> visit to a paid invoice", with the invoice walk-through. It is now **"Two ways we help your yard"**: two large soft panels side by side (one above the other on a phone), each with a small diagram, a title and one line under it.
+
+1. **CRM.** A horse's record in the middle, joined to Owners, Health, Locations, Invoices, Staff and Xero. Link: "See the features" (`/features/yard/`).
+2. **Finances & payroll** (tag: "Service add-on"). Owner payments go into the yard's books, and from the books to Bookkeeping, Payroll, VAT and the tax return. Our team does this work. Link: "Ask about finances" (`/contact/?topic=finances`, a new Contact topic, "Bookkeeping, payroll and tax").
+3. **Motion.** On hover or keyboard focus, a pulse runs along each line and the nodes light up, one after another. On a phone it plays once when the panel is in view. With less motion asked for, nothing moves.
+4. **Taken out:** the changing word, the invoice walk-through (`_hero_flow.html`, its script, styles and example data). The billing story is still in the Invoices feature tile.
+
+Files: `templates/marketing/_offers.html`, `content.OFFERS`, "Two ways we help" in `static/css/home.input.css` and `static/js/marketing.js`. No price for the service is on the site yet.
+
 ### Home like Notion: "Location to Horse View" (your request of 10 December 2026)
 
 What you like on notion.com: the centred heading, and the demo of the app in a window on a painted background, so it looks like the app on someone's screen.
