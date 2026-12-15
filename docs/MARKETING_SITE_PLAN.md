@@ -99,17 +99,24 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 
 ### PLAN, not built: "See it working" by role (your request of 15 December 2026)
 
-**Your point:** the section shows functions, not outcomes. A yard has three core users: the yard staff, the trainer and the office. Together they send out the invoices and the owner updates. The section must show that, quickly.
+**Your point:** the section shows functions, not outcomes. A yard has three core users: the yard staff, the trainer or manager, and the office. Together they send out the invoices and the owner updates. The section must show that, quickly. "Never miss a thing" is part of the story: reminders and records sent from a phone.
 
 **The story, in 3 acts.** The section stays frozen as it does now, and the scroll moves each act on and back. It takes about 4 screens of scroll, not about 9 as now.
 
 | Act | Screen | What the visitor sees | Outcome line (draft) |
 |---|---|---|---|
-| 1. Each person records as they go | 3 small windows, side by side, each with a role label. They move at the same time. | **Yard staff:** on the stables plan, select a stable and move Copper Comet into box 1. **Trainer or manager:** on Copper Comet's record, add a farrier visit with a cost, and a photo. **Office:** on Olivia Reed's owner record, her 60% share of Copper Comet, with James Whitlock's 40%. | "Everyone records it once, where they are." |
-| 2. The work becomes charges and updates | The 3 windows join into 2 larger windows. | **Charges:** the farrier visit and an extra (for example a wormer) show as charges on Copper Comet. A groom's charge request goes to the office, and the office approves it. **Owner update:** this week's draft for Copper Comet, made from the records. The trainer adds a word and the photo. | "Each job becomes a charge or an update by itself." |
-| 3. It all goes out | The 2 windows join into 1. | The month's invoices as a list, each one broken down: livery by the day, then each extra, split by share (Olivia Reed 60%, James Whitlock 40%). Each line changes from "Draft" to "Sent" in turn, then "In Xero". The owner update shows "Sent" too. | "Invoices and updates go out, right first time." |
+| 1. Record | 3 small windows, side by side, each with a role label. They move at the same time. | **Yard staff:** the map → Barns → Top Barn → Copper Comet → **Move** into box 1. Then a message from a phone: "fed 1 large bale top field", and Cgate records the feed out. **Trainer or manager:** Horses → Copper Comet → **Record** → **Vet visit**: reason, cost £85.00, a photo → Save → the visit on her timeline. **Office:** Owners → Olivia Reed (her racing colours) → her horses and where they are → **Updates**: "1 waiting: Copper Comet". | "Everyone records it once, where they are." |
+| 2. Charge and update | The 3 windows join into 2 larger windows. | **Charges:** the vet visit from act 1 is a charge on Copper Comet already. Then **Add charge**: transport to the races, Copper Comet ticked, "Bill to: each horse's current owner", £60.00 → Add Charge → both on the Charges list. **Owner update:** the notification "2 owner updates to send" → Open → Copper Comet's weekly update: "Needs your word" → **Add your word**: a word from the yard, plans ("Aim for Ludlow on Thursday"), a photo and a **voice note** (0:24) → Save → "Ready". | "Each job becomes a charge or an update, with no double entry." |
+| 3. Send | The 2 windows join into 1. | Invoices → **Generate Monthly** → the drafts → Olivia Reed's invoice, broken down: livery by the day, the vet visit, the transport, each at her 60% share; Net total, VAT, total → the PDF as she gets it → **Send**: to her by email and to Xero. The list goes from "Draft" to "Sent" one by one. The owner update shows "Sent" too. Later, the payment comes back from Xero and the invoice shows "Paid". | "Invoices and updates go out, right first time." |
 
-**Between the acts:** a short join (about 0.3 screen of scroll). The windows move together and get larger. Thin lines show what feeds what: the yard and the trainer into Charges, the trainer and the office into the Owner update.
+**Between the acts:** a short join (about 0.3 screen of scroll). The windows move together and get larger. Thin lines show what feeds what: the yard staff and the trainer or manager into Charges; the trainer or manager and the office into the Owner update.
+
+**"Never miss a thing" (your answer: woven in, not its own act):**
+- **Act 1:** the yard staff's phone message becomes a record. The demo says "a message from your phone" and names no messaging app (your answer). WhatsApp is not named: it is not built.
+- **Act 2:** the notifications panel (New, Needs action; Overdue, Health, Yard, Money, Movements) opens the owner update from its reminder, "2 owner updates to send: read, add your word, send".
+- **Not shown:** the "lot board" reminder (Training is not live).
+
+**Voice notes (your request):** the owner update in act 2 adds a voice note, and the outcome line under act 2 names it: "Add your word, photos and a voice note."
 
 **What stays:**
 - The teal section and the frozen heading.
@@ -117,36 +124,35 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 - The scroll prompt and "Skip the demos".
 - The reduced-motion and no-script versions: each act's last step, still, one under the other.
 
-**What changes:**
+**What changes (my recommended choices: you did not answer these, so tell me to change any):**
 - **The tabs go.** In their place is a row of 3 steps with a progress bar: "1 Record", "2 Charge and update", "3 Send".
-- **The 6 demos and the Training and Breeding stops go.** Training and Breeding stay "coming soon" on the Manage page, Pricing and the racing page. Health and Notifications are on the feature pages.
-- **The heading becomes about outcomes.** The draft is "Your yard, your trainer and your office on one record", with "Invoices and owner updates go out with no double entry." under it.
-
-**On a phone (390 px wide):** three windows side by side are too small to read. Act 1 shows the 3 roles one after the other: a role chip above, each for about a third of a screen of scroll. Act 2 shows the 2 windows one above the other, each half as high. Act 3 is one window.
+- **The 6 old demos and the Training and Breeding stops go from Home.** Training and Breeding stay "coming soon" on the Manage page, Pricing and the racing page.
+- **The heading becomes about outcomes:** "One record for the yard, the trainer and the office", with "Invoices and owner updates go out with no double entry." under it.
+- **On a phone (390 px wide):** act 1 shows the 3 roles one after the other, with a role chip above, each for about a third of a screen of scroll. Act 2 shows the 2 windows one above the other, each half as high. Act 3 is one window.
+- **The phone message** is in the yard staff window, after the move (one window, two actions), not a 4th thing on the screen.
 
 **Truth check (each step is in the app today):**
 - Moving a horse to a stable (Barns: on in production).
-- A farrier visit with a cost adds a charge to the owner's next invoice (help guide "Farrier").
-- A groom's charge request waits for the office to approve it (help guide "Charges and invoices").
-- The weekly owner update draft, with the trainer's word and photos (`docs/OWNER_UPDATES.md`).
-- Draft invoices on the 1st of each month, split by share, then sent by email and to Xero.
-- **Not shown:** Training (not live), and anything that sends by itself.
+- A vet visit with a cost bills the owner (the Add charge form says so: "use that record's own button: it keeps the health record and the next due date, and bills the owner too").
+- Add charge: tick horses, bill each horse's current owner, an amount per horse.
+- A message from a phone ("fed 1 large bale top field") makes a feed out record (`docs/MESSAGING_CAPTURE_PLAN.md`, 6a). **To check:** this works only when the messaging bot is set up in production. You chose "No app name", which means it is on.
+- The weekly owner update: "Needs your word", a word from the yard, plans, photos and a voice note (`docs/OWNER_UPDATES.md`).
+- Notifications: "2 owner updates to send".
+- Draft invoices for the month, split by share, then sent by email and to Xero; payments come back from Xero.
+- **Not shown:** Training (not live), WhatsApp (not built), and anything that sends by itself.
 
-**Names:** the invented example yard from the racing page and the owner's view: Hill Farm Stables, Copper Comet, Olivia Reed and James Whitlock. Your screenshots set the look only: every name and number in the demo is invented, and the screenshots stay out of GitHub.
+**Names:** the invented example yard from the racing page and the owner's view: Hill Farm Stables, Top Barn, Copper Comet, Olivia Reed (60%) and James Whitlock (40%). Your screenshots set the look only: every name, number, address and bank detail in the demo is invented, and the screenshots stay out of GitHub.
 
-**Flows from your screenshots** (every name and number invented; the screenshots stay out of GitHub):
-- **Horse record (15 December 2026):** Horses list → select Copper Comet → the quick view at the side (photo, Move, Record, Depart, Edit, then the timeline) → **Record** → **Vet visit** → the pop-out at the side: date (Today), vet, reason, cost, a photo → **Save** → the visit at the top of the timeline. Left out: the form's line about the training status (Training is not live).
-- **Locations (15 December 2026):** the map of all the land (fields with their counts, the key) → filter to **Barns** (the map goes to the barns) → select a barn (Stables top yard: Move horses, Feed out, Stables, the horses here) → select a horse (the quick view at the side: photo, "Stables top yard · Stable 6", Move, Record) → **Move** to another place (a barn or a field) → **Open full profile** (the horse's page: placement, pedigree, Due, timeline, Record). The map is the real map with the place names and roads' names taken out, as in the current Locations demo (`see_it/_locations.html`), which already has most of these steps. Left out: the Training button on the horse's page.
-- **Owners (15 December 2026):** Office → **Owners** (the Owners and Updates switch, the filters: Owes money, Overdue, Email not arriving, No email; each owner's horses and balance) → select Olivia Reed → her panel at the side: Outstanding, Unbilled and Horses; Create invoice, Statement; Contact (prefers email, preferences and notes) → **Horses on the yard**, each with its place (Copper Comet, Top Barn) → **Updates**: the reminder that an update waits to go to her ("1 waiting: Copper Comet, this week's update", **Send 1 now**), with "Draft this week's" and the last updates she got → Recent invoices, each "Sent". Her picture in the list is her racing colours (royal blue, white chevron), as the app shows an owner with colours.
-- **Invoices (15 December 2026):** Office → **Invoices** (Invoiced and Outstanding at the top; each invoice with its owner, total and status: Draft, Sent, "Not sent · due date passed", and the Xero mark) → **Generate Monthly** (the pop-out: year, month; "This will create invoices for all owners with horses during the selected month. Each invoice will include livery charges and any unbilled extra charges.") → **Generate Invoices** → the new drafts → select Olivia Reed's → the quick view: Total, Paid, Amount due; the **line items** for the month by horse (livery by the day, then each extra, with her 60% share); Net total, VAT, Invoice total → the **PDF** tab: the invoice as the owner gets it → **Send**: to the owner by email and to Xero → later, the payment comes back from Xero and the invoice shows Paid; an overdue one gets a reminder. Left out: the Livery check banner. The PDF is drawn again with an invented yard, address and bank details.
+**Flows from your screenshots (15 December 2026):**
+- **Horse record:** Horses list → select the horse → the quick view at the side (photo, Move, Record, Depart, Edit, the timeline) → **Record** (Vaccination, Farrier visit, Worming, Egg count, Vet visit, Condition, Other charge, Owner update) → **Vet visit** → the pop-out: date (Today), vet, reason, cost, photos → **Save**. Left out: the form's line about the training status, and Race entry in the menu stays (it is live).
+- **Locations:** the map of all the land (fields with their counts, the key) → **Barns** → a barn (Move horses, Feed out, Stables, the horses here) → a horse's quick view ("Top Barn · Stable 1") → **Move** → **Open full profile**. The map is the real map with the place names and road names taken out, as in the current Locations demo (`see_it/_locations.html`). Left out: the Training button on the horse's page.
+- **Owners:** Office → **Owners** (the Owners and Updates switch; Owes money, Overdue, Email not arriving, No email) → Olivia Reed → her panel: Outstanding, Unbilled, Horses; Create invoice, Statement; Contact; **Horses on the yard** with their places; **Updates** ("1 waiting", Send 1 now, Draft this week's, the last ones sent); Recent invoices. Her picture is her racing colours (royal blue, white chevron).
+- **Charges:** Office → Charges (Charges, To approve, Costs) → **Add charge** (the pop-out: Service; Horses, ticked; Bill to: each horse's current owner; Type; Date; Provider; Amount per horse) → **Add Charge**.
+- **Owner updates:** Owners → **Updates** (By owner, Quick update, Races; To do, Needs your word, Ready, No news) → an owner → their horses' weekly updates ("Needs your word") → **Add your word**: a word from the yard, Plans, Photos to send (Take photo, From gallery), **Voice note**, "Change what the app wrote" → **Save**.
+- **Notifications:** the panel over the page: New, Needs action, All; Overdue, Health, Yard, Money, Movements; "2 owner updates to send" (Open), horse moves, low feed stock (Log delivery), "horses with no owner update for 14 days" (Quick update).
+- **Invoices:** Office → **Invoices** (Invoiced and Outstanding; Draft, Sent, "Not sent · due date passed", the Xero mark) → **Generate Monthly** (year, month) → **Generate Invoices** → Olivia Reed's draft: Total, Paid, Amount due; the **line items** by horse; Net total, VAT, total → the **PDF** tab → **Send**. Left out: the Livery check banner. The PDF is drawn again with an invented yard, address and bank details.
 
-**Screenshots I need from you** (computer size; a phone one where marked):
-1. ~~A barn's stables plan, with a horse being moved.~~ Received (the map, barns, a horse's quick view, Move, the full profile). A phone one is still useful.
-2. ~~A horse's page: the record, the timeline, and the visit form.~~ Received (vet visit).
-3. ~~An owner's panel or page: the horses and shares, and the new Updates section.~~ Received.
-4. Adding a charge on a horse (the pop-out panel), and a charge request waiting for approval.
-5. An owner update: the draft with "Add your word" and a photo, and "Ready to send".
-6. ~~The invoices: Generate Monthly, the list of drafts, one invoice's lines, sending, and Xero.~~ Received.
+**Screenshots:** all received. A phone screenshot of the barns is still useful, not needed.
 
 **Build steps (after you approve):**
 1. Three still frames, one for each act, from your screenshots. You approve the look first.
@@ -154,10 +160,13 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 3. The motion in each window, and the phone layout.
 4. Checks: the fit on the 7 test screens, axe, reduced motion, no script, the tests, and a PR.
 
-**Decisions for you:**
-- **D-R1. The role names.** **Decided (15 December 2026): "Yard staff", "Trainer or manager" and "Office".** "Trainer or manager" fits a racing yard and a livery yard.
-- **D-R2. Who does what in act 1.** The yard staff move horses; the trainer keeps the horse's record; the office keeps the owners. Is that right?
-- **D-R3. The old demos.** They go from Home (recommended). Or the feature pages can show them.
+**Decisions:**
+- **D-R1. The role names.** Decided (15 December 2026): "Yard staff", "Trainer or manager" and "Office".
+- **D-R2. Who does what in act 1.** Decided: option A. Yard staff: Locations (and the phone message). Trainer or manager: the horse's record (vet visit). Office: the owners.
+- **D-R3. "Never miss a thing".** Decided: woven into acts 1 and 2.
+- **D-R4. The phone message.** Decided: "a message from your phone", with no app name.
+- **D-R5. The act 2 screens.** Decided: from your screenshots (received).
+- **D-R6 to D-R9 (not answered: my recommendations are in the plan):** the old demos go from Home; the heading; one role at a time on a phone; the phone message in the yard staff window.
 
 ### Door tags on the racing page, and guide links (14 December 2026: "continue improving the website")
 
