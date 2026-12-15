@@ -274,6 +274,10 @@ class AuditLogQueryTests(TestCase):
                 inv.save()
 
         make(2, 0)
+        # The first call in a test process also looks up the table list once
+        # (organisations.roles.roles_moved_at keeps the answer). Whether an
+        # earlier test made that call depends on how the suite is split.
+        audit.timeline()
         few = _count(lambda: audit.timeline())
         make(10, 100)
         self.assertEqual(_count(lambda: audit.timeline()), few)
