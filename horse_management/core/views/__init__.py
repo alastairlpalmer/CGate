@@ -31,6 +31,7 @@ from .horses import (  # noqa: F401
     expected_departure_stays,
     horse_arrive,
     horse_depart,
+    horse_departure_details,
     horse_move,
     horse_identifier_add,
     horse_identifier_delete,

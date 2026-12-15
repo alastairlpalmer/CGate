@@ -844,11 +844,69 @@ class LocationUsagePeriod(models.Model):
         return (effective_end - effective_start).days + 1
 
 
+def _open_stay():
+    """True for a horse with a stay that has no end date."""
+    return models.Exists(Placement.objects.filter(horse=models.OuterRef('pk'), end_date__isnull=True))
+
+
+def _any_stay():
+    """True for a horse with a stay of any date."""
+    return models.Exists(Placement.objects.filter(horse=models.OuterRef('pk')))
+
+
+class HorseQuerySet(models.QuerySet):
+    """The one rule for "current horse" and "past horse".
+
+    A past horse has left: it is not active, or it had stays and none is
+    open now. All other horses are current: on the yard (active, with an
+    open stay), or active and not placed yet (a new record with no
+    arrival). The two sets have no horse in common and together hold
+    every horse. The horse list's tabs and counts, the owner page and the
+    horse page's previous and next all use this rule.
+    """
+
+    # The rule as Q objects, for a filter or for an aggregate's filter.
+    @staticmethod
+    def current_q():
+        return models.Q(is_active=True) & (models.Q(_open_stay()) | ~models.Q(_any_stay()))
+
+    @staticmethod
+    def past_q():
+        return models.Q(is_active=False) | (models.Q(_any_stay()) & ~models.Q(_open_stay()))
+
+    def current(self):
+        return self.filter(self.current_q())
+
+    def past(self):
+        return self.filter(self.past_q())
+
+    def counts(self):
+        """``{'current': n, 'past': n}`` in one query."""
+        return self.aggregate(
+            current=Count('pk', filter=self.current_q()),
+            past=Count('pk', filter=self.past_q()),
+        )
+
+
+def is_past_horse(horse):
+    """``HorseQuerySet.past`` for one horse. Uses the ``active_placements``
+    and ``last_placements`` prefetches when the caller made them."""
+    if not horse.is_active:
+        return True
+    open_stays = getattr(horse, 'active_placements', None)
+    if open_stays is None:
+        open_stays = horse.placements.filter(end_date__isnull=True).exists()
+    if open_stays:
+        return False
+    stays = getattr(horse, 'last_placements', None)
+    return bool(stays) if stays is not None else horse.placements.exists()
+
+
 class Horse(models.Model):
     """Individual horse record."""
 
     organisation = organisation_key()
-    objects = OrgScopedManager()
+    objects = OrgScopedManager.from_queryset(HorseQuerySet)()
 
     class Sex(models.TextChoices):
         MARE = 'mare', 'Mare'
@@ -1717,6 +1775,26 @@ class Placement(models.Model):
     expected_departure = models.DateField(
         null=True, blank=True,
         help_text="Anticipated departure date (for forecasting)"
+    )
+
+    class DepartureReason(models.TextChoices):
+        SOLD = 'sold', 'Sold'
+        RETIRED = 'retired', 'Retired'
+        DIED = 'died', 'Died or put down'
+        OTHER_YARD = 'other_yard', 'Moved to another yard'
+        HOME = 'home', 'Went home with owner'
+        OTHER = 'other', 'Other'
+
+    # Why the horse left at the end of this stay, and where it went. Both
+    # optional. On the stay, not on the horse: a horse can leave and come
+    # back more than one time. A departure dated in the future keeps them
+    # here until the day.
+    departure_reason = models.CharField(
+        max_length=20, choices=DepartureReason.choices, blank=True, default='', db_default='',
+    )
+    departed_to = models.CharField(
+        max_length=200, blank=True, default='', db_default='',
+        help_text="Where the horse went, for example a yard, a buyer or a town",
     )
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

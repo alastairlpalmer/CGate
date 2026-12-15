@@ -749,8 +749,13 @@ class PlacementService:
 
     @staticmethod
     @transaction.atomic
-    def depart_horse(horse, departure_date):
+    def depart_horse(horse, departure_date, reason='', departed_to=''):
         """Log a single horse departing.
+
+        ``reason`` (a ``Placement.DepartureReason``) and ``departed_to`` are
+        optional and kept on the stay. A blank value keeps what the stay
+        has, so logging a scheduled departure on the day does not clear
+        the reason given when it was scheduled.
 
         A departure dated today or earlier closes the placement and
         deactivates the horse. A future date is a *scheduled* departure:
@@ -772,6 +777,11 @@ class PlacementService:
             raise ValidationError(
                 f"Departure date cannot be before arrival ({current_placement.start_date})."
             )
+
+        if reason:
+            current_placement.departure_reason = reason
+        if departed_to:
+            current_placement.departed_to = departed_to[:200]
 
         if departure_date > timezone.localdate():
             current_placement.expected_departure = departure_date

@@ -64,7 +64,7 @@
     panel brings its own 16 px (max-sm:pb-4). From `sm` up nothing
     changes: the gap is the one under the title.{% endcomment %}
     <div @change="countFilters()" class="max-sm:!mt-0"
-         x-data="listFilters({% if request.GET.location or request.GET.owner %}true{% else %}false{% endif %})">
+         x-data="listFilters({% if request.GET.location or request.GET.owner or departure_reason_filter %}true{% else %}false{% endif %})">
         {% include 'includes/_filter_toggle.html' %}
 
         <form method="get">
@@ -112,6 +112,20 @@
                                 {% endfor %}
                             </select>
                         </div>
+                        {% if status == 'departed' and not is_searching %}
+                        <div>
+                            <label for="filter-reason" class="dt-label mb-1">Why it left</label>
+                            <select id="filter-reason" name="reason" class="form-select" data-filter-field
+                                    hx-get="{{ request.path }}" hx-trigger="change"
+                                    hx-target="#list-results" hx-select="#list-results" hx-swap="outerHTML"
+                                    hx-include="closest form" hx-push-url="true">
+                                <option value="">All reasons</option>
+                                {% for value, label in departure_reasons %}
+                                <option value="{{ value }}" {% if departure_reason_filter == value %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        {% endif %}
                     </div>
                     <div class="mt-3 pt-3 border-t border-light-sage" x-show="filterCount" x-cloak>
                         <a href="{% url 'horse_list' %}{% if status == 'departed' %}?status=departed{% endif %}{% if request.GET.search %}{% if status == 'departed' %}&{% else %}?{% endif %}search={{ request.GET.search|urlencode }}{% endif %}"
@@ -204,7 +218,7 @@
                 <button type="button" @click="sortOpen = !sortOpen"
                         :aria-expanded="sortOpen ? 'true' : 'false'" aria-haspopup="true"
                         class="btn-secondary" :class="sortOpen && 'chosen'"
-                        title="Showing {% if status == 'departed' %}Departed{% else %}search results{% endif %}, sorted by {{ active_sort_label }} — click to change">
+                        title="Showing {% if status == 'departed' %}past horses{% else %}search results{% endif %}, sorted by {{ active_sort_label }} — click to change">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h13.5M3 9h9m-9 4.5h9m4.5-9v13.5m0 0l-3.75-3.75M16.5 18l3.75-3.75"/>
                     </svg>
@@ -329,7 +343,7 @@
         <svg class="mx-auto h-10 w-10 text-sage/40" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
         </svg>
-        <h3 class="mt-3 text-sm font-semibold text-charcoal">No departed horses</h3>
+        <h3 class="mt-3 text-sm font-semibold text-charcoal">No past horses</h3>
         <p class="mt-1 text-xs text-sage">All your horses are currently active.</p>
     </div>
     {% endif %}
@@ -488,7 +502,7 @@
     {% if request.GET.search or request.GET.location or request.GET.owner or request.GET.usage %}
     {% include 'includes/empty_state.html' with variant='filtered' title='No horses match' body='Try fewer filters, or a different spelling of the name.' clear_url=request.path %}
     {% elif request.GET.status == 'departed' %}
-    {% include 'includes/empty_state.html' with icon='gate' title='No departed horses' body='Horses that leave the yard are kept here so their records stay findable.' %}
+    {% include 'includes/empty_state.html' with icon='gate' title='No past horses' body='Horses that leave the yard are kept here so their records stay findable.' %}
     {% elif feature_access.horses.full %}
     {% include 'includes/empty_state.html' with icon='horse' title='No horses on the yard yet' body='Log an arrival to start. The horse, its owner and its first location are set up in one go.' add_url=arrive_url add_popup_title='New arrival' add_label='Log an arrival' extra_url=add_horse_url extra_label='Add a horse' %}
     {% else %}

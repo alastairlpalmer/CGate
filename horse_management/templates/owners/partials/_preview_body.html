@@ -61,7 +61,7 @@ racing colours, or the first letter (docs/OWNER_PICTURES.md).
         <dt class="pane-stat-label">Horses</dt>
         <dd class="pane-stat-value tabular-nums">
             {{ horses|length }}
-            <span class="pane-stat-note">On the yard{% if departed_horses %} · {{ departed_horses|length }} departed{% endif %}</span>
+            <span class="pane-stat-note">On the yard{% if past_horses %} · {{ past_horses|length }} past{% endif %}</span>
         </dd>
     </div>
 </dl>
@@ -205,8 +205,8 @@ racing colours, or the first letter (docs/OWNER_PICTURES.md).
     {% else %}
     <p class="pane-box-body text-sm text-sage">No horses on the yard.</p>
     {% endif %}
-    {% if departed_horses %}
-    <p class="px-3 py-1.5 text-xs text-sage border-t border-light-sage">{{ departed_horses|length }} departed horse{{ departed_horses|length|pluralize }} on their page.</p>
+    {% if past_horses %}
+    <p class="px-3 py-1.5 text-xs text-sage border-t border-light-sage"><a href="{% url 'owner_detail' owner.pk %}#owner-past-horses" class="link">{{ past_horses|length }} past horse{{ past_horses|length|pluralize }}</a> on their page.</p>
     {% endif %}
 </section>
 

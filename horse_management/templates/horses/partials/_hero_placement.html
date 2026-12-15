@@ -6,7 +6,8 @@ and identity band is the one place ownership is shown, and the stay's
 owner follows it (core.services.PlacementService.sync_placement_owner).
 No stay open: the shared empty state (departed, or not at a location);
 Log arrival is the banner's main button.
-Context: horse, current_placement, placement_empty, feature_access, request.
+Context: horse, current_placement, placement_empty, departure (the last
+ended stay of a departed horse), feature_access, request.
 {% endcomment %}
 <section class="horse-hero-place min-w-0" aria-labelledby="placement-title" data-testid="hero-placement">
     <div class="flex items-center justify-between gap-2">
@@ -61,5 +62,20 @@ Context: horse, current_placement, placement_empty, feature_access, request.
     <div class="mt-2" data-testid="placement-empty">
         {% include 'includes/empty_state.html' with title=placement_empty.title body=placement_empty.body icon='fence' compact=True %}
     </div>
+    {% if departure and feature_access.horses.full %}
+    {# Why it left and where it went: set or correct them after the day. #}
+    <div x-data="{ editing: false }" class="mt-2">
+        <button type="button" x-show="!editing" @click="editing = true" class="btn-ghost btn-xs" data-testid="edit-departure-details">
+            {% if departure.departure_reason or departure.departed_to %}Edit reason and destination{% else %}Add reason and destination{% endif %}
+        </button>
+        <form x-show="editing" x-cloak method="post" action="{% url 'horse_departure_details' horse.pk %}"
+              class="flex flex-wrap items-center gap-1.5">
+            {% csrf_token %}
+            {% include 'horses/partials/_departure_fields.html' with id_prefix='past-departure' reason=departure.departure_reason departed_to=departure.departed_to %}
+            <button type="submit" class="btn-primary btn-xs">Save</button>
+            <button type="button" @click="editing = false" class="btn-ghost btn-xs">Cancel</button>
+        </form>
+    </div>
+    {% endif %}
     {% endif %}
 </section>

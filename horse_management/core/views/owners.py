@@ -230,7 +230,7 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['horses'], context['departed_horses'] = _owner_horses(self.object)
+        context['horses'], context['past_horses'] = _owner_horses(self.object)
 
         context['invoices'] = self.object.invoices.all()[:10]
         context['extra_charges'] = self.object.extra_charges.filter(
@@ -260,12 +260,28 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
 
 
 def _owner_horses(owner):
-    """The owner's horses, as (on the yard now, departed).
+    """The owner's horses, as (on the yard now, past horses).
+
+    On the yard now: the owner has a share in the horse (or its open stay
+    is billed to them) and the horse is current
+    (``core.models.HorseQuerySet.current``).
+
+    Past horses: all other horses the owner is linked to. That is a horse
+    they own that left the yard, and a horse they do not own now but had
+    a stay billed to them before (sold, or the owners changed). A sold
+    horse can still be on the yard with its new owner: it then has
+    ``owner_changed`` True. Each past horse has ``left_on``, the last day
+    of the owner's last stay with it (or of its last stay), and
+    ``left_stay``, that stay. Newest first.
 
     One query for all of them, split in Python. Each horse carries
-    ``share_pct`` (this owner's share) and its ``active_placements`` and
-    ``last_placements``.
+    ``share_pct`` (this owner's share, or None) and its
+    ``active_placements`` and ``last_placements``.
     """
+    from django.db.models import Exists, OuterRef
+
+    from ..models import is_past_horse
+
     active_placements = Prefetch(
         'placements',
         queryset=Placement.objects.filter(
@@ -275,25 +291,35 @@ def _owner_horses(owner):
     )
     last_placements = Prefetch(
         'placements',
-        queryset=Placement.objects.select_related('location').order_by('-end_date'),
+        queryset=Placement.objects.select_related('location').order_by('-end_date', '-pk'),
         to_attr='last_placements',
     )
-    shares = OwnershipShare.objects.filter(owner=owner).select_related('horse')
+    shares = OwnershipShare.objects.filter(owner=owner)
     share_map = {s.horse_id: s.share_percentage for s in shares}
 
     all_horses = Horse.objects.filter(
-        ownership_shares__owner=owner,
-    ).distinct().prefetch_related(active_placements, last_placements)
+        Exists(OwnershipShare.objects.filter(horse=OuterRef('pk'), owner=owner))
+        | Exists(Placement.objects.filter(horse=OuterRef('pk'), owner=owner))
+    ).prefetch_related(active_placements, last_placements)
 
     active_horses = []
-    departed_horses = []
+    past_horses = []
     for horse in all_horses:
         horse.share_pct = share_map.get(horse.pk)
-        if horse.is_active:
+        owns_now = horse.pk in share_map or any(
+            p.owner_id == owner.pk for p in horse.active_placements)
+        if owns_now and not is_past_horse(horse):
             active_horses.append(horse)
-        else:
-            departed_horses.append(horse)
-    return active_horses, departed_horses
+            continue
+        horse.owner_changed = not owns_now
+        ended = [p for p in horse.last_placements if p.end_date]
+        if horse.owner_changed:
+            ended = [p for p in ended if p.owner_id == owner.pk] or ended
+        horse.left_stay = max(ended, key=lambda p: (p.end_date, p.pk)) if ended else None
+        horse.left_on = horse.left_stay.end_date if horse.left_stay else None
+        past_horses.append(horse)
+    past_horses.sort(key=lambda h: (h.left_on is not None, h.left_on), reverse=True)
+    return active_horses, past_horses
 
 
 PREVIEW_ROWS = 5
@@ -306,7 +332,7 @@ def owner_preview_context(user, owner):
     list's pane, so the two always say the same thing. Money the user may
     not see is left out here, not only in the template.
     """
-    horses, departed_horses = _owner_horses(owner)
+    horses, past_horses = _owner_horses(owner)
     extra_charges = []
     if has_feature_access(user, 'charges', LEVEL_VIEW):
         extra_charges = list(
@@ -325,7 +351,7 @@ def owner_preview_context(user, owner):
         **context,
         'owner': owner,
         'horses': horses,
-        'departed_horses': departed_horses,
+        'past_horses': past_horses,
         'money': _owner_money(user, owner, extra_charges),
         'extra_charges': extra_charges[:PREVIEW_ROWS],
         'extra_charge_count': len(extra_charges),

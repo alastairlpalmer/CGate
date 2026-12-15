@@ -1,0 +1,16 @@
+{% load ui_extras %}
+{% comment %}The two optional fields of a departure: why the horse left and
+where it went (core.models.Placement.departure_reason, departed_to).
+Context: id_prefix (makes the ids unique on the page), and optional
+reason and departed_to (the values to show, for the edit form).{% endcomment %}
+{% departure_reasons as reasons %}
+<label class="sr-only" for="{{ id_prefix }}-reason">Reason</label>
+<select id="{{ id_prefix }}-reason" name="departure_reason" class="form-select !mt-0 text-sm py-1 px-2 w-auto" data-testid="departure-reason">
+    <option value="">Reason (optional)</option>
+    {% for value, label in reasons %}
+    <option value="{{ value }}"{% if value == reason %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+</select>
+<label class="sr-only" for="{{ id_prefix }}-to">Went to</label>
+<input id="{{ id_prefix }}-to" type="text" name="departed_to" maxlength="200" value="{{ departed_to|default:'' }}"
+       placeholder="Went to (optional)" class="form-input !mt-0 text-sm py-1 px-2 w-auto" data-testid="departed-to">

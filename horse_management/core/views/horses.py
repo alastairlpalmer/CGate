@@ -22,6 +22,7 @@ from django.db.models import (
     OuterRef,
     Prefetch,
     Q,
+    Subquery,
     Value,
     When,
 )
@@ -601,6 +602,15 @@ class HorseListView(FeatureAccessMixin, ListView):
         wanted = set(self.request.GET.getlist('use'))
         return [value for value in USAGE_ORDER if value in wanted]
 
+    @property
+    def departure_reason_filter(self):
+        """``?reason=sold`` on the past horses tab. Unknown values are
+        dropped, so a stale bookmark still shows the list."""
+        if self.status != 'departed' or self.is_searching:
+            return ''
+        value = self.request.GET.get('reason', '')
+        return value if value in Placement.DepartureReason.values else ''
+
     def get_paginate_by(self, queryset):
         # The Movements tab shows a placement log, not horses.
         if self.shows_movements:
@@ -664,19 +674,13 @@ class HorseListView(FeatureAccessMixin, ListView):
                 match |= Q(pk__in=fuzzy_ids)
             queryset = queryset.filter(match).distinct()
         elif self.status == 'departed':
-            # Departed: inactive OR active with no current placement (limbo)
-            queryset = Horse.objects.filter(
-                Q(is_active=False) |
-                ~Q(placements__end_date__isnull=True)
-            ).distinct().prefetch_related(
+            # Past horses: inactive, or had stays and none is open (limbo)
+            queryset = Horse.objects.past().prefetch_related(
                 last_placements, ownership_shares_prefetch,
             )
         else:
-            # Current: active AND has an active placement
-            queryset = Horse.objects.filter(
-                is_active=True,
-                placements__end_date__isnull=True,
-            ).distinct().prefetch_related(
+            # Current: on the yard, or active and not placed yet
+            queryset = Horse.objects.current().prefetch_related(
                 active_placements, ownership_shares_prefetch,
             )
 
@@ -712,6 +716,14 @@ class HorseListView(FeatureAccessMixin, ListView):
                     **placement_filter,
                 ))
             )
+
+        # Past horses: why the horse left the last time.
+        reason = self.departure_reason_filter
+        if reason:
+            last_reason = Placement.objects.filter(
+                horse=OuterRef('pk'), end_date__isnull=False,
+            ).order_by('-end_date', '-pk').values('departure_reason')[:1]
+            queryset = queryset.annotate(last_reason=Subquery(last_reason)).filter(last_reason=reason)
 
         if self.status == 'departed' and not self.is_searching:
             return self._order_departed(queryset)
@@ -868,26 +880,14 @@ class HorseListView(FeatureAccessMixin, ListView):
         # Location.objects.active() hides archived fields (from main).
         context['locations'] = Location.objects.active().order_by('site', 'name')
         context['owners'] = Owner.objects.active().values('pk', 'name').order_by('name')
+        context['departure_reasons'] = Placement.DepartureReason.choices
+        context['departure_reason_filter'] = self.departure_reason_filter
         context['is_searching'] = self.is_searching
-        # Single query for both counts. The departed test must be
-        # NOT EXISTS(open placement) — a negated multi-valued Q inside an
-        # aggregate filter compiles per-joined-row, which counted every
-        # horse that had ever moved fields as departed.
-        has_open_placement = Exists(Placement.objects.filter(
-            horse=OuterRef('pk'), end_date__isnull=True,
-        ))
-        counts = Horse.objects.annotate(
-            has_open_placement=has_open_placement,
-        ).aggregate(
-            total_current=Count(
-                'pk', filter=Q(is_active=True, has_open_placement=True),
-            ),
-            total_departed=Count(
-                'pk', filter=Q(is_active=False) | Q(has_open_placement=False),
-            ),
-        )
-        context['total_current'] = counts['total_current']
-        context['total_departed'] = counts['total_departed']
+        # The same rule as the tabs (core.models.HorseQuerySet), so each
+        # count matches the list it labels.
+        counts = Horse.objects.counts()
+        context['total_current'] = counts['current']
+        context['total_departed'] = counts['past']
 
         # The owner of record, by the one rule (core.models.owner_from),
         # from the shares and stays the queryset prefetched.
@@ -1313,7 +1313,9 @@ def horse_neighbours(horse):
     """
     from django.db.models import Q as _Q
 
-    same = Horse.objects.filter(is_active=horse.is_active).only('pk', 'name')
+    from ..models import is_past_horse
+
+    same = (Horse.objects.past() if is_past_horse(horse) else Horse.objects.current()).only('pk', 'name')
     previous = same.filter(
         _Q(name__lt=horse.name) | _Q(name=horse.name, pk__lt=horse.pk)
     ).order_by('-name', '-pk').first()
@@ -1669,8 +1671,13 @@ def _placement_empty(horse, departure):
         return {'title': 'No current placement', 'body': f'{horse.name} is not at a location now.'}
     if departure is None:
         return {'title': 'Departed', 'body': ''}
+    body = [f'Left {departure.location.name}.']
+    if departure.departure_reason:
+        body.append(f'{departure.get_departure_reason_display()}.')
+    if departure.departed_to:
+        body.append(f'Went to {departure.departed_to}.')
     return {'title': f'Departed {date_format(departure.end_date, "j M Y")}',
-            'body': f'Left {departure.location.name}.'}
+            'body': ' '.join(body)}
 
 
 class HorseCreateView(FeatureAccessMixin, CreateView):
@@ -2715,7 +2722,10 @@ def horse_depart(request, pk):
             return redirect(back)
 
         try:
-            placement = PlacementService.depart_horse(horse, departure_date)
+            reason, departed_to = _departure_details(request.POST)
+            placement = PlacementService.depart_horse(
+                horse, departure_date, reason=reason, departed_to=departed_to,
+            )
             if placement.end_date is None:
                 messages.success(
                     request,
@@ -2741,6 +2751,35 @@ def horse_depart(request, pk):
             )
 
     return redirect(back)
+
+
+def _departure_details(data):
+    """The optional reason and destination from a Depart form. A reason
+    that is not one of the choices is dropped, not an error."""
+    reason = (data.get('departure_reason') or '').strip()
+    if reason not in Placement.DepartureReason.values:
+        reason = ''
+    return reason, (data.get('departed_to') or '').strip()[:200]
+
+
+@feature_required('horses')
+@require_POST
+def horse_departure_details(request, pk):
+    """Set or correct why a past horse left and where it went.
+
+    Changes the last ended stay. A blank field clears it here: this is the
+    edit form, which shows the values the stay has now.
+    """
+    horse = get_object_or_404(Horse, pk=pk)
+    stay = (horse.placements.filter(end_date__isnull=False)
+            .order_by('-end_date', '-pk').first())
+    if stay is None or horse.current_placement:
+        messages.error(request, f"{horse.name} has no departure to change.")
+    else:
+        stay.departure_reason, stay.departed_to = _departure_details(request.POST)
+        stay.save(update_fields=['departure_reason', 'departed_to', 'updated_at'])
+        messages.success(request, f"Departure details saved for {horse.name}.")
+    return redirect('horse_detail', pk=horse.pk)
 
 
 @feature_required('horses')
