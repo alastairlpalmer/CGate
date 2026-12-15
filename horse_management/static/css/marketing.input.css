@@ -8,6 +8,8 @@
 @source "../../marketing/forms.py";
 /* The help centre shows the app's guides (marketing/help_centre.py). */
 @source "../../templates/help/articles";
+/* The racing page shows the app's door tag preview (marketing/demo.py, door_tag). */
+@source "../../templates/racing/_door_tag_preview.html";
 
 @font-face {
     font-family: "DM Sans";

@@ -1249,6 +1249,37 @@ class TopicPageTests(TestCase):
             self.assertIn('href="/your-data/"', self.client.get(path).content.decode(), path)
         self.assertIn('How we keep your data safe', self.client.get('/pricing/').content.decode())
 
+    def test_the_racing_page_shows_a_door_tag_in_the_owners_colours(self):
+        # Door tags (docs/DOOR_TAGS_PLAN.md): the example is drawn by the app's own tag code.
+        from django.utils import timezone
+
+        from .content import DOOR_TAG
+
+        html = self.client.get('/racing-yard-software/').content.decode()
+        self.assertIn(escape(DOOR_TAG['title']), html)
+        for point in DOOR_TAG['points']:
+            self.assertIn(escape(point), html)
+        self.assertIn('data-testid="tag-preview"', html)
+        self.assertIn('COPPER COMET', html)
+        self.assertIn('BOX 1', html)
+        self.assertIn('Kilbrook Star (IRE) – Silver Lark (GB)', html)
+        self.assertIn('Olivia Reed and James Whitlock', html)
+        self.assertIn('background: #2346B8', html)  # The header: royal blue, the main colour of the silks.
+        self.assertIn(f'bay filly · {timezone.localdate().year - 2023}yo', html)
+        self.assertIn(escape('Can Cgate print the name tags for our stable doors?'), html)
+        self.assertIn(escape(DOOR_TAG['caption']), html)
+        # Only the racing page has it.
+        for path in ('/polo-yard-software/', '/horse-owner-updates/'):
+            self.assertNotIn('data-testid="tag-preview"', self.client.get(path).content.decode(), path)
+
+    def test_the_example_door_tag_is_a_year_older_on_1_january(self):
+        from datetime import date
+
+        from . import demo
+
+        self.assertEqual(demo.door_tag(date(2026, 12, 31))['content'].born, '2023 · bay filly · 3yo')
+        self.assertEqual(demo.door_tag(date(2027, 1, 1))['content'].born, '2023 · bay filly · 4yo')
+
     def test_the_racing_and_office_pages_show_what_owners_see(self):
         # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.
         from .content import OWNER_VIEW
