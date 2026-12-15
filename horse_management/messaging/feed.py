@@ -163,7 +163,7 @@ def describe(feed_out):
 
 def _today_list(link):
     if not (link.user.is_active and has_feature_access(link.user, 'feed')):
-        return _reply('Your role in Cgate cannot see feed.')
+        return _reply('Your role in C-GATE cannot see feed.')
     today = timezone.localdate()
     rows = list(FeedOut.objects.filter(date=today).select_related('location', 'feed_type').order_by('location__name', 'pk')[:40])
     if not rows:
@@ -207,7 +207,7 @@ def new(link, text, message_ref):
     quantity, unit, feed_name, place = parsed
     feed_type = types.get(feed_name)
     if not can_record_feed(link.user):
-        return _reply('Your role in Cgate cannot record feed. Speak to an administrator of your yard.')
+        return _reply('Your role in C-GATE cannot record feed. Speak to an administrator of your yard.')
     if quantity <= 0 or quantity > MAX_QUANTITY:
         return _reply(f'The quantity must be more than 0 and not more than {MAX_QUANTITY}. Nothing is saved.')
     if not place:
@@ -319,7 +319,7 @@ def press(capture, action, value):
 def _save(capture):
     user = capture.link.user
     if not can_record_feed(user):
-        return _reply('Your role in Cgate cannot record feed now. Nothing is saved.', replace=True)
+        return _reply('Your role in C-GATE cannot record feed now. Nothing is saved.', replace=True)
     location = capture.location
     if location.is_archived:
         capture.state = Capture.State.CANCELLED
@@ -352,16 +352,16 @@ def undo(capture):
     from .capture import UNDO_HOURS
 
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
-        return _reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
+        return _reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in C-GATE.', notice=True)
     if not can_record_feed(capture.link.user):
-        return _reply('Your role in Cgate cannot do this now.', notice=True)
+        return _reply('Your role in C-GATE cannot do this now.', notice=True)
     feed_out = capture.feed_out
     if feed_out is not None:
-        # Somebody changed it in Cgate so that it bills owners or has a
+        # Somebody changed it in C-GATE so that it bills owners or has a
         # yard cost: the message does not remove money records.
         if (feed_out.is_recharged or feed_out.yard_cost_id or feed_out.charge_requests.exists()
                 or feed_out.extra_charges.exists()):
-            return _reply('This feed out now has charges in Cgate. Change it in Cgate.', notice=True)
+            return _reply('This feed out now has charges in C-GATE. Change it in C-GATE.', notice=True)
         feed_out.delete()
         capture.feed_out = None
     capture.state = Capture.State.UNDONE

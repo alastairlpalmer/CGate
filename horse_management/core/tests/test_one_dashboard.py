@@ -257,7 +257,7 @@ class DashboardTests(TestCase):
 
     def test_the_page_is_the_dashboard(self):
         body = self.get(make_user_with_access('d-groom', **GROOM)).content.decode()
-        self.assertIn('<title>Dashboard - Cgate</title>', body)
+        self.assertIn('<title>Dashboard - C-GATE</title>', body)
         self.assertIn('<h1 class="page-title">Good ', body)
         self.assertIn('data-testid="install-card"', body)
 

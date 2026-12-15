@@ -47,7 +47,7 @@ def xero_connect(request):
         # have the app's sign-in, so the callback could not finish
         # (docs/TESTFLIGHT_PLAN.md, N9). The page hides the button; this
         # stops an old page or a bookmark too.
-        messages.info(request, 'To connect Xero, open Cgate on a computer.')
+        messages.info(request, 'To connect Xero, open C-GATE on a computer.')
         return redirect('app_settings')
     state = secrets.token_urlsafe(32)
     conn = XeroConnection.get_connection()
@@ -107,7 +107,7 @@ def xero_callback(request):
         if tenant is None:
             messages.error(
                 request,
-                'More than one Xero organisation is connected to Cgate, and '
+                'More than one Xero organisation is connected to C-GATE, and '
                 'Xero did not say which one you chose. In Xero, open Settings '
                 '→ Connected apps, remove Cgate from the organisations you '
                 'do not want, then connect again.',

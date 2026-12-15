@@ -28,7 +28,7 @@ function appAddress() {
 
 module.exports = {
   appId: 'app.cgate.yard',
-  appName: 'C-Gate',
+  appName: 'C-GATE',
   // The local pages: www/no-signal.html, and www/index.html, which
   // Capacitor needs but the app does not show.
   webDir: 'www',

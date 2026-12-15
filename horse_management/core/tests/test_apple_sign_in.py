@@ -448,7 +448,7 @@ class WebSignInTests(AppleFlowMixin, TestCase):
         response = self.sign_in()
         self.assertRedirects(response, reverse('login'), fetch_redirect_response=False)
         self.assertIsNone(self.signed_in_as())
-        self.assertIn('No Cgate account uses that Apple ID', ' '.join(self.messages_of(response)))
+        self.assertIn('No C-GATE account uses that Apple ID', ' '.join(self.messages_of(response)))
         self.assertEqual(AuditEvent.objects.get(action=AuditEvent.Action.APPLE_SIGN_IN_REFUSED).detail,
                          'No user is linked to this Apple ID')
         # Apple is told to end the link it just made for a stranger.
@@ -632,7 +632,7 @@ class ConnectTests(AppleFlowMixin, TestCase):
         other = make_user_with_access('sam@example.com', password=PW, horses='view')
         self.link(user=other)
         response = self.connect()
-        self.assertEqual(self.messages_of(response), ['That Apple ID is connected to another Cgate user.'])
+        self.assertEqual(self.messages_of(response), ['That Apple ID is connected to another C-GATE user.'])
         self.assertFalse(AppleIdentity.objects.filter(user=self.user).exists())
         # Not let go: the Apple ID is linked here, to the other user.
         self.assertEqual(self.apple.revoked, [])

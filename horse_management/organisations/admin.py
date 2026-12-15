@@ -140,7 +140,7 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     def make_active(self, request, queryset):
         self._set_status(
             request, queryset, Organisation.Status.ACTIVE,
-            '{count} yard(s) made active. Their people can use Cgate.',
+            '{count} yard(s) made active. Their people can use C-GATE.',
         )
 
     @admin.action(description='Suspend (its people see the "paused" page)')

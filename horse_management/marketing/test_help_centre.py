@@ -38,7 +38,7 @@ class HelpCentreTests(TestCase):
                 response = self.client.get(f'/help-centre/{slug}/')
                 self.assertEqual(response.status_code, 200)
                 html = response.content.decode()
-                self.assertIn(f'<title>{escape(guide.title)} | Cgate help centre</title>', html)
+                self.assertIn(f'<title>{escape(guide.title)} | C-GATE help centre</title>', html)
                 self.assertIn(f'>{escape(guide.title)}</h1>', html)
                 self.assertIn('class="help-lead"', html)
                 self.assertIn('aria-current="page"', html)

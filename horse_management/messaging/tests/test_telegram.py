@@ -151,7 +151,7 @@ class MessageTests(TelegramCase):
         self.post(message(f'/start {code}', sender={'id': 900, 'first_name': 'Jo', 'username': 'jo9'}))
         link = ChatLink.objects.get(external_id='900')
         self.assertEqual((link.user, link.display_name), (user, 'Jo (@jo9)'))
-        self.assertIn('Linked. You are Jo in Cgate.', self.sent()[-1]['text'])
+        self.assertIn('Linked. You are Jo in C-GATE.', self.sent()[-1]['text'])
 
     def test_photo_from_message_to_saved_record(self):
         self.post(message(photo=[{'file_id': 'small'}, {'file_id': 'large'}], caption='bella today'))
@@ -179,7 +179,7 @@ class MessageTests(TelegramCase):
         self.post(message(document={'file_id': 'doc', 'mime_type': 'application/pdf', 'file_name': 'cover.pdf'},
                           message_id=2))
         self.assertIn('Which horse is this document for?', self.sent()[-1]['text'])
-        # A file of a type that Cgate does not take.
+        # A file of a type that C-GATE does not take.
         self.post(message(document={'file_id': 'doc', 'mime_type': 'application/zip', 'file_name': 'a.zip'},
                           message_id=3))
         self.assertIn('PDF or a Word file', self.sent()[-1]['text'])

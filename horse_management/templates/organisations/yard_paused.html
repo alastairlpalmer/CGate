@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ yard.name }} is {{ word }} - Cgate</title>
+    <title>{{ yard.name }} is {{ word }} - C-GATE</title>
     {% include "registration/_auth_head.html" %}
 </head>
 {% comment %}
@@ -16,12 +16,12 @@ paused_response). Standalone: it reads none of the yard's data.
         <div class="card p-6 space-y-4">
             <h1 class="text-xl font-bold text-charcoal">{{ yard.name }} is {{ word }}</h1>
             {% if closed %}
-            <p class="text-sm text-charcoal">This yard has stopped using Cgate. Its people cannot open it now. Its data is kept until the yard asks Cgate to delete it.</p>
+            <p class="text-sm text-charcoal">This yard has stopped using C-GATE. Its people cannot open it now. Its data is kept until the yard asks C-GATE to delete it.</p>
             {% else %}
-            <p class="text-sm text-charcoal">The people of this yard cannot use Cgate until its account is active again. Its data is kept. Nothing is deleted.</p>
+            <p class="text-sm text-charcoal">The people of this yard cannot use C-GATE until its account is active again. Its data is kept. Nothing is deleted.</p>
             {% endif %}
             <p class="text-sm text-sage">
-                {% if support_email %}To ask why, or to start again, email <a class="underline" href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}To ask why, or to start again, contact Cgate.{% endif %}
+                {% if support_email %}To ask why, or to start again, email <a class="underline" href="mailto:{{ support_email }}">{{ support_email }}</a>.{% else %}To ask why, or to start again, contact C-GATE.{% endif %}
             </p>
 
             {% if open_yards %}

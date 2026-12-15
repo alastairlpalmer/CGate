@@ -173,11 +173,11 @@ def user_create(request):
             if form.existing_user is not None:
                 audit.record(
                     AuditEvent.Action.USER_CREATED, request=request, target=user,
-                    detail=f"Already had a Cgate sign-in: added to this yard. Role: {form.cleaned_data['role']}",
+                    detail=f"Already had a C-GATE sign-in: added to this yard. Role: {form.cleaned_data['role']}",
                 )
                 messages.success(
                     request,
-                    f"{user.email} already has a Cgate sign-in, so they use it for this yard too. "
+                    f"{user.email} already has a C-GATE sign-in, so they use it for this yard too. "
                     "They choose this yard from their account menu.",
                 )
                 return redirect('app_settings')

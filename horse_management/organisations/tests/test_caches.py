@@ -54,5 +54,5 @@ class SharedCacheTests(TestCase):
         # Yard B opens the page first, so its request fills the cache.
         with organisation_context(self.yard_b):
             stats = dict((words, number) for number, words in about_stats())
-        self.assertEqual(stats.get('horse on Cgate'), 1)
-        self.assertNotIn('horses on Cgate', stats)
+        self.assertEqual(stats.get('horse on C-GATE'), 1)
+        self.assertNotIn('horses on C-GATE', stats)

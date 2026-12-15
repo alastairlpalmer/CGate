@@ -286,7 +286,7 @@ def vapid_header(endpoint: str, private, public_text: str, *, now: float | None 
 def message_bytes(payload: dict) -> bytes:
     """The message as the service worker reads it. Long text is cut."""
     data = {
-        'title': str(payload.get('title') or 'Cgate')[:120],
+        'title': str(payload.get('title') or 'C-GATE')[:120],
         'body': str(payload.get('body') or '')[:300],
         'url': str(payload.get('url') or '/')[:500],
     }

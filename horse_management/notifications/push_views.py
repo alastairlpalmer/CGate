@@ -157,7 +157,7 @@ def test(request):
     if not cache.add(f'push-test:{request.user.pk}', 1, TEST_EVERY_SECONDS):
         return _refuse('Wait a few seconds, then try again.', 429)
     result = push.send(device, {
-        'title': 'Cgate test',
+        'title': 'C-GATE test',
         'body': 'Notifications work on this device.',
         'url': '/',
         'tag': 'test',
@@ -223,7 +223,7 @@ def app_test(request):
     if not cache.add(f'push-test:{request.user.pk}', 1, TEST_EVERY_SECONDS):
         return _refuse('Wait a few seconds, then try again.', 429)
     result = apns.send(device, {
-        'title': 'Cgate test',
+        'title': 'C-GATE test',
         'body': 'Notifications work on this phone.',
         'url': '/',
         'tag': 'test',

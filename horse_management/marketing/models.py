@@ -36,7 +36,7 @@ class ContactMessage(models.Model):
     yard_name = models.CharField('yard name', max_length=160, blank=True)
     horses = models.PositiveIntegerField('number of horses', null=True, blank=True)
     message = models.TextField(max_length=4000, blank=True)
-    found_via = models.CharField('how they found Cgate', max_length=20, choices=FoundVia.choices, blank=True)
+    found_via = models.CharField('how they found C-GATE', max_length=20, choices=FoundVia.choices, blank=True)
     # The quote from the Pricing page, worked out again on the server.
     quote = models.CharField(max_length=500, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

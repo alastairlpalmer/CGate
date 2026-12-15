@@ -3318,8 +3318,8 @@ class AuditEvent(models.Model):
         RECORDS_IMPORTED = 'records_imported', 'Horse records imported'
         OWNERS_IMPORTED = 'owners_imported', 'Owners imported'
         OWNER_IMPORT_UNDONE = 'owner_import_undone', 'Owner import undone'
-        SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
-        SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
+        SUPPORT_STARTED = 'support_started', 'C-GATE support opened this yard'
+        SUPPORT_ENDED = 'support_ended', 'C-GATE support closed this yard'
         ACCOUNT_DELETED = 'account_deleted', 'Account deleted by its owner'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)

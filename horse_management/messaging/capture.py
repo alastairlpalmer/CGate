@@ -58,22 +58,22 @@ PHOTO_CATEGORIES = [
 ]
 
 NOT_LINKED = (
-    'This chat is not linked to a Cgate user. In Cgate, open your profile. '
+    'This chat is not linked to a C-GATE user. In C-GATE, open your profile. '
     'On the Security tab, select "Set up Telegram".'
 )
 BAD_CODE = (
-    'This link is not valid or is too old. In Cgate, open your profile. '
+    'This link is not valid or is too old. In C-GATE, open your profile. '
     'On the Security tab, select "Set up Telegram" and get a new link.'
 )
 HELP = (
     'Send a photo of a horse, or type a note about a horse. '
-    'Then select the horse. Cgate saves it with your name.\n\n'
+    'Then select the horse. C-GATE saves it with your name.\n\n'
     'To record feed, start the message with "fed": fed 1 large bale top field\n\n'
     'Short commands:\n'
     'where <horse>\ndue\nfield <field>\nweight <horse> <kg>\nmove <horse> to <field>\nfed today'
 )
 GONE = 'This is no longer available.'
-PAUSED = 'Your yard is paused in Cgate. Nothing is saved. Ask your yard manager.'
+PAUSED = 'Your yard is paused in C-GATE. Nothing is saved. Ask your yard manager.'
 
 
 @dataclass
@@ -125,7 +125,7 @@ def link_account(platform, external_id, display_name, code):
     # A code is 144 random bits, so it cannot be guessed. The limit stops
     # one account from being used to try.
     if not allow('messaging-link', f'{platform}:{external_id}', limit=5, window_seconds=600):
-        return Reply('Too many tries. Wait 10 minutes, then get a new link in Cgate.')
+        return Reply('Too many tries. Wait 10 minutes, then get a new link in C-GATE.')
     with transaction.atomic():
         with all_organisations():  # the code's yard is not known yet
             row = (
@@ -154,7 +154,7 @@ def link_account(platform, external_id, display_name, code):
         detail=f'Linked a {row.get_platform_display()} account',
     )
     name = user.get_full_name() or user.username
-    return Reply(f'Linked. You are {name} in Cgate.\n\n{HELP}')
+    return Reply(f'Linked. You are {name} in C-GATE.\n\n{HELP}')
 
 
 def unlink(link, by_user=None):
@@ -165,7 +165,7 @@ def unlink(link, by_user=None):
         AuditEvent.Action.USER_UPDATED, actor=by_user or user, target=user,
         detail=f'Removed the link to a {label} account',
     )
-    return Reply('This chat is no longer linked to Cgate. Photos and notes that are saved stay in Cgate.')
+    return Reply('This chat is no longer linked to C-GATE. Photos and notes that are saved stay in C-GATE.')
 
 
 # ── A new message ────────────────────────────────────────────────────────
@@ -186,7 +186,7 @@ def _new_capture(link, kind, message_ref, **values):
 
 def new_photo(link, file_ref, caption, message_ref):
     if not can_add_photo(link.user):
-        return Reply('Your role in Cgate cannot add photos. Speak to an administrator of your yard.')
+        return Reply('Your role in C-GATE cannot add photos. Speak to an administrator of your yard.')
     capture = _new_capture(
         link, Capture.Kind.PHOTO, message_ref, file_ref=file_ref[:255], text=(caption or '').strip()[:200],
     )
@@ -201,10 +201,10 @@ DOCUMENT_TYPES = ('pdf', 'doc', 'docx')
 def new_document(link, file_ref, file_name, caption, message_ref):
     """A file that is not a photo: a document of a horse."""
     if not can_add_photo(link.user):
-        return Reply('Your role in Cgate cannot add documents. Speak to an administrator of your yard.')
+        return Reply('Your role in C-GATE cannot add documents. Speak to an administrator of your yard.')
     name = (file_name or '').replace('\\', '/').rsplit('/', 1)[-1][:120]
     if name.rsplit('.', 1)[-1].lower() not in DOCUMENT_TYPES or '.' not in name:
-        return Reply('Cgate takes a PDF or a Word file as a document. Send a photo as a photo.')
+        return Reply('C-GATE takes a PDF or a Word file as a document. Send a photo as a photo.')
     capture = _new_capture(
         link, Capture.Kind.DOCUMENT, message_ref, file_ref=file_ref[:255],
         text=(caption or '').strip()[:200], data={'name': name},
@@ -241,7 +241,7 @@ def new_text(link, text, message_ref):
         # The text is the name of the horse for the photo or note before it.
         return _ask_horse(waiting, query=text)
     if not can_add_note(link.user):
-        return Reply('Your role in Cgate cannot add notes or photos. Speak to an administrator of your yard.')
+        return Reply('Your role in C-GATE cannot add notes or photos. Speak to an administrator of your yard.')
     if len(text) > NOTE_MAX:
         return Reply(f'This note is too long ({len(text)} characters). The limit is {NOTE_MAX}.')
     capture = _new_capture(link, Capture.Kind.NOTE, message_ref, text=text)
@@ -427,7 +427,7 @@ def _mark_saved(capture, **records):
 def _save_photo(capture, fetch):
     user = capture.link.user
     if not can_add_photo(user):
-        return Reply('Your role in Cgate cannot add photos now. Nothing is saved.', replace=True)
+        return Reply('Your role in C-GATE cannot add photos now. Nothing is saved.', replace=True)
     try:
         data, name = fetch(capture.file_ref)
     except FetchError as error:
@@ -436,7 +436,7 @@ def _save_photo(capture, fetch):
     if reason:
         capture.state = Capture.State.CANCELLED
         capture.save(update_fields=['state'])
-        return Reply(f'Cgate cannot use this file: {reason} Nothing is saved.', replace=True)
+        return Reply(f'C-GATE cannot use this file: {reason} Nothing is saved.', replace=True)
     photo = HorsePhoto.objects.create(
         horse=capture.horse, image=upload, category=capture.category,
         caption=capture.text[:200], uploaded_by=user, organisation_id=capture.organisation_id,
@@ -451,7 +451,7 @@ def _save_photo(capture, fetch):
 def _save_note(capture):
     user = capture.link.user
     if not can_add_note(user):
-        return Reply('Your role in Cgate cannot add notes now. Nothing is saved.', replace=True)
+        return Reply('Your role in C-GATE cannot add notes now. Nothing is saved.', replace=True)
     note = HorseNote.objects.create(
         horse=capture.horse, text=capture.text, created_by=user, organisation_id=capture.organisation_id,
     )
@@ -466,7 +466,7 @@ def _save_document(capture, fetch):
 
     user = capture.link.user
     if not can_add_photo(user):
-        return Reply('Your role in Cgate cannot add documents now. Nothing is saved.', replace=True)
+        return Reply('Your role in C-GATE cannot add documents now. Nothing is saved.', replace=True)
     try:
         data, _name = fetch(capture.file_ref)
     except FetchError as error:
@@ -482,7 +482,7 @@ def _save_document(capture, fetch):
     except ValidationError as error:
         capture.state = Capture.State.CANCELLED
         capture.save(update_fields=['state'])
-        return Reply(f"Cgate cannot use this file: {' '.join(error.messages)[:300]} Nothing is saved.", replace=True)
+        return Reply(f"C-GATE cannot use this file: {' '.join(error.messages)[:300]} Nothing is saved.", replace=True)
     document.save()
     capture.data = {**(capture.data or {}), 'document': document.pk}
     _mark_saved(capture)
@@ -493,10 +493,10 @@ def _undo_document(capture):
     from core.models import Document
 
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
-        return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
+        return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in C-GATE.', notice=True)
     user = capture.link.user
     if not can_add_photo(user):
-        return Reply('Your role in Cgate cannot do this now.', notice=True)
+        return Reply('Your role in C-GATE cannot do this now.', notice=True)
     document = Document.objects.filter(pk=(capture.data or {}).get('document'), horse=capture.horse).first()
     if document is not None:
         # A soft delete, as in the app: it is in Recently deleted.
@@ -513,7 +513,7 @@ def _undo(capture):
     if capture.state != Capture.State.SAVED:
         return Reply(GONE, notice=True)
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
-        return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in Cgate.', notice=True)
+        return Reply(f'Undo stops after {UNDO_HOURS} hours. Delete it in C-GATE.', notice=True)
     user = capture.link.user
     if capture.kind == Capture.Kind.FEED:
         from . import feed
@@ -526,14 +526,14 @@ def _undo(capture):
     horse = capture.horse.name if capture.horse else 'the horse'
     if capture.kind == Capture.Kind.PHOTO:
         if not can_add_photo(user):
-            return Reply('Your role in Cgate cannot do this now.', notice=True)
+            return Reply('Your role in C-GATE cannot do this now.', notice=True)
         if capture.photo is not None:
             # A soft delete, as in the app: it is in Recently deleted.
             capture.photo.soft_delete(user)
         text = f'Undone. The photo of {horse} is removed.'
     else:
         if not can_add_note(user):
-            return Reply('Your role in Cgate cannot do this now.', notice=True)
+            return Reply('Your role in C-GATE cannot do this now.', notice=True)
         # ``note``: a training note, from before notes went to the Diary.
         for name in ('horse_note', 'note'):
             record = getattr(capture, name)

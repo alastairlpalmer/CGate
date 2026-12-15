@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Telegram - Cgate{% endblock %}
+{% block title %}Telegram - C-GATE{% endblock %}
 
 {% block content %}
 <div class="max-w-lg mx-auto space-y-4 settings-page">
@@ -21,7 +21,7 @@
         </div>
         <div class="px-4 py-3 space-y-3">
             {% if connected %}
-            <p class="text-sm text-charcoal"><strong>Connected.</strong> Telegram sends the messages of @{{ bot_username }} to Cgate.</p>
+            <p class="text-sm text-charcoal"><strong>Connected.</strong> Telegram sends the messages of @{{ bot_username }} to C-GATE.</p>
             {% if connection_problem %}<p class="text-sm text-saddle">The last problem that Telegram had: {{ connection_problem }}</p>{% endif %}
             {% else %}
             <p class="text-sm text-charcoal"><strong>{% if connected is None %}Telegram did not answer.{% else %}Not connected.{% endif %}</strong>
@@ -60,7 +60,7 @@
             {# Notifications in the chat (messaging/notify.py): the "On your phone" topics of the profile. #}
             <div class="border-t border-light-sage pt-3 space-y-2" data-testid="telegram-notify">
                 <p class="text-sm text-charcoal"><strong>Notifications in Telegram: {% if link.notify %}on{% else %}off{% endif %}.</strong></p>
-                <p class="text-sm text-sage">Cgate sends the notifications that you selected for <strong>On your phone</strong> to this chat: the summary of work to do each day, and the events. You select the topics, the hour and the quiet hours in your profile, on the Notifications tab.</p>
+                <p class="text-sm text-sage">C-GATE sends the notifications that you selected for <strong>On your phone</strong> to this chat: the summary of work to do each day, and the events. You select the topics, the hour and the quiet hours in your profile, on the Notifications tab.</p>
                 <form method="post" action="{% url 'telegram_account' %}">
                     {% csrf_token %}
                     <input type="hidden" name="action" value="{% if link.notify %}notify_off{% else %}notify_on{% endif %}">
@@ -68,14 +68,14 @@
                 </form>
             </div>
             <form method="post" action="{% url 'telegram_account' %}"
-                  hx-confirm="Remove the link to Telegram? Photos and notes that are saved stay in Cgate.">
+                  hx-confirm="Remove the link to Telegram? Photos and notes that are saved stay in C-GATE.">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="unlink">
                 <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Remove the link</button>
             </form>
             {% else %}
             <p class="text-sm text-charcoal"><strong>Not linked.</strong></p>
-            <p class="text-sm text-sage">You need the Telegram app on your phone. The link tells Cgate that your Telegram account is you.</p>
+            <p class="text-sm text-sage">You need the Telegram app on your phone. The link tells C-GATE that your Telegram account is you.</p>
             <form method="post" action="{% url 'telegram_account' %}">
                 {% csrf_token %}
                 <input type="hidden" name="action" value="code">
@@ -100,7 +100,7 @@
                 <li><strong>A move:</strong> <span class="font-mono text-xs">move bella to top field</span></li>
                 <li><strong>Questions:</strong> <span class="font-mono text-xs">where bella</span>, <span class="font-mono text-xs">due</span>, <span class="font-mono text-xs">field top field</span></li>
             </ul>
-            <p class="text-sage">Each command does only what your role can do in Cgate.</p>
+            <p class="text-sage">Each command does only what your role can do in C-GATE.</p>
             {% if not can_add_photo %}<p class="text-sage">Your role cannot add photos.</p>{% endif %}
             {% if not can_add_note %}<p class="text-sage">Your role cannot add notes.</p>{% endif %}
             <p class="text-sage">Each saved photo or note has an <strong>Undo</strong> button for 24 hours.</p>

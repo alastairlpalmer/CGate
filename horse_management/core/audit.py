@@ -117,7 +117,7 @@ def record(action, *, request=None, actor=None, target=None, detail='') -> None:
             # No current yard (a sign-in page, a command): one copy in each
             # yard of the person, so each yard sees it in its own log and
             # row-level security applies to it (wave 2, step 5). A person
-            # in no yard (Cgate staff): one row with no yard, for the
+            # in no yard (C-GATE staff): one row with no yard, for the
             # platform only.
             yards = _yards_of(target if target is not None else actor)
             for yard in yards:

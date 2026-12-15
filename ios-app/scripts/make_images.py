@@ -1,20 +1,16 @@
-"""Draw the app icon and the start picture of the iPhone app.
+"""Make the app icon and the start picture of the iPhone app.
 
-Both come from the icons of the web app, so the app looks the same as
-the web app on the Home Screen:
+Both come from the C-GATE brand pack (v1.0, December 2026), as the web
+app's icons do, so the app looks the same as the web app on the Home
+Screen:
 
-- AppIcon: 1024 x 1024, the horseshoe on forest green, no transparency
-  (App Store Connect refuses an icon with transparency).
-- Splash: 2732 x 2732, the rounded icon in the middle of the page colour,
-  as static/start/ does for the web app.
+- AppIcon: 1024 x 1024, the brand's square app icon (the Ivory mark with
+  gold accents on Deep Teal). No transparency: App Store Connect refuses
+  an icon with transparency, and iOS rounds the corners itself.
+- Splash: 2732 x 2732, the rounded icon in the middle of the page colour
+  (Ivory), as static/start/ does for the web app.
 
-The source icons are 512 pixels with hard pixel edges (no smoothing). To
-get smooth, sharp edges at a larger size, the script finds the edge of
-each shape again: it enlarges each mask 8 times, blurs it a little (this
-removes the pixel steps), cuts it at half, then makes it smaller. The
-source has only two colours, so this is safe.
-
-Run it again only when the icon of the web app changes:
+Run it again only when the brand's app icon changes:
 
     python ios-app/scripts/make_images.py      (from the top of the repo)
 
@@ -23,15 +19,13 @@ It needs Pillow (the Django app already uses it).
 
 from pathlib import Path
 
-from PIL import Image, ImageFilter
+from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
-ICONS = REPO / 'horse_management' / 'static' / 'icons'
+BRAND = REPO / 'horse_management' / 'static' / 'brand'
 ASSETS = REPO / 'ios-app' / 'ios' / 'App' / 'App' / 'Assets.xcassets'
 
-FOREST = (61, 90, 99)       # #3D5A63, the theme colour
-SHOE = (250, 248, 243)      # the horseshoe
-PAGE = (245, 242, 234)      # #F5F2EA, the page colour (manifest background_color)
+PAGE = (245, 243, 235)      # Ivory #F5F3EB, the page colour (manifest background_color)
 
 # The icon's width as a part of the splash picture. The launch screen
 # fills the screen with the square picture, so on a phone the icon is
@@ -40,45 +34,16 @@ SPLASH_SIZE = 2732
 SPLASH_ICON = 324
 
 
-def sharp(mask, size):
-    """A grey mask, drawn again at ``size`` with sharp edges."""
-    big = mask.resize((size * 8, size * 8), Image.BICUBIC)
-    # About 2 source pixels: enough to round off the pixel steps,
-    # small enough to keep the notches of the shoe sharp.
-    big = big.filter(ImageFilter.GaussianBlur(radius=size * 8 / mask.size[0] * 2))
-    big = big.point(lambda value: 255 if value >= 128 else 0)
-    return big.resize((size, size), Image.LANCZOS)
-
-
-def shoe_mask(icon):
-    """Where the horseshoe is: 255 on the shoe, 0 on the green."""
-    red = icon.convert('RGB').getchannel('R')
-    low, high = FOREST[0], SHOE[0]
-    return red.point(lambda value: max(0, min(255, round((value - low) * 255 / (high - low)))))
-
-
-def paint(mask, size):
-    """The horseshoe on forest green, ``size`` pixels, no transparency."""
-    green = Image.new('RGB', (size, size), FOREST)
-    shoe = Image.new('RGB', (size, size), SHOE)
-    return Image.composite(shoe, green, sharp(mask, size))
-
-
 def app_icon():
-    full = Image.open(ICONS / 'icon-maskable-512.png')
-    return paint(shoe_mask(full), 1024)
+    return Image.open(BRAND / 'c-gate-app-icon-square-1024.png').convert('RGB').resize((1024, 1024), Image.LANCZOS)
 
 
 def splash():
-    rounded = Image.open(ICONS / 'icon-512.png').convert('RGBA')
-    # Put the rounded icon on green first, so the shoe mask sees no transparency.
-    flat = Image.new('RGB', rounded.size, FOREST)
-    flat.paste(rounded, mask=rounded.getchannel('A'))
-    icon = paint(shoe_mask(flat), SPLASH_ICON)
-    corners = sharp(rounded.getchannel('A'), SPLASH_ICON)
+    rounded = Image.open(BRAND / 'c-gate-app-icon-rounded-1024.png').convert('RGBA')
+    icon = rounded.resize((SPLASH_ICON, SPLASH_ICON), Image.LANCZOS)
     picture = Image.new('RGB', (SPLASH_SIZE, SPLASH_SIZE), PAGE)
     offset = (SPLASH_SIZE - SPLASH_ICON) // 2
-    picture.paste(icon, (offset, offset), corners)
+    picture.paste(icon, (offset, offset), icon)
     return picture
 
 

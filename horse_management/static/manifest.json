@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Cgate",
-    "short_name": "Cgate",
+    "name": "C-GATE",
+    "short_name": "C-GATE",
     "description": "Horse livery management: horses, placements, health records and invoicing.",
     "lang": "en-GB",
     "dir": "ltr",

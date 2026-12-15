@@ -133,26 +133,26 @@ def pricing(request):
         'soon': content.PRICING_SOON, 'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
         'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         'og_image': 'marketing/og/pricing.jpg',
-        'og_image_alt': f'Cgate pricing: one price for your size of yard, from {content.FROM_PRICE} a month, '
+        'og_image_alt': f'C-GATE pricing: one price for your size of yard, from {content.FROM_PRICE} a month, '
                         'with every feature.',
     })
 
 
 @require_GET
 def about(request):
-    """The About page: how Cgate started (content.ABOUT)."""
+    """The About page: how C-GATE started (content.ABOUT)."""
     if not site_enabled():
         raise Http404
     return render(request, 'marketing/about.html', {
         'page': 'about', 'about': content.ABOUT, 'coming_next': content.COMING_NEXT, 'stats': stats.about_stats(),
         'og_image': 'marketing/og/about.jpg',
-        'og_image_alt': 'About Cgate: a horse CRM, built by those doing it.',
+        'og_image_alt': 'About C-GATE: a horse CRM, built by those doing it.',
     })
 
 
 @require_GET
 def your_data(request):
-    """Your data: how Cgate keeps a yard's records safe (content.YOUR_DATA, your request of 13 December 2026)."""
+    """Your data: how C-GATE keeps a yard's records safe (content.YOUR_DATA, your request of 13 December 2026)."""
     if not site_enabled():
         raise Http404
     return render(request, 'marketing/your_data.html', {
@@ -182,7 +182,7 @@ def help_guide(request, slug):
     return render(request, 'marketing/help_guide.html', {
         'page': 'help', 'help': content.HELP_CENTRE, 'guide': guide, 'article': article,
         'faq': help_centre.faq(article), 'groups': help_centre.grouped(),
-        'og_image': 'marketing/og/help-centre.jpg', 'og_image_alt': f'{guide.title}: a Cgate help guide.',
+        'og_image': 'marketing/og/help-centre.jpg', 'og_image_alt': f'{guide.title}: a C-GATE help guide.',
     })
 
 
@@ -234,7 +234,7 @@ def contact(request):
         'quote': content.quote_from_spec(spec),
         'page': 'contact', 'form': form, 'sent': sent, 'support': content.CONTACT_SUPPORT,
         'og_image': 'marketing/og/contact.jpg',
-        'og_image_alt': 'Cgate: get in touch. Ask for a demo or a free trial.',
+        'og_image_alt': 'C-GATE: get in touch. Ask for a demo or a free trial.',
     }, status=status)
 
 
@@ -255,7 +255,7 @@ def _email_team(request, message):
     if message.message:
         body += '<p><strong>Message:</strong></p><p>' + escape(message.message).replace('\n', '<br>') + '</p>'
     try:
-        email = mail.message(f'Cgate website: {message.get_topic_display()} from {message.name}'[:200],
+        email = mail.message(f'C-GATE website: {message.get_topic_display()} from {message.name}'[:200],
                              body, [address.strip() for address in to])
         email.reply_to = [message.email]
         email.send()

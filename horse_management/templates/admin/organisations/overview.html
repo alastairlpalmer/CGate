@@ -5,7 +5,7 @@ the Django admin, Organisations. Counts and dates only.
 <div data-testid="yard-overview" style="max-width: 60em;">
     <p>
         <strong>{{ yard.get_status_display }}</strong>
-        {% if yard.status == 'trial' %}for {{ age_days }} day{{ age_days|pluralize }}{% else %}· on Cgate for {{ age_days }} day{{ age_days|pluralize }}{% endif %}
+        {% if yard.status == 'trial' %}for {{ age_days }} day{{ age_days|pluralize }}{% else %}· on C-GATE for {{ age_days }} day{{ age_days|pluralize }}{% endif %}
         · made {{ yard.created_at|date:"j M Y" }}
         {% if not yard.is_open %}· <strong>its people see the "paused" page; its tasks, links and Telegram stop</strong>{% endif %}
     </p>

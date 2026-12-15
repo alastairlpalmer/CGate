@@ -25,9 +25,9 @@ def main_url(context, path):
 
 @register.simple_tag(takes_context=True)
 def organization_json_ld(context):
-    """The ``Organization`` block: name, address, logo, what Cgate is and
+    """The ``Organization`` block: name, address, logo, what C-GATE is and
     where it is sold. Search engines and AI assistants use it to know what
-    "Cgate" is.
+    "C-GATE" is.
 
     Not SoftwareApplication: Google needs reviews for it.
     """
@@ -35,7 +35,7 @@ def organization_json_ld(context):
     data = {
         '@context': 'https://schema.org',
         '@type': 'Organization',
-        'name': 'Cgate',
+        'name': 'C-GATE',
         'url': search.absolute_url(request, '/'),
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
         'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',
@@ -55,7 +55,7 @@ def videos_json_ld(context, films):
     data = [{
         '@context': 'https://schema.org',
         '@type': 'VideoObject',
-        'name': f'{film["title"]} in Cgate',
+        'name': f'{film["title"]} in C-GATE',
         'description': film['line'],
         'thumbnailUrl': search.absolute_url(request, film['poster']),
         'uploadDate': content.VIDEOS_MADE,

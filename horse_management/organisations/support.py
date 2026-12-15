@@ -1,6 +1,6 @@
-"""Support login: Cgate staff open a yard to help it (plan, section 5.4).
+"""Support login: C-GATE staff open a yard to help it (plan, section 5.4).
 
-- Only a superuser (Cgate staff, with two-step sign-in) can start it.
+- Only a superuser (C-GATE staff, with two-step sign-in) can start it.
 - Each use needs a reason, and lasts at most 60 minutes.
 - The yard's audit log shows when support opened and closed the yard,
   who it was and why. Each change support makes has their name, as any
@@ -52,7 +52,7 @@ def start(request, organisation, reason, minutes):
     from .context import organisation_context
 
     if not can_give_support(request.user):
-        raise PermissionError('Only Cgate staff can use support login.')
+        raise PermissionError('Only C-GATE staff can use support login.')
     reason = (reason or '').strip()
     if len(reason) < MIN_REASON_LENGTH:
         raise ValueError(f'Give a reason of at least {MIN_REASON_LENGTH} characters.')
@@ -131,7 +131,7 @@ def use_support(request, data):
             Role._base_manager.filter(organisation_id=organisation_id, is_system=True)
             .order_by('pk').first()
         )
-    remember_access(request.user, organisation_id, support_access(), 'Cgate support', administrator)
+    remember_access(request.user, organisation_id, support_access(), 'C-GATE support', administrator)
     request.organisation = organisation
     request._cgate_support = {
         'yard': organisation.name,

@@ -124,7 +124,7 @@ invalid post shows its errors here, a valid one closes the sheet.
             {# Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md). #}
             <section aria-labelledby="profile-telegram-title" class="pt-4 border-t border-light-sage" data-testid="profile-telegram">
                 <h3 id="profile-telegram-title" class="text-sm font-semibold text-charcoal">Telegram</h3>
-                <p class="mt-1 text-sm text-sage">Send a photo or a note about a horse from Telegram. Cgate saves it with your name.</p>
+                <p class="mt-1 text-sm text-sage">Send a photo or a note about a horse from Telegram. C-GATE saves it with your name.</p>
                 <a href="{% url 'telegram_account' %}" hx-boost="false" class="mt-2 link text-sm">Set up Telegram</a>
             </section>
             {% endif %}
@@ -169,8 +169,8 @@ invalid post shows its errors here, a valid one closes the sheet.
                         <button type="button" class="btn-secondary btn-sm" data-testid="push-turn-off" @click="turnOff()" :disabled="busy">Turn off</button>
                     </div>
                 </div>
-                <p x-show="state === 'blocked'" x-cloak class="text-saddle">Notifications are blocked for Cgate on this device. Allow them in the settings of the device, then open this page again.</p>
-                <p x-show="state === 'install'" x-cloak class="text-sage">On an iPhone or iPad, first add Cgate to the Home Screen: select <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open Cgate from its icon, then come back to this page.</p>
+                <p x-show="state === 'blocked'" x-cloak class="text-saddle">Notifications are blocked for C-GATE on this device. Allow them in the settings of the device, then open this page again.</p>
+                <p x-show="state === 'install'" x-cloak class="text-sage">On an iPhone or iPad, first add C-GATE to the Home Screen: select <strong>Share</strong>, then <strong>Add to Home Screen</strong>. Open C-GATE from its icon, then come back to this page.</p>
                 <p x-show="state === 'update'" x-cloak class="text-sage">This device needs iOS 16.4 or later to get notifications.</p>
                 <p x-show="state === 'update-app'" x-cloak class="text-sage">Update the C-Gate app to get notifications on this phone.</p>
                 <p x-show="state === 'unsupported'" x-cloak class="text-sage">This browser cannot get notifications. Your choices below are still saved for your other devices.</p>
@@ -198,7 +198,7 @@ invalid post shows its errors here, a valid one closes the sheet.
             <input type="hidden" name="action" value="notifications">
             {% if push_kept %}<input type="hidden" name="keep_push" value="1">{% endif %}
             <div class="px-4 py-4">
-                <p class="text-sm text-sage">Choose what Cgate tells you, and where: in the notification centre, by email{% if push_enabled %}, on your phone{% endif %}.</p>
+                <p class="text-sm text-sage">Choose what C-GATE tells you, and where: in the notification centre, by email{% if push_enabled %}, on your phone{% endif %}.</p>
                 {% if push_kept %}
                 <p class="mt-1 text-xs text-sage" data-testid="push-not-in-app">Notifications to the phone do not work in this app yet. Your choices for the phone are kept for your other devices.</p>
                 {% endif %}

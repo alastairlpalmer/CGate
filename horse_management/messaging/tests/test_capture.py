@@ -157,12 +157,12 @@ class PhotoTests(CaptureCase):
         reply = capture.new_photo(self.link, 'file-1', '', 'm1')
         reply = capture.press(self.link, self.pick(reply, self.bella), no_fetch)
         reply = capture.press(self.link, data_of(reply, 'Other'), lambda ref: (b'not an image', 'x.jpg'))
-        self.assertIn('Cgate cannot use this file', reply.text)
+        self.assertIn('C-GATE cannot use this file', reply.text)
         self.assertFalse(HorsePhoto.objects.exists())
 
     def test_a_failed_download_keeps_the_capture_open(self):
         def broken(ref):
-            raise capture.FetchError('Cgate could not get the photo from Telegram.')
+            raise capture.FetchError('C-GATE could not get the photo from Telegram.')
 
         reply = capture.new_photo(self.link, 'file-1', '', 'm1')
         reply = capture.press(self.link, self.pick(reply, self.bella), no_fetch)
@@ -291,7 +291,7 @@ class LinkTests(CaptureCase):
         code = LinkCode.issue(user, Platform.TELEGRAM)
         self.assertFalse(LinkCode.objects.filter(code_hash=code).exists())
         reply = capture.link_account(Platform.TELEGRAM, 900, 'Jo (@jo)', code)
-        self.assertIn('Linked. You are Jo in Cgate.', reply.text)
+        self.assertIn('Linked. You are Jo in C-GATE.', reply.text)
         link = capture.find_link(Platform.TELEGRAM, 900)
         self.assertEqual((link.user, link.display_name), (user, 'Jo (@jo)'))
         self.assertEqual(capture.link_account(Platform.TELEGRAM, 901, '', code).text, capture.BAD_CODE)

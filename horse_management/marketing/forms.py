@@ -31,7 +31,7 @@ class ContactForm(forms.ModelForm):
         fields = ['topic', 'name', 'email', 'phone', 'horses', 'message', 'found_via']
         labels = {'name': 'Your name', 'email': 'Email', 'phone': 'Phone (optional)',
                   'horses': 'Number of horses (optional)', 'message': 'Message (optional)',
-                  'found_via': 'How did you find Cgate? (optional)'}
+                  'found_via': 'How did you find C-GATE? (optional)'}
         widgets = {
             'topic': forms.HiddenInput,
             'message': forms.Textarea(attrs={'rows': 3}),

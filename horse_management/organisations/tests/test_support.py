@@ -1,4 +1,4 @@
-"""Support login: Cgate staff open a yard to help it (organisations/support.py)."""
+"""Support login: C-GATE staff open a yard to help it (organisations/support.py)."""
 
 from datetime import timedelta
 from unittest.mock import patch
@@ -27,7 +27,7 @@ class SupportLoginTests(TestCase):
         with organisation_context(self.yard):
             Owner.objects.create(name='Bea of Hill Farm')
         self.staff = User.objects.create_superuser('staff', 'staff@cgate.example', 'pw')
-        Membership.objects.filter(user=self.staff).delete()  # Cgate staff: in no yard
+        Membership.objects.filter(user=self.staff).delete()  # C-GATE staff: in no yard
         self.client.force_login(self.staff)
 
     def start(self, **data):

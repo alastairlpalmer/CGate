@@ -74,8 +74,8 @@ GROUPS = [
      'points': ['Staff add extras from the yard', 'The office approves them before they\'re billed',
                 'Extras for one horse or a whole group']},
     {'key': 'xero', 'area': 'office', 'icon': 'xero', 'title': 'Xero link',
-     'line': 'Invoices go to Xero, and payments in Xero are marked paid in Cgate.',
-     'points': ['Invoices sent to Xero', 'Owners matched to Xero contacts', 'Payments in Xero marked paid in Cgate']},
+     'line': 'Invoices go to Xero, and payments in Xero are marked paid in C-GATE.',
+     'points': ['Invoices sent to Xero', 'Owners matched to Xero contacts', 'Payments in Xero marked paid in C-GATE']},
 ]
 for _group in GROUPS:
     _group['area_name'] = _AREA_NAMES[_group['area']]
@@ -84,12 +84,12 @@ for _group in GROUPS:
 TRIAL_DAYS = 30
 NOTICE = '1 month'
 EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every yard',
-              'points': ['Set up with you', 'Your data moved in for you', 'Help for as long as you use Cgate',
+              'points': ['Set up with you', 'Your data moved in for you', 'Help for as long as you use C-GATE',
                          'A login for each member of staff', 'Phone, tablet and computer',
                          'Search for any horse or owner', 'Two-step sign-in', 'Backed up every day',
                          'Export your data at any time']}
 
-# "Your data" (/your-data/, your request of 13 December 2026): how Cgate keeps
+# "Your data" (/your-data/, your request of 13 December 2026): how C-GATE keeps
 # a yard's records safe. Only what the code does today (settings.py, core/mfa.py,
 # core/features.py, core/backup/, core/gdpr.py, core/views/exports.py), and the
 # providers as the privacy policy names them. Not claimed, because it is not
@@ -97,11 +97,11 @@ EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every
 # restore, separation between yards in the database, or security.txt (it is
 # not live). Backups are on in production (D3, 7 December 2026).
 YOUR_DATA = {
-    'title': 'Your data: how Cgate keeps your yard\'s records safe | Cgate',
+    'title': 'Your data: how C-GATE keeps your yard\'s records safe | C-GATE',
     'description': 'Backed up every night and encrypted, a login for each person with the right access, two-step '
                    'sign-in, and your data yours to export at any time.',
     'heading': 'Your data',
-    'intro': 'Your yard\'s records are yours. This is how Cgate keeps them safe, who can see them, and how you take '
+    'intro': 'Your yard\'s records are yours. This is how C-GATE keeps them safe, who can see them, and how you take '
              'them with you.',
     'sections': [
         ('security', 'Safe sign-in', ['Every page comes over HTTPS only',
@@ -112,7 +112,7 @@ YOUR_DATA = {
                                       'Signed out after 7 days without use',
                                       'Sign out every other device in one step']),
         ('staff', 'The right access for each person', ['A login for each person, never a shared one',
-                                                       'Each role sets every part of Cgate to Hidden, View only or '
+                                                       'Each role sets every part of C-GATE to Hidden, View only or '
                                                        'Full',
                                                        'Invoices, payments, owners and settings keep a history of who '
                                                        'changed what',
@@ -135,14 +135,14 @@ YOUR_DATA = {
     'faq': [
         ('Can we take our data with us?',
          'Yes. Export your horses, owners, charges and invoices as CSV at any time. Each export needs a login with '
-         'access to that part of Cgate.'),
+         'access to that part of C-GATE.'),
         ('Where is our data kept?',
          'With the providers that our privacy policy names: Railway runs the app, Supabase holds the database, and '
          'Cloudflare R2 holds uploaded files and the backups.'),
         ('Do you sell our data or use it for advertising?',
          'No. We do not sell your data, and we do not use it for advertising.'),
         ('Can every member of staff see the invoices?',
-         'No. Each person sees only what their role allows. A role sets every part of Cgate to Hidden, View only or '
+         'No. Each person sees only what their role allows. A role sets every part of C-GATE to Hidden, View only or '
          'Full.'),
         ('What happens to an owner\'s details when they ask us to delete them?',
          'Erase removes their email, phone, notes and documents. Names and addresses on invoices are kept for 6 '
@@ -150,7 +150,7 @@ YOUR_DATA = {
         ('How do we report a security problem?',
          'Tell us on the contact page. We reply within 1 working day.'),
     ],
-    'og_image_alt': 'Cgate: your data. Backed up every night, a login for each person, yours to export.',
+    'og_image_alt': 'C-GATE: your data. Backed up every night, a login for each person, yours to export.',
 }
 
 
@@ -162,12 +162,12 @@ YOUR_DATA = {
 # A guide renders with public_help=True, which leaves out the lines about
 # Training and Breeding (marketing/help_centre.py).
 HELP_CENTRE = {
-    'title': 'Cgate help centre: step-by-step guides | Cgate',
-    'description': 'Step-by-step guides to Cgate yard management software: horses, fields and barns, health, '
+    'title': 'C-GATE help centre: step-by-step guides | C-GATE',
+    'description': 'Step-by-step guides to C-GATE yard management software: horses, fields and barns, health, '
                    'feed, owners, invoices, Xero and the phone app.',
     'heading': 'Help centre',
-    'intro': 'Step-by-step guides to Cgate. Your team gets the same guides in the app, under Support.',
-    'og_image_alt': 'Cgate help centre: step-by-step guides for you and your team.',
+    'intro': 'Step-by-step guides to C-GATE. Your team gets the same guides in the app, under Support.',
+    'og_image_alt': 'C-GATE help centre: step-by-step guides for you and your team.',
     'guides': ('install-the-app', 'search', 'notifications', 'profile-and-security',
                'horses', 'locations', 'feed', 'owners', 'staff',
                'health', 'farrier',
@@ -242,7 +242,7 @@ FLOW = {
 # Home (PEDIGREE) and the racing example. Every name is invented.
 DOOR_TAG = {
     'title': 'Door tags in your owners\' colours',
-    'lead': 'Print a name tag for each stable door. Cgate fills it from the horse\'s record, in the racing colours '
+    'lead': 'Print a name tag for each stable door. C-GATE fills it from the horse\'s record, in the racing colours '
             'of its owner.',
     'points': [
         'Name, box, breeding, age and owners, from the horse\'s record',
@@ -250,14 +250,14 @@ DOOR_TAG = {
         'Change a line for the tag only: the horse\'s record stays as it is',
         'Five sizes, from C7 to A5: one tag on a page, or many on A4 with cut lines',
         'Print the tags of a whole barn in one go, in box order',
-        'On 1 January every age goes up: Cgate reminds you to print them again',
+        'On 1 January every age goes up: C-GATE reminds you to print them again',
     ],
     'colours': {'body': 'royal_blue', 'body_design': 'chevron', 'body_design_colour': 'white', 'sleeves': 'red',
                 'cap': 'white'},
     'tag': {'name': 'Copper Comet', 'box': 'Box 1', 'breeding': 'Kilbrook Star (IRE) – Silver Lark (GB)',
             'dam_line': 'Dam by Harbour Light (FR)', 'born_year': 2023, 'born_words': 'bay filly',
             'owners': 'Olivia Reed and James Whitlock', 'notes': 'Box walker. Feed last.'},
-    'caption': 'An example door tag in Cgate, C6 size. Copper Comet, box 1: the header is in royal blue, the main '
+    'caption': 'An example door tag in C-GATE, C6 size. Copper Comet, box 1: the header is in royal blue, the main '
                'colour of her owner\'s silks, with a drawing of the silks (royal blue, white chevron, red sleeves, '
                'white cap), her breeding, her age, her two owners and a note for the door.',
 }
@@ -268,7 +268,7 @@ DOOR_TAG = {
 # opens the horse, selects Record, then Request charge, picks a service from
 # the price list and sends it to the Office; the Office approves it, and it
 # goes on the owner's next invoice (help: charges-and-invoices). Record has
-# the health jobs. Cgate installs on an iPhone or Android phone, opens on the
+# the health jobs. C-GATE installs on an iPhone or Android phone, opens on the
 # full screen, and can send a notification of the work due today (help:
 # install-the-app). The rows, the service and its price are invented, as in
 # the demo yard (tools/demo_videos/seed_demo.py).
@@ -283,7 +283,7 @@ MOBILE = {
         ('health', 'Record jobs as you do them',
          'Vaccinations, farrier and vet visits, worming and egg counts, from the horse.'),
         ('phone', 'An app on your home screen',
-         'Install Cgate on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
+         'Install C-GATE on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
          'due today.'),
     ],
     # The list of horses on the phone: name, about, owner, where, the colour of the round picture.
@@ -301,7 +301,7 @@ MOBILE = {
     'record': [('syringe', 'Vaccination'), ('shoe', 'Farrier visit'), ('flask', 'Worming'), ('drop', 'Egg count'),
                ('steth', 'Vet visit'), ('heart', 'Condition'), ('pound', 'Request charge')],
     'service': 'Extra hay — £4.50',
-    'caption': 'Cgate on a phone, in an example yard. In the list of horses, Fern is opened. Record, then Request '
+    'caption': 'C-GATE on a phone, in an example yard. In the list of horses, Fern is opened. Record, then Request '
                'charge: Extra hay, £4.50, from the price list, is sent to the Office to approve. In the Office it '
                'is approved, and it goes on Olivia Reed\'s next invoice.',
 }
@@ -358,8 +358,8 @@ INVOICE_POINTS = [
      'owner\'s next invoice.'),
     ('Bill every owner in one batch', 'The month\'s invoices are made from the records: livery days, extras and '
      'each co-owner\'s share.'),
-    ('Paid in Xero, paid in Cgate', 'Invoices go to the owner by email and to Xero. When an owner pays in Xero, the '
-     'invoice is marked paid in Cgate.'),
+    ('Paid in Xero, paid in C-GATE', 'Invoices go to the owner by email and to Xero. When an owner pays in Xero, the '
+     'invoice is marked paid in C-GATE.'),
 ]
 
 # The Manage area: not out yet. When they are out, they are in every
@@ -415,26 +415,26 @@ def areas():
 # A feature page for each area: /features/yard/ and so on (views.feature).
 # The title and description are what a search engine shows.
 AREA_PAGES = {
-    'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
+    'yard': {'title': 'Livery yard records: horses, fields, health and feed | C-GATE',
              'description': 'Every horse on record, who is in each stable and field, what is due for health, and '
-                            'feed by the field. See the Yard area of Cgate working.',
+                            'feed by the field. See the Yard area of C-GATE working.',
              'heading': 'Know where every horse is, and what it\'s due',
-             'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
-             'cta_title': 'See your own horses in Cgate'},
-    'manage': {'title': 'Training and breeding records for a yard | Cgate',
+             'og_image_alt': 'C-GATE: every horse, field and health job. The Locations screen, in an example yard.',
+             'cta_title': 'See your own horses in C-GATE'},
+    'manage': {'title': 'Training and breeding records for a yard | C-GATE',
                'description': 'Training lots, work, fitness and race entries, mares and coverings. Training and '
                               'Breeding are coming very soon, in every yard\'s price. Join as a design partner and '
                               'use them first.',
                'heading': 'Training and Breeding, coming very soon',
-               'og_image_alt': 'Cgate: Training and Breeding, coming very soon.',
+               'og_image_alt': 'C-GATE: Training and Breeding, coming very soon.',
                'cta_title': 'Help shape Training and Breeding',
                'cta_line': 'They\'re in every yard\'s price. Design partners use them first.',
                'cta_button': 'Join as a design partner', 'cta_topic': 'partner'},
-    'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
+    'office': {'title': 'Livery invoicing, owners, charges and staff | C-GATE',
                'description': 'Owners and what they owe, monthly invoices from your records, extras, owner updates '
-                              'with photos, and the staff rota. See the Office area of Cgate working.',
+                              'with photos, and the staff rota. See the Office area of C-GATE working.',
                'heading': 'Know what each owner owes, and bill it',
-               'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.',
+               'og_image_alt': 'C-GATE: owners, invoices and charges. The Owners screen, in an example yard.',
                'owner_view': OWNER_VIEW,
                'cta_title': 'See a month\'s invoices from your own records'},
 }
@@ -609,7 +609,7 @@ def quote_summary(q):
 PRICING_FAQ = [
     ('Can we try it first?',
      f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We\'ll set it up with your own horses and owners, so you see '
-     'Cgate working on your yard before you decide.'),
+     'C-GATE working on your yard before you decide.'),
     ('What do we get for the price?',
      'Every feature: horses, health, feed, fields and the map, owners, invoices, extras, Xero, staff and the rota. '
      'Training and Breeding too, when they\'re out. There are no add-ons.'),
@@ -628,7 +628,7 @@ PRICING_FAQ = [
      'No. We move your data in for you, from spreadsheets, another system or paper lists. You check it before you '
      'go live.'),
     ('What support do we get?',
-     'We help with set-up, your first invoice run and any question after that, for as long as you use Cgate.'),
+     'We help with set-up, your first invoice run and any question after that, for as long as you use C-GATE.'),
     ('Is there a contract? What if we want to leave?',
      f'There\'s no long contract. You pay month by month and can leave with {NOTICE}\'s notice. You can export '
      'your horses and owners at any time.'),
@@ -639,7 +639,7 @@ PRICING_FAQ = [
      'login to can see it.'),
 ]
 
-# What Cgate does for a yard, as results (Home's "A horse CRM for your
+# What C-GATE does for a yard, as results (Home's "A horse CRM for your
 # whole yard", and About). Each is true of the app today
 # (templates/help/articles/). (icon, result, a short line for Home, how the
 # app does it, for About)
@@ -650,7 +650,7 @@ RESULTS = [
      'whole group, in one step. The dashboard and the due list show what needs doing today.'),
     ('invoicing', 'Get paid faster',
      'Invoices from the records in one batch, overdue reminders by email, and payments from Xero each night.',
-     'The month\'s invoices are made from the records and emailed to owners in one batch. Cgate emails a '
+     'The month\'s invoices are made from the records and emailed to owners in one batch. C-GATE emails a '
      'reminder when an invoice is overdue, and payments in Xero are marked paid each night.'),
     ('receipt', 'Track expenses',
      'Yard costs with the receipt, owner costs on the next invoice, and revenue against costs each month.',
@@ -690,27 +690,27 @@ CONTACT_SUPPORT = [
     ('security', 'Your data kept safe',
      'Two-step sign-in, a backup every day, and only your people can see it. Export it at any time.'),
     ('mail', 'Help when you need it',
-     'Real people answer within 1 working day, for as long as you use Cgate.'),
+     'Real people answer within 1 working day, for as long as you use C-GATE.'),
 ]
 
-# The About page (/about/): what Cgate is (a horse CRM), why we built it,
+# The About page (/about/): what C-GATE is (a horse CRM), why we built it,
 # and what it does for a yard. The facts are the founder's (9 December
 # 2026); each result is true of the app today (templates/help/articles/).
 # No name, company or place yet: add them when they are given
 # (docs/DESIGN_REVIEW.md, batch E).
 ABOUT = {
     'heading': 'A horse CRM, built by those doing it',
-    'intro': 'Cgate keeps every horse, owner, job and bill in one place. We built it to run our own farm, '
+    'intro': 'C-GATE keeps every horse, owner, job and bill in one place. We built it to run our own farm, '
              'across two sites.',
     'why_title': 'Why we built it',
     'why': [
         'We manage a farm across two locations, with many owners, many horses and many different feeding '
         'regimes. Vet bills, farrier visits and extras were all done by hand, and then added to each owner\'s '
         'bill.',
-        'We could pay someone to do the admin, or build a system to do it. We built Cgate, and now we offer it '
+        'We could pay someone to do the admin, or build a system to do it. We built C-GATE, and now we offer it '
         'to other yards.',
     ],
-    'results_title': 'What Cgate does for your yard',
+    'results_title': 'What C-GATE does for your yard',
     'results': RESULTS,
     # Your photos of the farm (11 December 2026), with a light grade: one even row, small on the page,
     # with no captions (your request). (file under static/marketing/about/, what it shows, width, height)
@@ -719,12 +719,12 @@ ABOUT = {
         ('farm.webp', 'The farm from the air: the yard, the barns, the house and the fields round them.', 600, 403),
         ('foal.webp', 'A skewbald mare grazes, with her chestnut foal and a sheep beside her.', 600, 427),
     ],
-    # The live numbers under the photos come from our own yard on Cgate (marketing/stats.py).
+    # The live numbers under the photos come from our own yard on C-GATE (marketing/stats.py).
     'work_title': 'How we work with you',
     'work': [
-        'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
+        'We set C-GATE up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
         'with your first invoice run, and with any question after it.',
-        'Cgate is for livery, racing, polo and stud yards. Every yard gets every feature, at one price for its '
+        'C-GATE is for livery, racing, polo and stud yards. Every yard gets every feature, at one price for its '
         'size.',
     ],
 }
@@ -746,24 +746,24 @@ _PRICE_LINE = (f"{BANDS[0]['price_label']} a month up to {BANDS[0]['up_to']} hor
 _CHECKED = date(2026, 12, 8)
 # Optional parts of a search page (templates/marketing/topic.html):
 #   steps_title  the heading over the steps (default "How it works")
-#   checklist    numbered checks: (title, what to look for, what Cgate does)
-#   compare      a table: (task, in a spreadsheet, in Cgate)
+#   checklist    numbered checks: (title, what to look for, what C-GATE does)
+#   compare      a table: (task, in a spreadsheet, in C-GATE)
 #   roles        two lists side by side, under roles_title (default "Who does what")
-#   not_for      when Cgate is not the right choice
+#   not_for      when C-GATE is not the right choice
 #   points       the list next to the price box
 TOPIC_PAGES = {
     'xero-for-livery-yards': {
         'area': 'office', 'label': 'Xero',
-        'title': 'Xero for livery yards: invoices and payments in sync | Cgate',
-        'description': 'Send livery invoices from Cgate to Xero in one click. Each owner is a Xero contact, and payments '
+        'title': 'Xero for livery yards: invoices and payments in sync | C-GATE',
+        'description': 'Send livery invoices from C-GATE to Xero in one click. Each owner is a Xero contact, and payments '
                        'in Xero are matched back each night. From ' + FROM_PRICE + ' a month.',
         'heading': 'Xero for livery yards',
-        'intro': 'Cgate is not accounting software. It does the yard\'s side: horses, owners and what each owes. '
+        'intro': 'C-GATE is not accounting software. It does the yard\'s side: horses, owners and what each owes. '
                  'It makes the invoices and keeps Xero up to date, so your accounts stay in Xero and nothing is '
                  'typed twice.',
-        # Who does what: Cgate is the yard's side; Xero stays the accounts.
+        # Who does what: C-GATE is the yard's side; Xero stays the accounts.
         'roles': [
-            ('Cgate: the yard\'s side', ['Horses, owners and co-owners, with contacts and notes',
+            ('C-GATE: the yard\'s side', ['Horses, owners and co-owners, with contacts and notes',
                                           'What each owner owes, and why: livery days, extras and shares',
                                           'Charges from the yard, checked by the office',
                                           'Invoices made and emailed to each owner',
@@ -774,52 +774,52 @@ TOPIC_PAGES = {
                                      'Reports for you and your accountant']),
         ],
         'steps': [
-            ('Cgate makes the invoices', 'From the livery days, the extras and each co-owner\'s share.'),
+            ('C-GATE makes the invoices', 'From the livery days, the extras and each co-owner\'s share.'),
             ('They go to Xero', 'Send one invoice, or the whole month at once. Each owner is matched to a Xero '
                                 'contact, or a new contact is made.'),
-            ('Payments come back', 'Each night Cgate checks Xero. A paid invoice is marked paid in Cgate, and its '
+            ('Payments come back', 'Each night C-GATE checks Xero. A paid invoice is marked paid in C-GATE, and its '
                                    'overdue reminders stop.'),
         ],
         'points_title': 'What the Xero link does',
         'points': ['Invoices sent to Xero, one at a time or the whole month', 'Owners matched to Xero contacts, or new '
-                   'contacts made', 'Payments in Xero matched back to Cgate each night', 'Overdue reminders stop when '
-                   'Xero shows an invoice paid', 'An invoice voided in Xero is cancelled in Cgate'],
+                   'contacts made', 'Payments in Xero matched back to C-GATE each night', 'Overdue reminders stop when '
+                   'Xero shows an invoice paid', 'An invoice voided in Xero is cancelled in C-GATE'],
         'videos': ['office'],
         'faq': [
-            ('Is Cgate accounting software?', 'No. Cgate does the yard\'s side: horses, owners and what each owes, '
-                                              'charges, invoices and reminders. Your accounts stay in Xero. Cgate keeps '
+            ('Is C-GATE accounting software?', 'No. C-GATE does the yard\'s side: horses, owners and what each owes, '
+                                              'charges, invoices and reminders. Your accounts stay in Xero. C-GATE keeps '
                                               'Xero up to date, so the office does not type anything twice.'),
-            ('Do we need Xero to use Cgate?', 'No. Cgate makes and emails the invoices without Xero. The Xero '
+            ('Do we need Xero to use C-GATE?', 'No. C-GATE makes and emails the invoices without Xero. The Xero '
                                               'link is for yards that keep their accounts in Xero.'),
             ('Does the Xero link cost more?', f'No. Every yard gets every feature, the Xero link too: {FROM_PRICE} a '
                                               f'month for up to {BANDS[0]["up_to"]} horses, plus VAT.'),
-            ('Who sends the invoice to the owner?', 'Cgate emails it to each owner, from your yard. The same invoice '
+            ('Who sends the invoice to the owner?', 'C-GATE emails it to each owner, from your yard. The same invoice '
                                                     'is in Xero, for your accounts.'),
             ('Do we send each invoice to Xero by hand?', 'No. Send one invoice, or tick the whole month and send them '
                                                          'all at once.'),
-            ('What happens when an owner pays?', 'Each night Cgate checks Xero. When Xero shows an invoice paid, '
-                                                 'Cgate marks it paid and stops its reminders.'),
-            ('Does Cgate work with QuickBooks or Sage?', 'Not today. Cgate works with Xero only.'),
+            ('What happens when an owner pays?', 'Each night C-GATE checks Xero. When Xero shows an invoice paid, '
+                                                 'C-GATE marks it paid and stops its reminders.'),
+            ('Does C-GATE work with QuickBooks or Sage?', 'Not today. C-GATE works with Xero only.'),
         ],
-        'og_image_alt': 'Cgate: Xero for livery yards. The Owners screen, in an example yard.',
+        'og_image_alt': 'C-GATE: Xero for livery yards. The Owners screen, in an example yard.',
         'updated': _CHECKED,
-        'cta_title': 'See an invoice go from Cgate to Xero',
+        'cta_title': 'See an invoice go from C-GATE to Xero',
     },
     'livery-yard-invoicing': {
         'area': 'office', 'label': 'Invoicing',
-        'title': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
+        'title': 'Livery yard invoicing software: monthly invoices in one click | C-GATE',
         'description': 'Make every owner\'s monthly livery invoice from your records in one click: livery days, '
                        'extras and co-owner shares. Email each owner, and send them to Xero. From ' + FROM_PRICE + ' a month.',
         'heading': 'Livery yard invoicing',
         'intro': 'Each month\'s invoices come from what the yard already records: livery days, extras and co-owner '
                  'shares. Make the month\'s invoices in one go, then email them to owners.',
         'steps': [
-            ('Record the month', 'Cgate counts each horse\'s days on the yard at its livery rate. Staff add extras, such '
+            ('Record the month', 'C-GATE counts each horse\'s days on the yard at its livery rate. Staff add extras, such '
                                  'as a farrier visit, and the office approves them.'),
-            ('Make the invoices', 'Cgate makes each owner\'s invoice for the month in one click. Co-owners each get an '
+            ('Make the invoices', 'C-GATE makes each owner\'s invoice for the month in one click. Co-owners each get an '
                                   'invoice for their share.'),
-            ('Send them', 'Cgate emails each owner, and sends the invoices to Xero if you use it. Payments, credit '
-                          'notes and owner statements are in Cgate too.'),
+            ('Send them', 'C-GATE emails each owner, and sends the invoices to Xero if you use it. Payments, credit '
+                          'notes and owner statements are in C-GATE too.'),
         ],
         'points_title': 'What you get with invoicing',
         'points': next(group for group in GROUPS if group['key'] == 'invoicing')['points']
@@ -831,25 +831,25 @@ TOPIC_PAGES = {
             ('Can co-owners get their own invoices?', 'Yes. Each co-owner gets an invoice for their share.'),
             ('Can we add one-off extras?', 'Yes. Add a charge to one horse or to many, and it goes on the next invoice. '
                                            'The office approves the charges that staff add.'),
-            ('Do owners get reminders?', 'Yes. Cgate emails an owner when an invoice is overdue.'),
-            ('Is Cgate accounting software?', 'No. Cgate makes and sends the yard\'s invoices and follows them up. '
-                                              'Your accounts stay in your accounting software. With Xero, Cgate keeps it '
+            ('Do owners get reminders?', 'Yes. C-GATE emails an owner when an invoice is overdue.'),
+            ('Is C-GATE accounting software?', 'No. C-GATE makes and sends the yard\'s invoices and follows them up. '
+                                              'Your accounts stay in your accounting software. With Xero, C-GATE keeps it '
                                               'up to date.'),
-            ('Do we need Xero?', 'No. Cgate makes, sends and follows up invoices without it. The Xero link is there if '
+            ('Do we need Xero?', 'No. C-GATE makes, sends and follows up invoices without it. The Xero link is there if '
                                  'your accounts are in Xero.'),
             ('Does invoicing cost more?', f'No. Every yard gets every feature: {_PRICE_LINE}, plus VAT.'),
         ],
-        'og_image_alt': 'Cgate: livery yard invoicing. The Charges screen, in an example yard.',
+        'og_image_alt': 'C-GATE: livery yard invoicing. The Charges screen, in an example yard.',
         'updated': _CHECKED,
         'cta_title': 'See a month\'s invoices from your own records',
     },
     # Guides (docs/AI_SEARCH_PLAN.md, part 3): the questions a yard asks
-    # before it buys, answered honestly, Cgate's limits included.
+    # before it buys, answered honestly, C-GATE's limits included.
     'how-to-choose-livery-yard-software': {
         'area': 'yard', 'label': 'Buyer\'s guide',
-        'title': 'How to choose livery yard software: 10 checks for UK yards | Cgate',
+        'title': 'How to choose livery yard software: 10 checks for UK yards | C-GATE',
         'description': 'What livery yard software must do, in 10 checks: horse records, health reminders, fields, '
-                       'extras, invoices, Xero, staff, phone, price and moving your data. And when Cgate is not '
+                       'extras, invoices, Xero, staff, phone, price and moving your data. And when C-GATE is not '
                        'the right choice.',
         'heading': 'How to choose livery yard software',
         'intro': 'The right software saves the office hours at month end and stops extras going unbilled. Use '
@@ -890,39 +890,39 @@ TOPIC_PAGES = {
              'We move your data in. You can export your horses and owners at any time.'),
         ],
         'not_for': [
-            'You keep your accounts in QuickBooks or Sage. Cgate links to Xero only.',
-            'You want the software to take card payments. Cgate can put your own card payment link (for example '
+            'You keep your accounts in QuickBooks or Sage. C-GATE links to Xero only.',
+            'You want the software to take card payments. C-GATE can put your own card payment link (for example '
             'SumUp) on invoices, but it does not take payments.',
-            'You need lesson or arena bookings for a riding school. Cgate does not do bookings.',
-            'You need an app from the App Store or Google Play. Cgate runs in the browser, and you can add it to '
+            'You need lesson or arena bookings for a riding school. C-GATE does not do bookings.',
+            'You need an app from the App Store or Google Play. C-GATE runs in the browser, and you can add it to '
             'your phone\'s home screen.',
             'You need training or breeding records today. They are coming very soon.',
         ],
         'videos': ['horses', 'office'],
         'faq': [
             ('How much does livery yard software cost?', 'Most products charge per horse each month, per module, or '
-                                                         'a fixed fee. Cgate charges one price for your size of yard, '
+                                                         'a fixed fee. C-GATE charges one price for your size of yard, '
                                                          f'with every feature: {_PRICE_LINE}, plus VAT.'),
             ('What is the difference between livery yard software and accounting software?',
              'Livery yard software does the yard\'s side: horses, owners, health, fields, extras and invoices. '
-             'Accounting software, such as Xero, keeps the ledger, the bank and VAT. Cgate does the yard\'s side '
+             'Accounting software, such as Xero, keeps the ledger, the bank and VAT. C-GATE does the yard\'s side '
              'and sends the invoices to Xero.'),
             ('Can I try it before I pay?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We set it up with your '
                                            'own horses and owners.'),
             ('Will I have to type in all my data?', 'No. We move your data in for you, from spreadsheets, another '
                                                     'system or paper lists. You check it before you go live.'),
-            ('Does it work on a phone?', 'Yes. Cgate runs in the browser on a phone, a tablet or a computer. You '
+            ('Does it work on a phone?', 'Yes. C-GATE runs in the browser on a phone, a tablet or a computer. You '
                                          'can add it to your phone\'s home screen.'),
             ('Can we leave if it is not right for us?', f'Yes. You pay month by month, with {NOTICE}\'s notice. You '
                                                         'can export your horses and owners at any time.'),
         ],
-        'og_image_alt': 'Cgate: how to choose livery yard software. The Horses screen, in an example yard.',
+        'og_image_alt': 'C-GATE: how to choose livery yard software. The Horses screen, in an example yard.',
         'updated': _CHECKED,
-        'cta_title': 'Put Cgate through the 10 checks',
+        'cta_title': 'Put C-GATE through the 10 checks',
     },
     'livery-yard-spreadsheet': {
         'area': 'office', 'label': 'Spreadsheets',
-        'title': 'Livery yard spreadsheet or software? When to move on | Cgate',
+        'title': 'Livery yard spreadsheet or software? When to move on | C-GATE',
         'description': 'A spreadsheet works for a small, simple yard. Co-owners, monthly extras, health reminders, '
                        'staff and Xero make it hard. Compare the two task by task, and see how a move works.',
         'heading': 'A spreadsheet or livery yard software?',
@@ -957,15 +957,15 @@ TOPIC_PAGES = {
         ],
         'steps_title': 'Moving from a spreadsheet',
         'steps': [
-            ('Send us your spreadsheet', 'We move your horses, owners, fields and rates into Cgate for you. Paper '
+            ('Send us your spreadsheet', 'We move your horses, owners, fields and rates into C-GATE for you. Paper '
                                          'lists are fine too.'),
             ('Check it', 'You check everything before you go live, so nothing is lost.'),
             ('Run your first month', 'We help you with your first invoice run, and with any question after that.'),
         ],
         'videos': ['office', 'locations'],
         'faq': [
-            ('Can Cgate use my spreadsheet?', 'Yes. Send it to us, and we move your horses, owners, fields and rates '
-                                              'into Cgate. You check it before you go live.'),
+            ('Can C-GATE use my spreadsheet?', 'Yes. Send it to us, and we move your horses, owners, fields and rates '
+                                              'into C-GATE. You check it before you go live.'),
             ('Which features do I get?', 'All of them: horses, health, feed, fields, owners, invoices, extras, '
                                          f'Xero and staff. The price depends only on your number of horses: '
                                          f'{_PRICE_LINE}, plus VAT.'),
@@ -973,10 +973,10 @@ TOPIC_PAGES = {
             ('Can I try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own horses and '
                                     'owners.'),
         ],
-        'og_image_alt': 'Cgate: a spreadsheet or livery yard software? The Owners screen, in an example yard.',
+        'og_image_alt': 'C-GATE: a spreadsheet or livery yard software? The Owners screen, in an example yard.',
         'updated': _CHECKED,
         'cta_title': 'Send us your spreadsheet',
-        'cta_line': 'We\'ll show you your own yard in Cgate.',
+        'cta_line': 'We\'ll show you your own yard in C-GATE.',
     },
     # For racing yards (your request of 13 December 2026): their focus is the barns and the owners. All true of
     # the app today, with Barns and Owner updates on (they are on in production): stables in each barn, in a
@@ -986,11 +986,11 @@ TOPIC_PAGES = {
     # docs/BARNS_AND_STABLES_PLAN.md). Training stays "Coming very soon" (your choice).
     'racing-yard-software': {
         'area': 'yard', 'label': 'Racing',
-        'title': 'Racing yard software: barns, stables and owners | Cgate',
+        'title': 'Racing yard software: barns, stables and owners | C-GATE',
         'description': 'For racing yards: who is in each stable, co-owners billed by share, and owner updates with '
                        'photos, entries and results. From ' + FROM_PRICE + ' a month.',
         'heading': 'Racing yard software',
-        'intro': 'Cgate keeps your barns and your owners in one place. See who is in each stable, split each bill '
+        'intro': 'C-GATE keeps your barns and your owners in one place. See who is in each stable, split each bill '
                  'between co-owners, and send owners updates with photos, race entries and results.',
         # The picture under the heading: a barn's stables beside an owner update (topic.html).
         'visual': 'marketing/_topic_visual.html',
@@ -1018,7 +1018,7 @@ TOPIC_PAGES = {
             'bill': {'title': 'Copper Comet · November', 'note': 'Split by share',
                      'top': ('Livery £62.00 per day · 30 days (1 to 30 Nov 2026)', '£1,860.00'),
                      'rows': [('Olivia Reed', '60%', '£1,116.00'), ('James Whitlock', '40%', '£744.00')]},
-            'caption': 'An example racing yard in Cgate. Top Barn, a centre aisle barn, has 7 of its 8 stables in '
+            'caption': 'An example racing yard in C-GATE. Top Barn, a centre aisle barn, has 7 of its 8 stables in '
                        'use, with the horse\'s name in each stable. Beside it, a race update for Copper Comet waits '
                        'to be sent to both of its owners, with a photo and the yard\'s word. Its November livery of '
                        '£1,860.00 is split 60% and 40% between the two owners.',
@@ -1040,13 +1040,13 @@ TOPIC_PAGES = {
                              'A page for each owner with their horse\'s updates, with no password',
                              'Statements, overdue reminders and Xero']),
         ],
-        'steps_title': 'How a racing yard uses Cgate',
+        'steps_title': 'How a racing yard uses C-GATE',
         'steps': [
             ('Draw your barns', 'Add each barn as a courtyard, a centre aisle or a row, and number the stables. A tack '
                                 'room or a feed room can take a place in the plan.'),
-            ('Put each horse in its stable', 'Move a horse in one step, or swap two. Cgate keeps the history, and '
+            ('Put each horse in its stable', 'Move a horse in one step, or swap two. C-GATE keeps the history, and '
                                              'shows how many stables are free.'),
-            ('Keep the owners up to date', 'Each Friday Cgate drafts an update for each horse. A race entry or a '
+            ('Keep the owners up to date', 'Each Friday C-GATE drafts an update for each horse. A race entry or a '
                                            'result starts one too. Add your word and photos, then send it.'),
         ],
         # Training is built but not out: shown as coming (topic.html), with the design partner link.
@@ -1060,11 +1060,11 @@ TOPIC_PAGES = {
                    'Xero, staff and the rota'],
         'videos': ['office', 'charges'],
         'faq': [
-            ('Does Cgate do training: lots, work and the gallops?',
+            ('Does C-GATE do training: lots, work and the gallops?',
              'Training is coming very soon: lots and the lot board, each horse\'s work, and the gallops. Design '
-             'partners use it first. Race entries and results are in Cgate today, in owner updates.'),
+             'partners use it first. Race entries and results are in C-GATE today, in owner updates.'),
             ('How do owners hear about their horse?',
-             'Each Friday Cgate drafts an update for each horse from the week\'s records. A race entry, a declaration '
+             'Each Friday C-GATE drafts an update for each horse from the week\'s records. A race entry, a declaration '
              'or a result starts a draft too. The yard adds its own word and photos, then sends it. Nothing is sent '
              'by itself.'),
             ('Do co-owners get the updates and the bills?',
@@ -1073,8 +1073,8 @@ TOPIC_PAGES = {
             ('Can an owner see all their horse\'s updates in one place?',
              'Yes. Each update email has a link to the owner\'s own page, with the horse\'s updates, photos and voice '
              'notes. It needs no password, and the yard can stop the link at any time.'),
-            ('Can Cgate print the name tags for our stable doors?',
-             'Yes. Cgate fills each door tag from the horse\'s record: its name, box, breeding, age and owners, in '
+            ('Can C-GATE print the name tags for our stable doors?',
+             'Yes. C-GATE fills each door tag from the horse\'s record: its name, box, breeding, age and owners, in '
              'the racing colours of its owner, with a note for the door. Print one tag, or every tag in a barn in '
              'box order, in five sizes from C7 to A5.'),
             ('Can we show the stables as they are laid out?',
@@ -1086,9 +1086,9 @@ TOPIC_PAGES = {
              f'Every yard gets every feature, at one price for its size: {_PRICE_LINE}, plus VAT. Set-up and moving '
              f'your data in are included.'),
         ],
-        'og_image_alt': 'Cgate for racing yards: a barn\'s stables and an owner update, in an example yard.',
+        'og_image_alt': 'C-GATE for racing yards: a barn\'s stables and an owner update, in an example yard.',
         'updated': date(2026, 12, 14),
-        'cta_title': 'See your barns and owners in Cgate',
+        'cta_title': 'See your barns and owners in C-GATE',
     },
     # For polo yards (your request of 13 December 2026). All true of the app today: every pony on record, the
     # map of the fields with who is in each, moving a group in one step, turnout and field rest, barns and
@@ -1097,11 +1097,11 @@ TOPIC_PAGES = {
     # a login for each groom. Chukka and lot planning is part of Training: "Coming very soon".
     'polo-yard-software': {
         'area': 'yard', 'label': 'Polo',
-        'title': 'Polo yard software: ponies, fields and patrons | Cgate',
+        'title': 'Polo yard software: ponies, fields and patrons | C-GATE',
         'description': 'For polo yards: every pony on record, who is in each field and stable, farrier and vet due '
                        'dates, and patrons billed by the day. From ' + FROM_PRICE + ' a month.',
         'heading': 'Polo yard software',
-        'intro': 'Cgate keeps every pony, field and patron in one place. See where each pony is, keep the farrier '
+        'intro': 'C-GATE keeps every pony, field and patron in one place. See where each pony is, keep the farrier '
                  'and the vet up to date, and bill each patron from your records.',
         'visual': 'marketing/_topic_visual.html',
         # Its example yard: every name is invented. The bill: 30 days at £45.00 is £1,350.00 a pony; three ponies
@@ -1123,7 +1123,7 @@ TOPIC_PAGES = {
                      'top': ('Livery £45.00 per day · 30 days (1 to 30 Nov 2026)', '£4,050.00'),
                      'rows': [('Tango', '30 days', '£1,350.00'), ('Bonita', '30 days', '£1,350.00'),
                               ('Luna', '30 days', '£1,350.00')]},
-            'caption': 'An example polo yard in Cgate. Pony Barn, a centre aisle barn, has 7 of its 8 stables in use, '
+            'caption': 'An example polo yard in C-GATE. Pony Barn, a centre aisle barn, has 7 of its 8 stables in use, '
                        'with the pony\'s name in each stable, and its latest moves. Beside it, a quick update about '
                        'three ponies waits to be sent to their patron, Clara Vane, with a photo and the yard\'s word. '
                        'Her November livery for the three ponies is £4,050.00, £1,350.00 for each pony.',
@@ -1142,13 +1142,13 @@ TOPIC_PAGES = {
                                          'Quick updates with photos and a voice note, to every owner of the pony',
                                          'Statements, overdue reminders and Xero']),
         ],
-        'steps_title': 'How a polo yard uses Cgate',
+        'steps_title': 'How a polo yard uses C-GATE',
         'steps': [
             ('Put every pony on record', 'Add each pony with its passport, photos and owners. We move your data in '
                                          'for you.'),
             ('See where each pony is', 'Each field and barn shows its ponies. Move a group in one step when the '
                                        'season starts or ends.'),
-            ('Bill each patron from your records', 'Cgate counts each pony\'s days at its rate, adds the extras, and '
+            ('Bill each patron from your records', 'C-GATE counts each pony\'s days at its rate, adds the extras, and '
                                                    'makes each patron\'s invoice.'),
         ],
         'soon': 'Lots and the lot board, and each pony\'s work. Chukka planning is part of it. In every yard\'s price '
@@ -1160,7 +1160,7 @@ TOPIC_PAGES = {
                    'Xero, staff logins and the rota'],
         'videos': ['locations', 'office'],
         'faq': [
-            ('Does Cgate plan chukkas and lots?',
+            ('Does C-GATE plan chukkas and lots?',
              'Not yet. Training is coming very soon: lots, the lot board and each pony\'s work. Design partners '
              'use it first.'),
             ('Can we see which ponies are in each field?',
@@ -1169,7 +1169,7 @@ TOPIC_PAGES = {
              'Yes. A pony can have co-owners, each with a share. Each one\'s invoice has their share of the livery '
              'and the extras.'),
             ('Can grooms use it on their phone?',
-             'Yes. Cgate works on a phone, a tablet and a computer, and installs on the home screen. Each groom has '
+             'Yes. C-GATE works on a phone, a tablet and a computer, and installs on the home screen. Each groom has '
              'their own login, with access to suit their job.'),
             ('How do patrons hear about their ponies?',
              'Send a quick update with photos and a voice note, for one pony or many. Every owner of the pony gets '
@@ -1180,20 +1180,20 @@ TOPIC_PAGES = {
             ('Can we try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own ponies '
                                      'and patrons.'),
         ],
-        'og_image_alt': 'Cgate for polo yards: a barn\'s stables, a quick update and a patron\'s bill, in an example '
+        'og_image_alt': 'C-GATE for polo yards: a barn\'s stables, a quick update and a patron\'s bill, in an example '
                         'yard.',
         'updated': date(2026, 12, 13),
-        'cta_title': 'See your ponies and patrons in Cgate',
+        'cta_title': 'See your ponies and patrons in C-GATE',
     },
     # Owner updates, for every kind of yard (13 December 2026: "continue improving the website"). All true of
     # the app today, with Owner updates on (it is in production): docs/OWNER_UPDATES.md, sections 1 to 6.
     'horse-owner-updates': {
         'area': 'office', 'label': 'Owner updates',
-        'title': 'Horse owner updates: photos and news for every owner | Cgate',
-        'description': 'Each week Cgate drafts an update for each horse from your records. Add your word and photos, '
+        'title': 'Horse owner updates: photos and news for every owner | C-GATE',
+        'description': 'Each week C-GATE drafts an update for each horse from your records. Add your word and photos, '
                        'then send it to every owner. From ' + FROM_PRICE + ' a month.',
         'heading': 'Horse owner updates',
-        'intro': 'Owners want to hear about their horse. Each week Cgate drafts an update for each horse from what '
+        'intro': 'Owners want to hear about their horse. Each week C-GATE drafts an update for each horse from what '
                  'the yard recorded. Add your word and photos, and send it to every owner.',
         'owner_view': OWNER_VIEW, 'owner_view_first': True,
         'roles_title': 'What the yard does, and what the owner gets',
@@ -1211,7 +1211,7 @@ TOPIC_PAGES = {
                            'Nothing arrives at night: quiet hours hold it until the morning']),
         ],
         'steps': [
-            ('Cgate drafts it', 'Each Friday morning, a draft for each horse covers the last 7 days: moves, the '
+            ('C-GATE drafts it', 'Each Friday morning, a draft for each horse covers the last 7 days: moves, the '
                                 'farrier, vaccinations, worming and photos.'),
             ('You add your word', 'Read the drafts, and add your word, plans and photos. A vet visit or a large '
                                   'cost waits for your word before it can go.'),
@@ -1224,8 +1224,8 @@ TOPIC_PAGES = {
                    'Share from your phone when an owner has no email'],
         'videos': ['office'],
         'faq': [
-            ('Does Cgate send updates by itself?',
-             'No. Cgate drafts them. A person reads each one and sends it.'),
+            ('Does C-GATE send updates by itself?',
+             'No. C-GATE drafts them. A person reads each one and sends it.'),
             ('What goes in the weekly draft?',
              'The last 7 days from your records: moves, the farrier, vaccinations, worming and photos. A vet visit, '
              'a new condition or a large cost waits for your own word, and the amount is not in the text.'),
@@ -1241,7 +1241,7 @@ TOPIC_PAGES = {
             ('What does it cost?',
              f'Owner updates are in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
         ],
-        'og_image_alt': 'Cgate: horse owner updates. The update email and the owner\'s own page, in an example yard.',
+        'og_image_alt': 'C-GATE: horse owner updates. The update email and the owner\'s own page, in an example yard.',
         'updated': date(2026, 12, 13),
         'cta_title': 'See an owner update from your own yard',
     },
@@ -1252,21 +1252,21 @@ TOPIC_PAGES = {
     # through a month (docs/OWNERSHIP_WITH_DATES_PLAN.md is not built).
     'horse-co-ownership-billing': {
         'area': 'office', 'label': 'Co-owners',
-        'title': 'Billing co-owners of a horse: split livery by share | Cgate',
+        'title': 'Billing co-owners of a horse: split livery by share | C-GATE',
         'description': 'Split each horse\'s livery and extras between its co-owners by share. Each owner gets their '
                        'own invoice, and every penny is billed. From ' + FROM_PRICE + ' a month.',
         'heading': 'Billing co-owners of a horse',
-        'intro': 'A horse with two or more owners needs each bill split the same way, every month. Cgate splits the '
+        'intro': 'A horse with two or more owners needs each bill split the same way, every month. C-GATE splits the '
                  'livery and the extras by each owner\'s share, and makes each owner their own invoice.',
         'steps': [
             ('Set each owner\'s share', 'Add the owners of the horse, each with a percentage, and choose the main '
                                        'contact.'),
-            ('Record the month', 'Cgate counts the livery days. Staff add extras from the yard, and the office '
+            ('Record the month', 'C-GATE counts the livery days. Staff add extras from the yard, and the office '
                                  'checks them.'),
             ('Make the invoices', 'Each owner gets their own invoice, with their share of the livery and the extras. '
                                   'Send them all at once, and to Xero.'),
         ],
-        'compare_title': 'A spreadsheet, or Cgate',
+        'compare_title': 'A spreadsheet, or C-GATE',
         'compare': [
             ('Work out each owner\'s share', 'A formula for each horse, checked each month',
              'Set the shares once. Each invoice uses them'),
@@ -1296,9 +1296,9 @@ TOPIC_PAGES = {
             ('What does it cost?',
              f'Co-owner billing is in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
         ],
-        'og_image_alt': 'Cgate: billing co-owners of a horse. The Owners screen, in an example yard.',
+        'og_image_alt': 'C-GATE: billing co-owners of a horse. The Owners screen, in an example yard.',
         'updated': date(2026, 12, 13),
-        'cta_title': 'See your co-owned horses billed in Cgate',
+        'cta_title': 'See your co-owned horses billed in C-GATE',
     },
 }
 

@@ -85,7 +85,7 @@ test('a message that cannot be read still shows a notification', () => {
     // A phone stops the messages of an app that shows nothing for one.
     for (const data of [null, undefined, 'text', 7]) {
         const what = notice(data, CONFIG);
-        assert.equal(what.title, 'Cgate');
+        assert.equal(what.title, 'C-GATE');
         assert.deepEqual(what.options, { body: '', icon: '/static/icons/icon-192.png', data: { url: '/' } });
         assert.equal(what.count, null);
     }

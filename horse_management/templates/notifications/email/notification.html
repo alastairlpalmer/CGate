@@ -4,10 +4,10 @@
 {% block content %}
     <p>Hello {{ user.first_name|default:user.username }},</p>
     <p><strong>{{ title }}</strong>{% if body %}<br>{{ body }}{% endif %}</p>
-    {% if link %}<p><a href="{{ link }}">Open it in Cgate</a></p>{% endif %}
+    {% if link %}<p><a href="{{ link }}">Open it in C-GATE</a></p>{% endif %}
 {% endblock %}
 
 {% block footer %}
     You get this email because you turned on email for this kind of notification.
-    To change that, open Cgate, then your profile, then Notifications.
+    To change that, open C-GATE, then your profile, then Notifications.
 {% endblock %}

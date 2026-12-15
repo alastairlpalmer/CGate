@@ -1,8 +1,8 @@
 {% extends "marketing/base.html" %}
 {% load cache_bust marketing_search static %}
 {% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">{% endblock %}
-{% block title %}Livery yard management software | Cgate{% endblock %}
-{% block og_title %}Livery yard management software | Cgate{% endblock %}
+{% block title %}Livery yard management software | C-GATE{% endblock %}
+{% block og_title %}Livery yard management software | C-GATE{% endblock %}
 {% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block og_description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
@@ -27,7 +27,7 @@
         {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
         <p class="mt-3 text-sm text-charcoal-light sm:mt-4">Free {{ trial_days }}-day trial · We set you up and move your data in · {{ notice }}'s notice</p>
         {# For racing yards: their barns and their owners (your request of 13 December 2026). #}
-        <p class="mt-1 text-sm"><a href="{% url 'marketing:topic-racing-yard-software' %}" class="mk-link inline-flex min-h-11 items-center">Run a racing yard? See your barns and owners in Cgate</a></p>
+        <p class="mt-1 text-sm"><a href="{% url 'marketing:topic-racing-yard-software' %}" class="mk-link inline-flex min-h-11 items-center">Run a racing yard? See your barns and owners in C-GATE</a></p>
     </div>
     <div class="mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
 </section>
@@ -72,16 +72,16 @@
 {# ── "See it working" by role (your request of 15 December 2026): yard staff, the trainer or manager and the office, then the invoices and the update go out (_flow.html, content.FLOW). ── #}
 {% include "marketing/_flow.html" %}
 
-{# ── In the yard, on your phone (your request of 11 December 2026): the words, and Cgate's own phone screens playing (_on_the_move.html, content.MOBILE). Its id stays "features": "Skip the demos" goes here. ── #}
+{# ── In the yard, on your phone (your request of 11 December 2026): the words, and C-GATE's own phone screens playing (_on_the_move.html, content.MOBILE). Its id stays "features": "Skip the demos" goes here. ── #}
 {% include "marketing/_on_the_move.html" %}
 
-{# ── A horse CRM: what Cgate does for a yard (content.RESULTS, as on About) ── #}
+{# ── A horse CRM: what C-GATE does for a yard (content.RESULTS, as on About) ── #}
 <section id="about" class="scroll-mt-16 bg-white" aria-labelledby="about-title">
     <div class="mk-container mk-section grid gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
         <div data-reveal>
             <h2 id="about-title" class="mk-h2">A horse CRM for your whole yard</h2>
-            <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. Cgate keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
-            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
+            <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. C-GATE keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
+            <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built C-GATE</a>
             {% include "marketing/_pedigree_build.html" %}
         </div>
         <div class="grid gap-x-10 gap-y-5 sm:grid-cols-2 sm:gap-y-8" data-reveal-group>

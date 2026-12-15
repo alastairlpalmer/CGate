@@ -218,15 +218,15 @@ class PageHeadTests(TestCase):
 
     def test_each_page_has_its_title_and_the_same_og_title(self):
         titles = {
-            '/': 'Livery yard management software | Cgate',
-            '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
-            '/contact/': 'Get in touch | Cgate',
-            '/about/': 'About Cgate: a horse CRM, built by those doing it | Cgate',
-            '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
-            '/features/manage/': 'Training and breeding records for a yard | Cgate',
-            '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
-            '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | Cgate',
-            '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
+            '/': 'Livery yard management software | C-GATE',
+            '/pricing/': 'Pricing: livery yard software from £39 a month | C-GATE',
+            '/contact/': 'Get in touch | C-GATE',
+            '/about/': 'About C-GATE: a horse CRM, built by those doing it | C-GATE',
+            '/features/yard/': 'Livery yard records: horses, fields, health and feed | C-GATE',
+            '/features/manage/': 'Training and breeding records for a yard | C-GATE',
+            '/features/office/': 'Livery invoicing, owners, charges and staff | C-GATE',
+            '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | C-GATE',
+            '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | C-GATE',
         }
         for path, title in titles.items():
             html = self.html(path)
@@ -288,7 +288,7 @@ class PageHeadTests(TestCase):
         self.assertEqual(json.loads(blocks[0]), {
             '@context': 'https://schema.org',
             '@type': 'Organization',
-            'name': 'Cgate',
+            'name': 'C-GATE',
             'url': 'https://c-gate.app/',
             'logo': 'https://c-gate.app/static/icons/icon-512.png',
             'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',

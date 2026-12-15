@@ -77,7 +77,7 @@
         var options = { body: data.body ? String(data.body) : '', icon: config.icon, data: { url: url } };
         if (data.tag) options.tag = String(data.tag);
         return {
-            title: data.title ? String(data.title) : 'Cgate',
+            title: data.title ? String(data.title) : 'C-GATE',
             options: options,
             // The count for the app's icon; null leaves the icon as it is.
             count: typeof data.badge === 'number' && data.badge >= 0 ? data.badge : null,

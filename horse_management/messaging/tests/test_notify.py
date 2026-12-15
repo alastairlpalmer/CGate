@@ -56,7 +56,7 @@ class EventTests(NotifyCase):
         self.assertTrue(chat['text'].startswith('Ida arrived\n'))
         note = Notification.objects.get(recipient=self.groom)
         self.assertEqual(chat['reply_markup']['inline_keyboard'], [[{
-            'text': 'Open in Cgate',
+            'text': 'Open in C-GATE',
             'url': 'https://yard.example' + reverse('notification_open', args=[note.pk]),
         }]])
         # No phone: no request to a push service.

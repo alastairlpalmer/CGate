@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}Cgate: livery yard management{% endblock %}</title>
+    <title>{% block title %}C-GATE: livery yard management{% endblock %}</title>
     <meta name="description" content="{% block description %}Yard management software for UK yards: horse records, health reminders, fields, owner invoices and Xero.{% endblock %}">
     {# No app script bundle, htmx or Alpine on these pages: CSS and one small script only. #}
     <link rel="stylesheet" href="{% static_v 'css/marketing.css' %}">
@@ -15,9 +15,9 @@
     {% main_url request.path as page_url %}
     <link rel="canonical" href="{{ page_url }}">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Cgate">
+    <meta property="og:site_name" content="C-GATE">
     {# A page that sets its own title sets og_title to the same words. #}
-    <meta property="og:title" content="{% block og_title %}Cgate: livery yard management{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}C-GATE: livery yard management{% endblock %}">
     <meta property="og:description" content="{% block og_description %}Yard management software for UK yards: horse records, health reminders, fields, owner invoices and Xero.{% endblock %}">
     <meta property="og:url" content="{{ page_url }}">
     {# The share picture: made by tools/og_image/, 1200 x 630. A page can name its own (og_image, og_image_alt). #}
@@ -25,12 +25,12 @@
     <meta property="og:image" content="{% main_url og_image_url %}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="{{ og_image_alt|default:'Cgate: yard management software for UK yards. Horses, health, fields and invoices.' }}">
+    <meta property="og:image:alt" content="{{ og_image_alt|default:'C-GATE: yard management software for UK yards. Horses, health, fields and invoices.' }}">
     <meta name="twitter:card" content="summary_large_image">
     {% block structured_data %}{% endblock %}
     {% site_verification %}
     <meta name="theme-color" content="#1E4A4C">
-    {# The Cgate favicon files (brand pack): a heavier line, so the mark stays clear when small. #}
+    {# The C-GATE favicon files (brand pack): a heavier line, so the mark stays clear when small. #}
     <link rel="icon" type="image/svg+xml" href="{% static 'icons/favicon.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'icons/favicon-16.png' %}">

@@ -16,12 +16,12 @@ data-hd-* are the script's hooks; .is-current, .is-active and .is-off are
 the states it changes (marketing.input.css, "The Home hero's demo").
 {% endcomment %}
 <figure class="mx-auto w-full max-w-[580px]" data-hero-demo>
-    <figcaption class="sr-only">An example yard in Cgate: {{ hero_dashboard.metrics.0.1 }} horses, {{ hero_dashboard.metrics.1.1 }} health jobs due and {{ hero_dashboard.metrics.2.1 }} unbilled. Each horse shows its owner, where it is and what's next. {{ hero_horse.name }}'s page is opened, and the farrier visit is added as a charge of {{ hero_horse.charge_amount }} for {{ hero_horse.owner }}. Then the month's invoices are made: {{ hero_invoice.horse }}'s {{ hero_invoice.month }} invoice, {{ hero_invoice.total }}, is emailed to her and sent to Xero, where it is marked paid.</figcaption>
+    <figcaption class="sr-only">An example yard in C-GATE: {{ hero_dashboard.metrics.0.1 }} horses, {{ hero_dashboard.metrics.1.1 }} health jobs due and {{ hero_dashboard.metrics.2.1 }} unbilled. Each horse shows its owner, where it is and what's next. {{ hero_horse.name }}'s page is opened, and the farrier visit is added as a charge of {{ hero_horse.charge_amount }} for {{ hero_horse.owner }}. Then the month's invoices are made: {{ hero_invoice.horse }}'s {{ hero_invoice.month }} invoice, {{ hero_invoice.total }}, is emailed to her and sent to Xero, where it is marked paid.</figcaption>
     <div aria-hidden="true">
         {# The app #}
         <div class="relative overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]" data-hd-window>
             <div class="flex items-center justify-between gap-3 border-b border-charcoal/10 px-4 py-2.5">
-                <span class="flex items-center">{% include "marketing/_logo.html" with cls="h-5 w-auto" %}<span class="sr-only">Cgate</span></span>
+                <span class="flex items-center">{% include "marketing/_logo.html" with cls="h-5 w-auto" %}<span class="sr-only">C-GATE</span></span>
                 <span class="truncate text-xs text-charcoal-light">{{ hero_dashboard.yard }}</span>
             </div>
             <div class="flex">

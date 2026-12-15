@@ -47,7 +47,7 @@ def _support_staff_only(request):
 
 @login_required
 def support_page(request):
-    """Cgate staff: the yards, and a form to open one for support."""
+    """C-GATE staff: the yards, and a form to open one for support."""
     from django.shortcuts import render
 
     from . import support

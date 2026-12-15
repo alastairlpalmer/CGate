@@ -23,7 +23,7 @@ class SiteOnTests(TestCase):
 
     def test_the_privacy_page_links_a_visitor_back_to_home(self):
         # The footer of every public page links to it (Privacy, Cookies).
-        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to Cgate home</a>',
+        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to C-GATE home</a>',
                       self.client.get(reverse('privacy_policy')).content.decode())
 
     def test_a_signed_in_user_at_the_root_gets_the_dashboard(self):
@@ -115,7 +115,7 @@ class SiteOnTests(TestCase):
         from .content import CONTACT_SUPPORT
 
         page = self.client.get('/contact/').content.decode()
-        self.assertIn('We make the move to Cgate easy', page)
+        self.assertIn('We make the move to C-GATE easy', page)
         for _icon, title, _line in CONTACT_SUPPORT:
             self.assertIn(title, page)
         self.assertNotIn('What happens next', page)
@@ -174,7 +174,7 @@ class SiteOnTests(TestCase):
             self.assertIn(f'alt="{escape(alt)}"', html)
         self.assertNotIn('<figcaption', html)
         # Live numbers from our own yard: an empty yard has none above 0, so the section is not shown.
-        self.assertNotIn('Live from our own yard on Cgate', html)
+        self.assertNotIn('Live from our own yard on C-GATE', html)
         self.assertNotIn('_page_intro', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
@@ -188,7 +188,7 @@ class SiteOnTests(TestCase):
             self.assertIn(f'id="{key}"', html)
         # Racing yards (13 December 2026): the hero links to their page, and no demo shows Training as out.
         self.assertIn('href="/racing-yard-software/"', html)
-        self.assertIn('Run a racing yard? See your barns and owners in Cgate', html)
+        self.assertIn('Run a racing yard? See your barns and owners in C-GATE', html)
         self.assertNotIn('lot board', html.lower())
         self.assertIn('2 owner updates to send', html)
         # "In the yard, on your phone" (your request of 11 December 2026) is in place of Yard and Office and
@@ -214,7 +214,7 @@ class SiteOnTests(TestCase):
         # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
         # charge added to Pip, then one invoice out of it, to the owner and to Xero, in words for a
         # screen reader too.
-        self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
+        self.assertIn("An example yard in C-GATE: 24 horses, 3 health jobs due", html)
         self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
         self.assertIn('Add a charge for Pip', html)
         # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
@@ -302,17 +302,17 @@ class SiteOnTests(TestCase):
         self.assertEqual(stats['sites'], 2)       # Meadow End has no horses: it is not counted.
         self.assertEqual(stats['barn'], 1)        # One barn: "barn", not "barns".
         self.assertEqual(stats['fields'], 2)      # Every field, also the spare one with no horses.
-        self.assertEqual(stats['horses on Cgate'], 3)  # Every horse ever, also the one that left.
+        self.assertEqual(stats['horses on C-GATE'], 3)  # Every horse ever, also the one that left.
         self.assertEqual(stats['owner'], 1)
-        # No health records and no invoices yet: a 0 does not show that Cgate is in use, so it is not shown.
+        # No health records and no invoices yet: a 0 does not show that C-GATE is in use, so it is not shown.
         self.assertNotIn('health records', stats)
         self.assertNotIn('invoices generated', stats)
         html = self.client.get(reverse('marketing:about')).content.decode()
-        self.assertIn('Live from our own yard on Cgate', html)
+        self.assertIn('Live from our own yard on C-GATE', html)
         # Where the numbers come from, and how old they can be (the cache is one hour).
         self.assertIn('Counted from our live database. Updated every hour.', html)
         self.assertIn('data-count="3">3</span><span', html)
-        for words in ('sites', 'barn', 'fields', 'horses on Cgate', 'owner'):
+        for words in ('sites', 'barn', 'fields', 'horses on C-GATE', 'owner'):
             self.assertIn(f'>{words}</span>', html)
         cache.delete(CACHE_KEY)
 
@@ -372,13 +372,13 @@ class SiteOnTests(TestCase):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
         html = self.client.get(reverse('marketing:pricing')).content.decode()
         header = html.split('</header>', 1)[0]
-        open_app = re.search(r'<a href="/" class="([^"]*)">Open Cgate</a>', header).group(1).split()
+        open_app = re.search(r'<a href="/" class="([^"]*)">Open C-GATE</a>', header).group(1).split()
         self.assertNotIn('hidden', open_app)                                # on a phone too
         self.assertNotIn('>Sign in</a>', header)
 
     def test_the_sign_in_page_links_back_home(self):
         html = self.client.get(reverse('login')).content.decode()
-        self.assertIn('Back to Cgate home', html)
+        self.assertIn('Back to C-GATE home', html)
 
     def test_the_pages_only_answer_get(self):
         self.assertEqual(self.client.post(reverse('marketing:pricing')).status_code, 405)
@@ -401,8 +401,8 @@ class SiteOffTests(TestCase):
             self.assertEqual(self.client.get(reverse(name)).status_code, 404, name)
 
     def test_the_sign_in_page_has_no_home_link(self):
-        self.assertNotIn('Back to Cgate home', self.client.get(reverse('login')).content.decode())
-        self.assertNotIn('Back to Cgate home', self.client.get(reverse('privacy_policy')).content.decode())
+        self.assertNotIn('Back to C-GATE home', self.client.get(reverse('login')).content.decode())
+        self.assertNotIn('Back to C-GATE home', self.client.get(reverse('privacy_policy')).content.decode())
 
 
 GOOD_POST = {
@@ -471,7 +471,7 @@ class ContactFormTests(TestCase):
         from .models import ContactMessage
 
         html = self.client.get(reverse('marketing:contact')).content.decode()
-        self.assertIn('How did you find Cgate? (optional)', html)
+        self.assertIn('How did you find C-GATE? (optional)', html)
         self.assertIn('<option value="" selected>Choose one</option>', html)
         self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertEqual(ContactMessage.objects.get().found_via, '')
@@ -826,7 +826,7 @@ class FeaturePageTests(TestCase):
         found = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html('yard'), re.S)
         films = json.loads(found.group(1))
         self.assertEqual([film['name'] for film in films],
-                         ['Locations in Cgate', 'Horses in Cgate', 'Health in Cgate', 'A horse comes back in Cgate'])
+                         ['Locations in C-GATE', 'Horses in C-GATE', 'Health in C-GATE', 'A horse comes back in C-GATE'])
         self.assertEqual(films[0]['@type'], 'VideoObject')
         self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/locations.mp4')
         self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/locations.jpg'))
@@ -1087,9 +1087,9 @@ class TopicPageTests(TestCase):
         for title, _look_for, in_cgate in page['checklist']:
             self.assertIn(escape(title), html)
             self.assertIn(escape(in_cgate), html)
-        self.assertIn('When Cgate is not the right choice', html)
-        self.assertIn('Cgate links to Xero only.', html)
-        self.assertIn('Cgate does not do bookings.', html)
+        self.assertIn('When C-GATE is not the right choice', html)
+        self.assertIn('C-GATE links to Xero only.', html)
+        self.assertIn('C-GATE does not do bookings.', html)
         self.assertIn('£39 a month up to 30 horses, £149 for 31 to 99 and £279 for 100 or more, plus VAT.', html)
         self.assertIn('href="/features/yard/"', html)  # "Everything in Yard"
 
@@ -1099,13 +1099,13 @@ class TopicPageTests(TestCase):
         html = self.client.get('/livery-yard-spreadsheet/').content.decode()
         self.assertIn('Which one fits your yard', html)
         self.assertIn('Moving from a spreadsheet', html)
-        self.assertIn('>In Cgate</th>', html)
+        self.assertIn('>In C-GATE</th>', html)
         for task, sheet, cgate in TOPIC_PAGES['livery-yard-spreadsheet']['compare']:
             self.assertIn(f'sm:py-3">{escape(task)}</th>', html)
             self.assertIn(escape(sheet), html)
             self.assertIn(escape(cgate), html)
         self.assertNotIn('Who does what', html)
-        self.assertNotIn('When Cgate is not the right choice', html)
+        self.assertNotIn('When C-GATE is not the right choice', html)
 
     def test_the_racing_page_shows_barns_and_owners(self):
         # Your request of 13 December 2026: a racing yard's focus is its barns and its owners. Training stays
@@ -1167,7 +1167,7 @@ class TopicPageTests(TestCase):
         for pony, days, amount in example['bill']['rows']:
             self.assertIn(escape(pony), html)
         self.assertIn(escape(example['caption']), html)
-        self.assertIn('Does Cgate plan chukkas and lots?', html)
+        self.assertIn('Does C-GATE plan chukkas and lots?', html)
         self.assertIn('Coming very soon', html)
         self.assertNotIn('What your owners see', html)  # that one is the racing example
         # Linked from the other search pages and the footer.
@@ -1184,7 +1184,7 @@ class TopicPageTests(TestCase):
             for point in points:
                 self.assertIn(escape(point), html)
         self.assertIn('Nothing is sent until you send it', html)
-        self.assertIn('No. Cgate drafts them. A person reads each one and sends it.', html)
+        self.assertIn('No. C-GATE drafts them. A person reads each one and sends it.', html)
         self.assertIn('What your owners see', html)  # the email and the owner's page
         # The Office page lists it under Read next.
         office = self.client.get(reverse('marketing:feature', args=['office'])).content.decode()
@@ -1197,7 +1197,7 @@ class TopicPageTests(TestCase):
 
         page = TOPIC_PAGES['horse-co-ownership-billing']
         html = self.client.get('/horse-co-ownership-billing/').content.decode()
-        self.assertIn('A spreadsheet, or Cgate', html)
+        self.assertIn('A spreadsheet, or C-GATE', html)
         for task, sheet, cgate in page['compare']:
             self.assertIn(escape(task), html)
             self.assertIn(escape(cgate), html)
@@ -1207,7 +1207,7 @@ class TopicPageTests(TestCase):
         self.assertIn('href="/horse-co-ownership-billing/"', office)
 
     def test_your_data_says_how_records_are_kept_safe(self):
-        # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
+        # Your request of 13 December 2026: a page on how C-GATE keeps a yard's data safe. Only what the app does
         # today: no hosting region, no certifications, no security.txt (not live).
         from .content import YOUR_DATA
 
@@ -1245,7 +1245,7 @@ class TopicPageTests(TestCase):
         self.assertIn('Olivia Reed and James Whitlock', html)
         self.assertIn('background: #2346B8', html)  # The header: royal blue, the main colour of the silks.
         self.assertIn(f'bay filly · {timezone.localdate().year - 2023}yo', html)
-        self.assertIn(escape('Can Cgate print the name tags for our stable doors?'), html)
+        self.assertIn(escape('Can C-GATE print the name tags for our stable doors?'), html)
         self.assertIn(escape(DOOR_TAG['caption']), html)
         # Only the racing page has it.
         for path in ('/polo-yard-software/', '/horse-owner-updates/'):
@@ -1283,15 +1283,15 @@ class TopicPageTests(TestCase):
 
     def test_the_xero_page_says_xero_only(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
-        self.assertIn('Not today. Cgate works with Xero only.', html)
+        self.assertIn('Not today. C-GATE works with Xero only.', html)
 
     def test_the_xero_page_says_cgate_is_the_yard_side_not_the_accounts(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
-        self.assertIn('Cgate is not accounting software.', html)
+        self.assertIn('C-GATE is not accounting software.', html)
         self.assertIn('Who does what', html)
-        self.assertIn(escape("Cgate: the yard's side"), html)
+        self.assertIn(escape("C-GATE: the yard's side"), html)
         self.assertIn('Xero: your accounts', html)
-        self.assertIn('Is Cgate accounting software?', html)
+        self.assertIn('Is C-GATE accounting software?', html)
 
     def test_the_pages_link_to_each_other_and_from_office(self):
         xero = self.client.get('/xero-for-livery-yards/').content.decode()

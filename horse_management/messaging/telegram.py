@@ -26,13 +26,13 @@ logger = logging.getLogger(__name__)
 API = 'https://api.telegram.org'
 TIMEOUT = 10
 DOWNLOAD_TIMEOUT = 30
-# The Bot API gives a bot no file larger than 20 MB. Cgate makes a large
+# The Bot API gives a bot no file larger than 20 MB. C-GATE makes a large
 # photo smaller before it checks the size (core.photos.check_upload).
 MAX_FILE_BYTES = 20 * 1024 * 1024
 # Messages in one minute from one account. More are ignored.
 MESSAGES_A_MINUTE = 40
 
-UNSUPPORTED = 'Send a photo, a text or a document (PDF, Word). Cgate cannot take a voice note or a video yet.'
+UNSUPPORTED = 'Send a photo, a text or a document (PDF, Word). C-GATE cannot take a voice note or a video yet.'
 GROUP = 'Send me a direct message. I do not work in a group yet.'
 
 
@@ -99,7 +99,7 @@ def set_webhook(url):
     call('setMyCommands', {'commands': [
         {'command': 'help', 'description': 'What you can send'},
         {'command': 'cancel', 'description': 'Stop a record that is not saved'},
-        {'command': 'stop', 'description': 'Remove the link to Cgate'},
+        {'command': 'stop', 'description': 'Remove the link to C-GATE'},
     ]})
     return ''
 
@@ -108,7 +108,7 @@ def fetch_file(file_id):
     """The bytes and name of a file a person sent. For ``capture.press``."""
     info = call('getFile', {'file_id': file_id})
     if not info or not info.get('file_path'):
-        raise capture.FetchError('Cgate could not get the photo from Telegram.')
+        raise capture.FetchError('C-GATE could not get the photo from Telegram.')
     if (info.get('file_size') or 0) > MAX_FILE_BYTES:
         raise capture.FetchError('This file is too large.')
     path = info['file_path']
@@ -125,7 +125,7 @@ def fetch_file(file_id):
             chunks.append(chunk)
     except requests.RequestException as error:
         logger.warning('Telegram file download failed: %s', type(error).__name__)
-        raise capture.FetchError('Cgate could not get the photo from Telegram.') from None
+        raise capture.FetchError('C-GATE could not get the photo from Telegram.') from None
     return b''.join(chunks), posixpath.basename(path) or 'photo.jpg'
 
 
@@ -224,7 +224,7 @@ def _linked_message(link, message, command, text):
         count = capture.cancel_open(link)
         return capture.Reply('Cancelled. Nothing is saved.' if count else 'There is nothing to cancel.')
     if text.startswith('/'):
-        return capture.Reply(f'{capture.HELP}\n\n/cancel stops a thing that is not saved. /stop removes the link to Cgate.')
+        return capture.Reply(f'{capture.HELP}\n\n/cancel stops a thing that is not saved. /stop removes the link to C-GATE.')
     ref = f"{(message.get('chat') or {}).get('id')}:{message.get('message_id')}"
     photos = message.get('photo')
     if isinstance(photos, list) and photos and isinstance(photos[-1], dict):

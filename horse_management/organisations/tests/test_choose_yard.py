@@ -306,7 +306,7 @@ class AddExistingPersonTests(YardTestCase):
     def test_no_password_is_set_for_them(self):
         response = self.post(password1='taken-over-77', password2='taken-over-77')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'already has a Cgate sign-in')
+        self.assertContains(response, 'already has a C-GATE sign-in')
         self.ann.refresh_from_db()
         self.assertTrue(self.ann.check_password('pw'))
         self.assertFalse(Membership.objects.filter(user=self.ann, organisation=self.yard_b).exists())

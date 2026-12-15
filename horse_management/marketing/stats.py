@@ -1,7 +1,7 @@
-"""Live numbers from our own yard on Cgate, for the About page.
+"""Live numbers from our own yard on C-GATE, for the About page.
 
 Your request of 11 December 2026: show our real numbers, so the page shows
-that Cgate is in use and growing. One install serves one yard today
+that C-GATE is in use and growing. One install serves one yard today
 (organisations), so every count is our own yard. The numbers are counted
 again once an hour (the cache), so the page stays fast.
 """
@@ -35,7 +35,7 @@ def _count():
         (sites, 'sites', 'site'),
         (Location.objects.active().barns().count(), 'barns', 'barn'),
         (Location.objects.active().fields().count(), 'fields', 'field'),
-        (Horse.objects.count(), 'horses on Cgate', 'horse on Cgate'),
+        (Horse.objects.count(), 'horses on C-GATE', 'horse on C-GATE'),
         (Owner.objects.count(), 'owners', 'owner'),
         (health, 'health records', 'health record'),
         (Invoice.objects.count(), 'invoices generated', 'invoice generated'),
@@ -45,7 +45,7 @@ def _count():
 def about_stats():
     """(number, words) for each live number above 0, or [] when the database cannot answer.
 
-    A 0 does not show that Cgate is in use, so a number is shown only when it is above 0.
+    A 0 does not show that C-GATE is in use, so a number is shown only when it is above 0.
     """
     stats = cache.get(CACHE_KEY)
     if stats is None:

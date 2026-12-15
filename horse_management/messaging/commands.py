@@ -104,7 +104,7 @@ def new(link, text, message_ref):
         return feed.new(link, text, message_ref)
     reply = handler(link, rest, message_ref)
     if reply is None and len(words) <= SHORT:
-        return _reply(f'Cgate did not understand this. The formats are:\n{FORMATS}')
+        return _reply(f'C-GATE did not understand this. The formats are:\n{FORMATS}')
     return reply
 
 
@@ -117,7 +117,7 @@ def _where(link, name, message_ref):
     if re.fullmatch(r'is\s+.+', name, re.I):
         name = name[2:].strip()
     if not _may(link.user, 'horses'):
-        return _reply('Your role in Cgate cannot see horses.')
+        return _reply('Your role in C-GATE cannot see horses.')
     found = _find_horses(name)
     if not found:
         if len(name.split()) >= SHORT:
@@ -166,7 +166,7 @@ def _due(link, rest, message_ref):
     if len(rows) > DUE_ROWS:
         lines.append(f'and {len(rows) - DUE_ROWS} more')
     address = absolute_url(reverse('dashboard') + '?notifications=action') or ''
-    buttons = [[('Open in Cgate', address)]] if address.startswith('https://') else []
+    buttons = [[('Open in C-GATE', address)]] if address.startswith('https://') else []
     return _reply('\n'.join(lines), buttons)
 
 
@@ -175,7 +175,7 @@ def _field(link, name, message_ref):
         return None
     user = link.user
     if not _may(user, 'locations'):
-        return _reply('Your role in Cgate cannot see locations.')
+        return _reply('Your role in C-GATE cannot see locations.')
     found = feed._find(name)
     if not found and len(name.split()) >= SHORT:
         return None     # a note that starts with "Field"
@@ -232,7 +232,7 @@ def _weight(link, rest, message_ref):
     except InvalidOperation:
         return None
     if not can_record_weight(link.user):
-        return _reply('Your role in Cgate cannot record a weight. Speak to an administrator of your yard.')
+        return _reply('Your role in C-GATE cannot record a weight. Speak to an administrator of your yard.')
     if not MIN_KG <= kg <= MAX_KG:
         return _reply(f'The weight must be from {MIN_KG} kg to {MAX_KG} kg. Nothing is saved.')
     horse, problem = _one(_find_horses(name), 'horse', name)
@@ -282,7 +282,7 @@ def _move(link, rest, message_ref):
     if len(rest.split()) < 2:
         return None
     if not can_move(link.user):
-        return _reply('Your role in Cgate cannot move a horse. Speak to an administrator of your yard.')
+        return _reply('Your role in C-GATE cannot move a horse. Speak to an administrator of your yard.')
     horse_name, place_name = _split(rest)
     if not _find_horses(horse_name) and len(rest.split()) > SHORT - 1:
         return None
@@ -294,7 +294,7 @@ def _move(link, rest, message_ref):
         return problem
     current = horse.current_placement
     if current is None:
-        return _reply(f'{horse.name} has no stay on the yard now. Log the arrival in Cgate. Nothing is saved.')
+        return _reply(f'{horse.name} has no stay on the yard now. Log the arrival in C-GATE. Nothing is saved.')
     if current.location_id == place.pk:
         return _reply(f'{horse.name} is in {place.name} already. Nothing is saved.')
     capture = _capture(link, Capture.Kind.MOVE, message_ref, f'move {rest}', horse=horse, location=place)
@@ -343,7 +343,7 @@ def _save_weight(capture):
     from health.models import HorseMeasurement
 
     if not can_record_weight(capture.link.user):
-        return _reply('Your role in Cgate cannot record a weight now. Nothing is saved.', replace=True)
+        return _reply('Your role in C-GATE cannot record a weight now. Nothing is saved.', replace=True)
     row = HorseMeasurement.objects.create(
         horse=capture.horse, date=_day(capture), weight_kg=capture.quantity, notes=_sender(capture),
         organisation_id=capture.organisation_id,
@@ -355,7 +355,7 @@ def _save_move(capture):
     from core.services import PlacementService
 
     if not can_move(capture.link.user):
-        return _reply('Your role in Cgate cannot move a horse now. Nothing is saved.', replace=True)
+        return _reply('Your role in C-GATE cannot move a horse now. Nothing is saved.', replace=True)
     horse, place = capture.horse, capture.location
     if place is None or place.is_archived:
         return _cancel(capture, 'This field is not in use now. Nothing is saved.')
@@ -365,7 +365,7 @@ def _save_move(capture):
             placement = PlacementService.move_horse(
                 horse, new_location=place, move_date=day, notes=_sender(capture))
     except ValidationError as error:
-        return _cancel(capture, f"Cgate cannot make this move: {' '.join(error.messages)} Nothing is saved.")
+        return _cancel(capture, f"C-GATE cannot make this move: {' '.join(error.messages)} Nothing is saved.")
     except IntegrityError:
         return _cancel(capture, 'This move clashed with a different change to the horse. Nothing is saved.')
     return _saved(
@@ -380,27 +380,27 @@ def undo(capture):
     from .capture import UNDO_HOURS
 
     if capture.saved_at < timezone.now() - timedelta(hours=UNDO_HOURS):
-        return _reply(f'Undo stops after {UNDO_HOURS} hours. Change it in Cgate.', notice=True)
+        return _reply(f'Undo stops after {UNDO_HOURS} hours. Change it in C-GATE.', notice=True)
     data = capture.data or {}
     name = capture.horse.name if capture.horse else 'the horse'
     if capture.kind == Capture.Kind.WEIGHT:
         from health.models import HorseMeasurement
 
         if not can_record_weight(capture.link.user):
-            return _reply('Your role in Cgate cannot do this now.', notice=True)
+            return _reply('Your role in C-GATE cannot do this now.', notice=True)
         HorseMeasurement.objects.filter(pk=data.get('measurement'), horse=capture.horse).delete()
         text = f'Undone. The weight of {name} is removed.'
     else:
         from core.services import PlacementService
 
         if not can_move(capture.link.user):
-            return _reply('Your role in Cgate cannot do this now.', notice=True)
+            return _reply('Your role in C-GATE cannot do this now.', notice=True)
         restored, failed, _gone = PlacementService.undo_move_group(
             [data.get('placement')], destination_id=data.get('destination'),
             move_date=date.fromisoformat(data['day']),
         )
         if failed:
-            return _reply(f'Not put back: {failed[0][1]} Change it in Cgate.'[:200], notice=True)
+            return _reply(f'Not put back: {failed[0][1]} Change it in C-GATE.'[:200], notice=True)
         where = f' in {restored[0].location.name}' if restored else ''
         text = f'Undone. {name} is back{where}.'
     capture.state = Capture.State.UNDONE

@@ -29,7 +29,7 @@ CLOSED = Organisation.Status.CLOSED
 
 
 def staff_user(username='staff'):
-    """Cgate platform staff: a superuser in no yard."""
+    """C-GATE platform staff: a superuser in no yard."""
     staff = User.objects.create_superuser(username, f'{username}@cgate.example', 'pw')
     Membership.objects.filter(user=staff).delete()
     return staff
@@ -83,7 +83,7 @@ class PausedYardTests(TestCase):
         # page does not give a date.
         self.pause(CLOSED)
         response = self.client.get(reverse('dashboard'))
-        self.assertContains(response, 'Its data is kept until the yard asks Cgate to delete it.', status_code=403)
+        self.assertContains(response, 'Its data is kept until the yard asks C-GATE to delete it.', status_code=403)
         self.assertNotContains(response, '30 days', status_code=403)
 
     @override_settings(PLATFORM_SUPPORT_EMAIL='help@cgate.example')

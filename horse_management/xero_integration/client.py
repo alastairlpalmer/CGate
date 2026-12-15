@@ -467,7 +467,7 @@ class XeroClient:
                 'connection inactive (%s)', conn.xero_tenant_id, detail,
             )
             raise XeroOrganisationAccessError(
-                f'Cgate no longer has access to the Xero organisation '
+                f'C-GATE no longer has access to the Xero organisation '
                 f'"{name}". Connect to Xero again in Settings, then push again.',
                 status_code=403,
                 response_body=detail,
@@ -475,7 +475,7 @@ class XeroClient:
 
         raise XeroAPIError(
             f'Xero refused access to "{name}" (403: {detail}). The Xero user '
-            'who connected Cgate may not have the Standard or Adviser role in '
+            'who connected C-GATE may not have the Standard or Adviser role in '
             'this organisation. In Settings, disconnect Xero and connect again '
             'as a user with that role.',
             status_code=403,
