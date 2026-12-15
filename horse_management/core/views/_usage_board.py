@@ -90,7 +90,7 @@ def timeline(segments, start, until, colours):
         bands.append({
             'usage': seg['usage'],
             'label': seg['label'],
-            'colour': colours.get(seg['usage'], '#6A8990'),
+            'colour': colours.get(seg['usage'], '#6A8984'),
             'days': days,
             'start': seg_start,
             'end': seg_end,

@@ -8,8 +8,8 @@
     "start_url": "/?source=app",
     "scope": "/",
     "display": "standalone",
-    "theme_color": "#3D5A63",
-    "background_color": "#F5F2EA",
+    "theme_color": "#1E4A4C",
+    "background_color": "#F5F3EB",
     "categories": [
         "business",
         "productivity"
