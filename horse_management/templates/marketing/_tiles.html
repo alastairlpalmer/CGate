@@ -1,0 +1,77 @@
+{% load static %}{% comment %}
+Feature tiles (exploration, your request of 15 December 2026): one tile for
+each part of Cgate, side by side, each over the edge of the one before (as
+on notion.com). A tile has its title, a short line on what it gives the
+yard, a photo behind it and a still of the app. Its button opens the
+tile's demo over the page (js/marketing.js, "Feature tiles"): the full
+screen of the app, as a user sees it, moved on by the scroll inside it
+(the demos of content.SCROLL_DEMOS, templates/marketing/see_it/). A tile
+marked "build" has no demo that is ready yet. Without the script, the
+tiles are a row that scrolls sideways, with their stills.
+{% endcomment %}
+<section id="tiles" class="tl bg-white" aria-labelledby="tiles-title" data-tl>
+    <div class="mk-container tl-head">
+        <div>
+            <h2 id="tiles-title" class="mk-h2">{{ tiles_words.heading }}</h2>
+            <p class="mk-lead mt-3">{{ tiles_words.lead }}</p>
+        </div>
+        <p class="tl-arrows" data-tl-arrows hidden>
+            <button type="button" class="tl-arrow" data-tl-prev aria-label="Previous parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg></button>
+            <button type="button" class="tl-arrow" data-tl-next aria-label="More parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
+        </p>
+    </div>
+    <ul class="tl-row" data-tl-row>
+        {% for tile in tiles %}
+        <li class="tl-tile{% if tile.soon %} is-soon{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
+            <img class="tl-photo" src="{% static tile.photo %}" alt="" loading="lazy">
+            <span class="tl-shade" aria-hidden="true"></span>
+            <h3 class="tl-title">{{ tile.title }}</h3>
+            <p class="tl-line">{{ tile.line }}</p>
+            <div class="tl-win" aria-hidden="true">
+                <p class="tl-chrome"><i></i><i></i><i></i></p>
+                {% if tile.screen %}<img src="{{ tile.screen.still }}" alt="" width="1280" height="800" loading="lazy">{% elif tile.poster %}<img src="{% static tile.poster %}" alt="" width="1280" height="800" loading="lazy">{% else %}
+                <div class="tl-mock">
+                    <p class="tl-mock-h">Copper Comet <i>Ready</i></p>
+                    <p class="tl-mock-l">A word from the yard</p><p class="tl-mock-in">Schooled well on Tuesday and ate up.</p>
+                    <p class="tl-mock-l">Photos</p><p class="tl-mock-ph"><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" loading="lazy"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" loading="lazy"></p>
+                    <p class="tl-mock-l">Voice note</p><p class="tl-mock-v"><i>▶</i><span></span><small>0:24</small></p>
+                </div>
+                {% endif %}
+            </div>
+            {% if tile.soon %}<span class="tl-badge">Coming soon</span>{% elif tile.build %}<span class="tl-badge is-build">Demo to build</span>{% endif %}
+            {% if tile.screen %}
+            <button type="button" class="tl-open" data-tl-open aria-label="See {{ tile.title }} working" data-title="{{ tile.title }}" data-line="{{ tile.line }}"><span class="tl-go">See it working {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</span></button>
+            <template data-tl-demo>
+                <figure class="sd-demo" aria-label="{{ tile.screen.title }}: {{ tile.screen.caption }}" data-sd-demo>
+                    <div class="sd-win" data-sd-window aria-hidden="true">
+                        <img class="sd-still" src="{{ tile.screen.still }}" width="1280" height="800" alt="">
+                        {% with screen="marketing/see_it/_"|add:tile.screen.key|add:".html" %}{% include screen %}{% endwith %}
+                    </div>
+                    {{ tile.screen.engine|json_script }}
+                </figure>
+            </template>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+
+    {# The open demo: over the page, the full screen of the app; the scroll inside it moves the demo on. #}
+    <div class="tl-over" role="dialog" aria-modal="true" aria-labelledby="tl-over-title" data-tl-over hidden>
+        <div class="tl-over-scroll" data-tl-scroll>
+            <div class="tl-over-track" data-tl-track>
+                <div class="tl-over-pin">
+                    <div class="tl-over-bar">
+                        <div><p id="tl-over-title" class="tl-over-title" data-tl-title></p><p class="tl-over-line" data-tl-line></p></div>
+                        <button type="button" class="tl-close" data-tl-close aria-label="Close the demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                    </div>
+                    <div class="tl-over-stage sd is-ready" data-tl-stage></div>
+                    <div class="tl-over-foot">
+                        <span class="tl-over-progress" aria-hidden="true"><i data-tl-progress></i></span>
+                        <span class="tl-over-hint" data-tl-hint>Scroll to see each step</span>
+                        <button type="button" class="tl-over-next" data-tl-go-next>Next: <span data-tl-next-name></span> {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

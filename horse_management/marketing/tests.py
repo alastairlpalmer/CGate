@@ -207,8 +207,10 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(title), html)
             self.assertIn(escape(line), html)
         # Training and Breeding are not out. Their stops left "See it working" on 15 December 2026 (the
-        # section is about the three roles now); Home keeps the design partner link (_coming_next.html).
-        self.assertNotIn('/static/marketing/videos/training.jpg', html)
+        # section is about the three roles now). In the feature tiles (exploration) each is a tile marked
+        # "Coming soon", with no demo to open. Home keeps the design partner link (_coming_next.html).
+        self.assertEqual(html.count('<span class="tl-badge">Coming soon</span>'), 2)
+        self.assertNotIn('aria-label="See Training working"', html)
         self.assertIn('href="/contact/?topic=partner"', html)
         self.assertNotIn('build partner', html)
         # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
@@ -914,7 +916,7 @@ class HomeQuickVideoTests(TestCase):
         self.assertIn('Scroll to see each step', html)
         # The old tabs, demos and the Training and Breeding stops are gone from Home.
         home = self.client.get('/').content.decode()
-        for old in ('role="tab"', 'data-sd', 'class="sd ', 'Coming very soon</span>', 'sd-steps-'):
+        for old in ('role="tab"', 'data-sd-tabs', 'class="sd ', 'Coming very soon</span>', 'sd-steps-'):
             self.assertNotIn(old, home, old)
         from django.conf import settings
         script = (settings.BASE_DIR / 'static' / 'js' / 'marketing.js').read_text()
@@ -1307,3 +1309,29 @@ class TopicPageTests(TestCase):
     @override_settings(MARKETING_SITE_ENABLED=False)
     def test_with_the_site_off_they_are_not_found(self):
         self.assertEqual(self.client.get('/xero-for-livery-yards/').status_code, 404)
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
+class FeatureTileTests(TestCase):
+    """Feature tiles (exploration of 15 December 2026): a tile for each part, each with a short line on
+    what it gives the yard; a tile with a demo opens the full screen of the app."""
+
+    def test_each_tile_has_its_title_line_and_demo(self):
+        from .content import TILES
+
+        html = self.client.get('/').content.decode()
+        for tile in TILES['tiles']:
+            self.assertIn(f'<h3 class="tl-title">{escape(tile["title"])}</h3>', html)
+            self.assertIn(escape(tile['line']), html)
+            # Short words: a line of 8 words or fewer.
+            self.assertLessEqual(len(tile['line'].split()), 8, tile['key'])
+            opens = f'aria-label="See {escape(tile["title"])} working"' in html
+            self.assertEqual(opens, bool(tile.get('demo')) and not tile.get('soon'), tile['key'])
+        # Each demo opens the full screen of the app, with its steps.
+        for still in ('horses', 'locations', 'health', 'office', 'charges'):
+            self.assertIn(f'src="/static/marketing/videos/{still}.jpg"', html)
+        self.assertEqual(html.count('<template data-tl-demo>'), 6)
+        self.assertIn('data-tl-over hidden', html)
+        self.assertIn('aria-label="Close the demo"', html)
+        # Not ready: Owner updates (no full-screen demo yet) and Notifications (it shows WhatsApp, not built).
+        self.assertEqual(html.count('Demo to build</span>'), 2)
