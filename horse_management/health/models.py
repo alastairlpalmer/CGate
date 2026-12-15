@@ -11,6 +11,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Exists, OuterRef, Q, Sum
 from django.utils import timezone
+from core.added_by import AddedBy
 from organisations.fields import organisation_key
 from organisations.managers import OrgScopedManager
 
@@ -111,7 +112,7 @@ class VaccinationType(models.Model):
         return found
 
 
-class Vaccination(models.Model):
+class Vaccination(AddedBy):
     """Individual vaccination record for a horse."""
 
     organisation = organisation_key()
@@ -401,7 +402,7 @@ class ProviderVisit(models.Model):
         return self.finished_at - self.started_at
 
 
-class FarrierVisit(models.Model):
+class FarrierVisit(AddedBy):
     """Farrier visit record."""
 
     organisation = organisation_key()
@@ -573,7 +574,7 @@ class FarrierNote(models.Model):
         return f"{self.horse.name} - note ({self.date})"
 
 
-class WormingTreatment(models.Model):
+class WormingTreatment(AddedBy):
     """Worming treatment record for a horse."""
 
     organisation = organisation_key()
@@ -649,7 +650,7 @@ class WormingTreatment(models.Model):
         return timezone.localdate() > self.next_due_date
 
 
-class HorseMeasurement(models.Model):
+class HorseMeasurement(AddedBy):
     """Weight, height, body condition and girth on a day (Dev board,
     "Advanced record keeping: track weight and height across time").
 
@@ -696,7 +697,7 @@ class HorseMeasurement(models.Model):
         return format_height(self.height_inches)
 
 
-class WormEggCount(models.Model):
+class WormEggCount(AddedBy):
     """Worm egg count (faecal/saliva test) result."""
 
     organisation = organisation_key()
@@ -782,7 +783,7 @@ class WormEggCount(models.Model):
         return self.count >= self.TREATMENT_THRESHOLD
 
 
-class MedicalCondition(models.Model):
+class MedicalCondition(AddedBy):
     """Ongoing medical condition for a horse."""
 
     organisation = organisation_key()
@@ -882,7 +883,7 @@ class ConditionPhoto(models.Model):
         return f"Photo {self.photo_id} of condition {self.condition_id}"
 
 
-class VetVisit(models.Model):
+class VetVisit(AddedBy):
     """Vet visit record for a horse."""
 
     organisation = organisation_key()
@@ -1027,7 +1028,7 @@ class TreatmentPhoto(models.Model):
         return f"Photo {self.photo_id} of treatment {self.treatment_id}"
 
 
-class BreedingRecord(models.Model):
+class BreedingRecord(AddedBy):
     """Breeding and foaling record for a mare."""
 
     organisation = organisation_key()

@@ -42,6 +42,11 @@ It is on the row of that record, as before.
 A departure is a placement that ended with no new placement on the next
 day. A move is not a departure.
 
+## Who added each row
+
+Each row shows a small label: who added it, a person of the yard or a
+supplier. See `TIMELINE_ADDED_BY_PLAN.md`.
+
 ## Limits
 
 The Timeline shows the newest of each kind: 30 Diary notes, 20 training
