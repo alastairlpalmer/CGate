@@ -22,7 +22,8 @@ class AppNameTests(TestCase):
     def test_the_shell_shows_cgate_not_the_business_name(self):
         body = self.client.get(reverse('horse_list')).content.decode()
         self.assertIn('Horses - Cgate</title>', body)
-        self.assertIn('>Cgate</span>', body)
+        # The sidebar shows the C-GATE logo, named Cgate for a screen reader.
+        self.assertIn('alt="Cgate"', body)
         self.assertNotIn('Colgate Farm Livery', body)
         self.assertNotIn('Yardway<', body)
 
