@@ -375,6 +375,10 @@ class XeroClient:
         retried POSTs safe: a repeat within 24h returns the original result
         instead of creating a duplicate.
         """
+        # A staging copy (core/staging.py) can hold a copy of the live
+        # connection. It must not change the yard's real Xero.
+        if getattr(settings, 'STAGING', False) and not getattr(settings, 'STAGING_XERO', False):
+            raise XeroAPIError('Xero is off on staging. STAGING_XERO=True turns it on (the Xero Demo Company only).')
         self._ensure_valid_token()
 
         url = f'{XERO_API_BASE}/{endpoint}'

@@ -369,8 +369,13 @@ def _failed(subscription):
 
 def send_to_user(user, payload: dict, *, ttl: int = TTL_EVENT, topic: str = '', keys=None) -> int:
     """Send to each device of one person. Returns how many took it."""
+    from core.staging import may_contact
+
     from .models import PushSubscription
 
+    # A staging copy reaches the testers only (core/staging.py).
+    if not may_contact(user):
+        return 0
     devices = list(PushSubscription.objects.filter(user=user))
     if not devices or not enabled():
         return 0

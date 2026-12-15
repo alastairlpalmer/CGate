@@ -45,12 +45,14 @@ def user_ids():
 def send_to_user(user, payload):
     """Send ``{'title', 'body', 'url'}`` to the person's chat. True when
     Telegram took it. Never raises."""
+    from core.staging import may_contact
     from notifications.mail import absolute_url
 
     from . import telegram
     from .capture import Reply
 
-    if not enabled():
+    # A staging copy reaches the testers only (core/staging.py).
+    if not enabled() or not may_contact(user):
         return False
     link = _link(user)
     if link is None:

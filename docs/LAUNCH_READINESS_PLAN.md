@@ -53,16 +53,16 @@ its own deployment, database and bucket.
 | Data and database | 23 | 15 | 5 | 2 | 0 | 1 |
 | Security | 21 | 7 | 6 | 2 | 5 | 1 |
 | Compliance | 12 | 3 | 1 | 4 | 0 | 4 |
-| Infrastructure and deploys | 14 | 0 | 6 | 4 | 3 | 1 |
+| Infrastructure and deploys | 14 | 0 | 6 | 3 | 4 | 1 |
 | Jobs, email and cache | 11 | 8 | 2 | 0 | 1 | 0 |
 | Monitoring and incidents | 11 | 0 | 3 | 7 | 1 | 0 |
-| Testing | 9 | 1 | 5 | 3 | 0 | 0 |
+| Testing | 9 | 2 | 4 | 3 | 0 | 0 |
 | Billing and payments | 11 | 7 | 0 | 2 | 0 | 2 |
-| API and integrations | 8 | 3 | 0 | 1 | 0 | 4 |
+| API and integrations | 8 | 3 | 0 | 0 | 1 | 4 |
 | AI features | 8 | 0 | 0 | 0 | 0 | 8 |
 | User experience | 12 | 3 | 8 | 0 | 0 | 1 |
 | Code, docs and team | 14 | 0 | 7 | 5 | 2 | 0 |
-| **Total** | **169** | **56** | **43** | **34** | **12** | **24** |
+| **Total** | **169** | **57** | **42** | **32** | **14** | **24** |
 
 **What is already strong:** money is stored as `Decimal` everywhere, dates are
 timezone-aware, invoice creation and sends are safe against duplicates, the
@@ -191,7 +191,7 @@ These are small. Do them before anything else.
 
 | Requirement | Status | Evidence | Action | Phase |
 |---|---|---|---|---|
-| Dev, staging and production that match | ❌ | No staging. Tests run on SQLite; production is Postgres behind pgbouncer. | Create a Railway staging environment with its own Supabase project and made-up data. Add a Postgres service to CI. | P1 |
+| Dev, staging and production that match | ⚙️ | The code for staging is built (`STAGING=True`, `core/staging.py`): email and phone notifications go only to the testers, no backups, Xero and Telegram off, a band on each page. Tests run on SQLite; production is Postgres behind pgbouncer. | Make the Railway staging environment with its own Supabase project and made-up data ([`STAGING.md`](STAGING.md)). Add a Postgres service to CI. | P1 |
 | Infrastructure as code | 🟡 | Service config in `railway/*.json` and `railpack*.json`. Project, Redis, variables and buckets made by hand (`docs/CUTOVER.md`). | Write down every variable in one table (names only). Terraform only if the setup grows. | P1 |
 | Deploy pipeline that runs tests first | 🟡 | CI runs tests, but Railway deploys straight from GitHub | Turn on branch protection on `main` (required checks) and Railway "Wait for CI". | ⚙️ P1 |
 | One-click rollback | 🟡 | Railway can redeploy an earlier build. No runbook. | Write a rollback runbook, including what to do when a migration has run. | P1 |
@@ -246,7 +246,7 @@ These are small. Do them before anything else.
 | Integration tests for third-party APIs | 🟡 | Xero mocked at client level; email via test outbox | Add tests for the OAuth and refresh flow. Run a contract test against the Xero demo company before each release. | P1 |
 | End-to-end tests for money flows | 🟡 | Browser tests run in CI from 3 Dec 2026 (`e2e/`, the **Browser tests** job): 11 tests, 642 checks, for the health records (injuries, vet visits, vaccinations, egg counts, photos), the phone layout of three screens, and the notification choices. No test for a money flow yet. The Playwright scripts in `tools/qa/` stay one-off. | Add three tests to `e2e/`: sign in, create and send an invoice, record a payment. | P1 |
 | Load testing | ❌ | None | One Locust run against staging with SaaS-sized data before the multi-yard launch. | P2 |
-| Test data like production, but not production | 🟡 | `tools/qa/seed_qa.py` is a shell script with hard-coded passwords | Make a `seed_demo` management command with made-up data. Use it for staging and reviewers. | P1 |
+| Test data like production, but not production | ✅ | `python manage.py setup_staging` (staging only): the sample yard with made-up data, and a demo login with a new random password. `tools/qa/seed_qa.py` still has hard-coded passwords, for local QA only. | — | — |
 | Regression tests | 🟡 | Many tests cite bug numbers in `docs/BUGFIXES.md` | Rule in the PR template: every bug fix adds a test. | P1 |
 | Postgres in tests | ✅ | The `test-postgres` job in CI runs the migrations from an empty database and all the unit tests on PostgreSQL 16 | — | P1 |
 | Testing on an old laptop / slow device | ❌ | Mobile QA done once (`MOBILE_QA_REPORT.md`) | Lighthouse run with CPU and network throttling, recorded each release. | P2 |
@@ -279,7 +279,7 @@ These are small. Do them before anything else.
 | API rate limits | ➖ | No public API | None. | — |
 | Plan for a third-party API that changes | ✅ | Xero client uses safe defaults on missing fields, keeps the connection on errors | Add a Sentry alert when a Xero response is missing expected fields. | P2 |
 | OAuth token refresh | ✅ | Locked refresh, 401 retry, encrypted tokens (`xero_integration/client.py:117`) | Add tests (section 8). | P1 |
-| Sandbox for integrations | ❌ | — | Staging connected to the Xero demo company serves this. | P1 |
+| Sandbox for integrations | ⚙️ | Staging has Xero off; `STAGING_XERO=True` turns it on (`STAGING.md`). | Connect staging to the Xero Demo Company with a second Xero app. | P1 |
 
 ### 11. AI features
 
@@ -360,7 +360,8 @@ Dashboard:
 3. Branch protection on `main` with required checks and one review; Railway "Wait for CI".
 4. External uptime monitor and phone alerts.
 5. Cost alerts on every provider.
-6. Staging environment on Railway with its own database.
+6. Staging environment on Railway with its own database (code built;
+   steps in [`STAGING.md`](STAGING.md)).
 7. Move the repo and every account into the company's name.
 8. Check data regions for every provider.
 

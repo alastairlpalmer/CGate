@@ -156,7 +156,9 @@ Security checks: see the last section of `SECURITY.md`.
 ## Access we will give you
 
 - **Read-only** access to the GitHub repository.
-- A sign-in on a **staging** deployment with made-up data.
+- A sign-in on a **staging** deployment with made-up data
+  ([`STAGING.md`](STAGING.md)). Staging sends email only to the
+  testers, and each page shows a "Staging" band.
 - A **read-only** database user on staging.
 
 Not production, and not production secrets. If something can only be

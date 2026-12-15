@@ -161,6 +161,10 @@ MIDDLEWARE = [
     # gzip cuts them to a fifth. Django masks the CSRF token per request,
     # which is what makes compressing pages with forms safe (BREACH).
     'django.middleware.gzip.GZipMiddleware',
+    # On staging only: a "Staging" band at the top of each page
+    # (core/staging.py). After GZip in this list, so it reads the page
+    # before it is compressed.
+    'core.staging.BandMiddleware',
     # The pop-up's refresh gets only the parts it swaps (X-Main-Only: 1).
     # After GZip in this list, so it runs on the page before it is compressed.
     'core.middleware.MainOnlyMiddleware',
@@ -728,6 +732,43 @@ SCHEDULED_TASK_STALE_HOURS = env.int('SCHEDULED_TASK_STALE_HOURS', default=26)
 # /_health/ reports the backup as stale when the last good one is older.
 BACKUP_STALE_HOURS = env.int('BACKUP_STALE_HOURS', default=26)
 
+# Staging: a test copy of C-Gate (core/staging.py, docs/STAGING.md)
+# -------------------------------------------------------------------
+# True on the copy only. It must never reach the real people of a yard,
+# even with a copy of the live data in it (a rehearsal), so:
+# - email goes only to STAGING_EMAIL_ALLOWED: whole addresses, or "@" and
+#   a domain, for example "you@yourmail.example,@c-gate.app". Empty: no
+#   email at all. Notifications to a phone follow the same list;
+# - no backups, no heartbeat ping, no usage events, and Xero is off
+#   (STAGING_XERO=True turns it on: connect the Xero Demo Company only);
+# - Telegram is off (STAGING_TELEGRAM=True turns it on: a second bot only,
+#   see the Telegram settings below);
+# - the bucket for uploads must have "staging" in its name, so the copy
+#   cannot change or delete the live files;
+# - each page shows a "Staging" band, and search engines keep out.
+STAGING = env.bool('STAGING', default=False)
+STAGING_EMAIL_ALLOWED = tuple(
+    entry.strip().lower() for entry in env.list('STAGING_EMAIL_ALLOWED', default=[]) if entry.strip()
+)
+STAGING_XERO = env.bool('STAGING_XERO', default=False)
+if STAGING:
+    STAGING_EMAIL_BACKEND = EMAIL_BACKEND
+    EMAIL_BACKEND = 'core.staging.EmailBackend'
+    BACKUP_ENABLED = False
+    CRON_HEARTBEAT_URL = ''
+    POSTHOG_API_KEY = ''
+    if not env('SENTRY_ENVIRONMENT', default=''):
+        SENTRY_ENVIRONMENT = 'staging'
+    if not STAGING_XERO:
+        XERO_CLIENT_ID = XERO_CLIENT_SECRET = ''
+    if MEDIA_S3_BUCKET and 'staging' not in MEDIA_S3_BUCKET.lower():
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            f'STAGING is on, and MEDIA_S3_BUCKET is "{MEDIA_S3_BUCKET}". A staging copy must use '
+            'its own bucket, with "staging" in its name, so that it cannot change the live files '
+            '(docs/STAGING.md).'
+        )
+
 # Celery Beat schedule
 # ---------------------
 # Times are in CELERY_TIMEZONE (Europe/London) and configurable via env vars
@@ -1171,6 +1212,12 @@ RESEND_WEBHOOK_SECRET = env('RESEND_WEBHOOK_SECRET', default='')
 TELEGRAM_BOT_TOKEN = env('TELEGRAM_BOT_TOKEN', default='')
 TELEGRAM_BOT_USERNAME = env('TELEGRAM_BOT_USERNAME', default='').lstrip('@')
 TELEGRAM_WEBHOOK_SECRET = env('TELEGRAM_WEBHOOK_SECRET', default='')
+# A staging copy has no bot, unless STAGING_TELEGRAM=True. With the live
+# bot's token, one "connect" on staging moves the live bot's messages to the
+# copy (setWebhook). For staging, make a second bot with @BotFather.
+STAGING_TELEGRAM = env.bool('STAGING_TELEGRAM', default=False)
+if STAGING and not STAGING_TELEGRAM:
+    TELEGRAM_BOT_TOKEN = TELEGRAM_WEBHOOK_SECRET = ''
 
 # Two-step sign-in (core.mfa). Administrators must use it: their account
 # reaches every record and every other account. Set to False only to get a

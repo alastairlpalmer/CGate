@@ -626,6 +626,7 @@ Give your two reviewers:
 
 - Read-only access to the GitHub repository
 - A staging login with made-up data — **not production**
+  ([`STAGING.md`](STAGING.md), part 4)
 - [`REVIEWER_PACK.md`](REVIEWER_PACK.md), which has the architecture, the
   data map, the threat list and the five questions worth their time
 - [`SECURITY.md`](../SECURITY.md), which lists the gaps you already know

@@ -64,9 +64,11 @@ links).
      (`MULTI_TENANCY_PLAN.md`, section 7).
 4. **Staging first.** Make a staging environment with made-up data.
    Staging is the largest gap in
-   [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md), the move of
-   live data is rehearsed there, and Apple's reviewer needs a demo login
-   on it.
+   [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md), and the move
+   of live data is rehearsed there. The code is built (15 December
+   2026); the steps are in [`STAGING.md`](STAGING.md). **Correction:**
+   Apple's reviewer signs in on the live platform, not on staging
+   (section 3.2).
 5. **One address for the app.** With one platform, the app opens one
    address, and the sign-in finds the person's yard. A person who works
    at two yards picks one. There is no yard code.
@@ -134,9 +136,10 @@ The conditions, the risks and the order of work are in
 `MULTI_TENANCY_PLAN.md`, section 7.
 
 **Staging comes first, with made-up data.** Use the steps in
-[`CUTOVER.md`](CUTOVER.md). Staging is where the move of our live data
-is rehearsed, where each release is tested first, and where Apple's
-reviewer signs in.
+[`STAGING.md`](STAGING.md). Staging is where the move of our live data
+is rehearsed and where a change is tested first. Apple's reviewer does
+not sign in there: the reviewed build opens the live address
+(`STAGING.md`, part 7).
 
 **The next farm.** If it can wait until the platform is live (about
 March 2027), it joins the platform directly, through the import tool.
@@ -212,7 +215,7 @@ This is decision 3 of `MULTI_TENANCY_PLAN.md`, and it is now urgent.
 | Bundle ID | For example `app.cgate.yard`. **It cannot change after the first upload.** | — |
 | Privacy policy address | App Store Connect asks for one for external testing. `templates/core/privacy.html` is written for one yard as the data controller. The app needs a page from Cgate, the publisher. | Text from the solicitor |
 | Support email and feedback email | Shown to testers | — |
-| Demo login for the reviewer | On **staging**, with made-up data. Give it a role that is **not** Administrator: Administrators must use a two-step code (`MFA_REQUIRED_FOR_ADMINS`), and the reviewer cannot. | — |
+| Demo login for the reviewer | On the **live platform**, in the Sample Yard (made-up data), after wave 3. Not on staging: the reviewer uses the same build as the testers, and it opens the live address (`STAGING.md`, part 7). Give it a role that is **not** Administrator: Administrators must use a two-step code (`MFA_REQUIRED_FOR_ADMINS`), and the reviewer cannot. | — |
 | Export compliance | The app uses HTTPS only. Set `ITSAppUsesNonExemptEncryption` to `NO`, so that each upload does not ask. | — |
 
 ### 3.3 Why "£80 and 1 day" is not the full answer for Cgate
@@ -222,7 +225,8 @@ address, internal testers only. We can do that for our own yard. The
 other work is for three reasons:
 
 1. A second farm's staff are external testers, so Apple reviews the
-   build, and the reviewer needs a demo login (staging).
+   build, and the reviewer needs a demo login (on the live platform,
+   after wave 3).
 2. The app must serve more than one yard (multi-tenancy,
    `MULTI_TENANCY_PLAN.md`, section 7).
 3. Some parts of Cgate work in Safari and do not work inside an app
@@ -442,12 +446,12 @@ the shell, the sign-in and a few scripts, not the models.
 | Step | Work | Who | Time |
 |---|---|---|---|
 | 0 | D-U-N-S check and Apple enrolment (section 2.2). Choose the name, the bundle ID and the address (section 9). | You | 30 minutes, then 1 day to 3 weeks of waiting |
-| 1 | **Staging** with made-up data (`CUTOVER.md`). Make the reviewer login. | You and Claude | 1 to 2 days |
+| 1 | **Staging** with made-up data. The code and the demo login command are built (`STAGING.md`). You make the copy on Railway and a second database. | You | 1 to 2 hours |
 | 2 | **Web changes:** `isNativeApp()`, N2 to N4, and the server part of the Google sign-in sheet (N1), with tests. | Claude | 3 to 4 days |
 | 3 | **Shell and first build:** `ios-app/`, N1, N6, N7. Build on a Mac, upload, invite our own staff as internal testers. It opens our yard's current address until go-live. | Claude writes; you build | 2 to 3 days |
 | 4 | **Tests on a real iPhone** (section 7). Correct what fails (N5, N6). | You test; Claude corrects | 2 to 3 days |
 | 5 | **The farm:** on the platform at go-live (about March 2027), or on a temporary install before then (section 2.3). It can use the installed web app from day 1. | You and Claude | — |
-| 6 | **External TestFlight** for the farm: send the build to Beta App Review with the staging login, then send the public link. | You | Review: often 1 to 2 days, can be longer |
+| 6 | **External TestFlight** for the farm: send the build to Beta App Review with a demo login on the **live** platform (the Sample Yard, not Administrator; after wave 3, `STAGING.md` part 7), then send the public link. | You; Claude makes the live demo login command | Review: often 1 to 2 days, can be longer |
 | 7 | **Before the App Store:** section 5. Native push (N2) and email links (N10) are built: set `APPLE_TEAM_ID` and the APNs key first (`ios-app/README.md`). | Claude, then you | 1 to 2 weeks |
 
 Steps 1 and 2 can start before Apple says yes. Step 3 needs the Apple

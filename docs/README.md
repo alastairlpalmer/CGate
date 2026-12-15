@@ -7,6 +7,7 @@
 | [`LAUNCH_READINESS_PLAN.md`](LAUNCH_READINESS_PLAN.md) | Every launch requirement checked against the code, with a phased plan for the gaps. |
 | [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md) | **Start here.** The dashboard work that is left, in the order to do it, with time estimates. |
 | [`MULTI_YARD_GO_LIVE.md`](MULTI_YARD_GO_LIVE.md) | **After the go-live checklist.** How to add yards, help a new yard start (checklist, import, support login), and turn on the database guard (wave 3), staging first. |
+| [`STAGING.md`](STAGING.md) | The staging copy (15 Dec 2026): what `STAGING=True` stops (email and phone notifications only to the testers, no backups, Xero and Telegram off), how to make it on Railway and a second database, the variables to change, the made-up data and the demo login (`setup_staging`), who gets which access, a rehearsal with live data, and why Apple's reviewer signs in on the live platform. |
 | [`../SECURITY.md`](../SECURITY.md) | How to report a vulnerability, the controls in place, and the known gaps. |
 | [`REVIEWER_PACK.md`](REVIEWER_PACK.md) | Orientation for an external code or security reviewer: architecture, data map, threat list. |
 | [`DATA_RETENTION.md`](DATA_RETENTION.md) | What personal data is kept, for how long, and how to answer access and erasure requests. |
