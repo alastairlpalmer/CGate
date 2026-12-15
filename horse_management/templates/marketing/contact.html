@@ -56,6 +56,14 @@ pt-16 leaves room for the fixed header.
                 <p class="mt-1 text-sm leading-relaxed text-white/80">Tell us about your yard and what you need from them. We'll build them with you. They're in every yard's price when they're out.</p>
             </div>
             {% endif %}
+            {% if form.topic.value == 'finances' %}
+            {# From "Ask about finances" (Home's Finances & payroll panel, content.OFFERS). #}
+            <div class="rounded-xl bg-forest p-5 text-white">
+                <p class="text-sm font-semibold text-sand">Finances &amp; payroll</p>
+                <p class="mt-2 font-heading text-xl font-semibold">We keep your books</p>
+                <p class="mt-1 text-sm leading-relaxed text-white/80">Tell us about your yard: how many staff you pay, and if you are VAT registered. We'll tell you what we can do and what it costs.</p>
+            </div>
+            {% endif %}
             {% if form.non_field_errors %}
             <div class="rounded-lg border border-error-red bg-white p-4 text-error-red" role="alert">{{ form.non_field_errors|join:" " }}</div>
             {% endif %}

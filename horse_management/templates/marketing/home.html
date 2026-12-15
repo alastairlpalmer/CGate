@@ -32,42 +32,8 @@
     <div class="mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
 </section>
 
-{# ── From the yard to a paid invoice (as Notion's second section): the animation that was in the hero, in the centre, then three short columns (content.INVOICE_POINTS) ── #}
-<section id="invoices" class="scroll-mt-16 border-y border-charcoal/10 bg-parchment" aria-labelledby="invoices-title">
-    <div class="mk-container mk-section">
-        {# The visit changes every 2 seconds (content.INVOICE_VISITS, js/marketing.js), with a button to pause it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
-        <div class="relative mx-auto w-fit max-w-full px-12" data-rotate-box data-reveal>
-            <h2 id="invoices-title" class="mk-h2 text-center">
-                <span class="sr-only">From a {{ invoice_visits_said }} visit to a paid invoice</span>
-                <span aria-hidden="true">From a <span class="mk-rotate text-forest" data-rotate="{{ invoice_visits|join:'|' }}">{{ invoice_visits|first }}</span> visit to a paid invoice</span>
-            </h2>
-            <button type="button" data-rotate-toggle aria-pressed="false" hidden
-                    class="absolute right-0 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-lg text-charcoal/50 transition-colors hover:bg-charcoal/5 hover:text-charcoal">
-                <span class="sr-only" data-rotate-label>Pause the changing words</span>
-                <svg data-rotate-icon="pause" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
-                <svg data-rotate-icon="play" hidden class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
-            </button>
-        </div>
-        <div class="relative mx-auto mt-8 max-w-[620px] sm:mt-12">
-            {# A few small parts of the job round the animation; each settles in once (marketing.input.css). #}
-            <span class="mk-float is-a" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="horses" cls="h-5 w-5" %}</span>
-            <span class="mk-float is-b" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="mail" cls="h-5 w-5" %}</span>
-            <span class="mk-float is-c" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="xero" cls="h-5 w-5" %}</span>
-            <span class="mk-float is-d" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="owners" cls="h-5 w-5" %}</span>
-            <span class="mk-float is-e" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="phone" cls="h-5 w-5" %}</span>
-            <span class="mk-float is-f" aria-hidden="true" data-reveal>{% include "marketing/_icon.html" with name="invoicing" cls="h-5 w-5" %}</span>
-            {% include "marketing/_hero_flow.html" %}
-        </div>
-        <div class="mt-10 grid gap-6 sm:mt-14 sm:grid-cols-3 sm:gap-10" data-reveal-group>
-            {% for title, line in invoice_points %}
-            <div>
-                <h3 class="font-heading text-lg font-semibold text-charcoal">{{ title }}</h3>
-                <p class="mt-2 leading-relaxed text-charcoal-light">{{ line }}</p>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-</section>
+{# ── Two ways we help your yard (your request of 15 December 2026): the CRM and the Finances & payroll service, as two panels (_offers.html, content.OFFERS) ── #}
+{% include "marketing/_offers.html" %}
 
 {# ── "See it working": a tile for each part of Cgate; each opens its demo, the full screen of the app (your request of 15 December 2026; _tiles.html, content.TILES). ── #}
 {% include "marketing/_tiles.html" %}

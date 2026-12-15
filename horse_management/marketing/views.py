@@ -64,15 +64,14 @@ def root(request):
 
         response = dashboard(request)
     else:
-        # The hero's example invoice moves with today (marketing/demo.py), and so do the tiles' dates.
+        # The tiles' dates move with today (marketing/demo.py).
         today = timezone.localdate()
         response = render(request, 'marketing/home.html', {
-            'page': 'home', **demo.home(today), 'mobile': content.MOBILE,
+            'page': 'home', 'mobile': content.MOBILE,
             'pedigree': content.PEDIGREE,
             # The main feature tiles: each opens its full-screen demo (videos.tiles), then "See more".
             'tiles': videos.tiles(content.TILES['tiles']), 'tiles_words': content.TILES, **_demos(today),
-            'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'invoice_points': content.INVOICE_POINTS,
-            'invoice_visits': content.INVOICE_VISITS, 'invoice_visits_said': content.INVOICE_VISITS_SAID,
+            'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'offers': content.offer_panels(),
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,

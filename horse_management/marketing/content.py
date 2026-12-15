@@ -415,22 +415,72 @@ L2H_HORSES = [
     ('Otis', 'Sarah Jones', '25 Nov', ''),
 ]
 
-# The section under the hero (decision of 10 December 2026, as Notion's
-# second section): the invoice animation that was in the hero, then three
-# short columns. True of the app today (RESULTS).
-# The visit in the heading of the invoice section on Home: "From a <visit> visit to a paid invoice".
-# The word changes about every 2 seconds, round and round, with a button to pause it (your request of
-# 11 December 2026). Each takes "a", not "an". Screen readers hear the whole list once.
-INVOICE_VISITS = ['farrier', 'vet', 'dentist', 'chiro', 'physio', 'saddler']
-INVOICE_VISITS_SAID = ', '.join(INVOICE_VISITS[:-1]) + ' or ' + INVOICE_VISITS[-1]
-INVOICE_POINTS = [
-    ('Record it in the yard', 'Staff add a farrier visit or an extra to a horse from their phone. It goes on the '
-     'owner\'s next invoice.'),
-    ('Bill every owner in one batch', 'The month\'s invoices are made from the records: livery days, extras and '
-     'each co-owner\'s share.'),
-    ('Paid in Xero, paid in Cgate', 'Invoices go to the owner by email and to Xero. When an owner pays in Xero, the '
-     'invoice is marked paid in Cgate.'),
-]
+# The section under the hero (your request of 15 December 2026, in place of
+# "From a farrier visit to a paid invoice"): the two things we offer, as two
+# large panels side by side, each with a small diagram, a title and one line.
+# The CRM is the software. "Finances & payroll" is a service add-on: our
+# team keeps the yard's books, runs payroll and files VAT and tax returns.
+# Each diagram is decoration (aria-hidden): the title and the line say it.
+# Positions are in % of the square panel (the SVG lines use the same 0-100
+# box). Each node is (label, detail, icon, x, y).
+OFFERS = {
+    'heading': 'Two ways we help your yard',
+    'lead': 'Software to run the yard, and people to keep the books.',
+    'crm': {
+        'title': 'CRM',
+        'line': 'Every horse, owner, job and bill in one place. Invoices are made from the records.',
+        'link': 'See the features',
+        'hub': ('Juniper', 'Full livery · Top Field'),
+        'nodes': [
+            ('Owners', 'Tom Hart', 'owners', 25, 21),
+            ('Health', 'Farrier due', 'health', 75, 20),
+            ('Locations', 'Top Field', 'locations', 19, 61),
+            ('Invoices', 'Ready to send', 'invoicing', 81, 63),
+            ('Staff', 'On the rota', 'staff', 27, 85),
+            ('Xero', 'Paid', 'xero', 73, 85),
+        ],
+    },
+    'finances': {
+        'title': 'Finances & payroll',
+        'badge': 'Service add-on',
+        'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
+        'link': 'Ask about finances',
+        'source': ('Owner payments', '£8,420 this month'),
+        'books': 'Your books',
+        'nodes': [
+            ('Bookkeeping', 'Each month', 'receipt', 14, 79),
+            ('Payroll', 'Staff paid', 'staff', 38, 79),
+            ('VAT', 'Filed', 'percent', 62, 79),
+            ('Tax return', 'Year end', 'calendar', 86, 79),
+        ],
+    },
+}
+
+def offer_panels():
+    """OFFERS with the diagrams' lines drawn: an SVG path (in the panel's
+    0-100 box) from the middle to each node, and each node's nudge on hover
+    (it moves a little away from the middle). Used by Home (_offers.html)."""
+    crm, fin = OFFERS['crm'], OFFERS['finances']
+
+    def curve(x, y):
+        # From the CRM's middle card (50, 50) to a node, bent a little to one side.
+        mx, my = (50 + x) / 2, (50 + y) / 2
+        bend = 0.18
+        cx, cy = mx - (y - 50) * bend, my + (x - 50) * bend
+        return f'M50 50Q{cx:g} {cy:g} {x:g} {y:g}'
+
+    def node(label, detail, icon, x, y, path, n):
+        return {'label': label, 'detail': detail, 'icon': icon, 'x': x, 'y': y, 'path': path, 'n': n,
+                'dx': round((x - 50) / 50 * 6, 1), 'dy': round((y - 50) / 50 * 6, 1)}
+
+    return {
+        **OFFERS,
+        'crm': {**crm, 'nodes': [node(*item, curve(item[3], item[4]), n) for n, item in enumerate(crm['nodes'])]},
+        # Owner payments (50, 14) into the books (50, 44), then down to each job (top of its card at y 70).
+        'finances': {**fin, 'feed': 'M50 19V36', 'nodes': [
+            node(*item, f'M50 52C50 61 {item[3]:g} 61 {item[3]:g} 70', n) for n, item in enumerate(fin['nodes'])]},
+    }
+
 
 # The Manage area: not out yet. When they are out, they are in every
 # yard's price too. A design partner uses them first and helps shape them.

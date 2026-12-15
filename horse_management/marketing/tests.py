@@ -58,9 +58,9 @@ class SiteOnTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertNotIn('href="/#features"', html)
         self.assertNotIn('href="/features/yard/"', html)
-        # The menu twice (wide and phone) and "See all the features" go to the page, and so does "See more";
-        # the footer goes to its parts.
-        self.assertEqual(html.count('href="/features/" class="'), 3)
+        # The menu twice (wide and phone), "See all the features" and the CRM panel's link go to the page,
+        # and so does "See more"; the footer goes to its parts.
+        self.assertEqual(html.count('href="/features/" class="'), 4)
         self.assertIn('<a class="tl-more-go" href="/features/">', html)
         for part in ('yard', 'office', 'coming'):
             self.assertIn(f'href="/features/#{part}"', html)
@@ -140,6 +140,17 @@ class SiteOnTests(TestCase):
         self.assertNotIn('Use Training and Breeding first', self.client.get('/contact/').content.decode())
         self.client.post('/contact/', {'topic': 'partner', 'name': 'Ann Lee', 'email': 'ann@example.com'})
         self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.PARTNER)
+
+    def test_the_finances_link_sets_the_topic(self):
+        # Home's Finances & payroll panel: "Ask about finances" (content.OFFERS).
+        from .models import ContactMessage
+
+        page = self.client.get('/contact/?topic=finances').content.decode()
+        self.assertIn('We keep your books', page)
+        self.assertIn('name="topic" value="finances"', page)
+        self.assertNotIn('We keep your books', self.client.get('/contact/').content.decode())
+        self.client.post('/contact/', {'topic': 'finances', 'name': 'Ann Lee', 'email': 'ann@example.com'})
+        self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.FINANCES)
 
     def test_the_film_section_heading(self):
         # "See it working": the feature tiles (your request of 15 December 2026), in place of the 3 acts.
@@ -228,30 +239,17 @@ class SiteOnTests(TestCase):
         self.assertIn('Door tags, for racing yards', html)
         self.assertIn('href="/contact/?topic=partner"', html)
         self.assertNotIn('build partner', html)
-        # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
-        # charge added to Pip, then one invoice out of it, to the owner and to Xero, in words for a
-        # screen reader too.
-        self.assertIn("An example yard in Cgate: 24 horses, 3 health jobs due", html)
-        self.assertIn("Pip's page is opened, and the farrier visit is added as a charge of £95.00 for Sarah Jones.", html)
-        self.assertIn('Add a charge for Pip', html)
-        # It walks through the app for about 13 seconds, so it has a pause button (WCAG 2.2.2). The script
-        # shows it; without the script the picture is one still.
-        self.assertRegex(html, r'<button type="button" hidden data-hd-toggle')
-        self.assertIn('Pause the demo', html)
         self.assertIn('The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.', html)
-        self.assertIn('Make invoices', html)
-        self.assertIn('Invoice INV00216', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
         for old in ('pattern id=', 'mk-reveal', 'mk-fade-in', 'Livery yard management</p>'):
             self.assertNotIn(old, html)
-        self.assertIn('Emailed to Sarah Jones', html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
     def test_the_hero_shows_location_to_horse_view(self):
-        from .content import INVOICE_POINTS, L2H_FIELDS, L2H_HORSES
+        from .content import L2H_FIELDS, L2H_HORSES, OFFERS
 
         html = self.client.get('/').content.decode()
-        hero = html[html.index('id="hero-title"'):html.index('id="invoices"')]
+        hero = html[html.index('id="hero-title"'):html.index('id="offers"')]
         # The app in a browser window on a painted backdrop: the map of the yard, a field, a horse.
         self.assertIn('data-l2h aria-labelledby="l2h-caption"', hero)
         self.assertIn('/static/marketing/l2h/backdrop.webp', hero)
@@ -275,22 +273,25 @@ class SiteOnTests(TestCase):
                      'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
                      'Palmer', 'gmail'):
             self.assertNotIn(real, html, real)
-        # The invoice walk-through that was in the hero is now the next section, centred, with three
-        # short columns under it (as the second section of notion.com).
-        invoices = html[html.index('id="invoices"'):]
-        # The visit in its heading changes (your request of 11 December 2026), in its own colour, with a pause
-        # button; a screen reader hears the whole sentence once.
-        from .content import INVOICE_VISITS
-        self.assertEqual(INVOICE_VISITS[:4], ['farrier', 'vet', 'dentist', 'chiro'])
-        self.assertIn('From a farrier, vet, dentist, chiro, physio or saddler visit to a paid invoice', invoices)
-        self.assertIn(f'<span class="mk-rotate text-forest" data-rotate="{"|".join(INVOICE_VISITS)}">farrier</span> visit to '
-                      'a paid invoice', invoices)
-        self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 2)
-        self.assertIn('data-hero-demo', invoices)
-        self.assertNotIn('data-hero-demo', hero)
-        for title, line in INVOICE_POINTS:
-            self.assertIn(escape(title), invoices)
-            self.assertIn(escape(line), invoices)
+        # Under the hero, the two things we offer (your request of 15 December 2026): the CRM and the
+        # Finances & payroll service, each a panel with a diagram, a title and one line. The changing
+        # "From a farrier visit to a paid invoice" and its demo are gone.
+        offers = html[html.index('id="offers"'):html.index('id="tiles"')]
+        self.assertNotIn('visit to a paid invoice', html)
+        self.assertNotIn('data-hero-demo', html)
+        self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 1)
+        self.assertEqual(offers.count('data-of-tile'), 2)
+        self.assertIn(escape(OFFERS['heading']), offers)
+        for key in ('crm', 'finances'):
+            self.assertIn(escape(OFFERS[key]['title']), offers)
+            self.assertIn(escape(OFFERS[key]['line']), offers)
+            for label, *_ in OFFERS[key]['nodes']:
+                self.assertIn(escape(label), offers)
+        self.assertIn('Service add-on', offers)
+        # The diagrams are for the eye only: the title and the line say what each offer is.
+        self.assertEqual(offers.count('class="of-panel" aria-hidden="true"'), 2)
+        self.assertIn('href="/features/"', offers)
+        self.assertIn('href="/contact/?topic=finances"', offers)
         # The header is white on every page now: there is no dark hero for it to sit on.
         self.assertNotIn('data-over-hero', html)
 
@@ -681,27 +682,6 @@ class QuoteMessageTests(TestCase):
         message = ContactMessage.objects.get()
         self.assertEqual(message.quote, 'Medium yard (31 to 99 horses) · £149 a month + VAT, or £1,490 a year')
         self.assertIn('£149 a month + VAT', mail.outbox[0].alternatives[0][0])
-
-
-class DemoDatesTests(TestCase):
-    """The hero's invoice is for last month, with its real days (docs/MARKETING_SITE_PLAN.md, F9)."""
-
-    def test_the_invoice_is_for_last_month_with_its_real_days(self):
-        from datetime import date
-
-        from .demo import home
-
-        invoice = home(date(2027, 3, 10))['hero_invoice']                    # last month: February, 28 days
-        self.assertEqual((invoice['number'], invoice['owner'], invoice['horse'], invoice['month']),
-                         ('INV00216', 'Sarah Jones', 'Pip', 'February'))
-        self.assertEqual(invoice['lines'], [('Full livery, 28 days', '£560.00'), ('Farrier: shod all round', '£95.00'),
-                                            ('Wormer', '£12.50')])
-        self.assertEqual(invoice['total'], '£667.50')                        # 28 x 20 + 95 + 12.50
-        july = home(date(2027, 8, 3))['hero_invoice']                        # last month: July, 31 days
-        self.assertEqual((july['month'], july['total']), ('July', '£727.50'))
-        january = home(date(2027, 1, 1))['hero_invoice']                     # across the new year
-        self.assertEqual((january['month'], january['lines'][0][0]), ('December', 'Full livery, 31 days'))
-
 
 
 @override_settings(MARKETING_SITE_ENABLED=True)
