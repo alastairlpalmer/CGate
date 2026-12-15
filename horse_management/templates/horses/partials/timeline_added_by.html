@@ -1,0 +1,6 @@
+{% comment %}
+Who added a Timeline row: a person of the yard or a supplier
+(core.horse_record.mark_added_by, docs/TIMELINE_ADDED_BY_PLAN.md).
+Nothing when the app does not know. Needs: event.
+{% endcomment %}
+{% for who in event.by %}<span class="added-by added-by-{{ who.group }}" title="{{ who.title }}" data-testid="added-by" data-group="{{ who.group }}"><svg aria-hidden="true"><use href="#{{ who.icon }}"/></svg><span class="sr-only">Added by {{ who.name }}, {{ who.kind|lower }}</span><span class="truncate" aria-hidden="true">{{ who.text }}</span></span>{% endfor %}{% if event.by_more %}<span class="added-by added-by-more" title="Added by {{ event.by_more }} more"><span class="sr-only">and {{ event.by_more }} more</span><span aria-hidden="true">+{{ event.by_more }}</span></span>{% endif %}

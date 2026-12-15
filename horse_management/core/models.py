@@ -18,6 +18,7 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
+from .added_by import AddedBy
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
 from organisations.fields import organisation_key, unique_in_yard
@@ -1429,7 +1430,7 @@ def prime_current_owners(horses):
     for horse in horses:
         horse.__dict__['current_owner'] = share_owner.get(horse.pk) or placement_owner.get(horse.pk)
 
-class StableStay(models.Model):
+class StableStay(AddedBy):
     """A horse in a stable for a span of days. Mirrors Placement.
 
     Beside the placement, never instead of it: the placement says which
@@ -1685,7 +1686,7 @@ class RatePrice(models.Model):
         return f"{self.rate_type.name}: £{self.daily_rate}/day from {self.effective_from:%d %b %Y}"
 
 
-class Placement(models.Model):
+class Placement(AddedBy):
     """Tracks where a horse is located and who owns it."""
 
     organisation = organisation_key()

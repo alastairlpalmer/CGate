@@ -2217,6 +2217,16 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .pane-event-title { @apply block text-sm font-medium text-charcoal; }
 .pane-event-note { @apply block text-xs text-sage; }
 .pane-event-date { @apply text-xs text-sage tabular-nums shrink-0 whitespace-nowrap; }
+.pane-event-by { @apply flex flex-wrap gap-1 mt-0.5; }
+
+/* Who added a Timeline row (docs/TIMELINE_ADDED_BY_PLAN.md): small and
+   quiet. One colour for each group; never rust, which is "needs attention".
+   The text says the group too, so the colour is not the only signal. */
+.added-by { @apply inline-flex items-center gap-1 max-w-[14rem] rounded-full px-1.5 text-[11px] font-medium leading-4 whitespace-nowrap; }
+.added-by svg { @apply w-3 h-3 shrink-0; }
+.added-by-yard { @apply bg-sage-50 text-sage; }
+.added-by-supplier { @apply bg-info-blue-50 text-info-blue; }
+.added-by-more { @apply text-sage; }
 
 /* ── Pane tabs (invoicing/partials/pane.html) ──
    One record, more than one view of it. The rail stays at the top of the

@@ -46,6 +46,7 @@ class StatusChange:
     review_on: object = None
     stamp: object = None    # when it was saved: the order inside one day
     is_rest: bool = False   # Resting or Box rest
+    user_id: int | None = None  # who made the change (the Timeline's "added by")
 
 
 def status_changes(horse):
@@ -56,7 +57,7 @@ def status_changes(horse):
     rows = (
         HorseTraining.history.filter(horse_id=horse.pk).exclude(history_type='-')
         .order_by('history_date', 'history_id')
-        .values('status', 'status_since', 'notes', 'review_on', 'history_date')
+        .values('status', 'status_since', 'notes', 'review_on', 'history_date', 'history_user_id')
     )
     changes = []
     for row in rows:
@@ -68,7 +69,7 @@ def status_changes(horse):
             date=row['status_since'], status=row['status'],
             label=HorseTraining.Status(row['status']).label, notes=row['notes'],
             review_on=row['review_on'], stamp=row['history_date'],
-            is_rest=row['status'] in HorseTraining.ON_REST,
+            is_rest=row['status'] in HorseTraining.ON_REST, user_id=row['history_user_id'],
         ))
     if changes and changes[0].status == HorseTraining.Status.NOT_IN_TRAINING:
         changes = changes[1:]

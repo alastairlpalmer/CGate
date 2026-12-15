@@ -6,11 +6,15 @@ The Timeline is the full record of a horse: each thing that a person wrote
 or added about the horse is a row of it. The cards of the page stay; a card
 is where a person adds or changes a record, the Timeline is where a person
 reads all of them in date order.
+
+Each row also says who added it: a person of the yard or a supplier
+(``mark_added_by``, docs/TIMELINE_ADDED_BY_PLAN.md).
 """
 
 from dataclasses import dataclass
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from . import photo_details
@@ -89,3 +93,111 @@ def departures(placements, today=None):
 def local_day(stamp):
     """The date, in the yard's time, of a saved date and time."""
     return timezone.localtime(stamp).date()
+
+
+# --- Who added each row (docs/TIMELINE_ADDED_BY_PLAN.md) --------------------
+
+# The field of each kind that holds the user who added it. A kind that is
+# not here uses ``created_by_id``. A photo row reads the photos.
+ADDED_BY_FIELD = {
+    'treatment': 'recorded_by_id',
+    'document': 'uploaded_by_id',
+    'training_status': 'user_id',
+}
+PHOTO_ROWS = ('photos', 'condition_photos')
+# A departure is the end of a placement: the app does not keep who ended it.
+NO_ADDED_BY = ('departure',)
+# A photo row of a day can have photos of more than one person.
+ADDED_BY_SHOWN = 2
+
+# The short name and the icon of each supplier type (ServiceProvider.ProviderType).
+SUPPLIER_KINDS = {
+    'vet': ('Vet', 'i-stethoscope'),
+    'farrier': ('Farrier', 'i-horseshoe'),
+    'dentist': ('Dentist', 'i-user'),
+    'physio': ('Physio', 'i-user'),
+    'saddler': ('Saddler', 'i-user'),
+}
+SUPPLIER = ('Supplier', 'i-user')
+
+
+@dataclass(frozen=True)
+class Who:
+    """Who added a Timeline row: ``group`` is 'yard' or 'supplier'."""
+    group: str
+    kind: str       # 'Yard', 'Vet', 'Farrier' ...
+    name: str
+    icon: str
+    full: str = ''  # the full name of a person, for the tooltip
+
+    @property
+    def text(self):
+        return f'{self.kind} · {self.name}'
+
+    @property
+    def title(self):
+        return f'Added by {self.full or self.name} ({self.kind.lower()})'
+
+
+def _related(user, name):
+    try:
+        return getattr(user, name)
+    except AttributeError:
+        # A reverse one-to-one with no row raises a subclass of
+        # ObjectDoesNotExist and AttributeError.
+        return None
+
+
+def who(user):
+    """The ``Who`` for a user, or None for no user.
+
+    A supplier is a login of a ServiceProvider (the farrier page) or of a
+    C-vet practice. The name of a supplier is the business: the provider
+    or the practice. All other logins are people of the yard: the name is
+    the first name.
+    """
+    if user is None:
+        return None
+    provider = _related(user, 'service_provider')
+    if provider is not None:
+        kind, icon = SUPPLIER_KINDS.get(provider.provider_type, SUPPLIER)
+        return Who('supplier', kind, provider.name, icon)
+    member = _related(user, 'practice_membership')
+    if member is not None:
+        return Who('supplier', 'Vet', member.practice.name, 'i-stethoscope')
+    full = user.get_full_name() or user.get_username().split('@')[0]
+    return Who('yard', 'Yard', user.first_name or full, 'i-user', full)
+
+
+def _user_ids(event):
+    kind = event['type']
+    if kind in NO_ADDED_BY:
+        return []
+    obj = event['obj']
+    if kind in PHOTO_ROWS:
+        found = [photo.uploaded_by_id for photo in obj.photos]
+    else:
+        found = [getattr(obj, ADDED_BY_FIELD.get(kind, 'created_by_id'), None)]
+    return list(dict.fromkeys(pk for pk in found if pk))
+
+
+def mark_added_by(events):
+    """Give each Timeline event ``by`` (a list of ``Who``, at most
+    ADDED_BY_SHOWN, empty when the app does not know) and ``by_more`` (the
+    number of other people). One query for all the rows."""
+    ids = [_user_ids(event) for event in events]
+    wanted = {pk for row in ids for pk in row}
+    users = {}
+    if wanted:
+        users = {
+            user.pk: user for user in get_user_model().objects.filter(pk__in=wanted)
+            .select_related('service_provider', 'practice_membership__practice')
+        }
+    for event, row in zip(events, ids):
+        people = [w for w in (who(users.get(pk)) for pk in row) if w]
+        # Two photos of one supplier login and one of another are one
+        # supplier: show each label once.
+        people = list(dict.fromkeys(people))
+        event['by'] = people[:ADDED_BY_SHOWN]
+        event['by_more'] = max(len(people) - ADDED_BY_SHOWN, 0)
+    return events
