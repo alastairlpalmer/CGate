@@ -8,7 +8,8 @@
 
 // The address that the app opens.
 // - Until go-live, our yard is on https://c-gate.app (the default).
-// - At go-live (wave 5), change the default to https://app.c-gate.app.
+// - At go-live (wave 5), change the default to https://app.c-gate.app,
+//   and the host in ios/App/App/App.entitlements (email links).
 // - A staging build, for internal testers only:
 //       CGATE_APP_URL=https://<staging address> npx cap sync ios
 const DEFAULT_ADDRESS = 'https://c-gate.app';

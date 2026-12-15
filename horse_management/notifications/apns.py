@@ -14,10 +14,11 @@ How Apple knows that we may send (token-based authentication):
 
 * settings.APNS_PRIVATE_KEY is a key that Apple made for our team (a .p8
   file). Each request carries a short token, signed with that key (ES256),
-  that names the key (APNS_KEY_ID) and the team (APNS_TEAM_ID). Apple
+  that names the key (APNS_KEY_ID) and the team (APPLE_TEAM_ID). Apple
   refuses a token older than one hour, and a new token more often than
   each 20 minutes, so one token is kept for 40 minutes.
-* settings.APNS_BUNDLE_ID is the app. Apple sends to that app only.
+* settings.APNS_BUNDLE_ID (APPLE_BUNDLE_ID) is the app. Apple sends to
+  that app only.
 
 Apple takes HTTP/2 only. requests does not speak it, so this module uses
 httpx (with h2). One connection serves all the sends to one person.
