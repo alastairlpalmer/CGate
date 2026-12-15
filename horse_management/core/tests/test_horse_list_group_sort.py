@@ -268,7 +268,7 @@ class HorseListGroupSortTests(TestCase):
         view, and the chip for the open list is the filled one."""
         cases = (
             ({}, 'Active'),
-            ({'status': 'departed'}, 'Departed'),
+            ({'status': 'departed'}, 'Past horses'),
             ({'search': 'a'}, 'Active'),
             ({'tab': 'movements'}, 'Movements'),
         )
@@ -279,12 +279,12 @@ class HorseListGroupSortTests(TestCase):
                 html = response.content.decode()
                 chips = re.findall(
                     r'class="show-chip( is-active)?">\s*(?:<[^>]+>\s*)*(?:<[^>]+>)?'
-                    r'\s*<span class="flex-1">(\w+)</span>',
+                    r'\s*<span class="flex-1">([\w ]+)</span>',
                     html,
                 )
                 self.assertEqual(
                     [label for _, label in chips],
-                    ['Active', 'Departed', 'Movements'],
+                    ['Active', 'Past horses', 'Movements'],
                 )
                 self.assertEqual(
                     [label for active, label in chips if active],

@@ -183,6 +183,7 @@
                         {% csrf_token %}
                         <label for="filter-departure_date" class="text-xs font-medium text-error-red">Depart on</label>
                         <input id="filter-departure_date" type="date" name="departure_date" class="form-input !mt-0 text-sm py-1 px-2 w-auto" value="{{ today|date:'Y-m-d' }}" required>
+                        {% include 'horses/partials/_departure_fields.html' with id_prefix='hero-depart' %}
                         <button type="submit" class="btn bg-error-red text-white hover:bg-error-red/90 text-xs px-2.5 py-1 min-h-[44px] sm:min-h-0">Confirm</button>
                         <button type="button" @click="showDate = false" class="btn-ghost btn-xs" aria-label="Cancel">
                             <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

@@ -195,6 +195,7 @@ sheet (static/js/popup.js).
             <label class="text-xs font-medium text-error-red" for="depart-on-{{ horse.pk }}">Depart on</label>
             <input id="depart-on-{{ horse.pk }}" type="date" name="departure_date" required
                    class="form-input !mt-0 text-sm py-1 px-2 w-auto" value="{{ today|date:'Y-m-d' }}">
+            {% include 'horses/partials/_departure_fields.html' with id_prefix='preview-depart' %}
             <button type="submit" class="btn bg-error-red text-white hover:bg-error-red/90 text-xs px-2.5 py-1">Confirm</button>
             <button type="button" @click="departing = false" class="btn-ghost btn-xs" aria-label="Cancel departure">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

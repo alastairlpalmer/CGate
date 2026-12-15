@@ -426,3 +426,10 @@ def photo_viewer_actions(context, photo):
     from core import photo_details
 
     return photo_details.actions_for(context.get('request'), photo)
+
+
+@register.simple_tag
+def departure_reasons():
+    """The choices for "Why did it leave?" on a Depart form."""
+    from core.models import Placement
+    return Placement.DepartureReason.choices

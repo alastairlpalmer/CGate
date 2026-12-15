@@ -131,7 +131,7 @@ class OwnerPaneContentTests(OwnerPaneFixture):
             horse=gone, owner=self.owner, share_percentage=Decimal('100'),
         )
         body = self.pane()
-        self.assertIn('1 departed horse', body)
+        self.assertIn('1 past horse</a>', body)
         self.assertNotIn(reverse('horse_detail', args=[gone.pk]), body)
 
     def test_a_horse_with_no_colour_has_no_stray_separator(self):

@@ -152,7 +152,7 @@
         <a href="#owner-horses" class="summary-tile" hx-boost="false">
             <span class="summary-tile-label">Horses</span>
             <span class="summary-tile-value">{{ horses|length }}</span>
-            <span class="summary-tile-meta">On the yard now{% if departed_horses %} · {{ departed_horses|length }} departed{% endif %}</span>
+            <span class="summary-tile-meta">On the yard now{% if past_horses %} · {{ past_horses|length }} past{% endif %}</span>
         </a>
     </div>
 
@@ -313,34 +313,42 @@
 
     </div>
 
-    <!-- Other Horses (departed / inactive) -->
-    {% if departed_horses %}
-    <div class="card overflow-hidden" x-data="{ open: false }">
+    <!-- Past horses: left the yard, or no longer owned by this owner -->
+    {% if past_horses %}
+    <div class="card overflow-hidden scroll-mt-20" id="owner-past-horses" x-data="{ open: true }" data-testid="owner-past-horses">
         <div class="section-header cursor-pointer" @click="open = !open"
              role="button" tabindex="0" :aria-expanded="open.toString()"
              @keydown.enter.prevent="open = !open" @keydown.space.prevent="open = !open">
             <div class="flex items-center gap-2">
-                <h2 class="section-title">Other Horses</h2>
-                <span class="badge-info">{{ departed_horses|length }}</span>
+                <h2 class="section-title">Past horses</h2>
+                <span class="badge-info">{{ past_horses|length }}</span>
             </div>
-            <svg class="w-4 h-4 text-sage transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
-            </svg>
+            <div class="flex items-center gap-3">
+                {% if feature_access.horses.view %}
+                <a href="{% url 'horse_list' %}?status=departed&amp;owner={{ owner.pk }}" @click.stop
+                   class="text-xs link tap-pad" data-testid="owner-past-horses-list">See in the horse list</a>
+                {% endif %}
+                <svg class="w-4 h-4 text-sage transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+                </svg>
+            </div>
         </div>
-        <div x-show="open" x-collapse x-cloak>
+        <div x-show="open" x-collapse>
             <div class="overflow-x-auto">
                 <table class="data-table data-table-cards">
                     <thead>
                         <tr>
                             <th>Name</th>
                             <th>Details</th>
-                            <th>Last Location</th>
-                            <th>Departed</th>
+                            <th>Last location</th>
+                            <th>Left</th>
+                            <th>Why</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for horse in departed_horses %}
-                        <tr class="opacity-60">
+                        {% for horse in past_horses %}
+                        {% with stay=horse.left_stay %}
+                        <tr>
                             <td data-label="Name">
                                 <a href="{% url 'horse_detail' horse.pk %}" class="link text-sm font-medium tap-pad">{{ horse.name }}</a>
                             </td>
@@ -349,17 +357,20 @@
                                 {{ horse.get_color_display }}
                                 {{ horse.get_sex_display }}
                             </td>
-                            <td class="text-xs text-sage" data-label="Last Location">
-                                {% with placement=horse.last_placements.0 %}
-                                {% if placement %}{{ placement.location.name }}{% endif %}
-                                {% endwith %}
+                            <td class="text-xs text-sage" data-label="Last location">
+                                {% if stay %}{{ stay.location.name }}{% else %}&mdash;{% endif %}
                             </td>
-                            <td class="text-xs text-sage" data-label="Departed">
-                                {% with placement=horse.last_placements.0 %}
-                                {% if placement and placement.end_date %}{{ placement.end_date|date:"j M Y" }}{% else %}&mdash;{% endif %}
-                                {% endwith %}
+                            <td class="text-xs text-sage tabular-nums" data-label="Left">
+                                {% if horse.left_on %}{{ horse.left_on|date:"j M Y" }}{% else %}&mdash;{% endif %}
+                            </td>
+                            <td class="text-xs text-sage" data-label="Why">
+                                {% if horse.owner_changed %}<span class="badge-neutral" data-testid="owner-changed">Owner changed</span>{% endif %}
+                                {% if stay.departure_reason %}{{ stay.get_departure_reason_display }}{% endif %}
+                                {% if stay.departed_to %}<span class="block">Went to {{ stay.departed_to }}</span>{% endif %}
+                                {% if not horse.owner_changed and not stay.departure_reason and not stay.departed_to %}&mdash;{% endif %}
                             </td>
                         </tr>
+                        {% endwith %}
                         {% endfor %}
                     </tbody>
                 </table>

@@ -1,5 +1,5 @@
 {% comment %}
-One horse in the horse list's flat tabs: search results and Departed.
+One horse in the horse list's flat tabs: search results and Past horses.
 One markup, two shapes, like horses/_horse_row.html.
 
 From `md` this is a table row. Below `md` the `.horse-rows` block in
@@ -16,7 +16,7 @@ cell takes the grid's right-hand column in their place.
 
 Context: horse, departed — False for search results (active and departed
 horses mixed: a status badge, the row dimmed when departed), True for the
-Departed tab (the departure date, the owner and location as plain text).
+Past horses tab (the departure date, the owner and location as plain text).
 
 A missing owner or location is a dash in the table and nothing on the card,
 as it was on the card list this replaced.
@@ -58,7 +58,7 @@ as it was on the card list this replaced.
     </td>
     {% if departed %}
     <td data-col="status" class="text-sm text-sage tabular-nums split-optional">
-        {% with p=horse.last_placements.0 %}{% if p and p.end_date %}{{ p.end_date|date:"j M Y" }}{% else %}&mdash;{% endif %}{% endwith %}
+        {% with p=horse.last_placements.0 %}{% if p and p.end_date %}{{ p.end_date|date:"j M Y" }}{% if p.departure_reason %}<div class="text-xs" data-testid="departure-reason-label">{{ p.get_departure_reason_display }}</div>{% endif %}{% else %}&mdash;{% endif %}{% endwith %}
     </td>
     {% else %}
     <td data-col="status" class="split-optional">

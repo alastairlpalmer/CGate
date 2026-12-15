@@ -23,7 +23,7 @@ Context (from HorseListView):
   shows_movements     required — the Movements log is open
   movements_available required — whether the Movements option is offered
   total_current       required — count for the Active chip
-  total_departed      required — count for the Departed chip
+  total_departed      required — count for the Past horses chip
   sort_options        required — one row per horse sort key
   layout_options      optional — how a grouped axis lays its groups out
   group_sort_options  optional — only the grouped views order groups too
@@ -60,7 +60,7 @@ Context (from HorseListView):
             <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9"/>
             </svg>
-            <span class="flex-1">Departed</span>
+            <span class="flex-1">Past horses</span>
             <span class="show-chip-count">{{ total_departed }}</span>
         </a>
         {% if movements_available %}

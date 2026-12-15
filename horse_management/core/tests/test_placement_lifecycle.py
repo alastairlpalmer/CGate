@@ -1247,11 +1247,12 @@ class HorseListCountTests(LifecycleTestCase):
         self.assertEqual(response.context['total_current'], 1)
         self.assertEqual(response.context['total_departed'], 0)
 
-    def test_unplaced_active_horse_counts_as_departed_limbo(self):
-        # Never placed: shows on the Departed tab, so it must count there too.
+    def test_unplaced_active_horse_counts_as_current(self):
+        # Never placed: a new record, not a past horse. It shows on the
+        # Active tab only (core.models.HorseQuerySet), so it counts there.
         response = self.client.get(reverse('horse_list'))
-        self.assertEqual(response.context['total_current'], 0)
-        self.assertEqual(response.context['total_departed'], 1)
+        self.assertEqual(response.context['total_current'], 1)
+        self.assertEqual(response.context['total_departed'], 0)
 
 
 class ToastContainerTests(TestCase):
