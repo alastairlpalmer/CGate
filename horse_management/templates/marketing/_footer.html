@@ -15,9 +15,9 @@ under them, so the footer is short.
         <nav aria-label="Product">
             <p class="text-sm font-semibold">Product</p>
             <ul class="mt-2 text-sm text-white/80">
-                <li><a href="{% url 'marketing:feature' 'yard' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Yard</a></li>
-                <li><a href="{% url 'marketing:feature' 'office' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Office</a></li>
-                <li><a href="{% url 'marketing:feature' 'manage' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Training and breeding</a></li>
+                <li><a href="{% url 'marketing:features' %}#yard" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Yard</a></li>
+                <li><a href="{% url 'marketing:features' %}#office" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Office</a></li>
+                <li><a href="{% url 'marketing:features' %}#coming" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Training and breeding</a></li>
                 <li><a href="{% url 'marketing:pricing' %}" class="inline-flex min-h-11 items-center hover:text-white hover:underline underline-offset-4">Pricing</a></li>
             </ul>
         </nav>

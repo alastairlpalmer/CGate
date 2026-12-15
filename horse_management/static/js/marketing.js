@@ -213,9 +213,10 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     });
 })();
 
-// "See it working" on Home: the feature tiles (templates/marketing/_tiles.html;
+// Feature tiles, on Home (templates/marketing/_tiles.html) and the Features page (features.html;
 // your request of 15 December 2026): a row of tiles, each over the edge of the one before.
-// The arrows move the row. A tile's button opens its demo over the page:
+// The arrows move Home's row (the Features page has a grid, with no arrows).
+// A tile's button opens its demo over the page:
 // the full screen of the app (the demos of templates/marketing/see_it/,
 // with their steps from content.SCROLL_DEMOS), moved on by the scroll
 // inside the open demo, and back. Esc or the close button closes it, and
@@ -271,7 +272,7 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         (window.requestIdleCallback || function (fn) { window.setTimeout(fn, 1500); })(function () { loadCss(); });
     }
     if (document.readyState === 'complete') { whenQuiet(); } else { window.addEventListener('load', whenQuiet); }
-    if (row) { row.addEventListener('pointerenter', function () { loadCss(); }); }
+    box.addEventListener('pointerenter', function () { loadCss(); });
 
     // One demo: its screen, scaled to the window, and its steps.
     function makeDemo(panel) {
@@ -402,27 +403,60 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         if (bar) { bar.style.transform = 'scaleX(' + q + ')'; }
         if (hint) { hint.hidden = q > 0.02; }
     }
-    function open(i) {
-        loadCss(function () { show(i); });
+    // A tile's demo, part by part: each part is a template in the tile (data-part, its chip's name).
+    var partsBox = box.querySelector('[data-tl-parts]');
+    var filmLink = box.querySelector('[data-tl-film]');
+    var openPart = 0;
+    function templates(i) {
+        return Array.prototype.slice.call(opens[i].closest('[data-tl-tile]').querySelectorAll('template[data-tl-demo]'));
     }
-    function show(i) {
+    function open(i, part) {
+        loadCss(function () { show(i, part || 0); });
+    }
+    function show(i, part) {
         var button = opens[i];
-        var tile = button.closest('[data-tl-tile]');
-        var tpl = tile.querySelector('template[data-tl-demo]');
+        var parts = templates(i);
+        var tpl = parts[part];
         stage.innerHTML = '';
         stage.appendChild(document.importNode(tpl.content, true));
         box.querySelector('[data-tl-title]').textContent = button.getAttribute('data-title');
         box.querySelector('[data-tl-line]').textContent = button.getAttribute('data-line');
-        var next = opens[(i + 1) % opens.length];
-        nextName.textContent = next.getAttribute('data-title');
+        // A chip for each part, when there is more than one: the open part is pressed.
+        partsBox.innerHTML = '';
+        partsBox.hidden = parts.length < 2;
+        if (parts.length > 1) {
+            parts.forEach(function (each, p) {
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'tl-chip';
+                chip.textContent = each.getAttribute('data-part');
+                chip.setAttribute('aria-pressed', p === part ? 'true' : 'false');
+                chip.addEventListener('click', function () {
+                    if (p === openPart) { return; }
+                    show(i, p);
+                    // The chips are made again for the new part: the focus goes to its chip.
+                    partsBox.children[p].focus();
+                });
+                partsBox.appendChild(chip);
+            });
+        }
+        // The full film this part is cut from, when it is on line.
+        var film = tpl.getAttribute('data-film');
+        filmLink.hidden = !film;
+        if (film) { filmLink.href = film; }
+        // Next: the next part of this tile, then the next tile.
+        nextName.textContent = part + 1 < parts.length
+            ? parts[part + 1].getAttribute('data-part')
+            : opens[(i + 1) % opens.length].getAttribute('data-title');
         openIndex = i;
+        openPart = part;
         over.hidden = false;
         document.documentElement.classList.add('tl-lock');
         scroller.scrollTop = 0;
         demo = makeDemo(stage);
         if (demo) { demo.resize(); }
         progress();
-        box.querySelector('[data-tl-close]').focus();
+        if (!over.contains(document.activeElement)) { box.querySelector('[data-tl-close]').focus(); }
     }
     function close() {
         over.hidden = true;
@@ -432,18 +466,25 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         if (opener) { opener.focus(); }
     }
     opens.forEach(function (button, i) {
-        button.addEventListener('click', function () { opener = button; open(i); });
+        button.addEventListener('click', function () { opener = button; open(i, 0); });
     });
     box.querySelector('[data-tl-close]').addEventListener('click', close);
     box.querySelector('[data-tl-go-next]').addEventListener('click', function () {
-        opener = opens[(openIndex + 1) % opens.length];
-        open((openIndex + 1) % opens.length);
+        if (openPart + 1 < templates(openIndex).length) {
+            show(openIndex, openPart + 1);
+            return;
+        }
+        var next = (openIndex + 1) % opens.length;
+        opener = opens[next];
+        open(next, 0);
     });
     over.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') { close(); }
         // Keep the focus inside the open demo.
         if (e.key === 'Tab') {
-            var parts = over.querySelectorAll('button');
+            var parts = Array.prototype.filter.call(over.querySelectorAll('button, a[href]'), function (el) {
+                return el.offsetParent !== null;
+            });
             var first = parts[0];
             var last = parts[parts.length - 1];
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }

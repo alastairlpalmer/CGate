@@ -187,7 +187,7 @@ page does not have (content.py says which) are left out.
                     {% for other in topic.related %}
                     <li><a href="/{{ other.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ other.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
                     {% endfor %}
-                    <li><a href="{% url 'marketing:feature' topic.area %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                    <li><a href="{% url 'marketing:features' %}#{% if topic.area == 'manage' %}coming{% else %}{{ topic.area }}{% endif %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
                 </ul>
             </nav>
         </div>
