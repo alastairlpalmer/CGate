@@ -4,6 +4,9 @@ Before, a feed record stored a fixed key ('hay', 'straw' ...). This
 migration gives every yard the starting types, then points each feed out
 and each stock entry at the type of its own yard with that key. No record
 is lost or changed in any other way.
+
+The table changes are in 0034: on Postgres, a table cannot be changed in
+the transaction that updated its rows (pending trigger events).
 """
 
 import django.db.models.deletion
@@ -24,7 +27,6 @@ DEFAULTS = (
     ('other', 'Other', 'feed'),
 )
 NAMES = {key: name for key, name, _category in DEFAULTS}
-OLD_CHOICES = [(key, name) for key, name, _category in DEFAULTS]
 
 
 def _types_of(FeedType, organisation_id, db):
@@ -37,6 +39,17 @@ def _types_of(FeedType, organisation_id, db):
                 organisation_id=organisation_id, name=name, cost_category=category)
         found[key] = feed_type.pk
     return found
+
+
+def _check_now(schema_editor):
+    """Run the foreign key checks that wait for the end of the transaction.
+
+    On Postgres, a table with waiting checks cannot be changed in the same
+    transaction ("pending trigger events"). The table changes are in the
+    next migration, and this makes the checks run now too.
+    """
+    if schema_editor.connection.vendor == 'postgresql':
+        schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
 
 
 def to_table(apps, schema_editor):
@@ -56,6 +69,7 @@ def to_table(apps, schema_editor):
                         organisation_id=organisation_id, name=(key or 'Other').replace('_', ' ').title()[:60])
                     types[key] = made.pk
                 rows.filter(feed_type=key).update(feed_kind_id=types[key])
+    _check_now(schema_editor)
 
 
 def to_keys(apps, schema_editor):
@@ -68,6 +82,7 @@ def to_keys(apps, schema_editor):
         for row in model.objects.using(db).select_related('feed_kind').iterator():
             key = keys.get(row.feed_kind.name.lower(), 'other') if row.feed_kind_id else 'other'
             model.objects.using(db).filter(pk=row.pk).update(feed_type=key)
+    _check_now(schema_editor)
 
 
 class Migration(migrations.Migration):
@@ -128,35 +143,4 @@ class Migration(migrations.Migration):
                 null=True, on_delete=django.db.models.deletion.PROTECT, related_name='+', to='billing.feedtype'),
         ),
         migrations.RunPython(to_table, to_keys),
-        migrations.RemoveIndex(model_name='feedstock', name='feedstock_type_date'),
-        # A default for the old column, so that going back can add it again
-        # to the rows that exist (to_keys then fills it).
-        migrations.AlterField(
-            model_name='feedout', name='feed_type',
-            field=models.CharField(choices=OLD_CHOICES, default='other', max_length=20),
-        ),
-        migrations.AlterField(
-            model_name='feedstock', name='feed_type',
-            field=models.CharField(choices=OLD_CHOICES, default='other', max_length=20),
-        ),
-        migrations.RemoveField(model_name='feedout', name='feed_type'),
-        migrations.RemoveField(model_name='feedstock', name='feed_type'),
-        migrations.RenameField(model_name='feedout', old_name='feed_kind', new_name='feed_type'),
-        migrations.RenameField(model_name='feedstock', old_name='feed_kind', new_name='feed_type'),
-        migrations.AlterField(
-            model_name='feedout',
-            name='feed_type',
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT, related_name='feed_outs', to='billing.feedtype'),
-        ),
-        migrations.AlterField(
-            model_name='feedstock',
-            name='feed_type',
-            field=models.ForeignKey(
-                on_delete=django.db.models.deletion.PROTECT, related_name='stock_entries', to='billing.feedtype'),
-        ),
-        migrations.AddIndex(
-            model_name='feedstock',
-            index=models.Index(fields=['feed_type', 'date'], name='feedstock_type_date'),
-        ),
     ]

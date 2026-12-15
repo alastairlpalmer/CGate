@@ -10,6 +10,17 @@ NAMES = {
 }
 
 
+def _check_now(schema_editor):
+    """Run the foreign key checks that wait for the end of the transaction.
+
+    On Postgres, a table with waiting checks cannot be changed in the same
+    transaction ("pending trigger events"). The table changes are in the
+    next migration (0006), and this makes the checks run now too.
+    """
+    if schema_editor.connection.vendor == 'postgresql':
+        schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
+
+
 def to_table(apps, schema_editor):
     db = schema_editor.connection.alias
     Capture = apps.get_model('messaging', 'Capture')
@@ -20,6 +31,7 @@ def to_table(apps, schema_editor):
             organisation_id=organisation_id, name=NAMES.get(key, '')).first()
         if feed_type is not None:
             rows.filter(organisation_id=organisation_id, feed_type=key).update(feed_kind_id=feed_type.pk)
+    _check_now(schema_editor)
 
 
 def to_keys(apps, schema_editor):
@@ -29,6 +41,7 @@ def to_keys(apps, schema_editor):
     for row in Capture.objects.using(db).exclude(feed_kind=None).select_related('feed_kind').iterator():
         Capture.objects.using(db).filter(pk=row.pk).update(
             feed_type=keys.get(row.feed_kind.name.lower(), 'other'))
+    _check_now(schema_editor)
 
 
 class Migration(migrations.Migration):
@@ -47,6 +60,4 @@ class Migration(migrations.Migration):
                 related_name='+', to='billing.feedtype'),
         ),
         migrations.RunPython(to_table, to_keys),
-        migrations.RemoveField(model_name='capture', name='feed_type'),
-        migrations.RenameField(model_name='capture', old_name='feed_kind', new_name='feed_type'),
     ]
