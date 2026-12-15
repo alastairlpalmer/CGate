@@ -29,8 +29,8 @@ WORKER_FILE = 'js/app_worker.js'
 # cannot be stored, the worker does not install.
 OFFLINE_STYLES = ('css/styles.css',)
 OFFLINE_FILES = (
-    'fonts/DMSans-Variable.woff2',
-    'fonts/SourceSans3-Variable.woff2',
+    'fonts/Jost-Variable.woff2',
+    'fonts/Inter-Variable.woff2',
     'icons/icon-192.png',
     'icons/favicon-32.png',
 )

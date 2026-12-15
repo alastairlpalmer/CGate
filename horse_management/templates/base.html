@@ -20,8 +20,9 @@
     {% endcomment %}
     {% if not slim_page %}
     <!-- PWA: installable, branded home-screen app -->
-    <meta name="theme-color" content="#3D5A63">
+    <meta name="theme-color" content="#1E4A4C">
     <link rel="manifest" href="{% static_v 'manifest.json' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'icons/favicon.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">
     <link rel="icon" type="image/png" sizes="16x16" href="{% static 'icons/favicon-16.png' %}">
     <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
@@ -38,8 +39,8 @@
     <!-- Brand fonts are self-hosted (static/fonts, declared in css/input.css).
          Preload the two text faces so the first paint uses them; JetBrains
          Mono is only for figures and can arrive with the stylesheet. -->
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/DMSans-Variable.woff2' %}">
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/SourceSans3-Variable.woff2' %}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Jost-Variable.woff2' %}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Inter-Variable.woff2' %}">
     {% comment %}The sidebar's collapsed state is a class on <html>, set
     here rather than after Alpine starts: any later and the wide sidebar
     paints first and jumps narrow, on every page load.{% endcomment %}

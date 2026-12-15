@@ -124,17 +124,17 @@ def stay_length(value):
 COAT = {
     'bay': ('#7A4A2B', '#FFFFFF'),
     'chestnut': ('#A0522D', '#FFFFFF'),
-    'grey': ('#B7B7B7', '#2C2C2C'),
-    'black': ('#2C2C2C', '#FFFFFF'),
+    'grey': ('#B7B7B7', '#2A3435'),
+    'black': ('#2A3435', '#FFFFFF'),
     'brown': ('#5C3B22', '#FFFFFF'),
-    'palomino': ('#D9B36A', '#2C2C2C'),
+    'palomino': ('#D9B36A', '#2A3435'),
     'skewbald': ('#8B5A3C', '#FFFFFF'),
     'piebald': ('#4A4A4A', '#FFFFFF'),
-    'roan': ('#A88F8A', '#2C2C2C'),
-    'dun': ('#C2A46B', '#2C2C2C'),
-    'cream': ('#E8DCC2', '#2C2C2C'),
+    'roan': ('#A88F8A', '#2A3435'),
+    'dun': ('#C2A46B', '#2A3435'),
+    'cream': ('#E8DCC2', '#2A3435'),
 }
-COAT_DEFAULT = ('#9CB2B8', '#2C2C2C')
+COAT_DEFAULT = ('#BFCEC6', '#2A3435')
 
 
 @register.filter

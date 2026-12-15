@@ -14,63 +14,73 @@ module.exports = {
       transparent: 'transparent',
       black: '#000',
       white: '#fff',
-      // Brand primary — "Brim" (muted dark teal/slate blue-green).
-      // Token name kept as `forest` so existing bg-forest/text-forest usages repoint cleanly.
+      // The C-GATE brand (brand pack v1.0, December 2026; the guidelines'
+      // page 10). Token names are the old ones, so every class takes the
+      // brand: forest/brim = Deep Teal, sage = Sage, sand/crown = Gold
+      // tints, charcoal = Charcoal, parchment = Ivory. The marketing pages
+      // use the same colours (static/css/marketing.input.css).
       // Meadow green: the Record button on the horse pane, the one place a
       // green says "add a record". White text on it is 5.3:1.
       meadow: {
         DEFAULT: '#3F7A4F',
         dark: '#346842',
       },
+      // Deep Teal #1E4A4C, the primary colour. Teal #28595A for hover.
+      // Ivory or white text on it is 8.8:1 or better.
       forest: {
-        DEFAULT: '#3D5A63',
-        light: '#4F727D',
+        DEFAULT: '#1E4A4C',
+        light: '#28595A',
       },
-      // Brim alias for new/semantic usage.
       brim: {
-        DEFAULT: '#3D5A63',
-        light: '#4F727D',
+        DEFAULT: '#1E4A4C',
+        light: '#28595A',
       },
-      // Secondary — muted teal tint of Brim (re-derived from the old sage green).
+      // Sage. The brand's Sage #A9BCB2 is too light for text, so DEFAULT
+      // is Sage with 65% Deep Teal (#4F7270): 5.3:1 on white, 4.8:1 on
+      // Ivory (WCAG AA for small text). The scale is Sage tints.
       sage: {
-        // #56737A: 4.5:1 or better on white, cream and parchment (WCAG AA
-        // for small text). #6A8990 was 3.4–3.8:1 and failed on ~300
-        // labels, dates and row actions.
-        DEFAULT: '#56737A',
-        50: '#EFF3F4',
-        100: '#DBE4E6',
-        200: '#BCCCD0',
-        300: '#9CB2B8',
-        400: '#819DA4',
-        light: '#88A6AD',
+        DEFAULT: '#4F7270',
+        50: '#F2F5F3',
+        100: '#E5EBE8',
+        200: '#D4DED8',
+        300: '#BFCEC6',
+        400: '#A9BCB2',
+        light: '#A9BCB2',
       },
-      // Warm cream — "Crown" panels/accents (re-derived from the old sand tan).
+      // Gold #D9C393 tints, for warm panels and accents. Gold itself is for
+      // small accents on Deep Teal only; on a light surface use gold-deep.
       sand: {
-        DEFAULT: '#E6E1D1',
-        50: '#FAF8F3',
-        100: '#F2EEE4',
-        200: '#ECE7DA',
-        light: '#EDE9DD',
+        DEFAULT: '#E8DBBE',
+        50: '#F9F6EF',
+        100: '#F4EDDF',
+        200: '#EEE4CE',
+        light: '#F0E7D4',
       },
-      // Crown alias for new/semantic usage.
       crown: {
-        DEFAULT: '#E6E1D1',
-        light: '#EDE9DD',
+        DEFAULT: '#E8DBBE',
+        light: '#F0E7D4',
       },
+      gold: {
+        DEFAULT: '#D9C393',
+        deep: '#A98E57',
+      },
+      ivory: '#F5F3EB',
+      // Charcoal #2A3435. light is Charcoal at 80% on white: 6.8:1.
       charcoal: {
-        DEFAULT: '#2C2C2C',
-        light: '#4A4A4A',
+        DEFAULT: '#2A3435',
+        light: '#555D5D',
       },
-      parchment: '#F5F2EA',
-      // Saddle rust — the one accent, used for the primary action and for
-      // "needs attention" signals only.
+      parchment: '#F5F3EB',
+      // Saddle rust: not a brand colour, kept as the status colour for
+      // "needs attention" (due, overdue, unbilled). The main button is
+      // Deep Teal (.btn-primary in input.css).
       saddle: {
         DEFAULT: '#A0522D',
         dark: '#86431F',
         50: '#FDF5F0',
         100: '#F5E0D3',
       },
-      'light-sage': '#E4EAEB',
+      'light-sage': '#E5EBE8',
       'error-red': {
         DEFAULT: '#C0392B',
         50: '#FDF2F1',
@@ -89,8 +99,8 @@ module.exports = {
       // fallback faces are metric-matched to Arial so text does not reflow
       // when the real font arrives.
       fontFamily: {
-        heading: ['"DM Sans"', '"DM Sans Fallback"', 'system-ui', 'sans-serif'],
-        body: ['"Source Sans 3"', '"Source Sans 3 Fallback"', 'system-ui', 'sans-serif'],
+        heading: ['"Jost"', '"Jost Fallback"', 'system-ui', 'sans-serif'],
+        body: ['"Inter"', '"Inter Fallback"', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
@@ -98,10 +108,10 @@ module.exports = {
         card: '12px',
         sm: '4px',
       },
-      // Brim-tinted shadows: black shadows look muddy on the cream page.
+      // Deep Teal-tinted shadows: black shadows look muddy on the cream page.
       boxShadow: {
-        card: '0 1px 2px rgba(44, 44, 44, 0.04), 0 4px 12px -4px rgba(61, 90, 99, 0.12)',
-        float: '0 8px 24px -8px rgba(61, 90, 99, 0.25)',
+        card: '0 1px 2px rgba(42, 52, 53, 0.04), 0 4px 12px -4px rgba(30, 74, 76, 0.12)',
+        float: '0 8px 24px -8px rgba(30, 74, 76, 0.25)',
       },
     },
   },

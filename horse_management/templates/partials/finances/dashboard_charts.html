@@ -25,12 +25,12 @@ waits for it.
 
     // Colour palette
     const colors = {
-        forest: '#3D5A63',
-        sage: '#6A8990',
-        sand: '#E6E1D1',
+        forest: '#1E4A4C',
+        sage: '#6A8984',
+        sand: '#E8DBBE',
         red: '#C0392B',
-        parchment: '#F5F2EA',
-        lightSage: '#E4EAEB',
+        parchment: '#F5F3EB',
+        lightSage: '#E5EBE8',
     };
 
     // Destroy existing charts if re-navigating via HTMX
@@ -66,7 +66,7 @@ waits for it.
                 ctx.stroke();
                 ctx.setLineDash([]);
                 ctx.fillStyle = colors.sage;
-                ctx.font = "11px 'Source Sans 3', sans-serif";
+                ctx.font = "11px 'Inter', sans-serif";
                 // Above the plot, not on it, so it never covers a line.
                 ctx.fillText('Forecast →', x + 4, top - 6);
                 ctx.restore();
@@ -116,11 +116,11 @@ waits for it.
                 layout: { padding: { top: 18 } },
                 interaction: { intersect: false, mode: 'index' },
                 plugins: {
-                    legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Source Sans 3', sans-serif", size: 12 } } },
+                    legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Inter', sans-serif", size: 12 } } },
                     tooltip: {
-                        backgroundColor: '#2C2C2C',
-                        titleFont: { family: "'DM Sans', sans-serif" },
-                        bodyFont: { family: "'Source Sans 3', sans-serif" },
+                        backgroundColor: '#2A3435',
+                        titleFont: { family: "'Jost', sans-serif" },
+                        bodyFont: { family: "'Inter', sans-serif" },
                         callbacks: {
                             label: function(ctx) {
                                 const suffix = ctx.dataIndex >= forecastIdx ? ' (forecast)' : '';
@@ -130,8 +130,8 @@ waits for it.
                     },
                 },
                 scales: {
-                    x: { grid: { display: false }, ticks: { font: { family: "'Source Sans 3', sans-serif", size: 11 }, color: '#6A8990' } },
-                    y: { grid: { color: colors.lightSage }, ticks: { font: { family: "'Source Sans 3', sans-serif", size: 11 }, color: '#6A8990', callback: v => '£' + v.toLocaleString() } },
+                    x: { grid: { display: false }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6A8984' } },
+                    y: { grid: { color: colors.lightSage }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6A8984', callback: v => '£' + v.toLocaleString() } },
                 },
             },
         });
@@ -168,9 +168,9 @@ waits for it.
                     maintainAspectRatio: false,
                     indexAxis: 'y',
                     plugins: {
-                        legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Source Sans 3', sans-serif", size: 12 } } },
+                        legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Inter', sans-serif", size: 12 } } },
                         tooltip: {
-                            backgroundColor: '#2C2C2C',
+                            backgroundColor: '#2A3435',
                             callbacks: {
                                 afterBody: function(ctx) {
                                     const i = ctx[0].dataIndex;
@@ -180,8 +180,8 @@ waits for it.
                         },
                     },
                     scales: {
-                        x: { stacked: true, grid: { color: colors.lightSage }, ticks: { font: { size: 11 }, color: '#6A8990', stepSize: 1 } },
-                        y: { stacked: true, grid: { display: false }, ticks: { font: { family: "'DM Sans', sans-serif", size: 12, weight: '600' }, color: '#2C2C2C' } },
+                        x: { stacked: true, grid: { color: colors.lightSage }, ticks: { font: { size: 11 }, color: '#6A8984', stepSize: 1 } },
+                        y: { stacked: true, grid: { display: false }, ticks: { font: { family: "'Jost', sans-serif", size: 12, weight: '600' }, color: '#2A3435' } },
                     },
                 },
             });

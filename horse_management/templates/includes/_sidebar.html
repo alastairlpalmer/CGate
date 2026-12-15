@@ -1,4 +1,4 @@
-{% load ui_extras %}{% comment %}
+{% load ui_extras static %}{% comment %}
 The desktop sidebar (lg and up). Phones use the tab bar and the More sheet.
 
 Top to bottom: the logo and the collapse button, the search, the nav
@@ -21,15 +21,11 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
 
     <!-- Logo, and the control that narrows the sidebar to a rail -->
     <div class="sidebar-brand">
+        {% comment %}The C-GATE logo (brand pack): the reverse (Ivory) logo when the sidebar is open, and the mark alone on the narrow rail.{% endcomment %}
         <span class="sidebar-logo">
-            <svg class="w-6 h-6 text-sand" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M22 16c0 5.523-3.134 10-7 10s-7-4.477-7-10S11.134 6 15 6s7 4.477 7 10z" stroke="currentColor" stroke-width="2.2" fill="none"/>
-                <line x1="15" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <line x1="15" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <line x1="15" y1="20" x2="21" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
+            <svg class="w-6 h-6 text-ivory" aria-hidden="true" focusable="false"><use href="{% static 'brand/c-gate-mark.svg' %}#mark"/></svg>
         </span>
-        <span class="sidebar-label sidebar-brand-name">Cgate</span>
+        <span class="sidebar-label sidebar-brand-name"><img src="{% static 'brand/c-gate-logo-reverse.svg' %}" alt="Cgate" width="794" height="227" class="h-8 w-auto" decoding="async"></span>
         {# Kept out of #main-content so the choice survives every swap. #}
         <button type="button" class="sidebar-toggle" data-sidebar-toggle
                 aria-controls="app-sidebar-nav" aria-label="Collapse the sidebar"

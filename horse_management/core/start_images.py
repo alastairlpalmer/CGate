@@ -11,7 +11,7 @@ same list to draw the files.
 """
 
 # The page colour (static/manifest.json, background_color).
-BACKGROUND = '#F5F2EA'
+BACKGROUND = '#F5F3EB'
 
 # (width, height, pixel ratio) of a screen held upright, in CSS pixels.
 SCREENS = (

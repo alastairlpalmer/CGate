@@ -113,9 +113,9 @@ def sites_overview(*, site='', today=None, flagged=frozenset()):
 # location that has no capacity to fill.
 MAP_COLOURS = {
     'over': '#C0392B',
-    'near': '#3D5A63',
-    'ok': '#6A8990',
-    None: '#6A8990',
+    'near': '#1E4A4C',
+    'ok': '#6A8984',
+    None: '#6A8984',
 }
 
 # A location with a point but no boundary draws as a circle scaled by
@@ -149,8 +149,8 @@ REST_STATES = {
     'grazing': ('Grazing', '#4F6F64'),
     'rested': ('Rested', '#8B968F'),
     'recovering': ('Recovering', '#A08343'),
-    'empty': ('Empty', '#9CB2B8'),
-    'other': ('', '#6A8990'),
+    'empty': ('Empty', '#BFCEC6'),
+    'other': ('', '#6A8984'),
     # A barn with horses in it. The colour of ``grazing`` — it is the same
     # fact, somewhere carrying horses — but never the word: nothing grazes
     # in a stable.
