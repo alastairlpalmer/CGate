@@ -17,7 +17,7 @@ from .middleware import SearchIndexMiddleware
 MAIN = 'c-gate.app'
 PREVIEW = 'c-gate-git-branch.vercel.app'
 HOSTS = [MAIN, PREVIEW, 'testserver']
-PUBLIC = ('/', '/features/yard/', '/features/manage/', '/features/office/', '/xero-for-livery-yards/',
+PUBLIC = ('/', '/features/', '/xero-for-livery-yards/',
           '/livery-yard-invoicing/', '/how-to-choose-livery-yard-software/', '/livery-yard-spreadsheet/',
           '/racing-yard-software/', '/polo-yard-software/', '/horse-owner-updates/',
           '/horse-co-ownership-billing/', '/pricing/', '/about/', '/your-data/', '/help-centre/',
@@ -167,9 +167,11 @@ class RobotsHeaderTests(TestCase):
             self.assertEqual(response['X-Robots-Tag'], 'noindex', path)
 
     def test_the_old_section_addresses_are_not_indexed(self):
-        response = self.client.get(reverse('marketing:features'), HTTP_HOST=MAIN)
-        self.assertEqual(response.status_code, 301)
-        self.assertEqual(response['X-Robots-Tag'], 'noindex')
+        # The old feature pages go to their part of /features/ (15 December 2026).
+        for path in ('/features/yard/', '/features/manage/', '/features/office/'):
+            response = self.client.get(path, HTTP_HOST=MAIN)
+            self.assertEqual(response.status_code, 301, path)
+            self.assertEqual(response['X-Robots-Tag'], 'noindex', path)
 
     def test_another_host_is_never_indexed(self):
         for path in PUBLIC + (reverse('login'),):
@@ -222,9 +224,7 @@ class PageHeadTests(TestCase):
             '/pricing/': 'Pricing: livery yard software from £39 a month | Cgate',
             '/contact/': 'Get in touch | Cgate',
             '/about/': 'About Cgate: a horse CRM, built by those doing it | Cgate',
-            '/features/yard/': 'Livery yard records: horses, fields, health and feed | Cgate',
-            '/features/manage/': 'Training and breeding records for a yard | Cgate',
-            '/features/office/': 'Livery invoicing, owners, charges and staff | Cgate',
+            '/features/': 'Features: horses, owners, charges and invoices | Cgate',
             '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | Cgate',
             '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
         }
@@ -243,7 +243,7 @@ class PageHeadTests(TestCase):
     def test_each_page_has_its_own_large_share_picture(self):
         pictures = {
             '/': 'og-image.png', '/pricing/': 'og/pricing.jpg', '/contact/': 'og/contact.jpg', '/about/': 'og/about.jpg',
-            '/features/yard/': 'og/yard.jpg', '/features/manage/': 'og/manage.jpg', '/features/office/': 'og/office.jpg',
+            '/features/': 'og/yard.jpg',
             '/xero-for-livery-yards/': 'og/xero-for-livery-yards.jpg',
             '/livery-yard-invoicing/': 'og/livery-yard-invoicing.jpg',
             '/how-to-choose-livery-yard-software/': 'og/how-to-choose-livery-yard-software.jpg',
@@ -335,7 +335,7 @@ class SiteVerificationTests(TestCase):
 
     @override_settings(GOOGLE_SITE_VERIFICATION=' abc-123_XYZ ', BING_SITE_VERIFICATION='0F1E2D')
     def test_the_public_pages_carry_the_tags(self):
-        for path in ('/', '/pricing/', '/features/yard/'):
+        for path in ('/', '/pricing/', '/features/'):
             html = self.client.get(path, HTTP_HOST=MAIN).content.decode()
             self.assertIn('<meta name="google-site-verification" content="abc-123_XYZ">', html, path)
             self.assertIn('<meta name="msvalidate.01" content="0F1E2D">', html, path)

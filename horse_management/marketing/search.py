@@ -21,8 +21,9 @@ from . import content
 # The pages in the sitemap. robots.txt (views.robots_txt) allows the same
 # paths. Home is "/": the same address is the dashboard for a signed-in
 # user, so the root view marks the Home answer (mark_indexable) and the
-# path alone is not enough.
-PUBLIC_PATHS = ('/', *(f'/features/{area["key"]}/' for area in content.AREAS),
+# path alone is not enough. The old feature pages (/features/yard/ and so
+# on) go to /features/ for good, so they are not in it.
+PUBLIC_PATHS = ('/', '/features/',
                 *(f'/{slug}/' for slug in content.TOPIC_PAGES), '/pricing/', '/about/', '/your-data/',
                 '/help-centre/', *(f'/help-centre/{slug}/' for slug in content.HELP_CENTRE['guides']),
                 '/contact/', '/privacy/')

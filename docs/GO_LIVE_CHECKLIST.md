@@ -582,8 +582,9 @@ weekly look at the Pages report are still yours.
       **Submit**.
 - [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
       **Request indexing**.
-- [ ] Do the same for `https://c-gate.app/pricing/`, for each feature
-      page (`/features/yard/`, `/features/manage/`, `/features/office/`)
+- [ ] Do the same for `https://c-gate.app/pricing/`, for the Features
+      page (`/features/`; the old pages `/features/yard/`, `/features/manage/`
+      and `/features/office/` send you there since 15 December 2026)
       and for each search page (`/xero-for-livery-yards/`,
       `/livery-yard-invoicing/`).
 - [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates

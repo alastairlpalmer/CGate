@@ -142,10 +142,23 @@ def see_it():
     return {'demos': demos, 'soon': soon, 'total': f'{total:g}'}
 
 
-def tiles():
-    """The feature tiles (content.TILES): each with its full-screen demo from
-    see_it() (the screen, its still and its steps), or None while it has none."""
+def tiles(chosen):
+    """Feature tiles (content.FEATURE_TILES) with their demos: each tile's
+    "screens" are its parts, in order, each a demo from see_it() (the screen,
+    its still and its steps) with the name of its chip and, when the demo is
+    cut from a full film that is on line, that film's address ("film_url",
+    for "Watch the full video"). "screen" is the first part, whose still is
+    the tile's picture. A "Coming soon" tile has no screens."""
     from . import content
 
     demos = {demo['key']: demo for demo in see_it()['demos']}
-    return [{**tile, 'screen': demos.get(tile.get('demo'))} for tile in content.TILES['tiles']]
+    url = base_url()
+    made = []
+    for tile in chosen:
+        screens = []
+        for key, label in tile.get('parts', []):
+            demo = demos[key]
+            film = demo.get('film')
+            screens.append({**demo, 'label': label, 'film_url': f'{url}/{film}.mp4' if url and film else ''})
+        made.append({**tile, 'screens': screens, 'screen': screens[0] if screens else None})
+    return made
