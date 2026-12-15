@@ -796,7 +796,7 @@
 .sdfd-history, .sdfd-new, .sdfd-split { display: none; }
 .at-feed .sdfd-horses { display: none; }
 .at-feed .sdfd-history { display: block; }
-.toast .sdfd-new { display: grid; background: #F4F8F6; }
+.at-feed .sdfd-new { display: grid; background: #F4F8F6; }
 .sdz-tabs i.sdfd-t0, .at-feed .sdz-tabs i.sdfd-t1, .sdz-tabs i.sdr-t0, .at-hours .sdz-tabs i.sdr-t1, .at-month .sdz-tabs i.sdr-t2 { box-shadow: inset 0 -2px 0 #1E4A4C; font-weight: 600; color: #2A3435; }
 .at-feed .sdz-tabs i.sdfd-t0, .at-hours .sdz-tabs i.sdr-t0, .at-month .sdz-tabs i.sdr-t0, .at-month .sdz-tabs i.sdr-t1 { box-shadow: none; font-weight: 400; color: #555D5D; }
 .recharged .sdfd-split { display: block; }

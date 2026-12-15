@@ -948,6 +948,11 @@ class HomeQuickVideoTests(TestCase):
         # Not claimed: feed from a phone message (the messaging bot is not confirmed in production).
         for words in ('fed 1', 'Telegram', 'WhatsApp'):
             self.assertNotIn(words, html, words)
+        # The new feed out stays in Feed History to the end of the demo, after the app's messages close.
+        from django.conf import settings
+        css = (settings.BASE_DIR / 'static' / 'css' / 'demos.input.css').read_text()
+        self.assertIn('.at-feed .sdfd-new { display: grid;', css)
+        self.assertNotIn('.toast .sdfd-new', css)
 
     def test_the_extras_demo_is_asked_for_on_the_phone_and_approved_in_the_office(self):
         html = self.section()
