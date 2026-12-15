@@ -1,0 +1,43 @@
+{% load static %}{% comment %}
+One feature tile (content.FEATURE_TILES, made by videos.tiles), on Home
+(_tiles.html) and the Features page (features.html): its title, a short
+line on what it gives the yard, a photo with its colour (--tint), and a
+still of the app. Its button opens its demo over the page (_tile_overlay.html,
+js/marketing.js "Feature tiles"): the full screen of the app, as a user sees
+it, moved on by the scroll. A demo in parts has a template for each part
+(its chip's name in data-part, and the full film, if there is one, in
+data-film). A "Coming soon" tile has its picture and no button. A tile with
+a "badge" says who it is for (Door tags: "Racing yards").
+{% endcomment %}
+<li class="tl-tile{% if tile.soon %} is-soon{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
+    <img class="tl-photo" src="{% static tile.photo %}" alt="" loading="lazy">
+    <span class="tl-shade" aria-hidden="true"></span>
+    <h3 class="tl-title">{{ tile.title }}</h3>
+    <p class="tl-line">{{ tile.line }}</p>
+    <div class="tl-win" aria-hidden="true">
+        <p class="tl-chrome"><i></i><i></i><i></i></p>
+        {% if tile.screen and tile.screen.key != 'updates' %}<img src="{{ tile.screen.still }}" alt="" width="1280" height="800" loading="lazy">{% elif tile.poster %}<img src="{% static tile.poster %}" alt="" width="1280" height="800" loading="lazy">{% else %}
+        <div class="tl-mock">
+            <p class="tl-mock-h">Copper Comet <i>Ready</i></p>
+            <p class="tl-mock-l">A word from the yard</p><p class="tl-mock-in">Schooled well on Tuesday and ate up.</p>
+            <p class="tl-mock-l">Photos</p><p class="tl-mock-ph"><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" loading="lazy"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" loading="lazy"></p>
+            <p class="tl-mock-l">Voice note</p><p class="tl-mock-v"><i>▶</i><span></span><small>0:24</small></p>
+        </div>
+        {% endif %}
+    </div>
+    {% if tile.soon %}<span class="tl-badge">Coming soon</span>{% elif tile.badge %}<span class="tl-badge is-for">{{ tile.badge }}</span>{% endif %}
+    {% if tile.screens %}
+    <button type="button" class="tl-open" data-tl-open aria-label="See {{ tile.title }} working" data-title="{{ tile.title }}" data-line="{{ tile.line }}"><span class="tl-go">See it working {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</span></button>
+    {% for screen in tile.screens %}
+    <template data-tl-demo data-part="{{ screen.label }}"{% if screen.film_url %} data-film="{{ screen.film_url }}"{% endif %}>
+        <figure class="sd-demo" aria-label="{{ screen.title }}: {{ screen.caption }}" data-sd-demo>
+            <div class="sd-win" data-sd-window aria-hidden="true">
+                <img class="sd-still" src="{{ screen.still }}" width="1280" height="800" alt="">
+                {% with page="marketing/see_it/_"|add:screen.key|add:".html" %}{% include page %}{% endwith %}
+            </div>
+            {{ screen.engine|json_script }}
+        </figure>
+    </template>
+    {% endfor %}
+    {% endif %}
+</li>

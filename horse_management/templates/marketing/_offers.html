@@ -42,7 +42,7 @@ and the line say what each offer is. Words and positions: content.OFFERS.
                 </div>
                 <h3 class="of-title">{{ crm.title }}</h3>
                 <p class="of-line">{{ crm.line }}</p>
-                <a href="{% url 'marketing:feature' 'yard' %}" class="of-link mk-link">{{ crm.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+                <a href="{% url 'marketing:features' %}" class="of-link mk-link">{{ crm.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
             </article>
             {% endwith %}
             {% with fin=offers.finances %}

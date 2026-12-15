@@ -208,48 +208,100 @@ OWNER_VIEW = {
                'weekly update, each with the yard\'s word and a photo.',
 }
 
-# Feature tiles, "See it working" on Home (your request of 15 December 2026:
-# tiles that fold over each other, as on notion.com, in place of the 3 acts;
-# a tile opens to a quick demo that starts from the full screen of the app).
-# Each tile: its title, a short line on what it gives the yard, a photo
-# behind it, and the full-screen demo it opens (SCROLL_DEMOS key). Training
-# and Breeding are "Coming soon", with no demo. Short words only.
+# Feature tiles (your request of 15 December 2026: tiles that fold over each
+# other, as on notion.com; a tile opens a quick demo that starts from the full
+# screen of the app). Each tile: its title, a short line on what it gives the
+# yard (8 words or fewer), a photo with a colour, and its demo in one or more
+# parts ("parts": each a SCROLL_DEMOS key and the name of its chip). Training
+# and Breeding are "Coming soon", with no demo. FEATURE_TILES are all the
+# tiles; Home (TILES) and the Features page (FEATURES_PAGE) pick from them.
+FEATURE_TILES = {
+    'horses': {'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'parts': [('horses', 'Horses')],
+               'photo': 'marketing/l2h/horse.webp', 'tint': '#1E4A4C'},
+    'locations': {'title': 'Stables and fields', 'line': 'See where every horse is.',
+                  'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/l2h/map-yard.webp',
+                  'tint': '#2F6B4F'},
+    'health': {'title': 'Health and farrier', 'line': 'Know what is due. Bill the owner.',
+               'parts': [('health', 'Health and farrier')], 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A'},
+    'feed': {'title': 'Feed and hay', 'line': 'Hay to the field, split between owners.',
+             'parts': [('feed', 'Feed and hay')], 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430'},
+    # Racing yards only: a new yard has racing off until we turn it on (organisations.Organisation).
+    'doortags': {'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
+                 'parts': [('doortags', 'Door tags')], 'badge': 'Racing yards',
+                 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#6B4A1A'},
+    'owners': {'title': 'Owners', 'line': 'Bill each owner by their share.', 'parts': [('owners', 'Owners')],
+               'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E'},
+    'updates': {'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
+                'parts': [('updates', 'Owner updates')], 'photo': 'marketing/see_it/horse-bay.webp',
+                'tint': '#4A3B5C'},
+    'extras': {'title': 'Extras from the yard', 'line': 'Staff ask. The office approves.',
+               'parts': [('extras', 'Extras from the yard')], 'photo': 'marketing/l2h/horse-tall.webp',
+               'tint': '#7A3B4E'},
+    'finances': {'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
+                 'parts': [('finances', 'Invoices and Xero')], 'photo': 'marketing/l2h/backdrop.webp',
+                 'tint': '#24405A'},
+    'rota': {'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
+             'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
+    'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
+                      'parts': [('notifications', 'Never miss a thing')], 'photo': 'marketing/l2h/map-field.webp',
+                      'tint': '#3D5A63'},
+    'training': {'title': 'Training', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/training.jpg',
+                 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#55534C'},
+    'breeding': {'title': 'Breeding', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/breeding.jpg',
+                 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#55534C'},
+}
+
+# "See each part working" on Home (your request of 15 December 2026): the main
+# features only, then "See more", which names the rest and what is coming, and
+# opens the Features page. Owners and Charge tracking each open a demo in parts.
 TILES = {
     'heading': 'See each part working',
     'lead': 'Pick a part of Cgate. It opens a short demo of the app.',
     'tiles': [
-        {'key': 'horses', 'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'demo': 'horses',
-         'photo': 'marketing/l2h/horse.webp', 'tint': '#1E4A4C'},
-        {'key': 'locations', 'title': 'Stables and fields', 'line': 'See where every horse is.',
-         'demo': 'locations', 'photo': 'marketing/l2h/map-yard.webp', 'tint': '#2F6B4F'},
-        {'key': 'health', 'title': 'Health and farrier', 'line': 'Know what is due. Bill the owner.',
-         'demo': 'health', 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A'},
-        # The 4 tiles of 15 December 2026 (decisions D-M1 to D-M3: Door tags on Home with its badge, one row
-        # in the order of the money, the photos on the site now with a new colour).
-        {'key': 'feed', 'title': 'Feed and hay', 'line': 'Hay to the field, split between owners.',
-         'demo': 'feed', 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430'},
-        {'key': 'extras', 'title': 'Extras from the yard', 'line': 'Staff ask. The office approves.',
-         'demo': 'extras', 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#7A3B4E'},
-        {'key': 'owners', 'title': 'Owners', 'line': 'Bill each owner by their share.', 'demo': 'owners',
-         'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E'},
-        {'key': 'finances', 'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
-         'demo': 'finances', 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#24405A'},
-        {'key': 'updates', 'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
-         'demo': 'updates', 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C'},
-        {'key': 'rota', 'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
-         'demo': 'rota', 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
-        # Racing yards only: a new yard has racing off until we turn it on (organisations.Organisation).
-        {'key': 'doortags', 'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
-         'demo': 'doortags', 'badge': 'Racing yards', 'photo': 'marketing/see_it/horse-bay.webp',
-         'tint': '#6B4A1A'},
-        {'key': 'notifications', 'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
-         'demo': 'notifications', 'photo': 'marketing/l2h/map-field.webp', 'tint': '#3D5A63'},
-        {'key': 'training', 'title': 'Training', 'line': 'Coming soon.', 'soon': True,
-         'poster': 'marketing/videos/training.jpg', 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#55534C'},
-        {'key': 'breeding', 'title': 'Breeding', 'line': 'Coming soon.', 'soon': True,
-         'poster': 'marketing/videos/breeding.jpg', 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#55534C'},
+        {**FEATURE_TILES['horses'], 'key': 'horses'},
+        {**FEATURE_TILES['locations'], 'key': 'locations'},
+        {**FEATURE_TILES['owners'], 'key': 'owners', 'line': 'Owners, shares and weekly owner updates.',
+         'parts': [('owners', 'Owners'), ('updates', 'Owner updates')]},
+        {**FEATURE_TILES['health'], 'key': 'charges', 'title': 'Charge tracking',
+         'line': 'Farrier, vet, feed, hay and extras, all billed.',
+         'parts': [('health', 'Farrier and vet'), ('feed', 'Feed and hay'), ('extras', 'Extras from the yard')]},
+        {**FEATURE_TILES['finances'], 'key': 'finances', 'title': 'Finance and invoices'},
+    ],
+    'more': {'title': 'See more', 'line': 'More in Cgate, and what comes next.',
+             'also': ['Staff and the rota', 'Door tags, for racing yards', 'Never miss a thing'],
+             'soon': ['Training', 'Breeding'], 'button': 'See all features'},
+}
+
+# The Features page, /features/ (your request of 15 December 2026: one page,
+# in the tile design of Home). The old pages /features/yard/, /features/manage/
+# and /features/office/ go to its parts (FEATURE_ANCHORS). Each part: its
+# tiles, then "Everything in …": the feature groups (GROUPS), each a card in
+# its tile's colour (GROUP_TINTS), with its help guide.
+FEATURES_PAGE = {
+    'title': 'Features: horses, owners, charges and invoices | Cgate',
+    'description': 'See each part of Cgate working: horses, stables and fields, health and feed, owners and owner '
+                   'updates, extras, invoices and Xero, and staff and the rota.',
+    'heading': 'See each part of Cgate working',
+    'lead': 'Pick a part. It opens a short demo of the app.',
+    'og_image': 'marketing/og/yard.jpg',
+    'og_image_alt': 'Cgate features: the Locations screen, in an example yard.',
+    'parts': [
+        {'key': 'yard', 'name': 'Yard', 'line': 'Know where every horse is, and what it\'s due.',
+         'tiles': ['horses', 'locations', 'health', 'feed', 'doortags']},
+        {'key': 'office', 'name': 'Office', 'line': 'Bill every owner correctly, with less admin.',
+         'tiles': ['owners', 'updates', 'extras', 'finances', 'rota']},
+        {'key': 'everyone', 'name': 'For everyone', 'line': 'One list of what needs doing.',
+         'tiles': ['notifications']},
+        {'key': 'coming', 'name': 'Coming soon', 'line': 'Training and Breeding, in every yard\'s price.',
+         'tiles': ['training', 'breeding']},
     ],
 }
+# Where each old feature page goes on /features/ (views.feature): a part of FEATURES_PAGE.
+FEATURE_ANCHORS = {'yard': 'yard', 'office': 'office', 'manage': 'coming'}
+# Each feature group's colour on the Features page: the colour of its tile.
+GROUP_TINTS = {'horses': '#1E4A4C', 'health': '#6E3B2A', 'stables': '#2F6B4F', 'feed': '#5A6430', 'maps': '#2F6B4F',
+               'owners': '#7A4A1E', 'updates': '#4A3B5C', 'staff': '#2E5A5E', 'invoicing': '#24405A',
+               'charges': '#7A3B4E', 'xero': '#24405A'}
 
 # Door tags for racing yards (docs/DOOR_TAGS_PLAN.md, steps 1 to 3, built on
 # 14 December 2026): a name tag for each stable door, filled from the horse
@@ -479,33 +531,6 @@ def areas():
     return [{**area, 'groups': [group for group in GROUPS if group['area'] == area['key']],
              'coming': COMING if area['key'] == 'manage' else []} for area in AREAS]
 
-
-# A feature page for each area: /features/yard/ and so on (views.feature).
-# The title and description are what a search engine shows.
-AREA_PAGES = {
-    'yard': {'title': 'Livery yard records: horses, fields, health and feed | Cgate',
-             'description': 'Every horse on record, who is in each stable and field, what is due for health, and '
-                            'feed by the field. See the Yard area of Cgate working.',
-             'heading': 'Know where every horse is, and what it\'s due',
-             'og_image_alt': 'Cgate: every horse, field and health job. The Locations screen, in an example yard.',
-             'cta_title': 'See your own horses in Cgate'},
-    'manage': {'title': 'Training and breeding records for a yard | Cgate',
-               'description': 'Training lots, work, fitness and race entries, mares and coverings. Training and '
-                              'Breeding are coming very soon, in every yard\'s price. Join as a design partner and '
-                              'use them first.',
-               'heading': 'Training and Breeding, coming very soon',
-               'og_image_alt': 'Cgate: Training and Breeding, coming very soon.',
-               'cta_title': 'Help shape Training and Breeding',
-               'cta_line': 'They\'re in every yard\'s price. Design partners use them first.',
-               'cta_button': 'Join as a design partner', 'cta_topic': 'partner'},
-    'office': {'title': 'Livery invoicing, owners, charges and staff | Cgate',
-               'description': 'Owners and what they owe, monthly invoices from your records, extras, owner updates '
-                              'with photos, and the staff rota. See the Office area of Cgate working.',
-               'heading': 'Know what each owner owes, and bill it',
-               'og_image_alt': 'Cgate: owners, invoices and charges. The Owners screen, in an example yard.',
-               'owner_view': OWNER_VIEW,
-               'cta_title': 'See a month\'s invoices from your own records'},
-}
 
 # The short films of the app (tools/demo_videos/), in an example yard with
 # invented horses and people. Each is in one area. The steps and their
@@ -1093,17 +1118,6 @@ def _shown(key):
     group = next(group for group in GROUPS if group['key'] == key)
     return {'key': key, 'area': group['area'], 'title': group['title']}
 
-
-def area_page(key):
-    """The words for one feature page, or None for an area that does not exist."""
-    area = next((area for area in areas() if area['key'] == key), None)
-    if area is None:
-        return None
-    films = [{**video, 'shows': [_shown(shown) for shown in video['shows']]}
-             for video in VIDEOS if video['area'] == key]
-    # The search pages about this area (TOPIC_PAGES), linked from it.
-    topics = [{'slug': slug, 'heading': page['heading']} for slug, page in TOPIC_PAGES.items() if page['area'] == key]
-    return {**area, **AREA_PAGES[key], 'videos': films, 'tabs': AREAS, 'topics': topics}
 
 # The tiers: one price a month for each size of yard, with every feature
 # (decision of 9 December 2026: three tiers, simpler to read). "up_to" is the

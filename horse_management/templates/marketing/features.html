@@ -1,0 +1,85 @@
+{% extends "marketing/base.html" %}
+{% load static cache_bust %}
+{% comment %}
+The Features page, /features/ (marketing.views.features; your request of
+15 December 2026: one page, in the tile design of Home). Every part of
+Cgate as a tile (_tile.html) that opens its demo over the page
+(_tile_overlay.html), in four parts: Yard, Office, For everyone and Coming
+soon. Under Yard and Office, "Everything in …": each feature group as a
+card in its tile's colour, with its help guide. The old pages
+/features/yard/, /features/manage/ and /features/office/ come here, to
+their part (#yard, #coming, #office). The page uses Home's tile styles
+(css/home.css) and loads the demos' screens (css/demos.css) when it is quiet.
+{% endcomment %}
+{% block title %}{{ features.title }}{% endblock %}
+{% block og_title %}{{ features.title }}{% endblock %}
+{% block description %}{{ features.description }}{% endblock %}
+{% block og_description %}{{ features.description }}{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">{% endblock %}
+{% block content %}
+{% include "marketing/_page_intro.html" with title=features.heading intro=features.lead %}
+
+<nav class="fe-nav border-b border-charcoal/10 bg-white" aria-label="Parts of Cgate">
+    <ul class="mk-container">
+        {% for part in parts %}<li><a href="#{{ part.key }}">{{ part.name }}</a></li>{% endfor %}
+    </ul>
+</nav>
+
+<div class="tl fe" data-tl data-tl-css="{% static_v 'css/demos.css' %}">
+    {% for part in parts %}
+    <section id="{{ part.key }}" class="fe-part{% if part.key == 'office' or part.key == 'everyone' %} is-alt{% endif %}" aria-labelledby="fe-{{ part.key }}-title">
+        <div class="mk-container">
+            <p class="fe-eyebrow">{{ part.name }}</p>
+            <h2 id="fe-{{ part.key }}-title" class="mk-h2 fe-h2">{{ part.line }}</h2>
+            <ul class="tl-grid">
+                {% for tile in part.tiles %}{% include "marketing/_tile.html" %}{% endfor %}
+            </ul>
+
+            {% if part.cards %}
+            <h3 class="fe-h3">Everything in {{ part.name }}</h3>
+            <ul class="fe-cards">
+                {% for card in part.cards %}
+                <li id="{{ card.key }}" class="fe-card" style="--tint: {{ card.tint }}">
+                    <div class="fe-card-top"><h4>{{ card.title }}</h4><p>{{ card.line }}</p></div>
+                    <ul class="fe-card-points">{% for point in card.points %}<li>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}</ul>
+                    {% if card.guide %}<a class="fe-card-guide" href="{% url 'marketing:help_guide' card.guide.slug %}">Read the guide: {{ card.guide.title }}</a>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+
+            {% if part.key == 'coming' %}
+            <ul class="fe-cards">
+                {% for item in coming %}
+                <li id="{{ item.key }}" class="fe-card is-soon" style="--tint: #55534C">
+                    <div class="fe-card-top"><h4>{{ item.name }} <span class="fe-tag">{{ item.status }}</span></h4><p>{{ item.line }}</p></div>
+                    <ul class="fe-card-points">{% for point in item.points %}<li>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}</ul>
+                    <p class="fe-card-note">In every yard's price, when it's out.</p>
+                </li>
+                {% endfor %}
+                <li class="fe-card is-partner">
+                    <h4>{{ partner.button }}</h4>
+                    <p>Use Training and Breeding first, as each part is ready. Tell us what your yard needs from them, and we'll build it with you.</p>
+                    <a class="tl-more-go" href="{% url 'marketing:contact' %}?topic={{ partner.topic }}">Join as a design partner {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+                </li>
+            </ul>
+            {% endif %}
+        </div>
+    </section>
+    {% if part.key == 'office' %}{% include "marketing/_owner_view.html" %}{% endif %}
+    {% endfor %}
+    {% include "marketing/_tile_overlay.html" %}
+</div>
+
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="read-next-title">
+    <div class="mk-container mk-section">
+        <h2 id="read-next-title" class="mk-h3">Read next</h2>
+        <ul class="mt-2 max-w-xl divide-y divide-charcoal/10 border-y border-charcoal/10">
+            <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+            {% for topic in topics %}<li><a href="/{{ topic.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ topic.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>{% endfor %}
+        </ul>
+    </div>
+</section>
+
+{% include "marketing/_cta.html" with cta_title="See your own yard in Cgate" %}
+{% endblock %}

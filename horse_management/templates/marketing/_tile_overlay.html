@@ -1,0 +1,30 @@
+{% comment %}
+The open demo of a feature tile (_tile.html), over the page: the full
+screen of the app, moved on by the scroll inside it (js/marketing.js,
+"Feature tiles"). A demo in parts has a chip for each part. "Watch the full
+video" shows when the part is cut from a full film that is on line. "Next"
+goes to the next part, then to the next tile. Esc or ✕ closes it.
+{% endcomment %}
+<div class="tl-over" role="dialog" aria-modal="true" aria-labelledby="tl-over-title" data-tl-over hidden>
+    <div class="tl-over-scroll" data-tl-scroll>
+        <div class="tl-over-track" data-tl-track>
+            <div class="tl-over-pin">
+                <div class="tl-over-bar">
+                    <div>
+                        <p id="tl-over-title" class="tl-over-title" data-tl-title></p>
+                        <p class="tl-over-line" data-tl-line></p>
+                        <p class="tl-over-parts" data-tl-parts hidden></p>
+                    </div>
+                    <button type="button" class="tl-close" data-tl-close aria-label="Close the demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+                </div>
+                <div class="tl-over-stage sd is-ready" data-tl-stage></div>
+                <div class="tl-over-foot">
+                    <span class="tl-over-progress" aria-hidden="true"><i data-tl-progress></i></span>
+                    <span class="tl-over-hint" data-tl-hint>Scroll to see each step</span>
+                    <a class="tl-over-film" href="#" target="_blank" rel="noopener" data-tl-film hidden>Watch the full video</a>
+                    <button type="button" class="tl-over-next" data-tl-go-next>Next: <span data-tl-next-name></span> {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

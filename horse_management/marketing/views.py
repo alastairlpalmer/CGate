@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
@@ -46,6 +47,16 @@ def _wants_the_app(request):
     )
 
 
+def _demos(today):
+    """The data of the feature tiles' demos (templates/marketing/see_it/), on
+    Home and the Features page. Every name is invented; the dates move with today."""
+    return {
+        'sd_horses': content.SD_HORSES, 'sd_locations': content.SD_LOCATIONS, 'sd_office': content.SD_OFFICE,
+        'sd_health': content.SD_HEALTH, 'sd_notes': content.SD_NOTES, 'updates_silks': demo.owner_silks(),
+        'sd_today': today, 'sd_feed': demo.feed(today), 'sd_rota': demo.rota(today), 'sd_tags': demo.door_tags(today),
+    }
+
+
 def root(request):
     """``/``: the dashboard for a signed-in user, Home for a visitor."""
     if _wants_the_app(request):
@@ -58,11 +69,8 @@ def root(request):
         response = render(request, 'marketing/home.html', {
             'page': 'home', 'mobile': content.MOBILE,
             'pedigree': content.PEDIGREE,
-            # The feature tiles: each opens its full-screen demo (videos.see_it).
-            'tiles': videos.tiles(), 'tiles_words': content.TILES, 'sd_horses': content.SD_HORSES,
-            'sd_locations': content.SD_LOCATIONS, 'sd_office': content.SD_OFFICE, 'sd_health': content.SD_HEALTH,
-            'sd_notes': content.SD_NOTES, 'updates_silks': demo.owner_silks(), 'sd_today': today,
-            'sd_feed': demo.feed(today), 'sd_rota': demo.rota(today), 'sd_tags': demo.door_tags(today),
+            # The main feature tiles: each opens its full-screen demo (videos.tiles), then "See more".
+            'tiles': videos.tiles(content.TILES['tiles']), 'tiles_words': content.TILES, **_demos(today),
             'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'offers': content.offer_panels(),
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
@@ -103,28 +111,38 @@ def topic(request, slug):
 
 @require_GET
 def features(request):
-    """/features/: the features start on the Yard page (decision of 9 December 2026)."""
+    """/features/: every part of Cgate as a tile that opens its demo, in the
+    tile design of Home (your request of 15 December 2026), in four parts:
+    Yard, Office, For everyone and Coming soon. Under Yard and Office, every
+    feature group as a card, with its help guide."""
     if not site_enabled():
         raise Http404
-    return redirect('marketing:feature', area='yard', permanent=True)
+    page = content.FEATURES_PAGE
+    groups = {area['key']: area['groups'] for area in content.areas()}
+    parts = []
+    for part in page['parts']:
+        cards = [{**group, 'tint': content.GROUP_TINTS.get(group['key'], '#1E4A4C'),
+                  'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], ''))}
+                 for group in groups.get(part['key'], [])]
+        parts.append({**part, 'tiles': videos.tiles([{**content.FEATURE_TILES[key], 'key': key}
+                                                     for key in part['tiles']]), 'cards': cards})
+    # The search pages, linked from the foot of the page ("Read next").
+    topics = [{'slug': slug, 'heading': topic['heading']} for slug, topic in content.TOPIC_PAGES.items()]
+    response = render(request, 'marketing/features.html', {
+        'page': 'features', 'features': page, 'parts': parts, 'coming': content.COMING,
+        'partner': content.PARTNER, 'ov': content.OWNER_VIEW, 'topics': topics, **_demos(timezone.localdate()),
+        'og_image': page['og_image'], 'og_image_alt': page['og_image_alt'],
+    })
+    return response
 
 
 @require_GET
 def feature(request, area):
-    """A feature page for one area of the app (Yard, Manage, Office), with its films."""
-    page = content.area_page(area) if site_enabled() else None
-    if page is None:
+    """The old feature pages (/features/yard/, /features/manage/,
+    /features/office/): each goes to its part of /features/, for good."""
+    if not site_enabled() or area not in content.FEATURE_ANCHORS:
         raise Http404
-    page['videos'] = [videos.film(video) for video in page['videos']]
-    # Each group links to its public help guide (content.GROUP_GUIDES).
-    page['groups'] = [{**group, 'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], ''))}
-                      for group in page['groups']]
-    response = render(request, 'marketing/feature.html', {
-        'page': 'features', 'area': page, 'partner': content.PARTNER,
-        # The share picture (tools/og_image/): a still from the area's lead video.
-        'og_image': f'marketing/og/{area}.jpg', 'og_image_alt': page['og_image_alt'],
-    })
-    return response
+    return redirect(f"{reverse('marketing:features')}#{content.FEATURE_ANCHORS[area]}", permanent=True)
 
 
 @require_GET

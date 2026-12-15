@@ -108,6 +108,43 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### Main features on Home, and a Features section made of tiles (your request of 15 December 2026; built)
+
+**Your request:**
+- "See each part working" on Home shows only the main features: Horses, Stables and fields, Owners (the line says it includes owner updates), Charge tracking (the line says farrier, vet, feed, hay and other extras), and Finance and invoices.
+- Then a "See more" tile. It shows the features that are coming, and it takes you into the Features section.
+- The whole Features section gets the same tile format, design principles and colours as the Home section.
+
+**Your decision (15 December 2026): "Build with your picks".**
+- D-S1: one Features page made of tiles. The 3 old pages send you to its parts.
+- D-S2: the films leave the Features page. An open demo cut from a full film links to it: "Watch the full video".
+- D-S3: Owners and Charge tracking open one demo in parts, with chips.
+
+**Home, 5 tiles and "See more"** (each line has 8 words or fewer)
+
+| Tile | Line under the title | What it opens |
+|---|---|---|
+| Horses | Each horse's records in one place. | The Horses demo |
+| Stables and fields | See where every horse is. | The Locations demo |
+| Owners | Owners, shares and weekly owner updates. | 2 parts: Owners, then Owner updates |
+| Charge tracking | Farrier, vet, feed, hay and extras, all billed. | 3 parts: Farrier and vet, Feed and hay, Extras from the yard |
+| Finance and invoices | Monthly invoices, sent to Xero. | The Invoices and Xero demo |
+| **See more** | More in Cgate, and what comes next. | No demo. "Also in Cgate": Staff and the rota, Door tags (for racing yards), Never miss a thing. "Coming soon": Training, Breeding. Its button "See all features" opens `/features/`. |
+
+- **A demo in parts:** a chip for each part, at the top of the open demo. A chip opens its part. "Next" goes to the next part, then to the next tile. The scroll moves one part at a time (not from one part into the next).
+
+**The Features page, `/features/`** (`templates/marketing/features.html`)
+- The same tiles (`_tile.html`), photos, colours, short lines and full-screen demos (`_tile_overlay.html`) as Home, in a grid.
+- A row of links at the top to each part: **Yard** (Horses, Stables and fields, Health and farrier, Feed and hay, Door tags with "Racing yards"), **Office** (Owners, Owner updates, Extras from the yard, Invoices and Xero, Staff and the rota), **For everyone** (Never miss a thing) and **Coming soon** (Training and Breeding, their points, and the design partner card).
+- Under Yard and Office, "Everything in …": each feature group as a card in its tile's colour, with its points and its help guide.
+- "What your owners see" after Office, "Read next" (Pricing and every search page), and the call to action.
+- **The old pages** `/features/yard/`, `/features/office/` and `/features/manage/` send you, for good (301), to `/features/#yard`, `#office` and `#coming`. The menu, footer, 404 page, About, the phone section and the search pages link to the new page. The sitemap and robots rules name `/features/`. The share picture is the Yard one (the Locations screen).
+- **The films:** on the search pages, as before. On Home and the Features page, an open demo cut from a full film has "Watch the full video", when the films are on line.
+- **Styles:** the page uses Home's tile styles (`css/home.css`, now 8.4 KB) and loads the demos' screens (`css/demos.css`) when it is quiet, as Home does.
+- **Taken out:** the old area page and its parts (`feature.html`, `_groups.html`, `_coming.html`, `_soon_film.html`), and its words in `content.py` (`AREA_PAGES`, `area_page`).
+
+**Checks:** the marketing, search, help centre, racing, speed and format tests (307), the full suite, ruff, axe on Home's tiles, the Features page and an open demo with chips (a computer, a phone, less motion: clean), and the pages without the script (the tiles show, with no open button).
+
 ### 4 more tiles: Feed, Staff and the rota, Door tags, Extras (your request of 15 December 2026; built)
 
 **Your request:** add tiles for Feed, Staff and the rota, Door tags and Charges. Each tile works like the 9 tiles that were live: it opens a full-screen demo of the app, and you scroll through it.

@@ -482,7 +482,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .sd-demo .is-pressed { animation: sd-pressed .7s ease-out; }
 @keyframes sd-press { 40% { transform: scale(.75); } }
 
-/* Feature tiles (_tiles.html; exploration of 15 December 2026): side by
+/* Feature tiles (_tile.html), on Home (_tiles.html, a row) and the Features page (features.html, a grid;
+   15 December 2026): side by
    side, each over the edge of the one before, as on notion.com. A tile
    opens wider on hover or focus. Its button opens the demo over the page
    (.tl-over): the full screen of the app, moved on by the scroll inside it. */
@@ -528,6 +529,21 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-mock-v { display: flex; align-items: center; gap: 8px; border-radius: 99px; background: #F0EDE4; padding: 5px 10px 5px 5px; }
 .tl-mock-v i { display: inline-flex; height: 24px; width: 24px; align-items: center; justify-content: center; border-radius: 99px; background: #1E4A4C; font-style: normal; font-size: 10px; color: #fff; }
 .tl-mock-v span { flex: 1; height: 14px; background: repeating-linear-gradient(90deg, #1E4A4C 0 3px, transparent 3px 7px); opacity: .5; }
+/* "See more", the last tile on Home: the other features, what is coming, and the Features page. */
+.tl-tile.is-more { display: flex; flex-direction: column; background: #1E4A4C; }
+.tl-more { position: relative; margin: 1.25rem 1.5rem 0; color: #fff; }
+.tl-more-h { margin-top: .875rem; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #D9C393; }
+.tl-more ul { margin-top: .375rem; display: grid; gap: .375rem; }
+.tl-more li { display: flex; align-items: center; gap: .5rem; font-size: .9375rem; }
+.tl-more-soon { border-radius: 99px; background: rgb(217 195 147 / .2); padding: .125rem .625rem; font-size: .875rem; font-weight: 600; color: #F1E6CC; }
+.tl-more-go { position: relative; margin: auto 1.25rem 1.25rem; display: inline-flex; width: fit-content; min-height: 2.75rem; align-items: center; gap: .375rem; border-radius: 99px; background: #fff; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #2A3435; }
+.tl-more-go:hover { background: #F5F3EB; }
+.tl-more-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
+/* The Features page: the same tiles in a grid, side by side, none over another. */
+.tl-grid { margin-top: 1.75rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1.25rem; }
+.tl-grid .tl-tile { width: auto; height: 27rem; margin-left: 0; box-shadow: 0 18px 36px -24px rgb(0 0 0 / .45); }
+.tl-grid .tl-tile:hover, .tl-grid .tl-tile:focus-within { width: auto; }
+.tl-grid .tl-win { top: 8.75rem; }
 /* The open demo, over the page. */
 .tl-over { position: fixed; inset: 0; z-index: 60; background: #16383A; color: #fff; }
 .tl-over[hidden] { display: none; }
@@ -538,6 +554,15 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-over-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .tl-over-title { font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: clamp(1.25rem, 2.4vw, 1.75rem); font-weight: 600; }
 .tl-over-line { margin-top: .125rem; color: rgb(255 255 255 / .8); }
+/* A demo in parts: a chip for each part (Owners, Owner updates). */
+.tl-over-parts { margin-top: .625rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.tl-over-parts[hidden] { display: none; }
+.tl-chip { min-height: 2.25rem; border-radius: 99px; padding: 0 .875rem; font-size: .875rem; font-weight: 600; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
+.tl-chip:hover { box-shadow: inset 0 0 0 1.5px #fff; }
+.tl-chip[aria-pressed="true"] { background: #fff; color: #1E4A4C; box-shadow: none; }
+.tl-chip:focus-visible, .tl-over-film:focus-visible, .tl-over-next:focus-visible, .tl-close:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
+.tl-over-film { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .875rem; font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
+.tl-over-film[hidden] { display: none; }
 .tl-close { display: inline-flex; height: 2.75rem; width: 2.75rem; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: rgb(255 255 255 / .12); color: #fff; }
 .tl-close:hover { background: rgb(255 255 255 / .2); }
 .tl-close svg { height: 1.25rem; width: 1.25rem; }
@@ -554,3 +579,30 @@ html.tl-lock { overflow: hidden; }
 /* On a phone the open demo's window fills the room, so the camera zooms in on each step. */
 @media (max-width: 639px) { .tl-over-stage .sd-win { height: 100%; width: 100%; aspect-ratio: auto; } }
 
+/* The Features page (features.html): a part for each area, each with its tiles, then "Everything in …", each
+   feature group a card in its tile's colour (--tint). */
+.fe-nav ul { display: flex; gap: .5rem; overflow-x: auto; padding-top: .75rem; padding-bottom: .75rem; }
+.fe-nav a { display: inline-flex; min-height: 2.75rem; align-items: center; border-radius: 99px; padding: 0 1rem; font-weight: 600; color: #1E4A4C; box-shadow: inset 0 0 0 1px rgb(30 74 76 / .3); white-space: nowrap; }
+.fe-nav a:hover { background: #F5F3EB; }
+.fe-part { scroll-margin-top: 5rem; background: #fff; padding: 3.5rem 0; }
+.fe-part.is-alt { background: #F5F3EB; }
+@media (min-width: 1024px) { .fe-part { padding: 5rem 0; } }
+.fe-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #A0522D; }
+.fe-h2 { margin-top: .375rem; max-width: 40rem; }
+.fe-h3 { margin-top: 3rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.25rem; font-weight: 600; color: #2A3435; }
+.fe-cards { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1.25rem; }
+.fe-card { scroll-margin-top: 5rem; display: flex; flex-direction: column; overflow: hidden; border-radius: 1rem; background: #fff; box-shadow: 0 0 0 1px rgb(42 52 53 / .08), 0 12px 28px -22px rgb(0 0 0 / .4); }
+.fe-card-top { background: var(--tint); padding: 1rem 1.25rem 1.125rem; color: #fff; }
+.fe-card-top h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.125rem; font-weight: 600; }
+.fe-card-top p { margin-top: .25rem; font-size: .875rem; line-height: 1.45; color: rgb(255 255 255 / .88); }
+.fe-card-points { display: grid; gap: .375rem; padding: 1rem 1.25rem; font-size: .9375rem; color: #3E4A4A; }
+.fe-card-points li { display: flex; gap: .5rem; }
+.fe-card-points svg { margin-top: .2rem; color: var(--tint); }
+.fe-card-guide { margin: auto 1.25rem 1rem; display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .875rem; font-weight: 600; color: #1E4A4C; text-decoration: underline; text-decoration-color: rgb(30 74 76 / .3); text-underline-offset: 4px; }
+.fe-card-guide:hover { text-decoration-color: #1E4A4C; }
+.fe-card-note { margin: auto 1.25rem 1rem; font-size: .875rem; color: #555D5D; }
+.fe-tag { border-radius: 99px; background: #D9C393; padding: .125rem .5rem; font-size: .75rem; font-weight: 600; color: #2C4650; }
+.fe-card.is-partner { justify-content: flex-start; gap: .5rem; background: #1E4A4C; padding: 1.25rem; color: #fff; }
+.fe-card.is-partner h4 { font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.125rem; font-weight: 600; }
+.fe-card.is-partner p { font-size: .9375rem; line-height: 1.5; color: rgb(255 255 255 / .88); }
+.fe-card.is-partner .tl-more-go { margin: auto 0 0; }
