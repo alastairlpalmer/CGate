@@ -1,0 +1,94 @@
+{% load static %}{% comment %}
+Act 1, "Record": three small windows side by side, one for each role
+(content.FLOW roles). Yard staff move Copper Comet into stable 1 of Top Barn,
+then record hay from a phone message (it never bills an owner). The
+trainer or manager adds a vet visit with its cost and a photo. The office
+opens Olivia Reed: Copper Comet's new place, and the update that now waits.
+Every name is invented (marketing/demo.py, flow).
+
+The scroll (js/marketing.js, "See it working" by role) sets st-1, st-2 ...
+on each window's column. data-fl-show="n": shows from step n.
+data-fl-hide="n": shows until step n (a part of the work, such as a menu or
+a form; without the script these are not shown, so each window shows its
+last step). data-fl-tap="n": a click at step n.
+{% endcomment %}
+<div class="fl-act" data-fl-act="record" data-fl-len="1.4">
+    <h3 class="fl-act-title mk-h3 text-white"><span class="fl-act-num">1</span>{{ act.title }}</h3>
+    <p class="sr-only">Yard staff move Copper Comet into stable 1 of Top Barn, and record a large bale of hay for Top Field from a phone message. The trainer or manager adds a vet visit for Copper Comet, with a cost of £85.00 and a photo. The office opens Olivia Reed: Copper Comet is in Top Barn now, and her weekly update waits for the yard's word.</p>
+    <div class="fl-cols" aria-hidden="true">
+        {% for key, role, icon, line in flow_words.roles %}
+        <div class="fl-col" data-fl-col data-fl-steps="{% if key == 'office' %}4{% else %}5{% endif %}">
+            <p class="fl-role">{% include "marketing/_icon.html" with name=icon cls="h-4 w-4" %}{{ role }}</p>
+            <div class="fl-win">
+                <p class="fl-chrome"><span class="fl-dots"><i></i><i></i><i></i></span><span class="fl-url">c-gate.app/{% if key == 'yard' %}locations{% elif key == 'trainer' %}horses{% else %}owners{% endif %}</span></p>
+                <div class="fl-body">
+                    {% if key == 'yard' %}
+                    {# ── The barn plan: Move, then a message from a phone ── #}
+                    <p class="fl-h">Top Barn <small>Barn · Centre aisle · <span class="fl-x" data-fl-hide="2">7</span><span class="fl-x" data-fl-show="2">8</span> of 8 in use</small></p>
+                    <div class="fl-barn">
+                        <span class="fl-swap"><b>1</b><em class="fl-x" data-fl-hide="2">Free</em><em class="fl-x" data-fl-show="2">Copper Comet</em></span><span><b>2</b>Night Raid</span><span><b>3</b>Harbour Light</span><span><b>4</b>Quiet Storm</span>
+                        <i class="fl-aisle">Aisle</i>
+                        <span><b>5</b>Red Ensign</span><span><b>6</b>Bramble</span><span><b>7</b>Kilbride Lass</span><span><b>8</b>Silver Arrow</span>
+                    </div>
+                    <div class="fl-stack">
+                        <div class="fl-movecard" data-fl-hide="2"><p><b>Copper Comet</b><span>Paddock → Top Barn · Stable 1</span></p><i class="fl-cta" data-fl-tap="1">Move</i></div>
+                        <p class="fl-toast" data-fl-show="2">✓ Copper Comet moved to Top Barn · Stable 1</p>
+                    </div>
+                    <div class="fl-phone">
+                        <p class="fl-phone-label">A message from your phone</p>
+                        <p class="fl-msg is-me" data-fl-show="3">fed 1 large bale top field</p>
+                        <p class="fl-msg" data-fl-show="4">Feed out: 1 large bale of hay, Top Field, today.<span class="fl-msg-btns"><i class="is-on" data-fl-tap="5">Save</i><i>Change the feed</i><i>Cancel</i></span></p>
+                        <p class="fl-msg is-done" data-fl-show="5">✓ Saved · Undo</p>
+                    </div>
+                    {% elif key == 'trainer' %}
+                    {# ── Copper Comet: Record → Vet visit → Save → her timeline ── #}
+                    <div class="fl-horse">
+                        <img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533" loading="lazy">
+                        <div><p class="fl-h">Copper Comet</p><p class="fl-sub">Bay filly · Top Barn · Stable 1</p><p class="fl-btns"><i class="is-move">Move</i><i class="is-rec" data-fl-tap="1">+ Record</i></p></div>
+                    </div>
+                    <p class="fl-label">Timeline</p>
+                    <div class="fl-tl">
+                        <div class="fl-tl-item is-new fl-x fl-pop" data-fl-show="5"><p><b>Vet visit</b><span>Today</span></p><p class="fl-sub">Lame left fore · Hill Vets · £85.00</p><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="400" height="300" loading="lazy"></div>
+                        <div class="fl-tl-item"><p><b>Moved to Top Barn · Stable 1</b><span>Today</span></p></div>
+                        <div class="fl-tl-item"><p><b>Farrier · trim</b><span>4 Dec</span></p><p class="fl-sub">£45.00 · next due 15 Jan</p></div>
+                    </div>
+                    <div class="fl-menu" data-fl-show="1" data-fl-hide="3">
+                        <i>Vaccination</i><i>Farrier visit</i><i>Worming</i><i class="is-pick" data-fl-tap="2">Vet visit</i><i>Condition</i><i>Other charge</i><i>Owner update</i>
+                    </div>
+                    <div class="fl-panel" data-fl-show="3" data-fl-hide="5">
+                        <p class="fl-h">Vet visit for Copper Comet</p>
+                        <div class="fl-grid2"><div><p class="fl-label">Date</p><p class="fl-in">Today</p></div><div><p class="fl-label">Vet</p><p class="fl-in">Hill Vets</p></div></div>
+                        <p class="fl-label">Reason</p><p class="fl-in">Lame left fore</p>
+                        <p class="fl-label">Cost</p><p class="fl-in">£ 85.00</p>
+                        <p class="fl-label">Photos</p><p class="fl-photos"><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="400" height="300" loading="lazy"></p>
+                        <p class="fl-foot"><i>Cancel</i><i class="fl-cta" data-fl-tap="4">Save</i></p>
+                    </div>
+                    {% else %}
+                    {# ── Owners → Olivia Reed: Copper Comet's new place, and the update that waits ── #}
+                    <p class="fl-h">Owners</p>
+                    <div class="fl-table is-owners">
+                        <p class="is-pick" data-fl-tap="1"><span class="fl-token is-small">{{ flow.silks }}</span><b>Olivia Reed</b><span>2 horses</span></p>
+                        <p><span class="fl-av">H</span><b>Helen Marsh</b><span>5 horses</span></p>
+                        <p><span class="fl-av">T</span><b>Tom Hart</b><span>3 horses</span></p>
+                        <p><span class="fl-av">R</span><b>Raj Patel</b><span>2 horses</span></p>
+                    </div>
+                    <div class="fl-quick" data-fl-show="2">
+                        <div class="fl-owner"><span class="fl-token">{{ flow.silks }}</span><div><p class="fl-h">Olivia Reed</p><p class="fl-sub">Prefers email</p></div></div>
+                        <div class="fl-kpis"><p><span>Outstanding</span><b>£0.00</b></p><p><span>Horses</span><b>2</b></p></div>
+                        <p class="fl-label">Horses on the yard</p>
+                        <div class="fl-table">
+                            <p class="fl-flash" data-fl-tap="3"><b>Copper Comet</b><span>60%</span><span><em class="fl-x" data-fl-hide="3">Paddock</em><em class="fl-x" data-fl-show="3">Top Barn · Stable 1</em></span></p>
+                            <p><b>Harbour Light</b><span>100%</span><span>Top Barn · Stable 3</span></p>
+                        </div>
+                        <p class="fl-label">Updates</p>
+                        <p class="fl-empty fl-x" data-fl-hide="4">Nothing waiting to go to Olivia Reed.</p>
+                        <div class="fl-wait fl-x fl-pop" data-fl-show="4" data-fl-tap="4"><p><b>Copper Comet</b><i>Needs your word</i></p><p class="fl-sub">Weekly update · the week to today</p></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            <p class="fl-line">{{ line }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>

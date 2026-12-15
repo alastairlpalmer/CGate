@@ -87,9 +87,9 @@ class SiteOnTests(TestCase):
         # Your words of 9 December 2026: Training tracks work, race entries, fitness and condition.
         home = self.client.get('/').content.decode()
         manage = self.client.get('/features/manage/').content.decode()
-        self.assertIn('Enter horses in races, and track their fitness and condition.', home)
+        # Home no longer has the Training stop in "See it working" (15 December 2026); the Manage page says it.
+        self.assertIn('Enter horses in races', manage)
         for html in (home, manage):
-            self.assertIn('Enter horses in races', html)
             self.assertNotIn('Work charged to the owner', html)
         self.assertIn('Track fitness and condition', manage)
 
@@ -134,7 +134,13 @@ class SiteOnTests(TestCase):
         self.assertEqual(ContactMessage.objects.get().topic, ContactMessage.Topic.PARTNER)
 
     def test_the_film_section_heading(self):
-        self.assertIn('Automate your office – use a platform that works for everyone', self.client.get('/').content.decode())
+        # "See it working" by role (your request of 15 December 2026): a heading about outcomes.
+        from .content import FLOW
+
+        self.assertEqual(FLOW['heading'], 'One record for the yard, the trainer and the office')
+        html = self.client.get('/').content.decode()
+        self.assertIn(FLOW['heading'], html)
+        self.assertNotIn('Automate your office', html)
 
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
@@ -200,14 +206,10 @@ class SiteOnTests(TestCase):
         for _icon, title, line in MOBILE['points']:
             self.assertIn(escape(title), html)
             self.assertIn(escape(line), html)
-        # Training and Breeding are not out: greyed tabs in "See it working", each with a still under a
-        # sand tint, "Coming very soon", the design partner sign-up and their page. No block of their own.
-        self.assertIn('Coming very soon', html)
-        self.assertIn('/static/marketing/videos/training.jpg', html)
-        self.assertIn('/static/marketing/videos/breeding.jpg', html)
-        self.assertIn('Become a design partner', html)
+        # Training and Breeding are not out. Their stops left "See it working" on 15 December 2026 (the
+        # section is about the three roles now); Home keeps the design partner link (_coming_next.html).
+        self.assertNotIn('/static/marketing/videos/training.jpg', html)
         self.assertIn('href="/contact/?topic=partner"', html)
-        self.assertIn('href="/features/manage/#training"', html)
         self.assertNotIn('build partner', html)
         # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
         # charge added to Pip, then one invoice out of it, to the owner and to Xero, in words for a
@@ -881,136 +883,120 @@ class NotFoundTests(TestCase):
 
 @override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='')
 class HomeQuickVideoTests(TestCase):
-    """"See it working" on Home: demos that move with the scroll, Horses first."""
+    """"See it working" by role on Home (your request of 15 December 2026): three acts about outcomes,
+    moved by the scroll (templates/marketing/_flow.html, content.FLOW, demo.flow)."""
 
-    def test_the_tabs_are_horses_locations_owners_finances_health_then_what_is_coming(self):
-        from .content import SCROLL_DEMOS
-
+    def section(self):
         html = self.client.get('/').content.decode()
-        # Decision of 10 December 2026: the demos move with the scroll, in a teal section, in this order.
-        # Notifications ("Never miss a thing") is the sixth (your request of the same day).
-        self.assertEqual([demo['tab'] for demo in SCROLL_DEMOS],
-                         ['Horses', 'Stables and fields', 'Owners', 'Finances', 'Health', 'Notifications'])
-        # Each demo takes 1.6 screens of scroll, each part that is coming 0.6 (your request: more resistance).
-        from .content import SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH
-        self.assertEqual((SCROLL_DEMO_LENGTH, SCROLL_SOON_LENGTH), (1.6, 0.6))
-        self.assertIn('class="sd scroll-mt-16 bg-forest text-white" style="--sd-total: 10.8"', html)
-        tabs = re.findall(r'role="tab" id="sd-tab-([a-z]+)"', html)
-        # Training and Breeding come last, greyed under "Coming soon", each with a still.
-        self.assertEqual(tabs, ['horses', 'locations', 'owners', 'finances', 'health', 'notifications', 'training',
-                                'breeding'])
-        self.assertIn('Coming soon</span>', html)
-        self.assertIn('Training<span class="sr-only"> (coming soon)</span>', html)
-        self.assertIn('id="sd-breeding" role="tabpanel"', html)
-        self.assertEqual(html.count('Coming very soon</span>'), 2)
-        # A visitor can skip the demos, and each one links its full film on its area's page.
-        self.assertIn('href="#features"', html)
-        self.assertIn('Skip the demos', html)
-        self.assertIn('href="/features/yard/#film-horses" class="sd-link">Watch the full video', html)
-        self.assertIn('href="/features/office/#film-office" class="sd-link">Watch the full video', html)
-        # The tabs (and their hidden words) stay in their row: it is positioned (see the test above).
+        start = html.index('<section id="flow"')
+        return html[start:html.index('</section>', start)]
+
+    def test_three_acts_by_role_in_place_of_the_six_demos(self):
+        from .content import FLOW
+
+        html = self.section()
+        self.assertIn(escape(FLOW['heading']), html)
+        self.assertIn(escape(FLOW['lead']), html)
+        for step in FLOW['steps']:
+            self.assertIn(escape(step), html)
+        self.assertEqual(re.findall(r'data-fl-act="([a-z]+)"', html), ['record', 'update', 'send'])
+        for act in FLOW['acts']:
+            self.assertIn(escape(act['title']), html)
+        # The three roles (decided on 15 December 2026), one window each in act 1.
+        self.assertEqual([role for _key, role, _icon, _line in FLOW['roles']], ['Yard staff', 'Trainer or manager', 'Office'])
+        for _key, role, _icon, line in FLOW['roles']:
+            self.assertTrue(re.search(rf'</svg>\s*{role}</p>', html), role)
+            self.assertIn(escape(line), html)
+        # About 4 screens of scroll, not about 9 as before.
+        lengths = [float(n) for n in re.findall(r'data-fl-len="([0-9.]+)"', html)]
+        self.assertAlmostEqual(sum(lengths), 4.1)
+        self.assertIn('href="#features" class="fl-skip">Skip the demos', html)
+        self.assertIn('Scroll to see each step', html)
+        # The old tabs, demos and the Training and Breeding stops are gone from Home.
+        home = self.client.get('/').content.decode()
+        for old in ('role="tab"', 'data-sd', 'class="sd ', 'Coming very soon</span>', 'sd-steps-'):
+            self.assertNotIn(old, home, old)
         from django.conf import settings
-        css = (settings.BASE_DIR / 'static' / 'css' / 'home.input.css').read_text()
-        self.assertIn('.sd-tabs { position: relative;', css)
-        self.assertNotIn('data-quick', html)  # The film tabs are gone.
+        script = (settings.BASE_DIR / 'static' / 'js' / 'marketing.js').read_text()
+        self.assertIn("document.querySelector('[data-fl]')", script)
+        self.assertNotIn("document.querySelector('[data-sd]')", script)
 
-    def test_dashboard_to_horses(self):
-        from .content import SCROLL_DEMOS, SD_HORSES
+    def test_act_one_each_role_records_where_they_are(self):
+        html = self.section()
+        # Yard staff: the move, then a message from a phone that records the hay (it never bills an owner).
+        self.assertIn('✓ Copper Comet moved to Top Barn · Stable 1', html)
+        self.assertIn('fed 1 large bale top field', html)
+        self.assertIn('Feed out: 1 large bale of hay, Top Field, today.', html)
+        self.assertIn('A message from your phone', html)
+        for app in ('WhatsApp', 'Telegram'):  # Your answer: no app name. WhatsApp is not built.
+            self.assertNotIn(app, html)
+        # Trainer or manager: Record → Vet visit, with its cost and a photo.
+        self.assertIn('Vet visit for Copper Comet', html)
+        self.assertIn('Lame left fore · Hill Vets · £85.00', html)
+        self.assertNotIn('training status', html)  # Training is not live.
+        # Office: Olivia Reed in her racing colours; Copper Comet's new place, and the update that waits.
+        self.assertIn('aria-label="Royal blue, white chevron, red sleeves, white cap"', html)
+        self.assertIn('Nothing waiting to go to Olivia Reed.', html)
+        self.assertIn('Needs your word', html)
 
-        html = self.client.get('/').content.decode()
-        # The Horses demo, built from screenshots of the app: its steps go to the page as JSON.
-        self.assertIn('<script id="sd-steps-horses" type="application/json">', html)
-        self.assertIn('Good morning, Sam', html)
-        self.assertIn('Vet visit for Fern – 1 white sock', html)
-        self.assertIn('Vet visit recorded for Fern', html)
-        for name, _about, owner, *_rest in SD_HORSES['rows']:
-            self.assertIn(escape(name), html)
-            self.assertIn(escape(owner), html)
-        # The calendar of December 2026 has more on it (your request), from Monday 30 November.
-        self.assertEqual(len(SD_HORSES['calendar']), 35)
-        self.assertGreaterEqual(len(SD_HORSES['events']), 12)
-        self.assertEqual([cell['day'] for cell in SD_HORSES['calendar'] if cell['today']], [10])
-        # Every place the pointer goes is on the screen.
-        horses = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'horses')
-        for step in horses['steps']:
-            if step.get('move'):
-                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
-        # Every name is invented: none from the yard's own screens.
-        for real in ('Macpherson', 'Hine', 'Darpoe', 'Maite', 'Hawkhill', 'Sandhills', 'Little Hatches', 'Grain store',
-                     'Fanny', 'Alaska', 'Antoinette', 'Assassen', 'Avicii', 'Ballerina', 'Caraluna', 'Chicane',
-                     'Distinta', 'Timbalund', 'Garrapata', 'Humpty', 'Shujaha', 'Apperelli'):
-            self.assertNotIn(real, html, real)
+    def test_act_two_charges_and_the_owner_update_with_a_voice_note(self):
+        from .content import FLOW
 
-    def test_locations_move_horse(self):
-        from .content import SCROLL_DEMOS, SD_LOCATIONS
+        html = self.section()
+        self.assertIn('Add charge', html)
+        self.assertIn("Each horse's current owner", html)
+        self.assertIn('Transport to Ludlow races', html)
+        self.assertIn('The vet visit billed its own charge.', html)
+        self.assertIn('2 owner updates to send', html)
+        self.assertIn('Schooled well on Tuesday and ate up. We expect a good run.', html)
+        # Your request: the voice note.
+        self.assertIn('Voice note', html)
+        self.assertIn('<small>0:24</small>', html)
+        self.assertEqual(FLOW['acts'][1]['line'], 'Add your word, photos and a voice note.')
 
-        html = self.client.get('/').content.decode()
-        self.assertIn('<script id="sd-steps-locations" type="application/json">', html)
-        self.assertIn('Move Saffron', html)
-        self.assertIn('Saffron moved successfully.', html)
-        # The stables keep horses after the move (your request): five, then four.
-        self.assertEqual(len(SD_LOCATIONS['stabled']), 5)
-        self.assertIn('<b class="sdl-before">5/8</b><b class="sdl-after">4/8</b>', html)
-        for _letter, name, _about, _horses in SD_LOCATIONS['sites']:
-            self.assertIn(escape(name), html)
-        # The real map and photo, with the place names taken off the map; the map keeps its credit.
-        self.assertIn('/static/marketing/see_it/loc-barn.webp', html)
-        self.assertIn('/static/marketing/see_it/horse-saffron.webp', html)
-        locations = next(demo for demo in SCROLL_DEMOS if demo['key'] == 'locations')
-        for step in locations['steps']:
-            if step.get('move'):
-                self.assertIn(f'data-sd-at="{step["move"]}"', html, step['move'])
-        for real in ('Ginger', 'Charlie', 'Stables top yard', 'Alicky', 'Annies', 'Somerford', 'Colgate'):
-            self.assertNotIn(real, html, real)
+    def test_act_three_the_invoices_go_out_split_by_share(self):
+        from django.utils import timezone
 
-    def test_office_often_invoices(self):
-        from .content import SCROLL_DEMOS, SD_OFFICE
+        from .demo import flow
 
-        html = self.client.get('/').content.decode()
-        # Your flow "Office Often Invoices", in two parts: Owners makes the invoice, Finances sends it.
-        for key in ('owners', 'finances'):
-            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
-        self.assertIn('Invoice INV00074 made for Mrs Helen Marsh', html)
-        self.assertIn('Sending INV00074 to Xero…', html)
-        self.assertIn('Invoice INV00074 sent to Mrs Helen Marsh and to Xero.', html)
-        self.assertEqual(SD_OFFICE['invoices'][0][0], 'INV00074')
-        for name, *_rest in SD_OFFICE['owners']:
-            self.assertIn(escape(name), html)
-        # Every place the pointer goes, in every demo, is on the screen.
-        for demo in SCROLL_DEMOS:
-            for step in demo.get('steps', []):
-                if step.get('move'):
-                    self.assertIn(f'data-sd-at="{step["move"]}"', html, (demo['key'], step['move']))
-        # No name, address, phone, email or bank detail from the yard's own screens: the PDF is drawn again.
-        for real in ('Maite', 'Marre', 'Osbourne', 'Darpoe', 'polofix', 'Coronation', 'Prestbury', 'GL52', 'GL54',
-                     'ifac', 'Panizzon', 'Buchanan', 'Menard', 'Howes', 'McKenna', 'Pelikana', 'Pasiva', 'Electra',
-                     'Prusia', 'Chopper', 'KingBob', 'Mal De Mer', 'malibu', 'stripe.com', '07793', '07980'):
-            self.assertNotIn(real, html, real)
+        html = self.section()
+        numbers = flow(timezone.localdate())
+        self.assertIn('Generate monthly invoices', html)
+        self.assertIn('Generate Invoices', html)
+        for invoice in numbers['invoices']:
+            self.assertIn(f'<b>{invoice["number"]}</b><span>{invoice["owner"]}</span><b>{invoice["total"]}</b>', html)
+        self.assertIn('60% of', html)
+        self.assertIn("Copper Comet's weekly update sent", html)
+        self.assertIn('the payment comes back from Xero', html)
 
-    def test_health_actions_and_notifications(self):
-        from .content import SD_HEALTH, SD_NOTES
+    def test_the_numbers_follow_the_month(self):
+        from datetime import date
 
-        html = self.client.get('/').content.decode()
-        for key in ('health', 'notifications'):
-            self.assertIn(f'<script id="sd-steps-{key}" type="application/json">', html)
-        # Health: a farrier visit takes a horse off the due list; a vet visit's photo opens (your request).
-        self.assertIn('Add farrier visit', html)
-        self.assertEqual(len(SD_HEALTH['due']), 6)
-        self.assertIn('Farrier visit saved for Bramble', html)
-        self.assertIn('class="sdhe-viewer"', html)
-        # Notifications: "Never miss a thing", with reminders by email and WhatsApp (your request).
-        self.assertIn('Never miss a thing.', html)
-        # The reminder comes from Cgate to the yard team; the reply YES marks it as done (your words).
-        self.assertIn('Reminder: 3 horses need their vaccination', html)
-        self.assertIn('Reply YES to mark it as done.', html)
-        self.assertIn('WhatsApp to Sam Carter', html)
-        self.assertIn('Marked as done on WhatsApp', html)
-        for _icon, title, *_rest in SD_NOTES:
-            self.assertIn(escape(title), html)
-        # Notifications has no film: no link to one.
-        self.assertNotIn('#film-None', html)
-        for real in ('Chandra', 'Charlies', 'Gloria', 'Martini', 'Nelly', 'Viana', 'Jenga', 'Pinkie', 'TLP',
-                     'AG Pivars', 'alex the farrier', 'Majeem', 'Nesma', 'Sabina', 'Noropraz', 'Banks-Barn'):
+        from .demo import flow
+
+        december = flow(date(2026, 12, 15))
+        self.assertEqual(december['period'], '1 – 31 Dec 2026')
+        self.assertEqual([invoice['total'] for invoice in december['invoices']], ['£1,240.20', '£826.80'])
+        # Livery is by the day: February has 28 days. 60% of £1,736.00 is £1,041.60, and 40% is £694.40.
+        february = flow(date(2027, 2, 10))
+        self.assertEqual(february['invoices'][0]['rows'][0], ('Livery £62.00 per day · 28 days', '£1,736.00', '£1,041.60'))
+        self.assertEqual(february['invoices'][1]['rows'][0][2], '£694.40')
+
+    def test_each_mark_is_inside_its_window_steps(self):
+        # data-fl-show, data-fl-hide and data-fl-tap name a step of their own window (data-fl-steps).
+        html = self.section()
+        for chunk in html.split('data-fl-col data-fl-steps="')[1:]:
+            steps = int(chunk.split('"', 1)[0])
+            marks = [int(n) for n in re.findall(r'data-fl-(?:show|hide|tap)="(\d+)"', chunk)]
+            self.assertTrue(marks)
+            self.assertLessEqual(max(marks), steps)
+            self.assertLessEqual(steps, 6)  # The CSS has rules for steps 1 to 6.
+
+    def test_every_name_is_invented(self):
+        html = self.section()
+        for real in ('Macpherson', 'Hine', 'Darpoe', 'Charlie Palmer', 'Llewellen', 'Tamara', 'Colgate', 'Ham Road',
+                     'Lightenings', 'Connor', 'Ginger', 'Sandhills', 'Hawkhill', 'Grain store', 'polofix', 'ifac',
+                     'Charlies', 'Avicii', 'Stables top yard', 'Bottom Barn', 'Somerford'):
             self.assertNotIn(real, html, real)
 
     def test_only_home_loads_the_demo_styles(self):
@@ -1024,15 +1010,8 @@ class HomeQuickVideoTests(TestCase):
         for name in ('marketing:pricing', 'marketing:about', 'marketing:contact'):
             self.assertNotIn('css/home.css', self.client.get(reverse(name)).content.decode(), name)
         static = settings.BASE_DIR / 'static' / 'css'
-        self.assertNotIn('.sd-tabs', (static / 'marketing.input.css').read_text())
+        self.assertNotIn('.fl-steps', (static / 'marketing.input.css').read_text())
         self.assertLess(len(gzip.compress((static / 'home.css').read_bytes(), 9)), 20_000)
-
-    def test_without_the_films_on_line_each_tab_shows_its_poster(self):
-        html = self.client.get('/').content.decode()
-        self.assertNotIn('<video', html)
-        # The poster of the first full film each is cut from.
-        for poster in ('horses', 'locations', 'charges', 'health'):
-            self.assertIn(f'/static/marketing/videos/{poster}.jpg', html)
 
     @FILMS
     def test_with_the_films_on_line_home_shows_the_demos_not_films(self):

@@ -1,0 +1,43 @@
+{% comment %}
+"See it working" by role (content.FLOW; docs/MARKETING_SITE_PLAN.md,
+"See it working" by role; your request of 15 December 2026). Three acts
+about outcomes: each role records (flow/_act_record.html), the work becomes
+charges and an owner update (flow/_act_update.html), and the invoices and
+the update go out (flow/_act_send.html). The windows are the app, rebuilt in
+HTML from screenshots, with invented names (marketing/demo.py, flow).
+
+js/marketing.js holds the section in place (CSS sticky) while the visitor
+scrolls past it, about 4 screens: the scroll moves each act on and back,
+and nothing moves by itself. On a wide screen an act's windows move at the
+same time; on a phone they show one at a time. Without the script, or with
+less motion asked for, each act shows its last step, one under the other.
+The windows are for the eye: each act says in words what it shows.
+{% endcomment %}
+<section id="flow" class="fl scroll-mt-16 bg-forest text-white" aria-labelledby="flow-title" data-fl>
+    <div class="fl-track" data-fl-track>
+        <div class="fl-pin" data-fl-pin>
+            <div class="mk-container fl-head">
+                <div>
+                    <h2 id="flow-title" class="mk-h2 fl-h2 text-white">{{ flow_words.heading }}</h2>
+                    <p class="fl-lead">{{ flow_words.lead }}</p>
+                </div>
+                <a href="#features" class="fl-skip">Skip the demos</a>
+            </div>
+            <div class="mk-container">
+                <ol class="fl-steps">
+                    {% for step in flow_words.steps %}<li class="fl-step" data-fl-step><span class="fl-num" aria-hidden="true">{{ forloop.counter }}</span>{{ step }}<span class="fl-bar" aria-hidden="true"><i data-fl-bar></i></span></li>{% endfor %}
+                </ol>
+            </div>
+            <div class="mk-container fl-wrap" data-fl-wrap>
+                <div class="fl-stage" data-fl-stage>
+                    {% include "marketing/flow/_act_record.html" with act=flow_words.acts.0 %}
+                    {% include "marketing/flow/_act_update.html" with act=flow_words.acts.1 %}
+                    {% include "marketing/flow/_act_send.html" with act=flow_words.acts.2 %}
+                </div>
+            </div>
+            {# A prompt to scroll, until the visitor starts to scroll through the acts. The acts say the same in words, so it is hidden from a screen reader. #}
+            <div class="fl-hint-row" aria-hidden="true"><span class="fl-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>Scroll to see each step</span></div>
+        </div>
+    </div>
+    <div class="h-10 sm:h-16" aria-hidden="true"></div>
+</section>

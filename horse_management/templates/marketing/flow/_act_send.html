@@ -1,0 +1,53 @@
+{% comment %}
+Act 3, "Send": one window. Generate Monthly makes this month's invoices;
+each is sent to its owner by email and to Xero. Olivia Reed's invoice,
+broken down: livery by the day, the vet visit and the transport, each at
+her 60% share. The owner update is sent too. Every name and number is
+invented (marketing/demo.py, flow). The step marks are as in
+_act_record.html.
+{% endcomment %}
+<div class="fl-act" data-fl-act="send" data-fl-len="1.3">
+    <h3 class="fl-act-title mk-h3 text-white"><span class="fl-act-num">3</span>{{ act.title }}</h3>
+    <p class="sr-only">Generate Monthly makes this month's invoices. Olivia Reed's invoice has Copper Comet's livery, the vet visit and the transport, each at her 60% share: {{ flow.invoices.0.total }}. James Whitlock's has his 40%: {{ flow.invoices.1.total }}. Both are sent by email and to Xero, and the owner update is sent to both owners.</p>
+    <div class="fl-cols is-one" aria-hidden="true">
+        <div class="fl-col" data-fl-col data-fl-steps="6">
+            <p class="fl-role"><span class="fl-from">Everything from steps 1 and 2</span></p>
+            <div class="fl-win">
+                <p class="fl-chrome"><span class="fl-dots"><i></i><i></i><i></i></span><span class="fl-url">c-gate.app/invoicing</span></p>
+                <div class="fl-body fl-send">
+                    <div>
+                        <p class="fl-h">Invoices <span class="fl-btns"><i>Aged debtors</i><i class="is-on" data-fl-tap="1">Generate Monthly</i><i class="is-move">+ Create Invoice</i></span></p>
+                        <p class="fl-sub">{{ flow.period }}<span class="fl-x" data-fl-show="4"> · 4 invoices made</span></p>
+                        <div class="fl-table is-invoices">
+                            <p class="is-head"><span>Invoice</span><span>Owner</span><span>Total</span><span>Status</span></p>
+                            <p class="fl-empty fl-x" data-fl-hide="4">No invoices for {{ flow.period }} yet.</p>
+                            {% for invoice in flow.invoices %}<p class="fl-x fl-pop{% if forloop.first %} is-pick{% endif %}" data-fl-show="4"><b>{{ invoice.number }}</b><span>{{ invoice.owner }}</span><b>{{ invoice.total }}</b><span><i class="fl-chip is-draft fl-x" data-fl-hide="5">Draft</i><i class="fl-chip is-sent fl-x" data-fl-show="5">Sent</i><i class="fl-xero fl-x" data-fl-show="5">Xero</i></span></p>{% endfor %}
+                            <p class="fl-x fl-pop" data-fl-show="4"><b>INV00083</b><span>Helen Marsh</span><b>£1,488.00</b><span><i class="fl-chip is-draft fl-x" data-fl-hide="5">Draft</i><i class="fl-chip is-sent fl-x" data-fl-show="5">Sent</i><i class="fl-xero fl-x" data-fl-show="5">Xero</i></span></p>
+                            <p class="fl-x fl-pop" data-fl-show="4"><b>INV00084</b><span>Tom Hart</span><b>£903.50</b><span><i class="fl-chip is-draft fl-x" data-fl-hide="5">Draft</i><i class="fl-chip is-sent fl-x" data-fl-show="5">Sent</i><i class="fl-xero fl-x" data-fl-show="5">Xero</i></span></p>
+                        </div>
+                        <div class="fl-sent-update" data-fl-show="6"><span>✓</span><p><b>Copper Comet's weekly update sent</b><small>To Olivia Reed and James Whitlock, with 2 photos and a voice note</small></p></div>
+                    </div>
+                    {% with invoice=flow.invoices.0 %}
+                    <div class="fl-invoice" data-fl-show="4">
+                        <p class="fl-h">Invoice {{ invoice.number }} <i class="fl-chip is-draft fl-x" data-fl-hide="5">Draft</i><i class="fl-chip is-sent fl-x" data-fl-show="5">Sent</i></p>
+                        <p class="fl-sub">{{ invoice.owner }} · {{ flow.period }}</p>
+                        <p class="fl-label">Line items</p>
+                        <p class="fl-horse-head">Copper Comet <small>{{ invoice.share }} share</small></p>
+                        {% for words, full, part in invoice.rows %}<p class="fl-row"><span>{{ words }}<small>{{ invoice.share }} of {{ full }}</small></span><b>{{ part }}</b></p>{% endfor %}
+                        <p class="fl-row is-total"><span>Invoice total</span><b>{{ invoice.total }}</b></p>
+                        <p class="fl-foot"><i>PDF</i><i class="fl-cta" data-fl-tap="5">Send</i></p>
+                        <p class="fl-sub" data-fl-show="5">Emailed to {{ invoice.owner }} · in Xero · the payment comes back from Xero</p>
+                    </div>
+                    {% endwith %}
+                    <div class="fl-panel" data-fl-show="2" data-fl-hide="4">
+                        <p class="fl-h">Generate monthly invoices</p>
+                        <div class="fl-grid2"><div><p class="fl-label">Year</p><p class="fl-in">{{ flow.today|date:"Y" }}</p></div><div><p class="fl-label">Month</p><p class="fl-in is-select">{{ flow.today|date:"F" }}</p></div></div>
+                        <p class="fl-note">This will create invoices for all owners with horses during the selected month. Each invoice will include livery charges and any unbilled extra charges.</p>
+                        <p class="fl-foot"><i>Cancel</i><i class="fl-cta" data-fl-tap="3">Generate Invoices</i></p>
+                    </div>
+                </div>
+            </div>
+            <p class="fl-line">{{ act.line }}</p>
+        </div>
+    </div>
+</div>

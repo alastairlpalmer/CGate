@@ -9,6 +9,7 @@ GRANDPARENTS is for tools/demo_videos/seed_demo.py: the pedigrees of the
 demo videos' yard.
 """
 
+import calendar
 from datetime import timedelta
 from decimal import Decimal
 
@@ -113,3 +114,34 @@ def door_tag(today):
     label, width, height = SIZES['C6']
     return {'content': content, 'tag': layout_for_size(content, 'C6'), 'size_label': label,
             'width_mm': width, 'height_mm': height}
+
+
+def flow(today):
+    """The numbers of "See it working" by role (content.FLOW): Copper Comet's
+    invoices for this month, split 60% and 40% between her owners. Livery is
+    by the day, so the month's real number of days is used. Each share of
+    these amounts is a whole penny."""
+    days = calendar.monthrange(today.year, today.month)[1]
+    start, end = today.replace(day=1), today.replace(day=days)
+    period = f'{start.day} – {end.day} {end:%b %Y}'
+    rate = Decimal('62.00')
+    lines = [
+        (f'Livery {_pounds(rate)} per day · {days} days', rate * days),
+        ('Vet visit · lame left fore', Decimal('85.00')),
+        ('Transport to Ludlow races', Decimal('60.00')),
+    ]
+    invoices = []
+    for number, owner, share in (('INV00081', 'Olivia Reed', 60), ('INV00082', 'James Whitlock', 40)):
+        rows = [(words, _pounds(amount), _pounds(amount * share / 100)) for words, amount in lines]
+        total = sum(amount * share / 100 for _, amount in lines)
+        invoices.append({'number': number, 'owner': owner, 'share': f'{share}%', 'rows': rows,
+                         'total': _pounds(total)})
+    # Olivia Reed's racing colours as her picture, as the app shows an owner
+    # with colours (content.DOOR_TAG: royal blue, white chevron, red sleeves).
+    from django.utils.safestring import mark_safe
+    from racing.silks import Silks, token_svg
+
+    from .content import DOOR_TAG
+
+    silks = mark_safe(token_svg(Silks(**DOOR_TAG['colours']), prefix='fl-olivia'))  # nosec B308 B703
+    return {'period': period, 'invoices': invoices, 'today': today, 'silks': silks}
