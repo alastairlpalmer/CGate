@@ -97,7 +97,7 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
-### PLAN, not built: "See it working" by role (your request of 15 December 2026)
+### "See it working" by role (your request of 15 December 2026; built)
 
 **Your point:** the section shows functions, not outcomes. A yard has three core users: the yard staff, the trainer or manager, and the office. Together they send out the invoices and the owner updates. The section must show that, quickly. "Never miss a thing" is part of the story: reminders and records sent from a phone.
 
@@ -154,11 +154,14 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 
 **Screenshots:** all received. A phone screenshot of the barns is still useful, not needed.
 
-**Build steps (after you approve):**
-1. Three still frames, one for each act, from your screenshots. You approve the look first.
-2. The scroll engine: the acts in place of the tabs, the windows that join, and the 3-step progress.
-3. The motion in each window, and the phone layout.
-4. Checks: the fit on the 7 test screens, axe, reduced motion, no script, the tests, and a PR.
+**Built (15 December 2026):**
+1. **The still frames** (you approved them): `templates/marketing/_flow.html` and `templates/marketing/flow/_act_record.html`, `_act_update.html`, `_act_send.html`. The words are in `content.FLOW`; the money is in `demo.flow` (this month, with its real number of days).
+2. **The scroll** (`js/marketing.js`): the section stays at the top of the screen for about 4 screens of scroll (1.4, 1.4 and 1.3 for the 3 acts). The scroll moves each window step by step, and back. Each click plays once, going forward: a ring and a flash. The windows of an act that is over move together as the next act opens. A progress bar under each of the 3 steps fills as the act moves on.
+3. **On a phone** (under 1024 px): one window at a time, with a smaller heading. Act 3's invoice opens over the list, then closes to show it sent.
+4. **Fit:** the act is scaled to the screen's height. It fits on all 7 test screens (1024 × 768 to 1920 × 1080, 390 × 844 and 375 × 667). On the smallest phone the windows show at 76%.
+5. **Without the script, or with less motion asked for:** each act's last step, still, one under the other.
+6. **Taken out:** the 6 old demos (`_see_it.html`, `see_it/*.html`, `content.SCROLL_DEMOS` and `SD_*`, `videos.see_it`, their styles and script). The photos in `static/marketing/see_it/` stay: other parts use them. Home's own stylesheet is about 9.5 KB now, from 17 KB.
+7. **Checks:** the tests (the old demo tests replaced), axe on Home (computer, phone, less motion), the fit on the 7 screens. Three greys were darkened for contrast, one of them in the hero demo.
 
 **Decisions:**
 - **D-R1. The role names.** Decided (15 December 2026): "Yard staff", "Trainer or manager" and "Office".

@@ -56,9 +56,8 @@ def root(request):
         # The hero's example invoice moves with today (marketing/demo.py).
         response = render(request, 'marketing/home.html', {
             'page': 'home', **demo.home(timezone.localdate()), 'mobile': content.MOBILE,
-            'see_it': videos.see_it(), 'coming': content.COMING, 'partner': content.PARTNER,
             'pedigree': content.PEDIGREE, 'flow_words': content.FLOW, 'flow': demo.flow(timezone.localdate()),
-            'sd_horses': content.SD_HORSES, 'sd_locations': content.SD_LOCATIONS, 'sd_office': content.SD_OFFICE, 'sd_health': content.SD_HEALTH, 'sd_notes': content.SD_NOTES, 'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'invoice_points': content.INVOICE_POINTS,
+            'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'invoice_points': content.INVOICE_POINTS,
             'invoice_visits': content.INVOICE_VISITS, 'invoice_visits_said': content.INVOICE_VISITS_SAID,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'results': content.RESULTS, 'coming_next': content.COMING_NEXT,
