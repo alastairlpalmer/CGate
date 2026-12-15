@@ -12,10 +12,11 @@ Code: `horse_management/owner_updates/`.
 
 | Part | Where | What it does |
 | --- | --- | --- |
-| The Owners switch | The icons beside "Owners" | People icon: the list of owners. Envelope icon: the Updates view (Ready to send, Quick update, Races) with the number that wait. |
-| Ready to send | Owners > Updates icon | The drafts. "Needs your word" first, then "Ready to send" with **Send all**. Also: updates that wait for the morning, horses with no update for 14 days, and the updates sent. |
-| The edit pop-up | "Add your word" on a draft | The yard's own word, plans (for example "aim for Newbury in March"), photos and a voice note. **Save** or **Save and send**. |
-| Quick update | Updates > Quick update, or Record > Owner update on a horse | One message for one horse, for many horses, or for every owner (yard news). **Send now** or **Save to Ready to send**. Made for a phone. |
+| The Owners switch | The icons beside "Owners" | People icon: the list of owners. Envelope icon: the Updates view (By owner, Quick update, Races) with the number that wait. |
+| By owner | Owners > Updates icon | Each owner, with their horses beneath and what each horse's update needs. Pick an owner: their workspace opens on the right (section 4a). Yard news is at the top, on its own. **Send all ready** sends every update that is ready. |
+| The workspace | The right-hand pane of By owner (a sheet on a phone) | One owner: a note to them, each of their horses with its update, changed in place, photos sent the moment they are picked, their email to look at, and **Send**. |
+| The edit pop-up | "Add your word" on a draft in an owner's panel | The yard's own word, plans (for example "aim for Newbury in March"), photos and a voice note. **Save** or **Save and send**. |
+| Quick update | Updates > Quick update, or Record > Owner update on a horse | One message for one horse, for many horses, or for every owner (yard news). **Send now** or **Save as a draft**. Made for a phone. |
 | Races | Updates > Races, or Record > Race entry on a horse | Race entries and results. Each change of status starts a draft. |
 | The owner's page | The link in each email (`/o/<key>/`) | The horse's sent updates, photos and voice notes. No password. |
 | Updates in each owner | The owner's panel and page, under Contact | What waits to go to this owner, **+ Note**, **Send N now**, **Draft this week's**, and the last updates they got. |
@@ -62,6 +63,40 @@ The Updates section is in the owner's panel (Owners page, right side) and on the
 - **Last sent to them** shows the last updates this owner got, notes and yard news included.
 - After a send or a draft, the Owners page loads again with the same owner's panel open.
 
+## 4a. By owner: the workspace
+
+The Updates view lists owners, not drafts (December 2026). Each owner has their horses beneath. A horse with two owners is under each owner. It has one update: a change under one owner shows under the other, and each owner gets it in their own email.
+
+**The list (left)**
+
+- Each horse shows what its update needs: **Needs your word**, **Ready**, **Started** (no words yet), **Goes at 07:00** (quiet hours), **No news since 3 Nov** (nothing for 14 days or more), or **Sent 3 Dec**.
+- The owners that need something come first: a word, then ready, then started, then no news. Then the rest, A to Z.
+- Filters: **To do** (the first view), **Needs your word**, **Ready**, **No news**, **All**. Each shows its number.
+- The list keeps itself up to date after each change on the right.
+
+**The workspace (right)**
+
+From a wide screen the first owner opens by itself, so the right-hand side is not empty. Click an owner to open them. Click a horse under an owner to open the owner at that horse.
+
+1. **Who.** The owner's name, how they like to hear from the yard (Email, WhatsApp, a call, a text), the address the email goes to, and the yard's notes about them. "No email that works" shows in red.
+2. **A note to them.** **+ Note** opens a box in place. Only this owner gets it, in this email.
+3. **Each horse.** Its badge, "Also goes to" its other owners, and when the last update went. Then its update, as the owner will read it.
+   - **Add your word** (or **Add a word, plans, photos**) opens the update in place. No pop-up. The cursor is in the word box.
+   - **Start update** shows when the horse has no update waiting. It makes this week's update from the records, or an empty one when this week's went already, and opens it.
+   - **Skip** takes the update out. Its owners do not get it.
+4. **Photos.** In the open update:
+   - Tick or untick the horse's photos of the last 60 days. Injury and vet photos are not ticked for you.
+   - **Take photo** opens the camera. **From gallery** opens the phone's photos (more than one at a time).
+   - Each photo shows at once and is sent the moment it is picked. On a phone it is made smaller first (about 500 KB). It goes on the horse's photos and is ticked on the update. **Save** waits until the photos have gone.
+   - 6 photos at most for each update. Up to 3 show in the email; the rest are on the owner's page.
+   - A photo that did not go shows "Not sent" with an ×. Pick it again.
+5. **Save.** The update closes and shows as the owner will read it, with "Saved". The badge, the number on **Send** and the list on the left change at once.
+6. **Their email.** The tab, or **Look at the email**, shows the email that goes if you send now: the subject, each section and the photos. It makes no links for the owner. The links in it go nowhere.
+7. **Send.** **Send <owner>'s email (N)** sends their note and their horses' updates that are ready, in one email. A horse's update also goes to its other owners, each in their own email. Then the workspace goes on to the next owner in the list.
+8. **No email.** For an owner with no email that works, each ready update has **Share from phone** and **I shared it**. **Send** is off.
+
+With no JavaScript, each owner's link opens their workspace as a page, and **Add your word** opens the edit page.
+
 ## 5. The weekly draft
 
 On Friday at 06:10 the app drafts an update for each horse on the yard. It covers the 7 days that end yesterday. It reads:
@@ -73,7 +108,7 @@ On Friday at 06:10 the app drafts an update for each horse on the yard. It cover
 - large costs (these hold the draft, but the amount is not in the text)
 - photos of the week, but not injury or vet photos
 
-**Draft this week's updates now** on Ready to send does the same at any time. It is safe to run twice: a horse gets one weekly update for each week.
+**Draft this week's updates now** on Updates (when nothing is to do) does the same at any time. **Start update** on a horse in the workspace does it for one horse. It is safe to run twice: a horse gets one weekly update for each week.
 
 ## 6. Race news
 
@@ -101,8 +136,8 @@ The Owners feature controls it. There is no new feature key.
 
 | Access on Owners | Can |
 | --- | --- |
-| View | See the Updates view, Races and each owner's Updates section |
-| Full | Draft, edit, send, skip, share, add race entries, write notes, edit preferences and notes, stop links |
+| View | See the Updates view, each owner's workspace and their email, Races and each owner's Updates section |
+| Full | Draft, start, edit, add photos, send, skip, share, add race entries, write notes, edit preferences and notes, stop links |
 
 ## 9. Personal data
 

@@ -1,0 +1,75 @@
+{% comment %}
+One update in the workspace, open to change in place: the yard's word
+first, then plans, the photos to send, a voice note and what the app
+wrote. A photo is sent the moment it is picked: it shows at once, goes on
+the horse's photos and is ticked here (js/owner_updates_page.js). With no
+JavaScript the two photo buttons are plain file inputs that go with Save.
+Context: u (the update), form, owner, line (_horse_block.html).
+{% endcomment %}
+<form method="post" action="{% url 'owner_updates:card' u.pk %}" enctype="multipart/form-data"
+      hx-post="{% url 'owner_updates:card' u.pk %}" hx-encoding="multipart/form-data"
+      hx-target="#update-horse-{{ line.horse.pk }}" hx-select="unset" hx-swap="outerHTML" hx-push-url="false"
+      class="px-3 py-3 space-y-3" data-update-form data-testid="update-form">
+    {% csrf_token %}
+    <input type="hidden" name="for" value="{{ owner.pk }}">
+
+    {% if u.held_for %}
+    <div class="alert-warning" role="note">
+        <p class="text-sm"><span class="font-medium">Needs a personal word before it goes:</span> {{ u.held_for|join:"; " }}.</p>
+    </div>
+    {% endif %}
+    {% if form.non_field_errors %}
+    <div class="alert-error" role="alert">{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div>
+    {% endif %}
+
+    {% include 'includes/form_field.html' with field=form.comment autofocus=True %}
+    {% include 'includes/form_field.html' with field=form.plans %}
+
+    <fieldset data-photo-picker data-upload-url="{% url 'owner_updates:photo' u.pk %}" data-max="6">
+        <legend class="block text-sm font-medium text-charcoal">Photos to send <span class="font-normal text-sage">· 6 at most</span></legend>
+        <div class="mt-2 grid grid-cols-3 sm:grid-cols-4 gap-2" data-photo-grid data-testid="update-photos">
+            {% for option in form.photos %}
+            {% include 'owner_updates/partials/_photo_tile.html' with photo=option.data.value.instance checked=option.data.selected %}
+            {% endfor %}
+        </div>
+        {% if not form.photos.field.queryset.exists %}<p class="text-xs text-sage" data-photo-none>No photos of {{ line.horse.name }} in the last 60 days. Take one now.</p>{% endif %}
+        {% if form.photos.errors %}<p class="mt-1 text-xs text-error-red" role="alert">{{ form.photos.errors.0 }}</p>{% endif %}
+        {% if form.new_photos.errors %}<p class="mt-1 text-xs text-error-red" role="alert">{{ form.new_photos.errors.0 }}</p>{% endif %}
+        <p class="mt-1 text-xs text-sage" data-photo-status role="status" aria-live="polite"></p>
+        <div class="mt-2 grid grid-cols-2 gap-2">
+            <label class="btn-secondary min-h-[44px] justify-center cursor-pointer">
+                <svg class="w-5 h-5" aria-hidden="true"><use href="#i-camera"/></svg>
+                Take photo
+                <input type="file" name="new_photos" accept="image/*" capture="environment" class="sr-only" data-photo-input data-testid="photo-camera">
+            </label>
+            <label class="btn-secondary min-h-[44px] justify-center cursor-pointer">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"/>
+                </svg>
+                From gallery
+                <input type="file" name="new_photos" accept="image/*" multiple class="sr-only" data-photo-input data-testid="photo-gallery">
+            </label>
+        </div>
+        <p class="mt-1 text-xs text-sage">A new photo goes on {{ line.horse.name }}'s photos too. Injury and vet photos are not ticked for you.</p>
+    </fieldset>
+
+    {% if u.voice_note %}
+    <div class="flex flex-wrap items-center gap-3">
+        <audio controls preload="none" src="{{ u.voice_note.url }}" class="max-w-full"></audio>
+        {% include 'includes/form_field.html' with field=form.remove_voice_note %}
+    </div>
+    {% endif %}
+    {% include 'includes/form_field.html' with field=form.new_voice_note %}
+
+    <details{% if form.summary.errors %} open{% endif %}>
+        <summary class="text-sm font-medium text-forest cursor-pointer">Change what the app wrote</summary>
+        <div class="mt-2">{% include 'includes/form_field.html' with field=form.summary %}</div>
+    </details>
+
+    <div class="flex items-center justify-end gap-2 pt-1">
+        <a href="{% url 'owner_updates:owner_work' owner.pk %}"
+           hx-get="{% url 'owner_updates:card' u.pk %}?for={{ owner.pk }}" hx-target="#update-horse-{{ line.horse.pk }}"
+           hx-select="unset" hx-swap="outerHTML" hx-push-url="false" class="btn-secondary btn-sm">Cancel</a>
+        <button type="submit" class="btn-primary btn-sm" data-testid="update-save">Save</button>
+    </div>
+</form>

@@ -468,13 +468,14 @@ class RaceTests(Yard):
 @override_settings(**ON)
 class InboxAndDashboardTests(Yard):
 
-    def test_held_first_then_ready_with_send_all(self):
+    def test_owners_that_need_a_word_first_then_ready_with_send_all(self):
         self.draft(self.comet, held_for=['A vet visit'])
         self.draft(self.dash)
         response = self.client.get(reverse('owner_updates:inbox'))
-        self.assertContains(response, 'Needs your word (1)')
-        self.assertContains(response, 'Send all (1)')
-        self.assertContains(response, 'Share from phone')   # Dash's owner has no email
+        # Comet's two owners need a word; Cat's Dash is ready. Owner first,
+        # the horses beneath (owner_updates/tests/test_by_owner.py).
+        self.assertEqual([row.owner.name for row in response.context['rows']], ['Ann Able', 'Bob Baker', 'Cat Cole'])
+        self.assertContains(response, 'Send all ready (1)')
 
     def test_horses_with_no_update_for_14_days(self):
         names = [h.name for h, _last in stale_horses()]

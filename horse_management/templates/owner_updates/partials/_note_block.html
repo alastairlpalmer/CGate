@@ -1,0 +1,75 @@
+{% comment %}
+The note to one owner in their workspace: only they get it, in this
+email. To read, or open to change in place (views.owner_note_card).
+Context: owner, note (or None), editing, form, saved, can_send, address;
+block_oob (an answer of its own: the toasts and the Send form go with it).
+{% endcomment %}
+{% if note or can_send %}
+<section id="update-note-{{ owner.pk }}" class="rounded-card border border-light-sage bg-white" data-testid="update-note">
+    {% if editing %}
+    <form method="post" action="{% url 'owner_updates:owner_note' owner.pk %}" enctype="multipart/form-data"
+          hx-post="{% url 'owner_updates:owner_note_card' owner.pk %}" hx-encoding="multipart/form-data"
+          hx-target="#update-note-{{ owner.pk }}" hx-select="unset" hx-swap="outerHTML" hx-push-url="false"
+          class="px-3 py-3 space-y-3" data-testid="note-form">
+        {% csrf_token %}
+        <h3 class="font-semibold text-charcoal">Note to {{ owner.name }}</h3>
+        {% include 'includes/form_field.html' with field=form.comment autofocus=True %}
+        {% include 'includes/form_field.html' with field=form.plans %}
+        {% if note.voice_note %}
+        <div class="flex flex-wrap items-center gap-3">
+            <audio controls preload="none" src="{{ note.voice_note.url }}" class="max-w-full"></audio>
+            {% include 'includes/form_field.html' with field=form.remove_voice_note %}
+        </div>
+        {% endif %}
+        {% include 'includes/form_field.html' with field=form.new_voice_note %}
+        <div class="flex items-center justify-end gap-2">
+            <a href="{% url 'owner_updates:owner_work' owner.pk %}"
+               hx-get="{% url 'owner_updates:owner_note_card' owner.pk %}" hx-target="#update-note-{{ owner.pk }}"
+               hx-select="unset" hx-swap="outerHTML" hx-push-url="false" class="btn-secondary btn-sm">Cancel</a>
+            <button type="submit" class="btn-primary btn-sm" data-testid="note-save">Save</button>
+        </div>
+    </form>
+    {% elif note %}
+    <div class="px-3 py-3 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-semibold text-charcoal">Note to {{ owner.name }}</h3>
+            <span class="flex items-center gap-2">
+                {% if saved %}<span class="text-xs font-medium text-forest" role="status">Saved</span>{% endif %}
+                {% if note.can_send %}<span class="badge-success">In this email</span>{% elif note.status == 'queued' %}<span class="badge-info">Goes at {{ note.send_after|time:"H:i" }}</span>{% endif %}
+            </span>
+        </div>
+        <p class="text-sm text-charcoal whitespace-pre-line">{{ note.comment }}</p>
+        {% if note.plans %}<p class="text-sm text-charcoal-light whitespace-pre-line">{{ note.plans }}</p>{% endif %}
+        {% if note.voice_note %}<span class="badge-neutral">Voice note</span>{% endif %}
+        {% if can_send %}
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{% url 'owner_updates:owner_note' owner.pk %}"
+               hx-get="{% url 'owner_updates:owner_note_card' owner.pk %}?edit=1" hx-target="#update-note-{{ owner.pk }}"
+               hx-select="unset" hx-swap="outerHTML" hx-push-url="false" class="btn-secondary btn-sm" data-testid="note-edit">Change</a>
+            {% if note.share %}
+            <textarea id="share-note-{{ note.pk }}" hidden readonly>{{ note.share }}</textarea>
+            <button type="button" class="btn-secondary btn-sm" data-share-text="#share-note-{{ note.pk }}" data-share-title="{{ note.title }}">Share from phone</button>
+            {% endif %}
+            <form method="post" action="{% url 'owner_updates:skip' note.pk %}" class="ml-auto"
+                  hx-post="{% url 'owner_updates:owner_note_card' owner.pk %}" hx-target="#update-note-{{ owner.pk }}"
+                  hx-select="unset" hx-swap="outerHTML" hx-push-url="false" hx-confirm="Take the note out? {{ owner.name }} does not get it.">
+                {% csrf_token %}<input type="hidden" name="do" value="skip">
+                <button type="submit" class="link text-sm text-sage tap-pad">Take out</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+    {% else %}
+    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-sage">A note only {{ owner.name }} gets, in this email.</p>
+        <a href="{% url 'owner_updates:owner_note' owner.pk %}"
+           hx-get="{% url 'owner_updates:owner_note_card' owner.pk %}?edit=1" hx-target="#update-note-{{ owner.pk }}"
+           hx-select="unset" hx-swap="outerHTML" hx-push-url="false" class="btn-secondary btn-sm" data-testid="note-add">+ Note</a>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% if block_oob %}
+{% include 'owner_updates/partials/_send_form.html' with oob=True %}
+{% include 'includes/_toasts_oob.html' %}
+{% endif %}

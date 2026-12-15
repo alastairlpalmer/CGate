@@ -1,0 +1,15 @@
+{% comment %}
+One owner's workspace: the right-hand pane of Updates, its sheet on a
+phone, and the body of its own page (owner_updates.views.owner_work).
+static/js/split_view.js asks for #update-preview-content by name.
+
+No ids on the tabs or on any element Alpine changes: after a swap, htmx
+puts back the attributes of an element whose id was in the old content
+too, and that undid what Alpine had set (invoicing/partials/pane.html).
+Context: owner_updates.views._workspace.
+{% endcomment %}
+<div id="update-preview-content" data-preview-for="{{ owner.pk }}" data-testid="workspace"
+     x-data="paneTabs('work', ['work', 'email'])" @split-tab.window="show($event.detail)">
+    {% include 'owner_updates/partials/_workspace_body.html' %}
+</div>
+{% if oob_toasts %}{% include 'includes/_toasts_oob.html' %}{% endif %}

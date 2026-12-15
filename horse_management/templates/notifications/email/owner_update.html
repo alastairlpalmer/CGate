@@ -6,6 +6,9 @@ come inline (cid:), and each link opens the owner's page for a horse,
 with every update and photo.
 Context: owner, items (sending.email_items: {update, title, horses,
 links [{horse, url}], inline [{photo, cid}]}), horse_names, business.
+With ``preview`` (owner_updates.views.owner_email), for the yard before
+it goes: a line with the subject first, each photo from this site (src),
+and links that go nowhere.
 {% endcomment %}
 
 {% block extra_styles %}
@@ -15,9 +18,13 @@ links [{horse, url}], inline [{photo, cid}]}), horse_names, business.
         .update p { margin: 4px 0; }
         .photos img { width: 180px; height: 180px; border-radius: 6px; margin: 4px 4px 0 0; }
         .link { display: inline-block; margin-top: 12px; color: #3D5A63; font-weight: bold; }
+        {% if preview %}.preview { background: #F5F2EA; border-radius: 5px; padding: 8px 12px; margin: 0 0 16px; font-size: 13px; color: #555; }{% endif %}
 {% endblock %}
 
 {% block content %}
+    {% if preview %}
+    <p class="preview">{% if items %}Subject: <strong>{{ subject }}</strong>{% else %}Nothing is ready to go to {{ owner.name }} yet. Add your word to their horses' updates, then look again.{% endif %}</p>
+    {% endif %}
     <p>Dear {{ owner.name }},</p>
     {% for item in items %}
     <div class="update">
@@ -32,7 +39,7 @@ links [{horse, url}], inline [{photo, cid}]}), horse_names, business.
         <p>{{ item.update.plans|linebreaksbr }}</p>
         {% endif %}
         {% if item.inline %}
-        <div class="photos">{% for shot in item.inline %}<img src="cid:{{ shot.cid }}" alt="Photo of {{ shot.photo.horse.name }}">{% endfor %}</div>
+        <div class="photos">{% for shot in item.inline %}<img src="{% if shot.src %}{{ shot.src }}{% else %}cid:{{ shot.cid }}{% endif %}" alt="Photo of {{ shot.photo.horse.name }}">{% endfor %}</div>
         {% endif %}
         {% for link in item.links %}{% if link.url %}
         <a class="link" href="{{ link.url }}">{% if item.update.voice_note and forloop.first %}Listen to the voice note, see{% else %}See{% endif %} the photos and every update for {{ link.horse.name }}</a>{% if not forloop.last %}<br>{% endif %}

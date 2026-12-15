@@ -1,5 +1,6 @@
-"""Owner updates: the Updates view of the Owners page (Ready to send, Quick
-update, Races), the edit pop-up, each owner's updates in their panel and
+"""Owner updates: the Updates view of the Owners page (each owner and their
+horses, with one owner's workspace in the right-hand pane; Quick update;
+Races), the edit pop-up, each owner's updates in their panel and
 page (a note to them, draft now, send theirs), and each owner's page from
 a link (docs/OWNER_UPDATES.md)."""
 
@@ -22,7 +23,7 @@ from core.permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_featu
 from core.views._next import safe_next
 from core.views._popup import is_popup_request, popup_saved_response
 
-from . import sending
+from . import sending, workspace
 from .attention import stale_horses
 from .drafting import draft_for_race, draft_weekly, horses_on_the_yard
 from .forms import OwnerUpdateForm, QuickUpdateForm, RaceEntryForm
@@ -42,20 +43,8 @@ def updates_on(level=LEVEL_FULL):
     return decorator
 
 
-def _owners_by_horse(horse_ids):
-    """``{horse pk: [owner, ...]}``, primary contact first, in two queries.
-    A horse with no shares has the owner of its open stay."""
-    owners = {}
-    shares = (OwnershipShare.objects.filter(horse_id__in=horse_ids).select_related('owner')
-              .order_by('horse_id', *PRIMARY_SHARE_ORDER))
-    for share in shares:
-        owners.setdefault(share.horse_id, []).append(share.owner)
-    rest = [pk for pk in horse_ids if pk not in owners]
-    if rest:
-        for stay in Placement.objects.filter(horse_id__in=rest, end_date__isnull=True, owner__isnull=False) \
-                .select_related('owner'):
-            owners.setdefault(stay.horse_id, [stay.owner])
-    return owners
+# One rule for who gets a horse's update, shared with the owner-first view.
+_owners_by_horse = workspace.owners_by_horse
 
 
 def heading(update):
@@ -114,21 +103,28 @@ def updates_view(tab, **context):
 
 @updates_on(LEVEL_VIEW)
 def inbox(request):
-    """Ready to send: the drafts, the ones that need a personal word first."""
-    drafts = sorted(
-        OwnerUpdate.objects.drafts().select_related('horse', 'race_entry', 'owner').prefetch_related('photos'),
-        key=_list_order,
-    )
-    cards = update_cards(drafts)
-    held = [c for c in cards if not c['update'].can_send]
-    ready = [c for c in cards if c['update'].can_send]
+    """Updates, owner first: each owner with their horses beneath and what
+    each horse's update needs. Pick an owner to work on their updates in
+    the right-hand pane (owner_work). Yard news goes to every owner, so it
+    is at the top, on its own."""
+    show = request.GET.get('show', '')
+    if show not in workspace.FILTER_KEYS:
+        show = 'todo'
+    rows = workspace.owner_rows()
+    counts = workspace.filter_counts(rows)
+    news = sorted(OwnerUpdate.objects.drafts().filter(kind=OwnerUpdate.Kind.NEWS), key=lambda u: u.created_at)
+    ready_total = sum(1 for u in OwnerUpdate.objects.drafts().select_related('horse') if u.can_send)
     return render(request, 'owner_updates/inbox.html', updates_view(
         'inbox',
-        held=held,
-        ready=ready,
-        queued=OwnerUpdate.objects.filter(status=OwnerUpdate.Status.QUEUED).select_related('horse', 'owner'),
+        rows=[row for row in rows if row.shows_in(show)],
+        show=show,
+        filters=[{'key': key, 'label': label, 'count': counts[key], 'on': key == show,
+                  'url': reverse('owner_updates:inbox') + ('' if key == 'todo' else f'?show={key}')}
+                 for key, label in workspace.FILTERS],
+        news_cards=update_cards(news),
+        ready_total=ready_total,
+        queued=OwnerUpdate.objects.filter(status=OwnerUpdate.Status.QUEUED).count(),
         recent=OwnerUpdate.objects.sent().select_related('horse', 'owner').order_by('-sent_at')[:15],
-        stale=stale_horses()[:20],
         can_send=has_feature_access(request.user, 'owners', LEVEL_FULL),
         quiet_hours=sending.quiet_hours_label(),
         in_quiet_hours=sending.in_quiet_hours(),
@@ -234,13 +230,19 @@ def quick(request):
     initial = {}
     if request.GET.get('horse', '').isdigit():
         initial['horses'] = [int(request.GET['horse'])]
+    if request.GET.get('about') == QuickUpdateForm.EVERYONE:
+        initial['about'] = QuickUpdateForm.EVERYONE
     if request.method == 'POST':
         form = QuickUpdateForm(request.POST, request.FILES, horses=horses)
         if form.is_valid():
             updates = form.make(request.user)
             if request.POST.get('then') == 'draft':
                 n = len(updates)
-                messages.success(request, f'{n} update{"s" if n != 1 else ""} saved to Ready to send.')
+                if updates[0].is_news:
+                    messages.success(request, 'Yard news saved as a draft. It is at the top of Updates.')
+                else:
+                    messages.success(request, f'{n} update{"s" if n != 1 else ""} saved as a draft. '
+                                              'Each owner has theirs under their name in Updates.')
             else:
                 messages.success(request, sending.send(updates, request.user).message())
             return redirect('owner_updates:inbox')
@@ -268,7 +270,7 @@ def races(request):
 @updates_on()
 def race_form(request, pk=None):
     """Add or change a race entry. A new entry, or a new status, starts a
-    draft update on Ready to send."""
+    draft update on Updates."""
     entry = get_object_or_404(RaceEntry, pk=pk) if pk else None
     before = entry.status if entry else None
     in_popup = is_popup_request(request)
@@ -284,7 +286,7 @@ def race_form(request, pk=None):
             entry.save()
             if entry.status != before or (entry.status == RaceEntry.Status.RAN and form.has_changed()):
                 draft_for_race(entry, request.user)
-                messages.success(request, f'{entry} saved. A draft update is on Ready to send.')
+                messages.success(request, f'{entry} saved. A draft update is on Updates, under its owners.')
             else:
                 messages.success(request, f'{entry} saved.')
             if in_popup:
@@ -396,15 +398,274 @@ def owner_draft(request, owner_pk):
 def owner_send(request, owner_pk):
     """Send the drafts that go to this owner and are ready: a note to them
     and their horses' updates. A horse's update goes to its co-owners too.
-    Yard news goes from the Updates list, to everyone at once."""
+    Yard news goes from the Updates list, to everyone at once.
+
+    From the workspace in the Updates pane, the pane shows the owner again,
+    and the list moves on to the next owner (js/owner_updates_page.js)."""
     owner = get_object_or_404(Owner, pk=owner_pk)
-    ready = [u for u in owner_updates_context(owner)['owner_updates']['waiting']
-             if u.status == OwnerUpdate.Status.DRAFT and u.can_send]
+    ready = workspace.owner_row(owner).ready
     if ready:
-        messages.success(request, sending.send(ready, request.user).message())
+        messages.success(request, f'{owner.name}: ' + sending.send(ready, request.user).message())
     else:
         messages.info(request, f'Nothing for {owner.name} is ready to send.')
+    if _in_pane(request):
+        response = render(request, 'owner_updates/partials/workspace.html',
+                          _workspace(request, owner, oob_toasts=True))
+        return _changed(response, sent=owner.pk if ready else None)
     return _back(request, reverse('owner_detail', args=[owner.pk]))
+
+
+# ── The workspace: one owner, in the right-hand pane of Updates ─────────────
+
+PANE = 'update-preview-body'
+
+
+def _in_pane(request):
+    htmx = getattr(request, 'htmx', None)
+    return bool(htmx) and htmx.target == PANE
+
+
+def _changed(response, sent=None):
+    """Tell the page the list of owners is out of date. ``sent``: the
+    owner whose email went, so the page moves on to the next owner."""
+    import json
+    events = {'updates:changed': True}
+    if sent is not None:
+        events['updates:sent'] = {'owner': sent}
+    response['HX-Trigger'] = json.dumps(events)
+    return response
+
+
+def _with_share_text(updates, address):
+    """An owner with no email that works gets the update from the yard's
+    phone: the text to share, on each update."""
+    for update in updates:
+        update.share = sending.share_text(update) if not address and update.can_send else ''
+    return updates
+
+
+def _workspace(request, owner, **extra):
+    """What the workspace shows (owner_updates/partials/_workspace_body.html)."""
+    context = _block_context(request, owner)
+    return {
+        **context,
+        # The whole workspace: its parts carry no oob of their own.
+        'block_oob': False,
+        'recent': sent_to_owner(owner, limit=5),
+        'news_waiting': (OwnerUpdate.objects.drafts().filter(kind=OwnerUpdate.Kind.NEWS).count()
+                         if context['row'].horses else 0),
+        'in_quiet_hours': sending.in_quiet_hours(),
+        'nav': 'owners',
+        **extra,
+    }
+
+
+@updates_on(LEVEL_VIEW)
+def owner_work(request, owner_pk):
+    """One owner's workspace: a note to them, each of their horses with its
+    update (add your word, plans and photos, in place), and their email to
+    send or preview. The right-hand pane of Updates; its own page without
+    the pane (no JavaScript, or a link from elsewhere)."""
+    owner = get_object_or_404(Owner, pk=owner_pk)
+    context = _workspace(request, owner)
+    if _in_pane(request):
+        return render(request, 'owner_updates/partials/workspace.html', context)
+    return render(request, 'owner_updates/workspace_page.html', updates_view('inbox', **context))
+
+
+def _for_owner(request, horse):
+    """The owner whose workspace sent the request (``for``), else the
+    horse's first owner."""
+    pk = request.POST.get('for') or request.GET.get('for') or ''
+    owners = _owners_by_horse([horse.pk]).get(horse.pk, []) if horse else []
+    if pk.isdigit():
+        found = next((o for o in owners if o.pk == int(pk)), None)
+        if found is not None:
+            return found
+    return owners[0] if owners else None
+
+
+def _block_context(request, owner, **extra):
+    """What a part of the workspace needs when it is sent on its own: the
+    owner's row, for the Send form that goes with it (oob)."""
+    row = workspace.owner_row(owner)
+    address = sending.email_address(owner)
+    for line in row.horses:
+        _with_share_text(line.updates, address)
+    if row.note is not None:
+        _with_share_text([row.note], address)
+    return {
+        'owner': owner, 'row': row, 'address': address,
+        'can_send': has_feature_access(request.user, 'owners', LEVEL_FULL),
+        'stale_days': settings.OWNER_UPDATES_STALE_DAYS,
+        # A change: the toasts and the number on Send go with the answer.
+        'block_oob': request.method == 'POST',
+        **extra,
+    }
+
+
+def _horse_block(request, owner, horse, editing=None, form=None, saved=None):
+    context = _block_context(request, owner, editing=editing, saved=saved)
+    line = next((line for line in context['row'].horses if line.horse.pk == horse.pk), None)
+    if line is None:    # no longer theirs, or not on the yard: no update to show
+        line = workspace.HorseLine(horse=horse, updates=[], state=workspace.SENT, last_sent=None, co_owners=[])
+    if editing is not None and form is None:
+        form = OwnerUpdateForm(instance=editing, user=request.user)
+    return render(request, 'owner_updates/partials/_horse_block.html', {**context, 'line': line, 'form': form})
+
+
+def _note_block(request, owner, editing=False, form=None, saved=False):
+    context = _block_context(request, owner, editing=editing, saved=saved)
+    note = context['row'].note
+    if editing and form is None:
+        form = OwnerUpdateForm(instance=note or OwnerUpdate(kind=OwnerUpdate.Kind.NOTE, owner=owner),
+                               user=request.user)
+    return render(request, 'owner_updates/partials/_note_block.html', {**context, 'note': note, 'form': form})
+
+
+def _not_htmx(request, owner):
+    """A part of the workspace asked for with no htmx (no JavaScript): the
+    owner's workspace page instead."""
+    if getattr(request, 'htmx', None):
+        return None
+    return redirect('owner_updates:owner_work', owner_pk=owner.pk)
+
+
+@updates_on()
+def update_card(request, pk):
+    """One horse's update in the workspace, in place: GET with ``edit=1``
+    for the form, POST to save it (or ``do=skip``, ``do=shared``). Answers
+    with the horse's part of the workspace, as it is now."""
+    update = get_object_or_404(OwnerUpdate.objects.select_related('horse', 'owner'), pk=pk)
+    if update.is_note:
+        return owner_note_card(request, update.owner_id)
+    if not update.horse_id:
+        raise Http404   # yard news is not in one owner's workspace
+    owner = _for_owner(request, update.horse)
+    if owner is None:
+        raise Http404
+    open_ = update.status in (OwnerUpdate.Status.DRAFT, OwnerUpdate.Status.QUEUED)
+    if request.method != 'POST':
+        if (away := _not_htmx(request, owner)) is not None:
+            return away
+        editing = update if request.GET.get('edit') == '1' and open_ else None
+        return _horse_block(request, owner, update.horse, editing=editing)
+    if not open_:
+        messages.info(request, 'This update was sent already.')
+        return _changed(_horse_block(request, owner, update.horse))
+    do = request.POST.get('do', 'save')
+    if do == 'skip':
+        update.status = OwnerUpdate.Status.SKIPPED
+        update.save(update_fields=['status', 'updated_at'])
+        messages.success(request, f'{heading(update)} skipped.')
+        return _changed(_horse_block(request, owner, update.horse))
+    if do == 'shared' and update.status == OwnerUpdate.Status.DRAFT:
+        sending.mark_shared(update, request.user)
+        messages.success(request, f'{heading(update)} marked as shared.')
+        return _changed(_horse_block(request, owner, update.horse))
+    form = OwnerUpdateForm(request.POST, request.FILES, instance=update, user=request.user)
+    if not form.is_valid():
+        return _horse_block(request, owner, update.horse, editing=update, form=form)
+    form.save()
+    return _changed(_horse_block(request, owner, update.horse, saved=update.pk))
+
+
+@updates_on()
+def owner_note_card(request, owner_pk):
+    """The note to one owner in their workspace, in place: GET with
+    ``edit=1`` for the form, POST to save it. One note waits at a time."""
+    owner = get_object_or_404(Owner, pk=owner_pk)
+    if request.method != 'POST':
+        if (away := _not_htmx(request, owner)) is not None:
+            return away
+        return _note_block(request, owner, editing=request.GET.get('edit') == '1')
+    note = (OwnerUpdate.objects.drafts().filter(kind=OwnerUpdate.Kind.NOTE, owner=owner).first()
+            or OwnerUpdate(kind=OwnerUpdate.Kind.NOTE, owner=owner))
+    if request.POST.get('do') == 'skip' and note.pk:
+        note.status = OwnerUpdate.Status.SKIPPED
+        note.save(update_fields=['status', 'updated_at'])
+        messages.success(request, f'The note to {owner.name} is taken out.')
+        return _changed(_note_block(request, owner))
+    form = OwnerUpdateForm(request.POST, request.FILES, instance=note, user=request.user)
+    if not form.is_valid():
+        return _note_block(request, owner, editing=True, form=form)
+    form.save()
+    return _changed(_note_block(request, owner, saved=True))
+
+
+@require_POST
+@updates_on()
+def owner_start(request, owner_pk, horse_pk):
+    """Start an update for one of the owner's horses that has none: this
+    week's update, written from the records, or an empty one when this
+    week's went already. The form opens at once."""
+    owner = get_object_or_404(Owner, pk=owner_pk)
+    horse = get_object_or_404(Horse, pk=horse_pk)
+    if owner not in _owners_by_horse([horse.pk]).get(horse.pk, []):
+        raise Http404
+    waiting = horse.owner_updates.drafts().order_by('created_at').first()
+    if waiting is None:
+        draft_weekly(user=request.user, horses=Horse.objects.filter(pk=horse.pk))
+        waiting = horse.owner_updates.drafts().order_by('created_at').first()
+    if waiting is None:
+        waiting = OwnerUpdate.objects.create(horse=horse, kind=OwnerUpdate.Kind.QUICK, created_by=request.user)
+    if not getattr(request, 'htmx', None):
+        return redirect('owner_updates:edit', pk=waiting.pk)
+    return _changed(_horse_block(request, owner, horse, editing=waiting))
+
+
+@require_POST
+@updates_on()
+def update_photo(request, pk):
+    """One photo for a horse's update, sent the moment it is picked
+    (js/owner_updates_page.js). It goes on the horse's photos, and is
+    ticked on the update. Answers with its tile for the form."""
+    from django.http import HttpResponse
+    from .forms import MAX_PHOTOS, MultiplePhotoField, save_photos
+
+    update = get_object_or_404(
+        OwnerUpdate.objects.select_related('horse'), pk=pk,
+        status__in=[OwnerUpdate.Status.DRAFT, OwnerUpdate.Status.QUEUED], horse__isnull=False)
+    upload = request.FILES.get('photo')
+    if upload is None:
+        return HttpResponse('Choose a photo.', status=400, content_type='text/plain')
+    if update.photos.count() >= MAX_PHOTOS:
+        return HttpResponse(f'An update can have {MAX_PHOTOS} photos at most. Untick one, save, then add.',
+                            status=400, content_type='text/plain')
+    from django import forms as django_forms
+    try:
+        MultiplePhotoField().clean([upload])
+    except django_forms.ValidationError as error:
+        return HttpResponse(' '.join(error.messages), status=400, content_type='text/plain')
+    photo = save_photos(update.horse, [upload], request.user)[0]
+    update.photos.add(photo)
+    return render(request, 'owner_updates/partials/_photo_tile.html', {'photo': photo, 'checked': True})
+
+
+@updates_on(LEVEL_VIEW)
+def owner_email(request, owner_pk):
+    """The email the owner gets when Send is pressed now, as they will
+    see it: for the Email tab of the workspace, in a frame. It makes no
+    links (sending.email_items with preview), and the photos come from
+    this site, not attached."""
+    from core.models import BusinessSettings
+
+    owner = get_object_or_404(Owner, pk=owner_pk)
+    ready = workspace.owner_row(owner).ready
+    business = BusinessSettings.get_settings()
+    items = sending.email_items(owner, ready, preview=True) if ready else []
+    response = render(request, 'notifications/email/owner_update.html', {
+        'owner': owner, 'items': items, 'business': business, 'preview': True,
+        'horse_names': sending._names(sorted({h.name for item in items for h in item['horses']})),
+        'subject': sending._subject(items, business) if items else '',
+    })
+    # The pane shows it in a frame on this site; nothing else may frame it.
+    response['X-Frame-Options'] = 'SAMEORIGIN'
+    framed = {'frame-ancestors': ["'self'"]}
+    response._csp_replace = framed
+    response._csp_replace_ro = framed
+    response['Cache-Control'] = 'private, no-store'
+    return response
 
 
 # ── Links ────────────────────────────────────────────────────────────────────

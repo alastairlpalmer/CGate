@@ -1,0 +1,83 @@
+{% load owner_pictures %}
+{% comment %}
+The workspace of one owner (workspace.html). From the top: who they are
+and how they like to hear from the yard; a note to them; each of their
+horses on the yard with its update; their last updates. At the bottom,
+always in view: send their email, or look at it first (the Email tab).
+{% endcomment %}
+<div class="pane-body pb-0">
+    <div class="flex items-start gap-3 min-w-0">
+        {% owner_picture owner 'lg' %}
+        <div class="min-w-0 flex-1">
+            <h2 class="text-xl font-semibold font-heading text-charcoal leading-tight break-words">{{ owner.name }}</h2>
+            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-sage">
+                <span>Likes: <span class="font-medium text-charcoal">{{ owner.get_preferred_channel_display }}</span></span>
+                {% if address %}<span class="truncate" title="Updates go to {{ address }}">{{ address }}</span>
+                {% else %}<span class="badge-danger" data-testid="no-email">No email that works</span>{% endif %}
+                <a href="{% url 'owner_detail' owner.pk %}" class="font-medium text-forest hover:text-forest-light">Owner page</a>
+            </p>
+            {% if owner.notes %}
+            <p class="mt-1.5 text-sm text-charcoal-light whitespace-pre-line" data-testid="owner-contact-notes">{{ owner.notes }}</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="pane-tabs mt-3" role="tablist" aria-label="Updates for {{ owner.name }}">
+    <button type="button" role="tab" class="pane-tab" :class="{ 'is-active': tab === 'work' }"
+            :aria-selected="(tab === 'work').toString()" @click="pick('work')">Updates</button>
+    <button type="button" role="tab" class="pane-tab" :class="{ 'is-active': tab === 'email' }"
+            :aria-selected="(tab === 'email').toString()" @click="pick('email')" data-testid="email-tab">Their email</button>
+</div>
+
+<!-- ══ Updates ══ -->
+<div class="pane-body" role="tabpanel" aria-label="Updates" x-show="tab === 'work'">
+    {% if in_quiet_hours %}
+    <p class="alert-info text-sm" role="note">Quiet hours. What you send now goes when they end.</p>
+    {% endif %}
+
+    {% include 'owner_updates/partials/_note_block.html' with note=row.note editing=False %}
+
+    {% for line in row.horses %}
+    {% include 'owner_updates/partials/_horse_block.html' with editing=None form=None saved=None %}
+    {% empty %}
+    <p class="text-sm text-sage">{{ owner.name }} has no horse on the yard. A note to them goes on its own.</p>
+    {% endfor %}
+
+    {% if news_waiting %}
+    <p class="text-xs text-sage">Yard news waits too. It goes to every owner from the top of Updates.</p>
+    {% endif %}
+
+    {% if recent %}
+    <section class="pane-section">
+        <div class="pane-section-head"><h3 class="pane-section-title">Last sent to {{ owner.name }}</h3></div>
+        <ul class="pane-items">
+            {% for u in recent %}
+            <li class="pane-item">
+                <span class="pane-item-title min-w-0 truncate font-normal">{% if u.is_note %}A note from the yard{% else %}{{ u.title }}{% endif %}</span>
+                <span class="pane-item-end text-xs text-sage whitespace-nowrap">{{ u.sent_at|date:"j M" }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+
+<!-- ══ Their email ══ -->
+<div class="pane-body" role="tabpanel" aria-label="Their email" x-show="tab === 'email'" x-cloak>
+    <p class="text-xs text-sage">What {{ owner.name }} gets if you send now. The links in it go nowhere here.</p>
+    {# Made again each time the tab opens, so it shows the last change. No scripts in it. #}
+    <template x-if="tab === 'email'">
+        <iframe src="{% url 'owner_updates:owner_email' owner.pk %}" sandbox="allow-same-origin" loading="lazy"
+                title="The email to {{ owner.name }}" class="w-full rounded-card border border-light-sage bg-white"
+                style="height: 70dvh" data-testid="email-preview"></iframe>
+    </template>
+</div>
+
+{% if can_send %}
+<div class="sticky bottom-0 z-10 border-t border-light-sage bg-white px-4 py-3 flex flex-wrap items-center gap-2">
+    {% include 'owner_updates/partials/_send_form.html' %}
+    <button type="button" class="btn-secondary" x-show="tab !== 'email'" @click="pick('email')">Look at the email</button>
+    <button type="button" class="btn-secondary" x-show="tab === 'email'" x-cloak @click="pick('work')">Back to the updates</button>
+</div>
+{% endif %}

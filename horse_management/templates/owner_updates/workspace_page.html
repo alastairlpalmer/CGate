@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% load cache_bust %}
+
+{% block title %}Updates for {{ owner.name }} - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+One owner's workspace as a page of its own (owner_updates.views.owner_work):
+"Open full page" from the pane, or Updates with no JavaScript. The body is
+the pane's, in a box with the same id, so each form in it works the same.
+{% endcomment %}
+<div class="space-y-4 max-w-3xl" data-page-script="{% static_v 'js/owner_updates_page.js' %}">
+    {% include 'owner_updates/_head.html' %}
+    <p><a href="{% url 'owner_updates:inbox' %}" class="link text-sm">&larr; Every owner</a></p>
+    <div id="update-preview-body" class="card">
+        {% include 'owner_updates/partials/workspace.html' %}
+    </div>
+</div>
+{% endblock %}

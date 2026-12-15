@@ -95,6 +95,11 @@
         });
     }
 
+    // The Updates page sends each photo the moment it is picked
+    // (js/owner_updates_page.js), made smaller in the same way.
+    root.Yardway = root.Yardway || {};
+    root.Yardway.shrinkPhoto = shrink;
+
     doc.addEventListener('alpine:init', function () {
         Alpine.data('quickPhotoAdd', function (category) {
             return {
