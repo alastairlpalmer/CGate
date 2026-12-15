@@ -145,6 +145,7 @@ MODEL_GROUPS = {
     'core.ScheduledRun': PLATFORM_WITH_YARD,
     # PERSON
     'core.GoogleIdentity': PERSON,
+    'core.AppleIdentity': PERSON,
     'core.MFAExemption': PERSON,
     'core.UserProfile': PERSON,
     'notifications.NotificationPreference': PERSON,

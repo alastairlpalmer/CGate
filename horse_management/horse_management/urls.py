@@ -13,6 +13,7 @@ from core.views import help as help_views
 from notifications import centre_views
 from notifications import push_views
 from core.views import audit_log as audit_log_views
+from core.views import apple as apple_views
 from core.views import google as google_views
 from core.views import database_check as database_check_views
 from core.views import background_tasks as background_tasks_views
@@ -120,6 +121,11 @@ urlpatterns = [
     path('accounts/google/disconnect/', google_views.google_disconnect, name='google_disconnect'),
     path('accounts/google/app/start/', google_views.google_app_start, name='google_app_start'),
     path('accounts/google/app/finish/', google_views.google_app_finish, name='google_app_finish'),
+    path('accounts/apple/start/', apple_views.apple_start, name='apple_start'),
+    path('accounts/apple/callback/', apple_views.apple_callback, name='apple_callback'),
+    path('accounts/apple/disconnect/', apple_views.apple_disconnect, name='apple_disconnect'),
+    path('accounts/apple/app/start/', apple_views.apple_app_start, name='apple_app_start'),
+    path('accounts/apple/app/finish/', apple_views.apple_app_finish, name='apple_app_finish'),
     # Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md).
     path('', include('messaging.urls')),
     path('', include('organisations.urls')),

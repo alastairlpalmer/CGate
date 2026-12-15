@@ -87,8 +87,8 @@ class MFAMiddleware:
     redirected. Must come after django_otp's OTPMiddleware, which works
     out whether this session has passed a code.
 
-    A session that signed in with Google is not held: Google's check
-    stands in for the code (``core.mfa.passed_by_google``).
+    A session that signed in with Google or Apple is not held: their
+    check stands in for the code (``core.mfa.passed_by_provider``).
     """
 
     def __init__(self, get_response):
@@ -113,7 +113,7 @@ class MFAMiddleware:
         if path.startswith(settings.STATIC_URL) or path == reverse('logout'):
             return None
 
-        if mfa.passed_by_google(request):
+        if mfa.passed_by_provider(request):
             return None
 
         verify_url = reverse('mfa_verify')

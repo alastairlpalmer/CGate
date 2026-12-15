@@ -75,8 +75,9 @@ Do this first. It shows that the project opens and runs.
    **App**.
    - Description: `C-Gate`
    - Bundle ID: **Explicit**, `app.cgate.yard`
-   - Capabilities: tick **Associated Domains** and **Push
-     Notifications**. Nothing more.
+   - Capabilities: tick **Associated Domains**, **Push
+     Notifications** and **Sign in with Apple** (choose **Enable as a
+     primary App ID**). Nothing more.
    - Click **Continue**, then **Register**.
    - If you made the App ID before, without one of them: click the App
      ID, tick it, and click **Save**.
@@ -92,6 +93,15 @@ Do this first. It shows that the project opens and runs.
    - User access: **Full Access**
 3. In Xcode, open **Xcode → Settings → Accounts**. Add your Apple
    Account.
+
+### One time: Sign in with Apple
+
+Apple asks for "Sign in with Apple" in an app that has "Sign in with
+Google" (App Review Guideline 4.8). The steps for the key, the website's
+Services ID and the Railway variables are in
+[`docs/APPLE_SIGN_IN.md`](../docs/APPLE_SIGN_IN.md), part 3. Do them
+before the first upload for review. Without the variables, the app shows
+no Apple button, and Apple's reviewer can refuse the app.
 
 ### One time: the key for notifications
 
@@ -180,9 +190,9 @@ for the site: to change it, touch and hold a link again.
    - Turn on **Automatically manage signing**.
    - Team: the company.
    - **Associated Domains** (with `applinks:c-gate.app` and
-     `webcredentials:c-gate.app`) and **Push Notifications** show under
-     the signing part. If one does not, click **+ Capability** and
-     choose it.
+     `webcredentials:c-gate.app`), **Push Notifications** and **Sign in
+     with Apple** show under the signing part. If one does not, click
+     **+ Capability** and choose it.
 
    Xcode remembers this on your Mac. It also changes one line in
    `project.pbxproj`. You can keep that change, or send Claude the Team
@@ -270,6 +280,7 @@ python ios-app/scripts/make_images.py
 | "No account for team" or a signing error | Step 2 of "Each build": choose the team again. |
 | The upload says that the build number is used | Set a higher **Build** number (step 3). |
 | Xcode says that the profile does not include the Push Notifications capability, or the `aps-environment` entitlement | Tick **Push Notifications** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
+| Xcode says that the profile does not include the Sign in with Apple capability, or the `com.apple.developer.applesignin` entitlement | Tick **Sign in with Apple** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
 | Xcode says that the profile does not include the Associated Domains capability | Tick **Associated Domains** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
 | A link in an email opens Safari, not the app | Do the steps of "Email links". Then: was the link tracked by the email service (its address does not start with `https://c-gate.app/`)? Did you choose Safari for the site before (touch and hold a link to change it)? A public page (for example Pricing), an owner's page and the Google and Xero sign-in pages always open Safari. |
 | The app does not show **Turn on notifications** | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` or `APPLE_TEAM_ID` is not on the web service in Railway, or Railway has not restarted. |

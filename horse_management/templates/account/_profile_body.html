@@ -88,7 +88,7 @@ invalid post shows its errors here, a valid one closes the sheet.
                     </div>
                 </form>
                 {% else %}
-                <p class="mt-1 text-sm text-sage">You sign in with Google and have no password. To make one, use “Forgot your password?” on the sign-in page.</p>
+                <p class="mt-1 text-sm text-sage">You sign in with {% if google_identity %}Google{% else %}Apple{% endif %} and have no password. To make one, use “Forgot your password?” on the sign-in page.</p>
                 {% endif %}
             </section>
 
@@ -111,10 +111,11 @@ invalid post shows its errors here, a valid one closes the sheet.
             </section>
 
             <section aria-labelledby="profile-more-title" class="pt-4 border-t border-light-sage">
-                <h3 id="profile-more-title" class="text-sm font-semibold text-charcoal">Google sign-in and devices</h3>
+                <h3 id="profile-more-title" class="text-sm font-semibold text-charcoal">Google, Apple and devices</h3>
                 <p class="mt-1 text-sm text-sage">
                     {% if google_identity %}Google sign-in is connected ({{ google_identity.email }}).{% else %}Google sign-in is not connected.{% endif %}
-                    Sign out of other devices, or connect Google, on the security page.
+                    {% if apple_identity %}Sign in with Apple is connected.{% elif apple_sign_in_enabled %}Sign in with Apple is not connected.{% endif %}
+                    Sign out of other devices, or connect Google{% if apple_sign_in_enabled %} or Apple{% endif %}, on the security page.
                 </p>
                 <a href="{% url 'account_security' %}" hx-boost="false" class="mt-2 link text-sm">Open account security</a>
             </section>

@@ -56,6 +56,7 @@ def audit_signed_in(sender, request, user, **kwargs):
         AuditEvent.Action.SIGNED_IN, request=request, actor=user, target=user,
         detail=(
             'Google' if backend.endswith('.GoogleBackend')
+            else 'Apple' if backend.endswith('.AppleBackend')
             else 'QR code, name picked' if backend.endswith('.FarrierQRBackend')
             else ''
         ),

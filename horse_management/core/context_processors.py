@@ -74,3 +74,15 @@ def owner_updates(request):
 def google_sign_in(request):
     """``google_sign_in_enabled``: whether to show the Google buttons."""
     return {'google_sign_in_enabled': settings.GOOGLE_SIGN_IN_ENABLED}
+
+
+def apple_sign_in(request):
+    """``apple_sign_in_enabled``: whether to show the Apple buttons.
+
+    On the website when the Services ID is set; in the iPhone app when
+    the app's key is set (the button there opens Apple's own sheet).
+    ``apple_sign_in_web``: the forms can go to Apple in a browser.
+    """
+    web = settings.APPLE_SIGN_IN_WEB
+    in_app = settings.APPLE_SIGN_IN_APP and is_native_app(request)
+    return {'apple_sign_in_enabled': web or in_app, 'apple_sign_in_web': web}

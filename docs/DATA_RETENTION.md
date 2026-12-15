@@ -31,6 +31,7 @@ are settings, so a deployment can change them without a code change.
 | Rota shifts (`staff.Shift`: the days a person is on the rota, the part of the day and the site) | 2 years after the day (`STAFF_ROTA_YEARS`) | A plan, not a record of hours: the hours are kept as above | The weekly retention job deletes them. They go with the person when the person is deleted. |
 | The link from a Staff/Wages yard cost to a person ("Paid to") | As the yard cost | The yard's own accounts | The cost stays when the person is deleted; the link is cleared. |
 | Linked Google account (Google's account ID, Google email, Workspace domain, date last used) | While the link exists | Sign in with Google | The user disconnects it on Account Security, or an administrator does on Settings → Users. Deleted with the staff account. No Google token is kept. |
+| Linked Apple ID (Apple's ID for the person, date last used, Apple's refresh token, encrypted) | While the link exists | Sign in with Apple | The user disconnects it on Account Security, or an administrator does on Settings → Users. Deleted with the staff account. Each time, Apple is told to end the link (the token is used for that only). No name or email from Apple. |
 | Farrier login (Farrier role) | While the farrier works for the yard | The farrier page | Remove the login from the provider (Settings → Service providers), then deactivate the user. The farrier's visits, prices and records stay, as the yard's farrier records. |
 | Farrier notes and the yard's list for the farrier | As the horse record | Advice on the horse; the list is the yard's request | Kept with the horse. Deleted with the horse. |
 | Farrier visits, lines and the farrier's prices | As invoices (6 years) | The lines are the source of owners' charges and of the yard's payment to the farrier | Kept. A line on a live invoice cannot be changed from the farrier page. |
@@ -85,7 +86,7 @@ code, confirms it.
 |---|---|
 | The email address, the name and the password (the account row stays, as "Deleted person #N", with no personal data, so that the history of each record still has a "who") | The yard's own records: horses, health records, invoices, staff hours |
 | Each membership of a yard, and the role | An owner, staff member, rider or farrier on the yard's file: the yard's details stay, without the link to the sign-in |
-| Two-step sign-in, the Google link, the profile (phone, photo), the notifications and the push devices, the Telegram links (saved photos and notes stay) | The history of each record: it names "Deleted person #N" |
+| Two-step sign-in, the Google link, the Apple ID link (Apple is told to end it, as Apple asks), the profile (phone, photo), the notifications and the push devices, the Telegram links (saved photos and notes stay) | The history of each record: it names "Deleted person #N" |
 | Every session, and the failed sign-ins of the email address | |
 | The email address in the account events of each yard: they name "Deleted person #N" | |
 

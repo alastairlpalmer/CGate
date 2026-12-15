@@ -67,6 +67,15 @@ class GoogleBackend(BaseBackend):
         return user if user is not None and user.is_active else None
 
 
+class AppleBackend(GoogleBackend):
+    """The backend named on a session that signed in with Apple.
+
+    As ``GoogleBackend``: it checks nothing. The Apple checks are in
+    ``core/views/apple.py``, which then calls ``login()`` with this
+    backend's name.
+    """
+
+
 class FarrierQRBackend(BaseBackend):
     """The backend named on a session that signed in from the yard's QR
     code by picking a farrier's name (health/farrier_views.who).
