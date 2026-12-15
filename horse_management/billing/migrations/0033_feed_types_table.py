@@ -49,13 +49,30 @@ def to_table(apps, schema_editor):
         types = _types_of(FeedType, organisation_id, db)
         for model in (FeedOut, FeedStock):
             rows = model.objects.using(db).filter(organisation_id=organisation_id)
-            for key in rows.values_list('feed_type', flat=True).distinct():
+            # order_by(): with the model's ordering ('-date') in the query,
+            # distinct() gives a key once for each date, and the same rows
+            # are then updated again. On PostgreSQL, a row updated twice in
+            # one transaction queues the checks of its deferred foreign
+            # keys, and the ALTER TABLE below then fails ("pending trigger
+            # events").
+            for key in rows.order_by().values_list('feed_type', flat=True).distinct():
                 if key not in types:
                     # Not a key that the app ever had: keep it as its own type.
                     made = FeedType.objects.using(db).create(
                         organisation_id=organisation_id, name=(key or 'Other').replace('_', ' ').title()[:60])
                     types[key] = made.pk
                 rows.filter(feed_type=key).update(feed_kind_id=types[key])
+    _run_deferred_checks(schema_editor)
+
+
+def _run_deferred_checks(schema_editor):
+    """Run now the foreign key checks that wait for the end of the transaction.
+
+    PostgreSQL does not let this migration alter a table that has checks
+    still waiting, and the schema changes come after the data changes.
+    """
+    if schema_editor.connection.vendor == 'postgresql':
+        schema_editor.execute('SET CONSTRAINTS ALL IMMEDIATE')
 
 
 def to_keys(apps, schema_editor):
@@ -68,6 +85,7 @@ def to_keys(apps, schema_editor):
         for row in model.objects.using(db).select_related('feed_kind').iterator():
             key = keys.get(row.feed_kind.name.lower(), 'other') if row.feed_kind_id else 'other'
             model.objects.using(db).filter(pk=row.pk).update(feed_type=key)
+    _run_deferred_checks(schema_editor)
 
 
 class Migration(migrations.Migration):
