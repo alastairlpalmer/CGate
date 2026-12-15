@@ -35,7 +35,7 @@
             <legend class="font-heading font-semibold mb-2">1. Work done</legend>
             <div class="grid grid-cols-2 gap-2">
                 {% for choice in horse.choices %}
-                <label class="flex flex-col justify-center min-h-[56px] rounded-lg border-2 border-light-sage bg-white px-3 py-2 cursor-pointer has-checked:border-saddle has-checked:bg-saddle-50 has-focus-visible:ring-2 has-focus-visible:ring-forest">
+                <label class="flex flex-col justify-center min-h-[56px] rounded-lg border-2 border-light-sage bg-white px-3 py-2 cursor-pointer has-checked:border-forest has-checked:bg-forest/10 has-focus-visible:ring-2 has-focus-visible:ring-forest">
                     <input type="radio" name="choice" value="{{ choice.value }}" class="sr-only"{% if choice.selected %} checked{% endif %}{% if choice.price is not None %} data-price="{{ choice.price }}"{% endif %}>
                     <span class="font-semibold leading-tight">{{ choice.label }}</span>
                     {% if choice.price is not None %}<span class="text-sm text-sage">{{ choice.price|gbp }}</span>{% endif %}
@@ -59,7 +59,7 @@
         <p class="rounded bg-white px-3 py-2 text-sm whitespace-pre-line" data-farrier-note><span class="text-sage">Note saved:</span> {{ note.text }}</p>
         {% endfor %}
 
-        <button type="submit" class="w-full min-h-[52px] rounded-lg bg-saddle text-white font-heading font-bold text-lg">Save {{ horse.name }}</button>
+        <button type="submit" class="w-full min-h-[52px] rounded-lg bg-forest text-ivory font-heading font-bold text-lg">Save {{ horse.name }}</button>
         <p class="text-xs text-sage text-center">No work chosen? Save keeps the note only, with no charge.</p>
         {% if horse.line %}
         <button type="submit" formaction="{% url 'farrier:horse_remove' horse.pk %}"

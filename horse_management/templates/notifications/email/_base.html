@@ -1,7 +1,7 @@
 {% comment %}
 Shared base for notification emails. Email clients require inlined styles
 (no external/static stylesheet), so the Brim/Crown brand colours live here
-once: #3D5A63 (Brim) for the header rule + heading, #F5F2EA for the cream
+once: #1E4A4C (Brim) for the header rule + heading, #F5F3EB for the cream
 detail panel. Per-email semantic colours (alert/amount status) belong in the
 child's {% block extra_styles %}. Keep brand hex in sync with tailwind.config.js.
 {% endcomment %}<!DOCTYPE html>
@@ -18,17 +18,17 @@ child's {% block extra_styles %}. Keep brand hex in sync with tailwind.config.js
             padding: 20px;
         }
         .header {
-            border-bottom: 2px solid #3D5A63;
+            border-bottom: 2px solid #1E4A4C;
             padding-bottom: 20px;
             margin-bottom: 20px;
         }
         .header h1 {
-            color: #3D5A63;
+            color: #1E4A4C;
             margin: 0;
         }
         .details,
         .invoice-details {
-            background-color: #F5F2EA;
+            background-color: #F5F3EB;
             padding: 15px;
             border-radius: 5px;
             margin: 20px 0;

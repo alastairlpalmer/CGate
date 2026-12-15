@@ -1,15 +1,16 @@
-/* Brand fonts, self-hosted (latin subsets, variable weight). The *Fallback
+/* The C-GATE brand fonts (Jost for headings, Inter for text; SIL OFL,
+   static/fonts/OFL-*.txt), self-hosted (latin subsets, variable weight). The *Fallback
    faces are Arial metric-matched to each web font (computed with fontTools
    against Liberation Sans) so text keeps its measure while the woff2 loads
    and stays put if it never does. */
 @font-face {
-    font-family: "DM Sans";
-    src: url("../fonts/DMSans-Variable.woff2") format("woff2");
+    font-family: "Jost";
+    src: url("../fonts/Jost-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "Source Sans 3";
-    src: url("../fonts/SourceSans3-Variable.woff2") format("woff2");
+    font-family: "Inter";
+    src: url("../fonts/Inter-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
@@ -18,14 +19,14 @@
     font-weight: 400 500; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "DM Sans Fallback";
+    font-family: "Jost Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 106.37%; ascent-override: 93.26%; descent-override: 29.14%; line-gap-override: 0.00%;
+    size-adjust: 92.31%; ascent-override: 115.92%; descent-override: 40.63%; line-gap-override: 0.00%;
 }
 @font-face {
-    font-family: "Source Sans 3 Fallback";
+    font-family: "Inter Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 96.47%; ascent-override: 106.14%; descent-override: 41.46%; line-gap-override: 0.00%;
+    size-adjust: 104.33%; ascent-override: 92.85%; descent-override: 23.12%; line-gap-override: 0.00%;
 }
 
 /* Tailwind 4. source(none): scan only what is listed below, as the v3
@@ -58,8 +59,8 @@
     /* One hover and one selected look for the whole app
        (docs/HOVER_AND_SELECTED_PLAN.md). Hover is a light forest tint;
        selected is a stronger tint with a 2px forest edge (`chosen`). */
-    --color-hover-tint: rgb(61 90 99 / 0.06);
-    --color-chosen-tint: rgb(61 90 99 / 0.1);
+    --color-hover-tint: rgb(30 74 76 / 0.06);
+    --color-chosen-tint: rgb(30 74 76 / 0.1);
 }
 
 /* The selected look: a chip, pill, tab, menu item or card that is the one
@@ -147,7 +148,7 @@
     .btn-danger,
     .btn-success,
     .btn-ghost { @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm sm:px-3 sm:py-1.5 sm:text-[13px] sm:leading-5 font-medium rounded-btn transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-offset-2 cursor-pointer active:scale-[0.97] touch-manipulation min-h-[44px] sm:min-h-0; }
-    .btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark focus:ring-saddle shadow-xs; }
+    .btn-primary { @apply bg-forest text-ivory hover:bg-forest-light focus:ring-forest shadow-xs; }
     .btn-secondary { @apply bg-white text-charcoal border border-sage/30 hover:bg-hover-tint focus:ring-sage; --chosen-edge: 1px; }
     .btn-danger { @apply bg-error-red text-white hover:bg-error-red/90 focus:ring-error-red shadow-xs; }
     .btn-success { @apply bg-forest text-white hover:bg-forest-light focus:ring-sage shadow-xs; }
@@ -171,7 +172,7 @@
     /* App bar icon buttons — square, the same height as the search input, so
        search + filter + add read as one control strip. */
     .btn-icon-base, .btn-icon-primary, .btn-icon-outline { @apply relative inline-flex items-center justify-center w-11 h-11 sm:w-8 sm:h-8 shrink-0 rounded-btn transition-all duration-150 focus:outline-hidden focus:ring-2 focus:ring-sage focus:ring-offset-2 active:scale-95 cursor-pointer touch-manipulation; }
-    .btn-icon-primary { @apply bg-saddle text-white shadow-xs hover:bg-saddle-dark focus:ring-saddle/40; }
+    .btn-icon-primary { @apply bg-forest text-ivory shadow-xs hover:bg-forest-light focus:ring-forest/40; }
     .btn-icon-outline { @apply bg-white text-sage border border-sage/30 hover:text-charcoal hover:bg-hover-tint; }
     .btn-icon-outline.is-on { --chosen-edge: 1px; }
     /* Count of applied filters, pinned to the button corner */
@@ -235,13 +236,13 @@
        faint hairline ring and a cream tint on the icon. */
     .nav-link { @apply flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-btn text-white/70 ring-1 ring-inset ring-transparent hover:text-white hover:bg-white/[0.05] hover:ring-white/[0.08] transition-all duration-100 active:scale-[0.98]; }
     .nav-link > svg { @apply transition-colors duration-100; }
-    .nav-link:hover > svg { @apply text-[#E6E1D1]/80; }
-    /* Active item: a sand tile (a 10% fill, a hairline ring and a thin edge)
-       with sand text and a sand icon: the gold of the public site's heading.
-       Sand is for the dark sidebar only: 4.5:1 on this tile, 1.3:1 on white.
-       Actions stay saddle. */
-    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-sand bg-sand/10 ring-1 ring-inset ring-sand/25 shadow-[inset_3px_0_0_#E6E1D1] transition-all duration-100 active:scale-[0.98]; }
-    .nav-link-active > svg { @apply text-[#E6E1D1]; }
+    .nav-link:hover > svg { @apply text-gold/80; }
+    /* Active item: a Gold tile (a 10% fill, a hairline ring and a thin edge)
+       with Gold text and a Gold icon: the brand's one accent, on Deep Teal.
+       Gold is for the dark sidebar only: 5:1 or better on this tile, 1.6:1
+       on white. Actions are Deep Teal (.btn-primary). */
+    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 shadow-[inset_3px_0_0_#D9C393] transition-all duration-100 active:scale-[0.98]; }
+    .nav-link-active > svg { @apply text-gold; }
     .nav-group-label { @apply px-3 pt-5 pb-1 text-[11px] font-semibold text-white/70 uppercase tracking-widest; }
 
     /* Page Headers — plain title, no decorative bar underneath. */
@@ -410,7 +411,7 @@
     .popup-save-error:focus { @apply outline-hidden; }
 
     /* Link styling — hover warms to Saddle for a touch of personality */
-    .link { @apply text-forest hover:text-saddle font-medium transition-colors duration-100 relative; }
+    .link { @apply text-forest hover:text-forest-light font-medium transition-colors duration-100 relative; }
     .link::after {
         content: '';
         @apply absolute bottom-0 left-0 w-0 h-px bg-forest transition-all duration-200;
@@ -775,7 +776,7 @@ input[type="file"]:not(.hidden):not(.sr-only) { @apply block w-full text-sm text
 }
 
 /* Progress bar glow */
-#htmx-progress { box-shadow: 0 0 8px rgba(61, 90, 99, 0.6); }
+#htmx-progress { box-shadow: 0 0 8px rgba(30, 74, 76, 0.6); }
 
 /* Page entrance animation */
 @keyframes page-in {
@@ -793,7 +794,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     #htmx-progress { height: 3px; }
     /* A row under a finger. The tap highlight is off for these rows
        (see the split view), so this is the only sign before the answer. */
-    tr[data-horse-row]:active, [data-split-row]:active { background-color: var(--color-sand-100, #F2EEE4); }
+    tr[data-horse-row]:active, [data-split-row]:active { background-color: var(--color-sand-100, #F4EDDF); }
 }
 
 /* A list reloading after a filter or search change (base.html). The
@@ -872,7 +873,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .skeleton-text-sm,
 .skeleton-circle,
 .skeleton-card {
-    background: linear-gradient(90deg, #E4EAEB 25%, #E6E1D1 37%, #E4EAEB 63%);
+    background: linear-gradient(90deg, #E5EBE8 25%, #E8DBBE 37%, #E5EBE8 63%);
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
     border-radius: 0.375rem;
@@ -944,7 +945,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    to do (Move), so it has the colour of the main button. */
 .quick-view-actions { @apply grid grid-flow-col auto-cols-fr gap-2; }
 .quick-view-actions .qa-tile { @apply p-2 min-w-0; }
-.quick-view-actions .qa-tile.is-main { @apply border-saddle bg-saddle hover:border-saddle-dark hover:bg-saddle-dark; }
+.quick-view-actions .qa-tile.is-main { @apply border-forest bg-forest hover:border-forest-light hover:bg-forest-light; }
 .quick-view-actions .qa-tile.is-main .qa-tile-icon { @apply bg-white/15 text-white; }
 .quick-view-actions .qa-tile.is-main .qa-tile-label { @apply text-white; }
 
@@ -1173,7 +1174,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-cards :is(tbody, tfoot) td[data-label]::before {
         content: attr(data-label); display: block;
         font-weight: 600; font-size: 0.625rem; line-height: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em;
-        color: #4F727D; white-space: nowrap;
+        color: #28595A; white-space: nowrap;
     }
     /* The card's title: the record's name, or a cell with an empty label (a totals row). */
     .data-table-cards :is(tbody, tfoot) td:is([data-label="Horse"], [data-label="Name"], [data-label="Owner"], [data-label="Mare"], [data-label=""]):first-child { grid-column: 1 / -1; font-weight: 600; }
@@ -1202,7 +1203,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         position: relative; display: block; min-height: 3.75rem;
         /* --row-actions: the room for the buttons at the right; set it on
            the table when a row has more than one. */
-        padding: 0.5rem var(--row-actions, 6rem) 0.5rem 1rem; border-bottom: 1px solid var(--color-light-sage, #E4EAEB);
+        padding: 0.5rem var(--row-actions, 6rem) 0.5rem 1rem; border-bottom: 1px solid var(--color-light-sage, #E5EBE8);
     }
     /* A tick box at the left of the row, as a 44px target. */
     .data-table-compact tbody tr:has(td[data-slot="check"]) { padding-left: 3rem; }
@@ -1212,8 +1213,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-compact tbody td { display: inline; border: 0; padding: 0 !important; text-align: left; }
     .data-table-compact tbody td[data-slot="hide"], .data-table-compact tbody td:empty { display: none; }
     .data-table-compact tbody td[data-slot="name"] { display: block; font-size: 1rem; line-height: 1.5rem; overflow-wrap: anywhere; }
-    .data-table-compact tbody td[data-slot="meta"] { font-size: 0.875rem; line-height: 1.25rem; color: var(--color-charcoal-light, #4A4A4A); }
-    .data-table-compact tbody td[data-slot="meta"] ~ td[data-slot="meta"]::before { content: " · "; color: var(--color-sage, #56737A); }
+    .data-table-compact tbody td[data-slot="meta"] { font-size: 0.875rem; line-height: 1.25rem; color: var(--color-charcoal-light, #555D5D); }
+    .data-table-compact tbody td[data-slot="meta"] ~ td[data-slot="meta"]::before { content: " · "; color: var(--color-sage, #4F7270); }
     /* A cell's own blocks run on in the line; a second line in a cell (the
        date under "16 days overdue") is for a wide table. */
     .data-table-compact tbody td[data-slot="meta"] > div { display: inline; }
@@ -1543,8 +1544,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
        line (and a dot on the spot) back to the location it stands for. Above
        the shapes (Leaflet panes are 400), under the labels and badges. */
     .location-map-leaders { @apply absolute inset-0 z-[480] h-full w-full pointer-events-none; }
-    .location-map-leader line { stroke: #6A8990; stroke-width: 1.5; stroke-opacity: .85; }
-    .location-map-leader circle { fill: #6A8990; stroke: #fff; stroke-width: 1.5; }
+    .location-map-leader line { stroke: #6A8984; stroke-width: 1.5; stroke-opacity: .85; }
+    .location-map-leader circle { fill: #6A8984; stroke: #fff; stroke-width: 1.5; }
     .location-map-hint { @apply absolute inset-x-0 top-1/2 z-[510] mx-auto w-max max-w-[80%] -translate-y-1/2 rounded-full bg-charcoal/80 px-4 py-2 text-center text-sm text-white pointer-events-none; }
     .location-map-hint[hidden] { display: none; }
     .location-map-site { @apply absolute left-1/2 top-2.5 z-[510] -translate-x-1/2 rounded-full border border-light-sage bg-white/95 px-3 py-1 text-xs font-semibold text-charcoal shadow-xs pointer-events-none; }
@@ -1689,7 +1690,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .attn-detail { order: 2; display: inline; flex: 0 2 auto; }
     .attn-sub { order: 3; display: none; flex: 0 20 auto; margin-left: 0; }
     .attn-text > .attn-detail:not(:first-child)::before,
-    .attn-text > .attn-sub::before { content: '·'; margin: 0 .45em; color: #6A8990; }
+    .attn-text > .attn-sub::before { content: '·'; margin: 0 .45em; color: #6A8984; }
     .attn-foot { display: contents; }
     .attn-when { justify-content: flex-end; }
     .attn-date { display: none; }
@@ -1727,7 +1728,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 /* Motion that reports change (UI audit 3.10) */
 .zone-enter { animation: page-in .3s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes flash {
-    from { background-color: #F2EEE4; }
+    from { background-color: #F4EDDF; }
     to   { background-color: transparent; }
 }
 .flash { animation: flash 1.2s var(--ease-out) both; }
@@ -2086,7 +2087,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 @media (pointer: coarse) {
     tr[data-horse-row], [data-split-row] { -webkit-tap-highlight-color: transparent; }
     tr[data-horse-row]:active > td,
-    tr[data-split-row]:active > td { background-color: rgb(61 90 99 / 0.08); }
+    tr[data-split-row]:active > td { background-color: rgb(30 74 76 / 0.08); }
 }
 
 .split-view-handle { @apply flex justify-center pt-2.5 pb-1 shrink-0; touch-action: none; }
@@ -2336,14 +2337,16 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 
 /* ── Sidebar (includes/_sidebar.html) ─────────────────────────────────
-   Dark Brim teal, cream icons. Top to bottom: logo row, search, nav, then
-   Support and Settings, then the profile card. */
+   Deep Teal, Ivory and Gold. Top to bottom: logo row, search, nav, then
+   Support and Settings, then the profile card. The open sidebar shows the
+   reverse logo (112 px wide); the narrow rail shows the mark alone. */
 .sidebar-brand { @apply relative flex items-center gap-3 px-4 h-16 shrink-0; }
 .sidebar-logo {
     @apply w-9 h-9 rounded-lg bg-white/10 ring-1 ring-inset ring-white/15
-           flex items-center justify-center shrink-0 transition-opacity duration-100;
+           hidden items-center justify-center shrink-0 transition-opacity duration-100;
 }
-.sidebar-brand-name { @apply text-lg font-bold text-white tracking-tight font-heading truncate flex-1 min-w-0; }
+.sidebar-collapsed .sidebar-logo { display: flex; }
+.sidebar-brand-name { @apply flex flex-1 min-w-0 items-center; }
 .sidebar-toggle {
     @apply inline-flex items-center justify-center w-8 h-8 rounded-btn text-white/50
            hover:text-white hover:bg-white/10 transition-[color,background-color,opacity] duration-100 shrink-0;
@@ -2365,7 +2368,7 @@ a.pane-item-title:hover { @apply text-forest; }
    always a plain nav-link: the page it opens is marked in the tree, and the
    group marks the name. */
 .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white font-semibold; }
-.nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #E6E1D1; }
+.nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #D9C393; }
 
 /* The tree. 1.375rem puts the line under the centre of the group's icon
    (0.75rem padding + half of the 1.25rem icon, less half the line). */
@@ -2397,7 +2400,7 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .nav-tree a.nav-link-active {
     @apply bg-transparent text-sand font-semibold;
-    background-image: radial-gradient(circle, #E6E1D1 0 3.5px, transparent 4px);
+    background-image: radial-gradient(circle, #D9C393 0 3.5px, transparent 4px);
     background-repeat: no-repeat;
     background-size: 9px 9px;
     background-position: 0.875rem 50%;
@@ -2409,8 +2412,8 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-tools { @apply relative flex items-start gap-2 px-3 pb-3 shrink-0; }
 .side-search { @apply static flex-1 min-w-0; min-height: 2.5rem; }
 .side-add-btn {
-    @apply inline-flex items-center justify-center w-10 h-10 rounded-btn bg-saddle text-white shadow-sm
-           hover:bg-saddle-dark transition-colors duration-100;
+    @apply inline-flex items-center justify-center w-10 h-10 rounded-btn bg-gold text-forest shadow-sm
+           hover:bg-sand transition-colors duration-100;
 }
 .side-add-menu {
     @apply absolute top-0 z-[60] w-56 py-1 bg-white rounded-lg shadow-float border border-light-sage overflow-hidden;
@@ -2617,7 +2620,7 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-collapsed .nav-group-chev { display: none; }
 .sidebar-collapsed .app-sidebar .nav-group > .nav-tree { display: none !important; }
 .sidebar-collapsed .nav-group-toggle { display: none; }
-.sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-sand/10 ring-sand/25; }
+.sidebar-collapsed .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white bg-gold/10 ring-gold/25; }
 .sidebar-collapsed .nav-divider { @apply mx-1; }
 
 /* The logo and the expand button share one square: side by side they
@@ -3258,7 +3261,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .barn-cell.is-empty { @apply border-dashed border-sage-300; }
 .barn-cell.is-off {
     @apply border-sage-200;
-    background: repeating-linear-gradient(135deg, #DBE4E6 0 5px, transparent 5px 10px);
+    background: repeating-linear-gradient(135deg, #E5EBE8 0 5px, transparent 5px 10px);
 }
 .barn-cell.is-gap { @apply border-transparent bg-transparent items-center text-center; }
 .barn-cell.is-gap .barn-cell-label { @apply text-[10px] font-semibold uppercase tracking-wider text-sage whitespace-normal; }
@@ -3278,7 +3281,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .barn-legend-swatch.is-empty { @apply border-dashed border-sage-300; }
 .barn-legend-swatch.is-off {
     @apply border-sage-200;
-    background: repeating-linear-gradient(135deg, #DBE4E6 0 3px, transparent 3px 6px);
+    background: repeating-linear-gradient(135deg, #E5EBE8 0 3px, transparent 3px 6px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3759,7 +3762,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .loc-sheet-label, .loc-sheet-count-label, .quick-view-label, .settings-subhead-title, .more-menu-label,
     .quick-find-group-label,
     .data-table-cards :is(tbody, tfoot) td[data-label]::before {
-        color: var(--color-charcoal-light, #4A4A4A);
+        color: var(--color-charcoal-light, #555D5D);
     }
 }
 

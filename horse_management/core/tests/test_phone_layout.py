@@ -967,7 +967,7 @@ class PhoneTextTests(TestCase):
 
     def test_small_grey_text_is_darker_on_a_phone(self):
         block = self.css.split('/* ── Text on a phone (docs/MOBILE_APP_PLAN.md, C7)', 1)[1]
-        self.assertRegex(block, r'\.text-xs\.text-sage,[^{]*\{\s*color: var\(--color-charcoal-light, #4A4A4A\);')
+        self.assertRegex(block, r'\.text-xs\.text-sage,[^{]*\{\s*color: var\(--color-charcoal-light, #555D5D\);')
 
 
 class PreviewSheetTests(TestCase):

@@ -42,7 +42,7 @@
     {% if lines %}
     <form method="post" action="{% url 'farrier:visit_finish' %}">
         {% csrf_token %}
-        <button type="submit" class="w-full rounded-lg bg-saddle text-white font-heading font-bold py-3">Finish visit · send {{ lines|length }} line{{ lines|length|pluralize }} ({{ visit.total|gbp }}) to the yard</button>
+        <button type="submit" class="w-full rounded-lg bg-forest text-ivory font-heading font-bold py-3">Finish visit · send {{ lines|length }} line{{ lines|length|pluralize }} ({{ visit.total|gbp }}) to the yard</button>
     </form>
     {% endif %}
     <a href="{% url 'farrier:today' %}" class="block text-center text-forest underline py-3">Back to the horses</a>
