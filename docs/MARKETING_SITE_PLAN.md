@@ -134,9 +134,12 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 
 **Names:** the invented example yard from the racing page and the owner's view: Hill Farm Stables, Copper Comet, Olivia Reed and James Whitlock. Your screenshots set the look only: every name and number in the demo is invented, and the screenshots stay out of GitHub.
 
+**Flows from your screenshots** (every name and number invented; the screenshots stay out of GitHub):
+- **Horse record (15 December 2026):** Horses list → select Copper Comet → the quick view at the side (photo, Move, Record, Depart, Edit, then the timeline) → **Record** → **Vet visit** → the pop-out at the side: date (Today), vet, reason, cost, a photo → **Save** → the visit at the top of the timeline. Left out: the form's line about the training status (Training is not live).
+
 **Screenshots I need from you** (computer size; a phone one where marked):
 1. A barn's stables plan, with a horse being moved into a stable (and on a phone).
-2. A horse's page: the record, the timeline, and the farrier visit form.
+2. ~~A horse's page: the record, the timeline, and the visit form.~~ Received (vet visit).
 3. An owner's panel or page: the horses and shares, and the new Updates section.
 4. Adding a charge on a horse (the pop-out panel), and a charge request waiting for approval.
 5. An owner update: the draft with "Add your word" and a photo, and "Ready to send".
