@@ -57,7 +57,13 @@ class OldRowsTests(BillingCase):
     """cvet 0013: the old supplier rows get who added them."""
 
     def run_fill(self):
-        fill(django_apps, SimpleNamespace(connection=connection))
+        # The migration's schema editor, as far as fill() uses it: on
+        # Postgres it also runs SET CONSTRAINTS ALL IMMEDIATE.
+        def execute(sql):
+            with connection.cursor() as cursor:
+                cursor.execute(sql)
+
+        fill(django_apps, SimpleNamespace(connection=connection, execute=execute))
 
     def test_old_c_vet_records_get_the_vet(self):
         self.finish(self.visit((self.horse, [line(description='Visit fee', unit_price='40.00')], {})))
