@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0092_apple_identity"),
+        ("core", "0093_added_by"),
     ]
 
     operations = [
