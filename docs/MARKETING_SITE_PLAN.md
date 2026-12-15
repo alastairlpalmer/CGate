@@ -105,7 +105,7 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 
 | Act | Screen | What the visitor sees | Outcome line (draft) |
 |---|---|---|---|
-| 1. Each person records as they go | 3 small windows, side by side, each with a role label. They move at the same time. | **Yard staff:** on the stables plan, select a stable and move Copper Comet into box 1. **Trainer:** on Copper Comet's record, add a farrier visit with a cost, and a photo. **Office:** on Olivia Reed's owner record, her 60% share of Copper Comet, with James Whitlock's 40%. | "Everyone records it once, where they are." |
+| 1. Each person records as they go | 3 small windows, side by side, each with a role label. They move at the same time. | **Yard staff:** on the stables plan, select a stable and move Copper Comet into box 1. **Trainer or manager:** on Copper Comet's record, add a farrier visit with a cost, and a photo. **Office:** on Olivia Reed's owner record, her 60% share of Copper Comet, with James Whitlock's 40%. | "Everyone records it once, where they are." |
 | 2. The work becomes charges and updates | The 3 windows join into 2 larger windows. | **Charges:** the farrier visit and an extra (for example a wormer) show as charges on Copper Comet. A groom's charge request goes to the office, and the office approves it. **Owner update:** this week's draft for Copper Comet, made from the records. The trainer adds a word and the photo. | "Each job becomes a charge or an update by itself." |
 | 3. It all goes out | The 2 windows join into 1. | The month's invoices as a list, each one broken down: livery by the day, then each extra, split by share (Olivia Reed 60%, James Whitlock 40%). Each line changes from "Draft" to "Sent" in turn, then "In Xero". The owner update shows "Sent" too. | "Invoices and updates go out, right first time." |
 
@@ -149,7 +149,7 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 4. Checks: the fit on the 7 test screens, axe, reduced motion, no script, the tests, and a PR.
 
 **Decisions for you:**
-- **D-R1. The role names.** "Yard staff, Trainer, Office" fits a racing yard, but a livery yard has no trainer. Options: (a) "Yard staff, Trainer, Office"; (b) "Yard staff, Manager, Office"; (c) "Yard staff, Trainer or manager, Office". **I recommend (c).**
+- **D-R1. The role names.** **Decided (15 December 2026): "Yard staff", "Trainer or manager" and "Office".** "Trainer or manager" fits a racing yard and a livery yard.
 - **D-R2. Who does what in act 1.** The yard staff move horses; the trainer keeps the horse's record; the office keeps the owners. Is that right?
 - **D-R3. The old demos.** They go from Home (recommended). Or the feature pages can show them.
 
