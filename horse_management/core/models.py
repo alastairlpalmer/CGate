@@ -2375,9 +2375,10 @@ class CalendarEntry(models.Model):
     # end). ``skip_dates`` holds the days taken off one at a time
     # ("Delete this day only"), as ISO strings.
     repeat = models.CharField(max_length=12, choices=Repeat.choices, blank=True, default='')
-    # The section page it shows on (core.sections), or blank for the main
-    # dashboard and every section page (docs/SECTION_DASHBOARDS_PLAN.md).
-    # The main dashboard shows every item, whatever this says.
+    # Not used since the section pages went (docs/SECTION_DASHBOARDS_PLAN.md
+    # 11, C6): the Dashboard shows every item. The column stays for one
+    # release, because the old code reads it while a deploy runs. A later
+    # change can remove the field and drop the column.
     section = models.CharField(max_length=12, blank=True, default='', db_default='')
     repeat_until = models.DateField(null=True, blank=True)
     skip_dates = models.JSONField(default=list, blank=True)

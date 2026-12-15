@@ -1,6 +1,6 @@
-"""The Office group of the sidebar (docs/SECTION_DASHBOARDS_PLAN.md 6):
-the Office page (once the Finances overview), then Owners, Invoices and
-Charges. Charges holds Costs, with a Charges | Costs switch on both pages
+"""The Office group of the sidebar (docs/SECTION_DASHBOARDS_PLAN.md 6 and
+11): Owners, Invoices, Charges and Staff. The group's name opens its first
+page. Charges holds Costs, with a Charges | Costs switch on both pages
 (includes/_charges_tabs.html)."""
 
 import re
@@ -9,8 +9,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.roles_testutils import make_admin, make_user_with_access
-
-OFFICE = reverse('office_dashboard')
 
 
 def _sidebar(html):
@@ -35,9 +33,9 @@ class OfficeSidebarTests(TestCase):
     def sidebar(self, name):
         return _sidebar(self.client.get(reverse(name)).content.decode())
 
-    def test_the_header_opens_the_office_page(self):
+    def test_the_header_opens_owners(self):
         sidebar = self.sidebar('horse_list')
-        self.assertRegex(sidebar, rf'<a href="{OFFICE}" data-nav="office"\s+class="nav-link" title="Office"')
+        self.assertIn(f'<a href="{reverse("owner_list")}" class="nav-link" title="Office"', sidebar)
 
     def test_the_group_holds_owners_invoices_and_charges(self):
         # And Staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S1).
@@ -49,7 +47,6 @@ class OfficeSidebarTests(TestCase):
 
     def test_each_page_marks_its_link(self):
         cases = {
-            'office_dashboard': 'office',
             'owner_list': 'owners',
             'invoice_list': 'invoices',
             'aged_debtors': 'invoices',
@@ -66,8 +63,8 @@ class OfficeSidebarTests(TestCase):
     def test_the_phone_menu_has_the_same_links(self):
         html = self.client.get(reverse('horse_list')).content.decode()
         sheet = html[html.index('id="more-sheet"'):html.index('<!-- Account -->')]
-        office = sheet[sheet.index('data-nav="office"'):]
-        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['office', 'owners', 'invoices', 'charges', 'staff'])
+        office = sheet[sheet.index('>Office</p>'):]
+        self.assertEqual(re.findall(r'data-nav="(\w+)"', office), ['owners', 'invoices', 'charges', 'staff'])
 
 
 class OfficeAccessTests(TestCase):
@@ -77,11 +74,10 @@ class OfficeAccessTests(TestCase):
         sidebar = _sidebar(self.client.get(reverse('costs_list')).content.decode())
         self.assertEqual(_link(sidebar, 'charges').group(1), reverse('costs_list'))
 
-    def test_without_the_dashboard_the_header_is_a_button(self):
+    def test_without_the_dashboard_the_header_still_opens_the_first_page(self):
         self.client.force_login(make_user_with_access('inv', invoices='view'))
         sidebar = _sidebar(self.client.get(reverse('invoice_list')).content.decode())
-        self.assertNotIn(f'href="{OFFICE}"', sidebar)
-        self.assertIn('nav-group-btn" title="Office"', sidebar)
+        self.assertIn(f'<a href="{reverse("invoice_list")}" class="nav-link" title="Office"', sidebar)
         self.assertIsNotNone(_link(sidebar, 'invoices'))
 
     def test_no_office_group_without_money_or_owners(self):

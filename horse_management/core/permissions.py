@@ -147,13 +147,12 @@ def deny(request):
         # no error: the staff pages are not meant for them at all.
         return redirect('farrier:today')
     messages.error(request, DENIED_MESSAGE)
-    if has_feature_access(request.user, 'dashboard', LEVEL_VIEW):
-        # The person's home page: their one section's page, or the main
-        # dashboard (core.sections.home_url, docs/SECTION_DASHBOARDS_PLAN.md 8).
-        from .sections import home_url
-        return redirect(home_url(request.user))
-    # The settings page always renders at least the Account section.
-    return redirect('app_settings')
+    # The person's first page: the Dashboard; for a role without it, the
+    # first page it can open; failing that, Settings, which always renders
+    # at least the Account section (core.sections.home_url,
+    # docs/SECTION_DASHBOARDS_PLAN.md 11).
+    from .sections import home_url
+    return redirect(home_url(request.user))
 
 
 class FeatureAccessMixin(LoginRequiredMixin):

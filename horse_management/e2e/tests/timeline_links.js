@@ -4,10 +4,11 @@
 // hx-target="this", and each link in the Timeline took it: a tap on a
 // horse, or on "Movements", loaded that page inside the Timeline box, and
 // the address did not change. This test taps the links on the dashboard
-// and on the Yard and Office pages. It records nothing.
+// (the Yard and Office pages went: docs/SECTION_DASHBOARDS_PLAN.md 11). It
+// records nothing.
 const { BASE, OUT, open, check, summary } = require('../lib.js');
 
-const PAGES = ['/', '/yard/', '/office/'];
+const PAGES = ['/'];
 
 async function timeline(page, path) {
   await page.goto(BASE + path);

@@ -20,7 +20,6 @@ from django.utils import timezone
 
 from billing import charge_requests
 from billing.models import ChargeRequest, ExtraCharge, FeedOut, ServiceProvider, YardCost
-from core import sections
 from core.dashboard import attention, metrics
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
@@ -475,29 +474,29 @@ class OfficeAndNotificationTests(C2Base):
         self._plain_request()
         self.assertEqual(self._items(self.yard), [])
 
-    def test_the_row_is_on_the_office_page(self):
+    def test_the_row_is_on_the_dashboard(self):
         self._plain_request()
-        office = sections.get('office')
-        items = attention.collect(self.office, section=office)
+        items = attention.collect(self.office)
         self.assertIn('charge_request', [i.kind for i in items])
 
-    def test_the_office_figure(self):
+    def test_the_dashboard_figure(self):
+        # The Office page's figure is on the Dashboard (docs/SECTION_DASHBOARDS_PLAN.md 11, C4).
         req = self._plain_request()
-        tiles = {t['key']: t for t in metrics.build(self.office, section=sections.get('office'))}
+        tiles = {t['key']: t for t in metrics.build(self.office)}
         self.assertEqual(tiles['to_approve']['value'], 1)
         self.assertEqual(tiles['to_approve']['tone'], '')
         ChargeRequest.objects.filter(pk=req.pk).update(requested_at=timezone.now() - timedelta(days=8))
-        tiles = {t['key']: t for t in metrics.build(self.office, section=sections.get('office'))}
+        tiles = {t['key']: t for t in metrics.build(self.office)}
         self.assertEqual(tiles['to_approve']['tone'], 'alert')
 
-    def test_no_office_figure_when_nothing_waits(self):
-        tiles = {t['key'] for t in metrics.build(self.office, section=sections.get('office'))}
+    def test_no_figure_when_nothing_waits(self):
+        tiles = {t['key'] for t in metrics.build(self.office)}
         self.assertNotIn('to_approve', tiles)
 
-    def test_no_office_figure_without_full_on_charges(self):
+    def test_no_figure_without_full_on_charges(self):
         self._plain_request()
         user = make_user_with_access('clerk', invoices='full', charges='view', owners='view')
-        tiles = {t['key'] for t in metrics.build(user, section=sections.get('office'))}
+        tiles = {t['key'] for t in metrics.build(user)}
         self.assertNotIn('to_approve', tiles)
 
 

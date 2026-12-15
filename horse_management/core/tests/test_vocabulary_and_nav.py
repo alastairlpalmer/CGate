@@ -125,7 +125,8 @@ class OwnersInOfficeTests(TestCase):
         sidebar = self._sidebar()
         manage = sidebar.index('id="nav-group-manage"')
         office = sidebar.index('id="nav-group-office"')
-        owners = sidebar.index(f'href="{reverse("owner_list")}"')
+        # The Office name links to Owners too: find the Owners item.
+        owners = sidebar.index('data-nav="owners"')
         self.assertLess(manage, office)
         self.assertLess(office, owners, 'Owners should be in the Office group')
 
@@ -133,9 +134,10 @@ class OwnersInOfficeTests(TestCase):
         sidebar = self._sidebar()
         yard = sidebar.index('id="nav-group-yard"')
         manage = sidebar.index('id="nav-group-manage"')
-        for name in ('horse_list', 'location_list'):
+        # The Yard name links to Horses too: find the items.
+        for name in ('horses', 'locations'):
             with self.subTest(name=name):
-                position = sidebar.index(f'href="{reverse(name)}"')
+                position = sidebar.index(f'data-nav="{name}"')
                 self.assertLess(yard, position)
                 self.assertLess(position, manage)
 

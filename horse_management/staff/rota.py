@@ -196,7 +196,7 @@ def save_week(first, people, data, sites):
 
 
 def figure(today, site=''):
-    """The Yard page's "On today" figure, for the chosen site. One query.
+    """The Dashboard's "On today" figure, for the chosen site. One query.
     None when the rota is not in use this week."""
     first = today - timedelta(days=today.weekday())
     on_today = Q(date=today, staff__is_active=True)

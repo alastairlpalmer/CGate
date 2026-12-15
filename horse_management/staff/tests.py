@@ -255,21 +255,19 @@ class ReminderTests(StaffBase):
         self._certificate(5)
         self.assertEqual(attention.collect(self.nobody, kinds={'certificate'}), [])
 
-    def test_the_reminder_is_on_the_office_page(self):
+    def test_the_reminder_is_on_the_dashboard(self):
         self._certificate(5)
-        items = attention.collect(self.office, section=sections.get('office'))
+        items = attention.collect(self.office)
         self.assertIn('certificate', {item.kind for item in items})
-        items = attention.collect(self.office, section=sections.get('yard'))
-        self.assertNotIn('certificate', {item.kind for item in items})
 
 
 class OfficeTests(StaffBase):
     def _tiles(self, user):
-        office = sections.get('office')
-        items = attention.collect(user, section=office)
-        return {t['key']: t for t in metrics.build(user, section=office, items=items)}
+        # The Dashboard's figures (docs/SECTION_DASHBOARDS_PLAN.md 11, C4).
+        items = attention.collect(user)
+        return {t['key']: t for t in metrics.build(user, items=items)}
 
-    def test_the_office_figure_counts_certificates(self):
+    def test_the_dashboard_figure_counts_certificates(self):
         self._certificate(-1)
         self._certificate(12, kind=Certificate.Kind.TRAILER)
         tile = self._tiles(self.office)['staff']
@@ -303,15 +301,10 @@ class OfficeTests(StaffBase):
         response = self.client.get(reverse('horse_list'))
         self.assertNotContains(response, 'data-nav="staff"')
 
-    def test_the_office_role_keeps_the_office_page_as_home(self):
-        office = make_user_with_access(
-            'bookkeeper', dashboard='full', owners='full', invoices='full', charges='full', costs='full',
-            finances='full', staff='full',
-        )
-        self.assertEqual(sections.home_section(office).key, 'office')
-
-    def test_staff_only_opens_on_the_office_page(self):
-        self.assertEqual(sections.home_section(make_user_with_access('s', dashboard='full', staff='view')).key, 'office')
+    def test_staff_only_opens_staff_from_the_office_group(self):
+        user = make_user_with_access('s', dashboard='full', staff='view')
+        self.assertEqual(sections.first_url(user, 'office'), reverse('staff_list'))
+        self.assertEqual(sections.home_url(user), reverse('dashboard'))
 
 
 @override_settings(TRAINING_ENABLED=True)
