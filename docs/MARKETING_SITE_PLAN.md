@@ -97,6 +97,48 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### Main features on Home, and a Features section made of tiles (your request of 15 December 2026; plan, not built)
+
+**Your request:**
+- "See each part working" on Home shows only the main features: Horses, Stables and fields, Owners (the line says it includes owner updates), Charge tracking (the line says farrier, vet, feed, hay and other extras), and Finance and invoices.
+- Then a "See more" tile. It shows the features that are coming, and it takes you into the Features section.
+- The whole Features section gets the same tile format, design principles and colours as the Home section.
+
+**Part 1: Home, 5 tiles and "See more"** (each line has 8 words or fewer)
+
+| Tile | Line under the title | What it opens |
+|---|---|---|
+| Horses | Each horse's records in one place. | The Horses demo |
+| Stables and fields | See where every horse is. | The Locations demo |
+| Owners | Owners, shares and weekly owner updates. | 2 parts: Owners, then Owner updates |
+| Charge tracking | Farrier, vet, feed, hay and extras, all billed. | 3 parts: Farrier and vet, Feed and hay, Extras from the yard |
+| Finance and invoices | Monthly invoices, sent to Xero. | The Invoices and Xero demo |
+| **See more** | More in Cgate, and what comes next. | No demo. It lists Staff and the rota, Door tags (racing yards) and Never miss a thing, then Training and Breeding ("Coming soon"). Its button "See all features" opens the Features section. |
+
+- **A demo in parts:** small chips at the top of the open demo name each part (for example "Owners · Owner updates"). The scroll goes through the parts in order. "Next" goes to the next part, then to the next tile. A chip opens its part.
+- Nothing is lost: all 11 demos that are built stay in use, on Home or in the Features section.
+
+**Part 2: the Features section, made of tiles**
+
+Today it is 3 pages (Yard, Training and breeding, Office), each with films, a list "Everything in …", "Read next" and a call to action.
+
+- **One page, `/features/`** (today it sends you to the Yard page). The Home tile design: the same tiles, photos, colours, short lines and the same full-screen demos.
+  - **Yard:** Horses, Stables and fields, Health and farrier, Feed and hay, Door tags ("Racing yards").
+  - **Office:** Owners, Owner updates, Extras from the yard, Invoices and Xero, Staff and the rota.
+  - **Everyone:** Never miss a thing.
+  - **Coming soon:** Training and Breeding, with the design partner link.
+  - Under each group: "Everything in Yard" (and the others) as compact tiles in the same colours, each with its points and its help guide link.
+  - "What your owners see" (the owner's email and page) stays, in the new style.
+- **The old pages** `/features/yard/`, `/features/manage/` and `/features/office/` send you to their part of `/features/` (a permanent redirect). Links from Google and other sites keep working. The header, footer, sitemap and robots rules change to `/features/`.
+- **The films** (the real recordings with invented data) leave the page. An open demo that has a film gets a link "Watch the full video".
+
+**Decisions for you (my pick is first):**
+- **D-S1, the Features section:** one page with tiles, and the 3 old pages send you there; or keep 3 pages, each made of tiles.
+- **D-S2, the films:** a "Watch the full video" link in an open demo; or keep the films on the page under the tiles; or take them off the site.
+- **D-S3, Owners and Charge tracking:** one demo in parts, with chips; or one demo each (Owners, and Extras from the yard), with the others only in the Features section.
+
+**What I need from you:** only the 3 decisions. Nothing else: the demos, stills and photos are all built.
+
 ### 4 more tiles: Feed, Staff and the rota, Door tags, Extras (your request of 15 December 2026; built)
 
 **Your request:** add tiles for Feed, Staff and the rota, Door tags and Charges. Each tile works like the 9 tiles that were live: it opens a full-screen demo of the app, and you scroll through it.
