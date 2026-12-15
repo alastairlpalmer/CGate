@@ -1401,3 +1401,26 @@ class FeatureTileTests(TestCase):
             self.assertIn('Watch the full video', html)
             self.assertNotIn('Demo to build', html)
 
+    def test_an_open_demo_plays_on_its_own_and_the_scroll_moves_it(self):
+        # Your request of 15 December 2026: a demo plays when its tile is clicked, with no need to scroll. The
+        # scroll speeds it up or takes it back, and a note says so; the timeline and a pause button control it.
+        from django.conf import settings
+
+        for path in ('/', '/features/'):
+            html = self.client.get(path).content.decode()
+            self.assertIn('aria-describedby="tl-over-hint"', html, path)
+            self.assertIn('<button type="button" class="tl-play" data-tl-play aria-label="Pause the demo">', html, path)
+            self.assertRegex(html, r'<input type="range" class="tl-time" min="0" max="1000" step="1" value="0" '
+                                   r'aria-label="Where the demo is" data-tl-time>')
+            self.assertIn('Scroll to speed up or go back', html, path)
+            self.assertIn('Swipe to speed up or go back', html, path)
+            self.assertNotIn('Scroll to see each step', html, path)
+        static = settings.BASE_DIR / 'static'
+        script = (static / 'js' / 'marketing.js').read_text()
+        for part in ('frame = window.requestAnimationFrame(tick)', 'function lengthOf(times)', "e.key === 'ArrowRight'",
+                     "'Play the demo again'", 'held = true;'):
+            self.assertIn(part, script, part)
+        # With less motion asked for, the scroll still moves the demo: the track stays.
+        css = (static / 'css' / 'home.input.css').read_text()
+        self.assertNotIn('.tl-over-track { height: auto; }', css)
+        self.assertIn('@media (hover: none) and (pointer: coarse) { .tl-hint-wheel { display: none; }', css)

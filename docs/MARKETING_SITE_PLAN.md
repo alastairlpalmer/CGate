@@ -108,6 +108,31 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### Demos that play on their own (your request of 15 December 2026; built)
+
+**Your request:** a demo must not need the scroll to move. It plays when you click its tile. The scroll speeds it up, or takes it back in time, and a note on the screen says so.
+
+**What changes for a visitor**
+- **It plays.** "See it working" opens the demo, and it plays on its own, step by step, as a short film does. Each demo takes 10 to 28 seconds: 1.2 seconds a step at least, and enough time between two steps for the pointer to move and click.
+- **Scroll to speed up or go back.** Scroll down (or swipe up on a phone) to go forward faster. Scroll up (or swipe down) to go back. When the scroll stops, the demo plays on from that point.
+- **The note**, at the foot of the open demo: "Scroll to speed up or go back" (on a phone: "Swipe to speed up or go back").
+- **A timeline** in place of the progress bar: drag it, or click on it, to go to any point. With the keyboard, ← and → go to the step before or after; Home and End go to the start and the end. A screen reader hears "Step 3 of 9".
+- **Pause and play.** A button pauses the demo and plays it again (WCAG 2.2.2: a moving part that runs for more than 5 seconds has a pause). At the end, the button says "Play again".
+- **Demos in parts** (Owners, Charge tracking): at the end of a part, the next part starts by itself after a short wait. At the end of the last part, the demo stops. "Next" goes to the next tile.
+- **Less motion asked for:** the demo does not play by itself. It opens at its last step, as now, and the visitor can play it, scroll it or use the timeline.
+- **Without the script:** no change. The tiles show their stills, with no button to open.
+
+**How it is built (`js/marketing.js`, "Feature tiles"; `_tile_overlay.html`; `home.input.css`)**
+- The open demo keeps its tall scroll track: the scroll position is the time in the demo. Playing moves the scroll position forward, a little at each frame. So scrolling and playing are the same thing, and "speed up" and "go back" need nothing more.
+- A scroll that the script did not make is the visitor's. Playing waits while the visitor scrolls, drags the timeline or uses a key, then goes on from there.
+- The time a demo takes comes from its own steps (`content.SCROLL_DEMOS`), so a new demo needs no setting.
+- Playing stops when the demo closes, and while the browser tab is hidden.
+
+**Checks (all passed):**
+- A browser test of each behaviour: it plays on its own; a scroll down jumps ahead, waits, then plays on; a scroll up goes back; Pause holds it, and a scroll then moves it but it stays paused; ← and → go a step back or on ("Step 7 of 18"); End stops it ("Play the demo again"); a scroll back after the end plays on; Owners plays on into Owner updates; Feed and hay plays to its end in 13 seconds; with less motion it opens at the end and plays only after Play; on a phone a swipe moves it, and the note says "Swipe".
+- axe on Home, the Features page and an open demo (a computer, a phone, less motion): no problems. Without the script: no change.
+- The tests, ruff, the script tests and the full suite.
+
 ### Main features on Home, and a Features section made of tiles (your request of 15 December 2026; built)
 
 **Your request:**
@@ -131,7 +156,7 @@ Only what the app does today, from the code (settings, two-step sign-in, roles, 
 | Finance and invoices | Monthly invoices, sent to Xero. | The Invoices and Xero demo |
 | **See more** | More in Cgate, and what comes next. | No demo. "Also in Cgate": Staff and the rota, Door tags (for racing yards), Never miss a thing. "Coming soon": Training, Breeding. Its button "See all features" opens `/features/`. |
 
-- **A demo in parts:** a chip for each part, at the top of the open demo. A chip opens its part. "Next" goes to the next part, then to the next tile. The scroll moves one part at a time (not from one part into the next).
+- **A demo in parts:** a chip for each part, at the top of the open demo. A chip opens its part. "Next" goes to the next part, then to the next tile. Since "Demos that play on their own" (above), a part plays on into the next part by itself.
 
 **The Features page, `/features/`** (`templates/marketing/features.html`)
 - The same tiles (`_tile.html`), photos, colours, short lines and full-screen demos (`_tile_overlay.html`) as Home, in a grid.

@@ -217,10 +217,10 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 // The arrows move Home's row (the Features page has a grid, with no arrows).
 // A tile's button opens its demo over the page:
 // the full screen of the app (the demos of templates/marketing/see_it/,
-// with their steps from content.SCROLL_DEMOS), moved on by the scroll
-// inside the open demo, and back. Esc or the close button closes it, and
-// the focus goes back to the tile. With less motion asked for, the demo
-// shows its last step.
+// with their steps from content.SCROLL_DEMOS). It plays on its own; the
+// scroll inside it speeds it up or takes it back. Esc or the close button
+// closes it, and the focus goes back to the tile. With less motion asked
+// for, the demo opens at its last step and plays only when asked.
 (function () {
     'use strict';
     var box = document.querySelector('[data-tl]');
@@ -230,8 +230,8 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     var over = box.querySelector('[data-tl-over]');
     var scroller = box.querySelector('[data-tl-scroll]');
     var stage = box.querySelector('[data-tl-stage]');
-    var bar = box.querySelector('[data-tl-progress]');
-    var hint = box.querySelector('[data-tl-hint]');
+    var playBtn = box.querySelector('[data-tl-play]');
+    var timeline = box.querySelector('[data-tl-time]');
     var nextName = box.querySelector('[data-tl-next-name]');
     var opens = Array.prototype.slice.call(box.querySelectorAll('[data-tl-open]'));
     var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -382,7 +382,11 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
                 shown.click = click;
             }
         }
-        return { render: render, resize: function () { camera(shown.cam); } };
+        // The times of its steps (0 to 1), once each, in order: for the time it takes and the timeline's keys.
+        var marks = steps.map(function (step) { return step.at; }).filter(function (at, k, all) {
+            return k === 0 || at !== all[k - 1];
+        });
+        return { render: render, resize: function () { camera(shown.cam); }, marks: marks };
     }
 
     // The arrows: one tile at a time.
@@ -395,13 +399,138 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         box.querySelector('[data-tl-prev]').addEventListener('click', function () { step(-1); });
         box.querySelector('[data-tl-next]').addEventListener('click', function () { step(1); });
     }
-    function progress() {
-        var room = scroller.scrollHeight - scroller.clientHeight;
-        var q = still ? 1 : (room > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / room)) : 1);
-        if (demo) { demo.render(q); }
-        if (bar) { bar.style.transform = 'scaleX(' + q + ')'; }
-        if (hint) { hint.hidden = q > 0.02; }
+    // The open demo plays on its own (your request of 15 December 2026). The scroll is its time: playing moves
+    // the scroll on a little at each frame, so the visitor's own scroll speeds it up or takes it back, and it
+    // plays on from there. The timeline goes to any point; with the keyboard, ← and → go a step back or on.
+    var playing = false;  // It moves on by itself.
+    var held = false;     // The visitor paused it: it stays paused while they scroll.
+    var ended = false;    // It came to the end of its last part.
+    var played = false;   // It played this part (less motion asked for: it opens at the end, not played).
+    var pos = 0;          // Where the script put the scroll, in pixels.
+    var length = 16;      // The time the open part takes to play, in seconds.
+    var marks = [];       // The times of its steps, 0 to 1.
+    var waitUntil = 0;    // Playing waits until then: the visitor is scrolling or using the timeline.
+    var frame = 0;
+    var last = 0;
+    var endTimer = 0;
+    var ticking = false;
+
+    function room() { return Math.max(0, scroller.scrollHeight - scroller.clientHeight); }
+    function clock() { return window.performance.now(); }
+    // The time a part takes: 1.2 s a step at least, and 0.75 s between the two closest steps, so the pointer
+    // can move and click; 10 to 28 seconds.
+    function lengthOf(times) {
+        var gap = 1;
+        for (var k = 1; k < times.length; k++) { gap = Math.min(gap, times[k] - times[k - 1]); }
+        return Math.min(28, Math.max(10, times.length * 1.2, 0.75 / Math.max(gap, 0.01)));
     }
+    function progress() {
+        var r = room();
+        var q = r > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / r)) : 1;
+        if (demo) { demo.render(q); }
+        timeline.value = String(Math.round(q * 1000));
+        timeline.style.setProperty('--fill', (q * 100).toFixed(2) + '%');
+        var done = marks.filter(function (at) { return at <= q + 0.0005; }).length;
+        timeline.setAttribute('aria-valuetext', marks.length ? 'Step ' + Math.max(1, done) + ' of ' + marks.length : '');
+        return q;
+    }
+    function setPos(q) {
+        pos = Math.min(1, Math.max(0, q)) * room();
+        scroller.scrollTop = pos;
+        progress();
+    }
+    function label() {
+        playBtn.classList.toggle('is-playing', playing);
+        playBtn.classList.toggle('is-ended', ended && played);
+        playBtn.setAttribute('aria-label', playing ? 'Pause the demo'
+            : (ended && played ? 'Play the demo again' : 'Play the demo'));
+    }
+    function stopLoop() {
+        if (frame) { window.cancelAnimationFrame(frame); frame = 0; }
+        window.clearTimeout(endTimer);
+        endTimer = 0;
+    }
+    function play() {
+        if (ended || pos >= room() - 1) { ended = false; setPos(0); }
+        playing = true;
+        played = true;
+        held = false;
+        label();
+        last = clock();
+        if (!frame) { frame = window.requestAnimationFrame(tick); }
+    }
+    function pause() {
+        playing = false;
+        held = true;
+        window.clearTimeout(endTimer);
+        endTimer = 0;
+        label();
+    }
+    // The end of a part: the next part plays after a short wait; the end of the last part stops it.
+    function atEnd() {
+        if (endTimer) { return; }
+        if (openPart + 1 < templates(openIndex).length) {
+            endTimer = window.setTimeout(function () { endTimer = 0; show(openIndex, openPart + 1); }, 1400);
+            return;
+        }
+        playing = false;
+        ended = true;
+        label();
+    }
+    function tick(time) {
+        frame = 0;
+        if (over.hidden || !demo || !playing) { return; }
+        var dt = Math.min(0.1, Math.max(0, (time - last) / 1000));
+        last = time;
+        if (time >= waitUntil) {
+            var r = room();
+            pos = Math.min(r, pos + r * dt / length);
+            if (Math.abs(scroller.scrollTop - pos) >= 0.5) { scroller.scrollTop = pos; }
+            progress();
+            if (pos >= r - 0.5) { atEnd(); }
+        }
+        if (playing) { frame = window.requestAnimationFrame(tick); }
+    }
+    // The visitor moved the demo (the scroll, the timeline or a key): playing waits, then goes on from there.
+    function moved(wait) {
+        waitUntil = clock() + wait;
+        window.clearTimeout(endTimer);
+        endTimer = 0;
+        if (pos < room() - 1 && ended) {
+            ended = false;
+            if (!held) { play(); return; }
+        }
+        label();
+    }
+    playBtn.addEventListener('click', function () { if (playing) { pause(); } else { play(); } });
+    timeline.addEventListener('input', function () {
+        setPos(Number(timeline.value) / 1000);
+        moved(700);
+    });
+    timeline.addEventListener('pointerdown', function () { waitUntil = Infinity; });
+    timeline.addEventListener('pointerup', function () { moved(700); });
+    // ← and →: the step before or after; Home and End: the start and the end; Page Up and Page Down: a tenth.
+    timeline.addEventListener('keydown', function (e) {
+        var q = Number(timeline.value) / 1000;
+        var at = null;
+        var here = marks.filter(function (m) { return m <= q + 0.0015; });
+        var current = here.length ? here[here.length - 1] : 0;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+            var after = marks.filter(function (m) { return m > q + 0.0015; });
+            at = after.length ? after[0] + 0.001 : 1;
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+            var before = marks.filter(function (m) { return m < current - 0.0005; });
+            at = before.length ? before[before.length - 1] + 0.001 : 0;
+        } else if (e.key === 'Home') { at = 0; }
+        else if (e.key === 'End') { at = 1; }
+        else if (e.key === 'PageUp') { at = q + 0.1; }
+        else if (e.key === 'PageDown') { at = q - 0.1; }
+        if (at === null) { return; }
+        e.preventDefault();
+        setPos(at);
+        moved(1500);
+    });
+
     // A tile's demo, part by part: each part is a template in the tile (data-part, its chip's name).
     var partsBox = box.querySelector('[data-tl-parts]');
     var filmLink = box.querySelector('[data-tl-film]');
@@ -416,6 +545,7 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         var button = opens[i];
         var parts = templates(i);
         var tpl = parts[part];
+        stopLoop();
         stage.innerHTML = '';
         stage.appendChild(document.importNode(tpl.content, true));
         box.querySelector('[data-tl-title]').textContent = button.getAttribute('data-title');
@@ -451,13 +581,29 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         openPart = part;
         over.hidden = false;
         document.documentElement.classList.add('tl-lock');
-        scroller.scrollTop = 0;
         demo = makeDemo(stage);
+        marks = demo ? demo.marks : [];
+        length = lengthOf(marks);
         if (demo) { demo.resize(); }
-        progress();
+        ended = false;
+        played = false;
+        waitUntil = 0;
+        // It plays from the start; with less motion asked for, it opens at its last step and waits for Play.
+        if (still) {
+            playing = false;
+            held = true;
+            setPos(1);
+            ended = true;
+            label();
+        } else {
+            setPos(0);
+            play();
+        }
         if (!over.contains(document.activeElement)) { box.querySelector('[data-tl-close]').focus(); }
     }
     function close() {
+        stopLoop();
+        playing = false;
         over.hidden = true;
         document.documentElement.classList.remove('tl-lock');
         stage.innerHTML = '';
@@ -481,7 +627,7 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         if (e.key === 'Escape') { close(); }
         // Keep the focus inside the open demo.
         if (e.key === 'Tab') {
-            var parts = Array.prototype.filter.call(over.querySelectorAll('button, a[href]'), function (el) {
+            var parts = Array.prototype.filter.call(over.querySelectorAll('button, a[href], input'), function (el) {
                 return el.offsetParent !== null;
             });
             var first = parts[0];
@@ -490,11 +636,21 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         }
     });
-    var ticking = false;
     scroller.addEventListener('scroll', function () {
+        if (over.hidden) { return; }
+        // A scroll that the script did not make is the visitor's: the demo goes to that point.
+        if (Math.abs(scroller.scrollTop - pos) > 2) {
+            pos = scroller.scrollTop;
+            moved(700);
+        }
         if (!ticking) { ticking = true; window.requestAnimationFrame(function () { ticking = false; progress(); }); }
     }, { passive: true });
-    window.addEventListener('resize', function () { if (demo) { demo.resize(); progress(); } });
+    window.addEventListener('resize', function () {
+        if (!demo) { return; }
+        var q = Number(timeline.value) / 1000;
+        demo.resize();
+        setPos(q);
+    });
 })();
 
 // "In the yard, on your phone" on Home (templates/marketing/_on_the_move.html):
