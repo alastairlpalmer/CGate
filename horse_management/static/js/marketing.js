@@ -213,113 +213,215 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     });
 })();
 
-// "See it working" by role on Home (templates/marketing/_flow.html; your
-// request of 15 December 2026): three acts. 1, each role records; 2, the
-// work becomes charges and an owner update; 3, the invoices and the update
-// go out. The section stays at the top of the screen (CSS sticky) while the
-// visitor scrolls past it, about 4 screens (data-fl-len of each act). How
-// far the visitor has scrolled picks the act and moves its windows on;
-// scrolling up moves them back. Nothing moves by itself. Each window's
-// column has data-fl-steps; the scroll sets st-1, st-2 ... on it, and the
-// CSS shows each part from its step (data-fl-show) or until it
-// (data-fl-hide). On a wide screen an act's windows move at the same time;
-// under 1024px (.is-narrow) they show one at a time (data-col on the act).
-// A click (data-fl-tap) plays once, when the scroll goes forward past its
-// step. The stage is scaled (--fl-z) so that an act fits the screen. With
-// less motion asked for, or without the script, each act shows its last
-// step, one under the other.
+// "See it working" on Home: the feature tiles (templates/marketing/_tiles.html;
+// your request of 15 December 2026): a row of tiles, each over the edge of the one before.
+// The arrows move the row. A tile's button opens its demo over the page:
+// the full screen of the app (the demos of templates/marketing/see_it/,
+// with their steps from content.SCROLL_DEMOS), moved on by the scroll
+// inside the open demo, and back. Esc or the close button closes it, and
+// the focus goes back to the tile. With less motion asked for, the demo
+// shows its last step.
 (function () {
     'use strict';
-    var box = document.querySelector('[data-fl]');
-    if (!box || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { return; }
-    var track = box.querySelector('[data-fl-track]');
-    var pin = box.querySelector('[data-fl-pin]');
-    var wrap = box.querySelector('[data-fl-wrap]');
-    var stage = box.querySelector('[data-fl-stage]');
-    var labels = Array.prototype.slice.call(box.querySelectorAll('[data-fl-step]'));
-    var bars = Array.prototype.slice.call(box.querySelectorAll('[data-fl-bar]'));
-    var narrow = window.matchMedia('(max-width: 1023px)');
-    var acts = Array.prototype.slice.call(box.querySelectorAll('[data-fl-act]')).map(function (el) {
-        return {
-            el: el,
-            len: parseFloat(el.getAttribute('data-fl-len')) || 1,
-            cols: Array.prototype.slice.call(el.querySelectorAll('[data-fl-col]')).map(function (col) {
-                return { el: col, steps: parseInt(col.getAttribute('data-fl-steps'), 10) || 1, at: -1 };
-            })
-        };
-    });
-    var total = acts.reduce(function (sum, act) { return sum + act.len; }, 0);
-    box.style.setProperty('--fl-screens', String(total));
-    // On a phone one window shows at a time: the first, until the scroll moves on (so it can be measured).
-    acts.forEach(function (act) { act.el.setAttribute('data-col', '0'); });
-    box.classList.add('is-live');
+    var box = document.querySelector('[data-tl]');
+    if (!box) { return; }
+    var row = box.querySelector('[data-tl-row]');
+    var arrows = box.querySelector('[data-tl-arrows]');
+    var over = box.querySelector('[data-tl-over]');
+    var scroller = box.querySelector('[data-tl-scroll]');
+    var stage = box.querySelector('[data-tl-stage]');
+    var bar = box.querySelector('[data-tl-progress]');
+    var hint = box.querySelector('[data-tl-hint]');
+    var nextName = box.querySelector('[data-tl-next-name]');
+    var opens = Array.prototype.slice.call(box.querySelectorAll('[data-tl-open]'));
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var WIDE = 1280;
+    var HIGH = 836;
+    var demo = null;
+    var openIndex = -1;
+    var opener = null;
+    // The buttons that open a demo show only with the script.
+    box.classList.add('is-ready');
 
-    function tap(col, step) {
-        Array.prototype.forEach.call(col.el.querySelectorAll('[data-fl-tap="' + step + '"]'), function (el) {
-            el.classList.remove('is-tapped');
-            void el.offsetWidth;
-            el.classList.add('is-tapped');
-            window.setTimeout(function () { el.classList.remove('is-tapped'); }, 850);
+    // One demo: its screen, scaled to the window, and its steps.
+    function makeDemo(panel) {
+        var demo = panel.querySelector('[data-sd-demo]');
+        var data = panel.querySelector('script[type="application/json"]');
+        var win = panel.querySelector('[data-sd-window]');
+        var screen = panel.querySelector('[data-sd-screen]');
+        var pointer = panel.querySelector('[data-sd-pointer]');
+        if (!demo || !data || !win || !screen) { return null; }
+        var engine;
+        try { engine = JSON.parse(data.textContent); } catch (e) { return null; }
+        var steps = (engine.steps || []).slice().sort(function (a, b) { return a.at - b.at; });
+        var parts = engine.parts || {};
+        var names = {};
+        steps.forEach(function (step) {
+            (step.on || []).concat(step.off || []).forEach(function (name) { names[name] = true; });
         });
-    }
-    function setStep(col, step) {
-        if (step === col.at) { return; }
-        for (var k = 1; k <= 6; k += 1) { col.el.classList.toggle('st-' + k, k <= step); }
-        // A click plays only going forward, and not when the page opens part way.
-        if (col.at >= 0 && step > col.at) {
-            for (var s = col.at + 1; s <= step; s += 1) { tap(col, s); }
+        var shown = { cam: undefined, move: undefined, click: -1 };
+        var hot = null;
+        var tip = null;
+        var timer = 0;
+        // The ring that shows a click, on the screen where the pointer is.
+        var tap = document.createElement('span');
+        tap.className = 'sd-tap';
+        tap.setAttribute('aria-hidden', 'true');
+        screen.appendChild(tap);
+        demo.classList.add('has-screen');
+
+        function offset(el) {
+            var x = 0;
+            var y = 0;
+            while (el && el !== screen) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; }
+            return { x: x, y: y };
         }
-        col.at = step;
-    }
-    function stepAt(col, part) {
-        return Math.min(col.steps, Math.floor(part * (col.steps + 1)));
-    }
-    function fit() {
-        box.classList.toggle('is-narrow', narrow.matches);
-        var pad = window.getComputedStyle(wrap);
-        stage.style.setProperty('--fl-w', (wrap.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight)) + 'px');
-        var high = 0;
-        acts.forEach(function (act) { high = Math.max(high, act.el.offsetHeight); });
-        stage.style.setProperty('--fl-h', high + 'px');
-        // Smaller to fit the screen's height; never larger, so it keeps to the page's column.
-        var room = wrap.clientHeight - 12;
-        stage.style.setProperty('--fl-z', String(high > 0 ? Math.min(1, room / high) : 1));
-    }
-    function update() {
-        ticking = false;
-        var range = track.offsetHeight - pin.offsetHeight;
-        var done = range > 0 ? Math.min(1, Math.max(0, -track.getBoundingClientRect().top / range)) : 0;
-        if (done > 0.01) { box.classList.add('is-going'); }
-        var at = done * total;
-        var start = 0;
-        acts.forEach(function (act, i) {
-            var local = Math.min(1, Math.max(0, (at - start) / act.len));
-            var on = (at >= start && at < start + act.len) || (i === acts.length - 1 && at >= start);
-            var past = !on && at >= start + act.len;
-            act.el.classList.toggle('is-on', on);
-            act.el.classList.toggle('is-past', past);
-            act.el.classList.toggle('is-next', !on && !past);
-            if (labels[i]) { labels[i].classList.toggle('is-on', on); }
-            if (bars[i]) { bars[i].style.transform = 'scaleX(' + (past ? 1 : on ? local : 0) + ')'; }
-            var count = act.cols.length;
-            var shown = narrow.matches ? Math.min(count - 1, Math.floor(local * count)) : -1;
-            act.el.setAttribute('data-col', String(Math.max(0, shown)));
-            act.cols.forEach(function (col, n) {
-                var part = local;
-                if (shown >= 0) { part = n < shown ? 1 : n > shown ? 0 : local * count - shown; }
-                setStep(col, past ? col.steps : stepAt(col, part));
+        function camera(name) {
+            var w = win.clientWidth;
+            var h = win.clientHeight;
+            if (!w || !h) { return; }
+            var r = w >= 600 || !parts[name] ? [0, 0, WIDE, HIGH] : parts[name];
+            var z = Math.min(w / r[2], h / r[3]);
+            var x = (w - r[2] * z) / 2 - r[0] * z;
+            var y = (h - r[3] * z) / 2 - r[1] * z;
+            // Never past the edge of the screen; in the middle if it is smaller than the window.
+            x = WIDE * z <= w ? (w - WIDE * z) / 2 : Math.min(0, Math.max(w - WIDE * z, x));
+            y = HIGH * z <= h ? (h - HIGH * z) / 2 : Math.min(0, Math.max(h - HIGH * z, y));
+            demo.style.setProperty('--z', String(z));
+            demo.style.setProperty('--x', x + 'px');
+            demo.style.setProperty('--y', y + 'px');
+        }
+        function point(name) {
+            if (hot) { hot.classList.remove('is-hot'); hot = null; }
+            var el = name && demo.querySelector('[data-sd-at="' + name + '"]');
+            if (!pointer) { return; }
+            pointer.classList.toggle('is-off', !el);
+            if (!el) { return; }
+            var o = offset(el);
+            tip = { x: o.x + el.offsetWidth / 2, y: o.y + el.offsetHeight / 2 };
+            // The tip of the 48px arrow is 8px right of and 5px below its corner.
+            pointer.style.setProperty('--px', (tip.x - 8) + 'px');
+            pointer.style.setProperty('--py', (tip.y - 5) + 'px');
+            el.classList.add('is-hot');
+            hot = el;
+        }
+        // A click: the ring grows from the tip, the pointer presses and the part flashes.
+        // It plays in full (about 0.8 s), however fast the visitor scrolls.
+        function press() {
+            if (!tip || still) { return; }
+            tap.style.left = tip.x + 'px';
+            tap.style.top = tip.y + 'px';
+            demo.classList.remove('is-click');
+            void demo.offsetWidth;
+            demo.classList.add('is-click');
+            var part = hot;
+            if (part) {
+                part.classList.remove('is-pressed');
+                void part.offsetWidth;
+                part.classList.add('is-pressed');
+            }
+            window.clearTimeout(timer);
+            timer = window.setTimeout(function () {
+                demo.classList.remove('is-click');
+                if (part) { part.classList.remove('is-pressed'); }
+            }, 850);
+        }
+        function render(q) {
+            var on = {};
+            var cam = engine.start || 'start';
+            var move = null;
+            var click = -1;
+            steps.forEach(function (step) {
+                if (step.at > q) { return; }
+                (step.on || []).forEach(function (name) { on[name] = true; });
+                (step.off || []).forEach(function (name) { on[name] = false; });
+                if (step.cam) { cam = step.cam; }
+                if ('move' in step) { move = step.move; }
+                if (step.click) { click = step.at; }
             });
-            start += act.len;
-        });
+            Object.keys(names).forEach(function (name) { demo.classList.toggle(name, !!on[name]); });
+            if (cam !== shown.cam) { shown.cam = cam; camera(cam); }
+            var moved = move !== shown.move;
+            if (moved) { shown.move = move; point(move); }
+            // Only a click that the scroll goes past, down the page; none when it goes back up.
+            if (click !== shown.click) {
+                if (click > shown.click) {
+                    // When the pointer has just moved, the click waits until it gets there.
+                    if (moved && move) { window.setTimeout(press, 400); } else { press(); }
+                }
+                shown.click = click;
+            }
+        }
+        return { render: render, resize: function () { camera(shown.cam); } };
     }
+
+    // The arrows: one tile at a time.
+    if (arrows && row) {
+        arrows.hidden = false;
+        var step = function (dir) {
+            var tile = row.querySelector('[data-tl-tile]');
+            row.scrollBy({ left: dir * (tile ? tile.offsetWidth - 16 : 280), behavior: still ? 'auto' : 'smooth' });
+        };
+        box.querySelector('[data-tl-prev]').addEventListener('click', function () { step(-1); });
+        box.querySelector('[data-tl-next]').addEventListener('click', function () { step(1); });
+    }
+    function progress() {
+        var room = scroller.scrollHeight - scroller.clientHeight;
+        var q = still ? 1 : (room > 0 ? Math.min(1, Math.max(0, scroller.scrollTop / room)) : 1);
+        if (demo) { demo.render(q); }
+        if (bar) { bar.style.transform = 'scaleX(' + q + ')'; }
+        if (hint) { hint.hidden = q > 0.02; }
+    }
+    function open(i) {
+        var button = opens[i];
+        var tile = button.closest('[data-tl-tile]');
+        var tpl = tile.querySelector('template[data-tl-demo]');
+        stage.innerHTML = '';
+        stage.appendChild(document.importNode(tpl.content, true));
+        box.querySelector('[data-tl-title]').textContent = button.getAttribute('data-title');
+        box.querySelector('[data-tl-line]').textContent = button.getAttribute('data-line');
+        var next = opens[(i + 1) % opens.length];
+        nextName.textContent = next.getAttribute('data-title');
+        openIndex = i;
+        over.hidden = false;
+        document.documentElement.classList.add('tl-lock');
+        scroller.scrollTop = 0;
+        demo = makeDemo(stage);
+        if (demo) { demo.resize(); }
+        progress();
+        box.querySelector('[data-tl-close]').focus();
+    }
+    function close() {
+        over.hidden = true;
+        document.documentElement.classList.remove('tl-lock');
+        stage.innerHTML = '';
+        demo = null;
+        if (opener) { opener.focus(); }
+    }
+    opens.forEach(function (button, i) {
+        button.addEventListener('click', function () { opener = button; open(i); });
+    });
+    box.querySelector('[data-tl-close]').addEventListener('click', close);
+    box.querySelector('[data-tl-go-next]').addEventListener('click', function () {
+        opener = opens[(openIndex + 1) % opens.length];
+        open((openIndex + 1) % opens.length);
+    });
+    over.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { close(); }
+        // Keep the focus inside the open demo.
+        if (e.key === 'Tab') {
+            var parts = over.querySelectorAll('button');
+            var first = parts[0];
+            var last = parts[parts.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+    });
     var ticking = false;
-    function onScroll() {
-        if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', function () { fit(); onScroll(); });
-    fit();
-    update();
+    scroller.addEventListener('scroll', function () {
+        if (!ticking) { ticking = true; window.requestAnimationFrame(function () { ticking = false; progress(); }); }
+    }, { passive: true });
+    window.addEventListener('resize', function () { if (demo) { demo.resize(); progress(); } });
 })();
 
 // "In the yard, on your phone" on Home (templates/marketing/_on_the_move.html):
