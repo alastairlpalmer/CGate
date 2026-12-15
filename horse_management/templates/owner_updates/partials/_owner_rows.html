@@ -1,0 +1,70 @@
+{% load owner_pictures %}
+{% comment %}
+The owners of Updates, owner first, each with their horses beneath
+(owner_updates.views.inbox). A click on an owner, or on one of their
+horses, opens the owner's workspace in the pane (js/split_view.js); a
+click on a horse also takes the pane to that horse
+(js/owner_updates_page.js). A horse with two owners is under each.
+Context: rows, filters, show, can_send, ready_total, stale_days.
+{% endcomment %}
+<div id="updates-list-inner" class="space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+        <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="update-filters">
+            {% for f in filters %}
+            <a href="{{ f.url }}" class="chip shrink-0{% if f.on %} chip-on{% endif %}"{% if f.on %} aria-current="true"{% endif %}>{{ f.label }}<span class="ml-1.5 tabular-nums opacity-70">{{ f.count }}</span></a>
+            {% endfor %}
+        </nav>
+        {% if can_send and ready_total %}
+        <form method="post" action="{% url 'owner_updates:send_all' %}" class="ml-auto">{% csrf_token %}
+            <button type="submit" class="btn-primary btn-sm" data-testid="send-all"
+                    title="Every update that is ready, to every owner: one email each">Send all ready ({{ ready_total }})</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if rows %}
+    <ul class="card overflow-hidden divide-y divide-light-sage" data-testid="update-owners">
+        {% for row in rows %}
+        <li class="list-card block" data-split-row data-split-pk="{{ row.owner.pk }}" data-testid="update-owner-row">
+            <div class="flex items-center gap-3 min-w-0">
+                {% owner_picture row.owner 'sm' %}
+                <a href="{% url 'owner_updates:owner_work' row.owner.pk %}" class="link font-medium tap-pad truncate" data-split-link>{{ row.owner.name }}</a>
+                <span class="ml-auto flex items-center gap-1.5 shrink-0">
+                    {% if row.word_count %}<span class="badge-warning tabular-nums" title="Updates that need your word first">{{ row.word_count }} need{{ row.word_count|pluralize:"s," }} your word</span>{% endif %}
+                    {% with n=row.ready|length %}{% if n %}<span class="badge-success tabular-nums" title="In their email when you send">{{ n }} ready</span>{% endif %}{% endwith %}
+                </span>
+            </div>
+            {# The horses line up under the name: a spacer as wide as the picture. #}
+            <div class="mt-1 flex gap-3">
+            <span class="w-8 shrink-0" aria-hidden="true"></span>
+            <ul class="flex-1 min-w-0 space-y-1">
+                {% if row.note %}
+                <li class="flex items-center justify-between gap-2 text-sm" data-focus-part="note">
+                    <span class="truncate text-charcoal">Note to {{ row.owner.name }}</span>
+                    {% if row.note.can_send %}<span class="badge-success whitespace-nowrap">Ready</span>{% else %}<span class="badge-neutral whitespace-nowrap">Started</span>{% endif %}
+                </li>
+                {% endif %}
+                {% for line in row.horses %}
+                <li class="flex items-center justify-between gap-2 text-sm" data-focus-part="horse-{{ line.horse.pk }}">
+                    <span class="truncate text-charcoal">{{ line.horse.name }}{% if line.co_owners %} <span class="text-xs text-sage" title="Also goes to {% for o in line.co_owners %}{% if not forloop.first %}, {% endif %}{{ o.name }}{% endfor %}">+{{ line.co_owners|length }} owner{{ line.co_owners|length|pluralize }}</span>{% endif %}</span>
+                    {% include 'owner_updates/partials/_state.html' %}
+                </li>
+                {% endfor %}
+            </ul>
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif show == 'todo' %}
+    <div class="card p-4 text-sm text-sage space-y-3" data-testid="nothing-to-do">
+        <p>Nothing to do: every owner has had their news in the last {{ stale_days }} days. The weekly updates are drafted on Friday morning.</p>
+        {% if can_send %}
+        <form method="post" action="{% url 'owner_updates:draft_now' %}">{% csrf_token %}
+            <button type="submit" class="btn-secondary btn-sm" data-testid="draft-now">Draft this week's updates now</button>
+        </form>
+        {% endif %}
+    </div>
+    {% else %}
+    <p class="card p-4 text-sm text-sage">No owner here. <a href="{% url 'owner_updates:inbox' %}?show=all" class="link">Show all owners</a>.</p>
+    {% endif %}
+</div>

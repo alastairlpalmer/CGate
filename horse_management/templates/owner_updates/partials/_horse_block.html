@@ -1,0 +1,47 @@
+{% comment %}
+One horse in an owner's workspace: who else gets its update, when the
+last one went, and its update, to read or to change in place. Swapped
+whole after each change (owner_updates.views._horse_block), so its badge
+and the number on Send are right. Context: owner, line
+(workspace.HorseLine), editing (the update with its form open) and
+form, saved (the pk just saved), can_send, address, stale_days;
+block_oob (an answer of its own: the toasts and the Send form go with it).
+{% endcomment %}
+<article id="update-horse-{{ line.horse.pk }}" class="rounded-card border border-light-sage bg-white"
+         data-horse-card="{{ line.horse.pk }}" data-testid="update-horse">
+    <header class="flex items-start justify-between gap-2 px-3 py-2 border-b border-light-sage">
+        <div class="min-w-0">
+            <h3 class="font-semibold text-charcoal"><a href="{% url 'horse_detail' line.horse.pk %}" class="hover:text-forest">{{ line.horse.name }}</a></h3>
+            <p class="text-xs text-sage">
+                {% if line.co_owners %}<span data-testid="co-owners">Also goes to {% for o in line.co_owners %}{% if not forloop.first %}{% if forloop.last %} and {% else %}, {% endif %}{% endif %}{{ o.name }}{% endfor %}</span> · {% endif %}
+                {% if line.last_sent %}Last sent {{ line.last_sent|date:"j M" }}{% else %}No update sent yet{% endif %}
+            </p>
+        </div>
+        {% include 'owner_updates/partials/_state.html' %}
+    </header>
+    <div class="divide-y divide-light-sage">
+        {% for u in line.updates %}
+        {% if editing and editing.pk == u.pk %}
+        {% include 'owner_updates/partials/_update_form.html' %}
+        {% else %}
+        {% include 'owner_updates/partials/_update_view.html' %}
+        {% endif %}
+        {% empty %}
+        <div class="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <p class="text-sm text-sage">No update waiting{% if line.state == 'stale' %}: {{ owner.name }} has had no news of {{ line.horse.name }} for {{ stale_days }} days or more{% endif %}.</p>
+            {% if can_send %}
+            <form method="post" action="{% url 'owner_updates:owner_start' owner.pk line.horse.pk %}"
+                  hx-post="{% url 'owner_updates:owner_start' owner.pk line.horse.pk %}" hx-target="#update-horse-{{ line.horse.pk }}"
+                  hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+                {% csrf_token %}
+                <button type="submit" class="{% if line.state == 'stale' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" data-testid="start-update">Start update</button>
+            </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</article>
+{% if block_oob %}
+{% include 'owner_updates/partials/_send_form.html' with oob=True %}
+{% include 'includes/_toasts_oob.html' %}
+{% endif %}

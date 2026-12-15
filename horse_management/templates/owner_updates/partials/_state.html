@@ -1,0 +1,10 @@
+{% comment %}
+What one horse's update needs, as a badge (owner_updates.workspace.state_of).
+Context: line (workspace.HorseLine), stale_days.
+{% endcomment %}
+{% if line.state == 'word' %}<span class="badge-warning whitespace-nowrap">Needs your word</span>
+{% elif line.state == 'ready' %}<span class="badge-success whitespace-nowrap">Ready</span>
+{% elif line.state == 'draft' %}<span class="badge-neutral whitespace-nowrap">Started</span>
+{% elif line.state == 'queued' %}<span class="badge-info whitespace-nowrap">Goes at {{ line.goes_at|time:"H:i" }}</span>
+{% elif line.state == 'stale' %}<span class="text-xs font-medium text-saddle whitespace-nowrap">{% if line.last_sent %}No news since {{ line.last_sent|date:"j M" }}{% else %}No update yet{% endif %}</span>
+{% else %}<span class="text-xs text-sage whitespace-nowrap">Sent {{ line.last_sent|date:"j M" }}</span>{% endif %}

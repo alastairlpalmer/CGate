@@ -1,0 +1,11 @@
+{% comment %}
+One photo of the horse in an update's form: ticked, it goes with the
+update. Also the answer to a photo sent from the form (views.update_photo).
+Context: photo, checked.
+{% endcomment %}
+<label class="relative block cursor-pointer" data-photo-tile>
+    <input type="checkbox" name="photos" value="{{ photo.pk }}" class="peer sr-only"{% if checked %} checked{% endif %}>
+    <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:photo }}"
+         class="w-full aspect-square rounded-md object-cover ring-2 ring-transparent opacity-60 peer-checked:opacity-100 peer-checked:ring-forest peer-focus-visible:ring-forest/50" loading="lazy">
+    <span class="absolute bottom-1 left-1 rounded bg-white/90 px-1 text-[11px] text-charcoal">{{ photo.get_category_display }}</span>
+</label>

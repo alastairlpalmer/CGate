@@ -247,10 +247,14 @@ def _names(names):
 _ORDER = {'note': 0, 'news': 1}
 
 
-def email_items(owner, updates):
+def email_items(owner, updates, preview=False):
     """The sections of one owner's email, in order. Each is
     {update, title, horses, links [{horse, url}], photos}. The updates of
-    one batch (a quick message about several horses) make one section."""
+    one batch (a quick message about several horses) make one section.
+
+    ``preview``: for the yard to see the email before it goes. No link is
+    made or kept open (a link goes to the owner), and each photo has the
+    address of its small copy on this site (``item['inline']``)."""
     items, by_batch = [], {}
     for update in sorted(updates, key=lambda u: (_ORDER.get(u.kind, 2), u.horse.name if u.horse_id else '')):
         if update.batch and update.horse_id and update.batch in by_batch:
@@ -268,16 +272,20 @@ def email_items(owner, updates):
             item['title'] = f'{_names(h.name for h in item["horses"])}: news from the yard'
         else:
             item['title'] = update.title
-        item['links'] = [{'horse': horse, 'url': link_url(link_for(horse, owner))} for horse in item['horses']]
+        item['links'] = [{'horse': horse, 'url': '#' if preview else link_url(link_for(horse, owner))}
+                         for horse in item['horses']]
         # A batch has the same photos on each horse: the first one's.
         item['photos'] = list(update.photos.all()[:EMAIL_PHOTOS])
+        if preview:
+            item['inline'] = [{'photo': photo, 'src': (photo.thumb or photo.image).url} for photo in item['photos']]
     # A note or yard news with a voice note: the owner listens on the page
     # of one of their horses, where it shows too.
     first = next((h for item in items for h in item['horses']), None)
     for item in items:
         if not item['horses'] and item['update'].voice_note:
             horse = first or _a_horse_of(owner)
-            item['links'] = [{'horse': horse, 'url': link_url(link_for(horse, owner))}] if horse else []
+            url = '#' if preview else (link_url(link_for(horse, owner)) if horse else '')
+            item['links'] = [{'horse': horse, 'url': url}] if horse else []
     return items
 
 

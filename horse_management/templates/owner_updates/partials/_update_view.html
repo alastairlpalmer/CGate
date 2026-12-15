@@ -1,0 +1,66 @@
+{% comment %}
+One update in the workspace, to read: what the owner gets. Context: u,
+owner, line, can_send, address, saved (_horse_block.html).
+{% endcomment %}
+<div class="px-3 py-3 space-y-2" data-testid="update-view" data-update="{{ u.pk }}">
+    <div class="flex flex-wrap items-center gap-2 text-xs text-sage">
+        <span class="badge-neutral">{{ u.get_kind_display }}</span>
+        {% if u.kind == 'weekly' and u.period_end %}<span>The week to {{ u.period_end|date:"j M" }}</span>{% endif %}
+        {% if u.batch %}<span title="One message about more than one horse">Sent with other horses</span>{% endif %}
+        {% if saved == u.pk %}<span class="font-medium text-forest" role="status" data-testid="saved">Saved</span>{% endif %}
+    </div>
+
+    {% if u.needs_word %}
+    <div class="alert-warning" role="note" data-testid="needs-word">
+        <p class="text-sm"><span class="font-medium">Needs your word first:</span> {{ u.held_for|join:"; " }}.</p>
+    </div>
+    {% endif %}
+
+    {% if u.summary %}<p class="text-sm text-charcoal whitespace-pre-line">{{ u.summary }}</p>{% endif %}
+    {% if u.comment %}
+    <div><p class="text-xs font-medium text-sage">From the yard</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.comment }}</p></div>
+    {% endif %}
+    {% if u.plans %}
+    <div><p class="text-xs font-medium text-sage">Plans</p><p class="text-sm text-charcoal whitespace-pre-line">{{ u.plans }}</p></div>
+    {% endif %}
+    {% if not u.has_text %}<p class="text-sm text-sage">Nothing written yet.</p>{% endif %}
+
+    {% with photos=u.photos.all %}
+    {% if photos or u.voice_note %}
+    <div class="flex flex-wrap items-center gap-2" data-testid="update-view-photos">
+        {% for photo in photos %}
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="w-16 h-16 rounded-md object-cover" loading="lazy">
+        {% endfor %}
+        {% if u.voice_note %}<span class="badge-neutral">Voice note</span>{% endif %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    {% if can_send %}
+    <div class="flex flex-wrap items-center gap-2 pt-1">
+        <a href="{% url 'owner_updates:edit' u.pk %}"
+           hx-get="{% url 'owner_updates:card' u.pk %}?for={{ owner.pk }}&amp;edit=1" hx-target="#update-horse-{{ line.horse.pk }}"
+           hx-select="unset" hx-swap="outerHTML" hx-push-url="false"
+           class="{% if u.needs_word or not u.has_text %}btn-primary{% else %}btn-secondary{% endif %} btn-sm" data-testid="add-word">
+            {% if u.needs_word %}Add your word{% else %}Add a word, plans, photos{% endif %}
+        </a>
+        {% if u.share %}
+        <textarea id="share-update-{{ u.pk }}" hidden readonly>{{ u.share }}</textarea>
+        <button type="button" class="btn-secondary btn-sm" data-share-text="#share-update-{{ u.pk }}" data-share-title="{{ u.title }}">Share from phone</button>
+        <form method="post" action="{% url 'owner_updates:shared' u.pk %}"
+              hx-post="{% url 'owner_updates:card' u.pk %}" hx-target="#update-horse-{{ line.horse.pk }}"
+              hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+            {% csrf_token %}<input type="hidden" name="do" value="shared"><input type="hidden" name="for" value="{{ owner.pk }}">
+            <button type="submit" class="link text-sm tap-pad">I shared it</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'owner_updates:skip' u.pk %}" class="ml-auto"
+              hx-post="{% url 'owner_updates:card' u.pk %}" hx-target="#update-horse-{{ line.horse.pk }}"
+              hx-select="unset" hx-swap="outerHTML" hx-push-url="false"
+              hx-confirm="Skip this update? {{ line.horse.name }}'s owners do not get it.">
+            {% csrf_token %}<input type="hidden" name="do" value="skip"><input type="hidden" name="for" value="{{ owner.pk }}">
+            <button type="submit" class="link text-sm text-sage tap-pad" data-testid="skip">Skip</button>
+        </form>
+    </div>
+    {% endif %}
+</div>

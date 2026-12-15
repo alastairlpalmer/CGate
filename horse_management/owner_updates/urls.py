@@ -13,6 +13,13 @@ urlpatterns = [
     path('updates/<int:pk>/send/', views.send_one, name='send'),
     path('updates/<int:pk>/skip/', views.skip, name='skip'),
     path('updates/<int:pk>/shared/', views.shared, name='shared'),
+    # The workspace of one owner, in the right-hand pane of Updates.
+    path('updates/<int:pk>/card/', views.update_card, name='card'),
+    path('updates/<int:pk>/photos/', views.update_photo, name='photo'),
+    path('updates/owners/<int:owner_pk>/', views.owner_work, name='owner_work'),
+    path('updates/owners/<int:owner_pk>/note-card/', views.owner_note_card, name='owner_note_card'),
+    path('updates/owners/<int:owner_pk>/horses/<int:horse_pk>/start/', views.owner_start, name='owner_start'),
+    path('updates/owners/<int:owner_pk>/email/', views.owner_email, name='owner_email'),
     path('updates/races/', views.races, name='races'),
     path('updates/races/add/', views.race_form, name='race_add'),
     path('updates/races/<int:pk>/', views.race_form, name='race_edit'),

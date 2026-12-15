@@ -19,7 +19,7 @@ their horses; an owner of several of them gets the message once.
         <div class="px-4 py-3 space-y-4" x-data="{ about: '{{ form.about.value|default:'horses' }}' }">
             <fieldset>
                 <legend class="block text-sm font-medium text-charcoal">{{ form.about.label }}</legend>
-                <div class="mt-1 flex flex-wrap gap-x-5" data-testid="quick-about">
+                <div class="mt-1 flex flex-wrap gap-x-4" data-testid="quick-about">
                     {% for option in form.about %}
                     <label class="flex items-center gap-2 min-h-[44px] cursor-pointer text-sm text-charcoal">
                         <input type="radio" name="{{ option.data.name }}" value="{{ option.data.value }}" class="w-4 h-4 accent-forest" x-model="about"{% if option.data.selected %} checked{% endif %}>
@@ -50,7 +50,7 @@ their horses; an owner of several of them gets the message once.
             {% include 'includes/form_field.html' with field=form.voice_note %}
         </div>
         <div class="form-footer">
-            <button type="submit" name="then" value="draft" class="btn-secondary" data-testid="quick-draft">Save to Ready to send</button>
+            <button type="submit" name="then" value="draft" class="btn-secondary" data-testid="quick-draft">Save as a draft</button>
             <button type="submit" class="btn-primary" data-testid="quick-send">Send now</button>
         </div>
     </form>

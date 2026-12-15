@@ -1,0 +1,5 @@
+{% comment %}
+The messages of the view, for an htmx answer that changes part of a page
+(the workspace of Updates): htmx puts them in the page's toasts.
+{% endcomment %}
+{% if messages %}<div id="toast-container" hx-swap-oob="innerHTML">{% include 'includes/_toasts.html' %}</div>{% endif %}

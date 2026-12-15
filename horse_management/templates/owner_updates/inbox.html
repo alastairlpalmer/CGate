@@ -1,85 +1,61 @@
 {% extends 'base.html' %}
+{% load cache_bust %}
 
 {% block title %}Owner updates - Cgate{% endblock %}
 
 {% block content %}
 {% comment %}
-Ready to send (docs/OWNER_UPDATES.md, stage 1). The app drafts an update
-for each horse every week, and when a race entry changes. The yard reads
-them, adds its own word, plans and photos, and sends: one email for each
-owner, all their horses in it. An update with a vet visit, a new
-condition, a large cost or a non-runner waits for a personal word.
+Updates, owner first (docs/OWNER_UPDATES.md, "By owner"). Each owner,
+with their horses beneath and what each horse's update needs. Pick an
+owner: their workspace opens in the right-hand pane (a sheet on a phone).
+There the yard adds its word, plans and photos to each horse, in place,
+and sends the owner's email, or looks at it first.
+
+The list keeps itself up to date: a change in the pane says
+`updates:changed`, and #updates-refresh reads the list again. The pane is
+not read again, so a form open in it stays as it is.
 {% endcomment %}
-<div class="space-y-4 max-w-4xl">
+<div class="space-y-4" data-page-script="{% static_v 'js/owner_updates_page.js' %}" data-testid="updates-page">
     {% include 'owner_updates/_head.html' %}
-    <p class="text-sm text-sage">Read, add your word, send. Every owner of a horse gets its update; each owner's updates are in their panel too.</p>
 
     {% if in_quiet_hours %}
     <p class="alert-info" role="note">Quiet hours ({{ quiet_hours }}). What you send now goes when they end.</p>
     {% endif %}
 
-    {% if held %}
-    <section class="card" aria-labelledby="held-title" data-testid="held">
-        <div class="section-header">
-            <h2 id="held-title" class="section-title">Needs your word ({{ held|length }})</h2>
-        </div>
+    {% if news_cards %}
+    <section class="card" aria-labelledby="news-title" data-testid="news">
+        <div class="section-header"><h2 id="news-title" class="section-title">Yard news ({{ news_cards|length }})</h2></div>
         <ul class="divide-y divide-light-sage">
-            {% for card in held %}{% include 'owner_updates/partials/_card.html' %}{% endfor %}
+            {% for card in news_cards %}{% include 'owner_updates/partials/_card.html' %}{% endfor %}
         </ul>
     </section>
     {% endif %}
 
-    <section class="card" aria-labelledby="ready-title" data-testid="ready">
-        <div class="section-header">
-            <h2 id="ready-title" class="section-title">Ready to send ({{ ready|length }})</h2>
-            {% if can_send and ready %}
-            <form method="post" action="{% url 'owner_updates:send_all' %}">{% csrf_token %}
-                <button type="submit" class="btn-primary btn-sm" data-testid="send-all">Send all ({{ ready|length }})</button>
-            </form>
-            {% endif %}
-        </div>
-        {% if ready %}
-        <ul class="divide-y divide-light-sage">
-            {% for card in ready %}{% include 'owner_updates/partials/_card.html' %}{% endfor %}
-        </ul>
-        {% else %}
-        <div class="p-4 text-sm text-sage space-y-3">
-            <p>Nothing is ready to send. The weekly updates are drafted on Friday morning.</p>
+    <div class="split-view" data-split-view data-split-pane="update-preview"
+         data-preview-url="{% url 'owner_updates:owner_work' 0 %}"
+         data-resize-host="owner-updates" data-resize-var="--split-pane-w"
+         data-resize-panel="#update-preview" data-resize-side="right"
+         data-resize-min="384" data-resize-min-other="400" data-resize-gap="16"
+         style="--split-pane-default: 40rem">
+        <div class="split-view-main">
+            <div hidden id="updates-refresh" hx-get="{{ request.get_full_path }}" hx-trigger="updates:changed from:body"
+                 hx-target="#updates-list" hx-select="#updates-list-inner" hx-swap="innerHTML" hx-push-url="false"></div>
+            <div id="updates-list" data-testid="updates-list">
+                {% include 'owner_updates/partials/_owner_rows.html' %}
+            </div>
             {% if can_send %}
-            <form method="post" action="{% url 'owner_updates:draft_now' %}">{% csrf_token %}
-                <button type="submit" class="btn-secondary btn-sm" data-testid="draft-now">Draft this week's updates now</button>
-            </form>
+            <p class="mt-3 text-sm text-sage">
+                Yard news goes to every owner: <a href="{% url 'owner_updates:quick' %}?about=everyone" class="link">write yard news</a>.
+                {% if queued %}{{ queued }} update{{ queued|pluralize }} wait{{ queued|pluralize:"s," }} for the morning.{% endif %}
+            </p>
             {% endif %}
         </div>
-        {% endif %}
-    </section>
-
-    {% if queued %}
-    <section class="card" aria-labelledby="queued-title">
-        <div class="section-header"><h2 id="queued-title" class="section-title">Waiting for the morning ({{ queued|length }})</h2></div>
-        <ul class="divide-y divide-light-sage text-sm">
-            {% for u in queued %}<li class="px-4 py-2">{% if u.horse_id %}{{ u.horse.name }}{% elif u.is_note %}Note to {{ u.owner.name }}{% else %}Yard news{% endif %} <span class="text-sage">goes at {{ u.send_after|time:"H:i" }}</span></li>{% endfor %}
-        </ul>
-    </section>
-    {% endif %}
-
-    {% if stale %}
-    <section class="card" aria-labelledby="stale-title" data-testid="stale">
-        <div class="section-header"><h2 id="stale-title" class="section-title">No update for {{ stale_days }} days</h2></div>
-        <ul class="divide-y divide-light-sage text-sm">
-            {% for horse, last in stale %}
-            <li class="px-4 py-2 flex items-center justify-between gap-2">
-                <span>{{ horse.name }} <span class="text-sage">{% if last %}last {{ last|date:"j M" }}{% else %}never{% endif %}</span></span>
-                {% if can_send %}<a href="{% url 'owner_updates:quick' %}?horse={{ horse.pk }}" class="link tap-pad">Quick update</a>{% endif %}
-            </li>
-            {% endfor %}
-        </ul>
-    </section>
-    {% endif %}
+        {% include 'includes/_split_pane.html' with pane_id='update-preview' noun='owner' %}
+    </div>
 
     {% if recent %}
-    <section class="card" aria-labelledby="recent-title">
-        <div class="section-header"><h2 id="recent-title" class="section-title">Sent</h2></div>
+    <details class="card" data-testid="recent">
+        <summary class="section-header cursor-pointer"><span class="section-title">Sent lately ({{ recent|length }})</span></summary>
         <ul class="divide-y divide-light-sage text-sm">
             {% for u in recent %}
             <li class="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
@@ -88,7 +64,7 @@ condition, a large cost or a non-runner waits for a personal word.
             </li>
             {% endfor %}
         </ul>
-    </section>
+    </details>
     {% endif %}
 </div>
 {% endblock %}

@@ -1,0 +1,18 @@
+{% comment %}
+Send the owner's email: their note and their horses' updates that are
+ready. A horse's update goes to its co-owners too, each in their own
+email. After a change to one horse, the answer carries this form again
+(oob) so the number is right. Context: owner, row, address, oob.
+{% endcomment %}
+{% with n=row.ready|length %}
+<form id="update-send-{{ owner.pk }}" method="post" action="{% url 'owner_updates:owner_send' owner.pk %}"
+      hx-post="{% url 'owner_updates:owner_send' owner.pk %}" hx-target="#update-preview-body"
+      hx-select="#update-preview-content" hx-swap="innerHTML" hx-push-url="false"
+      data-owner-send{% if oob %} hx-swap-oob="true"{% endif %}>
+    {% csrf_token %}
+    <button type="submit" class="btn-primary" data-testid="owner-send"{% if not n or not address %} disabled{% endif %}
+            title="{% if not address %}No email that works: share each update from your phone{% else %}A horse's update goes to its co-owners too{% endif %}">
+        {% if not n %}Nothing ready to send{% elif address %}Send {{ owner.name }}'s email ({{ n }}){% else %}No email to send to{% endif %}
+    </button>
+</form>
+{% endwith %}
