@@ -256,7 +256,7 @@ FEATURE_TILES = {
 # opens the Features page. Owners and Charge tracking each open a demo in parts.
 TILES = {
     'heading': 'See each part working',
-    'lead': 'Pick a part of Cgate. It opens a short demo of the app.',
+    'lead': 'Pick a part of Cgate. It plays a short demo of the app.',
     'tiles': [
         {**FEATURE_TILES['horses'], 'key': 'horses'},
         {**FEATURE_TILES['locations'], 'key': 'locations'},
@@ -282,7 +282,7 @@ FEATURES_PAGE = {
     'description': 'See each part of Cgate working: horses, stables and fields, health and feed, owners and owner '
                    'updates, extras, invoices and Xero, and staff and the rota.',
     'heading': 'See each part of Cgate working',
-    'lead': 'Pick a part. It opens a short demo of the app.',
+    'lead': 'Pick a part. It plays a short demo of the app.',
     'og_image': 'marketing/og/yard.jpg',
     'og_image_alt': 'Cgate features: the Locations screen, in an example yard.',
     'parts': [

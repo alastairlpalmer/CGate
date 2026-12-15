@@ -1,11 +1,14 @@
 {% comment %}
 The open demo of a feature tile (_tile.html), over the page: the full
-screen of the app, moved on by the scroll inside it (js/marketing.js,
-"Feature tiles"). A demo in parts has a chip for each part. "Watch the full
+screen of the app. It plays on its own (js/marketing.js, "Feature tiles";
+your request of 15 December 2026). The scroll is the time in the demo:
+scroll down to speed it up, up to go back, and it plays on from there. The
+timeline goes to any point (← and → go a step back or on). A demo in parts
+has a chip for each part, and plays on into the next part. "Watch the full
 video" shows when the part is cut from a full film that is on line. "Next"
 goes to the next part, then to the next tile. Esc or ✕ closes it.
 {% endcomment %}
-<div class="tl-over" role="dialog" aria-modal="true" aria-labelledby="tl-over-title" data-tl-over hidden>
+<div class="tl-over" role="dialog" aria-modal="true" aria-labelledby="tl-over-title" aria-describedby="tl-over-hint" data-tl-over hidden>
     <div class="tl-over-scroll" data-tl-scroll>
         <div class="tl-over-track" data-tl-track>
             <div class="tl-over-pin">
@@ -19,8 +22,16 @@ goes to the next part, then to the next tile. Esc or ✕ closes it.
                 </div>
                 <div class="tl-over-stage sd is-ready" data-tl-stage></div>
                 <div class="tl-over-foot">
-                    <span class="tl-over-progress" aria-hidden="true"><i data-tl-progress></i></span>
-                    <span class="tl-over-hint" data-tl-hint>Scroll to see each step</span>
+                    <button type="button" class="tl-play" data-tl-play aria-label="Pause the demo">
+                        <svg class="tl-play-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+                        <svg class="tl-play-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+                        <svg class="tl-play-again" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+                    </button>
+                    <input type="range" class="tl-time" min="0" max="1000" step="1" value="0" aria-label="Where the demo is" data-tl-time>
+                    <p id="tl-over-hint" class="tl-over-hint">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg>
+                        <span class="tl-hint-wheel">Scroll to speed up or go back</span><span class="tl-hint-touch">Swipe to speed up or go back</span>
+                    </p>
                     <a class="tl-over-film" href="#" target="_blank" rel="noopener" data-tl-film hidden>Watch the full video</a>
                     <button type="button" class="tl-over-next" data-tl-go-next>Next: <span data-tl-next-name></span> {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</button>
                 </div>

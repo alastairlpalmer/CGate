@@ -378,7 +378,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
    15 December 2026): side by
    side, each over the edge of the one before, as on notion.com. A tile
    opens wider on hover or focus. Its button opens the demo over the page
-   (.tl-over): the full screen of the app, moved on by the scroll inside it. */
+   (.tl-over): the full screen of the app. It plays on its own; the scroll inside it speeds it up or takes it
+   back (15 December 2026). */
 .tl { padding: 4rem 0 3rem; }
 @media (min-width: 640px) { .tl { padding: 6rem 0 4rem; } }
 .tl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 2rem; }
@@ -452,7 +453,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-chip { min-height: 2.25rem; border-radius: 99px; padding: 0 .875rem; font-size: .875rem; font-weight: 600; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .35); }
 .tl-chip:hover { box-shadow: inset 0 0 0 1.5px #fff; }
 .tl-chip[aria-pressed="true"] { background: #fff; color: #1E4A4C; box-shadow: none; }
-.tl-chip:focus-visible, .tl-over-film:focus-visible, .tl-over-next:focus-visible, .tl-close:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
+.tl-chip:focus-visible, .tl-over-film:focus-visible, .tl-over-next:focus-visible, .tl-close:focus-visible, .tl-play:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
 .tl-over-film { display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .875rem; font-weight: 600; color: #fff; text-decoration: underline; text-underline-offset: 4px; }
 .tl-over-film[hidden] { display: none; }
 .tl-close { display: inline-flex; height: 2.75rem; width: 2.75rem; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: rgb(255 255 255 / .12); color: #fff; }
@@ -462,12 +463,27 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-over-stage .sd-demo { position: relative; height: 100%; width: 100%; display: flex; align-items: center; justify-content: center; }
 .tl-over-stage .sd-win { height: auto; max-height: 100%; width: min(100%, calc((100svh - 9rem) * 1.531)); }
 .tl-over-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; }
-.tl-over-progress { flex: 1; min-width: 8rem; height: 5px; overflow: hidden; border-radius: 99px; background: rgb(255 255 255 / .2); }
-.tl-over-progress i { display: block; height: 100%; width: 100%; background: #D9C393; transform-origin: left; transform: scaleX(0); }
-.tl-over-hint { font-size: .875rem; font-weight: 600; color: #D9C393; }
+.tl-play { display: inline-flex; height: 2.75rem; width: 2.75rem; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: #fff; color: #1E4A4C; }
+.tl-play:hover { background: #F5F3EB; }
+.tl-play svg { height: 1.25rem; width: 1.25rem; }
+.tl-play-pause, .tl-play-again, .tl-play.is-playing .tl-play-play, .tl-play.is-ended .tl-play-play { display: none; }
+.tl-play.is-playing .tl-play-pause, .tl-play.is-ended:not(.is-playing) .tl-play-again { display: block; }
+/* The timeline: drag it or click on it; ← and → go a step back or on (js/marketing.js). */
+.tl-time { flex: 1; min-width: 8rem; height: 1.75rem; appearance: none; background: transparent; cursor: pointer; }
+.tl-time::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, #D9C393 var(--fill, 0%), rgb(255 255 255 / .22) var(--fill, 0%)); }
+.tl-time::-moz-range-track { height: 6px; border-radius: 99px; background: rgb(255 255 255 / .22); }
+.tl-time::-moz-range-progress { height: 6px; border-radius: 99px; background: #D9C393; }
+.tl-time::-webkit-slider-thumb { margin-top: -6px; height: 18px; width: 18px; appearance: none; border-radius: 99px; background: #fff; box-shadow: 0 0 0 3px #D9C393; }
+.tl-time::-moz-range-thumb { height: 18px; width: 18px; border: 0; border-radius: 99px; background: #fff; box-shadow: 0 0 0 3px #D9C393; }
+.tl-time:focus-visible { outline: 3px solid #D9C393; outline-offset: 4px; border-radius: 99px; }
+/* The note: what the scroll does. A phone says "Swipe". */
+.tl-over-hint { display: inline-flex; align-items: center; gap: .375rem; font-size: .875rem; font-weight: 600; color: #D9C393; }
+.tl-over-hint svg { height: 1.125rem; width: 1.125rem; flex: none; }
+.tl-hint-touch { display: none; }
+@media (hover: none) and (pointer: coarse) { .tl-hint-wheel { display: none; } .tl-hint-touch { display: inline; } }
 .tl-over-next { display: inline-flex; min-height: 2.75rem; align-items: center; gap: .375rem; border-radius: 99px; background: #fff; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #2A3435; }
 html.tl-lock { overflow: hidden; }
-@media (prefers-reduced-motion: reduce) { .tl-tile, .tl-go { transition: none; } .tl-over-track { height: auto; } .tl-over-pin { position: static; } }
+@media (prefers-reduced-motion: reduce) { .tl-tile, .tl-go { transition: none; } }
 /* On a phone the open demo's window fills the room, so the camera zooms in on each step. */
 @media (max-width: 639px) { .tl-over-stage .sd-win { height: 100%; width: 100%; aspect-ratio: auto; } }
 
