@@ -228,8 +228,10 @@ So the reviewer login is:
 - made **after wave 3** (the database guard). Then a mistake in a page
   cannot show the reviewer another yard's data.
 
-`setup_staging` works on staging only. A command for the live demo
-login comes after wave 3.
+`setup_staging` works on staging only. On the live platform, use
+`setup_review_login` after wave 3 (`MULTI_YARD_GO_LIVE.md`, part 8).
+The Sample Yard is a **demo yard**: its email goes only to its own
+people with a sign-in, on staging and on the live platform.
 
 Our own staff are **internal** testers. Apple does not review internal
 builds, so they need no reviewer login. Only the farm's staff (external

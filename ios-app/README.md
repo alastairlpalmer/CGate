@@ -214,6 +214,20 @@ Then do the tests in section 7 of `docs/TESTFLIGHT_PLAN.md`.
 A TestFlight build stops working after 90 days. Upload a new build at
 least each 80 days.
 
+### External testers (another farm): Apple's review
+
+Before external testers can install a build, Apple reviews it (Beta App
+Review). The reviewer signs in to the live platform.
+
+1. Do wave 3 first (`docs/MULTI_YARD_GO_LIVE.md`, part 5).
+2. Make the reviewer login, and put it in App Store Connect
+   (`docs/MULTI_YARD_GO_LIVE.md`, part 8).
+3. Open **Apps → C-Gate → TestFlight**. Under **External Testing**,
+   click **+**, make a group (for example the farm's name), and add the
+   build. Apple reviews it, often in 1 to 2 days.
+4. When Apple says yes: add the testers' emails, or turn on the public
+   link of the group and send it to them.
+
 ## The address
 
 `capacitor.config.js` holds the address that the app opens:

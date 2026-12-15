@@ -121,6 +121,15 @@ class Organisation(models.Model):
         help_text='Training: the lot board, the planner and the training log. Off: the yard sees no '
                   'Training pages. The server switch TRAINING_ENABLED must also be on.',
     )
+    # A yard with made-up data: the Sample Yard, for demos and for Apple's
+    # reviewer (docs/MULTI_YARD_GO_LIVE.md, part 8). Its owners, vets and
+    # farriers are made up, so its email goes only to its own people with a
+    # sign-in (core/outbound.py). ``db_default``: an insert from the code of
+    # before this field (during a deploy) still works.
+    is_demo = models.BooleanField(
+        'demo yard', default=False, db_default=False,
+        help_text='Made-up data. Email goes only to the yard\'s own people with a sign-in.',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

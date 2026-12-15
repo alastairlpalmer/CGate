@@ -122,6 +122,36 @@ def install(sender, connection, **kwargs):
         connection.execute_wrappers.append(with_current_yard)
 
 
+def _tables_to_complete(cursor):
+    """(table, yard key column, RLS on, forced, has the policy) of each yard
+    table that lacks one of the three. A table not made in this database,
+    or migrated back to before its yard key, is left out."""
+    cursor.execute(
+        "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c "
+        "JOIN pg_namespace n ON n.oid = c.relnamespace "
+        "WHERE n.nspname = current_schema() AND c.relkind = 'r'"
+    )
+    state = {name: (on, forced) for name, on, forced in cursor.fetchall()}
+    cursor.execute(
+        "SELECT tablename FROM pg_policies WHERE schemaname = current_schema() AND policyname = %s",
+        [POLICY],
+    )
+    with_policy = {row[0] for row in cursor.fetchall()}
+    cursor.execute(
+        "SELECT table_name, column_name FROM information_schema.columns "
+        "WHERE table_schema = current_schema()"
+    )
+    columns = set(cursor.fetchall())
+    found = []
+    for table, column in yard_tables():
+        if table not in state or (table, column) not in columns:
+            continue
+        on, forced = state[table]
+        if not on or not forced or table not in with_policy:
+            found.append((table, column, on, forced, table in with_policy))
+    return found
+
+
 def ensure_policies(using=DEFAULT_DB_ALIAS):
     """RLS on, forced, with the policy, for each yard table that lacks it.
 
@@ -134,29 +164,8 @@ def ensure_policies(using=DEFAULT_DB_ALIAS):
     quote = connection.ops.quote_name
     changed = []
     with connection.cursor() as cursor:
-        cursor.execute(
-            "SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity FROM pg_class c "
-            "JOIN pg_namespace n ON n.oid = c.relnamespace "
-            "WHERE n.nspname = current_schema() AND c.relkind = 'r'"
-        )
-        state = {name: (on, forced) for name, on, forced in cursor.fetchall()}
-        cursor.execute(
-            "SELECT tablename FROM pg_policies WHERE schemaname = current_schema() AND policyname = %s",
-            [POLICY],
-        )
-        with_policy = {row[0] for row in cursor.fetchall()}
-        cursor.execute(
-            "SELECT table_name, column_name FROM information_schema.columns "
-            "WHERE table_schema = current_schema()"
-        )
-        columns = set(cursor.fetchall())
-        for table, column in yard_tables():
-            if table not in state or (table, column) not in columns:
-                # Not made in this database, or migrated back to before
-                # its yard key.
-                continue
-            on, forced = state[table]
-            if table not in with_policy:
+        for table, column, on, forced, has_policy in _tables_to_complete(cursor):
+            if not has_policy:
                 cursor.execute(
                     f'CREATE POLICY {POLICY} ON {quote(table)} '
                     f'USING ({condition(quote(column))}) WITH CHECK ({condition(quote(column))})'
@@ -165,9 +174,42 @@ def ensure_policies(using=DEFAULT_DB_ALIAS):
                 cursor.execute(f'ALTER TABLE {quote(table)} ENABLE ROW LEVEL SECURITY')
             if not forced:
                 cursor.execute(f'ALTER TABLE {quote(table)} FORCE ROW LEVEL SECURITY')
-            if table not in with_policy or not on or not forced:
-                changed.append(table)
+            changed.append(table)
     return changed
+
+
+def problems(using=DEFAULT_DB_ALIAS):
+    """Why RLS does not keep the yards apart on this database now, or []
+    when it does. It does with all of: PostgreSQL, ORGANISATION_RLS on, a
+    database user that RLS checks (not a superuser, no BYPASSRLS), and
+    each yard table with RLS on, forced, and the policy.
+
+    For a command that lets a person from outside the yards in
+    (setup_review_login). Run it as the app's own database user: the web
+    service's DATABASE_URL.
+    """
+    connection = connections[using]
+    if connection.vendor != 'postgresql':
+        return ['The database is not PostgreSQL.']
+    if not getattr(settings, 'ORGANISATION_RLS', False):
+        return ['ORGANISATION_RLS is not True.']
+    found = []
+    with connection.cursor() as cursor:
+        cursor.execute('SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user')
+        row = cursor.fetchone()
+        if row is None:
+            found.append('The database user is not in pg_roles.')
+        else:
+            superuser, bypass = row
+            if superuser:
+                found.append('The database user is a superuser, so RLS does not check it.')
+            if bypass:
+                found.append('The database user has BYPASSRLS, so RLS does not check it.')
+        tables = [row[0] for row in _tables_to_complete(cursor)]
+    if tables:
+        names = ', '.join(tables[:5]) + (' and more' if len(tables) > 5 else '')
+        found.append(f'{len(tables)} yard table(s) do not have RLS on, forced, with the policy: {names}.')
+    return found
 
 
 def ensure_policies_after_migrate(sender, using=DEFAULT_DB_ALIAS, **kwargs):

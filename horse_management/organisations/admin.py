@@ -60,9 +60,12 @@ class OrganisationAdmin(SimpleHistoryAdmin):
     """
 
     list_display = ('name', 'status', 'plan', 'created_at')
-    list_filter = ('status', 'plan', 'racing_enabled', 'training_enabled')
+    list_filter = ('status', 'plan', 'is_demo', 'racing_enabled', 'training_enabled')
     search_fields = ('name', 'slug')
-    readonly_fields = ('overview', 'created_at', 'updated_at')
+    # is_demo stops the yard's email to its owners, vets and farriers: set
+    # by create_sample_yard and ``setup_review_login --mark-demo`` only, so
+    # that a click cannot set it on a real yard.
+    readonly_fields = ('overview', 'is_demo', 'created_at', 'updated_at')
     prepopulated_fields = {'slug': ('name',)}
     actions = ('make_active', 'suspend', 'send_invitations_again')
     # A racing change shows in the history's Changes column ("Racing: False → True").
@@ -90,7 +93,7 @@ class OrganisationAdmin(SimpleHistoryAdmin):
 
         found = numbers()
         return (
-            'name', 'status', 'plan', 'racing_enabled', 'training_enabled',
+            'name', 'status', 'plan', 'is_demo', 'racing_enabled', 'training_enabled',
             _numbers_column(found, 'people', 'People'),
             _numbers_column(found, 'recent_sign_ins', f'Signed in, {RECENT_DAYS} days'),
             _numbers_column(found, 'last_sign_in', 'Last sign-in'),
@@ -112,8 +115,8 @@ class OrganisationAdmin(SimpleHistoryAdmin):
                 'administrator_email', 'administrator_first_name', 'administrator_last_name',
             )
         return (
-            'overview', 'name', 'slug', 'status', 'plan', 'data_region', 'racing_enabled', 'training_enabled',
-            'created_at', 'updated_at',
+            'overview', 'name', 'slug', 'status', 'plan', 'data_region', 'is_demo',
+            'racing_enabled', 'training_enabled', 'created_at', 'updated_at',
         )
 
     @admin.display(description='Overview')

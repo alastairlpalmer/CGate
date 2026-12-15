@@ -30,8 +30,10 @@ ALLOWED = ('tester@yard.example', '@c-gate.app')
 STAGING = {
     'STAGING': True,
     'STAGING_EMAIL_ALLOWED': ALLOWED,
-    'EMAIL_BACKEND': 'core.staging.EmailBackend',
-    'STAGING_EMAIL_BACKEND': 'django.core.mail.backends.locmem.EmailBackend',
+    'EMAIL_BACKEND': 'core.outbound.EmailBackend',
+    'OUTBOUND_EMAIL_BACKEND': 'django.core.mail.backends.locmem.EmailBackend',
+    # The test addresses here are at test domains (.example).
+    'EMAIL_TO_TEST_DOMAINS': True,
 }
 PROJECT = Path(settings.BASE_DIR)
 
@@ -110,8 +112,9 @@ class SettingsTests(SimpleTestCase):
         code = (
             'import json\n'
             'from django.conf import settings as s\n'
-            'names = ["STAGING", "EMAIL_BACKEND", "BACKUP_ENABLED", "CRON_HEARTBEAT_URL", "POSTHOG_API_KEY",'
-            ' "XERO_CLIENT_ID", "SENTRY_ENVIRONMENT", "STAGING_EMAIL_ALLOWED", "TELEGRAM_BOT_TOKEN"]\n'
+            'names = ["STAGING", "EMAIL_BACKEND", "OUTBOUND_EMAIL_BACKEND", "EMAIL_TO_TEST_DOMAINS",'
+            ' "BACKUP_ENABLED", "CRON_HEARTBEAT_URL", "POSTHOG_API_KEY", "XERO_CLIENT_ID",'
+            ' "SENTRY_ENVIRONMENT", "STAGING_EMAIL_ALLOWED", "TELEGRAM_BOT_TOKEN"]\n'
             'print(json.dumps({n: getattr(s, n, None) for n in names}))\n'
         )
         return subprocess.run(
@@ -122,7 +125,8 @@ class SettingsTests(SimpleTestCase):
         run = self.settings_with(STAGING='True', STAGING_EMAIL_ALLOWED='Tester@Yard.Example, @c-gate.app')
         self.assertEqual(run.returncode, 0, run.stderr)
         values = json.loads(run.stdout.strip().splitlines()[-1])
-        self.assertEqual(values['EMAIL_BACKEND'], 'core.staging.EmailBackend')
+        self.assertEqual(values['EMAIL_BACKEND'], 'core.outbound.EmailBackend')
+        self.assertEqual(values['OUTBOUND_EMAIL_BACKEND'], 'django.core.mail.backends.smtp.EmailBackend')
         self.assertFalse(values['BACKUP_ENABLED'])
         self.assertEqual(values['CRON_HEARTBEAT_URL'], '')
         self.assertEqual(values['POSTHOG_API_KEY'], '')
@@ -142,10 +146,23 @@ class SettingsTests(SimpleTestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         values = json.loads(run.stdout.strip().splitlines()[-1])
         self.assertFalse(values['STAGING'])
-        self.assertEqual(values['EMAIL_BACKEND'], 'django.core.mail.backends.smtp.EmailBackend')
+        # Every email goes through core/outbound.py, then the backend of the variable.
+        self.assertEqual(values['EMAIL_BACKEND'], 'core.outbound.EmailBackend')
+        self.assertEqual(values['OUTBOUND_EMAIL_BACKEND'], 'django.core.mail.backends.smtp.EmailBackend')
+        self.assertFalse(values['EMAIL_TO_TEST_DOMAINS'])
         self.assertTrue(values['BACKUP_ENABLED'])
         self.assertEqual(values['XERO_CLIENT_ID'], 'live-id')
         self.assertEqual(values['TELEGRAM_BOT_TOKEN'], '123:live-bot')
+
+    def test_the_variable_cannot_be_the_check_itself(self):
+        run = self.settings_with(EMAIL_BACKEND='core.outbound.EmailBackend')
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn('Set it to the backend that sends', run.stderr)
+
+    def test_email_to_test_domains_on_a_developer_s_machine(self):
+        run = self.settings_with(DEBUG='True')
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(json.loads(run.stdout.strip().splitlines()[-1])['EMAIL_TO_TEST_DOMAINS'])
 
     def test_staging_refuses_the_live_bucket(self):
         run = self.settings_with(
@@ -312,6 +329,7 @@ class SetupCommandTests(TestCase):
         out = self.run_command('--admin-email', 'you@yard.example')
         self.assertIn('Made the sample yard', out)
         yard = Organisation.objects.get(name=SAMPLE_NAME)
+        self.assertTrue(yard.is_demo)
         password = out.split('Password: ')[1].split()[0]
         self.assertEqual(len(password), 16)
 
@@ -345,6 +363,13 @@ class SetupCommandTests(TestCase):
 
         out = self.run_command('--admin-email', 'you@yard.example', '--other-yards-ok')
         self.assertIn('The demo login:', out)
+
+    @override_settings(STAGING=True)
+    def test_a_sample_yard_of_before_becomes_a_demo_yard(self):
+        self.run_command('--admin-email', 'you@yard.example')
+        Organisation.objects.filter(name=SAMPLE_NAME).update(is_demo=False)
+        self.run_command()
+        self.assertTrue(Organisation.objects.get(name=SAMPLE_NAME).is_demo)
 
     @override_settings(STAGING=True)
     def test_not_a_person_of_another_yard(self):

@@ -68,6 +68,12 @@ class RowLevelSecurityTests(TestCase):
     def test_a_second_run_changes_nothing(self):
         self.assertEqual(rls.ensure_policies(), [])
 
+    def test_the_check_before_a_reviewer_login_passes(self):
+        # setup_review_login: the database keeps the yards apart.
+        self.assertEqual(rls.problems(), [])
+        with override_settings(ORGANISATION_RLS=False):
+            self.assertEqual(rls.problems(), ['ORGANISATION_RLS is not True.'])
+
     def test_raw_sql_sees_only_the_current_yard(self):
         with organisation_context(self.yard_b):
             self.assertEqual(_count('core_horse'), 1)

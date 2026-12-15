@@ -2,7 +2,8 @@
 
     python manage.py create_sample_yard --admin-email you@example.com
 
-Every name, place and number is made up. Dates count from today. It has
+Every name, place and number is made up, so it is a demo yard
+(``Organisation.is_demo``). Dates count from today. It has
 2 sites with fields and a barn, 6 owners, 10 horses with their places
 and rates, vaccinations, farrier visits and 2 service providers. It is a
 yard like any other: its data is its own, and another yard cannot see it.
@@ -127,6 +128,10 @@ def create_sample_yard(*, name=SAMPLE_NAME, administrator_email='', today=None):
         yard, person, made = create_yard(
             name, status=Organisation.Status.TRIAL, administrator_email=administrator_email,
         )
+        # Made-up owners, vets and farriers: its email goes only to its own
+        # people with a sign-in (core/outbound.py).
+        yard.is_demo = True
+        yard.save(update_fields=['is_demo'])
         with organisation_context(yard):
             _fill(today or timezone.localdate())
     return yard, person, made

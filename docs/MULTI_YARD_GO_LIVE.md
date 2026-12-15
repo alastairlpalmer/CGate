@@ -21,6 +21,7 @@ The technical plan is in [MULTI_TENANCY_PLAN.md](MULTI_TENANCY_PLAN.md).
 | 5 | Add the database guard (wave 3) | You, staging first | 2 hours |
 | 6 | Before you sell to more yards | You | Some weeks |
 | 7 | Track and manage each yard | You | 10 min each week |
+| 8 | Apple's reviewer login (after part 5) | You | 20 min |
 
 You can stop after each part. Each part leaves the app in a working state.
 
@@ -475,6 +476,130 @@ Make the yard active again, and everything works again at once.
 
 ---
 
+## Part 8. Apple's reviewer login (after part 5)
+
+Apple reviews a TestFlight build before **external** testers (the staff
+of another farm) can install it. The reviewer signs in to the **live**
+platform with a login that you give in App Store Connect. Our own staff
+are internal testers: they need no review, and no reviewer login.
+
+### What the reviewer login can do
+
+| Item | The rule |
+|---|---|
+| Yard | The **Sample Yard** only. It is a **demo yard**: all of its data is made up. |
+| Role | **Yard manager** (the default). It is not Administrator, so it needs no two-step code (the reviewer cannot get one). It cannot open Users or Settings. It can only see owners and staff. It cannot open invoices or Xero. |
+| Email | The email of a demo yard goes only to the yard's own people with a sign-in, and to `PLATFORM_SUPPORT_EMAIL`. If the reviewer types a real address (for example a new vet), that address gets nothing. The log says how many addresses were taken off. |
+| Other yards | The command refuses until part 5 is done in production. Then the database itself refuses the rows of other yards. |
+
+The command refuses an Administrator role, a role that opens Users or
+Settings, and a role with full access to owners, staff, invoices or
+Xero. It also refuses an email address of a person of another yard, and
+of platform staff.
+
+### Step 8.1: the Sample Yard on the live platform
+
+If there is no Sample Yard on the live platform, open the Railway shell
+of the **web** service and run:
+
+```bash
+python manage.py create_sample_yard --admin-email you@yourmail.example
+```
+
+A Sample Yard made before this change is not marked as a demo yard yet.
+Add `--mark-demo` in step 8.2. (In the Django admin, the list of yards
+has a **Demo yard** column. You cannot change it there: a click must not
+stop the email of a real yard.)
+
+### Step 8.2: make the login
+
+1. Choose an email address that you can read, for example an alias on
+   your own domain: `review@<your domain>`. A password reset goes there.
+2. In the Railway shell of the **web** service, run:
+
+   ```bash
+   python manage.py setup_review_login --email review@yourdomain.example
+   ```
+
+   Use the **web** service: it uses the app's database user. The
+   command checks that this user cannot bypass row-level security.
+3. The command prints the email and a password **one time**. Put them in
+   your password manager.
+
+**If it refuses:** it says why, and changes nothing. Usually part 5 is
+not done ("ORGANISATION_RLS is not True", "BYPASSRLS"), or the shell is
+not the web service.
+
+### Step 8.3: test the login yourself
+
+1. Open a private window. Open the live address. Sign in with the
+   reviewer login.
+2. Check: you see the Sample Yard only. There is no yard switcher. There
+   are no Users, Settings or Invoices pages.
+3. Sign out.
+
+### Step 8.4: put the login in App Store Connect
+
+1. Open App Store Connect, then **Apps → C-Gate → TestFlight**.
+2. Open **Test Information** (in the menu on the left). Find **Beta App
+   Review Information**. (Apple can change the names on this page.)
+3. Fill in:
+   - the contact: your name, phone and email;
+   - **Sign-in required**: on;
+   - **User name**: the reviewer email (step 8.2);
+   - **Password**: the password (step 8.2);
+   - **Review notes**: the text below.
+4. Click **Save**.
+
+Text for the review notes:
+
+> C-Gate is the management app for a horse yard. This login opens a
+> sample yard: every horse, owner and record in it is made up. Sign in
+> with the email and password above (not with Google). Try Horses,
+> Health and Locations. The login is a yard manager: it cannot add
+> people or send invoices, and the sample yard sends no email to
+> outside addresses.
+
+### Step 8.5: after the review
+
+- Apple can review each new version again. Keep the login on while
+  builds go to external testers.
+- To turn it off (for example, no review for some months):
+
+  ```bash
+  python manage.py setup_review_login --email review@yourdomain.example --off
+  ```
+
+  To turn it on again: the same command without `--off`, with
+  `--new-password`. Then put the new password in App Store Connect.
+- 5 wrong passwords lock the login for 30 minutes. To unlock it now:
+
+  ```bash
+  python manage.py axes_reset_username review@yourdomain.example
+  ```
+
+### The options
+
+| Option | What it does |
+|---|---|
+| `--email` | The sign-in (needed). |
+| `--new-password` | A new password. The old one stops. |
+| `--off` | Turns the login off. Only for a person of demo yards only. |
+| `--role` | Another role of the Sample Yard. Refused if it has too much access. |
+| `--yard` | The demo yard (its ID or slug), when there is more than one. |
+| `--mark-demo` | Marks the Sample Yard as a demo yard first. Never yard 1. |
+
+### Email to test domains
+
+Since this change, the live platform sends no email to a domain that is
+kept for tests: `example.com`, `example.net`, `example.org`, and each
+address that ends in `.example`, `.test`, `.invalid`, `.localhost` or
+`.local`. Email to them cannot arrive. It only makes bounces, and
+bounces count against our sender address. `EMAIL_TO_TEST_DOMAINS=True`
+sends to them (a developer's machine does this, with `DEBUG`).
+
+---
+
 ## What changed for the people of a yard
 
 - A superuser gets access only through a role in a yard (part 2).
@@ -511,5 +636,6 @@ Make the yard active again, and everything works again at once.
 | Import | Import owners, owner column in the horse import | `core 0089` (a new table) |
 | Go-live | This guide, `MIGRATE_DATABASE_URL`, `migrate` reads all yards | None |
 | Platform | Part 7: the list of yards, the overview, suspend, Sentry and PostHog tags | None |
+| Reviewer login | Part 8: demo yards, the email check, `setup_review_login` | `organisations 0007` (one new column) |
 
 Make a backup before each merge that has a migration.
