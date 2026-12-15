@@ -558,7 +558,8 @@ Text for the review notes:
 > with the email and password above (not with Google). Try Horses,
 > Health and Locations. The login is a yard manager: it cannot add
 > people or send invoices, and the sample yard sends no email to
-> outside addresses.
+> outside addresses. To delete an account: Account Security (in the
+> menu), then Delete Your Account.
 
 ### Step 8.5: after the review
 
@@ -572,6 +573,9 @@ Text for the review notes:
 
   To turn it on again: the same command without `--off`, with
   `--new-password`. Then put the new password in App Store Connect.
+- Apple's reviewer can test **Delete Your Account** with this login. Then
+  the login is gone. Run step 8.2 again (the same email works) and put
+  the new password in App Store Connect.
 - 5 wrong passwords lock the login for 30 minutes. To unlock it now:
 
   ```bash
