@@ -264,7 +264,7 @@ class SiteOnTests(TestCase):
         from .content import INVOICE_VISITS
         self.assertEqual(INVOICE_VISITS[:4], ['farrier', 'vet', 'dentist', 'chiro'])
         self.assertIn('From a farrier, vet, dentist, chiro, physio or saddler visit to a paid invoice', invoices)
-        self.assertIn(f'<span class="mk-rotate text-saddle" data-rotate="{"|".join(INVOICE_VISITS)}">farrier</span> visit to '
+        self.assertIn(f'<span class="mk-rotate text-forest" data-rotate="{"|".join(INVOICE_VISITS)}">farrier</span> visit to '
                       'a paid invoice', invoices)
         self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 2)
         self.assertIn('data-hero-demo', invoices)
@@ -356,7 +356,7 @@ class SiteOnTests(TestCase):
         self.assertEqual(len(touch), 1)
         self.assertNotIn('hidden', touch[0].split())
         self.assertIn('h-11', touch[0].split())                             # 44 px, for a finger
-        self.assertIn('bg-sand', touch[0].split())
+        self.assertIn('bg-forest', touch[0].split())
         # No "Ask for a demo" and no "Contact" link: the button is the way to the Contact page.
         self.assertNotIn('Ask for a demo', header)
         self.assertNotIn('>Contact</a>', header)

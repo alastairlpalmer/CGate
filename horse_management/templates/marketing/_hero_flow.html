@@ -21,7 +21,7 @@ the states it changes (marketing.input.css, "The Home hero's demo").
         {# The app #}
         <div class="relative overflow-hidden rounded-xl bg-white text-charcoal shadow-[0_24px_48px_-20px_rgba(0,0,0,0.45)]" data-hd-window>
             <div class="flex items-center justify-between gap-3 border-b border-charcoal/10 px-4 py-2.5">
-                <span class="flex items-center gap-1.5 font-heading text-sm font-semibold text-forest">{% include "marketing/_logo.html" with cls="h-5 w-5" %}Cgate</span>
+                <span class="flex items-center">{% include "marketing/_logo.html" with cls="h-5 w-auto" %}<span class="sr-only">Cgate</span></span>
                 <span class="truncate text-xs text-charcoal-light">{{ hero_dashboard.yard }}</span>
             </div>
             <div class="flex">
@@ -127,7 +127,7 @@ the states it changes (marketing.input.css, "The Home hero's demo").
             {# The pointer: its tip is at its top left #}
             <div class="hd-pointer is-off" data-hd-pointer>
                 <span class="hd-ring"></span>
-                <svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2.5 17.5 10l-6.2 1.6L8.6 18Z" fill="#fff" stroke="#2C2C2C" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                <svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2.5 17.5 10l-6.2 1.6L8.6 18Z" fill="#fff" stroke="#2A3435" stroke-width="1.5" stroke-linejoin="round"/></svg>
             </div>
         </div>
 

@@ -1,6 +1,9 @@
-<svg class="{{ cls|default:'h-8 w-8' }}" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
-    <path d="M22 16c0 5.523-3.134 10-7 10s-7-4.477-7-10S11.134 6 15 6s7 4.477 7 10z" stroke="currentColor" stroke-width="2.2" fill="none"/>
-    <line x1="15" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <line x1="15" y1="16" x2="21" y2="16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-    <line x1="15" y1="20" x2="21" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-</svg>
+{% load static %}{% comment %}
+The C-GATE logo: the supplied file, never rebuilt (brand guidelines, page 8).
+"reverse" gives the Ivory version, for Deep Teal or Charcoal; without it, the
+full-colour version, for white or Ivory. The file's shape is 794 x 227, so
+the height sets the width. Keep it 120 px wide or more (h-9 = 36 px high is
+126 px wide), and keep 1X (the wordmark's cap height, about a third of the
+height) clear on every side. The link round it carries the name, so the
+picture's alt text is empty.
+{% endcomment %}<img src="{% if reverse %}{% static 'brand/c-gate-logo-reverse.svg' %}{% else %}{% static 'brand/c-gate-logo.svg' %}{% endif %}" alt="" width="794" height="227" class="{{ cls|default:'h-9 w-auto' }}" decoding="async">
