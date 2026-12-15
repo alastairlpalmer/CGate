@@ -11,25 +11,30 @@
 /* The racing page shows the app's door tag preview (marketing/demo.py, door_tag). */
 @source "../../templates/racing/_door_tag_preview.html";
 
+/* The C-GATE brand fonts (brand pack, 05_Typography; SIL Open Font
+   License, static/fonts/OFL-*.txt): Jost for headings, Inter for text.
+   Latin subsets, weights 400 to 700. The *Fallback faces are Arial
+   metric-matched to each font (computed with fontTools against Liberation
+   Sans), so text keeps its measure while the woff2 loads. */
 @font-face {
-    font-family: "DM Sans";
-    src: url("../fonts/DMSans-Variable.woff2") format("woff2");
+    font-family: "Jost";
+    src: url("../fonts/Jost-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "Source Sans 3";
-    src: url("../fonts/SourceSans3-Variable.woff2") format("woff2");
+    font-family: "Inter";
+    src: url("../fonts/Inter-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "DM Sans Fallback";
+    font-family: "Jost Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 106.37%; ascent-override: 93.26%; descent-override: 29.14%; line-gap-override: 0.00%;
+    size-adjust: 92.31%; ascent-override: 115.92%; descent-override: 40.63%; line-gap-override: 0.00%;
 }
 @font-face {
-    font-family: "Source Sans 3 Fallback";
+    font-family: "Inter Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 96.47%; ascent-override: 106.14%; descent-override: 41.46%; line-gap-override: 0.00%;
+    size-adjust: 104.33%; ascent-override: 92.85%; descent-override: 23.12%; line-gap-override: 0.00%;
 }
 
 @theme {
@@ -50,13 +55,43 @@
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
+/* The C-GATE brand (brand pack v1.0, December 2026; guidelines page 10).
+   The marketing pages only: the app keeps tailwind.config.js as it is.
+   The old token names point at the brand colours, so every class on these
+   pages takes the brand at once:
+   - forest = Deep Teal #1E4A4C (primary), forest-light = Teal #28595A.
+   - charcoal = Charcoal #2A3435; charcoal-light is Charcoal at 80% on white
+     (#555D5D: 6.8:1 on white, 6.1:1 on Ivory).
+   - parchment = Ivory #F5F3EB, the base surface.
+   - sand = Gold #D9C393: small accents only. Gold text goes on Deep Teal
+     (5.7:1); on a light surface use gold-deep, never gold.
+   Saddle stays the app's colour: only the app demos on Home use it. */
+@theme {
+    --font-heading: "Jost", "Jost Fallback", system-ui, sans-serif;
+    --font-body: "Inter", "Inter Fallback", system-ui, sans-serif;
+    --color-forest: #1E4A4C;
+    --color-forest-light: #28595A;
+    --color-brim: #1E4A4C;
+    --color-brim-light: #28595A;
+    --color-charcoal: #2A3435;
+    --color-charcoal-light: #555D5D;
+    --color-parchment: #F5F3EB;
+    --color-sand: #D9C393;
+    --color-deep-teal: #1E4A4C;
+    --color-teal: #28595A;
+    --color-gold: #D9C393;
+    --color-gold-deep: #A98E57;
+    --color-brand-sage: #A9BCB2;
+    --color-ivory: #F5F3EB;
+}
+
 /* ── Marketing site (templates/marketing) ─────────────────────────────────
    The design system of the public pages (docs/DESIGN_REVIEW.md). One type
    scale, one container, one section spacing, one button and one tag. Use
    these classes, not long class lists, so that every page stays the same.
    - Surfaces: white and parchment; forest for the hero and the footer only.
-   - Text: charcoal; charcoal-light for secondary text. Headings DM Sans 600.
-   - Saddle (the accent) only for the main button and the offer.
+   - Text: charcoal; charcoal-light for secondary text. Headings Jost 600, text Inter.
+   - Deep Teal for the main button; Gold for small accents on Deep Teal.
    - No scroll effects and no grid patterns: motion is for the films only. */
 @layer components {
     .mk-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
@@ -69,7 +104,7 @@
     .mk-h3 { @apply font-heading text-xl font-semibold leading-snug text-charcoal; }
     .mk-lead { @apply text-[1.0625rem] leading-relaxed text-charcoal-light sm:text-lg; }
     .mk-btn { @apply inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 font-semibold transition-colors; }
-    .mk-btn-primary { @apply bg-saddle text-white hover:bg-saddle-dark; }
+    .mk-btn-primary { @apply bg-forest text-ivory hover:bg-forest-light; }
     .mk-btn-secondary { @apply border border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40; }
     .mk-btn-light { @apply border border-white/40 text-white hover:border-white hover:bg-white/10; }
     .mk-tag { @apply inline-flex items-center rounded-md bg-sand px-1.5 py-0.5 font-body text-xs font-semibold text-charcoal; }
@@ -82,7 +117,7 @@
 /* position: relative keeps a tab's hidden words (sr-only, absolute) inside
    the row: without it they sat past the row's end and made Home wider than
    a phone (9 December 2026). */
-.mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(44 44 44 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(42 52 53 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 
 /* The Home heading's changing word (js/marketing.js): it fades and moves up
    a little as it changes. Without the script, or with less motion asked
@@ -93,7 +128,7 @@
 
 /* Two moves of the Home hero's demo (below): a button pressed, and "Paid"
    popping in at full colour (a fade would pass through weak contrast). */
-@keyframes mk-press { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgb(61 90 99 / 0); } 45% { transform: scale(.92); box-shadow: 0 0 0 6px rgb(61 90 99 / .25); } }
+@keyframes mk-press { 0%, 100% { transform: none; box-shadow: 0 0 0 0 rgb(30 74 76 / 0); } 45% { transform: scale(.92); box-shadow: 0 0 0 6px rgb(30 74 76 / .25); } }
 @keyframes mk-pop { 0% { visibility: hidden; transform: scale(.7); } 1% { visibility: visible; } 70% { transform: scale(1.1); } 100% { visibility: visible; transform: none; } }
 
 /* The Home hero's demo (_hero_flow.html, js/marketing.js "The Home hero's
@@ -172,7 +207,7 @@
 /* 3. The arrow of a button or a link nudges forward. */
 .mk-btn > svg:last-child, .mk-link > svg:last-child { transition: translate .2s ease; }
 @media (hover: hover) {
-    .mk-lift:hover { translate: 0 -3px; box-shadow: 0 18px 36px -22px rgb(44 44 44 / .4); }
+    .mk-lift:hover { translate: 0 -3px; box-shadow: 0 18px 36px -22px rgb(42 52 53 / .4); }
     .mk-btn:hover > svg:last-child, .mk-link:hover > svg:last-child { translate: 3px 0; }
 }
 /* 4. An answer opens smoothly, where the browser can size to "auto". */
@@ -213,23 +248,23 @@
    drawn at 860 x 560 and moved and scaled (--x, --y, --z) like a camera;
    the page round the tree shows by --t (0 to 1). With .is-live, each part
    of the tree shows at its stage (.is-on). */
-.mk-ped-cam { position: relative; overflow: hidden; border-radius: .875rem; background: #F5F2EA; box-shadow: 0 0 0 1px rgb(44 44 44 / .1), 0 28px 48px -28px rgb(61 90 99 / .45); }
+.mk-ped-cam { position: relative; overflow: hidden; border-radius: .875rem; background: #F5F3EB; box-shadow: 0 0 0 1px rgb(42 52 53 / .1), 0 28px 48px -28px rgb(30 74 76 / .45); }
 .mk-ped:not(.is-ready) .mk-ped-chrome { display: none; }
 .mk-ped:not(.is-ready) .mk-ped-head { padding: .875rem; }
 .mk-ped-head { background: #fff; }
-.mk-ped-pedtitle { padding-bottom: .5rem; font-size: .875rem; color: #4A4A4A; }
-.mk-ped-pedtitle strong { color: #2C2C2C; }
+.mk-ped-pedtitle { padding-bottom: .5rem; font-size: .875rem; color: #555D5D; }
+.mk-ped-pedtitle strong { color: #2A3435; }
 .mk-ped-tree { display: grid; grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1fr) 1rem minmax(0, 1fr); grid-template-rows: repeat(4, auto); }
 .mk-ped-lines { width: 100%; height: 100%; overflow: visible; transition: opacity .2s ease; }
-.mk-ped-lines path { fill: none; stroke: rgb(44 44 44 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .6s ease; }
-.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(44 44 44 / .12); border-left: 3px solid transparent; transition: opacity .5s ease var(--d, 0ms), transform .5s ease var(--d, 0ms); }
-.mk-ped-node.is-sire { border-left-color: #3D5A63; }
+.mk-ped-lines path { fill: none; stroke: rgb(42 52 53 / .35); stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset .6s ease; }
+.mk-ped-node { display: flex; flex-direction: column; justify-content: center; align-self: center; min-width: 0; margin-block: .25rem; border-radius: .5rem; background: #fff; padding: .375rem .5rem; box-shadow: 0 0 0 1px rgb(42 52 53 / .12); border-left: 3px solid transparent; transition: opacity .5s ease var(--d, 0ms), transform .5s ease var(--d, 0ms); }
+.mk-ped-node.is-sire { border-left-color: #1E4A4C; }
 .mk-ped-node.is-dam { border-left-color: #C9A45C; }
-.mk-ped-node.is-horse { background: #3D5A63; box-shadow: none; }
-.mk-ped-rel { font-size: .625rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #4A4A4A; }
-.mk-ped-name { font-size: .8125rem; font-weight: 600; line-height: 1.25; color: #2C2C2C; overflow-wrap: anywhere; }
-.mk-ped-sfx, .mk-ped-meta { font-size: .6875rem; font-weight: 400; color: #4A4A4A; }
-.mk-ped-node.is-horse .mk-ped-rel { color: #E6E1D1; }
+.mk-ped-node.is-horse { background: #1E4A4C; box-shadow: none; }
+.mk-ped-rel { font-size: .625rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #555D5D; }
+.mk-ped-name { font-size: .8125rem; font-weight: 600; line-height: 1.25; color: #2A3435; overflow-wrap: anywhere; }
+.mk-ped-sfx, .mk-ped-meta { font-size: .6875rem; font-weight: 400; color: #555D5D; }
+.mk-ped-node.is-horse .mk-ped-rel { color: #D9C393; }
 .mk-ped-node.is-horse .mk-ped-name { font-size: .9375rem; color: #fff; }
 .mk-ped-node.is-horse .mk-ped-sfx, .mk-ped-node.is-horse .mk-ped-meta { color: rgb(255 255 255 / .8); }
 .mk-ped.is-live [data-at]:not(.is-on) { opacity: 0; transform: translateX(-12px); }
@@ -243,35 +278,35 @@
 .mk-ped.is-ready .mk-ped-cam { background: #fff; }
 /* Close up, the tree sits on plain white: the page's background, the card's
    edge and the line beside the tree show with the page (--t). */
-.mk-ped.is-ready .mk-ped-screen::before { content: ''; position: absolute; inset: 0; background: #F5F2EA; opacity: var(--t, 1); }
+.mk-ped.is-ready .mk-ped-screen::before { content: ''; position: absolute; inset: 0; background: #F5F3EB; opacity: var(--t, 1); }
 .mk-ped.is-ready .mk-ped-side, .mk-ped.is-ready .mk-ped-page { position: relative; }
 .mk-ped.is-ready .mk-ped-screen { position: absolute; left: 0; top: 0; display: flex; width: 860px; height: 560px; transform-origin: 0 0; transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--z, 1)); transition: transform .15s linear; }
 .mk-ped.is-ready .mk-ped-chrome { opacity: var(--t, 1); }
-.mk-ped-side { display: flex; width: 64px; flex: none; flex-direction: column; align-items: center; gap: 14px; background: #3D5A63; padding-top: 16px; color: #E6E1D1; }
+.mk-ped-side { display: flex; width: 64px; flex: none; flex-direction: column; align-items: center; gap: 14px; background: #1E4A4C; padding-top: 16px; color: #D9C393; }
 .mk-ped-logo { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; margin-bottom: 8px; color: #fff; }
 .mk-ped-nav { display: flex; height: 36px; width: 36px; align-items: center; justify-content: center; border-radius: 8px; opacity: .75; }
-.mk-ped-nav.is-here { background: rgb(230 225 209 / .18); opacity: 1; }
+.mk-ped-nav.is-here { background: rgb(217 195 147 / .18); opacity: 1; }
 .mk-ped-page { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 12px; padding: 14px 20px 16px; }
-.mk-ped-back { display: flex; justify-content: space-between; font-size: 13px; color: #4A4A4A; }
+.mk-ped-back { display: flex; justify-content: space-between; font-size: 13px; color: #555D5D; }
 .mk-ped-btns { display: flex; gap: 8px; }
-.mk-ped-btns span { border-radius: 6px; padding: 2px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .15); background: #fff; color: #2C2C2C; }
-.mk-ped.is-ready .mk-ped-head { display: flex; gap: 16px; border-radius: 12px; padding: 16px; box-shadow: 0 0 0 1px rgb(44 44 44 / calc(.08 * var(--t, 1))); }
+.mk-ped-btns span { border-radius: 6px; padding: 2px 10px; box-shadow: 0 0 0 1px rgb(42 52 53 / .15); background: #fff; color: #2A3435; }
+.mk-ped.is-ready .mk-ped-head { display: flex; gap: 16px; border-radius: 12px; padding: 16px; box-shadow: 0 0 0 1px rgb(42 52 53 / calc(.08 * var(--t, 1))); }
 .mk-ped-photo { display: flex; height: 120px; width: 120px; flex: none; align-items: center; justify-content: center; border-radius: 10px; background: #A0522D; color: #fff; }
 .mk-ped-info { width: 196px; flex: none; }
-.mk-ped-title { @apply font-heading; font-size: 21px; font-weight: 600; color: #2C2C2C; }
-.mk-ped-badge { display: inline-block; margin-top: 4px; white-space: nowrap; border-radius: 999px; background: #E6E1D1; padding: 2px 8px; font-family: inherit; font-size: 11px; font-weight: 600; color: #3D5A63; vertical-align: middle; }
-.mk-ped-small { margin-top: 4px; font-size: 13px; color: #4A4A4A; }
+.mk-ped-title { @apply font-heading; font-size: 21px; font-weight: 600; color: #2A3435; }
+.mk-ped-badge { display: inline-block; margin-top: 4px; white-space: nowrap; border-radius: 999px; background: #D9C393; padding: 2px 8px; font-family: inherit; font-size: 11px; font-weight: 600; color: #1E4A4C; vertical-align: middle; }
+.mk-ped-small { margin-top: 4px; font-size: 13px; color: #555D5D; }
 .mk-ped-owner { display: flex; align-items: center; gap: 6px; }
-.mk-ped-label { margin-top: 14px; font-size: 12px; font-weight: 600; color: #2C2C2C; }
-.mk-ped-place { margin-top: 6px; display: flex; flex-direction: column; border-radius: 8px; background: #F5F2EA; padding: 8px 10px; font-size: 13px; color: #4A4A4A; }
-.mk-ped-place strong { color: #2C2C2C; }
-.mk-ped.is-ready .mk-ped-focus { min-width: 0; flex: 1; border-left: 1px solid rgb(44 44 44 / calc(.1 * var(--t, 1))); padding-left: 16px; }
+.mk-ped-label { margin-top: 14px; font-size: 12px; font-weight: 600; color: #2A3435; }
+.mk-ped-place { margin-top: 6px; display: flex; flex-direction: column; border-radius: 8px; background: #F5F3EB; padding: 8px 10px; font-size: 13px; color: #555D5D; }
+.mk-ped-place strong { color: #2A3435; }
+.mk-ped.is-ready .mk-ped-focus { min-width: 0; flex: 1; border-left: 1px solid rgb(42 52 53 / calc(.1 * var(--t, 1))); padding-left: 16px; }
 .mk-ped-lower { display: grid; min-height: 0; flex: 1; grid-template-columns: 1.5fr 1fr; gap: 12px; }
-.mk-ped-box { border-radius: 12px; background: #fff; padding: 12px 14px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); }
-.mk-ped-boxtitle { font-size: 14px; font-weight: 600; color: #2C2C2C; }
-.mk-ped-row { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgb(44 44 44 / .08); font-size: 12px; color: #4A4A4A; }
+.mk-ped-box { border-radius: 12px; background: #fff; padding: 12px 14px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.mk-ped-boxtitle { font-size: 14px; font-weight: 600; color: #2A3435; }
+.mk-ped-row { margin-top: 8px; display: flex; justify-content: space-between; gap: 8px; border-radius: 8px; padding: 8px 10px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); font-size: 12px; color: #555D5D; }
 .mk-ped-chips { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.mk-ped-chips span { border-radius: 8px; padding: 7px 8px; box-shadow: 0 0 0 1px rgb(44 44 44 / .1); font-size: 12px; color: #2C2C2C; }
+.mk-ped-chips span { border-radius: 8px; padding: 7px 8px; box-shadow: 0 0 0 1px rgb(42 52 53 / .1); font-size: 12px; color: #2A3435; }
 
 /* FAQ: the chevron turns when an answer opens. */
 .mk-faq summary::-webkit-details-marker { display: none; }
