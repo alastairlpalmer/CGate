@@ -1,0 +1,82 @@
+{% comment %}
+"Staff and the rota" (the Staff and the rota tile, _tiles.html; your
+request of 15 December 2026), made from the real screens in the invented
+demo yard (tools/demo_videos/seed_demo.py). Office → Staff → Rota: Josh
+Reed is put on all day on Saturday → Save the rota → Hours → Start from
+the rota (all day is a usual day of 8 hours, a morning half of it) → H for
+Ella Hughes on Friday (holiday) → Save the week → Month → the month before
+(only a month that is over can go to payroll) → Mark as sent to payroll.
+Every name is invented (marketing/demo.py, rota). The steps
+(content.SCROLL_DEMOS) are classes on the figure: picked, toast, at-hours,
+filled, holiday, saved, at-month, prev-month, locked, toast2.
+{% endcomment %}
+<div class="sd-screen sdh sdz sdr" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/staff/<span class="sdr-u0">rota</span><span class="sdr-u1">hours</span><span class="sdr-u2">hours/month</span></span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_office_side.html" with at="staff" %}
+
+        <div class="l2h-main">
+            <div class="sdz-page">
+                <div class="sdz-head">
+                    <p class="sdr-title">
+                        <span class="sdr-v0"><b class="sdz-h1">Rota</b><small class="sdz-sub">Who is on, week of {{ sd_rota.days.0|date:"j M" }} to {{ sd_rota.days.6|date:"j M Y" }}</small></span>
+                        <span class="sdr-v1"><b class="sdz-h1">Hours</b><small class="sdz-sub">week of {{ sd_rota.days.0|date:"j M" }} to {{ sd_rota.days.6|date:"j M Y" }}</small></span>
+                        <span class="sdr-v2"><b class="sdz-h1"><span class="x-prev0">{{ sd_rota.this_month|date:"F Y" }}</span><span class="x-prev1">{{ sd_rota.last_month|date:"F Y" }}</span></b><small class="sdz-sub">Hours for payroll. The app records the hours; it does not calculate pay.</small></span>
+                    </p>
+                    <p class="sdz-btns"><i class="sdr-v2" data-sd-at="prev">←</i><i class="sdr-v0 sdr-v1">←</i><i class="sdr-v0 sdr-v1">This week</i><i>→</i><i class="sdr-v2">Download CSV</i></p>
+                </div>
+                <p class="sdz-tabs"><i>People</i><i class="sdr-t0">Rota</i><i class="sdr-t1" data-sd-at="tab-hours">Hours</i><i class="sdr-t2" data-sd-at="tab-month">Month</i></p>
+
+                {# ── Rota: who is on each day ── #}
+                <div class="sdr-v0">
+                    <p class="sdz-note">Choose who is on each day. Holiday and days off come from the hours. <b>Copy last week</b></p>
+                    <div class="sdz-card sdr-grid">
+                        <p class="sdr-row sdh-colhead"><span>Name</span>{% for col in sd_rota.cols %}<span>{{ col.day|date:"D j M" }}<small>{% if col.after != col.on %}<span class="x-picked0">{{ col.on }}</span><span class="x-picked1">{{ col.after }}</span>{% else %}{{ col.on }}{% endif %} on</small></span>{% endfor %}</p>
+                        {% for person in sd_rota.people %}
+                        <p class="sdr-row"><span><b>{{ person.name }}</b><small>{{ person.role }}</small></span>{% for cell in person.cells %}{% if cell.picked %}<i class="sdr-sel is-pick" data-sd-at="cell"><span class="x-picked0">–</span><span class="x-picked1">All day</span></i>{% else %}<i class="sdr-sel">{{ cell.word }}</i>{% endif %}{% endfor %}</p>
+                        {% endfor %}
+                    </div>
+                    <p class="sdz-save"><i data-sd-at="save-rota">Save the rota</i></p>
+                    <p class="sdz-link">Enter the hours for this week, from the rota →</p>
+                </div>
+
+                {# ── Hours: from the rota, with H for holiday ── #}
+                <div class="sdr-v1">
+                    <p class="sdz-note">Enter hours (for example 7.5), or H, O or A. H/2 is half a day of holiday. Tab moves to the next day. <span class="x-filled0"><b>Copy last week</b> · <b data-sd-at="from-rota">Start from the rota</b></span><span class="x-filled1"><b>From the rota.</b> Start from the usual week</span></p>
+                    <div class="sdz-card sdr-grid is-hours">
+                        <p class="sdr-row sdh-colhead"><span>Name</span>{% for day in sd_rota.days %}<span>{{ day|date:"D" }}<small>{{ day|date:"j M" }}</small></span>{% endfor %}<span>Total</span></p>
+                        {% for person in sd_rota.people %}
+                        <p class="sdr-row"><span><b>{{ person.name }}</b></span>{% for cell in person.cells %}<i class="sdr-in{% if cell.holiday %} is-pick{% endif %}"{% if cell.holiday %} data-sd-at="ella-fri"{% endif %}><span class="x-filled1">{% if cell.holiday %}<span class="x-hol0">{{ cell.hours }}</span><span class="x-hol1">H</span>{% elif cell.picked %}8{% else %}{{ cell.hours|default:"" }}{% endif %}</span></i>{% endfor %}<span class="sdr-tot"><b><span class="x-filled0">0</span><span class="x-filled1">{% if person.total != person.final %}<span class="x-hol0">{{ person.total }}</span><span class="x-hol1">{{ person.final }}</span>{% else %}{{ person.total }}{% endif %}</span></b><i class="sdz-badge is-warn x-saved0">Not entered</i></span></p>
+                        {% endfor %}
+                        <p class="sdr-row sdr-sum"><span><b>Total</b></span><span class="sdr-span"></span><span class="sdr-tot"><b><span class="x-filled0">0</span><span class="x-filled1"><span class="x-hol0">{{ sd_rota.total }}</span><span class="x-hol1">{{ sd_rota.final }}</span></span></b></span></p>
+                    </div>
+                    <p class="sdz-save"><i data-sd-at="save-week">Save the week</i></p>
+                    <p class="sdz-link">The month for payroll →</p>
+                </div>
+
+                {# ── Month: for payroll ── #}
+                <div class="sdr-v2">
+                    <div class="sdz-card sdr-state">
+                        <p><span class="x-locked0">Every week is entered.</span><span class="x-locked1"><i class="sdz-badge is-ok">Sent to payroll</i> on {{ sd_today|date:"j M Y" }} by Sam Carter</span></p>
+                        <p class="sdr-lock"><i class="x-locked1">Open again</i><i class="is-dark x-locked0" data-sd-at="lock">Mark as sent to payroll</i></p>
+                    </div>
+                    <div class="sdz-card sdr-month">
+                        <p class="sdt-row sdh-colhead"><span>Name</span><span class="is-r">Hours</span><span class="is-r">Holiday</span><span class="is-r">Absent</span><span>Weeks</span></p>
+                        {% for name, hours, holiday, last_hours, last_holiday in sd_rota.month %}
+                        <p class="sdt-row"><u>{{ name }}</u><b class="is-r"><span class="x-prev0">{{ hours }}</span><span class="x-prev1">{{ last_hours }}</span></b><span class="is-r"><span class="x-prev0">{{ holiday }}</span><span class="x-prev1">{{ last_holiday }}</span></span><span class="is-r">0</span><small>All entered</small></p>
+                        {% endfor %}
+                        <p class="sdt-row"><b>Total</b><b class="is-r"><span class="x-prev0">{{ sd_rota.month_total.0 }}</span><span class="x-prev1">{{ sd_rota.month_total.1 }}</span></b><span></span><span></span><span></span></p>
+                    </div>
+                    <p class="sdz-help">H: holiday. O: day off. A: absent. /2: half a day. d: days. The CSV has one line for each person and day, with hours only: no pay.</p>
+                </div>
+            </div>
+
+            <p class="sdl-toast sdr-toast1"><span>✓</span>Rota saved. 1 change.<span class="sdl-x">✕</span></p>
+            <p class="sdl-toast sdr-toast2"><span>✓</span>{{ sd_rota.last_month|date:"F Y" }} marked as sent to payroll. A change now needs a reason.<span class="sdl-x">✕</span></p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

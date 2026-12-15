@@ -1,0 +1,23 @@
+{% comment %}
+The app's side bar with Yard open, for the Feed and Door tags demos
+(_feed.html, _doortags.html). "at" is the page the demo opens: horses or
+locations.
+{% endcomment %}
+<div class="l2h-side">
+    <p class="l2h-brand">{% include "marketing/_logo.html" with cls="h-8 w-auto" reverse=True %}</p>
+    <p class="l2h-search"><span>Search</span><b>+</b></p>
+    <p class="l2h-nav">Dashboard</p>
+    <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="horses" cls="h-4 w-4" %}Yard<span class="sdh-chev sdo-open">›</span></p>
+    <p class="l2h-nav is-sub{% if at == 'horses' %} sdl-navloc{% endif %}">Horses</p>
+    <p class="l2h-nav is-sub{% if at == 'locations' %} sdl-navloc{% endif %}">Locations</p>
+    <p class="l2h-nav is-sub">Health</p>
+    <p class="l2h-nav is-sub">Feed</p>
+    <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="training" cls="h-4 w-4" %}Manage<span class="sdh-chev">›</span></p>
+    <p class="l2h-nav is-group">{% include "marketing/_icon.html" with name="invoicing" cls="h-4 w-4" %}Office<span class="sdh-chev">›</span></p>
+    <div class="sdh-sidefoot">
+        <p class="l2h-nav">Notifications<i>7</i></p>
+        <p class="l2h-nav">Settings</p>
+        <p class="l2h-nav">Support</p>
+    </div>
+    <div class="l2h-user"><span>S</span><p><b>Sam Carter</b>sam@example.com</p></div>
+</div>
