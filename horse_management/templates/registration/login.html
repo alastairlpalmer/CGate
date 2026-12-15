@@ -78,13 +78,15 @@
                 </div>
                 {% endif %}
 
-                <!-- Messages from the Google sign-in flow -->
+                <!-- Messages from the Google and Apple sign-in flows -->
                 {% for message in messages %}
                 <div class="{% if message.tags == 'error' %}alert-error{% else %}alert-info{% endif %} mb-6" role="alert">
                     <p class="text-sm font-medium">{{ message }}</p>
                 </div>
                 {% endfor %}
 
+                {% if google_sign_in_enabled or apple_sign_in_enabled %}
+                <div class="space-y-3" data-provider-buttons>
                 {% if google_sign_in_enabled %}
                 {# In the iPhone app, js/google_app.js opens Google in the system sign-in sheet. #}
                 <div data-google-sign-in>
@@ -105,11 +107,17 @@
                         Sign in with Google
                     </button>
                 </form>
-                <div class="flex items-center gap-3 my-6" aria-hidden="true">
+                </div>
+                {% endif %}
+                {% if apple_sign_in_enabled %}
+                {% include 'account/_apple_sign_in.html' with mode='login' label='Sign in with Apple' %}
+                {% endif %}
+                </div>
+                {# Hidden by js/google_app.js and js/apple_app.js when no button above can work. #}
+                <div class="flex items-center gap-3 my-6" aria-hidden="true" data-provider-divider>
                     <div class="h-px flex-1 bg-sage/30"></div>
                     <span class="text-xs text-sage">or</span>
                     <div class="h-px flex-1 bg-sage/30"></div>
-                </div>
                 </div>
                 {% endif %}
 

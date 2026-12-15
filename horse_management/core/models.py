@@ -18,6 +18,7 @@ from django.db.models import Count, F, Q
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
+from .fields import EncryptedTextField
 from .softdelete import SoftDeleteModel
 from .uploads import validate_file_content
 from organisations.fields import organisation_key, unique_in_yard
@@ -3023,6 +3024,39 @@ class GoogleIdentity(models.Model):
         return f"{self.user} → Google {self.email}"
 
 
+class AppleIdentity(models.Model):
+    """The Apple ID a user signs in with. One for each user.
+
+    Made when a person links Sign in with Apple: from the invitation page,
+    or from Account Security (``core/views/apple.py``). Sign-in looks the
+    row up by ``sub``, Apple's permanent ID for the person in this app,
+    never by email. Apple gives no email address and no name here: the
+    app asks for neither (docs/APPLE_SIGN_IN.md).
+
+    ``refresh_token`` is kept for one use only: to tell Apple to end the
+    link (``core.apple_sign_in.revoke``) when the person disconnects
+    Apple or deletes their account. Apple asks apps to do that. It is
+    encrypted (core/encryption.py), and nothing signs in with it.
+    """
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='apple_identity',
+    )
+    sub = models.CharField(max_length=255, unique=True)
+    # Which of our two Apple client IDs got the refresh token: the
+    # website's Services ID or the app's bundle ID. Apple revokes a token
+    # only for the client ID that got it.
+    client_id = models.CharField(max_length=255, blank=True)
+    refresh_token = EncryptedTextField(blank=True, default='')
+    linked_at = models.DateTimeField(default=timezone.now)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.user} → Apple ID"
+
+
 class BackupRun(models.Model):
     """One attempt at an off-site backup, successful or not.
 
@@ -3195,6 +3229,9 @@ class AuditEvent(models.Model):
         GOOGLE_LINKED = 'google_linked', 'Google account connected'
         GOOGLE_UNLINKED = 'google_unlinked', 'Google account disconnected'
         GOOGLE_SIGN_IN_REFUSED = 'google_sign_in_refused', 'Google sign-in refused'
+        APPLE_LINKED = 'apple_linked', 'Apple ID connected'
+        APPLE_UNLINKED = 'apple_unlinked', 'Apple ID disconnected'
+        APPLE_SIGN_IN_REFUSED = 'apple_sign_in_refused', 'Sign in with Apple refused'
         OWNER_EXPORTED = 'owner_exported', "Owner's personal data exported"
         OWNER_ERASED = 'owner_erased', "Owner's contact details erased"
         OWNER_ANONYMISED = 'owner_anonymised', 'Owner anonymised'

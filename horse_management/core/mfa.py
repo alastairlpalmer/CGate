@@ -76,6 +76,15 @@ def remember_enrolment(request, user=None) -> bool:
 
 
 GOOGLE_BACKEND = 'core.auth_backends.GoogleBackend'
+APPLE_BACKEND = 'core.auth_backends.AppleBackend'
+
+
+def _signed_in_with(request) -> str:
+    """The backend that ``login()`` wrote into this session."""
+    from django.contrib.auth import BACKEND_SESSION_KEY
+
+    session = getattr(request, 'session', None)
+    return session.get(BACKEND_SESSION_KEY, '') if session is not None else ''
 
 
 def passed_by_google(request) -> bool:
@@ -94,11 +103,25 @@ def passed_by_google(request) -> bool:
     """
     if not getattr(settings, 'GOOGLE_SIGN_IN_SKIPS_TWO_STEP', True):
         return False
-    from django.contrib.auth import BACKEND_SESSION_KEY
+    return _signed_in_with(request) == GOOGLE_BACKEND
 
-    session = getattr(request, 'session', None)
-    backend = session.get(BACKEND_SESSION_KEY, '') if session is not None else ''
-    return backend == GOOGLE_BACKEND
+
+def passed_by_apple(request) -> bool:
+    """True when this session signed in with Apple and that is enough.
+
+    Apple asks for two-factor authentication on every Apple ID that uses
+    Sign in with Apple, so its check stands in for the app's code, as
+    Google's does. ``APPLE_SIGN_IN_SKIPS_TWO_STEP=False`` restores the code.
+    """
+    if not getattr(settings, 'APPLE_SIGN_IN_SKIPS_TWO_STEP', True):
+        return False
+    return _signed_in_with(request) == APPLE_BACKEND
+
+
+def passed_by_provider(request) -> bool:
+    """True when this session signed in with Google or Apple, and that
+    sign-in counts as the second step."""
+    return passed_by_google(request) or passed_by_apple(request)
 
 
 def is_administrator(user) -> bool:

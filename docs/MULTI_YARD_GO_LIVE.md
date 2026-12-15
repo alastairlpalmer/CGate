@@ -540,6 +540,11 @@ not the web service.
 
 ### Step 8.4: put the login in App Store Connect
 
+Before this step, set up Sign in with Apple (`APPLE_SIGN_IN.md`, part 3).
+The app shows "Sign in with Google", so Apple wants "Sign in with Apple"
+next to it (guideline 4.8). Without the variables, the app has no Apple
+button.
+
 1. Open App Store Connect, then **Apps → C-Gate → TestFlight**.
 2. Open **Test Information** (in the menu on the left). Find **Beta App
    Review Information**. (Apple can change the names on this page.)
@@ -555,7 +560,7 @@ Text for the review notes:
 
 > C-Gate is the management app for a horse yard. This login opens a
 > sample yard: every horse, owner and record in it is made up. Sign in
-> with the email and password above (not with Google). Try Horses,
+> with the email and password above (not with Google or Apple). Try Horses,
 > Health and Locations. The login is a yard manager: it cannot add
 > people or send invoices, and the sample yard sends no email to
 > outside addresses. To delete an account: Account Security (in the
@@ -641,5 +646,7 @@ sends to them (a developer's machine does this, with `DEBUG`).
 | Go-live | This guide, `MIGRATE_DATABASE_URL`, `migrate` reads all yards | None |
 | Platform | Part 7: the list of yards, the overview, suspend, Sentry and PostHog tags | None |
 | Reviewer login | Part 8: demo yards, the email check, `setup_review_login` | `organisations 0007` (one new column) |
+| Delete my account | Account Security → Delete Your Account (Apple 5.1.1(v)) | `core 0091` (a new choice only) |
+| Sign in with Apple | `APPLE_SIGN_IN.md` (Apple 4.8) | `core 0092` (a new table and new choices) |
 
 Make a backup before each merge that has a migration.

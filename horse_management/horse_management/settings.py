@@ -235,6 +235,7 @@ TEMPLATES = [
                 'racing.access.context',
                 'core.context_processors.owner_updates',
                 'core.context_processors.google_sign_in',
+                'core.context_processors.apple_sign_in',
                 'core.context_processors.page_frame',
                 'core.context_processors.native_app',
                 'core.user_photos.context',
@@ -1031,6 +1032,8 @@ AUTHENTICATION_BACKENDS = [
     # Checks nothing itself; it only names a session that signed in with
     # Google (core/views/google.py).
     'core.auth_backends.GoogleBackend',
+    # The same for a session that signed in with Apple (core/views/apple.py).
+    'core.auth_backends.AppleBackend',
     # Checks nothing itself; it only names a session that signed in by
     # picking a farrier's name after scanning the yard's QR code
     # (health/farrier_views.who). It loads farrier-only logins only.
@@ -1052,10 +1055,36 @@ GOOGLE_SIGN_IN_LIMIT_PER_IP = env.int('GOOGLE_SIGN_IN_LIMIT_PER_IP', default=30)
 GOOGLE_SIGN_IN_LIMIT_WINDOW = 60 * 60
 # A Google sign-in counts as the second step: the app does not also ask
 # for an authenticator code, and an Administrator who only signs in with
-# Google need not set one up (core.mfa.passed_by_google). A password
+# Google need not set one up (core.mfa.passed_by_provider). A password
 # sign-in is not affected. The app cannot see whether a Google account
 # has 2-Step Verification; set to False to ask for the code again.
 GOOGLE_SIGN_IN_SKIPS_TWO_STEP = env.bool('GOOGLE_SIGN_IN_SKIPS_TWO_STEP', default=True)
+# Sign in with Apple (core/apple_sign_in.py, docs/APPLE_SIGN_IN.md). Like
+# Google, it never creates a user. Apple gives the key: in the Apple
+# developer account, Certificates, Identifiers & Profiles, then Keys, a key
+# with "Sign in with Apple" (one key can have this and push notifications).
+# The key ID (10 characters).
+APPLE_SIGN_IN_KEY_ID = env('APPLE_SIGN_IN_KEY_ID', default='').strip()
+# The text of the .p8 file, with its BEGIN and END lines. A secret: set it
+# in Railway's variables, never in the code. "\n" in place of each line
+# break is also accepted.
+APPLE_SIGN_IN_PRIVATE_KEY = env('APPLE_SIGN_IN_PRIVATE_KEY', default='')
+# The Services ID for the website (for example app.cgate.yard.web), with
+# https://<site>/accounts/apple/callback/ as its return URL. Empty: no
+# Apple button in a browser; the iPhone app still has one.
+APPLE_SIGN_IN_SERVICES_ID = env('APPLE_SIGN_IN_SERVICES_ID', default='').strip()
+# The key, its ID and APPLE_TEAM_ID set: the iPhone app shows "Sign in with
+# Apple" (Apple's own sheet, for the app APPLE_BUNDLE_ID). With the
+# Services ID too, the website shows it. One empty: no button, and the
+# addresses under /accounts/apple/ answer 404.
+APPLE_SIGN_IN_APP = bool(
+    APPLE_TEAM_ID and APPLE_SIGN_IN_KEY_ID and APPLE_SIGN_IN_PRIVATE_KEY.strip() and APPLE_BUNDLE_ID
+)
+APPLE_SIGN_IN_WEB = bool(APPLE_SIGN_IN_APP and APPLE_SIGN_IN_SERVICES_ID)
+# Apple asks for two-factor authentication on each Apple ID that uses Sign
+# in with Apple, so a sign-in with Apple counts as the second step, as
+# Google's does (core.mfa.passed_by_provider). False: ask for the code.
+APPLE_SIGN_IN_SKIPS_TWO_STEP = env.bool('APPLE_SIGN_IN_SKIPS_TWO_STEP', default=True)
 # The iPhone app (docs/TESTFLIGHT_PLAN.md): its own address scheme, the
 # app's bundle ID. A Google sign-in that the app started in the system
 # sign-in sheet comes back to <scheme>://google-sign-in (core/views/google.py).
@@ -1386,6 +1415,9 @@ if MARKETING_VIDEO_URL.startswith(('https://', 'http://')):
 # too, so Google's sign-in host has to be allowed or the button is blocked.
 if GOOGLE_SIGN_IN_ENABLED:
     CSP_POLICY['DIRECTIVES']['form-action'] += ['https://accounts.google.com']
+# The same for "Sign in with Apple" on the website.
+if APPLE_SIGN_IN_WEB:
+    CSP_POLICY['DIRECTIVES']['form-action'] += ['https://appleid.apple.com']
 
 # Set CSP_ENFORCE=True to switch from reporting to blocking. Do that only
 # after the report-only console is quiet.

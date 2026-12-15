@@ -118,7 +118,7 @@ def profile(request):
                 return _saved(request)
 
     from ..mfa import mfa_status
-    from ..models import GoogleIdentity
+    from ..models import AppleIdentity, GoogleIdentity
 
     context = {
         'tab': tab,
@@ -127,6 +127,7 @@ def profile(request):
         'password_form': password_form,
         'mfa': mfa_status(user),
         'google_identity': GoogleIdentity.objects.filter(user=user).first(),
+        'apple_identity': AppleIdentity.objects.filter(user=user).first(),
         'in_popup': is_popup_request(request),
         # The link to the Telegram page (messaging/views.py), when it is on.
         'telegram_enabled': bool(settings.TELEGRAM_BOT_TOKEN and settings.TELEGRAM_WEBHOOK_SECRET),

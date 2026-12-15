@@ -16,6 +16,7 @@
  *
  * A Google button that cannot work in the app is hidden there: the invite
  * and connect buttons, and every button in a build with no CgateAuth.
+ * "Sign in with Apple" is in js/apple_app.js.
  * In a browser this script does nothing.
  */
 (function (root) {
@@ -144,6 +145,14 @@
             if (works) return;
             var block = form.closest('[data-google-sign-in]') || form;
             block.hidden = true;
+        });
+        // The "or" line under the buttons: hidden when every button in its
+        // group is hidden (the same in js/apple_app.js).
+        doc.querySelectorAll('[data-provider-divider]').forEach(function (line) {
+            var group = line.previousElementSibling;
+            if (!group || !group.hasAttribute('data-provider-buttons')) return;
+            var shown = Array.prototype.some.call(group.children, function (el) { return !el.hidden; });
+            line.hidden = !shown;
         });
     }
 

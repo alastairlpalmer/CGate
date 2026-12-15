@@ -18,7 +18,7 @@ from organisations.roles import role_in_yard, with_role
 from .. import audit, mfa
 from ..account_security import clear_lockout, is_locked_out, sign_out_everywhere
 from ..forms import AdminSetPasswordForm, UserCreateForm, UserUpdateForm
-from ..models import AuditEvent, GoogleIdentity
+from ..models import AppleIdentity, AuditEvent, GoogleIdentity
 from ..permissions import (
     LEVEL_FULL,
     LEVEL_ORDER,
@@ -145,9 +145,10 @@ def _is_manager(user):
 def _can_be_invited(user):
     """True when an invitation is the way in for ``user``.
 
-    That is an active account with an email address, no password and no
-    Google account: a new user who has not accepted yet, or whose link has
-    expired, or whose Google account an Administrator disconnected. The
+    That is an active account with an email address, no password, no
+    Google account and no Apple ID: a new user who has not accepted yet, or
+    whose link has expired, or whose Google account or Apple ID an
+    Administrator disconnected. The
     password reset email is no help to them, because Django sends none to
     an account without a password.
     """
@@ -156,6 +157,7 @@ def _can_be_invited(user):
         and user.email
         and not user.has_usable_password()
         and not GoogleIdentity.objects.filter(user=user).exists()
+        and not AppleIdentity.objects.filter(user=user).exists()
     )
 
 
@@ -367,16 +369,49 @@ def user_update(request, pk):
                            f"{ended} session{'s' if ended != 1 else ''} ended",
                 )
                 who = target.email or target.username
-                if target.has_usable_password():
+                if target.has_usable_password() or AppleIdentity.objects.filter(user=target).exists():
                     messages.success(
                         request,
                         f"Google disconnected for {who}. They have been signed out everywhere "
-                        "and can sign in with their password.",
+                        f"and can sign in with {'their password' if target.has_usable_password() else 'Apple'}.",
                     )
                 else:
                     messages.success(
                         request,
                         f"Google disconnected for {who}. They have been signed out everywhere. "
+                        "They have no password, so send them a new invitation.",
+                    )
+            return redirect('user_update', pk=target.pk)
+
+        elif 'apple_disconnect' in request.POST:
+            from .apple import unlink
+
+            identity = AppleIdentity.objects.filter(user=target).first()
+            if is_self:
+                messages.error(request, "Disconnect your own Apple ID on your Account Security page.")
+            elif identity is None:
+                messages.info(request, f"{target.email or target.username} has no Apple ID connected.")
+            else:
+                # For a lost or changed Apple ID. Whoever holds the old one
+                # may still be signed in, so end every session.
+                unlink(identity)
+                ended = sign_out_everywhere(target)
+                audit.record(
+                    AuditEvent.Action.APPLE_UNLINKED, request=request, target=target,
+                    detail=f"Disconnected by an administrator; "
+                           f"{ended} session{'s' if ended != 1 else ''} ended",
+                )
+                who = target.email or target.username
+                if target.has_usable_password() or GoogleIdentity.objects.filter(user=target).exists():
+                    messages.success(
+                        request,
+                        f"Apple ID disconnected for {who}. They have been signed out everywhere "
+                        "and can sign in another way.",
+                    )
+                else:
+                    messages.success(
+                        request,
+                        f"Apple ID disconnected for {who}. They have been signed out everywhere. "
                         "They have no password, so send them a new invitation.",
                     )
             return redirect('user_update', pk=target.pk)
@@ -474,6 +509,7 @@ def user_update(request, pk):
         'locked_out': is_locked_out(target),
         'can_be_invited': _can_be_invited(target),
         'google_identity': GoogleIdentity.objects.filter(user=target).first(),
+        'apple_identity': AppleIdentity.objects.filter(user=target).first(),
         'has_password': target.has_usable_password(),
         'mfa': mfa.mfa_status(target),
         'can_reset_mfa': mfa.is_administrator(request.user) and not is_self,

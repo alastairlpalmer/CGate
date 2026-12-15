@@ -11,6 +11,12 @@
 	     the passwords saved for the site. The host is the host of
 	     DEFAULT_ADDRESS in capacitor.config.js: change both together
 	     (horse_management/core/tests/test_app_links.py checks it). -->
+	<!-- Sign in with Apple (docs/APPLE_SIGN_IN.md). The App ID needs the
+	     "Sign in with Apple" capability too. -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:c-gate.app</string>
