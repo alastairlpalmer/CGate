@@ -16,24 +16,13 @@ made up.
 ``--new-password`` gives the demo login a new password (the old one stops).
 """
 
-import string
-
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
-from django.utils.crypto import get_random_string
 
-from organisations.context import organisation_context
+from organisations.demo import demo_role, make_login
 from organisations.models import Organisation
 from organisations.new_yard import invite_link
-from organisations.roles import set_role
 from organisations.sample_yard import SAMPLE_NAME, create_sample_yard
-
-DEMO_ROLE = 'Yard manager'
-# Letters and digits, but not 0, 1, i, l, o, I, L or O: the password is read
-# from a screen and typed.
-PASSWORD_CHARACTERS = ''.join(c for c in string.ascii_letters + string.digits if c not in '01ilIoOL')
 
 
 class Command(BaseCommand):
@@ -72,6 +61,11 @@ class Command(BaseCommand):
                 self.stdout.write(f'Send {person.email} this link to set a password: {invite_link(person)}')
         else:
             self.stdout.write(f'The sample yard is there: {yard.pk}, {yard.name} ({yard.slug}).')
+            if not yard.is_demo:
+                # Made before demo yards: its email goes only to its own
+                # people from now on (core/outbound.py).
+                yard.is_demo = True
+                yard.save(update_fields=['is_demo', 'updated_at'])
 
         email = options['demo_email'].strip().lower()
         password = self.demo_login(yard, email, new_password=options['new_password'])
@@ -96,26 +90,5 @@ class Command(BaseCommand):
 
     def demo_login(self, yard, email, *, new_password):
         """Make the demo login, or give it a new password. Returns the new
-        password, or '' when nothing changed."""
-        from core.models import Role
-
-        role = Role._base_manager.filter(organisation_id=yard.pk, name=DEMO_ROLE).first()
-        if role is None:
-            raise CommandError(f'The sample yard has no "{DEMO_ROLE}" role.')
-        User = get_user_model()
-        person = User.objects.filter(email__iexact=email).first()
-        if person is not None and person.memberships.exclude(organisation_id=yard.pk).exists():
-            raise CommandError(f'{email} is a person of another yard. Choose another --demo-email.')
-        if person is not None and not new_password:
-            return ''
-        password = get_random_string(16, PASSWORD_CHARACTERS)
-        with transaction.atomic(), organisation_context(yard):
-            if person is None:
-                # In the sample yard's context: the new person is a member
-                # of it only (organisations/signals.py).
-                person = User(username=email, email=email, first_name='Demo', last_name='Login')
-            person.set_password(password)
-            person.is_active = True
-            person.save()
-            set_role(person, role)
-        return password
+        password, or '' when nothing changed (organisations/demo.py)."""
+        return make_login(yard, email, demo_role(yard), new_password=new_password)

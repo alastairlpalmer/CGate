@@ -185,6 +185,15 @@ class AdminAccessTests(TestCase):
         self.assertEqual(self.client.post(delete, {'post': 'yes'}).status_code, 403)
         self.assertTrue(Organisation.objects.filter(pk=self.yard.pk).exists())
 
+    def test_a_click_cannot_make_a_real_yard_a_demo_yard(self):
+        # A demo yard sends no email to its owners (core/outbound.py).
+        self.client.force_login(staff_user())
+        self.assertContains(self.client.get(self.changelist), 'Demo yard')
+        page = self.client.get(self.change)
+        self.assertContains(page, 'Demo yard')
+        self.assertNotContains(page, 'name="is_demo"')  # shown, not a field of the form
+        self.assertNotIn('is_demo', page.context['adminform'].form.fields)
+
 
 class NumbersTests(TestCase):
 

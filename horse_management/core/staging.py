@@ -5,9 +5,8 @@ copy holds made-up data, or for a rehearsal a copy of the live data. In
 both cases it must not reach the real people of a yard, so:
 
 * Email goes only to the addresses in ``STAGING_EMAIL_ALLOWED``
-  (``EmailBackend`` below). Other addresses are taken off each email. An
-  email with no address left is not sent. The subject starts with
-  "[Staging]".
+  (core/outbound.py). Other addresses are taken off each email. An email
+  with no address left is not sent. The subject starts with "[Staging]".
 * Notifications to a phone (web push, the iPhone app, Telegram) go only to
   a person whose email is allowed (``may_contact``).
 * Each page shows a band: "Staging" (``BandMiddleware``).
@@ -18,15 +17,10 @@ both cases it must not reach the real people of a yard, so:
   say "staging".
 """
 
-import logging
 import re
 
 from django.conf import settings
-from django.core.mail import get_connection
-from django.core.mail.backends.base import BaseEmailBackend
 from django.utils.html import escape
-
-logger = logging.getLogger(__name__)
 
 SUBJECT_MARK = '[Staging] '
 
@@ -35,15 +29,20 @@ def on() -> bool:
     return bool(getattr(settings, 'STAGING', False))
 
 
+def address_of(value) -> str:
+    """The address only, in lower case: "Name <a@b>" gives "a@b"."""
+    address = (value or '').strip().lower()
+    if '<' in address and address.endswith('>'):
+        address = address[address.rindex('<') + 1:-1].strip()
+    return address
+
+
 def email_allowed(address) -> bool:
     """True for an address in STAGING_EMAIL_ALLOWED: the whole address, or
     "@" and its domain. Always True when this is not staging."""
     if not on():
         return True
-    address = (address or '').strip().lower()
-    # "Name <a@b>": the address only.
-    if '<' in address and address.endswith('>'):
-        address = address[address.rindex('<') + 1:-1].strip()
+    address = address_of(address)
     if '@' not in address:
         return False
     domain = address[address.rindex('@'):]
@@ -54,42 +53,6 @@ def email_allowed(address) -> bool:
 def may_contact(user) -> bool:
     """May this copy send a notification to ``user``'s phone?"""
     return not on() or email_allowed(getattr(user, 'email', ''))
-
-
-class EmailBackend(BaseEmailBackend):
-    """Sends through the real backend (STAGING_EMAIL_BACKEND), to the
-    allowed addresses only."""
-
-    def __init__(self, fail_silently=False, **kwargs):
-        super().__init__(fail_silently=fail_silently)
-        self.real = get_connection(settings.STAGING_EMAIL_BACKEND, fail_silently=fail_silently, **kwargs)
-
-    def open(self):
-        return self.real.open()
-
-    def close(self):
-        return self.real.close()
-
-    def send_messages(self, email_messages):
-        keep = []
-        for message in email_messages:
-            dropped = 0
-            for field in ('to', 'cc', 'bcc'):
-                addresses = list(getattr(message, field) or [])
-                allowed = [address for address in addresses if email_allowed(address)]
-                dropped += len(addresses) - len(allowed)
-                setattr(message, field, allowed)
-            if dropped:
-                logger.info('Staging: %s address(es) taken off "%s" (not in STAGING_EMAIL_ALLOWED).',
-                            dropped, message.subject)
-            if not message.recipients():
-                continue
-            if not message.subject.startswith(SUBJECT_MARK):
-                message.subject = SUBJECT_MARK + message.subject
-            keep.append(message)
-        if not keep:
-            return 0
-        return self.real.send_messages(keep)
 
 
 # Under the desktop side menu (z-50, fixed to the top), so the menu's logo

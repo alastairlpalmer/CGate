@@ -95,8 +95,11 @@ EMAIL_NOT_SET_UP = (
 def email_is_set_up() -> bool:
     """Whether an email sent now reaches someone (Dev board, "Send button on
     Invoices does not work"). On a live server the console backend printed
-    the invoice into the logs and the invoice was marked sent."""
-    return settings.DEBUG or settings.EMAIL_BACKEND not in NON_DELIVERING_BACKENDS
+    the invoice into the logs and the invoice was marked sent. The backend
+    that sends is behind core/outbound.py."""
+    from core.outbound import real_backend
+
+    return settings.DEBUG or real_backend() not in NON_DELIVERING_BACKENDS
 
 
 def can_email(owner, address=None) -> bool:

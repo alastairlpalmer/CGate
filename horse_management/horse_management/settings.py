@@ -476,6 +476,21 @@ EMAIL_USE_TLS = env.bool('EMAIL_USE_TLS', default=True)
 EMAIL_HOST_USER = env('EMAIL_HOST_USER', default='')
 EMAIL_HOST_PASSWORD = env('EMAIL_HOST_PASSWORD', default='')
 DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='noreply@cgate.local')
+# Every email goes through core/outbound.py. It takes off the addresses that
+# must not get the email (on staging; at a test domain such as example.com;
+# in a demo yard, every address that is not one of the yard's own people),
+# then sends with OUTBOUND_EMAIL_BACKEND: the EMAIL_BACKEND variable.
+OUTBOUND_EMAIL_BACKEND = EMAIL_BACKEND
+EMAIL_BACKEND = 'core.outbound.EmailBackend'
+if OUTBOUND_EMAIL_BACKEND == EMAIL_BACKEND:
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured(
+        'EMAIL_BACKEND is core.outbound.EmailBackend. Set it to the backend that sends, for '
+        'example django.core.mail.backends.smtp.EmailBackend: the app puts core.outbound in front.'
+    )
+# True: email to a test domain (example.com, *.test, ...) goes out. On a
+# developer's machine (DEBUG), the console backend shows it.
+EMAIL_TO_TEST_DOMAINS = env.bool('EMAIL_TO_TEST_DOMAINS', default=DEBUG)
 
 # Off-site backups (core/backup/)
 # ------------------------------
@@ -736,9 +751,10 @@ BACKUP_STALE_HOURS = env.int('BACKUP_STALE_HOURS', default=26)
 # -------------------------------------------------------------------
 # True on the copy only. It must never reach the real people of a yard,
 # even with a copy of the live data in it (a rehearsal), so:
-# - email goes only to STAGING_EMAIL_ALLOWED: whole addresses, or "@" and
-#   a domain, for example "you@yourmail.example,@c-gate.app". Empty: no
-#   email at all. Notifications to a phone follow the same list;
+# - email goes only to STAGING_EMAIL_ALLOWED (core/outbound.py): whole
+#   addresses, or "@" and a domain, for example
+#   "you@yourmail.example,@c-gate.app". Empty: no email at all.
+#   Notifications to a phone follow the same list;
 # - no backups, no heartbeat ping, no usage events, and Xero is off
 #   (STAGING_XERO=True turns it on: connect the Xero Demo Company only);
 # - Telegram is off (STAGING_TELEGRAM=True turns it on: a second bot only,
@@ -752,8 +768,6 @@ STAGING_EMAIL_ALLOWED = tuple(
 )
 STAGING_XERO = env.bool('STAGING_XERO', default=False)
 if STAGING:
-    STAGING_EMAIL_BACKEND = EMAIL_BACKEND
-    EMAIL_BACKEND = 'core.staging.EmailBackend'
     BACKUP_ENABLED = False
     CRON_HEARTBEAT_URL = ''
     POSTHOG_API_KEY = ''
