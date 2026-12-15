@@ -97,6 +97,43 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### 4 more tiles: Feed, Staff and the rota, Door tags, Extras (your request of 15 December 2026; plan, not built)
+
+**Your request:** add tiles for Feed, Staff and the rota, Door tags and Charges. Each tile works like the 9 tiles that are live: it opens a full-screen demo of the app, and you scroll through it.
+
+**How this was checked:** from the code, and from the real screens in the invented demo yard (`tools/demo_videos/seed_demo.py`). Every name below is invented. Feed, Staff and Extras have no server switch, so they are on for every yard. Who can use each one comes from the roles. Door tags are on only for racing yards: a new yard has racing off until we turn it on.
+
+**The 4 tiles.** Each line has 8 words or fewer. Each demo starts on the full screen of the app.
+
+| Tile | Line under the title | Demo, step by step (real labels) | Whose job |
+|---|---|---|---|
+| **Feed and hay** | "Hay to the field, split between owners." | Locations → Top Field (4 horses) → **Feed Out** → "Record Feed Out": Hay, Today, 2, Round bales → tick "Recharge this cost to horse owners in this location" → "£x per horse" and the ticked horses → **Record Feed Out** → "Feed out recorded for Top Field." → the Feed History tab: "Recharged" → Feed Store: the hay stock goes down. | Yard staff. The note "The Office checks each owner's share before it is billed." links to the Extras tile. |
+| **Extras from the yard** | "Staff ask. The office approves." | Full screen: Charges → To approve ("No charge requests wait"). A phone comes in: a groom opens Willow → **Request charge** → "Request a Charge": Transport to the vet, from the price list, a photo of the receipt → **Send to the Office**. On the screen: "To approve (1)", with "Price list" → **Approve** → "Who pays: Bill the owner" → "Approved: £45.00 for Willow is on the next invoice." → Charges: the row is "Unbilled". | Yard staff on the phone, then the Office. |
+| **Staff and the rota** | "Who is on, and hours for payroll." | Office → Staff → the Rota tab → **Copy last week** → change Thursday to "All day" → **Save the rota** → "Rota saved. 1 change." → the Hours tab → **Start from the rota** → type H for Friday (holiday) → **Save the week** → the Month tab → **Mark as sent to payroll**. | The Office or the yard manager. |
+| **Door tags** (badge: "Racing yards") | "Name tags in each owner's colours." | Horses → Copper Comet → **Door tag** → the tag fills from the record: name, box, breeding, owners, the silks → change a line: "Typed for the tag" → **Save and open PDF** → the barn → **Door tags** → "12 tags", "In box order" → **Open PDF**: A4, with cut lines. | The yard manager. |
+
+**The row, with 13 tiles:** in the order of the money, from the yard to the invoice. Horses, Stables and fields, Health and farrier, **Feed and hay**, **Extras from the yard**, Owners, Invoices and Xero, Owner updates, **Staff and the rota**, **Door tags**, Never miss a thing, then Training and Breeding ("Coming soon").
+
+**How it is built:**
+- 4 new full-screen demos (`see_it/_feed.html`, `_extras.html`, `_rota.html`, `_doortags.html`), copied from the real screens, with steps in `content.SCROLL_DEMOS`.
+- Door tags use the real tag layout and silks that the Racing page uses (`demo.door_tag`).
+- The Extras demo puts a phone over the full screen, as "Never miss a thing" does.
+- Each new tile gets a still picture of its demo's first screen.
+- **Home's size:** Home's stylesheet is 16.8 KB of its 20 KB limit, and 4 demos add about 4 KB. So the styles of the demo screens move to their own file. It loads when the page is quiet, before a visitor opens a tile. Home's first load stays small.
+- Tests: each line has 8 words or fewer; each step points at the screen; only invented names; the Door tags tile says "Racing yards".
+
+**Not claimed:**
+- Feed by a phone message ("fed 1 large bale top field"). It works only when the messaging bot is set up in production, and that is not confirmed.
+- Extras for a group of horses from staff. Staff ask for one horse at a time. Only the Office adds an extra to a group.
+- Door tags for every yard.
+
+**Decisions for you (my pick is first):**
+- **D-M1, Door tags:** a tile on Home with the "Racing yards" badge; or only on the Racing page.
+- **D-M2, the row:** one row of 13 tiles, in the order above; or a "Yard" and "Office" switch above the row.
+- **D-M3, photos:** the photos on the site now, each with a new colour, until you send your own; or wait for your photos.
+
+**What I need from you:** only the 3 decisions. Your own photos are welcome, but the build does not wait for them: hay fed out in a field, a groom at work, a stable door with a name tag, and a horse box or a receipt. I do not need screenshots: the screens come from the invented demo yard.
+
 ### "See it working": feature tiles (your request of 15 December 2026; built, in place of the 3 acts)
 
 **Your idea:** split each feature out into tiles that fold over each other, as on notion.com. A tile opens over the page, and you scroll through a quick demo that starts from the full screen of the app, as a user sees it. Short words, with a small line under each title on what the feature gives the yard. More tiles can come later.
