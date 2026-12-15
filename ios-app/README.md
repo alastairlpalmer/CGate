@@ -19,6 +19,8 @@ The plan and the reasons are in
 | New-tab links | A new-tab link to a page of the web app (an invoice PDF, a document) opens in the app. A link to another site opens in Safari. | `ios/App/App/WebViewGuard.swift` |
 | Back swipe | A swipe from the left edge goes back one page. | `ios/App/App/CgateBridgeViewController.swift` |
 | Notifications | Notifications through Apple, in place of the web app's notifications (web push does not work in the app). The person turns them on in **Profile → Notifications**. A tap opens the page of the notification. | `@capacitor/push-notifications`, `ios/App/App/AppDelegate.swift`, `ios/App/App/App.entitlements`; the server: `horse_management/notifications/apns.py` |
+| Email links | A link to C-Gate in an email (an invitation, a password reset, a task) opens the page in the app, not in Safari. Public pages, owners' pages and the Google and Xero sign-in pages stay in Safari. | `ios/App/App/App.entitlements`, `ios/App/App/CgateBridgeViewController.swift`; the server: `/.well-known/apple-app-site-association` (`horse_management/core/views/well_known.py`) |
+| Saved passwords | On the sign-in page, iOS offers the passwords saved for `c-gate.app` (Passwords, iCloud Keychain). | `ios/App/App/App.entitlements` and the same file on the server |
 | Permissions | The texts that iOS shows before the camera, the photos, the location and the microphone. | `ios/App/App/Info.plist` |
 | Icon and start picture | The horseshoe icon of the web app. | `scripts/make_images.py` |
 
@@ -73,10 +75,11 @@ Do this first. It shows that the project opens and runs.
    **App**.
    - Description: `C-Gate`
    - Bundle ID: **Explicit**, `app.cgate.yard`
-   - Capabilities: tick **Push Notifications**. Nothing more.
+   - Capabilities: tick **Associated Domains** and **Push
+     Notifications**. Nothing more.
    - Click **Continue**, then **Register**.
-   - If you made the App ID before, without Push Notifications: click
-     the App ID, tick **Push Notifications**, and click **Save**.
+   - If you made the App ID before, without one of them: click the App
+     ID, tick it, and click **Save**.
 2. On <https://appstoreconnect.apple.com>, open **Apps**. Click **+**, then
    **New App**.
    - Platforms: **iOS**
@@ -107,10 +110,10 @@ or in a chat (Claude included).
 3. Write down two codes:
    - the **Key ID** (10 characters, on the page of the key),
    - your **Team ID** (10 characters, at the top right of the page, or
-     in **Membership details**).
+     in **Membership details**). It is not a secret.
 4. In Railway, open the web service, then **Variables**. Add:
    - `APNS_KEY_ID`: the Key ID
-   - `APNS_TEAM_ID`: the Team ID
+   - `APPLE_TEAM_ID`: the Team ID (the email links use it too)
    - `APNS_PRIVATE_KEY`: open the `.p8` file in TextEdit, and copy all
      of its text, with the `BEGIN` and `END` lines.
 
@@ -128,6 +131,31 @@ person's choices for the phone are kept.
 normal service. Only a build that Xcode puts on a phone with **⌘R** uses
 Apple's test service: for that, set `APNS_SANDBOX=True` on the server
 that the build opens (staging), and take it away after the test.
+
+### One time: email links
+
+A link to C-Gate in an email opens the app, when the app is on the
+phone. Apple asks the site which app may open its links: the server
+answers with a file that names the app.
+
+1. In Railway, the **web** service needs `APPLE_TEAM_ID` (the Team ID,
+   step 3 above). If you did "The key for notifications", it is there.
+   With no `APPLE_TEAM_ID`, email links open Safari, as before.
+2. Open <https://c-gate.app/.well-known/apple-app-site-association> in a
+   browser. You see a short text that starts with `{` and names
+   `<Team ID>.app.cgate.yard`. If you see "Not Found", step 1 is not
+   done, or Railway has not restarted.
+3. In your email service (Resend or Postmark), check that **link
+   tracking** (click tracking) is **off**. A tracked link goes to the
+   email service first, and then it opens in Safari, not in the app.
+4. Apple reads the file when the app is installed, and again from time
+   to time. If the app was on the phone before step 1, delete the app
+   and install it again from TestFlight. After a change in the file,
+   Apple can take a day to see it.
+
+To open one link in Safari: touch and hold the link. The menu has a
+choice for Safari and a choice for C-Gate. iOS can remember the choice
+for the site: to change it, touch and hold a link again.
 
 ### Each build
 
@@ -149,8 +177,10 @@ that the build opens (staging), and take it away after the test.
    **App** target, then **Signing & Capabilities**.
    - Turn on **Automatically manage signing**.
    - Team: the company.
-   - **Push Notifications** shows under the signing part. If it does
-     not, click **+ Capability** and choose **Push Notifications**.
+   - **Associated Domains** (with `applinks:c-gate.app` and
+     `webcredentials:c-gate.app`) and **Push Notifications** show under
+     the signing part. If one does not, click **+ Capability** and
+     choose it.
 
    Xcode remembers this on your Mac. It also changes one line in
    `project.pbxproj`. You can keep that change, or send Claude the Team
@@ -188,7 +218,9 @@ least each 80 days.
 
 - **Now:** `https://c-gate.app`, where our yard is today.
 - **At go-live (wave 5):** change `DEFAULT_ADDRESS` to
-  `https://app.c-gate.app`, then make a new build.
+  `https://app.c-gate.app`, and `c-gate.app` to `app.c-gate.app` in
+  `ios/App/App/App.entitlements` (a test checks that the two agree).
+  Then make a new build.
 - **A staging build, for internal testers only:** set the address for
   one sync, then build as above with a new build number.
 
@@ -198,6 +230,9 @@ least each 80 days.
 
   Before the next normal build, run `npx cap sync ios` again with no
   address. Otherwise the next build also opens staging.
+
+  In a staging build, email links from staging open Safari, and email
+  links from the live site open the app on its own page.
 
 ## Change the icon
 
@@ -219,7 +254,9 @@ python ios-app/scripts/make_images.py
 | "No account for team" or a signing error | Step 2 of "Each build": choose the team again. |
 | The upload says that the build number is used | Set a higher **Build** number (step 3). |
 | Xcode says that the profile does not include the Push Notifications capability, or the `aps-environment` entitlement | Tick **Push Notifications** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
-| The app does not show **Turn on notifications** | The three `APNS_` variables are not on the web service in Railway, or Railway has not restarted. |
+| Xcode says that the profile does not include the Associated Domains capability | Tick **Associated Domains** on the App ID (see "Make the app in App Store Connect", step 1). In Xcode, turn **Automatically manage signing** off and on again. |
+| A link in an email opens Safari, not the app | Do the steps of "Email links". Then: was the link tracked by the email service (its address does not start with `https://c-gate.app/`)? Did you choose Safari for the site before (touch and hold a link to change it)? A public page (for example Pricing), an owner's page and the Google and Xero sign-in pages always open Safari. |
+| The app does not show **Turn on notifications** | `APNS_KEY_ID`, `APNS_PRIVATE_KEY` or `APPLE_TEAM_ID` is not on the web service in Railway, or Railway has not restarted. |
 | **Send a test** says "The test did not go" | Look at the log of the web service in Railway (the test goes from there; the other notifications go from the worker). "BadDeviceToken": `APNS_SANDBOX` is wrong for this build (see "The key for notifications"). "InvalidProviderToken": the Key ID, the Team ID or the key text is wrong. |
 
 ## A check on each pull request

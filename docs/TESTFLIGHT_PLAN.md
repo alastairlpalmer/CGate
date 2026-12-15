@@ -25,8 +25,10 @@ built" in section 4.3, and the build guide in
 [`ios-app/README.md`](../ios-app/README.md). Step A, the web app's part
 (N2, N3, N4, N9), is built: see the table in section 4.2. Native push
 through Apple (N2) is built too: see "Notifications: what is built" in
-section 4.3. The Apple account (step 0), the APNs key and the first build
-on a Mac are next for the owner.
+section 4.3. Email links that open the app (N10) are built (15 December
+2026): see "Email links: what is built" in section 4.3. The Apple account
+(step 0), the APNs key and the first build on a Mac are next for the
+owner.
 
 Scope: put the main Cgate app on iPhones through TestFlight, for our own
 yard and for the next farm. It also answers the question: do we set up
@@ -261,7 +263,7 @@ to make the first build correct. "For the App Store" is the full fix.
 | N7 | **Permissions** | iOS needs one line of text for each: camera (photos), photo library, location (maps, "Near you") and microphone (C-vet voice notes). With no text, the app stops when the feature is used. | Write the 4 lines in the shell. | The same. |
 | N8 | **How long a sign-in lasts** (`SESSION_COOKIE_AGE` 7 days, `SESSION_ABSOLUTE_AGE` 30 days) | The same as now, but it feels worse in an app. The app keeps its own sign-in, apart from Safari's, so each person signs in one more time. | No change. | Decision D1 of `MOBILE_APP_PLAN.md`: longer for a phone, then Face ID or passkeys. |
 | N9 | **Xero connection and other set-up** | Xero's sign-in inside the app may not work. | **Built (step A):** in the app, Settings says "Connect on a computer" in place of **Connect**, and the connect address sends the person back with the same words. | The same. |
-| N10 | **Links in emails** (invitations, invoices) | They open in Safari, not in the app. | No change: a new person sets a password in Safari, then signs in to the app. | Universal links (`apple-app-site-association` on each install). 1 to 2 days. |
+| N10 | **Links in emails** (invitations, invoices) | They open in Safari, not in the app. | **Built (15 December 2026):** universal links. A link to the web app in an email opens the page in the app, when the app is on the phone. See "Email links: what is built" in section 4.3. | The same. |
 
 Note on N1, people with no password. A person who was invited to sign
 in with Google, and never chose a password, has no password. That person
@@ -395,9 +397,27 @@ Railway variables) are in [`ios-app/README.md`](../ios-app/README.md),
 | The privacy page says that Apple's service delivers the notification and can read its text. | `templates/core/privacy.html` |
 
 Not built: a number on the app icon (a badge). The settings: `APNS_KEY_ID`,
-`APNS_TEAM_ID`, `APNS_PRIVATE_KEY`, `APNS_BUNDLE_ID` (default
-`app.cgate.yard`) and `APNS_SANDBOX` (for a build from Xcode only), on the
-**web** and **worker** services. With no key, the app works as in step A.
+`APPLE_TEAM_ID` (its first name `APNS_TEAM_ID` is still read),
+`APNS_PRIVATE_KEY`, `APPLE_BUNDLE_ID` (default `app.cgate.yard`) and
+`APNS_SANDBOX` (for a build from Xcode only), on the **web** and
+**worker** services. With no key, the app works as in step A.
+
+#### Email links: what is built (15 December 2026)
+
+Universal links, N10. The owner's steps are in
+[`ios-app/README.md`](../ios-app/README.md), "One time: email links".
+
+| Part | Where |
+|---|---|
+| The server's file for Apple, `/.well-known/apple-app-site-association`. It names the app (`<APPLE_TEAM_ID>.app.cgate.yard`) and the paths that open it. Only on the host of `SITE_URL`, the address in the emails. No `APPLE_TEAM_ID`: no file, and links open Safari. | `core/views/well_known.py` |
+| Paths that stay in Safari: the public pages (made from `marketing/urls.py`, so a new page is in the list), owners' pages (`/o/`), the return from Google sign-in, Xero, email unsubscribe, files. Every other path opens the app, Home (`/`, the dashboard) too. The admin address is not in the file: it is meant to be hard to guess. | `core/views/well_known.py` |
+| The app names the site: `applinks:c-gate.app`. A test checks that this host is the host of `DEFAULT_ADDRESS`, so that the two change together at go-live. | `ios/App/App/App.entitlements`, `core/tests/test_app_links.py` |
+| The app opens the page of the link, also when the link starts the app. A link to another host (a staging build) changes nothing. | `ios/App/App/CgateBridgeViewController.swift` |
+| Saved passwords: the same file and `webcredentials:c-gate.app` let iOS offer the passwords saved for the site on the app's sign-in page. | `App.entitlements`, `core/views/well_known.py` |
+
+Not covered: a link that the email service changes for link tracking
+opens Safari (turn link tracking off). A staging build does not open
+staging's email links.
 
 ## 5. Only for the App Store (later)
 
@@ -428,7 +448,7 @@ the shell, the sign-in and a few scripts, not the models.
 | 4 | **Tests on a real iPhone** (section 7). Correct what fails (N5, N6). | You test; Claude corrects | 2 to 3 days |
 | 5 | **The farm:** on the platform at go-live (about March 2027), or on a temporary install before then (section 2.3). It can use the installed web app from day 1. | You and Claude | — |
 | 6 | **External TestFlight** for the farm: send the build to Beta App Review with the staging login, then send the public link. | You | Review: often 1 to 2 days, can be longer |
-| 7 | **Before the App Store:** universal links (N10), section 5. Native push (N2) is built: set the APNs key first (`ios-app/README.md`). | Claude, then you | 1 to 3 weeks |
+| 7 | **Before the App Store:** section 5. Native push (N2) and email links (N10) are built: set `APPLE_TEAM_ID` and the APNs key first (`ios-app/README.md`). | Claude, then you | 1 to 2 weeks |
 
 Steps 1 and 2 can start before Apple says yes. Step 3 needs the Apple
 account. Our own staff can use the app from TestFlight about **2 weeks**
@@ -487,6 +507,15 @@ time that those tests run on a real phone.
     notification come to that phone?
 21. Turn off notifications for C-Gate in the iPhone's Settings. Open the
     profile again. Does it say that notifications are blocked?
+22. Email links (after `APPLE_TEAM_ID` is set): in Mail, tap a link to
+    C-Gate in an email from C-Gate (a notification email, or ask for a
+    password reset). Does the app open at that page? Do it again with the
+    app closed. Tap a link to `https://c-gate.app/pricing/`. Does it open
+    in Safari?
+23. Sign out of the app. Tap a link in an email. Does the sign-in page
+    show, and after the sign-in, the page of the link?
+24. On the app's sign-in page, tap the email box. Does iOS offer a
+    password saved for `c-gate.app`?
 
 ## 8. Costs
 

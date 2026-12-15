@@ -2,7 +2,7 @@ import Capacitor
 import UIKit
 import WebKit
 
-/// The app's one screen: Capacitor's web view, with four additions
+/// The app's one screen: Capacitor's web view, with five additions
 /// (docs/TESTFLIGHT_PLAN.md, section 4.3).
 ///
 /// 1. `CgateApp/<version>` at the end of the user agent, so the web app
@@ -13,6 +13,8 @@ import WebKit
 /// 3. `WebViewGuard`: the "No signal" page (item N3), and a new-tab link to
 ///    a page of the web app opens in the app, not in Safari (item N6).
 /// 4. A swipe from the left edge goes back one page, as in Safari.
+/// 5. A link to the web app that the person taps outside the app, for
+///    example in an email, opens its page here (item N10, `openLink`).
 final class CgateBridgeViewController: CAPBridgeViewController {
     /// The web view holds its delegates weakly, so this holds the guard.
     private var guardian: WebViewGuard?
@@ -47,5 +49,31 @@ final class CgateBridgeViewController: CAPBridgeViewController {
             webView.navigationDelegate = guardian
             webView.uiDelegate = guardian
         }
+
+        // Before the screen shows: Capacitor keeps a link that started the
+        // app until then (SceneDelegateProxy).
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(openLink(_:)),
+            name: .capacitorSceneOpenUniversalLink,
+            object: nil
+        )
+    }
+
+    /// A link that iOS gives to the app (a "universal link", item N10).
+    /// iOS does this for a site that names the app
+    /// (/.well-known/apple-app-site-association, core/views/well_known.py)
+    /// and that the app names (App.entitlements, "applinks:"). The page
+    /// opens here, with the app's sign-in. A link to another address (a
+    /// staging build and a link to the live site) changes nothing: the app
+    /// stays on its page.
+    @objc private func openLink(_ notification: Notification) {
+        guard let url = notification.userInfo?["url"] as? URL,
+              let webView = webView,
+              let home = bridge?.config.appStartServerURL,
+              WebViewGuard.isPage(url, of: home) else {
+            return
+        }
+        webView.load(URLRequest(url: url))
     }
 }

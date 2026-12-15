@@ -161,12 +161,16 @@ final class WebViewGuard: NSObject, WKNavigationDelegate, WKUIDelegate {
     // MARK: - Helpers
 
     /// A page of the web app: the same scheme, host and port as `home`.
-    private func isOurs(_ url: URL) -> Bool {
+    static func isPage(_ url: URL, of home: URL) -> Bool {
         return url.scheme?.lowercased() == home.scheme?.lowercased()
             && url.host?.lowercased() == home.host?.lowercased()
             && url.port == home.port
             && url.user == nil
             && url.password == nil
+    }
+
+    private func isOurs(_ url: URL) -> Bool {
+        return Self.isPage(url, of: home)
     }
 
     private func isGet(_ request: URLRequest) -> Bool {

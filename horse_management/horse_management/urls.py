@@ -47,6 +47,8 @@ urlpatterns = [
     path('_health/', health_check, name='health_check'),
     path('_health/web/', web_health_check, name='web_health_check'),
     path('.well-known/security.txt', well_known_views.security_txt, name='security_txt'),
+    path('.well-known/apple-app-site-association', well_known_views.apple_app_site_association,
+         name='apple_app_site_association'),
     path('privacy/', legal_views.privacy_policy, name='privacy_policy'),
     # The installed app: its service worker and its page for no signal.
     path('sw.js', app_shell_views.service_worker, name='service_worker'),

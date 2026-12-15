@@ -46,12 +46,13 @@ Do this on each Railway service: **web**, **worker** and **beat**.
 - [ ] Optional: **`PLATFORM_SUPPORT_EMAIL`**, for example
   `support@example.com`. The "paused" page of a suspended yard shows it
   (part 7). Set it on the **web** service only.
-- [ ] Optional, for notifications in the iPhone app: **`APNS_KEY_ID`**,
-  **`APNS_TEAM_ID`** and **`APNS_PRIVATE_KEY`**. Set them on the **web**
-  and **worker** services (beat does not need them). How to get the key:
+- [ ] Optional, for the iPhone app: **`APPLE_TEAM_ID`** on the **web**
+  service makes email links open the app. For notifications in the app,
+  also **`APNS_KEY_ID`** and **`APNS_PRIVATE_KEY`**: set all three on the
+  **web** and **worker** services (beat does not need them). How:
   [`ios-app/README.md`](../ios-app/README.md), "One time: the key for
-  notifications". The key is a secret: never put it in GitHub, email or
-  chat.
+  notifications" and "One time: email links". The key is a secret: never
+  put it in GitHub, email or chat.
 
 ---
 

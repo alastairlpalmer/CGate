@@ -7,5 +7,14 @@
 	     "production" when Xcode signs it for distribution. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Links that open the app (docs/TESTFLIGHT_PLAN.md, item N10), and
+	     the passwords saved for the site. The host is the host of
+	     DEFAULT_ADDRESS in capacitor.config.js: change both together
+	     (horse_management/core/tests/test_app_links.py checks it). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:c-gate.app</string>
+		<string>webcredentials:c-gate.app</string>
+	</array>
 </dict>
 </plist>
