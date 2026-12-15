@@ -203,8 +203,11 @@ class SupplierRowTests(Base):
         FarrierVisit.objects.create(horse=self.horse, date=self.today, work_done='trim', created_by=self.farrier)
         HorseNote.objects.create(horse=self.horse, text='Ate up.', created_by=self.admin)
         self.events()
-        self.assertContains(self.response, 'class="added-by added-by-supplier"')
-        self.assertContains(self.response, 'class="added-by added-by-yard"')
+        html = self.response.content.decode()
+        self.assertIn('bg-info-blue-50 text-info-blue" title="Added by J Smith Farriery (farrier)"', html)
+        self.assertIn('bg-sage-50 text-sage" title="Added by Sam Reed (yard)"', html)
+        # Never rust: on the Timeline it means "needs attention".
+        self.assertNotIn('saddle" title="Added by', html)
         self.assertContains(self.response, 'Added by J Smith Farriery, farrier')
         self.assertContains(self.response, 'Added by Sam, yard')
         self.assertContains(self.response, 'id="i-user"')

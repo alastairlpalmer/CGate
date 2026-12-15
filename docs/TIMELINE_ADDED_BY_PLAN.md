@@ -29,6 +29,9 @@ of the row, as now.
 - One pill, after the kind name in the head of the row:
   `[icon] Vet visit   (stethoscope) Vet · Ames Equine`.
 - Small: `text-[11px]`, a 12 px icon, a light tint, no border.
+- Only Tailwind utilities that `styles.css` has already: the stylesheet
+  is at its size limit (`core/tests/test_phone_speed.py`), and the pill
+  adds 0 bytes to it.
 - Two colours only, one for each group. Do not use rust (`saddle`): it
   means "needs attention" on the Timeline.
   - Yard: `sage` text on a light sage tint, a person icon (`i-user`).
