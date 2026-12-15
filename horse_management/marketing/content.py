@@ -208,6 +208,31 @@ OWNER_VIEW = {
                'weekly update, each with the yard\'s word and a photo.',
 }
 
+# "See it working" by role (docs/MARKETING_SITE_PLAN.md, "See it working" by
+# role; your request of 15 December 2026): three acts about outcomes, not
+# functions. The example yard is the racing page's: Hill Farm Stables, Top
+# Barn, Copper Comet, owned 60% by Olivia Reed and 40% by James Whitlock. Every
+# name and number is invented (marketing/demo.py, flow). Each step is in the
+# app today; a message from a phone never bills an owner, so it is a record
+# only here.
+FLOW = {
+    'heading': 'One record for the yard, the trainer and the office',
+    'lead': 'Invoices and owner updates go out with no double entry.',
+    'steps': ['Record', 'Charge and update', 'Send'],
+    'roles': [
+        ('yard', 'Yard staff', 'locations', 'Moves and feed, recorded from the yard.'),
+        ('trainer', 'Trainer or manager', 'health', 'Vet visits with their cost and photos.'),
+        ('office', 'Office', 'owners', 'Each owner\'s horses, shares and updates.'),
+    ],
+    'acts': [
+        {'key': 'record', 'title': 'Everyone records it once, where they are.'},
+        {'key': 'update', 'title': 'Each job becomes a charge or an update.',
+         'line': 'Add your word, photos and a voice note.'},
+        {'key': 'send', 'title': 'Invoices and updates go out, right first time.',
+         'line': 'Split by share, sent by email and to Xero. Payments come back from Xero.'},
+    ],
+}
+
 # Door tags for racing yards (docs/DOOR_TAGS_PLAN.md, steps 1 to 3, built on
 # 14 December 2026): a name tag for each stable door, filled from the horse
 # record, in the owner's racing colours. On in a yard when racing is on for

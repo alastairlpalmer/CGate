@@ -1,0 +1,65 @@
+{% load static %}{% comment %}
+Act 1, "Record": three small windows side by side, one for each role
+(content.FLOW roles). Yard staff move Copper Comet into stable 1 of Top Barn,
+then record hay from a phone message (it never bills an owner). The
+trainer or manager adds a vet visit with its cost and a photo. The office
+sees Olivia Reed's horses and the update that waits for her. Every name is
+invented (marketing/demo.py, flow).
+{% endcomment %}
+<div class="fl-act" data-fl-act="record">
+    <h3 class="fl-act-title mk-h3 text-white"><span class="fl-act-num">1</span>{{ act.title }}</h3>
+    <p class="sr-only">Yard staff move Copper Comet into stable 1 of Top Barn, and record a large bale of hay for Top Field from a phone message. The trainer or manager adds a vet visit for Copper Comet, with a cost of £85.00 and a photo. The office opens Olivia Reed: her horses, where each one is, and a weekly update that waits for her.</p>
+    <div class="fl-cols" aria-hidden="true">
+        {% for key, role, icon, line in flow_words.roles %}
+        <div class="fl-col">
+            <p class="fl-role">{% include "marketing/_icon.html" with name=icon cls="h-4 w-4" %}{{ role }}</p>
+            <div class="fl-win">
+                <p class="fl-chrome"><span class="fl-dots"><i></i><i></i><i></i></span><span class="fl-url">c-gate.app/{% if key == 'yard' %}locations{% elif key == 'trainer' %}horses{% else %}owners{% endif %}</span></p>
+                <div class="fl-body">
+                    {% if key == 'yard' %}
+                    {# ── The barn plan, then a message from a phone ── #}
+                    <p class="fl-h">Top Barn <small>Barn · Centre aisle · 8 of 8 in use</small></p>
+                    <div class="fl-barn">
+                        <span class="is-new"><b>1</b>Copper Comet</span><span><b>2</b>Night Raid</span><span><b>3</b>Harbour Light</span><span><b>4</b>Quiet Storm</span>
+                        <i class="fl-aisle">Aisle</i>
+                        <span><b>5</b>Red Ensign</span><span><b>6</b>Bramble</span><span><b>7</b>Kilbride Lass</span><span><b>8</b>Silver Arrow</span>
+                    </div>
+                    <p class="fl-toast">✓ Copper Comet moved to Top Barn · Stable 1</p>
+                    <div class="fl-phone">
+                        <p class="fl-phone-label">A message from your phone</p>
+                        <p class="fl-msg is-me">fed 1 large bale top field</p>
+                        <p class="fl-msg">Feed out: 1 large bale of hay, Top Field, today.<span class="fl-msg-btns"><i class="is-on">Save</i><i>Change the feed</i><i>Cancel</i></span></p>
+                        <p class="fl-msg is-done">✓ Saved · Undo</p>
+                    </div>
+                    {% elif key == 'trainer' %}
+                    {# ── Copper Comet's quick view: the new vet visit on her timeline ── #}
+                    <div class="fl-horse">
+                        <img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533" loading="lazy">
+                        <div><p class="fl-h">Copper Comet</p><p class="fl-sub">Bay filly · Top Barn · Stable 1</p><p class="fl-btns"><i class="is-move">Move</i><i class="is-rec">+ Record</i></p></div>
+                    </div>
+                    <p class="fl-label">Timeline</p>
+                    <div class="fl-tl">
+                        <div class="fl-tl-item is-new"><p><b>Vet visit</b><span>Today</span></p><p class="fl-sub">Lame left fore · Hill Vets · £85.00</p><img src="{% static 'marketing/see_it/leg.webp' %}" alt="" width="400" height="300" loading="lazy"></div>
+                        <div class="fl-tl-item"><p><b>Moved to Top Barn · Stable 1</b><span>Today</span></p></div>
+                        <div class="fl-tl-item"><p><b>Farrier · trim</b><span>4 Dec</span></p><p class="fl-sub">£45.00 · next due 15 Jan</p></div>
+                    </div>
+                    {% else %}
+                    {# ── Olivia Reed's panel: her horses and the update that waits ── #}
+                    <div class="fl-owner"><span class="fl-token">{{ flow.silks }}</span><div><p class="fl-h">Olivia Reed</p><p class="fl-sub">Prefers email</p></div></div>
+                    <div class="fl-kpis"><p><span>Outstanding</span><b>£0.00</b></p><p><span>Horses</span><b>2</b></p></div>
+                    <p class="fl-label">Horses on the yard</p>
+                    <div class="fl-table">
+                        <p><b>Copper Comet</b><span>60%</span><span>Top Barn · Stable 1</span></p>
+                        <p><b>Harbour Light</b><span>100%</span><span>Top Barn · Stable 3</span></p>
+                    </div>
+                    <p class="fl-label">Updates</p>
+                    <div class="fl-wait"><p><b>Copper Comet</b><i>Needs your word</i></p><p class="fl-sub">Weekly update · the week to today</p></div>
+                    <p class="fl-btns"><i>+ Note</i><i>Draft this week's</i></p>
+                    {% endif %}
+                </div>
+            </div>
+            <p class="fl-line">{{ line }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>

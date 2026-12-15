@@ -1117,3 +1117,125 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 @media (prefers-reduced-motion: reduce) {
     .mob *, .mob *::before, .mob *::after { transition: none !important; animation: none !important; }
 }
+
+/* "See it working" by role (_flow.html, templates/marketing/flow/): three
+   acts about outcomes. Step 1 of the build: the still frames, one under the
+   other. The windows are the app at its real size, in small crops, so the
+   words can be read; .fl-* only. */
+.fl-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .25rem 2rem; padding-top: 3.5rem; }
+.fl-lead { margin-top: .5rem; font-size: 1.0625rem; line-height: 1.5; color: rgb(255 255 255 / .85); }
+.fl-steps { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+.fl-step { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .9375rem; font-weight: 600; color: #fff; }
+.fl-num { display: inline-flex; height: 1.5rem; width: 1.5rem; align-items: center; justify-content: center; border-radius: 99px; background: #E8DCC4; font-size: .8125rem; color: #1E4A4C; }
+.fl-bar { display: block; width: 100%; height: 4px; border-radius: 99px; background: rgb(255 255 255 / .2); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; width: 100%; background: #E8DCC4; }
+.fl-act { margin-top: 2.5rem; }
+.fl-act-title { display: flex; align-items: center; gap: .625rem; }
+.fl-act-num { display: inline-flex; height: 1.75rem; width: 1.75rem; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: #E8DCC4; font-size: .875rem; color: #1E4A4C; }
+.fl-cols { margin-top: 1rem; display: grid; gap: 1.25rem; }
+@media (min-width: 1024px) { .fl-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fl-cols.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fl-cols.is-one { grid-template-columns: 1fr; } }
+.fl-col { display: flex; min-width: 0; flex-direction: column; }
+.fl-role { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: .5rem; align-self: flex-start; border-radius: 99px; background: rgb(255 255 255 / .12); padding: .25rem .75rem; font-size: .8125rem; font-weight: 600; color: #fff; }
+.fl-from { font-weight: 500; color: rgb(255 255 255 / .9); }
+.fl-line { margin-top: .625rem; font-size: .9375rem; line-height: 1.45; color: rgb(255 255 255 / .85); }
+/* The window: the app's colours and type, at its real size. */
+.fl-win { flex: 1; overflow: hidden; border-radius: .75rem; background: #F5F3EB; box-shadow: 0 0 0 1px rgb(255 255 255 / .1), 0 24px 48px -24px rgb(0 0 0 / .6); font-size: 12.5px; line-height: 1.35; color: #2A3435; }
+.fl-chrome { display: flex; height: 28px; align-items: center; gap: 10px; border-bottom: 1px solid rgb(42 52 53 / .1); background: #EEEAE0; padding: 0 10px; }
+.fl-dots { display: flex; gap: 5px; }
+.fl-dots i { height: 8px; width: 8px; border-radius: 99px; background: rgb(42 52 53 / .18); }
+.fl-url { margin: 0 auto; border-radius: 6px; background: #fff; padding: 2px 10px; font-size: 11px; color: #555D5D; }
+.fl-body { position: relative; padding: 14px; }
+.fl-h { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 15px; font-weight: 600; }
+.fl-h small { font-family: "Source Sans 3", "Source Sans 3 Fallback", sans-serif; font-size: 11.5px; font-weight: 400; color: #555D5D; }
+.fl-sub { font-size: 11.5px; color: #555D5D; }
+.fl-label { margin: 12px 0 5px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #555D5D; }
+.fl-btns { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.fl-h .fl-btns { margin: 0 0 0 auto; }
+.fl-btns i { border-radius: 7px; background: #fff; padding: 4px 9px; font-style: normal; font-size: 11.5px; font-weight: 500; box-shadow: inset 0 0 0 1px rgb(42 52 53 / .18); }
+.fl-btns i.is-move { background: #A0522D; color: #fff; box-shadow: none; }
+.fl-btns i.is-rec { background: #2F6B4F; color: #fff; box-shadow: none; }
+.fl-btns i.is-on { box-shadow: inset 0 0 0 1.5px #1E4A4C; }
+.fl-chip { display: inline-block; border-radius: 99px; background: #EEF2F2; padding: 1px 8px; font-style: normal; font-size: 10.5px; font-weight: 600; color: #1E4A4C; }
+.fl-chip.is-ready, .fl-chip.is-sent { background: #E3F1E8; color: #2F6B4F; }
+.fl-toast { margin-top: 10px; border-radius: 8px; background: #1E4A4C; padding: 6px 10px; font-size: 11.5px; font-weight: 600; color: #fff; }
+.fl-note { margin-top: 8px; font-size: 11px; color: #555D5D; }
+/* Yard staff: the barn plan and the phone message. */
+.fl-barn { margin-top: 10px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; border-radius: 10px; background: #fff; padding: 8px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-barn span { min-width: 0; border-radius: 6px; background: #F0EDE4; padding: 5px 6px; font-size: 10.5px; line-height: 1.2; overflow-wrap: anywhere; }
+.fl-barn span b { display: block; font-size: 9.5px; color: #555D5D; }
+.fl-barn span.is-new { background: #1E4A4C; color: #fff; }
+.fl-barn span.is-new b { color: rgb(255 255 255 / .75); }
+.fl-aisle { grid-column: 1 / -1; padding: 1px 0; text-align: center; font-style: normal; font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: #8A9090; }
+.fl-phone { margin-top: 12px; border-radius: 12px; background: #fff; padding: 10px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-phone-label { margin-bottom: 6px; font-size: 10px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #555D5D; }
+.fl-msg { margin-top: 5px; max-width: 88%; border-radius: 10px 10px 10px 3px; background: #F0EDE4; padding: 6px 9px; font-size: 11.5px; }
+.fl-msg.is-me { margin-left: auto; border-radius: 10px 10px 3px 10px; background: #1E4A4C; color: #fff; }
+.fl-msg.is-done { background: #E3F1E8; font-weight: 600; color: #2F6B4F; }
+.fl-msg-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.fl-msg-btns i { border-radius: 6px; background: #fff; padding: 2px 7px; font-style: normal; font-size: 10.5px; box-shadow: inset 0 0 0 1px rgb(42 52 53 / .15); }
+.fl-msg-btns i.is-on { background: #2F6B4F; color: #fff; box-shadow: none; }
+/* Trainer or manager: the horse and its timeline. */
+.fl-horse { display: flex; gap: 10px; }
+.fl-horse img { height: 64px; width: 88px; flex: none; border-radius: 8px; object-fit: cover; }
+.fl-tl { display: grid; gap: 6px; }
+.fl-tl-item { border-radius: 8px; background: #fff; padding: 7px 9px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-tl-item > p:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.fl-tl-item > p:first-child span { font-size: 11px; color: #555D5D; }
+.fl-tl-item.is-new { box-shadow: inset 0 0 0 1.5px #A0522D; }
+.fl-tl-item img { margin-top: 6px; height: 48px; width: 64px; border-radius: 6px; object-fit: cover; }
+/* Office: the owner. */
+.fl-owner { display: flex; align-items: center; gap: 10px; }
+.fl-token { display: block; height: 40px; width: 40px; flex: none; }
+.fl-token svg { height: 100%; width: 100%; }
+.fl-kpis { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-kpis p { padding: 7px 10px; }
+.fl-kpis p + p { border-left: 1px solid rgb(42 52 53 / .08); }
+.fl-kpis span { display: block; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: #555D5D; }
+.fl-kpis b { font-weight: 600; }
+.fl-table { overflow: hidden; border-radius: 10px; background: #fff; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-table p { display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1.1fr); align-items: center; gap: 8px; border-bottom: 1px solid rgb(42 52 53 / .06); padding: 6px 10px; }
+.fl-table p:last-child { border-bottom: 0; }
+.fl-table p > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fl-table p > b { font-weight: 600; }
+.fl-table p.is-head { font-size: 9.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #555D5D; }
+.fl-table p.is-new { background: #FBF3EC; }
+.fl-table p.is-pick { box-shadow: inset 0 0 0 1.5px #1E4A4C; background: #EEF2F2; }
+.fl-table.is-charges p { grid-template-columns: 46px minmax(0, 1fr) 82px minmax(0, 1.4fr) 58px; }
+.fl-table.is-invoices p { grid-template-columns: 70px minmax(0, 1fr) 76px 92px; }
+.fl-wait { border-radius: 10px; background: #fff; padding: 7px 10px; box-shadow: inset 0 0 0 1.5px #A0522D; }
+.fl-wait > p:first-child { display: flex; justify-content: space-between; gap: 8px; }
+.fl-wait i { font-style: normal; font-size: 10.5px; font-weight: 600; color: #A0522D; }
+/* Act 2: the tabs, the notification and the owner update. */
+.fl-tabs { display: flex; gap: 14px; margin-bottom: 8px; border-bottom: 1px solid rgb(42 52 53 / .1); }
+.fl-tabs i { padding-bottom: 5px; font-style: normal; font-size: 11.5px; color: #555D5D; }
+.fl-tabs i.is-on { box-shadow: inset 0 -2px #1E4A4C; font-weight: 600; color: #2A3435; }
+.fl-notice { display: flex; align-items: center; gap: 10px; border-radius: 10px; background: #fff; padding: 8px 10px; box-shadow: 0 10px 24px -12px rgb(0 0 0 / .35), 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-bell { display: inline-flex; height: 28px; width: 28px; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: #FBF3EC; color: #A0522D; }
+.fl-notice p { flex: 1; }
+.fl-notice p span { display: block; font-size: 11px; color: #555D5D; }
+.fl-notice > i { font-style: normal; font-size: 11.5px; font-weight: 600; color: #1E4A4C; text-decoration: underline; }
+.fl-update { margin-top: 10px; border-radius: 10px; background: #fff; padding: 10px 12px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-in { border-radius: 7px; padding: 6px 9px; box-shadow: inset 0 0 0 1px rgb(42 52 53 / .18); }
+.fl-photos { display: flex; gap: 6px; }
+.fl-photos img { height: 44px; width: 60px; border-radius: 6px; object-fit: cover; }
+.fl-voice { display: flex; align-items: center; gap: 8px; border-radius: 99px; background: #F0EDE4; padding: 5px 10px 5px 5px; }
+.fl-voice > i { display: inline-flex; height: 24px; width: 24px; align-items: center; justify-content: center; border-radius: 99px; background: #1E4A4C; font-style: normal; font-size: 10px; color: #fff; }
+.fl-wave { display: flex; flex: 1; align-items: center; justify-content: space-between; height: 20px; }
+.fl-wave b { display: block; width: 3px; flex: none; border-radius: 2px; background: #1E4A4C; opacity: .55; }
+.fl-wave b:nth-child(3n+1) { height: 40%; } .fl-wave b:nth-child(3n+2) { height: 90%; } .fl-wave b:nth-child(3n) { height: 65%; }
+.fl-voice small { font-size: 11px; color: #555D5D; }
+/* Act 3: the invoices and one invoice, broken down. */
+.fl-send { display: grid; gap: 14px; }
+@media (min-width: 1024px) { .fl-send { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } }
+.fl-send .fl-table { margin-top: 10px; }
+.fl-xero { margin-left: 6px; font-style: normal; font-size: 10.5px; font-weight: 600; color: #13B5EA; }
+.fl-sent-update { margin-top: 10px; display: flex; align-items: center; gap: 10px; border-radius: 10px; background: #E3F1E8; padding: 8px 10px; color: #2F6B4F; }
+.fl-sent-update > span { display: inline-flex; height: 24px; width: 24px; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: #2F6B4F; color: #fff; }
+.fl-sent-update small { display: block; font-size: 11px; color: #2A3435; }
+.fl-invoice { border-radius: 10px; background: #fff; padding: 12px; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.fl-horse-head { display: flex; justify-content: space-between; font-weight: 600; }
+.fl-horse-head small { font-size: 11px; font-weight: 500; color: #555D5D; }
+.fl-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgb(42 52 53 / .06); padding: 6px 0; }
+.fl-row small { display: block; font-size: 10.5px; color: #555D5D; }
+.fl-row b { flex: none; font-weight: 600; }
+.fl-row.is-total { border-bottom: 0; font-weight: 600; }

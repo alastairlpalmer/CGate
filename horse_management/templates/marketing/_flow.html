@@ -1,0 +1,29 @@
+{% comment %}
+"See it working" by role (content.FLOW; docs/MARKETING_SITE_PLAN.md,
+"See it working" by role). Three acts about outcomes: each role records
+(_act_record), the work becomes charges and an owner update (_act_update),
+and the invoices and the update go out (_act_send). Step 1 of the build:
+the still frames, one under the other, as a visitor sees them without the
+script or with less motion. The windows are the app, rebuilt in HTML from
+screenshots, with invented names (marketing/demo.py, flow). For the eye
+only: each act says in words what it shows.
+{% endcomment %}
+{% load static %}
+<section id="flow" class="fl bg-forest text-white" aria-labelledby="flow-title">
+    <div class="mk-container fl-head">
+        <div>
+            <h2 id="flow-title" class="mk-h2 text-white">{{ flow_words.heading }}</h2>
+            <p class="fl-lead">{{ flow_words.lead }}</p>
+        </div>
+        <a href="#features" class="sd-skip">Skip the demos</a>
+    </div>
+    <div class="mk-container">
+        <ol class="fl-steps" aria-label="Three steps">
+            {% for step in flow_words.steps %}<li class="fl-step"><span class="fl-num">{{ forloop.counter }}</span>{{ step }}<span class="fl-bar" aria-hidden="true"><i></i></span></li>{% endfor %}
+        </ol>
+        {% include "marketing/flow/_act_record.html" with act=flow_words.acts.0 %}
+        {% include "marketing/flow/_act_update.html" with act=flow_words.acts.1 %}
+        {% include "marketing/flow/_act_send.html" with act=flow_words.acts.2 %}
+    </div>
+    <div class="h-10 sm:h-16" aria-hidden="true"></div>
+</section>

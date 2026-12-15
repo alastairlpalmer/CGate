@@ -1,0 +1,55 @@
+{% load static %}{% comment %}
+Act 2, "Charge and update": two windows. Charges: the vet visit from act 1 is
+a charge already; the office adds the transport to the races. Owner update:
+the notification "2 owner updates to send" opens Copper Comet's weekly
+update; the trainer or manager adds a word, plans, a photo and a voice note.
+Every name is invented (marketing/demo.py, flow).
+{% endcomment %}
+<div class="fl-act" data-fl-act="update">
+    <h3 class="fl-act-title mk-h3 text-white"><span class="fl-act-num">2</span>{{ act.title }}</h3>
+    <p class="sr-only">The vet visit is a charge on Copper Comet already. The office adds a charge for the transport to Ludlow races, £60.00. A notification says that 2 owner updates are ready to send. Copper Comet's weekly update gets a word from the yard, a plan, a photo and a voice note, and it is ready to send.</p>
+    <div class="fl-cols is-two" aria-hidden="true">
+        <div class="fl-col">
+            <p class="fl-role"><span class="fl-from">From the yard staff and the trainer or manager</span></p>
+            <div class="fl-win">
+                <p class="fl-chrome"><span class="fl-dots"><i></i><i></i><i></i></span><span class="fl-url">c-gate.app/billing/charges</span></p>
+                <div class="fl-body">
+                    <p class="fl-tabs"><i class="is-on">Charges</i><i>To approve</i><i>Costs</i></p>
+                    <p class="fl-h">Charges</p>
+                    <div class="fl-table is-charges">
+                        <p class="is-head"><span>Date</span><span>Horse</span><span>Type</span><span>Description</span><span>Amount</span></p>
+                        <p class="is-new"><span>Today</span><b>Copper Comet</b><span><i class="fl-chip">Transport</i></span><span>Transport to Ludlow races</span><b>£60.00</b></p>
+                        <p class="is-new"><span>Today</span><b>Copper Comet</b><span><i class="fl-chip">Veterinary</i></span><span>Vet visit · lame left fore</span><b>£85.00</b></p>
+                        <p><span>4 Dec</span><b>Copper Comet</b><span><i class="fl-chip">Farrier</i></span><span>Farrier · trim</span><b>£45.00</b></p>
+                        <p><span>2 Dec</span><b>Harbour Light</b><span><i class="fl-chip">Dentist</i></span><span>Dentist · rasp</span><b>£55.00</b></p>
+                    </div>
+                    <p class="fl-note">The vet visit billed its own charge. Each charge goes to the horse's owners, by share.</p>
+                    <p class="fl-toast">✓ Charge added for Copper Comet</p>
+                </div>
+            </div>
+            <p class="fl-line">Every job on the record becomes a charge, ready for the invoice.</p>
+        </div>
+        <div class="fl-col">
+            <p class="fl-role"><span class="fl-from">From the trainer or manager and the office</span></p>
+            <div class="fl-win">
+                <p class="fl-chrome"><span class="fl-dots"><i></i><i></i><i></i></span><span class="fl-url">c-gate.app/updates</span></p>
+                <div class="fl-body">
+                    <div class="fl-notice"><span class="fl-bell">{% include "marketing/_icon.html" with name="bell" cls="h-4 w-4" %}</span><p><b>2 owner updates to send</b><span>Read, add your word, send</span></p><i>Open</i></div>
+                    <div class="fl-update">
+                        <p class="fl-h">Copper Comet <i class="fl-chip is-ready">Ready</i></p>
+                        <p class="fl-sub">Weekly update · to Olivia Reed and James Whitlock</p>
+                        <p class="fl-label">A word from the yard</p>
+                        <p class="fl-in">Schooled well on Tuesday and ate up. We expect a good run.</p>
+                        <p class="fl-label">Plans</p>
+                        <p class="fl-in">Aim for Ludlow on Thursday.</p>
+                        <p class="fl-label">Photos to send</p>
+                        <p class="fl-photos"><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" width="800" height="533" loading="lazy"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" width="800" height="533" loading="lazy"></p>
+                        <p class="fl-label">Voice note</p>
+                        <p class="fl-voice"><i>▶</i><span class="fl-wave">{% for _ in "1234567890123456789012345678" %}<b></b>{% endfor %}</span><small>0:24</small></p>
+                    </div>
+                </div>
+            </div>
+            <p class="fl-line">{{ act.line }}</p>
+        </div>
+    </div>
+</div>
