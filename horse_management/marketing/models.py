@@ -15,6 +15,9 @@ class ContactMessage(models.Model):
         PRICING = 'pricing', 'A question about pricing'
         # Training and Breeding, before they are out (content.PARTNER).
         PARTNER = 'partner', 'Become a design partner'
+        # The Finances & payroll service (content.OFFERS): bookkeeping,
+        # payroll, VAT and tax returns, done by our team.
+        FINANCES = 'finances', 'Bookkeeping, payroll and tax'
         OTHER = 'other', 'Something else'
 
     class FoundVia(models.TextChoices):

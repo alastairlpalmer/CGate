@@ -1,0 +1,80 @@
+{% load static %}{% comment %}
+The two things we offer (your request of 15 December 2026, in place of
+"From a farrier visit to a paid invoice"): two large soft panels side by
+side, each with a small diagram, then a title and one line under it.
+  - CRM: a horse's record in the middle, joined to its owner, health,
+    location, invoice, staff and Xero.
+  - Finances & payroll (a service add-on): owner payments go into the
+    yard's books, and from the books to bookkeeping, payroll, VAT and the
+    tax return.
+On hover (or keyboard focus) the diagram moves: a pulse runs along each
+line and the nodes light up, one after another (home.input.css, "Two ways
+we help"). On a phone, with no hover, it plays once when the panel comes
+into view (js/marketing.js, "Two ways we help"). With less motion asked
+for, nothing moves. The diagrams are decoration (aria-hidden): the title
+and the line say what each offer is. Words and positions: content.OFFERS.
+{% endcomment %}
+<section id="offers" class="scroll-mt-16 bg-white" aria-labelledby="offers-title">
+    <div class="mk-container mk-section">
+        <div class="max-w-2xl" data-reveal>
+            <h2 id="offers-title" class="mk-h2">{{ offers.heading }}</h2>
+            <p class="mk-lead mt-3">{{ offers.lead }}</p>
+        </div>
+        <div class="of-grid" data-reveal-group data-reveal-step="120">
+            {% with crm=offers.crm %}
+            <article class="of-tile is-crm" data-of-tile>
+                <div class="of-panel" aria-hidden="true">
+                    <svg class="of-lines" viewBox="0 0 100 100" focusable="false">
+                        {% for node in crm.nodes %}<path class="of-wire" d="{{ node.path }}"/>{% endfor %}
+                        {% for node in crm.nodes %}<path class="of-pulse" d="{{ node.path }}" pathLength="1" style="--n: {{ node.n }}"/>{% endfor %}
+                    </svg>
+                    <div class="of-hub">
+                        <img src="{% static 'marketing/l2h/avatar-1.webp' %}" alt="" width="64" height="64" loading="lazy">
+                        <p><b>{{ crm.hub.0 }}</b><span>{{ crm.hub.1 }}</span></p>
+                    </div>
+                    {% for node in crm.nodes %}
+                    <p class="of-node" style="--x: {{ node.x }}%; --y: {{ node.y }}%; --dx: {{ node.dx }}px; --dy: {{ node.dy }}px; --n: {{ node.n }}">
+                        <span class="of-ic{% if node.icon == 'xero' %} is-xero{% endif %}">{% include "marketing/_icon.html" with name=node.icon cls="h-full w-full" %}</span>
+                        <span class="of-txt"><b>{{ node.label }}</b><small>{{ node.detail }}</small></span>
+                        <i class="of-dot"></i>
+                    </p>
+                    {% endfor %}
+                </div>
+                <h3 class="of-title">{{ crm.title }}</h3>
+                <p class="of-line">{{ crm.line }}</p>
+                <a href="{% url 'marketing:feature' 'yard' %}" class="of-link mk-link">{{ crm.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+            </article>
+            {% endwith %}
+            {% with fin=offers.finances %}
+            <article class="of-tile is-fin" data-of-tile>
+                <div class="of-panel" aria-hidden="true">
+                    <svg class="of-lines" viewBox="0 0 100 100" focusable="false">
+                        <path class="of-wire" d="{{ fin.feed }}"/>
+                        {% for node in fin.nodes %}<path class="of-wire" d="{{ node.path }}"/>{% endfor %}
+                        <path class="of-pulse is-feed" d="{{ fin.feed }}" pathLength="1"/>
+                        {% for node in fin.nodes %}<path class="of-pulse" d="{{ node.path }}" pathLength="1" style="--n: {{ node.n }}"/>{% endfor %}
+                    </svg>
+                    <p class="of-source">
+                        <span class="of-ic">{% include "marketing/_icon.html" with name="owners" cls="h-full w-full" %}</span>
+                        <span class="of-txt"><b>{{ fin.source.0 }}</b><small>{{ fin.source.1 }}</small></span>
+                    </p>
+                    <div class="of-books">
+                        <p class="of-books-h"><b>{{ fin.books }}</b><span>Up to date</span></p>
+                        <p class="of-bars"><i style="--h: 42%"></i><i style="--h: 58%"></i><i style="--h: 50%"></i><i style="--h: 70%"></i><i style="--h: 64%"></i><i style="--h: 86%"></i></p>
+                    </div>
+                    {% for node in fin.nodes %}
+                    <p class="of-job" style="--x: {{ node.x }}%; --y: {{ node.y }}%; --n: {{ node.n }}">
+                        <span class="of-ic">{% include "marketing/_icon.html" with name=node.icon cls="h-full w-full" %}</span>
+                        <b>{{ node.label }}</b><small>{{ node.detail }}</small>
+                        <i class="of-tick">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</i>
+                    </p>
+                    {% endfor %}
+                </div>
+                <h3 class="of-title">{{ fin.title }} <span class="of-badge">{{ fin.badge }}</span></h3>
+                <p class="of-line">{{ fin.line }}</p>
+                <a href="{% url 'marketing:contact' %}?topic=finances" class="of-link mk-link">{{ fin.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
+            </article>
+            {% endwith %}
+        </div>
+    </div>
+</section>
