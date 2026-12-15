@@ -1,15 +1,18 @@
-{% load static %}{% comment %}
-Feature tiles (exploration, your request of 15 December 2026): one tile for
+{% load static cache_bust %}{% comment %}
+Feature tiles (your request of 15 December 2026): one tile for
 each part of Cgate, side by side, each over the edge of the one before (as
 on notion.com). A tile has its title, a short line on what it gives the
 yard, a photo behind it and a still of the app. Its button opens the
 tile's demo over the page (js/marketing.js, "Feature tiles"): the full
 screen of the app, as a user sees it, moved on by the scroll inside it
 (the demos of content.SCROLL_DEMOS, templates/marketing/see_it/). Training and
-Breeding are "Coming soon", with no demo. Without the script, the tiles are
-a row that scrolls sideways, with their stills, and no button to open.
+Breeding are "Coming soon", with no demo. A tile with a "badge" says who it
+is for (Door tags: "Racing yards"). Without the script, the tiles are a row
+that scrolls sideways, with their stills, and no button to open. The
+demos' screens have their own styles (css/demos.css), which the script
+loads when the page is quiet, or before the first demo opens.
 {% endcomment %}
-<section id="tiles" class="tl bg-white" aria-labelledby="tiles-title" data-tl>
+<section id="tiles" class="tl bg-white" aria-labelledby="tiles-title" data-tl data-tl-css="{% static_v 'css/demos.css' %}">
     <div class="mk-container tl-head">
         <div>
             <h2 id="tiles-title" class="mk-h2">{{ tiles_words.heading }}</h2>
@@ -38,7 +41,7 @@ a row that scrolls sideways, with their stills, and no button to open.
                 </div>
                 {% endif %}
             </div>
-            {% if tile.soon %}<span class="tl-badge">Coming soon</span>{% endif %}
+            {% if tile.soon %}<span class="tl-badge">Coming soon</span>{% elif tile.badge %}<span class="tl-badge is-for">{{ tile.badge }}</span>{% endif %}
             {% if tile.screen %}
             <button type="button" class="tl-open" data-tl-open aria-label="See {{ tile.title }} working" data-title="{{ tile.title }}" data-line="{{ tile.line }}"><span class="tl-go">See it working {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</span></button>
             <template data-tl-demo>

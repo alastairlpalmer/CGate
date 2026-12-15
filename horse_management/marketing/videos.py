@@ -120,7 +120,7 @@ def home_films():
 def see_it():
     """"See it working" on Home, moved by the scroll (content.SCROLL_DEMOS, then content.COMING).
 
-    Each demo has its still (the poster of its full film), the area page of
+    Each demo has its still (the poster of its full film, or its own picture), the area page of
     that film for "Watch the full video", and "engine": its steps and the
     parts of the screen to show on a phone, for js/marketing.js (None while
     it has no steps). "total" is the scroll they take, in screens.
@@ -131,7 +131,8 @@ def see_it():
     demos = [{
         **demo,
         'length': content.SCROLL_DEMO_LENGTH,
-        'still': static(f'{FOLDER}/{demo["film"] or "office"}.jpg'),
+        # A demo with no film has its own still: a picture of its first screen.
+        'still': static(demo['still']) if demo.get('still') else static(f'{FOLDER}/{demo["film"] or "office"}.jpg'),
         'area': by_key[demo['film']]['area'] if demo['film'] else None,
         'engine': {'steps': demo['steps'], 'parts': demo.get('parts', {})} if demo.get('steps') else None,
     } for demo in content.SCROLL_DEMOS]

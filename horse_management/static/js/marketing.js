@@ -243,6 +243,36 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     // The buttons that open a demo show only with the script.
     box.classList.add('is-ready');
 
+    // The demos' screens have their own styles (css/demos.css), so that Home's first load stays small. They load
+    // when the page is quiet, or when the pointer comes to the tiles, and a demo opens only once they are in
+    // (or after 3 seconds, with what there is).
+    var cssUrl = box.getAttribute('data-tl-css');
+    var cssReady = !cssUrl;
+    var cssLink = null;
+    var cssWaiting = [];
+    function loadCss(then) {
+        if (cssReady) { if (then) { then(); } return; }
+        if (then) { cssWaiting.push(then); }
+        if (cssLink) { return; }
+        var done = function () {
+            if (cssReady) { return; }
+            cssReady = true;
+            cssWaiting.splice(0).forEach(function (fn) { fn(); });
+        };
+        cssLink = document.createElement('link');
+        cssLink.rel = 'stylesheet';
+        cssLink.href = cssUrl;
+        cssLink.addEventListener('load', done);
+        cssLink.addEventListener('error', done);
+        window.setTimeout(done, 3000);
+        document.head.appendChild(cssLink);
+    }
+    function whenQuiet() {
+        (window.requestIdleCallback || function (fn) { window.setTimeout(fn, 1500); })(function () { loadCss(); });
+    }
+    if (document.readyState === 'complete') { whenQuiet(); } else { window.addEventListener('load', whenQuiet); }
+    if (row) { row.addEventListener('pointerenter', function () { loadCss(); }); }
+
     // One demo: its screen, scaled to the window, and its steps.
     function makeDemo(panel) {
         var demo = panel.querySelector('[data-sd-demo]');
@@ -373,6 +403,9 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         if (hint) { hint.hidden = q > 0.02; }
     }
     function open(i) {
+        loadCss(function () { show(i); });
+    }
+    function show(i) {
         var button = opens[i];
         var tile = button.closest('[data-tl-tile]');
         var tpl = tile.querySelector('template[data-tl-demo]');

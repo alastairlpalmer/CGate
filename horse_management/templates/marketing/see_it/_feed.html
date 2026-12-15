@@ -1,0 +1,86 @@
+{% load ui_extras %}{% comment %}
+"Feed and hay" (the Feed and hay tile, _tiles.html; your request of 15
+December 2026), made from the real screens in the invented demo yard
+(tools/demo_videos/seed_demo.py). Top Field, four horses → Feed Out → the
+pop-up "Feed out at Top Field": Hay, 2 round bales, £70.00 → Recharge this
+cost to horse owners in this location: £17.50 per horse → Record Feed Out
+→ the app's two messages → Feed History: Recharged. The recharge goes to
+the Office to approve, as for yard staff and yard managers (their starter
+roles have Request charges, not Charges). Every name is invented
+(marketing/demo.py, feed). The steps (content.SCROLL_DEMOS) are classes on
+the figure: at-pop, picked, costed, recharged, toast, at-feed.
+{% endcomment %}
+<div class="sd-screen sdh sdz sdfd" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/locations/top-field</span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_yard_side.html" with at="locations" %}
+
+        <div class="l2h-main">
+            <div class="sdz-page">
+                <p class="sdz-crumb">‹ Hill Farm</p>
+                <div class="sdz-head">
+                    <p><b class="sdz-h1">Top Field</b><span class="sdz-chip">Horses</span></p>
+                    <p class="sdz-btns"><i>⇄ Move horses</i><i data-sd-at="feed-out">£ Feed Out</i><i class="is-dark">+ Add horses ▾</i><i>✎ Edit</i></p>
+                </div>
+                <div class="sdz-card sdfd-stats">
+                    <p><small>Current horses</small><b>{{ sd_feed.horses|length }}</b></p>
+                    <p><small>Capacity</small><b>8</b></p>
+                    <p><small>Available</small><b class="is-free">4</b></p>
+                    <span class="sdfd-bar"></span>
+                </div>
+                <p class="sdz-tabs"><i class="sdfd-t0">Current Horses</i><i class="sdfd-t1" data-sd-at="tab-feed">Feed History</i><i>History</i><i>Usage</i></p>
+                <div class="sdz-card sdfd-horses">
+                    <p class="sdt-row sdh-colhead"><i class="sdz-box"></i><span>Name</span><span>Details</span><span>Owner</span><span>Actions</span></p>
+                    {% for name, about, owner in sd_feed.horses %}
+                    <p class="sdt-row"><i class="sdz-box"></i><b>{{ name }}</b><span>{{ about }}</span><b>{{ owner }}</b><span class="sdt-acts">⇄ Move</span></p>
+                    {% endfor %}
+                </div>
+                <div class="sdz-card sdfd-history">
+                    <p class="sdt-row sdh-colhead"><span>Date</span><span>Type</span><span>Quantity</span><span class="is-r">Cost</span><span>Recharged</span><span>Notes</span></p>
+                    <p class="sdt-row sdfd-new"><span>{{ sd_feed.today|date:"j M Y" }}</span><span><i class="sdz-badge">Hay</i></span><span>2 round bales</span><b class="is-r">{{ sd_feed.total|gbp }}</b><span><i class="sdz-badge is-info">Recharged</i></span><span>—</span></p>
+                    {% for day, kind, amount, cost, recharged in sd_feed.history %}
+                    <p class="sdt-row"><span>{{ day|date:"j M Y" }}</span><span><i class="sdz-badge">{{ kind }}</i></span><span>{{ amount }}</span><b class="is-r">{{ cost|gbp }}</b><span>{% if recharged %}<i class="sdz-badge is-info">Recharged</i>{% else %}<i class="sdz-badge">Yard only</i>{% endif %}</span><span>—</span></p>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="l2h-dim sdh-dim"></div>
+
+            {# ── The pop-up: Feed out at Top Field ── #}
+            <div class="sdz-pop sdfd-pop">
+                <p class="sdz-pophead"><b>Feed out at Top Field</b><span>✕</span></p>
+                <div class="sdz-popbody">
+                    <p class="sdz-legend">Feed Details</p>
+                    <div class="sdz-grid">
+                        <div><p class="sdh-label">Feed Type *</p><p class="sdh-in is-select"><span class="x-picked0 sdz-ph">Select a feed type</span><span class="x-picked1">Hay</span></p></div>
+                        <div><p class="sdh-label">Date *</p><p class="sdh-in">{{ sd_feed.today|date:"j M Y" }}</p><p class="sdh-dchips"><i>Yesterday</i><i class="is-on">Today</i><i>Tomorrow</i></p></div>
+                        <div><p class="sdh-label">Quantity</p><p class="sdh-in"><span class="x-picked0 sdz-ph">e.g. 3</span><span class="x-picked1">2</span></p></div>
+                        <div><p class="sdh-label">Unit</p><p class="sdh-in is-select"><span class="x-picked0">Choose...</span><span class="x-picked1">Round Bales</span></p></div>
+                        <div><p class="sdh-label">Description</p><p class="sdh-in"><span class="x-costed0 sdz-ph">Description (e.g. 2 round bales)</span><span class="x-costed1">2 round bales</span></p><p class="sdz-help">Optional note (e.g. "half a round bale")</p></div>
+                        <div><p class="sdh-label">Total Cost</p><p class="sdh-in"><span class="x-costed0">0.00</span><span class="x-costed1">{{ sd_feed.total }}</span></p><p class="sdz-help">Leave blank to auto-calculate from delivery cost</p></div>
+                    </div>
+                    <p class="sdz-legend">Recharge to Owners</p>
+                    <p class="sdz-tick sdfd-tick" data-sd-at="recharge"><i class="sdz-box"></i>Recharge this cost to horse owners in this location</p>
+                    <p class="sdz-help">The Office checks each owner's share before it is billed.</p>
+                    <div class="sdfd-split">
+                        <p class="sdfd-each"><span><b>{{ sd_feed.each|gbp }}</b> per horse</span><small>{{ sd_feed.horses|length }} of {{ sd_feed.horses|length }} horses selected</small></p>
+                        <p class="sdz-tick is-on"><i class="sdz-box"></i>Select All</p>
+                        <div class="sdfd-ticks">
+                            {% for name, about, owner in sd_feed.horses %}<p class="sdz-tick is-on"><i class="sdz-box"></i><b>{{ name }}</b><small>{{ owner }}</small></p>{% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="record">Record Feed Out</i></p>
+            </div>
+
+            <div class="sdz-msgs">
+                <p class="sdz-msg"><span>✓</span>Feed out recorded for Top Field.</p>
+                <p class="sdz-msg is-info"><span>i</span>Recharge sent to the Office to approve: {{ sd_feed.horses|length }} requests. See them in My charge requests.</p>
+            </div>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

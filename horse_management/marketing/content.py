@@ -224,12 +224,24 @@ TILES = {
          'demo': 'locations', 'photo': 'marketing/l2h/map-yard.webp', 'tint': '#2F6B4F'},
         {'key': 'health', 'title': 'Health and farrier', 'line': 'Know what is due. Bill the owner.',
          'demo': 'health', 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A'},
+        # The 4 tiles of 15 December 2026 (decisions D-M1 to D-M3: Door tags on Home with its badge, one row
+        # in the order of the money, the photos on the site now with a new colour).
+        {'key': 'feed', 'title': 'Feed and hay', 'line': 'Hay to the field, split between owners.',
+         'demo': 'feed', 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430'},
+        {'key': 'extras', 'title': 'Extras from the yard', 'line': 'Staff ask. The office approves.',
+         'demo': 'extras', 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#7A3B4E'},
         {'key': 'owners', 'title': 'Owners', 'line': 'Bill each owner by their share.', 'demo': 'owners',
          'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E'},
         {'key': 'finances', 'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
          'demo': 'finances', 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#24405A'},
         {'key': 'updates', 'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
          'demo': 'updates', 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C'},
+        {'key': 'rota', 'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
+         'demo': 'rota', 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
+        # Racing yards only: a new yard has racing off until we turn it on (organisations.Organisation).
+        {'key': 'doortags', 'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
+         'demo': 'doortags', 'badge': 'Racing yards', 'photo': 'marketing/see_it/horse-bay.webp',
+         'tint': '#6B4A1A'},
         {'key': 'notifications', 'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
          'demo': 'notifications', 'photo': 'marketing/l2h/map-field.webp', 'tint': '#3D5A63'},
         {'key': 'training', 'title': 'Training', 'line': 'Coming soon.', 'soon': True,
@@ -709,6 +721,107 @@ SCROLL_DEMOS = [
      ],
      'parts': {'start': [200, 36, 600, 700], 'list': [200, 36, 600, 700], 'panel': [806, 36, 474, 790],
                'form': [690, 36, 590, 790]}},
+    # The 4 demos of 15 December 2026 (docs/MARKETING_SITE_PLAN.md, "4 more tiles"), made from the real screens
+    # in the invented demo yard (tools/demo_videos/seed_demo.py). Each has its own still, a picture of its
+    # first screen ("still", in static/), in place of a film's poster.
+    # "Feed and hay" (templates/marketing/see_it/_feed.html): a feed out at a field, recharged to the owners there.
+    {'key': 'feed', 'tab': 'Feed', 'icon': 'feed', 'film': None, 'still': 'marketing/see_it/still-feed.webp',
+     'title': 'Feed and hay',
+     'line': 'Record the hay that goes out to a field. Split its cost between the owners of the horses there.',
+     'caption': 'Top Field has four horses. Feed Out records two round bales of hay, £70.00, and recharges it to '
+                'the owners: £17.50 for each horse. The Office checks each owner\'s share before it is billed. '
+                'The field\'s Feed History shows it as Recharged.',
+     'steps': [
+         {'at': .04, 'move': 'feed-out', 'cam': 'btns'},
+         {'at': .1, 'click': True, 'on': ['at-pop'], 'cam': 'pop', 'move': None},
+         {'at': .2, 'on': ['picked']},
+         {'at': .28, 'on': ['costed']},
+         {'at': .36, 'move': 'recharge'},
+         {'at': .42, 'click': True, 'on': ['recharged']},
+         {'at': .52, 'move': 'record'},
+         {'at': .58, 'click': True, 'on': ['toast'], 'off': ['at-pop'], 'cam': 'btns', 'move': None},
+         {'at': .7, 'move': 'tab-feed', 'cam': 'list'},
+         {'at': .76, 'click': True, 'on': ['at-feed'], 'cam': 'list'},
+         {'at': .9, 'off': ['toast'], 'move': None},
+     ],
+     'parts': {'start': [200, 36, 720, 520], 'btns': [560, 36, 720, 440], 'pop': [410, 36, 660, 800],
+               'list': [200, 36, 800, 560]}},
+    # "Extras from the yard" (templates/marketing/see_it/_extras.html): a groom asks for a charge on the phone;
+    # the Office approves it, and it is on the next invoice.
+    {'key': 'extras', 'tab': 'Extras', 'icon': 'check', 'film': None, 'still': 'marketing/see_it/still-extras.webp',
+     'title': 'Extras from the yard',
+     'line': 'Staff ask for an extra from the yard. The office approves it before it is billed.',
+     'caption': 'On her phone, Ella Hughes opens Willow and asks for a charge: Transport to the vet, £45.00, from '
+                'the price list, with a photo of the receipt. In the Office, To approve shows it. Approve: Bill the '
+                'owner, Lucy Grant. It is on the next invoice.',
+     'steps': [
+         {'at': .03, 'on': ['phone'], 'cam': 'phone'},
+         {'at': .1, 'move': 'ph-req'},
+         {'at': .16, 'click': True, 'on': ['ph-form'], 'move': None},
+         {'at': .26, 'on': ['ph-filled']},
+         {'at': .34, 'move': 'ph-send'},
+         {'at': .4, 'click': True, 'on': ['ph-sent'], 'move': None},
+         {'at': .5, 'off': ['phone'], 'on': ['arrived'], 'cam': 'list'},
+         {'at': .58, 'move': 'approve', 'cam': 'acts'},
+         {'at': .64, 'click': True, 'on': ['at-pop'], 'cam': 'pop', 'move': None},
+         {'at': .74, 'move': 'ok'},
+         {'at': .8, 'click': True, 'on': ['approved', 'toast'], 'off': ['at-pop'], 'cam': 'acts', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 720, 520], 'phone': [700, 60, 560, 640], 'list': [200, 36, 700, 520],
+               'acts': [560, 36, 720, 480], 'pop': [440, 36, 600, 760]}},
+    # "Staff and the rota" (templates/marketing/see_it/_rota.html): the week's rota, the hours from it, and the
+    # month for payroll.
+    {'key': 'rota', 'tab': 'Rota', 'icon': 'staff', 'film': None, 'still': 'marketing/see_it/still-rota.webp',
+     'title': 'Staff and the rota',
+     'line': 'Choose who is on each day. The hours start from the rota, and the month goes to payroll.',
+     'caption': 'The rota: Josh Reed is on all day on Saturday, and the rota is saved. Hours: Start from the rota '
+                'fills the week, and Ella Hughes has a day of holiday on Friday. The week is saved. Month: the month '
+                'before is over, so it is marked as sent to payroll.',
+     'steps': [
+         {'at': .04, 'move': 'cell', 'cam': 'cell'},
+         {'at': .09, 'click': True, 'on': ['picked']},
+         {'at': .17, 'move': 'save-rota'},
+         {'at': .21, 'click': True, 'on': ['toast']},
+         {'at': .29, 'off': ['toast'], 'move': 'tab-hours', 'cam': 'start'},
+         {'at': .33, 'click': True, 'on': ['at-hours']},
+         {'at': .39, 'move': 'from-rota', 'cam': 'hours'},
+         {'at': .43, 'click': True, 'on': ['filled']},
+         {'at': .5, 'move': 'ella-fri'},
+         {'at': .54, 'click': True, 'on': ['holiday']},
+         {'at': .61, 'move': 'save-week'},
+         {'at': .65, 'click': True, 'on': ['saved']},
+         {'at': .72, 'move': 'tab-month', 'cam': 'start'},
+         {'at': .76, 'click': True, 'on': ['at-month'], 'off': ['at-hours']},
+         {'at': .82, 'move': 'prev', 'cam': 'month'},
+         {'at': .86, 'click': True, 'on': ['prev-month']},
+         {'at': .91, 'move': 'lock'},
+         {'at': .95, 'click': True, 'on': ['locked', 'toast2'], 'move': None},
+     ],
+     'parts': {'start': [200, 36, 640, 440], 'cell': [640, 36, 640, 520], 'hours': [600, 36, 680, 520],
+               'month': [640, 36, 640, 440]}},
+    # "Door tags" (templates/marketing/see_it/_doortags.html; racing yards): the horse's door tag, filled from
+    # its record, with a line typed for the tag only, then its PDF. The tag is the app's own preview
+    # (templates/racing/_door_tag_preview.html), drawn by the app's tag code (marketing/demo.py, door_tags).
+    {'key': 'doortags', 'tab': 'Door tags', 'icon': 'horses', 'film': None,
+     'still': 'marketing/see_it/still-doortags.webp',
+     'title': 'Door tags',
+     'line': 'For racing yards: a door tag for each horse, filled from its record, in its owner\'s colours.',
+     'caption': 'Copper Comet\'s page, then Door tag: the tag fills from her record, in Olivia Reed\'s colours. The '
+                'owners line is typed shorter for the tag only. Save and open PDF gives the tag, C6 size.',
+     'steps': [
+         {'at': .05, 'move': 'more', 'cam': 'menu'},
+         {'at': .11, 'click': True, 'on': ['at-menu']},
+         {'at': .2, 'move': 'menu-tag'},
+         {'at': .26, 'click': True, 'on': ['at-edit'], 'off': ['at-menu'], 'cam': 'edit', 'move': None},
+         {'at': .38, 'move': 'owners'},
+         {'at': .44, 'click': True, 'on': ['typing']},
+         {'at': .5, 'on': ['typed'], 'cam': 'tag'},
+         {'at': .62, 'move': 'pdf', 'cam': 'edit'},
+         {'at': .68, 'click': True, 'on': ['at-pdf'], 'cam': 'pdf', 'move': None},
+     ],
+     'parts': {'start': [200, 36, 720, 480], 'menu': [600, 36, 680, 440], 'edit': [200, 36, 640, 800],
+               'tag': [780, 80, 500, 420],
+               'pdf': [300, 60, 780, 740]}},
 ]
 # "Dashboard to Horses": what the screens show. Every name is invented;
 # the photos are real (static/marketing/see_it/).

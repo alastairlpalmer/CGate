@@ -4,8 +4,10 @@ A door tag on screen. ``tag`` is the PDF's own layout
 (racing/door_tag_pdf.py, layout): the same lines, cut in the same
 places, in the same sizes. Each size is a part of the tag's height, so
 on screen it is in cqh. Swapped in after each change in the editor.
+``in_demo``: a copy in a demo on Home (marketing/see_it/_doortags.html),
+with no id, so that the copies do not share one.
 {% endcomment %}
-<div id="tag-preview" class="space-y-2" aria-live="polite" data-testid="tag-preview">
+<div{% if not in_demo %} id="tag-preview" aria-live="polite" data-testid="tag-preview"{% endif %} class="space-y-2">
     <div class="w-full overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-light-sage text-[#1F2933] flex flex-col leading-none"
          style="aspect-ratio: {{ width_mm }} / {{ height_mm }}; container-type: size;">
         <div class="flex shrink-0 items-center justify-between font-bold whitespace-nowrap"

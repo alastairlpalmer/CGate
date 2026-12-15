@@ -211,6 +211,8 @@ class SiteOnTests(TestCase):
         # "Coming soon", with no demo to open. Home keeps the design partner link (_coming_next.html).
         self.assertEqual(html.count('<span class="tl-badge">Coming soon</span>'), 2)
         self.assertNotIn('aria-label="See Training working"', html)
+        # Door tags are for racing yards only (a new yard has racing off), and the tile says so.
+        self.assertEqual(html.count('<span class="tl-badge is-for">Racing yards</span>'), 1)
         self.assertIn('href="/contact/?topic=partner"', html)
         self.assertNotIn('build partner', html)
         # The section below the hero (#invoices): the yard in the app (each horse with its owner), a
@@ -931,6 +933,84 @@ class HomeQuickVideoTests(TestCase):
         self.assertIn('id="sdu-list-round"', html)
         self.assertIn('id="sdu-panel-round"', html)
 
+    def shows(self, html, words):
+        # A template's own words keep their apostrophes; words from content.py are escaped.
+        self.assertTrue(words in html or escape(words) in html, words)
+
+    def test_the_feed_demo_recharges_the_owners_through_the_office(self):
+        html = self.section()
+        for words in ('Feed out at Top Field', 'Recharge this cost to horse owners in this location',
+                      "The Office checks each owner's share before it is billed.", '£17.50</b> per horse',
+                      '4 of 4 horses selected', 'Record Feed Out', 'Feed out recorded for Top Field.',
+                      'Recharge sent to the Office to approve: 4 requests. See them in My charge requests.',
+                      'Recharged', 'Yard only'):
+            self.shows(html, words)
+        # Not claimed: feed from a phone message (the messaging bot is not confirmed in production).
+        for words in ('fed 1', 'Telegram', 'WhatsApp'):
+            self.assertNotIn(words, html, words)
+
+    def test_the_extras_demo_is_asked_for_on_the_phone_and_approved_in_the_office(self):
+        html = self.section()
+        for words in ('Request charge for Willow', 'The Office checks the charge before it is billed.',
+                      'Transport to the vet · £45.00', 'Send to the Office',
+                      'Charge of £45.00 for Willow sent to the Office to approve. See it in My charge requests.',
+                      'No charge requests wait', 'Asked by Ella Hughes, today', 'Price list', 'Approve: Willow',
+                      'Who pays', 'Bill the owner', 'The yard pays (no charge to the owner)', 'Bill to (owner)',
+                      'Approved: £45.00 for Willow is on the next invoice.'):
+            self.shows(html, words)
+
+    def test_the_rota_demo_goes_from_the_rota_to_payroll(self):
+        from django.utils import timezone
+
+        from . import demo
+
+        html = self.section()
+        for words in ('Choose who is on each day. Holiday and days off come from the hours.', 'Save the rota',
+                      'Rota saved. 1 change.', 'Start from the rota', 'From the rota.', 'Save the week',
+                      'Not entered', 'Hours for payroll. The app records the hours; it does not calculate pay.',
+                      'Mark as sent to payroll', 'Sent to payroll', 'A change now needs a reason.'):
+            self.shows(html, words)
+        # All day is a usual day of 8 hours, and a morning is half of it; Friday's holiday takes 8 off Ella's week.
+        rota = demo.rota(timezone.localdate())
+        self.assertEqual([(p['total'], p['final']) for p in rota['people']], [(36, 28), (28, 28), (24, 24)])
+        self.assertEqual((rota['total'], rota['final']), (88, 80))
+        # Only a month that is over can go to payroll: the demo marks the month before.
+        self.assertIn(f'{rota["last_month"]:%B %Y} marked as sent to payroll.', html)
+
+    def test_the_door_tags_demo_types_a_line_for_the_tag_only(self):
+        html = self.section()
+        for words in ('Door tag', 'For Copper Comet. The text comes from the horse record. Text that you change '
+                      'here is for the tag only.', 'Typed for the tag', 'Record: Olivia Reed and James Whitlock.',
+                      'Use the record', 'Save and open PDF', "The primary owner's (Olivia Reed)", 'C6, 162 x 114 mm',
+                      'Most door holders take C6.', 'O. Reed and J. Whitlock', 'COPPER COMET'):
+            self.shows(html, words)
+        # Three copies of the app's tag preview, and none takes its id from the editor.
+        self.assertNotIn('id="tag-preview"', html)
+        self.assertEqual(html.count('background: #2346B8'), 3)
+
+    def test_the_new_demos_use_the_apps_own_words(self):
+        from django.conf import settings
+
+        # Each message and label is read from the app, so that a change in the app shows here.
+        app = settings.BASE_DIR
+        for path, words in (
+            ('billing/views.py', 'Feed out recorded for'),
+            ('billing/views.py', 'Recharge sent to the Office to approve'),
+            ('templates/billing/partials/feed_out_form.html', 'Recharge this cost to horse owners in this location'),
+            ('billing/views.py', "return 'Send to the Office'"),
+            ('billing/views.py', 'is on the next invoice.'),
+            ('templates/billing/charge_approvals.html', 'No charge requests wait'),
+            ('billing/forms.py', 'The yard pays (no charge to the owner)'),
+            ('staff/rota_views.py', 'Rota saved.'),
+            ('templates/staff/hours_week.html', 'Start from the rota'),
+            ('templates/staff/hours_month.html', 'Mark as sent to payroll'),
+            ('staff/hours_views.py', 'marked as sent to payroll. A change now needs a reason.'),
+            ('templates/racing/_door_tag_line.html', 'Typed for the tag'),
+            ('templates/racing/door_tag_form.html', 'Save and open PDF'),
+            ('templates/horses/horse_detail.html', 'Door tag'),
+        ):
+            self.assertIn(words, (app / path).read_text(), (path, words))
+
     def test_every_name_is_invented(self):
         html = self.section()
         for real in ('Macpherson', 'Hine', 'Darpoe', 'Charlie Palmer', 'Llewellen', 'Tamara', 'Colgate', 'Ham Road',
@@ -951,6 +1031,16 @@ class HomeQuickVideoTests(TestCase):
         static = settings.BASE_DIR / 'static' / 'css'
         self.assertNotIn('.fl-steps', (static / 'marketing.input.css').read_text())
         self.assertLess(len(gzip.compress((static / 'home.css').read_bytes(), 9)), 20_000)
+        # The screens of the demos that the tiles open have their own file (css/demos.css). Home names it for
+        # the script, which loads it when the page is quiet or before a demo opens: it is not in the page's head.
+        home = self.client.get('/').content.decode()
+        self.assertRegex(home, r'data-tl-css="/static/css/demos\.css\?v=\w+"')
+        self.assertNotIn('<link rel="stylesheet" href="/static/css/demos.css', home)
+        self.assertIn('.sdu-page', (static / 'demos.input.css').read_text())
+        self.assertNotIn('.sdu-page', (static / 'home.input.css').read_text())
+        self.assertLess(len(gzip.compress((static / 'demos.css').read_bytes(), 9)), 20_000)
+        script = (settings.BASE_DIR / 'static' / 'js' / 'marketing.js').read_text()
+        self.assertIn("box.getAttribute('data-tl-css')", script)
 
     @FILMS
     def test_with_the_films_on_line_home_shows_the_demos_not_films(self):
@@ -1267,7 +1357,12 @@ class FeatureTileTests(TestCase):
         # Each demo opens the full screen of the app, with its steps.
         for still in ('horses', 'locations', 'health', 'office', 'charges'):
             self.assertIn(f'src="/static/marketing/videos/{still}.jpg"', html)
-        self.assertEqual(html.count('<template data-tl-demo>'), 7)
+        # The 4 tiles of 15 December 2026 each have a still of their own demo's first screen.
+        from django.conf import settings
+        for key in ('feed', 'extras', 'rota', 'doortags'):
+            self.assertIn(f'src="/static/marketing/see_it/still-{key}.webp"', html)
+            self.assertTrue((settings.BASE_DIR / 'static' / 'marketing' / 'see_it' / f'still-{key}.webp').exists(), key)
+        self.assertEqual(html.count('<template data-tl-demo>'), 11)
         self.assertIn('data-tl-over hidden', html)
         self.assertIn('aria-label="Close the demo"', html)
         self.assertNotIn('Demo to build', html)

@@ -1,0 +1,91 @@
+{% load static %}{% comment %}
+"Extras from the yard" (the Extras tile, _tiles.html; your request of 15
+December 2026), made from the real screens in the invented demo yard
+(tools/demo_videos/seed_demo.py). The Office's Charges → To approve, with
+nothing waiting. On her phone, Ella Hughes (a groom: her starter role has
+Request charges) opens Willow → Request charge → Transport to the vet, from
+the price list, with a photo of the receipt → Send to the Office. To
+approve shows it → Approve: Bill the owner, Lucy Grant → it is on the next
+invoice. Staff ask for one horse at a time. Every name is invented. The
+steps (content.SCROLL_DEMOS) are classes on the figure: phone, ph-form,
+ph-filled, ph-sent, arrived, at-pop, approved, toast.
+{% endcomment %}
+<div class="sd-screen sdh sdz sdx" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/billing/charges/to-approve</span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_office_side.html" with at="charges" %}
+
+        <div class="l2h-main">
+            <div class="sdz-page">
+                <p class="sdz-tabs is-top"><i>Charges</i><i class="is-on">To approve<em class="sdx-wait">1</em></i><i>Costs</i></p>
+                <p class="sdz-h1">To approve</p>
+                <p class="sdz-sub">Charges that yard staff asked for, and farrier visits to check. A request goes on an invoice only after you approve it.</p>
+                <div class="sdz-card sdx-card">
+                    <p class="sdz-cardhead">Charge requests<span class="sdx-wait"> (1)</span></p>
+                    <div class="sdz-empty sdx-empty"><i>£</i><b>No charge requests wait</b><span>When yard staff ask for a charge, it shows here for you to approve or refuse.</span></div>
+                    <div class="sdx-req">
+                        <p class="sdx-what"><b>Transport to the vet</b>
+                            <span>{{ sd_today|date:"j M Y" }} · <u>Willow</u> · Lucy Grant</span>
+                            <span>Asked by Ella Hughes, today</span>
+                            <span class="sdx-badges"><i class="sdz-badge is-ok">Price list</i><i class="sdz-badge">Receipt</i></span>
+                        </p>
+                        <p class="sdx-act"><b>£45.00</b><span><i>Refuse</i><i class="is-dark" data-sd-at="approve">Approve</i></span></p>
+                    </div>
+                </div>
+                <div class="sdz-card sdx-card">
+                    <p class="sdz-cardhead">Farrier visits to check</p>
+                    <div class="sdz-empty"><i>∩</i><b>No farrier visits to check</b><span>A visit the farrier finishes on their page shows here until you check it.</span></div>
+                </div>
+            </div>
+
+            <div class="l2h-dim sdh-dim"></div>
+
+            {# ── The Office: Approve ── #}
+            <div class="sdz-pop sdx-pop">
+                <p class="sdz-pophead"><b>Approve: Willow</b><span>✕</span></p>
+                <div class="sdz-popbody">
+                    <dl class="sdx-sum">
+                        <div><dt>Asked for</dt><dd><b>£45.00</b></dd></div>
+                        <div><dt>For</dt><dd>Transport to the vet · Willow · {{ sd_today|date:"j M Y" }}</dd></div>
+                        <div><dt>Price</dt><dd>From the price list (Transport to the vet)</dd></div>
+                        <div><dt>Asked by</dt><dd>Ella Hughes, {{ sd_today|date:"j M Y" }}</dd></div>
+                        <div><dd><u>View receipt</u></dd></div>
+                    </dl>
+                    <p class="sdh-label">Who pays</p>
+                    <p class="sdz-radio is-on"><i></i>Bill the owner</p>
+                    <p class="sdz-radio"><i></i>The yard pays (no charge to the owner)</p>
+                    <p class="sdh-label">Bill to (owner)</p>
+                    <p class="sdh-in is-select">Lucy Grant</p>
+                </div>
+                <p class="sdh-ffoot"><i>Cancel</i><i class="is-save" data-sd-at="ok">Approve</i></p>
+            </div>
+
+            {# ── Ella Hughes's phone: Willow → Request charge ── #}
+            <div class="sdx-phone">
+                <p class="sdx-status"><b>9:41</b><span>●●●</span></p>
+                <div class="sdx-p0">
+                    <p class="sdx-back">‹ Horses</p>
+                    <p class="sdx-sent"><span>i</span>Charge of £45.00 for Willow sent to the Office to approve. See it in My charge requests.</p>
+                    <p class="sdx-horse"><img src="{% static 'marketing/see_it/avatar-bay.webp' %}" alt="" width="96" height="96"><span><b>Willow</b><small>9yo · Bay · Mare</small><small>Lucy Grant · Barn A</small></span></p>
+                    <p class="sdx-qa"><i>Vet visit</i><i>Vaccination</i><i>Farrier</i><i>Worming</i><i>Photo</i><i class="is-req" data-sd-at="ph-req">Request charge</i></p>
+                </div>
+                <div class="sdx-p1">
+                    <p class="sdx-sheet"><b>Request charge for Willow</b><span>✕</span></p>
+                    <p class="sdx-intro">The Office checks the charge before it is billed.</p>
+                    <p class="sdh-label">Horse *</p><p class="sdh-in is-select">Willow</p>
+                    <p class="sdh-label">Service</p><p class="sdh-in is-select"><span class="x-filled0 sdz-ph">Choose a service</span><span class="x-filled1">Transport to the vet · £45.00</span></p>
+                    <p class="sdh-label">Date *</p><p class="sdh-in">{{ sd_today|date:"j M Y" }}</p>
+                    <p class="sdh-label">Amount *</p><p class="sdh-in"><span class="x-filled0">0.00</span><span class="x-filled1">45.00</span></p>
+                    <p class="sdh-label">Receipt image</p><p class="sdh-in sdx-file"><span class="x-filled0"><i>Choose file</i>No file chosen</span><span class="x-filled1"><i>Choose file</i>receipt.jpg</span></p>
+                    <p class="sdx-send" data-sd-at="ph-send">Send to the Office</p>
+                </div>
+            </div>
+
+            <p class="sdl-toast sdz-toast"><span>✓</span>Approved: £45.00 for Willow is on the next invoice.<span class="sdl-x">✕</span></p>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>

@@ -1,0 +1,91 @@
+{% load static %}{% comment %}
+"Door tags" (the Door tags tile, _tiles.html; racing yards; your request
+of 15 December 2026), made from the real screens: Copper Comet's page →
+the ⋯ menu → Door tag → the editor: each line from the horse record, and
+the preview → the owners line typed shorter, for the tag only ("Typed for
+the tag") → Save and open PDF: the tag, C6 size. The tag is the app's own
+preview (templates/racing/_door_tag_preview.html), drawn by the app's tag
+code (marketing/demo.py, door_tags). Every name is invented. The steps
+(content.SCROLL_DEMOS) are classes on the figure: at-menu, at-edit,
+typing, typed, at-pdf.
+{% endcomment %}
+<div class="sd-screen sdh sdz sdd" data-sd-screen>
+    <div class="l2h-chrome">
+        <span class="l2h-dots"><i></i><i></i><i></i></span>
+        <span class="l2h-url">c-gate.app/horses/copper-comet<span class="sdd-u1">/door-tag</span></span>
+    </div>
+    <div class="l2h-app">
+        {% include "marketing/see_it/_yard_side.html" with at="horses" %}
+
+        <div class="l2h-main">
+            {# ── Copper Comet's page ── #}
+            <div class="sdz-page sdd-horse">
+                <p class="sdz-crumb">‹ Horses</p>
+                <div class="sdz-head">
+                    <p class="sdd-who"><img src="{% static 'marketing/see_it/avatar-bay.webp' %}" alt="" width="96" height="96"><span><b class="sdz-h1">Copper Comet</b><small class="sdz-sub">{{ sd_tags.born }} · Top Barn, Box 1</small></span><i class="sdz-badge is-ok">Active</i></p>
+                    <p class="sdz-btns"><i class="is-dark">Record ▾</i><i class="sdd-more" data-sd-at="more">⋯</i></p>
+                </div>
+                <div class="sdd-menu">
+                    <p>Change owners</p>
+                    <p>Full edit page</p>
+                    <p data-sd-at="menu-tag">Door tag</p>
+                </div>
+                <div class="sdd-facts">
+                    <p class="sdz-card"><small>Owners</small><b>Olivia Reed (60%)</b><b>James Whitlock (40%)</b></p>
+                    <p class="sdz-card"><small>Where</small><b>Top Barn, Box 1</b><span>Since 9 Dec</span></p>
+                    <p class="sdz-card"><small>Breeding</small><b>Kilbrook Star (IRE)</b><span>out of Silver Lark (GB)</span></p>
+                </div>
+                <div class="sdz-card sdd-time">
+                    <p class="sdz-cardhead">Timeline</p>
+                    <p class="sdd-ev"><i></i><b>Vet visit</b><span>Lame left fore. Rest for two days.</span></p>
+                    <p class="sdd-ev"><i></i><b>Moved to Top Barn, Box 1</b><span>From Long Meadow.</span></p>
+                    <p class="sdd-ev"><i></i><b>Farrier visit</b><span>Shod all round.</span></p>
+                </div>
+            </div>
+
+            {# ── The door tag editor ── #}
+            <div class="sdz-page sdd-edit">
+                <p class="sdz-h1">Door tag</p>
+                <p class="sdz-sub">For Copper Comet. The text comes from the horse record. Text that you change here is for the tag only.</p>
+                <div class="sdz-card sdd-form">
+                    <div class="sdd-fields">
+                        <p class="sdz-legend">On the tag</p>
+                        <div class="sdz-grid">
+                            <div><p class="sdh-label">Name *</p><p class="sdh-in">{{ sd_tags.record.content.name }}</p></div>
+                            <div><p class="sdh-label">Box</p><p class="sdh-in">{{ sd_tags.record.content.box }}</p></div>
+                            <div><p class="sdh-label">Breeding</p><p class="sdh-in">{{ sd_tags.record.content.breeding }}</p></div>
+                            <div><p class="sdh-label">Dam's sire</p><p class="sdh-in">{{ sd_tags.record.content.dam_line }}</p></div>
+                            <div><p class="sdh-label">Born</p><p class="sdh-in">{{ sd_tags.born }}</p></div>
+                            <div class="sdd-owners"><p class="sdh-label">Owners <i class="sdz-badge is-warn x-typed1">Typed for the tag</i></p><p class="sdh-in" data-sd-at="owners"><span class="x-typed0">{{ sd_tags.record.content.owners }}</span><span class="x-typed1">{{ sd_tags.typed_owners }}</span></p><p class="sdz-help x-typed1">Record: {{ sd_tags.record.content.owners }}. <u>Use the record</u></p></div>
+                        </div>
+                        <p class="sdz-legend">Colours</p>
+                        <div class="sdz-grid">
+                            <div><p class="sdh-label">Colours</p><p class="sdh-in is-select">The primary owner's (Olivia Reed)</p></div>
+                            <div><p class="sdh-label">Colours in words</p><p class="sdh-in">{{ sd_tags.record.tag.words|join:" " }}</p></div>
+                        </div>
+                        <p class="sdz-legend">Notes</p>
+                        <p class="sdh-in">{{ sd_tags.record.content.notes }}</p>
+                        <p class="sdz-legend">Print</p>
+                        <div class="sdz-grid">
+                            <div><p class="sdh-label">Size</p><p class="sdh-in is-select">{{ sd_tags.record.size_label }}</p><p class="sdz-help">Most door holders take C6.</p></div>
+                            <div><p class="sdh-label">Paper</p><p class="sdh-in is-select">One tag on each page</p><p class="sdz-help">On A4, cut along the lines.</p></div>
+                        </div>
+                    </div>
+                    <div class="sdd-preview">
+                        <p class="sdz-legend">Preview</p>
+                        <div class="sdd-tag x-typed0">{% include "racing/_door_tag_preview.html" with tag=sd_tags.record.tag content=sd_tags.record.content size_label=sd_tags.record.size_label width_mm=sd_tags.record.width_mm height_mm=sd_tags.record.height_mm in_demo=True %}</div>
+                        <div class="sdd-tag x-typed1">{% include "racing/_door_tag_preview.html" with tag=sd_tags.typed.tag content=sd_tags.typed.content size_label=sd_tags.typed.size_label width_mm=sd_tags.typed.width_mm height_mm=sd_tags.typed.height_mm in_demo=True %}</div>
+                    </div>
+                    <p class="sdh-ffoot"><i>Cancel</i><i>Save</i><i class="is-save" data-sd-at="pdf">Save and open PDF</i></p>
+                </div>
+            </div>
+
+            {# ── The PDF, in a new tab ── #}
+            <div class="sdd-pdf">
+                <p class="sdd-pdfbar"><b>Copper Comet door tag.pdf</b><span>1 / 1</span><span>−&ensp;100%&ensp;+</span></p>
+                <div class="sdd-page">{% include "racing/_door_tag_preview.html" with tag=sd_tags.typed.tag content=sd_tags.typed.content size_label=sd_tags.typed.size_label width_mm=sd_tags.typed.width_mm height_mm=sd_tags.typed.height_mm in_demo=True %}</div>
+            </div>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>
