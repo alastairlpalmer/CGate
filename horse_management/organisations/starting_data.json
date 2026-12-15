@@ -52,7 +52,7 @@
   },
   {
    "name": "Yard staff",
-   "description": "Grooms and yard staff. Opens on the Yard page. A cost they put in goes to the Office to approve.",
+   "description": "Grooms and yard staff. A cost they put in goes to the Office to approve.",
    "is_system": false,
    "access": {
     "breeding": "hidden",
@@ -106,7 +106,7 @@
   },
   {
    "name": "Office",
-   "description": "The office: owners, invoices, charges, costs, the finances, Xero and staff. Opens on the Office page.",
+   "description": "The office: owners, invoices, charges, costs, the finances, Xero and staff.",
    "is_system": false,
    "access": {
     "breeding": "hidden",
