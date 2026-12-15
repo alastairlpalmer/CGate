@@ -97,6 +97,62 @@ A page, [`/your-data/`](https://c-gate.app/your-data/), on how Cgate keeps a yar
 
 Only what the app does today, from the code (settings, two-step sign-in, roles, audit log, backups, exports, erase, signed file links, cookie-less visit counts). **Not claimed**, because nothing confirms it: a hosting region, encryption at rest, certifications, a tested restore (only a log in `docs/BACKUP_RESTORE.md`), separation between yards in the database (row-level security is off), and `security.txt` (not live until `SECURITY_CONTACT` is set). Security reports go to the Contact page.
 
+### PLAN, not built: "See it working" by role (your request of 15 December 2026)
+
+**Your point:** the section shows functions, not outcomes. A yard has three core users: the yard staff, the trainer and the office. Together they send out the invoices and the owner updates. The section must show that, quickly.
+
+**The story, in 3 acts.** The section stays frozen as it does now, and the scroll moves each act on and back. It takes about 4 screens of scroll, not about 9 as now.
+
+| Act | Screen | What the visitor sees | Outcome line (draft) |
+|---|---|---|---|
+| 1. Each person records as they go | 3 small windows, side by side, each with a role label. They move at the same time. | **Yard staff:** on the stables plan, select a stable and move Copper Comet into box 1. **Trainer:** on Copper Comet's record, add a farrier visit with a cost, and a photo. **Office:** on Olivia Reed's owner record, her 60% share of Copper Comet, with James Whitlock's 40%. | "Everyone records it once, where they are." |
+| 2. The work becomes charges and updates | The 3 windows join into 2 larger windows. | **Charges:** the farrier visit and an extra (for example a wormer) show as charges on Copper Comet. A groom's charge request goes to the office, and the office approves it. **Owner update:** this week's draft for Copper Comet, made from the records. The trainer adds a word and the photo. | "Each job becomes a charge or an update by itself." |
+| 3. It all goes out | The 2 windows join into 1. | The month's invoices as a list, each one broken down: livery by the day, then each extra, split by share (Olivia Reed 60%, James Whitlock 40%). Each line changes from "Draft" to "Sent" in turn, then "In Xero". The owner update shows "Sent" too. | "Invoices and updates go out, right first time." |
+
+**Between the acts:** a short join (about 0.3 screen of scroll). The windows move together and get larger. Thin lines show what feeds what: the yard and the trainer into Charges, the trainer and the office into the Owner update.
+
+**What stays:**
+- The teal section and the frozen heading.
+- The clicks that are easy to see.
+- The scroll prompt and "Skip the demos".
+- The reduced-motion and no-script versions: each act's last step, still, one under the other.
+
+**What changes:**
+- **The tabs go.** In their place is a row of 3 steps with a progress bar: "1 Record", "2 Charge and update", "3 Send".
+- **The 6 demos and the Training and Breeding stops go.** Training and Breeding stay "coming soon" on the Manage page, Pricing and the racing page. Health and Notifications are on the feature pages.
+- **The heading becomes about outcomes.** The draft is "Your yard, your trainer and your office on one record", with "Invoices and owner updates go out with no double entry." under it.
+
+**On a phone (390 px wide):** three windows side by side are too small to read. Act 1 shows the 3 roles one after the other: a role chip above, each for about a third of a screen of scroll. Act 2 shows the 2 windows one above the other, each half as high. Act 3 is one window.
+
+**Truth check (each step is in the app today):**
+- Moving a horse to a stable (Barns: on in production).
+- A farrier visit with a cost adds a charge to the owner's next invoice (help guide "Farrier").
+- A groom's charge request waits for the office to approve it (help guide "Charges and invoices").
+- The weekly owner update draft, with the trainer's word and photos (`docs/OWNER_UPDATES.md`).
+- Draft invoices on the 1st of each month, split by share, then sent by email and to Xero.
+- **Not shown:** Training (not live), and anything that sends by itself.
+
+**Names:** the invented example yard from the racing page and the owner's view: Hill Farm Stables, Copper Comet, Olivia Reed and James Whitlock. Your screenshots set the look only: every name and number in the demo is invented, and the screenshots stay out of GitHub.
+
+**Screenshots I need from you** (computer size; a phone one where marked):
+1. A barn's stables plan, with a horse being moved into a stable (and on a phone).
+2. A horse's page: the record, the timeline, and the farrier visit form.
+3. An owner's panel or page: the horses and shares, and the new Updates section.
+4. Adding a charge on a horse (the pop-out panel), and a charge request waiting for approval.
+5. An owner update: the draft with "Add your word" and a photo, and "Ready to send".
+6. The invoices: Generate Monthly, the list of drafts, one invoice's lines, sending, and Xero.
+
+**Build steps (after you approve):**
+1. Three still frames, one for each act, from your screenshots. You approve the look first.
+2. The scroll engine: the acts in place of the tabs, the windows that join, and the 3-step progress.
+3. The motion in each window, and the phone layout.
+4. Checks: the fit on the 7 test screens, axe, reduced motion, no script, the tests, and a PR.
+
+**Decisions for you:**
+- **D-R1. The role names.** "Yard staff, Trainer, Office" fits a racing yard, but a livery yard has no trainer. Options: (a) "Yard staff, Trainer, Office"; (b) "Yard staff, Manager, Office"; (c) "Yard staff, Trainer or manager, Office". **I recommend (c).**
+- **D-R2. Who does what in act 1.** The yard staff move horses; the trainer keeps the horse's record; the office keeps the owners. Is that right?
+- **D-R3. The old demos.** They go from Home (recommended). Or the feature pages can show them.
+
 ### Door tags on the racing page, and guide links (14 December 2026: "continue improving the website")
 
 - **Door tags in your owners' colours** on the racing page (`_door_tag.html`, `content.DOOR_TAG`). Built in the app on 14 December 2026 (`docs/DOOR_TAGS_PLAN.md`, steps 1 to 3). The example tag is the app's own preview, drawn from the PDF's own layout (`marketing/demo.py`, `door_tag`), so the site and the paper agree. Copper Comet, box 1, in her owner's royal blue silks; every name is invented, as on Home and the racing example. Her age goes up on 1 January, as on a real tag.
