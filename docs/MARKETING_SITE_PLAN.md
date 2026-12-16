@@ -59,6 +59,15 @@ The fix: the hero's green "Paid" chip faded in, and a fade passes through weak c
 
 **Home and Contact, 9 December 2026 (your feedback):** the film section's lead says what the joined-up records do for a yard. "Better records in the yard" is one screen: one "See all the features" button to `/features/yard/`, Yard and Office side by side with each part by name, and "One record, used everywhere" (`content.JOINED`): 4 jobs in the yard and what each does in the office. On first view they light up once, under 5 seconds, with the parts they use. The menu's Features, `/features/` (301) and About's link go to `/features/yard/`, not to Home. Beside "A horse CRM for your whole yard", an invented racehorse's pedigree (`content.PEDIGREE`) builds as the page scrolls, then opens as its horse page in the app (`_pedigree_build.html`). Later the same day (your feedback): the build is slower (it uses most of the time the picture is in the window), and at the end a camera moves back from the tree to show the whole horse page round it: the side bar, the horse, its owner and box, its timeline and record. Invented data only. Contact is one short screen: the heading and next steps on the left, the form on the right, Send in view on a laptop.
 
+### Home: the two offers as one flow (your request of 16 December 2026)
+
+The section "Two ways we help your yard" now shows how the two offers help each other.
+
+1. **Heading:** "Better records make better books". Under it, as a smaller line, the changing "From a farrier visit to a paid invoice" (as before, with its pause button).
+2. **A bridge.** The CRM's Invoices node ("Sent to owners") is joined across the gap to "Invoices paid" in Finances & payroll, at the same height. On a phone the panels are one above the other, and the bridge is a short line down between them.
+3. **One flow.** On hover or focus anywhere in the section, it plays once, about 3 seconds, left to right: the CRM's lines, Invoices, across the bridge, the paid invoices, the books, then a tick for each job. On a phone it plays once when the bridge is in the middle of the screen. With less motion asked for, nothing moves.
+4. **Three results** under the panels, each lit as the flow reaches it: Less admin, Paid sooner, Books kept. No figures, because we have no data for them yet.
+
 ### Home: two offers in place of the invoice section (your request of 15 December 2026)
 
 The section under the hero was "From a <visit> visit to a paid invoice", with the invoice walk-through. It is now **"Two ways we help your yard"**: two large soft panels side by side (one above the other on a phone), each with a small diagram, a title and one line under it.

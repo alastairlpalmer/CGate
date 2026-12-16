@@ -324,20 +324,34 @@ class SiteOnTests(TestCase):
                      'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
                      'Palmer', 'gmail'):
             self.assertNotIn(real, html, real)
-        # Under the hero, the two things we offer (your request of 15 December 2026): the CRM and the
-        # Finances & payroll service, each a panel with a diagram, a title and one line. The changing
-        # "From a farrier visit to a paid invoice" and its demo are gone.
+        # Under the hero, the two things we offer (your requests of 15 and 16 December 2026): the CRM and the
+        # Finances & payroll service, each a panel with a diagram, a title and one line, as one flow. The
+        # heading says that each helps the other; under it, the visit changes, with a pause button, and a
+        # screen reader hears the whole sentence once.
+        from .content import INVOICE_VISITS
         offers = html[html.index('id="offers"'):html.index('id="tiles"')]
-        self.assertNotIn('visit to a paid invoice', html)
+        self.assertIn('Better records make better books', offers)
+        self.assertEqual(INVOICE_VISITS[:4], ['farrier', 'vet', 'dentist', 'chiro'])
+        self.assertIn('From a farrier, vet, dentist, chiro, physio or saddler visit to a paid invoice', offers)
+        self.assertIn(f'data-rotate="{"|".join(INVOICE_VISITS)}">farrier</span> visit to a paid invoice', offers)
         self.assertNotIn('data-hero-demo', html)
-        self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 1)
-        self.assertEqual(offers.count('data-of-tile'), 2)
+        self.assertEqual(html.count('data-rotate-toggle aria-pressed="false" hidden'), 2)
+        self.assertEqual(offers.count('<article class="of-tile'), 2)
+        self.assertEqual(offers.count('data-of-flow'), 1)
         self.assertIn(escape(OFFERS['heading']), offers)
         for key in ('crm', 'finances'):
             self.assertIn(escape(OFFERS[key]['title']), offers)
             self.assertIn(escape(OFFERS[key]['line']), offers)
             for label, *_ in OFFERS[key]['nodes']:
                 self.assertIn(escape(label), offers)
+        # The bridge joins the CRM's Invoices to the paid invoices in Finances, at the same height.
+        self.assertIn('class="of-node is-out"', offers)
+        self.assertIn('Invoices paid', offers)
+        self.assertIn('class="of-bridge" aria-hidden="true"', offers)
+        # The three results, in words, in the order the flow reaches them.
+        for title, line in OFFERS['results']:
+            self.assertIn(escape(title), offers)
+            self.assertIn(escape(line), offers)
         self.assertIn('Service add-on', offers)
         # The diagrams are for the eye only: the title and the line say what each offer is.
         self.assertEqual(offers.count('class="of-panel" aria-hidden="true"'), 2)

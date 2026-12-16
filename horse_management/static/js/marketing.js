@@ -33,8 +33,9 @@
     paint();
 })();
 
-// The word that changes in Home's heading: the kind of yard in the hero
-// (content.HERO_YARDS). It changes about every 2 seconds, round and
+// The words that change on Home: the kind of yard in the hero
+// (content.HERO_YARDS), and the visit under "Better records make better
+// books" (content.INVOICE_VISITS). Each changes about every 2 seconds, round and
 // round. The button beside it (in the same [data-rotate-box]) pauses and
 // plays it (WCAG 2.2.2), and it also waits while the pointer is on its
 // heading or the tab is hidden. With less motion asked for it does not
@@ -1045,24 +1046,25 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     }
 })();
 
-// Two ways we help (templates/marketing/_offers.html): each panel's
-// diagram moves on hover. A phone has no hover, so there it plays once
-// when the panel is well in view (.is-play). With less motion asked for,
-// nothing moves (home.input.css).
+// Two ways we help (templates/marketing/_offers.html): the two panels are
+// one flow, and it plays once on hover. A phone has no hover, so there it
+// plays once (.is-play) when the bridge between the panels reaches the
+// middle of the screen, so that the end of the CRM panel and the start of
+// Finances are both in view. With less motion asked for, nothing moves
+// (home.input.css).
 (function () {
     'use strict';
-    var tiles = document.querySelectorAll('[data-of-tile]');
+    var flow = document.querySelector('[data-of-flow]');
+    var bridge = flow && flow.querySelector('.of-bridge');
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
-    if (!tiles.length || still || hover || !('IntersectionObserver' in window)) { return; }
+    if (!bridge || still || hover || !('IntersectionObserver' in window)) { return; }
     var watch = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-            if (!entry.isIntersecting) { return; }
-            entry.target.classList.add('is-play');
-            watch.unobserve(entry.target);
-        });
-    }, { threshold: 0.6 });
-    Array.prototype.forEach.call(tiles, function (tile) { watch.observe(tile); });
+        if (!entries.some(function (entry) { return entry.isIntersecting; })) { return; }
+        flow.classList.add('is-play');
+        watch.disconnect();
+    }, { rootMargin: '-35% 0px -35% 0px' });
+    watch.observe(bridge);
 })();
 
 // Simple motion (marketing.input.css, "Simple, clean motion"). Each part
