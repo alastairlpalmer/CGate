@@ -138,8 +138,9 @@ export const THEMES = {
   teal: { bg: ['#336a6b', '#28595A', '#1E4A4C'], dot: [169 / 255, 188 / 255, 178 / 255, 0.12], vig: 0, rim: '#A9BCB2', rimGlow: 1.2, ring: '#A9BCB2', ringOpacity: 0.45, sky: '#dfe7e3', fill: '#e2e6e0', side: '#f5f3eb', flow: '#A9BCB2', packet: '#D9C393', shadow: 0.34 },
 };
 THEMES.light = THEMES.white; // old name
-// page: for a page that is white (the C-Gate home hero): plain white, no dots, so the canvas has no edge
-THEMES.page = { ...THEMES.white, bg: ['#ffffff', '#ffffff', '#ffffff'], dot: [0, 0, 0, 0] };
+// page: for a page that is white (the C-Gate home hero): plain white with a faint teal dot grid
+// (a product canvas), and the dots fade out at the canvas edges, so the canvas has no edge
+THEMES.page = { ...THEMES.white, bg: ['#ffffff', '#ffffff', '#ffffff'], dot: [30 / 255, 74 / 255, 76 / 255, 0.16], edgeFade: 1 };
 export function backgroundTexture(theme = 'teal') {
   const T = THEMES[theme] ?? THEMES.teal;
   const [c, g] = canvas(1024, 1024);

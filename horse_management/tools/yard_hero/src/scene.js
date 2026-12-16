@@ -220,7 +220,9 @@ export function createYard(canvas, opts = {}) {
   controls.autoRotate = !!opts.spin; controls.autoRotateSpeed = 0.35;
   // one fixed angle by default: the cards move, the camera does not
   controls.enabled = !!opts.orbit;
-  const post = makeComposer(renderer, scene, camera, W, H, { ao: opts.ao !== false, bloom: opts.bloom === true, tilt: opts.tilt !== false, ui: story });
+  const post = makeComposer(renderer, scene, camera, W, H, { ao: opts.ao !== false, bloom: opts.bloom === true, tilt: opts.tilt !== false && !opts.band, ui: story });
+  // band (the home hero): a clean product look, every part in focus: no tilt-shift blur and no film grain
+  if (opts.band) post.grain.uniforms.amount.value = 0;
   // The frame: the picture is always a 16:9 frame (VW x VH css px), and the canvas shows the part of it
   // from (ox, oy). A canvas of any shape shows the whole frame ("contain"). With opts.band (a short, wide
   // canvas under the headline on a laptop) the frame is made bigger, so the islands fill the canvas height,
@@ -347,7 +349,7 @@ export function createYard(canvas, opts = {}) {
   };
 
   const applyTheme = () => {
-    post.setBackground({ bg: theme.bg, dot: theme.dot, vig: theme.vig });
+    post.setBackground({ bg: theme.bg, dot: theme.dot, vig: theme.vig, edgeFade: theme.edgeFade ?? 0 });
     hemi.color.set(theme.sky); fill.color.set(theme.fill);
     sideM.color.set(theme.side); botM.color.set(theme.side);
     shadowMs.forEach((m) => { m.opacity = theme.shadow; });

@@ -16,6 +16,7 @@ All names and amounts in the scene are sample data.
 | `src/story.js` | The cards: when each one shows, where it docks, the dots that fly between sections. |
 | `src/ui.js` | How each card and screen is drawn (the same tile style as the Features page). |
 | `src/palette.js` | The C-Gate colours and the feature tile colours. Change colours here. |
+| `src/brand.js` | EquiTab's horse mark, for the EquiTab badge on the cards of the steps EquiTab does (owner invoices, payment, Xero). |
 | `src/sections/` | The office, supplier, billing and racing islands, and the flows. |
 | `build.mjs` | Builds `static/marketing/yard/yard.js`. |
 
@@ -45,7 +46,8 @@ The deploy does not run this build. This folder has its own `package.json`, so t
 - If the scene cannot start (`yard:error`), the still picture stays.
 - If the computer is too slow, the scene stops on its current frame (`yard:slow`), so the page stays quick. The Play button starts it again.
   "Too slow" is 4 frames in a row of 400 ms or more (WebGL with no graphics chip), or still slow after the scene has lowered its quality.
-- Sharpness: the scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
+- Sharpness: each card is drawn again at the exact number of screen pixels it covers, and sits on whole pixels, so its text is not stretched.
+  The scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
   then uses a smaller shadow map, and only then lowers the pixel ratio, because that makes the cards and their text soft.
 - People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
 
@@ -53,8 +55,8 @@ Canvas options on the home page:
 
 | Attribute | Meaning |
 |---|---|
-| `data-band="1"` | A short, wide canvas under a headline. The islands fill its height and the cards dock in the space at the sides. |
-| `data-theme="page"` | A plain white background, the same as the page. |
+| `data-band="1"` | A short, wide canvas under a headline. The islands fill its height and the cards dock in the space at the sides. A clean product look: no tilt-shift blur and no film grain. |
+| `data-theme="page"` | A white background with a faint teal dot grid that fades out at the canvas edges, so the canvas has no edge on the white page. |
 | `data-hotspots="0"` | The section tags are not buttons. |
 | `data-query="0"` | Do not read options from the page address. |
 
@@ -65,9 +67,8 @@ Other options for a test page: `data-t` (start time in seconds), `data-static="1
 
 If the islands change, make the still picture again:
 
-1. Open a test page with a 1920 × 1080 canvas and `data-static="1" data-t="0" data-labels="0" data-theme="page"`, at a pixel ratio of 2.
-2. Take a screenshot of the canvas (3840 × 2160).
-3. Cut rows 292 to 1868 (the band area, 3840 × 1576).
-4. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`. It is drawn at 2x, so it is sharp on high-density laptop screens.
+1. Open a test page with a 1920 × 788 canvas and `data-band="1" data-static="1" data-t="0" data-labels="0" data-theme="page"`, at a pixel ratio of 2.
+2. Take a screenshot of the canvas (3840 × 1576).
+3. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`. It is drawn at 2x, so it is sharp on high-density laptop screens.
 
 The still picture must line up with the live scene, because the scene fades in over it.

@@ -2,6 +2,7 @@
 // Works when the canvas is added later (polls) and restarts if the canvas is replaced.
 import * as THREE from 'three';
 import { createYard, VIEWS } from './scene.js';
+import { brandReady } from './brand.js';
 if (new URLSearchParams(location.search).get('debug') === '1') window.THREE = THREE;
 
 function readOpts(c) {
@@ -82,9 +83,12 @@ if (document.fonts) {
   const faces = ['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter', '500 20px Jost', '600 20px Jost', '700 20px Jost'];
   Promise.race([Promise.all(faces.map((f) => document.fonts.load(f).catch(() => null))), new Promise((r) => setTimeout(r, 2500))]).then(() => { fontsOk = true; });
 }
+// the EquiTab mark on some cards is a picture: wait until it is decoded (a few ms; it is in this file)
+let brandOk = false;
+brandReady.then(() => { brandOk = true; });
 function boot() {
   const c = document.querySelector('canvas[data-yard]');
-  if (c && !app && !fontsOk) { setTimeout(boot, 100); return; }
+  if (c && !app && !(fontsOk && brandOk)) { setTimeout(boot, 100); return; }
   if (c && c !== canvasEl && c.isConnected && c.clientWidth > 0) {
     if (app) { try { app.dispose(); } catch (e) { /* ignore */ } }
     canvasEl = c;
