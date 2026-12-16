@@ -68,15 +68,44 @@ class SiteOnTests(TestCase):
         self.assertIn('aria-current="page">Features', self.client.get('/features/').content.decode())
         self.assertIn('aria-current="true">Features', self.client.get('/xero-for-livery-yards/').content.decode())
 
-    def test_home_says_horse_crm_and_its_results(self):
-        from .content import RESULTS
+    def test_home_says_horse_crm_and_who_does_what(self):
+        # "A horse CRM for your whole yard" keeps its words (your request of 16 December 2026), and
+        # shows each role with its own tasks (content.CRM_ROLES, _crm_reels.html).
+        from .content import CRM_ROLES
 
         html = self.client.get('/').content.decode()
         self.assertIn('The horse CRM for your yard: manage quicker, get paid faster', html)
         self.assertIn('A horse CRM for your whole yard', html)
-        for _icon, result, short, _how in RESULTS:
-            self.assertIn(result, html)
-            self.assertIn(escape(short), html)
+        self.assertIn('Cgate keeps every horse, owner, job and bill in one place, and does the admin from the '
+                      'records.', html)
+        self.assertIn('data-crm-toggle', html)
+        reel = html[html.index('data-crm-reel="tasks"'):]
+        reel = reel[:reel.index('data-crm-toggle')]
+        for role in CRM_ROLES:
+            self.assertIn(escape(role['name']), html)
+            for words, _tag in role['tasks']:
+                # In the plain list, and in the reel as a row of its own role: the reels pair by data-role.
+                self.assertIn(escape(words), html)
+                self.assertIn(f'<div class="crm-row" data-role="{role["key"]}"><span class="crm-chip">{escape(words)}', reel)
+
+    def test_the_roles_cover_the_yard_and_their_tags_are_true(self):
+        # Vet and farrier are roles (your request of 16 December 2026). "Soon" is only for Training and
+        # Breeding, and "Add-on" only for the four parts of the Finances & payroll service.
+        from .content import COMING, CRM_ROLES, OFFERS
+
+        names = [role['name'] for role in CRM_ROLES]
+        for name in ('Yard owner', 'Yard manager', 'Groom', 'Horse owner', 'Vet', 'Farrier', 'Bookkeeper'):
+            self.assertIn(name, names)
+        self.assertEqual(len({role['key'] for role in CRM_ROLES}), len(CRM_ROLES))
+        soon_icons = {item['icon'] for item in COMING}
+        add_ons = [words for role in CRM_ROLES for words, tag in role['tasks'] if tag == 'add-on']
+        self.assertEqual(len(add_ons), len(OFFERS['finances']['nodes']))
+        for role in CRM_ROLES:
+            self.assertGreaterEqual(len(role['tasks']), 3)
+            for _words, tag in role['tasks']:
+                self.assertIn(tag, ('', 'soon', 'add-on'))
+                if tag == 'soon':
+                    self.assertIn(role['icon'], soon_icons)
 
     def test_the_pages_have_their_simple_motion_hooks(self):
         # js/marketing.js "Simple motion": parts rise into place once; nothing is hidden without the script

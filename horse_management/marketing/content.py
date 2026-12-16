@@ -1263,6 +1263,107 @@ RESULTS = [
      'come by email. Each owner\'s record shows their horses, what they owe and what they paid.'),
 ]
 
+# Home, "A horse CRM for your whole yard" (your request of 16 December 2026,
+# plan "Plan: horse CRM section with rotating roles and tasks"): the people
+# who use Cgate, and the jobs each one does in it. Two columns turn like
+# reels (js/crm_reels.js): a column of roles and a column of tasks. Each
+# column moves a random number of rows, then both stop with a role and one
+# of its own tasks side by side. A screen reader hears the plain list.
+# Each task is (words, tag): '' for a part that is out today, 'soon' for
+# Training and Breeding (content.COMING), 'add-on' for the Finances &
+# payroll service (content.OFFERS). A role is 'soon' when all its tasks are.
+CRM_ROLES = [
+    {'key': 'yard-owner', 'name': 'Yard owner', 'icon': 'manager', 'tasks': [
+        ('See revenue against costs each month', ''),
+        ('Check who owes money', ''),
+        ('Check the finance overview', ''),
+        ('Give each person a login', ''),
+        ('See who is on the rota', ''),
+        ('Export the yard\'s data at any time', ''),
+    ]},
+    {'key': 'yard-manager', 'name': 'Yard manager', 'icon': 'locations', 'tasks': [
+        ('Check today\'s due list', ''),
+        ('Move a whole group in one step', ''),
+        ('Plan turnout and field rest', ''),
+        ('See who is in each stable', ''),
+        ('Book the farrier and the vet', ''),
+        ('Set the week\'s rota', ''),
+        ('Make door tags in owners\' colours', ''),
+    ]},
+    {'key': 'groom', 'name': 'Groom', 'icon': 'staff', 'tasks': [
+        ('See what is due today', ''),
+        ('Record the work on a phone', ''),
+        ('Check the feed for each field', ''),
+        ('Add an extra, such as a clip', ''),
+        ('Add photos to a horse\'s record', ''),
+        ('See hours and holiday', ''),
+    ]},
+    {'key': 'office', 'name': 'Office manager', 'icon': 'invoicing', 'tasks': [
+        ('Make the month\'s invoices in one batch', ''),
+        ('Approve extras before they are billed', ''),
+        ('Split a bill between co-owners', ''),
+        ('Email statements to owners', ''),
+        ('Send overdue reminders', ''),
+        ('Record payments and credit notes', ''),
+        ('Send invoices to Xero', ''),
+    ]},
+    {'key': 'horse-owner', 'name': 'Horse owner', 'icon': 'owners', 'tasks': [
+        ('See their horses and their share', ''),
+        ('Get a weekly update with photos', ''),
+        ('Get a reminder before a vaccination', ''),
+        ('Get invoices and statements by email', ''),
+        ('See what they owe and paid', ''),
+        ('See race entries and results', ''),
+    ]},
+    {'key': 'vet', 'name': 'Vet', 'icon': 'health', 'tasks': [
+        ('See a horse\'s health history', ''),
+        ('Record a visit, its reason and cost', ''),
+        ('Record vaccinations and next due dates', ''),
+        ('Record worm egg counts', ''),
+        ('Add documents to a horse\'s record', ''),
+    ]},
+    {'key': 'farrier', 'name': 'Farrier', 'icon': 'farrier', 'tasks': [
+        ('See which horses are due', ''),
+        ('Record a visit on a phone', ''),
+        ('Set the next due date', ''),
+        ('Add notes for each horse', ''),
+        ('Bill owners on the yard\'s invoice', ''),
+    ]},
+    {'key': 'bookkeeper', 'name': 'Bookkeeper', 'icon': 'receipt', 'tasks': [
+        ('Record yard costs with the receipt', ''),
+        ('Track the VAT on each cost', ''),
+        ('See Xero payments marked paid', ''),
+        ('Use rota hours for payroll', ''),
+        ('Keep the books each month', 'add-on'),
+        ('Run payroll', 'add-on'),
+        ('File VAT returns', 'add-on'),
+        ('File tax returns', 'add-on'),
+    ]},
+    {'key': 'trainer', 'name': 'Trainer', 'icon': 'training', 'tasks': [
+        ('Plan each day\'s lots', 'soon'),
+        ('Record each horse\'s work', 'soon'),
+        ('Track fitness and condition', 'soon'),
+        ('Enter horses in races', 'soon'),
+    ]},
+    {'key': 'stud', 'name': 'Stud manager', 'icon': 'breeding', 'tasks': [
+        ('Record coverings and scans', 'soon'),
+        ('Track foaling dates', 'soon'),
+        ('Build a pedigree tree', 'soon'),
+    ]},
+]
+# The words on a tag.
+CRM_TAGS = {'soon': 'Soon', 'add-on': 'Add-on'}
+
+
+def crm_roles():
+    """CRM_ROLES for the template: each role with 'soon' set, and each task
+    as a dict with its tag's words."""
+    return [{**role, 'soon': all(tag == 'soon' for _words, tag in role['tasks']),
+             'tasks': [{'words': words, 'tag': tag, 'tag_words': CRM_TAGS.get(tag, '')}
+                       for words, tag in role['tasks']]}
+            for role in CRM_ROLES]
+
+
 # The last tile beside RESULTS (Home and About), in forest: the yards and
 # parts we are building for next. None of these is out yet.
 COMING_NEXT = {
