@@ -739,3 +739,66 @@ html.tl-lock { overflow: hidden; }
 }
 .crm.is-moving .crm-chip, .crm.is-moving .crm-icon { transition: none; }
 @media (prefers-reduced-motion: reduce) { .crm-reel, .crm-chip { transition: none; } }
+
+/* "The finance year" (_finance_year.html): the bookkeeping and finances
+   service, who does what and when. The same size as the CRM section, with
+   the sides swapped: the year on the left on a wide screen. A row for each
+   job, a cell for each month; a job's months are marked (.is-on). With the
+   script (js/finance_year.js) the marks start empty (.is-ready); when the
+   section is in view (.is-play) a line crosses the year in 4 seconds and
+   each mark fills as the line reaches its month (--m, 1 to 12). Without
+   the script, or with less motion asked for, the marks show filled. */
+.fy-grid { display: grid; gap: 2rem; }
+@media (min-width: 640px) { .fy-grid { gap: 3rem; } }
+@media (min-width: 1024px) {
+    .fy-grid { grid-template-columns: 1.3fr 1fr; gap: 4rem; align-items: center; }
+    .fy-words { order: 2; }
+}
+.fy-part { margin-top: 1.5rem; display: grid; gap: 1rem 1.5rem; color: #555D5D; line-height: 1.5; }
+.fy-part b { font-weight: 600; color: #2A3435; }
+.fy-part .crm-tag { margin-left: .25rem; }
+@media (min-width: 640px) { .fy-part { grid-template-columns: 1fr 1fr; } }
+.fy-part li { display: flex; align-items: flex-start; gap: .625rem; }
+.fy-part-ic { flex: none; margin-top: .1875rem; display: inline-flex; height: 1.125rem; width: 1.125rem; border-radius: 999px; background: #EEE5CF; padding: .1875rem; color: #1E4A4C; }
+
+.fy { --fy-name: 14rem; --fy-row: 3.25rem; --fy-cell: 1.5rem; --fy-time: 4s; }
+.fy-board { border-radius: 1rem; padding: 1.25rem 1.5rem 1.5rem; background: linear-gradient(165deg, #F1EFE7 0%, #E6E7DF 100%); box-shadow: inset 0 0 0 1px rgb(42 52 53 / .06); }
+.fy-row { display: grid; grid-template-columns: var(--fy-name) minmax(0, 1fr); align-items: center; height: var(--fy-row); }
+.fy-row + .fy-row { box-shadow: inset 0 1px 0 rgb(42 52 53 / .07); }
+.fy-row.is-head { height: 2rem; font-size: .75rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6B7272; }
+.fy-row.is-head .fy-track i { font-style: normal; text-align: center; letter-spacing: 0; }
+.fy-name { display: flex; min-width: 0; flex-direction: column; padding-right: 1rem; }
+.fy-name b { font-size: .9375rem; font-weight: 600; line-height: 1.25; color: #2A3435; }
+.fy-name small { font-size: .8125rem; color: #6B7272; }
+.fy-track { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; justify-items: center; }
+.fy-body { position: relative; }
+.fy-cell { position: relative; display: block; height: 5px; width: 5px; border-radius: 999px; background: rgb(42 52 53 / .14); }
+.fy-cell.is-on { display: flex; height: auto; width: min(var(--fy-cell), calc(100% - 4px)); aspect-ratio: 1; align-items: center; justify-content: center; border-radius: .4375rem; background: #1E4A4C; color: #fff; }
+.fy-row:last-child .fy-cell.is-on { background: #D9C393; color: #1E4A4C; }
+.fy-tick { height: 62%; width: 62%; }
+/* The line: from the start of the track to its end. */
+.fy-line { position: absolute; top: -.25rem; bottom: -.25rem; left: var(--fy-name); width: 2px; border-radius: 2px; background: #D9C393; opacity: 0; pointer-events: none; }
+
+/* With the script: empty marks until the section is in view. */
+.fy.is-ready .fy-cell.is-on { background: #fff; color: transparent; box-shadow: inset 0 0 0 1.5px rgb(30 74 76 / .22); transition: background-color .35s ease, color .35s ease, box-shadow .35s ease, transform .35s ease; }
+.fy.is-ready .fy-tick { transform: scale(.4); transition: transform .35s cubic-bezier(.16, .84, .3, 1); }
+.fy.is-play .fy-cell.is-on { background: #1E4A4C; color: #fff; box-shadow: none; transition-delay: calc((var(--m) - .5) / 12 * var(--fy-time)); }
+.fy.is-play .fy-row:last-child .fy-cell.is-on { background: #D9C393; color: #1E4A4C; }
+.fy.is-play .fy-tick { transform: none; transition-delay: calc((var(--m) - .5) / 12 * var(--fy-time)); }
+.fy.is-play .fy-line { animation: fy-sweep var(--fy-time) linear forwards; }
+@keyframes fy-sweep {
+    0% { left: var(--fy-name); opacity: 1; }
+    94% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+}
+@media (max-width: 639px) {
+    .fy { --fy-name: 7.5rem; --fy-row: 3.5rem; --fy-cell: 1rem; }
+    .fy-board { padding: 1rem .875rem 1.125rem; }
+    .fy-name { padding-right: .5rem; }
+    .fy-name b { font-size: .8125rem; }
+    .fy-name small { font-size: .6875rem; }
+    .fy-cell.is-on { border-radius: .3125rem; }
+    .fy-row.is-head { font-size: .625rem; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) { .fy { --fy-name: 10.5rem; } .fy-board { padding-inline: 1.125rem; } }
+@media (prefers-reduced-motion: reduce) { .fy-line { display: none; } }

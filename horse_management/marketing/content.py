@@ -464,7 +464,7 @@ OFFERS = {
     'finances': {
         'title': 'Finances & payroll',
         'badge': 'Service add-on',
-        'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
+            'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
         'link': 'Ask about finances',
         'source': ('Invoices paid', '£8,420 this month', 24, OFFERS_BRIDGE_Y),
         'books': 'Your books',
@@ -1387,6 +1387,47 @@ def crm_roles():
              'tasks': [{'words': words, 'tag': tag, 'tag_words': CRM_TAGS.get(tag, '')}
                        for words, tag in role['tasks']]}
             for role in CRM_ROLES]
+
+
+# Home, the bookkeeping and finances service (your requests of 16 December
+# 2026; _finance_year.html). "Better records make better books" (OFFERS)
+# shows where the money goes; this shows what our team does, and when.
+# The four parts (your words): charges, splits and invoices; the yard's
+# accounts, which most yards send out each month, quarter and year; payment
+# chasing; and the owner portal, which is not out yet (roadmap phase 2,
+# core.models), so it is tagged "Soon". No prices and no figures.
+# Each part is (title, line, tag): tag '' or 'soon' (CRM_TAGS).
+# Each job is (name, how often, the months it is done in, 1 to 12).
+FINANCES = {
+    'heading': 'A finance team, without hiring one',
+    'lead': 'Our team keeps your books, manages your HMRC returns and offers strategic advice.',
+    'parts': [
+        ('Charges and invoices', 'Every charge tracked, split between owners and invoiced.', ''),
+        ('Your accounts', 'The monthly, quarterly and yearly work most yards send out.', ''),
+        ('Payment chasing', 'Reminders on time, and a follow-up on what is still owed.', ''),
+        ('Owner portal', 'Each owner sees their bill, each item and what they have paid.', 'soon'),
+    ],
+    'link': 'Ask about finances',
+    'head': 'Done for you',
+    'jobs': [
+        ('Charges and invoices', 'Each month', list(range(1, 13))),
+        ('Payment chasing', 'Each month', list(range(1, 13))),
+        ('Bookkeeping and payroll', 'Each month', list(range(1, 13))),
+        ('VAT returns and accounts', 'Each quarter', [3, 6, 9, 12]),
+        ('Year-end accounts and tax', 'Each year', [12]),
+    ],
+    'months': ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+}
+
+
+def finance_year():
+    """FINANCES for the template: each job with a cell for each month, on or
+    off (a job is done in the months that are on)."""
+    return {**FINANCES,
+            'parts': [{'title': title, 'line': line, 'tag': CRM_TAGS.get(tag, '')} for title, line, tag in FINANCES['parts']],
+            'jobs': [{'name': name, 'often': often,
+                                  'cells': [{'n': n, 'on': n in months} for n in range(1, 13)]}
+                                 for name, often, months in FINANCES['jobs']]}
 
 
 # The last tile beside RESULTS (Home and About), in forest: the yards and

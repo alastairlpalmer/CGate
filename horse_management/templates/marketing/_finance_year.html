@@ -1,0 +1,53 @@
+{% comment %}
+Home, the bookkeeping and finances service (your request of 16 December
+2026): who does what, and when. The same size as "A horse CRM for your
+whole yard", with the sides swapped: the year on the left, the words on
+the right (on a phone, the words first).
+The words: the heading, one line, the four parts of the service (the
+owner portal tagged "Soon") and a link to the contact form.
+The year: a row for each job our team does, and a cell for each month;
+the cells of the months the job is done in are marked. When the section
+comes into view, a line goes across the year once, about 4 seconds, and
+each marked cell gets its tick as the line passes it (js/finance_year.js,
+home.input.css "The finance year"). Without the script, or with less
+motion asked for, all the ticks show at once and nothing moves.
+The year is decoration for a screen reader (aria-hidden): it hears the
+plain list. Words and months: content.FINANCES. Needs "finances".
+{% endcomment %}
+{% with fin=finances %}
+<section id="finances" class="scroll-mt-16 bg-white" aria-labelledby="finances-title">
+    <div class="mk-container mk-section fy-grid">
+        <div class="fy-words" data-reveal>
+            <h2 id="finances-title" class="mk-h2">{{ fin.heading }}</h2>
+            <p class="mk-lead mt-5">{{ fin.lead }}</p>
+            <ul class="fy-part">
+                {% for part in fin.parts %}
+                <li><span class="fy-part-ic">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</span>
+                    <span><b>{{ part.title }}</b>{% if part.tag %} <i class="crm-tag">{{ part.tag }}</i>{% endif %}<br>{{ part.line }}</span></li>
+                {% endfor %}
+            </ul>
+            <a href="{% url 'marketing:contact' %}?topic=finances" class="mk-link mt-5 inline-flex min-h-11 items-center">{{ fin.link }}</a>
+        </div>
+        <div class="fy" data-fy data-reveal>
+            <ul class="sr-only">
+                {% for job in fin.jobs %}<li>{{ job.name }}: {{ job.often|lower }}.</li>{% endfor %}
+            </ul>
+            <div class="fy-board" aria-hidden="true">
+                <div class="fy-row is-head">
+                    <span class="fy-name">{{ fin.head }}</span>
+                    <span class="fy-track">{% for m in fin.months %}<i>{{ m }}</i>{% endfor %}</span>
+                </div>
+                <div class="fy-body">
+                    <i class="fy-line"></i>
+                    {% for job in fin.jobs %}
+                    <div class="fy-row">
+                        <span class="fy-name"><b>{{ job.name }}</b><small>{{ job.often }}</small></span>
+                        <span class="fy-track">{% for cell in job.cells %}<i class="fy-cell{% if cell.on %} is-on{% endif %}" style="--m: {{ cell.n }}">{% if cell.on %}{% include "marketing/_icon.html" with name="check" cls="fy-tick" %}{% endif %}</i>{% endfor %}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endwith %}
