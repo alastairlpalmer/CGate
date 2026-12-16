@@ -49,12 +49,14 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
 </div>
 
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="read-next-title">
-    <div class="mk-container mk-section">
-        <h2 id="read-next-title" class="mk-h3">Read next</h2>
-        <ul class="mt-2 max-w-xl divide-y divide-charcoal/10 border-y border-charcoal/10">
-            <li><a href="{% url 'marketing:pricing' %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
-            {% for topic in topics %}<li><a href="/{{ topic.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ topic.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>{% endfor %}
-        </ul>
+    <div class="mk-container py-10 sm:py-12">
+        <div class="grid gap-3 lg:grid-cols-[11rem_1fr] lg:gap-10">
+            <h2 id="read-next-title" class="mk-h3 lg:pt-2">Read next</h2>
+            <ul class="grid gap-x-10 sm:grid-cols-2">
+                <li class="border-b border-charcoal/10"><a href="{% url 'marketing:pricing' %}" class="flex min-h-11 items-center justify-between gap-4 py-2 font-semibold text-forest hover:text-charcoal">Pricing {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                {% for topic in topics %}<li class="border-b border-charcoal/10"><a href="/{{ topic.slug }}/" class="flex min-h-11 items-center justify-between gap-4 py-2 font-semibold text-forest hover:text-charcoal">{{ topic.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>{% endfor %}
+            </ul>
+        </div>
     </div>
 </section>
 

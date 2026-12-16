@@ -253,7 +253,10 @@ FEATURE_TILES = {
              'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
     'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
                       'parts': [('notifications', 'Never miss a thing')], 'photo': 'marketing/l2h/map-field.webp',
-                      'tint': '#3D5A63'},
+                      # The tile's picture (your request of 16 December 2026): the day's summary as a chat on the
+                      # phone, with "Open in Cgate" into Needs action, where the vaccination is recorded. A plain
+                      # chat look, not any chat app's: the summary comes by email and on the phone (the demo).
+                      'tint': '#3D5A63', 'card': 'marketing/tiles/notifications.webp'},
     # The payment portal (your request of 16 December 2026, from the partner's site): each owner's own page,
     # with their bill, each cost and their share, and a way to pay. Its demo: see_it/_portal.html.
     'portal': {'title': 'Payment portal', 'line': 'Owners see each cost, and pay sooner.',
