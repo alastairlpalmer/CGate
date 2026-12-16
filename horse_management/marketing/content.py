@@ -424,27 +424,39 @@ L2H_HORSES = [
     ('Otis', 'Sarah Jones', '25 Nov', ''),
 ]
 
-# The section under the hero (your request of 15 December 2026, in place of
-# "From a farrier visit to a paid invoice"): the two things we offer, as two
-# large panels side by side, each with a small diagram, a title and one line.
-# The CRM is the software. "Finances & payroll" is a service add-on: our
-# team keeps the yard's books, runs payroll and files VAT and tax returns.
-# Each diagram is decoration (aria-hidden): the title and the line say it.
-# Positions are in % of the square panel (the SVG lines use the same 0-100
-# box). Each node is (label, detail, icon, x, y).
+# The section under the hero (your request of 15 December 2026): the two
+# things we offer, as two large panels side by side, each with a small
+# diagram, a title and one line. The CRM is the software. "Finances &
+# payroll" is a service add-on: our team keeps the yard's books, runs
+# payroll and files VAT and tax returns. Since 16 December 2026 (your
+# request) the two panels are one flow: the CRM's Invoices node is joined
+# across the gap to the payments that go into the books, the diagrams play
+# one after the other, and a row of three results lights up in step. The
+# heading says that each part helps the other; under it, the visit changes
+# ("From a farrier visit to a paid invoice", as the section said before).
+# Each diagram is decoration (aria-hidden): the titles, the lines and the
+# results say it in words. Positions are in % of the square panel (the SVG
+# lines use the same 0-100 box). Each node is (label, detail, icon, x, y).
+# BRIDGE_Y: the height of the line that joins the two panels; the CRM's
+# Invoices node and the payments in Finances sit on it.
+# The visit in the section's smaller line: "From a <visit> visit to a paid
+# invoice". It changes about every 2 seconds, with a button to pause it.
+# Each takes "a", not "an". Screen readers hear the whole list once.
+INVOICE_VISITS = ['farrier', 'vet', 'dentist', 'chiro', 'physio', 'saddler']
+INVOICE_VISITS_SAID = ', '.join(INVOICE_VISITS[:-1]) + ' or ' + INVOICE_VISITS[-1]
+OFFERS_BRIDGE_Y = 22
 OFFERS = {
-    'heading': 'Two ways we help your yard',
-    'lead': 'Software to run the yard, and people to keep the books.',
+    'heading': 'Better records make better books',
     'crm': {
         'title': 'CRM',
         'line': 'Every horse, owner, job and bill in one place. Invoices are made from the records.',
         'link': 'See the features',
         'hub': ('Juniper', 'Full livery · Top Field'),
         'nodes': [
-            ('Owners', 'Tom Hart', 'owners', 25, 21),
-            ('Health', 'Farrier due', 'health', 75, 20),
-            ('Locations', 'Top Field', 'locations', 19, 61),
-            ('Invoices', 'Ready to send', 'invoicing', 81, 63),
+            ('Owners', 'Tom Hart', 'owners', 22, 22),
+            ('Invoices', 'Sent to owners', 'invoicing', 79, OFFERS_BRIDGE_Y),
+            ('Locations', 'Top Field', 'locations', 20, 58),
+            ('Health', 'Farrier due', 'health', 80, 58),
             ('Staff', 'On the rota', 'staff', 27, 85),
             ('Xero', 'Paid', 'xero', 73, 85),
         ],
@@ -454,7 +466,7 @@ OFFERS = {
         'badge': 'Service add-on',
         'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
         'link': 'Ask about finances',
-        'source': ('Owner payments', '£8,420 this month'),
+        'source': ('Invoices paid', '£8,420 this month', 24, OFFERS_BRIDGE_Y),
         'books': 'Your books',
         'nodes': [
             ('Bookkeeping', 'Each month', 'receipt', 14, 79),
@@ -463,13 +475,22 @@ OFFERS = {
             ('Tax return', 'Year end', 'calendar', 86, 79),
         ],
     },
+    # What the two together give a yard, in the order the flow reaches them.
+    'results': [
+        ('Less admin', 'Invoices are made from the yard\'s records. Nobody types them twice.'),
+        ('Paid sooner', 'Invoices go to owners as soon as the month ends.'),
+        ('Books kept', 'Payments go straight to our team for bookkeeping, VAT and payroll.'),
+    ],
 }
+
 
 def offer_panels():
     """OFFERS with the diagrams' lines drawn: an SVG path (in the panel's
     0-100 box) from the middle to each node, and each node's nudge on hover
     (it moves a little away from the middle). Used by Home (_offers.html)."""
     crm, fin = OFFERS['crm'], OFFERS['finances']
+    y = OFFERS_BRIDGE_Y
+    sx, sy = fin['source'][2], fin['source'][3]
 
     def curve(x, y):
         # From the CRM's middle card (50, 50) to a node, bent a little to one side.
@@ -480,14 +501,18 @@ def offer_panels():
 
     def node(label, detail, icon, x, y, path, n):
         return {'label': label, 'detail': detail, 'icon': icon, 'x': x, 'y': y, 'path': path, 'n': n,
+                'out': label == 'Invoices',
                 'dx': round((x - 50) / 50 * 6, 1), 'dy': round((y - 50) / 50 * 6, 1)}
 
     return {
-        **OFFERS,
-        'crm': {**crm, 'nodes': [node(*item, curve(item[3], item[4]), n) for n, item in enumerate(crm['nodes'])]},
-        # Owner payments (50, 14) into the books (50, 44), then down to each job (top of its card at y 70).
-        'finances': {**fin, 'feed': 'M50 19V36', 'nodes': [
-            node(*item, f'M50 52C50 61 {item[3]:g} 61 {item[3]:g} 70', n) for n, item in enumerate(fin['nodes'])]},
+        **OFFERS, 'bridge_y': y,
+        'crm': {**crm, 'out': f'M79 {y}H100',
+                'nodes': [node(*item, curve(item[3], item[4]), n) for n, item in enumerate(crm['nodes'])]},
+        # The bridge comes in at the left edge to the paid invoices, which go into the books (50, 44), then
+        # down to each job (top of its card at y 70).
+        'finances': {**fin, 'in': f'M0 {y}H{sx:g}', 'feed': f'M{sx:g} {sy + 5:g}C{sx:g} 32 50 30 50 36',
+                     'nodes': [node(*item, f'M50 52C50 61 {item[3]:g} 61 {item[3]:g} 70', n)
+                               for n, item in enumerate(fin['nodes'])]},
     }
 
 
