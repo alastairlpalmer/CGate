@@ -160,6 +160,7 @@ export function makeHorse(o = {}) {
   root.userData.J = J;
   root.userData.opts = o;
   root.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
+  root.userData.horse = true; // style.js calms the coat colours more
   return root;
 }
 

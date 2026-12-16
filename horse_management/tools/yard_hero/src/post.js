@@ -42,10 +42,11 @@ const Grain = {
     tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.035 }, vig: { value: 0.0 }, res: { value: new THREE.Vector2(1, 1) },
     bg0: { value: new THREE.Vector3(1, 1, 1) }, bg1: { value: new THREE.Vector3(1, 1, 1) }, bg2: { value: new THREE.Vector3(1, 1, 1) },
     dotCol: { value: new THREE.Vector4(0, 0, 0, 0) }, dotStep: { value: 28 }, center: { value: new THREE.Vector2(0.5, 0.52) },
+    edgeFade: { value: 0 }, // 1: the dots fade out at the canvas edges (a canvas on a white page has no edge)
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float time, amount, vig, dotStep; uniform vec2 res, center;
+    uniform sampler2D tDiffuse; uniform float time, amount, vig, dotStep, edgeFade; uniform vec2 res, center;
     uniform vec3 bg0, bg1, bg2; uniform vec4 dotCol; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
@@ -56,7 +57,8 @@ const Grain = {
       vec3 bg = r < 0.5 ? mix(bg0, bg1, r / 0.5) : mix(bg1, bg2, clamp((r - 0.5) / 0.5, 0.0, 1.0));
       vec2 g = mod(gl_FragCoord.xy, dotStep) - dotStep * 0.5;
       float dd = 1.0 - smoothstep(dotStep * 0.05, dotStep * 0.05 + 1.0, length(g));
-      bg = mix(bg, dotCol.rgb, dotCol.a * dd);
+      float ef = smoothstep(0.0, 0.12, vUv.x) * smoothstep(0.0, 0.12, 1.0 - vUv.x) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(0.0, 0.25, 1.0 - vUv.y);
+      bg = mix(bg, dotCol.rgb, dotCol.a * dd * mix(1.0, ef, edgeFade));
       vec2 px = floor(vUv * res);
       float n = h(px + fract(time) * 91.7) - 0.5;
       vec3 col = c.rgb + n * amount * a + bg * (1.0 - a);
@@ -138,7 +140,8 @@ export function makeComposer(renderer, scene, camera, w, h, opts = {}) {
     },
     render(t) { grain.uniforms.time.value = t; composer.render(); },
     // page background: three sRGB colours (centre, middle, edge), dot colour [r,g,b,a] 0..1, vignette
-    setBackground({ bg, dot, vig = 0 }) {
+    setBackground({ bg, dot, vig = 0, edgeFade = 0 }) {
+      grain.uniforms.edgeFade.value = edgeFade;
       const toV = (hex) => { const n = parseInt(hex.slice(1), 16); return new THREE.Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
       grain.uniforms.bg0.value.copy(toV(bg[0])); grain.uniforms.bg1.value.copy(toV(bg[1])); grain.uniforms.bg2.value.copy(toV(bg[2]));
       grain.uniforms.dotCol.value.set(...dot); grain.uniforms.vig.value = vig;

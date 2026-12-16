@@ -91,7 +91,9 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
     return [x - A[0], y - A[1]];
   };
   let pxPerRef = 1;
-  const snap = (x) => Math.round(x * pxPerRef) / pxPerRef;
+  // to whole screen pixels (counted from the canvas edge), so a card's texels sit on the pixels
+  const snapX = (x) => vis[0] + Math.round((x - vis[0]) * pxPerRef) / pxPerRef;
+  const snapY = (y) => vis[1] + Math.round((y - vis[1]) * pxPerRef) / pxPerRef;
   const A = [0, 0], P0 = [0, 0];
   const update = (time) => {
     const u = ((time % STORY_T) + STORY_T) % STORY_T;
@@ -126,10 +128,11 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
       const mx = 10 * cs, hx = (c.w / 2) * sc, hy = (c.h / 2) * sc;
       cx = vis[2] - vis[0] > 2 * (hx + mx) ? Math.min(Math.max(cx, vis[0] + hx + mx), vis[2] - hx - mx) : (vis[0] + vis[2]) / 2;
       cy = vis[3] - vis[1] > 2 * (hy + mx) ? Math.min(Math.max(cy, vis[1] + hy + mx), vis[3] - hy - mx) : (vis[1] + vis[3]) / 2;
-      if (pinned && a >= 1 && kout === 0) { cx = snap(cx); cy = snap(cy); }
+      // at rest, the card's top left corner goes on a screen pixel (its picture is drawn 1:1, see setFrame)
+      if (pinned && a >= 1 && kout === 0) { cx = snapX(cx - (c.pw * sc) / 2) + (c.pw * sc) / 2; cy = snapY(cy - (c.ph * sc) / 2) + (c.ph * sc) / 2; }
       m.visible = op > 0.003;
       m.material.opacity = op;
-      m.scale.set((c.w + UI_PAD * 2) * sc, (c.h + UI_PAD * 2) * sc, 1);
+      m.scale.set(c.pw * sc, c.ph * sc, 1);
       m.position.set(cx, -(cy - 10 * smooth(kout)), 0);
       // stem from the anchor to the card edge, a dot on the anchor, and a ping when it lands
       if (it.line && stemK > 0) {
@@ -206,11 +209,12 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
       toRef(t.anchor, A);
       const o = (F.band && t.offBand) || t.off, ts = Math.min(cs, 1.25); // tags grow less than cards
       const hw = (c.w / 2) * ts, hh = (c.h / 2) * ts, m = 8 * ts;
-      const cx = snap(Math.min(Math.max(A[0] + o[0], vis[0] + hw + m), vis[2] - hw - m));
-      const cy = snap(Math.min(Math.max(A[1] + o[1], vis[1] + hh + m), vis[3] - hh - m));
+      const pw = c.pw * ts, ph = c.ph * ts;
+      const cx = snapX(Math.min(Math.max(A[0] + o[0], vis[0] + hw + m), vis[2] - hw - m) - pw / 2) + pw / 2;
+      const cy = snapY(Math.min(Math.max(A[1] + o[1], vis[1] + hh + m), vis[3] - hh - m) - ph / 2) + ph / 2;
       t.m.visible = true;
       t.m.material.opacity = 0.42 + 0.58 * tagWeight(t.id, u);
-      t.m.scale.set((c.w + UI_PAD * 2) * ts, (c.h + UI_PAD * 2) * ts, 1);
+      t.m.scale.set(c.pw * ts, c.ph * ts, 1);
       t.m.position.set(cx, -cy, 0);
       t.box = [cx - hw, cy - hh, cx + hw, cy + hh];
     }
@@ -226,6 +230,9 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
       vis[0] = F.ox * k; vis[1] = F.oy * k; vis[2] = (F.ox + F.W) * k; vis[3] = (F.oy + F.H) * k;
       cam.left = vis[0]; cam.right = vis[2]; cam.top = -vis[1]; cam.bottom = -vis[3]; cam.updateProjectionMatrix();
       pxPerRef = (F.VW * pr) / REF;
+      // draw each card and tag again at the screen pixels it covers: 1 texel = 1 pixel, so the text is sharp
+      for (const it of items) for (const c of it.cards) c.setScale?.(pxPerRef * cs);
+      for (const t of tags) { t.vers.dark.setScale?.(pxPerRef * Math.min(cs, 1.25)); t.vers.light.setScale?.(pxPerRef * Math.min(cs, 1.25)); }
     },
     setSize(w, h, pr = 1) { this.setFrame({ VW: w, VH: h, ox: 0, oy: 0, W: w, H: h }, pr); },
     get cardScale() { return cs; },

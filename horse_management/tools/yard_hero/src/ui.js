@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CG, TILE } from './palette.js';
+import { EQUITAB, equitabMark } from './brand.js';
 
 // Flat UI pictures drawn on canvases: laptop and phone screens, invoices, notification cards,
 // the accounting-sync tile, the whiteboard. All data here is sample data.
@@ -307,11 +308,55 @@ export function chipTexture(text, sub, dark = false) {
 // (three dots in its bar, ivory body) with the app's own look: small uppercase labels,
 // Inter text, white rows, and the green "done" pill.
 // Drawn in screen space after tone mapping (raw colours). Sizes are reference pixels
-// for a 1920 px wide frame; textures are 2x.
+// for a 1920 px wide frame. The story layer draws each card again at the exact number of
+// screen pixels it covers (setScale), so a card is never stretched or shrunk: its text stays sharp.
 // ======================================================================
 export const UI_S = 2;
 export const UI_PAD = 30; // room for the drop shadow, each side
-const S = UI_S;
+
+// A card picture that can be drawn again at any scale. paint(g, s) draws it in reference pixels
+// (the context is already scaled by s and moved by UI_PAD). pw, ph: the picture's size in
+// reference pixels after rounding to whole texels (the story layer sizes the card with these).
+function uiPicture(w, h, paint) {
+  const t = new THREE.CanvasTexture(document.createElement('canvas'));
+  t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+  const o = {
+    tex: t, w, h, s: 0, pw: w + UI_PAD * 2, ph: h + UI_PAD * 2,
+    setScale(s) {
+      s = Math.min(4, Math.max(0.5, s));
+      if (Math.abs(s - o.s) < 0.001) return;
+      o.s = s;
+      const c = document.createElement('canvas');
+      c.width = Math.ceil((w + UI_PAD * 2) * s); c.height = Math.ceil((h + UI_PAD * 2) * s);
+      o.pw = c.width / s; o.ph = c.height / s;
+      const g = c.getContext('2d');
+      g.scale(s, s); g.translate(UI_PAD, UI_PAD);
+      paint(g, s);
+      if (t.image && t.image.width) t.dispose(); // a new size needs a new GPU texture
+      t.image = c; t.needsUpdate = true;
+    },
+  };
+  o.setScale(UI_S);
+  return o;
+}
+
+// The EquiTab badge: a cream pill with EquiTab's horse mark and its name ("Equi" bold, "Tab" light),
+// for the steps that EquiTab does. Right edge at xr, centre at cy. Returns its width.
+export function equitabBadge(g, xr, cy, { h = 17 } = {}) {
+  const fs = h * 0.6, mh = h * 0.62, mw = mh * EQUITAB.markW / EQUITAB.markH;
+  g.save();
+  g.font = `800 ${fs}px "Inter Tight", ${FONT_B}`; const w1 = g.measureText('Equi').width;
+  g.font = `400 ${fs}px "Inter Tight", ${FONT_B}`; const w2 = g.measureText('Tab').width;
+  const w = h * 0.42 + mw + h * 0.22 + w1 + w2 + h * 0.5;
+  const x = xr - w;
+  g.fillStyle = EQUITAB.cream; rr(g, x, cy - h / 2, w, h, h / 2); g.fill();
+  if (equitabMark.complete && equitabMark.naturalWidth) g.drawImage(equitabMark, x + h * 0.42, cy - mh / 2, mw, mh);
+  const tx = x + h * 0.42 + mw + h * 0.22, ty = cy + fs * 0.36;
+  txt(g, 'Equi', tx, ty, { size: fs, weight: 800, color: EQUITAB.green, font: `"Inter Tight", ${FONT_B}` });
+  txt(g, 'Tab', tx + w1, ty, { size: fs, weight: 400, color: EQUITAB.green, font: `"Inter Tight", ${FONT_B}` });
+  g.restore();
+  return w;
+}
 // .tl-title and .tl-mock-h ask for "DM Sans"; the site loads no file for it, so a visitor sees the
 // browser's sans-serif. The same font list here gives the same result.
 const F_TILE = '"DM Sans", "DM Sans Fallback", sans-serif';
@@ -321,10 +366,10 @@ const INSET = 7;   // tile edge round the window
 const CHROME = 13; // the window bar (.tl-chrome)
 
 // a Features tile with an app window. draw(g, x, y, w) draws the window body (x, y: its top left; w: its width).
-function tileCard(w, bodyH, { tint, title, badge }, draw) {
+// brand: 'equitab' puts the EquiTab badge in the title strip (a step that EquiTab does).
+function tileCard(w, bodyH, { tint, title, badge, brand }, draw) {
   const h = HEADER + CHROME + bodyH + INSET;
-  const [c, g] = cv(Math.ceil((w + UI_PAD * 2) * S), Math.ceil((h + UI_PAD * 2) * S));
-  g.scale(S, S); g.translate(UI_PAD, UI_PAD);
+  return uiPicture(w, h, (g, S) => {
   const r = 14, shape = () => rr(g, 0, 0, w, h, r);
   // the site's float shadow (teal tint), then a tight one
   g.shadowColor = 'rgba(30,74,76,0.30)'; g.shadowBlur = 22 * S; g.shadowOffsetY = 9 * S;
@@ -336,6 +381,7 @@ function tileCard(w, bodyH, { tint, title, badge }, draw) {
   sh.addColorStop(0, 'rgba(255,255,255,0.13)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = sh; shape(); g.fill();
   txt(g, title, 12, 20.5, { size: 13.5, weight: 600, color: '#ffffff', font: F_TILE });
+  if (brand === 'equitab') equitabBadge(g, w - 8, 16, { h: 18 });
   if (badge) { // .tl-badge: the gold pill
     g.save(); g.font = `600 9.5px ${FONT_B}`; const bw = g.measureText(badge).width + 14;
     g.fillStyle = CG.gold; rr(g, w - 9 - bw, 8, bw, 16, 8); g.fill();
@@ -352,8 +398,7 @@ function tileCard(w, bodyH, { tint, title, badge }, draw) {
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; rr(g, wx - 0.5, wy - 0.5, ww + 1, wh + 1, wr + 0.5); g.stroke();
   draw(g, wx + 10, wy + CHROME, ww - 20);
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.needsUpdate = true; // raw colours
-  return { tex: t, w, h };
+  });
 }
 
 // line icons, drawn in a box of half-size s around (cx, cy). cut = colour for holes.
@@ -485,7 +530,7 @@ export function splitCard() {
 
 // the owners' invoices: one row per owner, marked paid as the money comes in (the Invoices and Xero tile)
 export function ownersCard(paid = 0) {
-  return tileCard(276, 108, { tint: TILE.finances, title: 'Invoices and Xero' }, (g, x, y, w) => {
+  return tileCard(276, 108, { tint: TILE.finances, title: 'Invoices and Xero', brand: 'equitab' }, (g, x, y, w) => {
     label(g, 'Owner invoices · Northern Lark', x, y + 16);
     txt(g, `${paid} of 3 paid`, x + w, y + 16, { size: 9.5, weight: 600, color: paid === 3 ? CG.pillFg : K.mute, align: 'right' });
     field(g, x - 2, y + 24, w + 4, 78);
@@ -504,7 +549,7 @@ export function ownersCard(paid = 0) {
 
 // a payment in the owner's portal (the Payment portal tile)
 export function payCard() {
-  return tileCard(262, 52, { tint: TILE.portal, title: 'Payment portal' }, (g, x, y, w) => {
+  return tileCard(262, 52, { tint: TILE.portal, title: 'Payment portal', brand: 'equitab' }, (g, x, y, w) => {
     g.fillStyle = CG.pillBg; g.beginPath(); g.arc(x + 13, y + 27, 13, 0, 7); g.fill();
     glyph(g, 'check', x + 13, y + 27, 7, CG.pillFg, CG.pillBg);
     label(g, 'Payment received', x + 34, y + 17);
@@ -515,7 +560,7 @@ export function payCard() {
 }
 // the books in Xero (the Invoices and Xero tile)
 export function syncCard() {
-  return tileCard(250, 52, { tint: TILE.finances, title: 'Invoices and Xero' }, (g, x, y, w) => {
+  return tileCard(250, 52, { tint: TILE.finances, title: 'Invoices and Xero', brand: 'equitab' }, (g, x, y, w) => {
     g.fillStyle = CG.teal; g.beginPath(); g.arc(x + 13, y + 27, 13, 0, 7); g.fill();
     glyph(g, 'sync', x + 13, y + 27, 9, '#ffffff', CG.teal);
     label(g, 'Xero', x + 34, y + 17);
@@ -529,8 +574,7 @@ export function syncCard() {
 export function stepTag(n, title, sub, dark = true) {
   const [, m] = cv(2, 2); m.font = `600 15px ${FONT_H}`; const tw = m.measureText(title).width; m.font = `500 12px ${FONT_B}`; const sw = m.measureText(sub).width;
   const w = Math.ceil(Math.max(tw, sw) + 76), h = 52;
-  const [c, g] = cv(Math.ceil((w + UI_PAD * 2) * S), Math.ceil((h + UI_PAD * 2) * S));
-  g.scale(S, S); g.translate(UI_PAD, UI_PAD);
+  return uiPicture(w, h, (g, S) => {
   g.shadowColor = dark ? 'rgba(30,74,76,0.30)' : 'rgba(10,30,31,0.30)'; g.shadowBlur = 18 * S; g.shadowOffsetY = 7 * S;
   g.fillStyle = dark ? CG.teal : CG.ivory; rr(g, 0, 0, w, h, h / 2); g.fill();
   g.shadowColor = 'transparent';
@@ -538,6 +582,5 @@ export function stepTag(n, title, sub, dark = true) {
   txt(g, String(n), 26, 31.2, { size: 14, weight: 700, color: dark ? CG.teal : CG.gold, align: 'center', font: FONT_H });
   txt(g, title, 51, 23.5, { size: 15, weight: 600, color: dark ? '#ffffff' : CG.teal, font: FONT_H });
   txt(g, sub, 51, 40, { size: 12, weight: 500, color: dark ? 'rgba(255,255,255,0.74)' : K.mute });
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.needsUpdate = true;
-  return { tex: t, w, h };
+  });
 }
