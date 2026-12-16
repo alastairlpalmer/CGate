@@ -538,7 +538,7 @@ OFFERS = {
     },
     # What the two together give a yard, in the order the flow reaches them.
     'results': [
-        ('Less admin', 'Invoices are made from the yard\'s records. Nobody types them twice.'),
+        ('Better admin, faster', 'Invoices are made from the yard\'s records. Nobody types them twice.'),
         ('Paid sooner', 'Invoices go to owners as soon as the month ends.'),
         ('Books kept', 'Payments go straight to our team for bookkeeping, VAT and payroll.'),
     ],
