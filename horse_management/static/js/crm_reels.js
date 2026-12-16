@@ -90,7 +90,10 @@
             reel.style.transitionDuration = ms + 'ms';
             reel.style.transform = 'translateY(calc(var(--crm-row) * ' + (2 - row) + '))';
         }
+        // The pair lights up as it lands, and goes dark at once when the reels move off:
+        // a lit chip outside the band would look like a pair that does not match.
         function mark(on) {
+            box.classList.toggle('is-moving', !on);
             box.querySelectorAll('.crm-row.is-on').forEach(function (row) { row.classList.remove('is-on'); });
             if (on) {
                 roleReel.children[place.role].classList.add('is-on');

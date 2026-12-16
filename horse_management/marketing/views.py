@@ -68,12 +68,11 @@ def root(request):
         today = timezone.localdate()
         response = render(request, 'marketing/home.html', {
             'page': 'home', 'mobile': content.MOBILE,
-            'pedigree': content.PEDIGREE,
             # The main feature tiles: each opens its full-screen demo (videos.tiles), then "See more".
             'tiles': videos.tiles(content.TILES['tiles']), 'tiles_words': content.TILES, **_demos(today),
             'l2h_fields': content.L2H_FIELDS, 'l2h_horses': content.L2H_HORSES, 'offers': content.offer_panels(),
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
-            'from_price': content.FROM_PRICE, 'crm_roles': content.crm_roles(), 'coming_next': content.COMING_NEXT,
+            'from_price': content.FROM_PRICE, 'crm_roles': content.crm_roles(),
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)

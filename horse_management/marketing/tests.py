@@ -111,7 +111,7 @@ class SiteOnTests(TestCase):
         # js/marketing.js "Simple motion": parts rise into place once; nothing is hidden without the script
         # (the hiding needs .mk-reveal-on, which only the script adds).
         home = self.client.get('/').content.decode()
-        self.assertGreaterEqual(home.count('data-reveal-group'), 2)
+        self.assertGreaterEqual(home.count('data-reveal-group'), 1)
         self.assertNotIn('mk-reveal-on', home)
         pricing = self.client.get(reverse('marketing:pricing')).content.decode()
         self.assertIn('data-reveal-group data-reveal-step="35"', pricing)
@@ -275,8 +275,8 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(title), html)
             self.assertIn(escape(line), html)
         # Training and Breeding are not out. On Home, "See more" names them as coming soon (15 December 2026);
-        # on the Features page each is a tile marked "Coming soon", with no demo to open. Home keeps the design
-        # partner link (_coming_next.html).
+        # on the Features page each is a tile marked "Coming soon", with no demo to open. The design partner
+        # link (_coming_next.html) is on About; Home keeps its CRM section short (your request of 16 December 2026).
         self.assertNotIn('<span class="tl-badge">Coming soon</span>', html)
         self.assertIn('<span class="tl-more-soon">Training</span>', html)
         self.assertNotIn('aria-label="See Training working"', html)
@@ -286,7 +286,9 @@ class SiteOnTests(TestCase):
         # Door tags are for racing yards only (a new yard has racing off), and its tile says so.
         self.assertEqual(features.count('<span class="tl-badge is-for">Racing yards</span>'), 1)
         self.assertIn('Door tags, for racing yards', html)
-        self.assertIn('href="/contact/?topic=partner"', html)
+        self.assertNotIn('href="/contact/?topic=partner"', html)
+        self.assertNotIn('data-ped ', html)
+        self.assertIn('href="/contact/?topic=partner"', self.client.get(reverse('marketing:about')).content.decode())
         self.assertNotIn('build partner', html)
         self.assertIn('The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.', html)
         # No template texture, labels or scroll effects (docs/DESIGN_REVIEW.md).
