@@ -464,7 +464,7 @@ OFFERS = {
     'finances': {
         'title': 'Finances & payroll',
         'badge': 'Service add-on',
-        'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
+            'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns.',
         'link': 'Ask about finances',
         'source': ('Invoices paid', '£8,420 this month', 24, OFFERS_BRIDGE_Y),
         'books': 'Your books',
@@ -1387,6 +1387,42 @@ def crm_roles():
              'tasks': [{'words': words, 'tag': tag, 'tag_words': CRM_TAGS.get(tag, '')}
                        for words, tag in role['tasks']]}
             for role in CRM_ROLES]
+
+
+# Home, the bookkeeping and finances service (your request of 16 December
+# 2026; _finance_year.html). "Better records make better books" (OFFERS)
+# shows where the money goes; this shows who does what, and when: the yard
+# does three small things, our team does the rest through the year. Taken
+# from the partner's own page for the service. No prices and no figures.
+# Each job is (name, how often, the months it is done in, 1 to 12).
+FINANCES = {
+    'heading': 'A finance team, without hiring one',
+    'lead': 'Our team keeps your books in Xero, in your name, so you or your accountant can look at any time.',
+    'your_part_heading': 'Your part',
+    'your_part': [
+        'Add your costs as they happen.',
+        'Check the month\'s invoices, then send them.',
+        'Answer the odd question.',
+    ],
+    'link': 'Ask about finances',
+    'head': 'Our team does',
+    'jobs': [
+        ('Bookkeeping', 'Each month', list(range(1, 13))),
+        ('Payroll', 'Each month', list(range(1, 13))),
+        ('VAT return', 'Each quarter', [3, 6, 9, 12]),
+        ('Management accounts', 'Each quarter', [3, 6, 9, 12]),
+        ('Year end and tax', 'Each year', [12]),
+    ],
+    'months': ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+}
+
+
+def finance_year():
+    """FINANCES for the template: each job with a cell for each month, on or
+    off (a job is done in the months that are on)."""
+    return {**FINANCES, 'jobs': [{'name': name, 'often': often,
+                                  'cells': [{'n': n, 'on': n in months} for n in range(1, 13)]}
+                                 for name, often, months in FINANCES['jobs']]}
 
 
 # The last tile beside RESULTS (Home and About), in forest: the yards and

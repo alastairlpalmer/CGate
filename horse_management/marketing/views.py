@@ -74,6 +74,7 @@ def root(request):
             'invoice_visits': content.INVOICE_VISITS, 'invoice_visits_said': content.INVOICE_VISITS_SAID,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'crm_roles': content.crm_roles(),
+            'finances': content.finance_year(),
             'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)
