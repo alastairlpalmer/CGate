@@ -38,7 +38,8 @@ export const VIEWS = {
 export function createYard(canvas, opts = {}) {
   let themeName = THEMES[opts.theme] ? (opts.theme === 'light' ? 'white' : opts.theme) : 'white';
   let theme = THEMES[themeName];
-  const pr = Math.min(window.devicePixelRatio || 1, opts.maxPixelRatio ?? 1.5);
+  // up to 2: on a 1.5x or 2x screen the cards and their text then stay sharp (adapt lowers it only last)
+  const pr = Math.min(window.devicePixelRatio || 1, opts.maxPixelRatio ?? 2);
   let prNow = pr; // drops when frames are slow (adapt)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: opts.preserve !== false });
   renderer.setPixelRatio(pr);
@@ -320,7 +321,8 @@ export function createYard(canvas, opts = {}) {
   let io = null;
   if (window.IntersectionObserver) { io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }); io.observe(canvas); }
 
-  // adaptive quality: drop pixel ratio, then AO, then shadow size, when frames are slow
+  // adaptive quality: when frames are slow, turn off AO, then use a smaller shadow map, and only then
+  // lower the pixel ratio (that one makes the cards and their text soft, so it comes last)
   // A computer that draws a frame in 400 ms or more (WebGL with no graphics chip) blocks the page,
   // and lower quality does not save it: after 4 such frames in a row, stop (yard:slow).
   // One long frame alone is a pause, a hidden tab or the first frames (shaders), so it does not count.
@@ -336,9 +338,9 @@ export function createYard(canvas, opts = {}) {
     slow = dt > 38 ? slow + Math.min(Math.floor(dt / 38), 8) : Math.max(0, slow - 1);
     if (slow > 45) {
       slow = 0;
-      if (prNow > 1.01) { prNow = Math.max(1, prNow - 0.25); renderer.setPixelRatio(prNow); post.composer.setPixelRatio(prNow); post.setSize(W, H); story.setFrame(frame, prNow); }
-      else if (post.gtao && post.gtao.enabled) post.gtao.enabled = false;
+      if (post.gtao && post.gtao.enabled) post.gtao.enabled = false;
       else if (renderer.shadowMap.enabled && sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+      else if (prNow > 1.01) { prNow = Math.max(1, prNow - 0.25); renderer.setPixelRatio(prNow); post.composer.setPixelRatio(prNow); post.setSize(W, H); story.setFrame(frame, prNow); }
       // still slow at the lowest quality (no graphics chip): stop on this frame, so the page stays quick (yard:slow)
       else stopSlow();
     }
