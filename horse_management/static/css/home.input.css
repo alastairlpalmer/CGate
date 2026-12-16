@@ -190,15 +190,23 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .l2h.is-ready .l2h-screen, .l2h-screen * { transition: none !important; animation: none !important; }
 }
 
-/* Two ways we help (_offers.html): two large soft panels, each with a small
-   diagram, a title and one line under it. The panel is square; the nodes
-   and the SVG lines share its 0-100 box (--x, --y in %), and the type in it
-   scales with the panel (cqw). The default is the whole diagram, still. On
-   hover or focus (.is-play on a phone, js/marketing.js), a pulse runs along
-   each line (stroke-dashoffset on pathLength="1") and each node lights up
-   after its pulse arrives (--n: its place in the order). */
-.of-grid { margin-top: 2rem; display: grid; gap: 2.5rem 1.5rem; }
-@media (min-width: 768px) { .of-grid { margin-top: 3rem; grid-template-columns: 1fr 1fr; } }
+/* Two ways we help (_offers.html): two large soft panels as one flow. Each
+   panel has a small diagram, a title and one line under it. The panel is
+   square; the nodes and the SVG lines share its 0-100 box (--x, --y in %),
+   and the type in it scales with the panel (cqw). A bridge joins the CRM's
+   Invoices node to the paid invoices in Finances: across the gap at
+   --bridge-y on a wide screen, down between the panels on a phone. Under
+   them, three results. The default is the whole picture, still. On hover or
+   focus anywhere in the flow (.is-play on a phone, js/marketing.js) it plays
+   once, left to right, about 3 seconds: a pulse runs along each line
+   (stroke-dashoffset on pathLength="1"), each node lights up as its pulse
+   arrives, and each result as the flow reaches it. */
+.of-flow { margin-top: 2rem; }
+.of-grid { display: grid; container-type: inline-size; }
+@media (min-width: 768px) {
+    .of-flow { margin-top: 3rem; }
+    .of-grid { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); }
+}
 .of-tile { position: relative; }
 .of-panel {
     position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 1rem; container-type: inline-size;
@@ -206,7 +214,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     box-shadow: inset 0 0 0 1px rgb(42 52 53 / .06);
     transition: box-shadow .4s ease;
 }
-.of-tile:hover .of-panel, .of-tile:focus-within .of-panel, .of-tile.is-play .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
 .of-title { margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: #2A3435; }
 .of-line { margin-top: .375rem; max-width: 34rem; line-height: 1.6; color: #555D5D; }
 .of-link { margin-top: .25rem; display: inline-flex; min-height: 2.75rem; align-items: center; gap: .375rem; }
@@ -216,12 +224,19 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-link:focus-visible::after { outline: 3px solid #1E4A4C; outline-offset: 4px; }
 .of-badge { border-radius: 999px; background: #EEE5CF; padding: .125rem .625rem; font-family: var(--font-body, "Inter", sans-serif); font-size: .75rem; font-weight: 600; color: #5C4A22; }
 
-/* The lines: a faint dashed wire, and the pulse that runs along it. */
+/* The lines: a faint dashed wire, and the pulse that runs along it once.
+   --d is when it starts, --t how long it takes. */
 .of-lines { position: absolute; inset: 0; height: 100%; width: 100%; overflow: visible; }
 .of-wire { fill: none; stroke: rgb(30 74 76 / .28); stroke-width: .3; stroke-dasharray: .9 .9; }
-.of-pulse { fill: none; stroke: #1E4A4C; stroke-width: .55; stroke-linecap: round; stroke-dasharray: .16 1.2; stroke-dashoffset: .16; opacity: 0; }
-.of-tile:hover .of-pulse, .of-tile:focus-within .of-pulse, .of-tile.is-play .of-pulse { animation: of-run 1.1s cubic-bezier(.45, 0, .3, 1) calc(var(--n, 0) * .12s) both; }
+.of-pulse { fill: none; stroke: #1E4A4C; stroke-width: .55; stroke-linecap: round; stroke-dasharray: .16 1.2; stroke-dashoffset: .16; opacity: 0; --d: calc(var(--n, 0) * .08s); --t: .9s; }
+.of-pulse.is-out { --d: 1s; --t: .3s; }
+.of-pulse.is-in { --d: 1.65s; --t: .3s; }
+.of-pulse.is-feed { --d: 1.95s; --t: .45s; }
+.of-pulse.is-job { --d: calc(2.4s + var(--n, 0) * .08s); --t: .5s; }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-pulse { animation: of-run var(--t) cubic-bezier(.45, 0, .3, 1) var(--d) both; }
 @keyframes of-run { 0% { opacity: 1; stroke-dashoffset: .16; } 85% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: -1; } }
+/* The bridge's own short lines in each panel, to the edge: only side by side. */
+@media (max-width: 767px) { .of-wire.is-bridge, .of-pulse.is-out, .of-pulse.is-in { display: none; } }
 
 /* A node: a small white card, centred on its point. */
 .of-node, .of-source, .of-job, .of-hub, .of-books { position: absolute; margin: 0; }
@@ -238,11 +253,19 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-txt b, .of-job b { font-size: max(11px, 2.7cqw); font-weight: 600; color: #2A3435; }
 .of-txt small, .of-job small { font-size: max(9.5px, 2.1cqw); color: #555D5D; }
 .of-dot { height: 1.5cqw; width: 1.5cqw; flex: none; border-radius: 99px; background: rgb(42 52 53 / .18); transition: background-color .3s ease, box-shadow .3s ease; }
-.of-tile:hover .of-node, .of-tile:focus-within .of-node, .of-tile.is-play .of-node { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); }
-.of-tile:hover .of-dot, .of-tile:focus-within .of-dot, .of-tile.is-play .of-dot {
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-node { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-dot {
     background: #3F7A4F; box-shadow: 0 0 0 .8cqw rgb(63 122 79 / .15);
-    transition-delay: calc(.8s + var(--n, 0) * .12s);
+    transition-delay: calc(.75s + var(--n, 0) * .08s);
 }
+/* The two ends of the bridge: the CRM's Invoices, and the paid invoices
+   that come in to Finances. Each gets a Deep Teal ring as the flow passes. */
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) :is(.of-node.is-out, .of-source) {
+    box-shadow: 0 0 0 .5cqw rgb(30 74 76 / .55), 0 8px 18px -10px rgb(31 58 64 / .35);
+}
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-node.is-out { transition-delay: .85s; }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-source { transition-delay: 1.9s; }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-source .of-dot { transition-delay: 1.9s; }
 
 /* CRM: the horse's record in the middle. */
 .of-hub {
@@ -255,10 +278,34 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-hub p { margin: 0; display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
 .of-hub b { font-family: var(--font-heading, "Jost", sans-serif); font-size: max(13px, 3.6cqw); font-weight: 600; }
 .of-hub span { font-size: max(10px, 2.3cqw); color: rgb(255 255 255 / .78); }
-.of-tile:hover .of-hub, .of-tile:focus-within .of-hub, .of-tile.is-play .of-hub { transform: translate(-50%, -50%) scale(1.04); }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-hub { transform: translate(-50%, -50%) scale(1.04); }
 
-/* Finances & payroll: owner payments, into the books, out to each job. */
-.of-source { top: 14%; }
+/* The bridge. Side by side: a line across the gap at --bridge-y of the
+   panel's height (the panel is square, so of its width: half the grid less
+   the gap). One above the other: a short line down between the panels. A
+   dot crosses it once, after the CRM's Invoices lights up. */
+.of-bridge { position: relative; height: 3.5rem; }
+.of-bridge-line { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1.5px dashed rgb(30 74 76 / .35); }
+.of-bridge-dot { position: absolute; left: 50%; top: 0; height: .5rem; width: .5rem; margin: -.25rem 0 0 -.25rem; border-radius: 99px; background: #1E4A4C; opacity: 0; }
+.of-bridge-ic {
+    position: absolute; left: 50%; top: 50%; display: flex; height: 1.75rem; width: 1.75rem; align-items: center; justify-content: center;
+    border-radius: 99px; background: #fff; padding: .35rem; color: #1E4A4C; transform: translate(-50%, -50%) rotate(90deg);
+    box-shadow: 0 0 0 1px rgb(42 52 53 / .08), 0 6px 14px -8px rgb(31 58 64 / .45);
+    transition: background-color .3s ease, color .3s ease;
+}
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-dot { animation: of-down .45s cubic-bezier(.45, 0, .3, 1) 1.25s both; }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-ic { background: #1E4A4C; color: #fff; transition-delay: 1.4s; }
+@keyframes of-down { 0% { opacity: 1; top: 0; } 90% { opacity: 1; } 100% { opacity: 0; top: 100%; } }
+@keyframes of-across { 0% { opacity: 1; left: 0; } 90% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
+@media (min-width: 768px) {
+    .of-bridge { align-self: start; height: 0; margin-top: calc((100cqw - 3rem) / 2 * var(--bridge-y) / 100); }
+    .of-bridge-line { left: 0; right: 0; top: 0; bottom: auto; border-left: 0; border-top: 1.5px dashed rgb(30 74 76 / .35); transform: translateY(-50%); }
+    .of-bridge-dot { left: 0; top: 0; margin: -.25rem 0 0 -.25rem; }
+    .of-bridge-ic { top: 0; transform: translate(-50%, -50%); }
+    :is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-dot { animation-name: of-across; }
+}
+
+/* Finances & payroll: paid invoices, into the books, out to each job. */
 .of-books {
     left: 50%; top: 44%; width: 40cqw; border-radius: 3cqw; background: #1E4A4C; padding: 2.4cqw 3cqw 2.6cqw; color: #fff;
     box-shadow: 0 18px 32px -16px rgb(30 74 76 / .7); transform: translate(-50%, -50%);
@@ -268,13 +315,12 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-books-h span { border-radius: 99px; background: rgb(217 195 147 / .2); padding: .3cqw 1.6cqw; font-size: max(9px, 1.9cqw); font-weight: 600; color: #D9C393; }
 .of-bars { margin: 2cqw 0 0; display: flex; height: 7cqw; align-items: flex-end; gap: 1.2cqw; }
 .of-bars i { flex: 1; height: var(--h); border-radius: .6cqw .6cqw 0 0; background: rgb(217 195 147 / .75); transform-origin: bottom; }
-.of-tile:hover .of-bars i, .of-tile:focus-within .of-bars i, .of-tile.is-play .of-bars i { animation: of-grow .6s cubic-bezier(.2, .7, .2, 1) .35s both; }
-.of-bars i:nth-child(2) { animation-delay: .4s !important; } .of-bars i:nth-child(3) { animation-delay: .45s !important; }
-.of-bars i:nth-child(4) { animation-delay: .5s !important; } .of-bars i:nth-child(5) { animation-delay: .55s !important; }
-.of-bars i:nth-child(6) { animation-delay: .6s !important; }
-@keyframes of-grow { from { transform: scaleY(.25); } to { transform: none; } }
-.of-tile.is-fin .of-pulse.is-feed { animation-duration: .6s; }
-.of-tile.is-fin .of-pulse:not(.is-feed) { animation-delay: calc(.55s + var(--n, 0) * .1s); }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bars i { animation: of-grow .7s cubic-bezier(.2, .7, .2, 1) 2.2s; }
+.of-bars i:nth-child(2) { animation-delay: 2.25s !important; } .of-bars i:nth-child(3) { animation-delay: 2.3s !important; }
+.of-bars i:nth-child(4) { animation-delay: 2.35s !important; } .of-bars i:nth-child(5) { animation-delay: 2.4s !important; }
+.of-bars i:nth-child(6) { animation-delay: 2.45s !important; }
+/* Each bar dips and grows back as the payments come in (no fill: the bars stay whole before and after). */
+@keyframes of-grow { 0%, 100% { transform: none; } 35% { transform: scaleY(.35); } }
 .of-job {
     left: var(--x); top: var(--y); display: flex; width: 21cqw; flex-direction: column; align-items: center; gap: .6cqw;
     border-radius: 2.4cqw; background: rgb(255 255 255 / .9); padding: 2.4cqw 1cqw 2.2cqw; text-align: center; line-height: 1.2;
@@ -287,11 +333,25 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     border-radius: 99px; background: #fff; padding: .7cqw; color: rgb(42 52 53 / .3); box-shadow: 0 0 0 1px rgb(42 52 53 / .1);
     transition: background-color .3s ease, color .3s ease, box-shadow .3s ease;
 }
-.of-tile:hover .of-job, .of-tile:focus-within .of-job, .of-tile.is-play .of-job { transform: translate(-50%, calc(-50% - 1cqw)); transition-delay: calc(.9s + var(--n, 0) * .1s); }
-.of-tile:hover .of-tick, .of-tile:focus-within .of-tick, .of-tile.is-play .of-tick {
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-job { transform: translate(-50%, calc(-50% - 1cqw)); transition-delay: calc(2.8s + var(--n, 0) * .08s); }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-tick {
     background: #3F7A4F; color: #fff; box-shadow: none; animation: mk-pop .4s cubic-bezier(.2, .9, .3, 1.2) both;
-    animation-delay: calc(1s + var(--n, 0) * .1s); transition-delay: calc(1s + var(--n, 0) * .1s);
+    animation-delay: calc(2.85s + var(--n, 0) * .08s); transition-delay: calc(2.85s + var(--n, 0) * .08s);
 }
+
+/* The three results under the panels, in the order the flow reaches them:
+   each line above fills with Deep Teal as the flow passes its step. */
+.of-results { margin: 2.5rem 0 0; display: grid; gap: 1.25rem; padding: 0; list-style: none; counter-reset: of; }
+@media (min-width: 768px) { .of-results { margin-top: 3rem; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; } }
+.of-results li { position: relative; padding-top: 1rem; counter-increment: of; --d: 0s; }
+.of-results li:nth-child(2) { --d: 1.3s; } .of-results li:nth-child(3) { --d: 2.4s; }
+.of-results li::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: rgb(42 52 53 / .12); }
+.of-results li::after { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: #1E4A4C; transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
+:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-results li::after { transform: none; transition: transform .7s cubic-bezier(.2, .7, .2, 1) var(--d); }
+.of-results h3 { display: flex; align-items: baseline; gap: .625rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.125rem; font-weight: 600; color: #2A3435; }
+.of-results h3::before { content: counter(of, decimal-leading-zero); font-family: var(--font-body, "Inter", sans-serif); font-size: .8125rem; font-weight: 600; color: #4F7270; font-variant-numeric: tabular-nums; }
+.of-results p { margin-top: .25rem; line-height: 1.6; color: #555D5D; }
+
 /* A narrow panel (a phone): each node shows its name only, so the nodes
    stay inside the panel and the type does not get smaller. */
 @container (max-width: 440px) {
@@ -300,10 +360,9 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .of-ic { height: 5.6cqw; width: 5.6cqw; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .of-tile .of-panel *, .of-tile .of-panel { transition: none !important; animation: none !important; }
-    .of-tile:hover .of-node, .of-tile:focus-within .of-node, .of-tile.is-play .of-node { transform: translate(-50%, -50%); }
-    .of-tile:hover .of-hub, .of-tile:focus-within .of-hub, .of-tile.is-play .of-hub { transform: translate(-50%, -50%); }
-    .of-tile:hover .of-job, .of-tile:focus-within .of-job, .of-tile.is-play .of-job { transform: translate(-50%, -50%); }
+    .of-flow *, .of-flow *::before, .of-flow *::after { transition: none !important; animation: none !important; }
+    :is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) :is(.of-node, .of-hub, .of-job) { transform: translate(-50%, -50%); }
+    .of-results li::after { transform: none; }
 }
 
 /* A click's ring and flash: "In the yard, on your phone" (.mob) and the open demos (.sd-demo) use them. */
