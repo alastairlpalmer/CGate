@@ -90,7 +90,7 @@ class SiteOnTests(TestCase):
 
     def test_home_shows_the_finance_year_after_the_crm(self):
         # The bookkeeping and finances service (your request of 16 December 2026; _finance_year.html):
-        # after the CRM section, the yard's part in words, and each job our team does, marked in its
+        # after the CRM section, the four parts of the service in words, and each job our team does, marked in its
         # months. No prices and no figures in it.
         from .content import FINANCES
 
@@ -99,8 +99,12 @@ class SiteOnTests(TestCase):
         section = html[html.index('id="finances"'):]
         section = section[:section.index('</section>')]
         self.assertIn(escape(FINANCES['heading']), section)
-        for line in FINANCES['your_part']:
+        for title, line, tag in FINANCES['parts']:
+            self.assertIn(escape(title), section)
             self.assertIn(escape(line), section)
+        # The owner portal is not out yet (core.models: roadmap phase 2), so it, and only it, says "Soon".
+        self.assertEqual([title for title, _line, tag in FINANCES['parts'] if tag == 'soon'], ['Owner portal'])
+        self.assertEqual(section.count('class="crm-tag"'), 1)
         self.assertIn('href="/contact/?topic=finances"', section)
         for name, often, months in FINANCES['jobs']:
             self.assertTrue(months and all(1 <= m <= 12 for m in months))

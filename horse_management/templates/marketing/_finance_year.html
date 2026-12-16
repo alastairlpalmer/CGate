@@ -3,8 +3,8 @@ Home, the bookkeeping and finances service (your request of 16 December
 2026): who does what, and when. The same size as "A horse CRM for your
 whole yard", with the sides swapped: the year on the left, the words on
 the right (on a phone, the words first).
-The words: the heading, one line, "Your part" (three small things the
-yard does) and a link to the contact form.
+The words: the heading, one line, the four parts of the service (the
+owner portal tagged "Soon") and a link to the contact form.
 The year: a row for each job our team does, and a cell for each month;
 the cells of the months the job is done in are marked. When the section
 comes into view, a line goes across the year once, about 4 seconds, and
@@ -20,10 +20,10 @@ plain list. Words and months: content.FINANCES. Needs "finances".
         <div class="fy-words" data-reveal>
             <h2 id="finances-title" class="mk-h2">{{ fin.heading }}</h2>
             <p class="mk-lead mt-5">{{ fin.lead }}</p>
-            <h3 class="fy-part-h">{{ fin.your_part_heading }}</h3>
             <ul class="fy-part">
-                {% for line in fin.your_part %}
-                <li><span class="fy-part-ic">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</span>{{ line }}</li>
+                {% for part in fin.parts %}
+                <li><span class="fy-part-ic">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</span>
+                    <span><b>{{ part.title }}</b>{% if part.tag %} <i class="crm-tag">{{ part.tag }}</i>{% endif %}<br>{{ part.line }}</span></li>
                 {% endfor %}
             </ul>
             <a href="{% url 'marketing:contact' %}?topic=finances" class="mk-link mt-5 inline-flex min-h-11 items-center">{{ fin.link }}</a>
