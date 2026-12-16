@@ -123,7 +123,8 @@ def features(request):
     parts = []
     for part in page['parts']:
         cards = [{**group, 'tint': content.GROUP_TINTS.get(group['key'], '#1E4A4C'),
-                  'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], ''))}
+                  'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], '')),
+                  'visual': content.FEATURE_VISUALS.get(group['key'])}
                  for group in groups.get(part['key'], [])]
         parts.append({**part, 'tiles': videos.tiles([{**content.FEATURE_TILES[key], 'key': key}
                                                      for key in part['tiles']]), 'cards': cards})

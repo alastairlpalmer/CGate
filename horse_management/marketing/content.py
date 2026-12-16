@@ -312,6 +312,30 @@ GROUP_TINTS = {'horses': '#1E4A4C', 'health': '#6E3B2A', 'stables': '#2F6B4F', '
                'owners': '#7A4A1E', 'updates': '#4A3B5C', 'staff': '#2E5A5E', 'invoicing': '#24405A',
                'charges': '#7A3B4E', 'xero': '#24405A'}
 
+# Features, a small picture in four Office cards (your request of 16
+# December 2026: the clear pictures of the partner's finance page, in the
+# cards on Features). Each shows one step of a charge's way to the books,
+# in the example yard (every name invented; the amounts are an example, not
+# a claim). The owner portal picture is left out: the portal is not out yet.
+#   owners:    a cost split between co-owners by their shares
+#   charges:   an extra from the yard, checked by the office, then billed
+#   invoicing: an owner's invoice, each line with their share, and paid
+#   xero:      the invoice and its payment, in Xero and back in Cgate
+FEATURE_VISUALS = {
+    'owners': {'kind': 'split', 'title': 'Vet visit', 'meta': 'Ember Lad', 'total': '£186.00',
+               'note': 'Split between 3 owners',
+               'rows': [('Helen Marsh', 50, '£93.00'), ('Tom Hart', 30, '£55.80'), ('Dan Price', 20, '£37.20')]},
+    'charges': {'kind': 'steps', 'title': 'Full clip', 'meta': 'Ember Lad', 'total': '£45.00',
+                'rows': [('Added from the yard', 'Groom, 9 Dec'), ('Approved by the office', 'Office, 9 Dec'),
+                         ('On the month\'s invoice', '1 Jan')]},
+    'invoicing': {'kind': 'bill', 'title': 'Helen Marsh', 'meta': 'Ember Lad, 50% share', 'total': '£473.00',
+                  'state': 'Paid',
+                  'rows': [('Full livery', '31 days', '£310.00'), ('Farrier, full set', '4 Dec', '£47.50'),
+                           ('Vet visit', '8 Dec', '£93.00'), ('Full clip', '9 Dec', '£22.50')]},
+    'xero': {'kind': 'checks', 'title': 'INV00074', 'meta': 'Helen Marsh', 'total': '£473.00',
+             'rows': ['Sent to Xero', 'Paid in Xero', 'Marked paid in Cgate']},
+}
+
 # Door tags for racing yards (docs/DOOR_TAGS_PLAN.md, steps 1 to 3, built on
 # 14 December 2026): a name tag for each stable door, filled from the horse
 # record, in the owner's racing colours. On in a yard when racing is on for
