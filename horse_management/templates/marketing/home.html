@@ -1,6 +1,7 @@
 {% extends "marketing/base.html" %}
 {% load cache_bust marketing_search static %}
-{% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">
+<script defer src="{% static_v 'js/crm_reels.js' %}"></script>{% endblock %}
 {% block title %}Livery yard management software | Cgate{% endblock %}
 {% block og_title %}Livery yard management software | Cgate{% endblock %}
 {% block description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
@@ -41,7 +42,7 @@
 {# ── In the yard, on your phone (your request of 11 December 2026): the words, and Cgate's own phone screens playing (_on_the_move.html, content.MOBILE). Its id stays "features": "Skip the demos" goes here. ── #}
 {% include "marketing/_on_the_move.html" %}
 
-{# ── A horse CRM: what Cgate does for a yard (content.RESULTS, as on About) ── #}
+{# ── A horse CRM: who uses Cgate and what each one does in it, as two turning columns (your request of 16 December 2026; _crm_reels.html, content.CRM_ROLES) ── #}
 <section id="about" class="scroll-mt-16 bg-white" aria-labelledby="about-title">
     <div class="mk-container mk-section grid gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
         <div data-reveal>
@@ -50,17 +51,9 @@
             <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
             {% include "marketing/_pedigree_build.html" %}
         </div>
-        <div class="grid gap-x-10 gap-y-5 sm:grid-cols-2 sm:gap-y-8" data-reveal-group>
-            {% for icon, result, short, how in results %}
-            <div class="flex gap-4 border-t border-charcoal/15 pt-4 sm:pt-5">
-                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
-                <div>
-                    <h3 class="font-heading text-lg font-semibold text-charcoal">{{ result }}</h3>
-                    <p class="mt-1 leading-relaxed text-charcoal-light">{{ short }}</p>
-                </div>
-            </div>
-            {% endfor %}
-            <div class="sm:self-start">{% include "marketing/_coming_next.html" %}</div>
+        <div data-reveal>
+            {% include "marketing/_crm_reels.html" %}
+            <div class="mt-8 sm:mt-10">{% include "marketing/_coming_next.html" %}</div>
         </div>
     </div>
 </section>

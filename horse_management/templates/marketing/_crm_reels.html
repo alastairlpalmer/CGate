@@ -1,0 +1,45 @@
+{% comment %}
+Home, "A horse CRM for your whole yard" (your request of 16 December 2026):
+who uses Cgate, and what each one does in it (content.CRM_ROLES).
+Two columns turn like reels (js/crm_reels.js): roles move up, tasks move
+down. Each column moves a random number of rows, then both stop with a
+role and one of its own tasks side by side in the band. The button pauses
+them (WCAG 2.2.2). The reels are decoration for a screen reader
+(aria-hidden): it hears the plain list. Without the script, the plain
+list shows and the reels do not (.js, set in base.html).
+Needs "crm_roles".
+{% endcomment %}
+<div class="crm" data-crm>
+    <ul class="crm-list">
+        {% for role in crm_roles %}
+        <li><span class="crm-list-role">{{ role.name }}</span>{% if role.soon %} (soon){% endif %}:
+            {% for task in role.tasks %}{{ task.words }}{% if task.tag_words and not role.soon %} ({{ task.tag_words|lower }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}.
+        </li>
+        {% endfor %}
+    </ul>
+    <div class="crm-stage" aria-hidden="true">
+        <div class="crm-heads"><span>Who</span><span>Does this in Cgate</span></div>
+        <div class="crm-window">
+            <div class="crm-band"></div>
+            <div class="crm-col is-roles">
+                <div class="crm-reel" data-crm-reel="roles">
+                    {% for role in crm_roles %}
+                    <div class="crm-row" data-role="{{ role.key }}"><span class="crm-chip"><span class="crm-icon">{% include "marketing/_icon.html" with name=role.icon cls="h-4 w-4" %}</span>{{ role.name }}{% if role.soon %}<i class="crm-tag">Soon</i>{% endif %}</span></div>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="crm-col is-tasks">
+                <div class="crm-reel" data-crm-reel="tasks">
+                    {% for role in crm_roles %}{% for task in role.tasks %}
+                    <div class="crm-row" data-role="{{ role.key }}"><span class="crm-chip">{{ task.words }}{% if task.tag_words %}<i class="crm-tag is-{{ task.tag }}">{{ task.tag_words }}</i>{% endif %}</span></div>
+                    {% endfor %}{% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    <button type="button" class="crm-toggle" data-crm-toggle aria-pressed="false" hidden>
+        <span class="sr-only" data-crm-label>Pause the moving list</span>
+        <svg data-crm-icon="pause" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+        <svg data-crm-icon="play" hidden class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+    </button>
+</div>
