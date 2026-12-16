@@ -1,0 +1,29 @@
+{% comment %}
+A small picture in a Features card (content.FEATURE_VISUALS; your request
+of 16 December 2026): one step of a charge's way to the books, in the
+example yard. Four kinds:
+  split:  a cost, a bar in each co-owner's share, and each owner's part
+  steps:  an extra, and the steps it goes through, each ticked
+  bill:   an owner's invoice, a line for each charge (their share), the
+          total, and "Paid"
+  checks: an invoice, and where it is now, each ticked
+It is an example, so it is decoration for a screen reader (aria-hidden):
+the card's words and points say it. Needs "v".
+{% endcomment %}
+<div class="fv is-{{ v.kind }}" aria-hidden="true">
+    <div class="fv-sheet">
+        <p class="fv-head"><span><b>{{ v.title }}</b><small>{{ v.meta }}</small></span><b class="fv-total">{{ v.total }}</b></p>
+        {% if v.kind == 'split' %}
+        <p class="fv-bar">{% for name, share, part in v.rows %}<i style="--w: {{ share }}%; --n: {{ forloop.counter0 }}"></i>{% endfor %}</p>
+        <ul class="fv-rows">{% for name, share, part in v.rows %}<li><span><i class="fv-key" style="--n: {{ forloop.counter0 }}"></i>{{ name }}</span><span class="fv-pc">{{ share }}%</span><b>{{ part }}</b></li>{% endfor %}</ul>
+        <p class="fv-foot">{{ v.note }}</p>
+        {% elif v.kind == 'steps' %}
+        <ol class="fv-rows is-steps">{% for step, who in v.rows %}<li><span class="fv-tick">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</span><span>{{ step }}</span><small>{{ who }}</small></li>{% endfor %}</ol>
+        {% elif v.kind == 'bill' %}
+        <ul class="fv-rows">{% for what, when, amount in v.rows %}<li><span>{{ what }}<small>{{ when }}</small></span><b>{{ amount }}</b></li>{% endfor %}</ul>
+        <p class="fv-stamp">{{ v.state }}</p>
+        {% else %}
+        <ul class="fv-rows is-steps">{% for step in v.rows %}<li><span class="fv-tick">{% include "marketing/_icon.html" with name="check" cls="h-full w-full" %}</span><span>{{ step }}</span></li>{% endfor %}</ul>
+        {% endif %}
+    </div>
+</div>

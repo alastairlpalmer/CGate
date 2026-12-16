@@ -41,6 +41,7 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
                 {% for card in part.cards %}
                 <li id="{{ card.key }}" class="fe-card" style="--tint: {{ card.tint }}">
                     <div class="fe-card-top"><h4>{{ card.title }}</h4><p>{{ card.line }}</p></div>
+                    {% if card.visual %}{% include "marketing/_feature_visual.html" with v=card.visual %}{% endif %}
                     <ul class="fe-card-points">{% for point in card.points %}<li>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}</ul>
                     {% if card.guide %}<a class="fe-card-guide" href="{% url 'marketing:help_guide' card.guide.slug %}">Read the guide: {{ card.guide.title }}</a>{% endif %}
                 </li>
