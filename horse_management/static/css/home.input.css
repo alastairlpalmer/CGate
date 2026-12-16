@@ -7,6 +7,39 @@
    which the page loads when it is quiet (js/marketing.js). Plain CSS:
    npm run build:css minifies it to home.css. */
 
+/* The racing yard in 3D, Home's hero on a big screen (home.html,
+   js/home_yard.js; your request of 16 December 2026). The script in the
+   page's head puts "yard-3d" on <html> on a screen at least 1024 x 600 px
+   with WebGL. The hero then fills the first screen: the words, a little
+   smaller on a short screen, and under them the yard in a band as wide as
+   the page; "Location to Horse View" shows on smaller screens only. The
+   still picture is the scene's first frame, placed as the scene places its
+   16:9 frame (tools/yard_hero/src/scene.js, makeFrame: the middle 73% of
+   the frame fills the band's height, and the frame is in the middle). The
+   scene fades in over it when it is ready. */
+.hm-yard { display: none; }
+@media (min-width: 1024px) and (min-height: 600px) {
+    .yard-3d .hm-hero { display: flex; min-height: 100vh; min-height: 100svh; flex-direction: column; }
+    .yard-3d .hm-hero-words { flex: none; padding-top: calc(5rem + clamp(1rem, 4.5vh, 3rem)); padding-bottom: clamp(.25rem, 1.5vh, 1rem); }
+    .yard-3d .hm-hero h1 { font-size: clamp(2.75rem, 7.2vh, 4.25rem); }
+    .yard-3d .hm-lede { margin-top: clamp(.5rem, 2vh, 1.5rem); font-size: clamp(1.0625rem, 2.4vh, 1.25rem); }
+    .yard-3d .hm-hero-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 1.5rem; margin-top: clamp(.25rem, 1vh, .75rem); }
+    .yard-3d .hm-hero-meta p { margin-top: 0; }
+    .yard-3d .hm-yard { position: relative; display: block; flex: 1 1 0; width: 100%; min-height: 300px; max-height: 46vw; max-width: 1680px; margin: 0 auto; container-type: size; }
+    .yard-3d .hm-l2h { display: none; }
+}
+.hm-yard-scene { position: absolute; inset: 0; overflow: hidden; }
+.hm-yard-still { position: absolute; left: 50%; top: 50%; width: auto; max-width: none; height: min(100cqh, 100cqw * .410625); aspect-ratio: 1920 / 788; transform: translate(-50%, -50%); }
+.hm-yard-canvas { position: absolute; inset: 0; display: block; height: 100%; width: 100%; opacity: 0; transition: opacity .8s ease; }
+.hm-yard.is-live .hm-yard-canvas { opacity: 1; }
+.hm-yard-toggle { position: absolute; right: 1.25rem; bottom: .75rem; display: none; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: 999px; background: #fff; color: #2A3435; box-shadow: 0 0 0 1px rgb(42 52 53 / .12), 0 4px 12px -4px rgb(30 74 76 / .25); transition: background-color .2s ease; }
+.hm-yard-toggle:hover { background: #F2F5F3; }
+.hm-yard-toggle:focus-visible { outline: 3px solid #1E4A4C; outline-offset: 2px; }
+.hm-yard.is-live .hm-yard-toggle { display: inline-flex; }
+.hm-yard-toggle [data-icon="play"], .hm-yard-toggle[data-playing="false"] [data-icon="pause"] { display: none; }
+.hm-yard-toggle[data-playing="false"] [data-icon="play"] { display: block; }
+@media (prefers-reduced-motion: reduce) { .hm-yard-canvas { transition: none; } }
+
 /* "Location to Horse View", the Home hero's demo (_location_to_horse.html):
    a browser window on a painted backdrop. The screen is drawn at 1280 x 836
    design pixels; js/marketing.js scales and moves it (--x, --y, --z) and

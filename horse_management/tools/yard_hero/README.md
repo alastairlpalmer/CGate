@@ -1,0 +1,70 @@
+# Home page hero: the racing yard in 3D
+
+This folder holds the source of the 3D scene under the headline of the home page
+(`templates/marketing/home.html`). The scene is made in code with three.js. It uses no image or model files.
+
+The scene tells one story, left to right, in a 32-second loop: a horse's costs at the yard,
+the office (race plan, supplier bill, owner update), then billing (bill split, owner invoices, payment, Xero).
+All names and amounts in the scene are sample data.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `src/yard.js` | Entry. Finds `<canvas data-yard>` and starts the scene. Reads the options from the canvas. |
+| `src/scene.js` | Camera, lights, islands, render loop, the "slow machine" stop. |
+| `src/story.js` | The cards: when each one shows, where it docks, the dots that fly between sections. |
+| `src/ui.js` | How each card and screen is drawn (the same tile style as the Features page). |
+| `src/palette.js` | The C-Gate colours and the feature tile colours. Change colours here. |
+| `src/sections/` | The office, supplier, billing and racing islands, and the flows. |
+| `build.mjs` | Builds `static/marketing/yard/yard.js`. |
+
+## Build
+
+From `horse_management/tools/yard_hero/`:
+
+```bash
+npm ci
+```
+
+```bash
+npm run build
+```
+
+The build writes `static/marketing/yard/yard.js` (about 870 KB, 232 KB compressed). It includes three.js. Commit the result.
+
+The deploy does not run this build. This folder has its own `package.json`, so the app's `npm install` does not install three.js or esbuild.
+
+## How the home page uses it
+
+- Only a screen that is at least 1024 px wide and 600 px high, with WebGL 2, gets the scene.
+  A small script in the page head adds the `yard-3d` class to `<html>` (the same test is in `static/js/home_yard.js`).
+  Phones and tablets do not download it and keep the "Location to horse" demo.
+- `static/js/home_yard.js` loads `yard.js` after the page has loaded.
+  Until the scene is ready, the page shows the still picture `static/marketing/yard/yard-still.webp`.
+- If the scene cannot start (`yard:error`), the still picture stays.
+- If the computer is too slow, even at the lowest quality, the scene stops on its current frame (`yard:slow`). The Play button starts it again.
+- People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
+
+Canvas options on the home page:
+
+| Attribute | Meaning |
+|---|---|
+| `data-band="1"` | A short, wide canvas under a headline. The islands fill its height and the cards dock in the space at the sides. |
+| `data-theme="page"` | A plain white background, the same as the page. |
+| `data-hotspots="0"` | The section tags are not buttons. |
+| `data-query="0"` | Do not read options from the page address. |
+
+Other options for a test page: `data-t` (start time in seconds), `data-static="1"` (one frozen moment),
+`data-labels="0"` (no cards), `data-speed` (story speed, 1 = one loop in 32 s), `data-theme="white"` or `"teal"`.
+
+## The still picture
+
+If the islands change, make the still picture again:
+
+1. Open a test page with a 1920 × 1080 canvas and `data-static="1" data-t="0" data-labels="0" data-theme="page"`.
+2. Take a screenshot of the canvas.
+3. Cut rows 146 to 934 (the band area, 1920 × 788).
+4. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`.
+
+The still picture must line up with the live scene, because the scene fades in over it.
