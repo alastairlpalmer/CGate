@@ -1672,14 +1672,21 @@ FINANCES = {
         ('Year-end accounts and tax', 'Each year', [12]),
     ],
     'months': ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'],
+    # Under the year, the owner's side (your request of 16 December 2026): a small phone with one owner's
+    # December bill, each charge on its own line, then Apple Pay. The bill is the example of the Payment
+    # portal demo on Features (SD_PORTAL); its amounts are an example bill, not our prices.
+    'portal': {'title': 'Owner portal', 'tag': 'soon',
+               'line': 'Each owner sees their bill, every charge and their share, and pays by Apple Pay or Direct Debit.'},
 }
 
 
 def finance_year():
     """FINANCES for the template: each job with a cell for each month, on or
-    off (a job is done in the months that are on)."""
+    off (a job is done in the months that are on), and the owner's bill for
+    the phone (SD_PORTAL)."""
     return {**FINANCES,
             'parts': [{'title': title, 'line': line, 'tag': CRM_TAGS.get(tag, '')} for title, line, tag in FINANCES['parts']],
+            'portal': {**FINANCES['portal'], 'tag': CRM_TAGS.get(FINANCES['portal']['tag'], ''), 'bill': SD_PORTAL},
             'jobs': [{'name': name, 'often': often,
                                   'cells': [{'n': n, 'on': n in months} for n in range(1, 13)]}
                                  for name, often, months in FINANCES['jobs']]}

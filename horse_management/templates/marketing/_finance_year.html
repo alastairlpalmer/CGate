@@ -11,8 +11,16 @@ comes into view, a line goes across the year once, about 4 seconds, and
 each marked cell gets its tick as the line passes it (js/finance_year.js,
 home.input.css "The finance year"). Without the script, or with less
 motion asked for, all the ticks show at once and nothing moves.
-The year is decoration for a screen reader (aria-hidden): it hears the
-plain list. Words and months: content.FINANCES. Needs "finances".
+Under the year, the owner's side (your request of 16 December 2026): a
+small phone with one owner's December bill, each charge on its own line,
+and beside it the Owner portal in words, tagged "Soon". When the line
+reaches December, the charges come in one by one, then the total, then
+Apple Pay, and the bill is paid. Without the script, or with less motion
+asked for, the bill shows whole and unpaid. The bill is the example of the
+Payment portal demo on Features (content.SD_PORTAL).
+The year and the phone are decoration for a screen reader (aria-hidden):
+it hears the plain list and the portal's words. Words and months:
+content.FINANCES. Needs "finances".
 {% endcomment %}
 {% with fin=finances %}
 <section id="finances" class="hm-teal scroll-mt-16" aria-labelledby="finances-title">
@@ -47,6 +55,23 @@ plain list. Words and months: content.FINANCES. Needs "finances".
                     {% endfor %}
                 </div>
             </div>
+            {% with po=fin.portal b=fin.portal.bill %}
+            <div class="fyp">
+                <p class="fyp-note"><b>{{ po.title }}</b>{% if po.tag %} <i class="crm-tag">{{ po.tag }}</i>{% endif %}<br>{{ po.line }}</p>
+                <div class="fyp-phone" aria-hidden="true">
+                    <p class="fyp-top"><span>{% include "marketing/_mark.html" with cls="h-3.5 w-3.5" %}<b>{{ b.yard }}</b></span><i>{{ b.initials }}</i></p>
+                    <p class="fyp-l">Your {{ b.month }} bill</p>
+                    <p class="fyp-t">{{ b.total }}</p>
+                    <p class="fyp-s">{{ b.horse }}, {{ b.share }} share</p>
+                    <ul class="fyp-lines">
+                        {% for what, when, amount in b.lines %}<li style="--i: {{ forloop.counter }}"><span>{{ what }}<small>{{ when }}</small></span><b>{{ amount }}</b></li>
+                        {% endfor %}<li class="is-total"><span>Total</span><b>{{ b.total }}</b></li>
+                    </ul>
+                    <p class="fyp-pay"><span class="fyp-apple">Pay with Apple Pay</span><span class="fyp-paid">{% include "marketing/_icon.html" with name="check" cls="h-3 w-3" %}Paid, thank you</span></p>
+                    <p class="fyp-dd">or set up Direct Debit</p>
+                </div>
+            </div>
+            {% endwith %}
         </div>
     </div>
 </section>
