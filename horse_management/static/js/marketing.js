@@ -682,6 +682,12 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
         back.inert = !open;
         if (keepFocus) { return; }
         if (open) { back.focus({ preventScroll: true }); } else { flip.focus({ preventScroll: true }); }
+        // On a phone the corner is at the bottom of a tall tile, and the back grows the tile (home.input.css,
+        // "Phones"): bring the top of the back, with its name and close button, into view.
+        if (window.matchMedia('(max-width: 639px)').matches && tile.getBoundingClientRect().top < 72) {
+            var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            tile.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+        }
     }
     function cancel() { if (wait) { window.clearTimeout(wait); wait = null; } }
     box.addEventListener('pointerover', function (e) {
