@@ -183,11 +183,11 @@ page does not have (content.py says which) are left out.
             </div>
             <nav class="mt-8 sm:mt-12" aria-label="Read next">
                 <h3 class="font-semibold text-charcoal">Read next</h3>
-                <ul class="mt-2 divide-y divide-charcoal/10 border-y border-charcoal/10">
+                <ul class="mt-2 grid gap-x-8 sm:grid-cols-2">
                     {% for other in topic.related %}
-                    <li><a href="/{{ other.slug }}/" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">{{ other.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                    <li class="border-b border-charcoal/10"><a href="/{{ other.slug }}/" class="flex min-h-11 items-center justify-between gap-4 py-2 font-semibold text-forest hover:text-charcoal">{{ other.heading }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
                     {% endfor %}
-                    <li><a href="{% url 'marketing:features' %}#{% if topic.area == 'manage' %}coming{% else %}{{ topic.area }}{% endif %}" class="flex min-h-12 items-center justify-between gap-4 py-3 font-semibold text-forest hover:text-charcoal">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
+                    <li class="border-b border-charcoal/10"><a href="{% url 'marketing:features' %}#{% if topic.area == 'manage' %}coming{% else %}{{ topic.area }}{% endif %}" class="flex min-h-11 items-center justify-between gap-4 py-2 font-semibold text-forest hover:text-charcoal">Everything in {{ topic.area_name }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4 shrink-0" %}</a></li>
                 </ul>
             </nav>
         </div>
