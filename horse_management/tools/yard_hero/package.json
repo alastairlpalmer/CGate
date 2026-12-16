@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "description": "The 3D racing yard of the home page hero. Built into static/marketing/yard/yard.js.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.170.0"
+  }
+}

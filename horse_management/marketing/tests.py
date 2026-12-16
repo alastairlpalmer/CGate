@@ -251,6 +251,33 @@ class SiteOnTests(TestCase):
         self.assertNotIn('/pricing/', hero)
         self.assertIn('Free 2-month trial', hero)
 
+    def test_the_hero_shows_the_racing_yard_in_3d_on_a_laptop(self):
+        # On a laptop, the yard in 3D is under the headline (your request of 16 December 2026). The page
+        # does not ask for the scene (about 230 KB compressed): js/home_yard.js loads it after the page,
+        # and only on a big screen with WebGL. Until then, and if WebGL fails, a still picture shows.
+        from django.contrib.staticfiles import finders
+
+        html = self.client.get('/').content.decode()
+        hero = html[html.index('aria-labelledby="hero-title"'):html.index('</section>', html.index('hero-title'))]
+        self.assertIn('data-yard-stage data-yard-src="/static/marketing/yard/yard.js?v=', hero)
+        self.assertNotIn('<script src="/static/marketing/yard/yard.js', html)
+        self.assertRegex(hero, r'<source media="\(min-width: 1024px\) and \(min-height: 600px\)" '
+                               r'srcset="/static/marketing/yard/yard-still.webp')
+        self.assertIn('data-band="1" data-theme="page" data-hotspots="0" data-query="0"', hero)
+        # A screen reader hears what the scene shows; the scene itself is one picture.
+        self.assertRegex(hero, r'class="hm-yard-scene" role="img" aria-label="[^"]+"')
+        # It moves for more than 5 seconds, so it has a pause button (WCAG 2.2.2). The scene shows it.
+        self.assertIn('data-yard-play data-label-pause="Pause the animation" data-label-play="Play the animation"',
+                      hero)
+        # The head decides before the first paint, with the same test as js/home_yard.js.
+        self.assertIn("classList.add('yard-3d')", html)
+        self.assertIn("m('(min-width: 1024px) and (min-height: 600px)')", html)
+        self.assertIn('/static/js/home_yard.js', html)
+        for path in ('marketing/yard/yard.js', 'marketing/yard/yard-still.webp', 'js/home_yard.js'):
+            self.assertTrue(finders.find(path), path)
+        # Phones and tablets keep "Location to Horse View".
+        self.assertIn('class="hm-l2h', hero)
+
     def test_the_about_page_tells_how_cgate_started(self):
         from .content import ABOUT
 
