@@ -321,18 +321,26 @@ export function createYard(canvas, opts = {}) {
   if (window.IntersectionObserver) { io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; }); io.observe(canvas); }
 
   // adaptive quality: drop pixel ratio, then AO, then shadow size, when frames are slow
-  let slow = 0, lastT = performance.now();
+  // A computer that draws a frame in 400 ms or more (WebGL with no graphics chip) blocks the page,
+  // and lower quality does not save it: after 4 such frames in a row, stop (yard:slow).
+  // One long frame alone is a pause, a hidden tab or the first frames (shaders), so it does not count.
+  let slow = 0, crawl = 0, lastT = performance.now();
+  const born = lastT;
+  const stopSlow = () => { playing = false; dirty = true; canvas.dispatchEvent(new CustomEvent('yard:slow', { bubbles: true })); };
   const adapt = () => {
     const now = performance.now(), dt = now - lastT; lastT = now;
-    if (dt > 1000) return; // tab was hidden
-    slow = dt > 38 ? slow + 1 : Math.max(0, slow - 1);
+    if (now - born < 1500) return;
+    if (dt > 400) { crawl += 1; if (crawl >= 4) { crawl = 0; stopSlow(); } return; }
+    crawl = 0;
+    // a slow frame counts more when it is slower (a 200 ms frame counts 5)
+    slow = dt > 38 ? slow + Math.min(Math.floor(dt / 38), 8) : Math.max(0, slow - 1);
     if (slow > 45) {
       slow = 0;
       if (prNow > 1.01) { prNow = Math.max(1, prNow - 0.25); renderer.setPixelRatio(prNow); post.composer.setPixelRatio(prNow); post.setSize(W, H); story.setFrame(frame, prNow); }
       else if (post.gtao && post.gtao.enabled) post.gtao.enabled = false;
       else if (renderer.shadowMap.enabled && sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
       // still slow at the lowest quality (no graphics chip): stop on this frame, so the page stays quick (yard:slow)
-      else { playing = false; dirty = true; canvas.dispatchEvent(new CustomEvent('yard:slow', { bubbles: true })); }
+      else stopSlow();
     }
   };
 
