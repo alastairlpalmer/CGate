@@ -891,3 +891,26 @@ html.tl-lock { overflow: hidden; }
 .hm-teal .fy-part b { color: #fff; }
 .hm-teal .fy-part-ic { background: #D9C393; color: #1E4A4C; }
 .hm-teal .fy-board { box-shadow: 0 24px 48px -28px rgb(0 0 0 / .55); }
+
+/* Phones (your request of 16 December 2026: check the day's changes on a phone).
+   - Features: a tile that is turned over grows to the height of its back, so the page scrolls it and there is no
+     small box to scroll inside the tile. The front's words step aside, and the back is in the flow of the tile.
+   - Features: "Become a design partner" is only as tall as its words and its button, with no empty space.
+   - Home, "Better records make better books": in a narrow panel, Juniper's card puts its photo above its name and
+     leaves out "Full livery · Top Field" (as the other cards leave out their second line), so it does not cover
+     Locations and Health; the four jobs are a little wider, so "Bookkeeping" fits in its card. */
+@media (max-width: 639px) {
+    .tl-grid .tl-tile { scroll-margin-top: 5rem; }
+    .tl-grid .tl-tile.is-flipped { height: auto; min-height: 27rem; }
+    .tl-grid .tl-tile.is-flipped :is(.tl-title, .tl-line) { display: none; }
+    .tl-grid .tl-tile.is-flipped .tl-back { position: relative; inset: auto; min-height: 27rem; }
+    .tl-grid .tl-tile.is-flipped .tl-back-body { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+    .tl-grid .tl-tile.is-more { height: auto; }
+    .tl-grid .tl-tile.is-more .tl-more-go { margin-top: 1.5rem; }
+}
+@container (max-width: 440px) {
+    .of-hub { flex-direction: column; gap: 1.2cqw; padding: 2.4cqw 3.6cqw; text-align: center; }
+    .of-hub img { height: 7.5cqw; width: 7.5cqw; }
+    .of-hub span { display: none; }
+    .of-job { width: 22.5cqw; padding-inline: .5cqw; }
+}
