@@ -45,6 +45,8 @@ The deploy does not run this build. This folder has its own `package.json`, so t
 - If the scene cannot start (`yard:error`), the still picture stays.
 - If the computer is too slow, the scene stops on its current frame (`yard:slow`), so the page stays quick. The Play button starts it again.
   "Too slow" is 4 frames in a row of 400 ms or more (WebGL with no graphics chip), or still slow after the scene has lowered its quality.
+- Sharpness: the scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
+  then uses a smaller shadow map, and only then lowers the pixel ratio, because that makes the cards and their text soft.
 - People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
 
 Canvas options on the home page:
@@ -63,9 +65,9 @@ Other options for a test page: `data-t` (start time in seconds), `data-static="1
 
 If the islands change, make the still picture again:
 
-1. Open a test page with a 1920 × 1080 canvas and `data-static="1" data-t="0" data-labels="0" data-theme="page"`.
-2. Take a screenshot of the canvas.
-3. Cut rows 146 to 934 (the band area, 1920 × 788).
-4. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`.
+1. Open a test page with a 1920 × 1080 canvas and `data-static="1" data-t="0" data-labels="0" data-theme="page"`, at a pixel ratio of 2.
+2. Take a screenshot of the canvas (3840 × 2160).
+3. Cut rows 292 to 1868 (the band area, 3840 × 1576).
+4. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`. It is drawn at 2x, so it is sharp on high-density laptop screens.
 
 The still picture must line up with the live scene, because the scene fades in over it.
