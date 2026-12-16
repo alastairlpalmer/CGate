@@ -31,9 +31,6 @@ export function buildSupplier(ctx, pos) {
   const sackM = clay('#efe6d2', { roughness: 0.9 });
   for (const [x, z, y] of [[-0.3, -0.25, 0.27], [0.3, -0.25, 0.27], [-0.3, 0.25, 0.27], [0.3, 0.25, 0.27], [0, 0, 0.53]]) pallet.add(at(mesh(RBOX(0.55, 0.26, 0.45, 0.1, 2), sackM), x, y, z));
   add(isl, pallet, 1.7, 0, 0.6, 0.3);
-  add(isl, P.hayBale(), 1.2, 0.21, -1.5, 0.5);
-  add(isl, P.hayBale(), 1.35, 0.63, -1.45, 0.4);
-  add(isl, P.hayBale(), 2.3, 0.21, -0.9, 1.1);
 
   // the driver with a delivery note
   const driver = person({ shirt: '#f3efe6', jacket: '#e0a33a', pants: '#2f3b4a', boots: '#2a211b', hat: 'beanie', hatColor: '#2f3b4a', mouth: 'line' }, 'offer');

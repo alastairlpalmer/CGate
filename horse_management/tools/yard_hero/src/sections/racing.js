@@ -8,7 +8,7 @@ import * as P from '../props.js';
 
 // Racing yard island (stables, horse walker, vet in the wash bay, farrier, horsebox) and the gallops island,
 // joined by a bridge. Horses: 5 heads over doors, 4 on the walker, 1 with the vet, 1 with the farrier, 1 led, 6 on the gallops.
-const TREE = CG.tree; // sage greens (palette.js)
+const TREE = ['#7f9a87', '#87a18f', '#90a897']; // light sage crowns (the clean style)
 const HEDGE = CG.hedge;
 
 export function buildRacing(ctx) {
@@ -27,7 +27,7 @@ barn.userData.heads.forEach((h) => { h.parent.userData.dynamic = true; });
 barn.userData.heads.forEach((h, i) => updaters.push((t) => { h.userData.J.head.rotation.y = Math.sin(t * 0.5 + i * 1.7) * 0.35; h.userData.J.neck.rotation.x = 1.2 + Math.sin(t * 0.7 + i) * 0.05; }));
 
 // --- horse walker ---
-const walker = add(yard, P.horseWalker(4.2), -9, 0, 7);
+const walker = add(yard, P.horseWalker(4.2, { floor: '#ddd3c0', rail: '#4f6f70' }), -9, 0, 7);
 const spin = walker.userData.spin; spin.userData.dynamic = true;
 const wHorses = [['grey', SILK.sheet], ['chestnut', null], ['bay', SILK.sheet], ['black', null]].map(([coat, rug], i) => {
   const h = horse({ coat, tb: true, halter: '#2b2b2b', rug, rugTrim: SILK.trim, socks: i === 1 ? ['hl'] : [] });
@@ -53,7 +53,7 @@ vet.userData.dynamic = true;
   bag.add(at(mesh(RBOX(0.5, 0.32, 0.28, 0.05, 2), clay('#1f2a36', { roughness: 0.55 })), 0, 0.16, 0));
   bag.add(at(mesh(RBOX(0.14, 0.04, 0.02, 0.005, 1), clay('#e8eef0')), 0, 0.2, 0.145));
   bag.add(at(mesh(RBOX(0.04, 0.14, 0.02, 0.005, 1), clay('#e8eef0')), 0, 0.2, 0.145));
-  add(wb, bag, 1.15, 0.08, 0.75, -0.4);
+  void bag; // the clean style leaves the small props out
   updaters.push((t) => { washed.userData.J.tail.rotation.z = 0.25 * Math.sin(t * 1.3); washed.userData.J.head.rotation.y = 0.12 * Math.sin(t * 0.5); });
 }
 
@@ -63,8 +63,6 @@ const shod = add(fa, horse({ coat: 'chestnut', tb: true, halter: SILK.trim, blaz
 shod.userData.dynamic = true;
 const farrier = add(fa, person({ shirt: '#6a7c8c', apron: '#7a4b2c', pants: '#3a3a3a', hat: 'cap', hatColor: '#2d3b4a', beard: true, hair: '#5b4636' }, 'farrier'), 0.38, 0, 0.98, Math.PI + 0.25);
 farrier.userData.dynamic = true;
-add(fa, P.anvil(), 1.7, 0, 0.3);
-add(fa, P.toolbox(), 1.6, 0, 1.4, 0.4);
 updaters.push((t) => { shod.userData.J.tail.rotation.z = 0.3 * Math.sin(t * 1.1 + 1); shod.userData.J.head.rotation.y = 0.15 * Math.sin(t * 0.6); });
 
 // --- groom leading a horse in hand around the yard ---
@@ -90,8 +88,6 @@ add(yard, P.roundTree(0.95, TREE[0]), -14.2, 0, -10.2);
 add(yard, P.roundTree(1.05, TREE[1]), 14.1, 0, -10.2);
 add(yard, P.roundTree(0.8, TREE[2]), -14.5, 0, 1.1);
 add(yard, P.roundTree(0.75, TREE[0]), 14.3, 0, 0.6);
-add(yard, P.hedge(5.2, 0.9, 0.8, HEDGE), -1.6, 0, 10.9);
-add(yard, P.hedge(4.2, 0.9, 0.8, HEDGE), 6.6, 0, 10.9);
 
 // ======================================================
 // ISLAND 2: GALLOPS (uphill all-weather strip, horses canter up and walk back)
@@ -106,7 +102,6 @@ for (const x of [-14, -7, 0, 7, 14]) add(gal, P.furlongPost('#f7f7f2', BRAND.tea
 
 // trainer with binoculars and an owner watching the work
 const trainer = add(gal, person({ shirt: '#e9e4d8', jacket: '#3c4a3e', pants: '#c9b79a', boots: '#4a3426', hat: 'cap', hatColor: '#6b5a45', mouth: 'line' }, 'binoculars'), 4.6, 0, -4.45, -0.55);
-trainer.userData.J.head.add(at(P.binoculars(), 0, 0.02, 0.1));
 const owner = add(gal, person({ shirt: '#ececec', jacket: '#22304a', pants: '#2b2f38', boots: '#2a211b', hair: '#9a948c', mouth: 'smile' }, { ...POSES.point, shR: [-1.45, 0, -0.55], neck: [0, -0.45, 0] }), 5.6, 0, -4.7, -0.35);
 trainer.userData.dynamic = true; owner.userData.dynamic = true;
 updaters.push((t) => { trainer.rotation.y = -0.55 + 0.25 * Math.sin(t * 0.21); });

@@ -16,6 +16,7 @@ import { buildSupplier } from './sections/supplier.js';
 import { makeFlow } from './sections/flows.js';
 import { makeStory, buildStory, STORY_T } from './story.js';
 import { makeComposer } from './post.js';
+import { cleanStyle, CLEAN } from './style.js';
 import { bakeStatic, bakeRigid } from './bake.js';
 
 // App colours (from the EquiTab site): teal, green, mint, lime
@@ -197,6 +198,12 @@ export function createYard(canvas, opts = {}) {
     });
   }
   let labelsOn = opts.labels !== false;
+
+  // the clean product style: flat matte colours, calmer greens and browns (style.js)
+  if (opts.style !== 'detail') {
+    cleanStyle(world);
+    lawnM.color.set(CLEAN.lawn); gallopM.color.set(CLEAN.gallop); gravelM.color.set(CLEAN.gravel);
+  }
 
   // ======================================================
   // merge static meshes (far fewer draw calls)

@@ -12,6 +12,7 @@ function toTex(c, repeat = true, srgb = true) {
   if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
   t.needsUpdate = true;
+  if (repeat) t.userData.world = true; // a painted, tiled world surface (style.js may replace it with a flat colour)
   return t;
 }
 
@@ -134,7 +135,7 @@ export function blobTexture() {
 // Page themes. bg: centre, middle, edge (sRGB, drawn after tone mapping). rim: glow lines. side: island side walls.
 export const THEMES = {
   // C-Gate colours (palette.js): white page with sage dots, ivory island sides, sage rims, Deep Teal flows
-  white: { bg: ['#ffffff', '#fdfdfb', '#f4f5f1'], dot: [30 / 255, 74 / 255, 76 / 255, 0.06], vig: 0, rim: '#9fb5aa', rimGlow: 1.0, ring: '#28595A', ringOpacity: 0.22, sky: '#eef2ef', fill: '#eae9e2', side: '#f5f3eb', flow: '#28595A', packet: '#1E4A4C', shadow: 0.18 },
+  white: { bg: ['#ffffff', '#fdfdfb', '#f4f5f1'], dot: [30 / 255, 74 / 255, 76 / 255, 0.06], vig: 0, rim: '#9fb5aa', rimGlow: 1.0, ring: '#28595A', ringOpacity: 0.22, sky: '#eef2ef', fill: '#eae9e2', side: '#f5f3eb', flow: '#28595A', packet: '#1E4A4C', shadow: 0.06 },
   teal: { bg: ['#336a6b', '#28595A', '#1E4A4C'], dot: [169 / 255, 188 / 255, 178 / 255, 0.12], vig: 0, rim: '#A9BCB2', rimGlow: 1.2, ring: '#A9BCB2', ringOpacity: 0.45, sky: '#dfe7e3', fill: '#e2e6e0', side: '#f5f3eb', flow: '#A9BCB2', packet: '#D9C393', shadow: 0.34 },
 };
 THEMES.light = THEMES.white; // old name

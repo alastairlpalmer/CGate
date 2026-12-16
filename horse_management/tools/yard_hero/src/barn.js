@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { clay, mesh, at, rot, scl, CYL, RBOX, SBOX, boxUV } from './util.js';
-import { wallTexture, paverTexture, signTexture } from './textures.js';
 import { makeHorse, poseHorse } from './horse.js';
 
 // L-shaped shed-row barn, after the reference photo:
@@ -14,19 +13,17 @@ export function makeBarn(P = {}) {
   const A = { x0: -8.5, z: -6 };          // wing A ridge along x at z=-6
   const B = { x: 6, z1: 4.5 };              // wing B ridge along z at x=6
 
-  const wallTex = wallTexture(); wallTex.repeat.set(1 / 1.6, 1 / 1.6);
-  const wallM = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.8, color: '#ffffff' });
-  const paveTex = paverTexture(); paveTex.repeat.set(1 / 1.3, 1 / 1.3);
-  const paveM = new THREE.MeshStandardMaterial({ map: paveTex, roughness: 0.85 });
-  const roofM = clay('#7f8d96', { roughness: 0.42, metalness: 0.35 });
-  const seamM = clay('#8f9da6', { roughness: 0.38, metalness: 0.4 });
-  const trimM = clay('#6d7a83', { roughness: 0.5, metalness: 0.3 });
-  const postM = clay('#cdb595', { roughness: 0.6 });
-  const doorM = clay('#5b3a26', { roughness: 0.7 });
-  const doorFrameM = clay('#3e2a1d', { roughness: 0.7 });
-  const darkM = clay('#191512', { roughness: 0.9 });
-  const glassM = clay('#2b3a44', { roughness: 0.15, metalness: 0.3 });
-  const baseM = clay('#a88b6a', { roughness: 0.85 });
+  // the clean product style: flat matte colours, no textures (ivory walls, a slate teal roof, teal doors)
+  const wallM = clay('#f1ece1', { roughness: 0.9 });
+  const paveM = clay('#e2d8c4', { roughness: 0.95 });
+  const roofM = clay('#6f8487', { roughness: 0.8 });
+  const trimM = clay('#5f7477', { roughness: 0.8 });
+  const postM = clay('#e6ddcb', { roughness: 0.85 });
+  const doorM = clay('#3d5c5d', { roughness: 0.8 });
+  const doorFrameM = clay('#2f4a4b', { roughness: 0.8 });
+  const darkM = clay('#26302f', { roughness: 0.9 });
+  const glassM = clay('#3a4b52', { roughness: 0.4 });
+  const baseM = clay('#d8ccb4', { roughness: 0.9 });
 
   const box = (w, h, d, m, x, y, z) => {
     const geo = new THREE.BoxGeometry(w, h, d); geo.translate(x, y, z);
@@ -71,14 +68,6 @@ export function makeBarn(P = {}) {
       const sheet = mesh(new THREE.BoxGeometry(len, 0.08, slopeLen), roofM);
       sheet.position.set(0, 0, slopeLen / 2);
       plane.add(sheet);
-      // standing seams
-      const n = Math.floor(len / 0.42);
-      const seamGeo = new THREE.BoxGeometry(0.035, 0.05, slopeLen);
-      const inst = new THREE.InstancedMesh(seamGeo, seamM, n);
-      const m4 = new THREE.Matrix4();
-      for (let i = 0; i < n; i++) { m4.makeTranslation(-len / 2 + 0.21 + i * 0.42, 0.06, slopeLen / 2); inst.setMatrixAt(i, m4); }
-      inst.castShadow = true; inst.receiveShadow = true;
-      plane.add(inst);
       // fascia at the eave
       const fas = mesh(new THREE.BoxGeometry(len + 0.06, 0.16, 0.06), trimM);
       fas.position.set(0, -0.04, slopeLen); plane.add(fas);
@@ -159,8 +148,6 @@ export function makeBarn(P = {}) {
     const d = new THREE.Group();
     d.add(at(mesh(new THREE.BoxGeometry(1.1, 2.2, 0.06), doorFrameM), 0, 1.18, 0));
     d.add(at(mesh(new THREE.BoxGeometry(0.96, 2.04, 0.08), clay('#6e4a30')), 0, 1.1, 0.02));
-    const s = mesh(new THREE.PlaneGeometry(0.9, 0.28), new THREE.MeshStandardMaterial({ map: signTexture('TACK ROOM', { w: 512, h: 160, font: 'bold 76px Arial, Helvetica, sans-serif' }), roughness: 0.6 }));
-    s.position.set(0, 2.42, 0.05); d.add(s);
     d.position.set(blockB.x0 - 0.03, 0.08, blockA.z0 + 0.95); d.rotation.y = -Math.PI / 2;
     g.add(d);
   }
@@ -178,11 +165,6 @@ export function makeBarn(P = {}) {
   win(A.x0 - 0.03, 1.9, A.z, -Math.PI / 2);
   win(B.x, 1.9, B.z1 + 0.03, 0);
 
-  // stables sign on wing B gable end
-  {
-    const s = mesh(new THREE.BoxGeometry(2.0, 0.5, 0.06), new THREE.MeshStandardMaterial({ map: signTexture('STABLES', { bg: '#3b2a1f', fg: '#f3e6c8', border: '#e6d3ad', font: 'bold 96px Georgia, serif' }), roughness: 0.6 }));
-    s.position.set(B.x, wallTop + 0.42, B.z1 + 0.09); g.add(s);
-  }
 
   // mini-split AC unit on wing A west wall
   {

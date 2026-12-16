@@ -35,9 +35,6 @@ export function buildOffice(ctx, pos) {
   const tv = P.wallScreen(wallScreenTexture(), 3.0); tv.position.set(2.4, 1.55, zb + th / 2 + 0.04); isl.add(tv);
   // low cabinet on the right wall with a plant and race trophies
   isl.add(at(mesh(RBOX(0.55, 0.85, 3.2, 0.04, 1), clay('#eeeeea', { roughness: 0.6 })), xr - 0.4, 0.425, 0.2));
-  add(isl, P.trophy(), xr - 0.4, 0.85, -0.6);
-  add(isl, P.trophy(), xr - 0.4, 0.85, 0.0).scale.setScalar(0.8);
-  add(isl, P.pottedPlant(0.55), xr - 0.4, 0.85, 1.3);
   add(isl, P.pottedPlant(1.15), W / 2 - 2.0, 0, -D / 2 + 1.9);
   add(isl, P.pottedPlant(1.0), -W / 2 + 1.6, 0, D / 2 - 1.6);
 
@@ -49,7 +46,6 @@ export function buildOffice(ctx, pos) {
     isl.add(at(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 10), clay('#1E4A4C')), mx, 0.37, mz));
     isl.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 24), clay('#1E4A4C')), mx, 0.015, mz));
     for (const a of [0.6, 2.4, 4.3]) add(isl, P.officeChair('#4F7270'), mx + Math.sin(a) * 1.0, 0, mz + Math.cos(a) * 1.0, a + Math.PI);
-    add(isl, P.mug('#D9C393'), mx + 0.2, 0.765, mz - 0.1);
   }
 
   // ---- bench desk with five people typing ----
@@ -70,7 +66,6 @@ export function buildOffice(ctx, pos) {
     p.userData.dynamic = true;
     const lap = P.laptop(officeScreenTexture(i), { body: i === 3 ? '#9aa3a8' : '#cfd3d6' });
     add(isl, lap, dx + s.x, 0.75, dz + s.side * 0.33, yaw);
-    add(isl, P.mug(i % 2 ? '#D9C393' : '#f2f2ee'), dx + s.x + 0.4, 0.75, dz + s.side * 0.5);
     return { p, i };
   });
   updaters.push((t) => {

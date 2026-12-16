@@ -24,6 +24,7 @@ function readOpts(c) {
   if (get('preserve') === '1') o.preserve = true;
   if (get('cam')) o.cam = get('cam').split(',').map(Number);
   if (get('theme')) o.theme = get('theme');
+  if (get('style')) o.style = get('style'); // 'detail': the old textured look (style.js)
   if (get('zoom') === '0') o.zoom = false;
   if (get('pan') === '0') o.pan = false;
   if (get('spin') === '1') o.spin = true;

@@ -390,10 +390,10 @@ export function hedge(len = 4, h = 0.9, d = 0.8, color = '#56705c') {
 // round, tidy tree (yard/parkland)
 export function roundTree(s = 1, color = '#5c7a62') {
   const g = new THREE.Group();
-  g.add(at(mesh(CYL(0.13 * s, 0.2 * s, 1.9 * s, 10), clay('#6b4a33', { roughness: 0.9 })), 0, 0.95 * s, 0));
-  const m = clay(color, { roughness: 0.9, flat: true });
-  g.add(at(scl(mesh(new THREE.IcosahedronGeometry(1.35 * s, 2), m), 1, 1.1, 1), 0, 2.9 * s, 0));
-  g.add(at(mesh(new THREE.IcosahedronGeometry(0.8 * s, 1), m), 0.7 * s, 2.5 * s, 0.4 * s));
+  // the clean style: one smooth matte crown on a slim trunk
+  g.add(at(mesh(CYL(0.1 * s, 0.14 * s, 1.9 * s, 12), clay('#7d7266', { roughness: 0.9 })), 0, 0.95 * s, 0));
+  const m = clay(color, { roughness: 0.92 });
+  g.add(at(scl(mesh(new THREE.SphereGeometry(1.3 * s, 32, 20), m), 1, 1.12, 1), 0, 2.85 * s, 0));
   return g;
 }
 
