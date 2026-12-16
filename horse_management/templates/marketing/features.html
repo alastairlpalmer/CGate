@@ -4,8 +4,8 @@
 The Features page, /features/ (marketing.views.features; your request of
 15 December 2026: one page, in the tile design of Home). Every part of
 Cgate as a tile (_tile.html) that opens its demo over the page
-(_tile_overlay.html), in four parts: Yard, Office, For everyone and Coming
-soon. Each tile folds over to show what is in it (_tile.html, its "back";
+(_tile_overlay.html), in three parts: Yard and Office, six tiles each, and
+Coming soon (your request of 16 December 2026). Each tile folds over to show what is in it (_tile.html, its "back";
 your request of 16 December 2026), and Coming soon ends with a tile for
 design partners. The old pages
 /features/yard/, /features/manage/ and /features/office/ come here, to
@@ -28,7 +28,7 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
 
 <div class="tl fe" data-tl data-tl-css="{% static_v 'css/demos.css' %}">
     {% for part in parts %}
-    <section id="{{ part.key }}" class="fe-part{% if part.key == 'office' or part.key == 'everyone' %} is-alt{% endif %}" aria-labelledby="fe-{{ part.key }}-title">
+    <section id="{{ part.key }}" class="fe-part{% if part.key == 'office' %} is-alt{% endif %}" aria-labelledby="fe-{{ part.key }}-title">
         <div class="mk-container">
             <p class="fe-eyebrow">{{ part.name }}</p>
             <h2 id="fe-{{ part.key }}-title" class="mk-h2 fe-h2">{{ part.line }}</h2>
@@ -44,7 +44,6 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
             </ul>
         </div>
     </section>
-    {% if part.key == 'office' %}{% include "marketing/_owner_view.html" %}{% endif %}
     {% endfor %}
     {% include "marketing/_tile_overlay.html" %}
 </div>

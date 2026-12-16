@@ -1,0 +1,69 @@
+{% comment %}
+"Payment portal" (the Payment portal tile on the Features page; your request
+of 16 December 2026, from the partner's owner page). On the left, the yard's
+invoices for the month; on the right, Helen Marsh's own page on her phone:
+her December bill so far, a notice for a new vet visit with her share, every
+cost, then Pay now and Apple Pay or Direct Debit. Her bill goes from Sent to
+Viewed to Paid in the yard's list. Every name is invented (content.SD_PORTAL).
+The steps (content.SCROLL_DEMOS) are classes on the figure: notice,
+at-costs, viewed, at-pay, paying, paid, toast. Needs "sd_portal".
+{% endcomment %}
+{% with p=sd_portal %}
+<div class="sd-screen sdp" data-sd-screen>
+    {# ── The yard's side: this month's invoices ── #}
+    <div class="sdp-yard">
+        <p class="sdp-yhead"><b>Invoices</b><span>{{ p.month }}, {{ p.yard }}</span></p>
+        <p class="sdp-row is-head"><span>Invoice</span><span>Owner</span><span>Amount</span><span>State</span></p>
+        <p class="sdp-row is-hers"><span>{{ p.number }}</span><span>{{ p.name }}</span><span>{{ p.total }}</span>
+            <span class="sdp-state"><i class="is-sent">Sent</i><i class="is-viewed">Viewed</i><i class="is-paid">Paid</i></span></p>
+        {% for number, owner, amount, state in p.others %}
+        <p class="sdp-row"><span>{{ number }}</span><span>{{ owner }}</span><span>{{ amount }}</span>
+            <span class="sdp-state"><i class="is-{{ state|lower }} is-shown">{{ state }}</i></span></p>
+        {% endfor %}
+        <p class="sdp-toast">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}{{ p.name }} paid {{ p.number }} by Apple Pay. Marked paid.</p>
+    </div>
+
+    {# ── The owner's side: her own page, on her phone ── #}
+    <div class="sdp-phone">
+        <div class="sdp-app">
+            <p class="sdp-top"><span>{% include "marketing/_mark.html" with cls="h-5 w-5" %}<b>{{ p.yard }}</b></span><i>{{ p.initials }}</i></p>
+            <p class="sdp-hello"><small>Your page</small>Hello {{ p.owner }}</p>
+            <div class="sdp-bill">
+                <p class="sdp-bill-l"><span class="sdp-due">Your {{ p.month }} bill</span><span class="sdp-done">Paid, thank you</span></p>
+                <p class="sdp-bill-t">{{ p.total }}</p>
+                <p class="sdp-bill-s"><span class="sdp-due">Due {{ p.due }}</span><span class="sdp-done">Paid by Apple Pay today</span></p>
+                <p class="sdp-bill-h"><span>{{ p.horse }}<small>Your share {{ p.share }}</small></span><b>{{ p.total }}</b></p>
+                <p class="sdp-btns"><i data-sd-at="costs">See every cost</i><i class="is-pay sdp-due" data-sd-at="pay-now">Pay now</i></p>
+            </div>
+            <div class="sdp-notice">
+                <b>New cost: {{ p.notice.what }}</b>
+                <span>{{ p.horse }}, {{ p.notice.when }}. {{ p.notice.full }} in full, your share {{ p.notice.share }}.</span>
+            </div>
+            <div class="sdp-horses">
+                <p><b>Your horses</b></p>
+                <p class="sdp-horse"><span>{{ p.horse }}<small>Full livery, {{ p.yard }}. Your share {{ p.share }}</small></span><b>{{ p.total }}</b></p>
+            </div>
+            <p class="sdp-tabs"><i class="is-on">Home</i><i>Costs</i><i>Horses</i><i>Bills</i></p>
+
+            {# Every cost, over the page #}
+            <div class="sdp-sheet sdp-costs">
+                <p class="sdp-sh">Every cost, {{ p.month }}</p>
+                {% for what, when, amount in p.lines %}
+                <p class="sdp-line"><span>{{ what }}<small>{{ when }}, your share</small></span><b>{{ amount }}</b></p>
+                {% endfor %}
+                <p class="sdp-line is-total"><span>Total</span><b>{{ p.total }}</b></p>
+            </div>
+
+            {# Pay, over the page #}
+            <div class="sdp-sheet sdp-pay">
+                <p class="sdp-sh">Pay {{ p.total }}</p>
+                <p class="sdp-paysub">{{ p.number }}, {{ p.yard }}</p>
+                <p class="sdp-apple" data-sd-at="apple"><span class="sdp-spin"></span><span class="sdp-apple-w">Pay with Apple Pay</span></p>
+                <p class="sdp-dd">Set up Direct Debit</p>
+                <p class="sdp-paynote">From the payment link in your bill.</p>
+            </div>
+        </div>
+    </div>
+    <span class="sd-pointer" data-sd-pointer><svg viewBox="0 0 24 24" width="48" height="48"><path d="M4 2.5 19.5 13l-7 1.2-3.8 6.3z" fill="#2A3435" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+</div>
+{% endwith %}

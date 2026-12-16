@@ -1,0 +1,42 @@
+{% comment %}
+"Accounts and tax" (the Accounts and tax tile on the Features page; your
+request of 16 December 2026): the service add-on, as a year of an example
+yard's books. On the left, a graph of the money in from invoices (bars)
+and the costs (a line), which grows month by month; a VAT return is filed
+at the end of each quarter. On the right, what our team does (content.
+FINANCES), ticked month by month. The graph has no figures: its shape is an
+example (content.sd_accounts). The steps (content.SCROLL_DEMOS) are classes
+on the figure: m1 to m12, then done. Needs "sd_accounts".
+{% endcomment %}
+{% with a=sd_accounts %}
+<div class="sd-screen sda" data-sd-screen>
+    <p class="sda-top"><span>{% include "marketing/_mark.html" with cls="h-6 w-6" %}<b>Your books</b><small>Hill Farm, kept by the Cgate finance team</small></span>
+        <span class="sda-now">{% for m in a.months %}<i class="sda-now-{{ m.n }}">{{ m.name }}</i>{% endfor %}<i class="sda-now-done">Year end</i></span></p>
+
+    <div class="sda-graph">
+        <p class="sda-gh"><b>Money in and out</b><span><i class="is-in"></i>In, from invoices<i class="is-out"></i>Costs</span></p>
+        <div class="sda-plot">
+            {% for m in a.months %}
+            <div class="sda-col sda-c{{ m.n }}">
+                <i class="sda-bar" style="--h: {{ m.in }}"></i>
+                {% if m.vat %}<span class="sda-vat">VAT filed</span>{% endif %}
+                <small>{{ m.name }}</small>
+            </div>
+            {% endfor %}
+            <svg class="sda-line" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true"><path d="{{ a.line }}"/></svg>
+        </div>
+        <p class="sda-end">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}Year-end accounts and tax return filed</p>
+    </div>
+
+    <div class="sda-year">
+        <p class="sda-yh">{{ a.head }}</p>
+        <p class="sda-letters">{% for l in a.letters %}<i>{{ l }}</i>{% endfor %}</p>
+        {% for job in a.jobs %}
+        <div class="sda-job">
+            <p><b>{{ job.name }}</b><small>{{ job.often }}</small></p>
+            <p class="sda-cells">{% for cell in job.cells %}<i class="sda-cell{% if cell.on %} is-on sda-k{{ cell.n }}{% endif %}">{% if cell.on %}{% include "marketing/_icon.html" with name="check" cls="sda-tick" %}{% endif %}</i>{% endfor %}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endwith %}

@@ -54,6 +54,7 @@ def _demos(today):
         'sd_horses': content.SD_HORSES, 'sd_locations': content.SD_LOCATIONS, 'sd_office': content.SD_OFFICE,
         'sd_health': content.SD_HEALTH, 'sd_notes': content.SD_NOTES, 'updates_silks': demo.owner_silks(),
         'sd_today': today, 'sd_feed': demo.feed(today), 'sd_rota': demo.rota(today), 'sd_tags': demo.door_tags(today),
+        'sd_portal': content.SD_PORTAL, 'sd_accounts': content.sd_accounts(),
     }
 
 
@@ -114,8 +115,8 @@ def _tile_back(key):
     """The back of a tile on the Features page: its feature groups (content.
     FEATURE_DETAILS), each with its points and its example sheet, if it has one
     (content.FEATURE_VISUALS), and their help guides, once each.
-    Door tags, Never miss a thing, Training and Breeding have no group: they
-    show their own points or line."""
+    Door tags, Never miss a thing, Payment portal, Accounts and tax, Training
+    and Breeding have no group: they show their own points or line."""
     groups = {group['key']: group for group in content.GROUPS}
     if key in content.FEATURE_DETAILS:
         shown = [{**groups[name], 'visual': content.FEATURE_VISUALS.get(name)}
@@ -124,6 +125,13 @@ def _tile_back(key):
         return {'groups': shown, 'guides': [guide for guide in map(help_centre.guide, slugs) if guide]}
     if key == 'doortags':
         return {'groups': [{'title': content.DOOR_TAG['title'], 'points': content.DOOR_TAG['points']}], 'guides': []}
+    if key == 'portal':
+        return {'groups': [{'title': content.FEATURE_TILES['portal']['title'], **content.PORTAL}], 'guides': []}
+    if key == 'accounts':
+        jobs = [f'{name}: {often.lower()}' for name, often, _months in content.FINANCES['jobs']]
+        return {'groups': [{'title': content.FEATURE_TILES['accounts']['title'], 'line': content.ACCOUNTS['line'],
+                            'points': jobs}], 'guides': [],
+                'link': {'href': f"{reverse('marketing:contact')}?topic=finances", 'title': content.ACCOUNTS['link']}}
     if key == 'notifications':
         demo = next(demo for demo in content.SCROLL_DEMOS if demo['key'] == key)
         return {'groups': [{'title': demo['title'], 'line': demo['line'], 'points': []}],
@@ -148,7 +156,7 @@ def features(request):
     topics = [{'slug': slug, 'heading': topic['heading']} for slug, topic in content.TOPIC_PAGES.items()]
     response = render(request, 'marketing/features.html', {
         'page': 'features', 'features': page, 'parts': parts,
-        'partner': content.PARTNER, 'ov': content.OWNER_VIEW, 'topics': topics, **_demos(timezone.localdate()),
+        'partner': content.PARTNER, 'topics': topics, **_demos(timezone.localdate()),
         'og_image': page['og_image'], 'og_image_alt': page['og_image_alt'],
     })
     return response
