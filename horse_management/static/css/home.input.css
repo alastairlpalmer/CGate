@@ -761,7 +761,7 @@ html.tl-lock { overflow: hidden; }
 .fy-part li { display: flex; align-items: flex-start; gap: .625rem; }
 .fy-part-ic { flex: none; margin-top: .1875rem; display: inline-flex; height: 1.125rem; width: 1.125rem; border-radius: 999px; background: #EEE5CF; padding: .1875rem; color: #1E4A4C; }
 
-.fy { --fy-name: 15rem; --fy-row: 3.25rem; --fy-cell: 1.5rem; --fy-time: 4s; }
+.fy { --fy-name: 14rem; --fy-row: 3.25rem; --fy-cell: 1.5rem; --fy-time: 4s; }
 .fy-board { border-radius: 1rem; padding: 1.25rem 1.5rem 1.5rem; background: linear-gradient(165deg, #F1EFE7 0%, #E6E7DF 100%); box-shadow: inset 0 0 0 1px rgb(42 52 53 / .06); }
 .fy-row { display: grid; grid-template-columns: var(--fy-name) minmax(0, 1fr); align-items: center; height: var(--fy-row); }
 .fy-row + .fy-row { box-shadow: inset 0 1px 0 rgb(42 52 53 / .07); }
@@ -773,7 +773,7 @@ html.tl-lock { overflow: hidden; }
 .fy-track { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; justify-items: center; }
 .fy-body { position: relative; }
 .fy-cell { position: relative; display: block; height: 5px; width: 5px; border-radius: 999px; background: rgb(42 52 53 / .14); }
-.fy-cell.is-on { display: flex; height: var(--fy-cell); width: var(--fy-cell); align-items: center; justify-content: center; border-radius: .4375rem; background: #1E4A4C; color: #fff; }
+.fy-cell.is-on { display: flex; height: auto; width: min(var(--fy-cell), calc(100% - 4px)); aspect-ratio: 1; align-items: center; justify-content: center; border-radius: .4375rem; background: #1E4A4C; color: #fff; }
 .fy-row:last-child .fy-cell.is-on { background: #D9C393; color: #1E4A4C; }
 .fy-tick { height: 62%; width: 62%; }
 /* The line: from the start of the track to its end. */
@@ -792,7 +792,7 @@ html.tl-lock { overflow: hidden; }
     100% { left: 100%; opacity: 0; }
 }
 @media (max-width: 639px) {
-    .fy { --fy-name: 8.75rem; --fy-row: 3.5rem; --fy-cell: .9375rem; }
+    .fy { --fy-name: 7.5rem; --fy-row: 3.5rem; --fy-cell: 1rem; }
     .fy-board { padding: 1rem .875rem 1.125rem; }
     .fy-name { padding-right: .5rem; }
     .fy-name b { font-size: .8125rem; }
@@ -800,4 +800,5 @@ html.tl-lock { overflow: hidden; }
     .fy-cell.is-on { border-radius: .3125rem; }
     .fy-row.is-head { font-size: .625rem; }
 }
+@media (min-width: 1024px) and (max-width: 1279px) { .fy { --fy-name: 10.5rem; } .fy-board { padding-inline: 1.125rem; } }
 @media (prefers-reduced-motion: reduce) { .fy-line { display: none; } }
