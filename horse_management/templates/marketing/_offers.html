@@ -10,8 +10,10 @@ a title and one line under it:
 A line joins the CRM's Invoices node to the paid invoices in Finances,
 across the gap (one above the other on a phone: a short line down between
 them). Under the panels, three results, in the order the flow reaches them.
-On hover or keyboard focus anywhere in the flow, it plays once, about 3
-seconds: the CRM's lines, then across the bridge, then the books and each
+On a wide screen the scroll plays it (16 December 2026): the section stays
+in place under the header while the page scrolls, and the scroll moves
+the flow on or back (js/marketing.js). Elsewhere, on hover or keyboard
+focus anywhere in the flow, it plays once, about 3 seconds: the CRM's lines, then across the bridge, then the books and each
 job; each result lights up as the flow reaches it (home.input.css, "Two
 ways we help"). On a phone, with no hover, it plays once when it comes into
 view (js/marketing.js). With less motion asked for, nothing moves. The
@@ -41,7 +43,7 @@ and the results say it in words. Words and positions: content.OFFERS.
                 {% with crm=offers.crm %}
                 <article class="of-tile is-crm">
                     <div class="of-panel" aria-hidden="true">
-                        <svg class="of-lines" viewBox="0 0 100 100" focusable="false">
+                        <svg class="of-lines" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
                             {% for node in crm.nodes %}<path class="of-wire" d="{{ node.path }}"/>{% endfor %}
                             <path class="of-wire is-bridge" d="{{ crm.out }}"/>
                             {% for node in crm.nodes %}<path class="of-pulse" d="{{ node.path }}" pathLength="1" style="--n: {{ node.n }}"/>{% endfor %}
@@ -69,7 +71,7 @@ and the results say it in words. Words and positions: content.OFFERS.
                 {% with fin=offers.finances %}
                 <article class="of-tile is-fin">
                     <div class="of-panel" aria-hidden="true">
-                        <svg class="of-lines" viewBox="0 0 100 100" focusable="false">
+                        <svg class="of-lines" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
                             <path class="of-wire is-bridge" d="{{ fin.in }}"/>
                             <path class="of-wire" d="{{ fin.feed }}"/>
                             {% for node in fin.nodes %}<path class="of-wire" d="{{ node.path }}"/>{% endfor %}
