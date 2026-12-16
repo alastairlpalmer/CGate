@@ -687,15 +687,27 @@ html.tl-lock { overflow: hidden; }
 @media (min-width: 1024px) { .fe-part:first-child { padding-top: 2.75rem; } }
 .fe-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #A0522D; }
 .fe-h2 { margin-top: .375rem; max-width: 40rem; }
-/* The back of a tile (_tile.html, "back"; your request of 16 December 2026): "What's in it" folds a sheet in
-   the tile's colour down over the tile, from its top edge, with the tile's feature groups and their guides. It
-   shows only with the script (.is-ready). A long back scrolls inside the tile. */
+/* The back of a tile (_tile.html, "back"; your request of 16 December 2026): a sheet in the tile's colour, with
+   the tile's feature groups and their guides. It shows only with the script (.is-ready). A long back scrolls
+   inside the tile.
+   The way in (your request of 16 December 2026, in place of the "What's in it" button): the tile's bottom right
+   corner is folded over, like a page, with "What's in it" on the fold. The part of the corner that is folded
+   away shows the page behind the tile (--tl-page). A pointer that rests on the corner opens the fold a little
+   more and turns the tile over (js/marketing.js); a tap, a click, Enter or Space does the same. The tile turns
+   from that corner. */
+.tl-grid { --tl-page: #fff; }
+.fe-part.is-alt .tl-grid { --tl-page: #F5F3EB; }
 .tl-flip { display: none; }
-.tl.is-ready .tl-flip { position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 3; display: inline-flex; min-height: 2.25rem; align-items: center; border-radius: 99px; background: var(--tint); padding: 0 .875rem; font-size: .875rem; font-weight: 600; color: #fff; box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .35); }
-.tl-flip:hover { box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5), inset 0 0 0 1.5px #fff; }
-.tl-flip:focus-visible, .tl-back-close:focus-visible, .tl-back-guide:focus-visible, .tl-back-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
-.tl-back { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; border-radius: inherit; background: var(--tint); color: #fff; transform-origin: 50% 0; transform: perspective(1600px) rotateX(-90deg); visibility: hidden; transition: transform .5s cubic-bezier(.3, 0, .2, 1), visibility 0s .5s; }
-.tl-tile.is-flipped .tl-back { transform: perspective(1600px) rotateX(0); visibility: visible; transition: transform .5s cubic-bezier(.3, 0, .2, 1), visibility 0s; }
+.tl.is-ready .tl-flip { --ear: 5.75rem; position: absolute; right: 0; bottom: 0; z-index: 3; display: block; height: var(--ear); width: var(--ear); background: linear-gradient(to top left, var(--tl-page) 50%, transparent 50%); cursor: pointer; transition: height .25s cubic-bezier(.3, 0, .2, 1), width .25s cubic-bezier(.3, 0, .2, 1); }
+.tl.is-ready .tl-flip:hover, .tl.is-ready .tl-flip:focus-visible { --ear: 6.75rem; }
+.tl-ear { position: absolute; inset: 0; filter: drop-shadow(-3px -3px 5px rgb(0 0 0 / .35)); pointer-events: none; }
+.tl-ear-flap { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(to bottom right, #FBFAF6 10%, #F1EDE2 55%, #DCD4C1 100%); }
+.tl-ear-text { position: absolute; left: 36%; top: 36%; translate: -50% -50%; rotate: -45deg; font-size: .75rem; font-weight: 700; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #1E4A4C; }
+.tl-flip:focus-visible { outline: none; }
+.tl-flip:focus-visible .tl-ear-flap { box-shadow: inset 0 0 0 3px #A0522D; }
+.tl-back-close:focus-visible, .tl-back-guide:focus-visible, .tl-back-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
+.tl-back { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; border-radius: inherit; background: var(--tint); color: #fff; transform-origin: 0 0; transform: perspective(1800px) rotate3d(1, -1, 0, 90deg); visibility: hidden; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s .55s; }
+.tl-tile.is-flipped .tl-back { transform: perspective(1800px) rotate3d(1, -1, 0, 0deg); visibility: visible; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s; }
 .tl-back:focus { outline: none; }
 .tl-back-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: 1.25rem 1rem 0 1.5rem; }
 .tl-back-title { padding-top: .25rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.375rem; font-weight: 600; line-height: 1.15; }
@@ -716,7 +728,7 @@ html.tl-lock { overflow: hidden; }
 .tl-back-foot { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }
 .tl-back-go { display: inline-flex; min-height: 2.5rem; align-items: center; border-radius: 99px; background: #fff; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #2A3435; }
 .tl-back-go:hover { background: #F5F3EB; }
-@media (prefers-reduced-motion: reduce) { .tl-back, .tl-tile.is-flipped .tl-back { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-back, .tl-tile.is-flipped .tl-back, .tl.is-ready .tl-flip { transition: none; } }
 /* Coming soon ends with a tile for design partners (features.html). */
 .fe-partner .tl-line { max-width: none; }
 
@@ -849,3 +861,33 @@ html.tl-lock { overflow: hidden; }
 .fv-tick { display: inline-flex; height: 1.125rem; width: 1.125rem; border-radius: 99px; background: var(--tint); padding: .1875rem; color: #fff; }
 .fv-stamp { margin: .375rem 0 0 auto; width: fit-content; transform: rotate(-3deg); border-radius: .375rem; background: #fff; padding: .125rem .5rem; font-size: .6875rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #2F6B4F; box-shadow: inset 0 0 0 1.5px #2F6B4F; }
 .tl-back .fv { padding: .875rem 0 .25rem; }
+
+/* Home: "A horse CRM for your whole yard" and "A finance team, without hiring one" on one teal block (.hm-teal;
+   your request of 16 December 2026), to break up the white page. A hairline marks where one part ends and the
+   next begins. On the teal, the words are white, the reels' chips are light on dark and the chosen one is white,
+   and every focus ring is gold. The finance year keeps its light board. */
+.hm-teal { background: #1E4A4C; color: #fff; }
+.hm-teal + .hm-teal > .mk-container { border-top: 1px solid rgb(255 255 255 / .14); }
+.hm-teal .mk-h2 { color: #fff; }
+.hm-teal .mk-lead { color: rgb(255 255 255 / .82); }
+.hm-teal .mk-link { color: #fff; text-decoration-color: rgb(255 255 255 / .45); }
+.hm-teal .mk-link:hover { text-decoration-color: #fff; }
+.hm-teal :focus-visible { outline-color: #D9C393; }
+.hm-teal .crm-list { color: rgb(255 255 255 / .82); }
+.hm-teal .crm-list-role { color: #fff; }
+.hm-teal .crm-heads { color: rgb(255 255 255 / .72); }
+.hm-teal .crm-band { background: rgb(217 195 147 / .14); box-shadow: inset 0 0 0 1px rgb(217 195 147 / .55); }
+.hm-teal .crm-chip { background: rgb(255 255 255 / .07); color: rgb(255 255 255 / .78); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18); }
+.hm-teal .crm-icon { color: #D9C393; opacity: .75; }
+.hm-teal .crm-tag { background: rgb(255 255 255 / .14); color: #fff; }
+.hm-teal .crm-tag.is-add-on { background: rgb(217 195 147 / .3); color: #F1E6CC; }
+.hm-teal .crm-row.is-on .crm-chip { background: #fff; color: #1E4A4C; box-shadow: 0 8px 18px -10px rgb(0 0 0 / .6); }
+.hm-teal .crm-row.is-on .crm-icon { color: #A0522D; opacity: 1; }
+.hm-teal .crm-row.is-on .crm-tag { background: #1E4A4C; color: #F1E6CC; }
+.hm-teal .crm-toggle { color: rgb(255 255 255 / .7); }
+.hm-teal .crm-toggle:hover { background: rgb(255 255 255 / .1); color: #fff; }
+.hm-teal .crm-toggle:focus-visible { outline-color: #D9C393; }
+.hm-teal .fy-part { color: rgb(255 255 255 / .8); }
+.hm-teal .fy-part b { color: #fff; }
+.hm-teal .fy-part-ic { background: #D9C393; color: #1E4A4C; }
+.hm-teal .fy-board { box-shadow: 0 24px 48px -28px rgb(0 0 0 / .55); }

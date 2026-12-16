@@ -12,7 +12,9 @@ a "badge" says who it is for (Door tags: "Racing yards"). A "featured" tile
 "card" shows that picture, a part of its demo cut to fit the tile, in place
 of the demo's first screen (has-card).
 On the Features page a tile has a "back" (views._tile_back; your request of
-16 December 2026): "What's in it" folds a sheet down over the tile, with
+16 December 2026): a folded paper corner, "What's in it", at the bottom
+right turns the tile over when the pointer rests on it, or when it is
+tapped or pressed (16 December 2026, in place of a button). The back has
 its feature groups (a heading for each when there are two), their points
 their example sheets (_feature_visual.html), and their help guides, and a
 button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
@@ -29,7 +31,7 @@ folds it back. Without the script, the back does not show.
         <div class="tl-mock">
             <p class="tl-mock-h">Copper Comet <i>Ready</i></p>
             <p class="tl-mock-l">A word from the yard</p><p class="tl-mock-in">Schooled well on Tuesday and ate up.</p>
-            <p class="tl-mock-l">Photos</p><p class="tl-mock-ph"><img src="{% static 'marketing/see_it/horse-bay.webp' %}" alt="" loading="lazy"><img src="{% static 'marketing/see_it/horse-saffron.webp' %}" alt="" loading="lazy"></p>
+            <p class="tl-mock-l">Photos</p><p class="tl-mock-ph"><img src="{% static 'marketing/tiles/bg/horse-bay.webp' %}" alt="" width="60" height="44" loading="lazy"><img src="{% static 'marketing/tiles/bg/horse-saffron.webp' %}" alt="" width="60" height="44" loading="lazy"></p>
             <p class="tl-mock-l">Voice note</p><p class="tl-mock-v"><i>▶</i><span></span><small>0:24</small></p>
         </div>
         {% endif %}
@@ -50,7 +52,7 @@ folds it back. Without the script, the back does not show.
     {% endfor %}
     {% endif %}
     {% if tile.back %}
-    <button type="button" class="tl-flip" data-tl-flip aria-expanded="false" aria-controls="tl-back-{{ tile.key }}">What's in it<span class="sr-only">: {{ tile.title }}</span></button>
+    <button type="button" class="tl-flip" data-tl-flip aria-expanded="false" aria-controls="tl-back-{{ tile.key }}"><span class="tl-ear" aria-hidden="true"><span class="tl-ear-flap"><span class="tl-ear-text">What's in it</span></span></span><span class="sr-only">What's in it: {{ tile.title }}</span></button>
     <div class="tl-back" id="tl-back-{{ tile.key }}" data-tl-back tabindex="-1" aria-label="{{ tile.title }}: what's in it" role="region">
         <p class="tl-back-top"><span class="tl-back-title">{{ tile.title }}</span><button type="button" class="tl-back-close" data-tl-flip aria-label="Fold {{ tile.title }} back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>
         <div class="tl-back-body">

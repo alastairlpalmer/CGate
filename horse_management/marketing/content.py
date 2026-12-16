@@ -219,40 +219,42 @@ OWNER_VIEW = {
 # part of its demo that shows it best (the map, the owner in her colours, the
 # hay billed to owners, the invoice in Xero), in place of the demo's first
 # screen. A tile with no card shows its demo's still.
+# "photo": the faint photo behind the tile, from marketing/tiles/bg/: a copy
+# of the demo's photo, 720 pixels wide and lighter to load (16 December 2026).
 FEATURE_TILES = {
     'horses': {'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'parts': [('horses', 'Horses')],
-               'photo': 'marketing/l2h/horse.webp', 'tint': '#1E4A4C', 'card': 'marketing/tiles/horses.webp'},
+               'photo': 'marketing/tiles/bg/horse.webp', 'tint': '#1E4A4C', 'card': 'marketing/tiles/horses.webp'},
     'locations': {'title': 'Stables and fields', 'line': 'See where every horse is.',
-                  'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/l2h/map-yard.webp',
+                  'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/tiles/bg/map-yard.webp',
                   'tint': '#2F6B4F', 'card': 'marketing/tiles/locations.webp'},
     'health': {'title': 'Health and farrier', 'line': 'Know what is due. Bill the owner.',
-               'parts': [('health', 'Health and farrier')], 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A',
+               'parts': [('health', 'Health and farrier')], 'photo': 'marketing/tiles/bg/leg.webp', 'tint': '#6E3B2A',
                'card': 'marketing/tiles/health.webp'},
     'feed': {'title': 'Feed and hay', 'line': 'Hay to the field, split between owners.',
-             'parts': [('feed', 'Feed and hay')], 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430',
+             'parts': [('feed', 'Feed and hay')], 'photo': 'marketing/tiles/bg/map-field.webp', 'tint': '#5A6430',
              'card': 'marketing/tiles/feed.webp'},
     # Racing yards only: a new yard has racing off until we turn it on (organisations.Organisation).
     'doortags': {'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
                  'parts': [('doortags', 'Door tags')], 'badge': 'Racing yards',
-                 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#6B4A1A'},
+                 'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#6B4A1A'},
     # Owners and Owner updates in one tile on the Features page (your request of 16 December 2026): its demo
     # in two parts. Home's tile (TILES) has its own words.
     'owners': {'title': 'Owners and owner updates', 'line': 'Bills by share, and a weekly update.',
                'parts': [('owners', 'Owners'), ('updates', 'Owner updates')],
-               'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E', 'card': 'marketing/tiles/owners.webp'},
+               'photo': 'marketing/tiles/bg/horse-saffron.webp', 'tint': '#7A4A1E', 'card': 'marketing/tiles/owners.webp'},
     'updates': {'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
-                'parts': [('updates', 'Owner updates')], 'photo': 'marketing/see_it/horse-bay.webp',
+                'parts': [('updates', 'Owner updates')], 'photo': 'marketing/tiles/bg/horse-bay.webp',
                 'tint': '#4A3B5C', 'card': 'marketing/tiles/updates.webp'},
     'extras': {'title': 'Extras from the yard', 'line': 'Staff ask. The office approves.',
-               'parts': [('extras', 'Extras from the yard')], 'photo': 'marketing/l2h/horse-tall.webp',
+               'parts': [('extras', 'Extras from the yard')], 'photo': 'marketing/tiles/bg/horse-tall.webp',
                'tint': '#7A3B4E'},
     'finances': {'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
-                 'parts': [('finances', 'Invoices and Xero')], 'photo': 'marketing/l2h/backdrop.webp',
+                 'parts': [('finances', 'Invoices and Xero')], 'photo': 'marketing/tiles/bg/backdrop.webp',
                  'tint': '#24405A', 'card': 'marketing/tiles/finances.webp'},
     'rota': {'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
-             'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
+             'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/tiles/bg/backdrop.webp', 'tint': '#2E5A5E'},
     'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
-                      'parts': [('notifications', 'Never miss a thing')], 'photo': 'marketing/l2h/map-field.webp',
+                      'parts': [('notifications', 'Never miss a thing')], 'photo': 'marketing/tiles/bg/map-field.webp',
                       # The tile's picture (your request of 16 December 2026): the day's summary as a chat on the
                       # phone, with "Open in Cgate" into Needs action, where the vaccination is recorded. A plain
                       # chat look, not any chat app's: the summary comes by email and on the phone (the demo).
@@ -260,18 +262,18 @@ FEATURE_TILES = {
     # The payment portal (your request of 16 December 2026, from the partner's site): each owner's own page,
     # with their bill, each cost and their share, and a way to pay. Its demo: see_it/_portal.html.
     'portal': {'title': 'Payment portal', 'line': 'Owners see each cost, and pay sooner.',
-               'parts': [('portal', 'Payment portal')], 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C',
+               'parts': [('portal', 'Payment portal')], 'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#4A3B5C',
                'card': 'marketing/tiles/portal.webp'},
     # Accounts and tax (your request of 16 December 2026): the service add-on, our team keeps the books and
     # files the returns (FINANCES). A border makes it stand out (featured); its "demo" is the year of the
     # books, month by month (see_it/_accounts.html).
     'accounts': {'title': 'Accounts and tax', 'line': 'Books, VAT and payroll, done by our team.',
                  'parts': [('accounts', 'Accounts and tax')], 'badge': 'Service add-on', 'featured': True,
-                 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2C4650', 'card': 'marketing/tiles/accounts.webp'},
+                 'photo': 'marketing/tiles/bg/backdrop.webp', 'tint': '#2C4650', 'card': 'marketing/tiles/accounts.webp'},
     'training': {'title': 'Training', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/training.jpg',
-                 'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#55534C'},
+                 'photo': 'marketing/tiles/bg/horse-tall.webp', 'tint': '#55534C'},
     'breeding': {'title': 'Breeding', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/breeding.jpg',
-                 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#55534C'},
+                 'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#55534C'},
 }
 
 # "See each part working" on Home (your request of 15 December 2026): the main

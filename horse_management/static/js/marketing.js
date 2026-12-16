@@ -658,29 +658,61 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 })();
 
 // The back of a tile on the Features page (templates/marketing/_tile.html, its "back"; your request of
-// 16 December 2026): "What's in it" folds a sheet down over the tile, with what is in that part of Cgate.
-// The close button or Esc folds it back, and the focus goes back to "What's in it". "See it working" on the
-// back folds it and opens the tile's demo. A folded back is inert, so the keyboard skips it.
+// 16 December 2026): the folded corner, "What's in it", turns the tile over to show what is in that part of
+// Cgate. A mouse that rests on the corner for a moment turns it, and the tile turns back when the mouse
+// leaves it (unless the keyboard is in the back). A tap, a click, Enter or Space on the corner turns it too,
+// and puts the focus in the back. The close button or Esc turns it back, and the focus goes back to the
+// corner. "See it working" on the back turns it and opens the tile's demo. A turned-back side is inert, so
+// the keyboard skips it.
 (function () {
     'use strict';
     var box = document.querySelector('[data-tl]');
     if (!box) { return; }
     var backs = box.querySelectorAll('[data-tl-back]');
     if (!backs.length) { return; }
+    var HOVER_WAIT = 160;
+    var wait = null;
     Array.prototype.forEach.call(backs, function (back) { back.inert = true; });
     function fold(tile, open, keepFocus) {
         var flip = tile.querySelector('.tl-flip');
         var back = tile.querySelector('[data-tl-back]');
         tile.classList.toggle('is-flipped', open);
+        if (!open) { tile.classList.remove('is-hover-open'); }
         flip.setAttribute('aria-expanded', open ? 'true' : 'false');
         back.inert = !open;
         if (keepFocus) { return; }
         if (open) { back.focus({ preventScroll: true }); } else { flip.focus({ preventScroll: true }); }
     }
+    function cancel() { if (wait) { window.clearTimeout(wait); wait = null; } }
+    box.addEventListener('pointerover', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        var flip = e.target.closest('.tl-flip');
+        if (!flip || flip.contains(e.relatedTarget)) { return; }
+        var tile = flip.closest('[data-tl-tile]');
+        if (tile.classList.contains('is-flipped')) { return; }
+        cancel();
+        wait = window.setTimeout(function () {
+            wait = null;
+            tile.classList.add('is-hover-open');
+            fold(tile, true, true);
+        }, HOVER_WAIT);
+    });
+    box.addEventListener('pointerout', function (e) {
+        if (e.pointerType !== 'mouse') { return; }
+        var flip = e.target.closest('.tl-flip');
+        if (flip && !flip.contains(e.relatedTarget)) { cancel(); }
+        var tile = e.target.closest('.tl-tile.is-hover-open');
+        if (!tile || tile.contains(e.relatedTarget)) { return; }
+        if (tile.querySelector('[data-tl-back]').contains(document.activeElement)) { return; }
+        fold(tile, false, true);
+    });
     box.addEventListener('click', function (e) {
         var flip = e.target.closest('[data-tl-flip]');
         if (flip) {
+            cancel();
             var tile = flip.closest('[data-tl-tile]');
+            // A click on the corner of a tile the mouse has just turned leaves it open.
+            if (flip.classList.contains('tl-flip') && tile.classList.contains('is-flipped')) { return; }
             fold(tile, !tile.classList.contains('is-flipped'));
             return;
         }

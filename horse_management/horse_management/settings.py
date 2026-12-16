@@ -1296,6 +1296,8 @@ SECURITY_CONTACT = env('SECURITY_CONTACT', default='')
 
 # Browser features each page may use (core.middleware.PermissionsPolicyMiddleware).
 # 'self' allows this site only; an empty list turns the feature off.
+# No 'bluetooth': Chrome does not know it and printed a warning on every page
+# (16 December 2026), so it did nothing there.
 PERMISSIONS_POLICY = {
     'geolocation': ['self'],   # "Near you" chip and the maps.
     'camera': ['self'],        # Taking a horse photo.
@@ -1303,7 +1305,6 @@ PERMISSIONS_POLICY = {
     'payment': [],
     'usb': [],
     'serial': [],
-    'bluetooth': [],
     'midi': [],
     'magnetometer': [],
     'gyroscope': [],
