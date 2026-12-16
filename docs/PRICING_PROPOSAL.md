@@ -180,7 +180,6 @@ Prices plus VAT.
 
 On the site: `marketing/content.py` (`PLANS`, `ACCOUNTANCY`, `COMPARE`,
 `INCLUDED`, `quote`, `PRICING_FAQ`, the search pages' prices), the
-Pricing page, the Contact box (`plan=basic`, `pro` or `accountancy`), and
-the trial on Home. Still to do: the Pricing share picture
-(`static/marketing/og/pricing.jpg`), `docs/MARKETING_LISTINGS.md` and the
-facts in `docs/AI_SEARCH_PLAN.md`.
+Pricing page, the Contact box (`plan=basic`, `pro` or `accountancy`), the
+trial on Home, the Pricing share picture (`static/marketing/og/pricing.jpg`),
+`docs/MARKETING_LISTINGS.md` and the facts in `docs/AI_SEARCH_PLAN.md`.
