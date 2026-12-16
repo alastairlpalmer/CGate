@@ -104,13 +104,22 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(line), section)
         # The owner portal is not out yet (core.models: roadmap phase 2), so it, and only it, says "Soon".
         self.assertEqual([title for title, _line, tag in FINANCES['parts'] if tag == 'soon'], ['Owner portal'])
-        self.assertEqual(section.count('class="crm-tag"'), 1)
+        self.assertEqual(section.count('class="crm-tag"'), 2)
         self.assertIn('href="/contact/?topic=finances"', section)
         for name, often, months in FINANCES['jobs']:
             self.assertTrue(months and all(1 <= m <= 12 for m in months))
             self.assertIn(f'{escape(name)}: {often.lower()}.', section)
         self.assertEqual(section.count('fy-cell is-on'), sum(len(months) for _n, _o, months in FINANCES['jobs']))
-        self.assertNotIn('£', section)
+        # Under the year, the owner's portal on a phone (your request of 16 December 2026): the portal in words,
+        # tagged "Soon", and the example bill of the Payment portal demo, each charge on its own line. The bill's
+        # amounts are the only figures: none in the words or the year.
+        from .content import SD_PORTAL
+        phone = section[section.index('class="fyp-phone"'):]
+        self.assertIn(escape(FINANCES['portal']['line']), section)
+        for what, when, amount in SD_PORTAL['lines']:
+            self.assertIn(f'<span>{escape(what)}<small>{when}</small></span><b>{amount}</b>', phone)
+        self.assertIn(SD_PORTAL['total'], phone)
+        self.assertNotIn('£', section[:section.index('class="fyp-phone"')])
         self.assertIn('js/finance_year.js', html)
 
     def test_the_roles_cover_the_yard_and_their_tags_are_true(self):
