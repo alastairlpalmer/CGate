@@ -484,7 +484,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 
 /* Feature tiles (_tile.html), on Home (_tiles.html, a row) and the Features page (features.html, a grid;
    15 December 2026): side by
-   side, each over the edge of the one before, as on notion.com. A tile
+   side, each over the edge of the one before, as on notion.com (on a wide screen, all in one row in the
+   middle of the page: 16 December 2026). A tile
    opens wider on hover or focus. Its button opens the demo over the page
    (.tl-over): the full screen of the app. It plays on its own; the scroll inside it speeds it up or takes it
    back (15 December 2026). */
@@ -500,13 +501,29 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-row::-webkit-scrollbar { display: none; }
 .tl-tile { position: relative; flex: none; width: 18.5rem; height: 30rem; margin-left: -1rem; overflow: hidden; border-radius: 1.25rem; background: var(--tint); scroll-snap-align: start; box-shadow: -14px 0 28px -18px rgb(0 0 0 / .55); transition: width .45s cubic-bezier(.3, 0, .2, 1), translate .3s ease; }
 .tl-tile:first-child { margin-left: 0; }
-@media (hover: hover) and (min-width: 1024px) { .tl-tile:hover, .tl-tile:focus-within { width: 25rem; } }
+@media (hover: hover) and (min-width: 1024px) and (max-width: 1279px) { .tl-tile:hover, .tl-tile:focus-within { width: 25rem; } }
+/* On a wide screen (your request of 16 December 2026): all the tiles fit in one row, in the middle of the page,
+   a little wider than the sections above and below, and each folds further over the one before. The row does not
+   scroll, so the arrows stay hidden (js/marketing.js). A tile opens wider on hover or focus; the others give it
+   the room, so the row keeps its width. */
+@media (min-width: 1280px) {
+    .tl-row { width: min(calc(100% - 2rem), 80rem); margin-inline: auto; overflow: visible; scroll-snap-type: none; padding: .75rem 0 1.5rem; }
+    .tl-tile { flex: 1 1 0; width: auto; min-width: 0; margin-left: -2.75rem; transition: flex-grow .45s cubic-bezier(.3, 0, .2, 1); }
+    .tl-tile:first-child { margin-left: 0; }
+    .tl-tile:not(:last-child) .tl-title, .tl-tile:not(:last-child) .tl-line { padding-right: 3.75rem; max-width: none; }
+    .tl-win { top: 10.25rem; }
+    .tl-title { font-size: 1.375rem; }
+}
+@media (hover: hover) and (min-width: 1280px) { .tl-tile:hover, .tl-tile:focus-within { flex-grow: 1.55; } }
 .tl-photo { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; opacity: .55; }
 .tl-shade { position: absolute; inset: 0; background: linear-gradient(180deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 70%, transparent) 35%, color-mix(in srgb, var(--tint) 20%, transparent) 100%); }
 .tl-title { position: relative; padding: 1.5rem 1.5rem 0; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.5rem; font-weight: 600; line-height: 1.15; color: #fff; }
 .tl-line { position: relative; padding: .375rem 1.5rem 0; max-width: 17rem; font-size: .9375rem; line-height: 1.4; color: rgb(255 255 255 / .88); }
 .tl-win { position: absolute; left: 1.5rem; top: 9.5rem; width: 34rem; height: 24rem; overflow: hidden; border-radius: .75rem; background: #F5F3EB; box-shadow: 0 24px 48px -20px rgb(0 0 0 / .55), 0 0 0 1px rgb(255 255 255 / .12); }
 .tl-win > img { display: block; height: calc(100% - 22px); width: 100%; object-fit: cover; object-position: left top; }
+/* A tile with a card (16 December 2026): the picture is the part of the demo that shows the feature best,
+   cut to the shape of the tile. */
+.tl-tile.has-card .tl-win { width: 21rem; }
 .tl-chrome { display: flex; height: 22px; align-items: center; gap: 5px; border-bottom: 1px solid rgb(42 52 53 / .1); background: #EEEAE0; padding: 0 9px; }
 .tl-chrome i { height: 7px; width: 7px; border-radius: 99px; background: rgb(42 52 53 / .18); }
 .tl-badge { position: absolute; right: 1rem; top: 1rem; border-radius: 99px; background: #D9C393; padding: .2rem .6rem; font-size: .75rem; font-weight: 600; color: #2C4650; }
