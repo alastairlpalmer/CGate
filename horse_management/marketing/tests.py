@@ -789,6 +789,33 @@ class AreaTests(TestCase):
         self.assertEqual([g['key'] for g in by_key['office']['groups']],
                          ['owners', 'updates', 'staff', 'invoicing', 'charges', 'xero'])
 
+    def test_four_office_groups_show_their_picture_and_the_sums_add_up(self):
+        # The partner's pictures, for the Owners, Invoices, Extras and Xero groups (your request of
+        # 16 December 2026; content.FEATURE_VISUALS), on the back of their tiles. The example's sums are right.
+        from decimal import Decimal
+
+        from .content import FEATURE_DETAILS, FEATURE_VISUALS, GROUPS
+
+        def pounds(text):
+            return Decimal(text.replace('£', '').replace(',', ''))
+
+        self.assertTrue(set(FEATURE_VISUALS) <= {group['key'] for group in GROUPS})
+        split, bill = FEATURE_VISUALS['owners'], FEATURE_VISUALS['invoicing']
+        self.assertEqual(sum(share for _n, share, _p in split['rows']), 100)
+        self.assertEqual(sum(pounds(part) for _n, _s, part in split['rows']), pounds(split['total']))
+        self.assertEqual(sum(pounds(amount) for _w, _d, amount in bill['rows']), pounds(bill['total']))
+        self.assertEqual(FEATURE_VISUALS['xero']['total'], bill['total'])
+        html = self.client.get(reverse('marketing:features')).content.decode()
+        tile_of = {name: tile for tile, names in FEATURE_DETAILS.items() for name in names}
+        for key, visual in FEATURE_VISUALS.items():
+            back = html[html.index(f'id="tl-back-{tile_of[key]}"'):]
+            back = back[:back.index('</li>\n')]
+            self.assertIn(f'class="fv is-{visual["kind"]}" aria-hidden="true"', back)
+            self.assertIn(escape(visual['title']), back)
+        # Not on the other tiles, and nothing about the owner portal, which is not out yet.
+        self.assertEqual(html.count('class="fv is-'), len(FEATURE_VISUALS))
+        self.assertNotIn('portal', html.lower())
+
     def test_the_features_page_shows_yard_and_office_with_no_plan_tags(self):
         # Yard and Office are on the Features page; Home shows the phone in their place (11 December 2026).
         html = self.client.get(reverse('marketing:features')).content.decode()

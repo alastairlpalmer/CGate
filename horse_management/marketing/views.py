@@ -112,12 +112,14 @@ def topic(request, slug):
 
 def _tile_back(key):
     """The back of a tile on the Features page: its feature groups (content.
-    FEATURE_DETAILS), each with its points, and their help guides, once each.
+    FEATURE_DETAILS), each with its points and its example sheet, if it has one
+    (content.FEATURE_VISUALS), and their help guides, once each.
     Door tags, Never miss a thing, Training and Breeding have no group: they
     show their own points or line."""
     groups = {group['key']: group for group in content.GROUPS}
     if key in content.FEATURE_DETAILS:
-        shown = [groups[name] for name in content.FEATURE_DETAILS[key]]
+        shown = [{**groups[name], 'visual': content.FEATURE_VISUALS.get(name)}
+                 for name in content.FEATURE_DETAILS[key]]
         slugs = dict.fromkeys(content.GROUP_GUIDES.get(group['key'], '') for group in shown)
         return {'groups': shown, 'guides': [guide for guide in map(help_centre.guide, slugs) if guide]}
     if key == 'doortags':

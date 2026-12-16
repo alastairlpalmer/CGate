@@ -13,7 +13,8 @@ of the demo's first screen (has-card).
 On the Features page a tile has a "back" (views._tile_back; your request of
 16 December 2026): "What's in it" folds a sheet down over the tile, with
 its feature groups (a heading for each when there are two), their points
-and their help guides, and a button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
+their example sheets (_feature_visual.html), and their help guides, and a
+button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
 folds it back. Without the script, the back does not show.
 {% endcomment %}
 <li{% if tile.back %} id="{{ tile.key }}"{% endif %} class="tl-tile{% if tile.soon %} is-soon{% endif %}{% if tile.card %} has-card{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
@@ -55,6 +56,7 @@ folds it back. Without the script, the back does not show.
             {% for group in tile.back.groups %}
             {% if tile.back.groups|length > 1 %}<h4 class="tl-back-h">{{ group.title }}</h4>{% elif group.line %}<p class="tl-back-line">{{ group.line }}</p>{% endif %}
             {% if group.points %}<ul class="tl-back-points">{% for point in group.points %}<li>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}</ul>{% endif %}
+            {% if group.visual %}{% include "marketing/_feature_visual.html" with v=group.visual %}{% endif %}
             {% endfor %}
             {% if tile.back.note %}<p class="tl-back-note">{{ tile.back.note }}</p>{% endif %}
             {% for guide in tile.back.guides %}<a class="tl-back-guide" href="{% url 'marketing:help_guide' guide.slug %}">Read the guide: {{ guide.title }}</a>{% endfor %}
