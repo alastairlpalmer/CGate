@@ -53,7 +53,7 @@ year.
 - Each page has one subject, a title, a description, and questions with
   answers.
 - The facts are the same on every page and in the listings: the price per
-  horse, the 30-day trial, 1 month's notice, Xero.
+  horse, the 2-month trial, 1 month's notice, Xero.
 
 **Gaps:**
 
@@ -133,8 +133,8 @@ goes live, Claude sends it to IndexNow (part 1.5).
 **Rules for every page.** They help people and AI assistants:
 
 - Answer the question in the first 2 sentences.
-- Give facts with numbers: from £39 a month for up to 30 horses, a 30-day
-  trial, 1 month's notice.
+- Give facts with numbers: Basic £1.25 and Pro £1.75 per horse a month, a
+  2-month trial, 1 month's notice.
 - Use one heading for each question, in the words that a buyer uses.
 - Show the date of the last change. Change the date when a fact changes.
 - Use the same facts as the listings ([`MARKETING_LISTINGS.md`](MARKETING_LISTINGS.md), section 1).

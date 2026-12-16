@@ -29,29 +29,31 @@ page.
 | Who it is for | UK yards: livery, racing, polo and stud yards. Yard owners, yard managers and their staff. (Training and breeding records are coming.) |
 | Size of customer | 1 to 150 horses (more on request) |
 | Where it runs | In a web browser on a phone, a tablet or a computer. It can be installed on a phone's home screen. |
-| Free trial | 30 days |
+| Free trial | 2 months |
 | Contract | Monthly. 1 month's notice. |
-| Set-up | Done for you, with your data moved in. Included for every yard. |
-| Support | Email. Included for every yard. |
-| Accounting link | Xero (included for every yard) |
+| Set-up | In person, with your data moved in. Included on Basic and Pro. |
+| Support | Ongoing. Included on Basic and Pro. |
+| Accounting link | Xero (in Pro) |
 
 ## 2. Pricing
 
-One price a month for each size of yard, in three tiers. Every tier has
-every feature (chosen on 9 December 2026: `docs/PRICING_PROPOSAL.md`,
-section 8).
+Two plans, each a price for each horse a month, and an add-on for our
+finance service (chosen on 16 December 2026: `docs/PRICING_PROPOSAL.md`,
+section 9).
 
-| Tier | Horses | Price a month | Price a year (2 months free) |
-|---|---|---|---|
-| Small yard | Up to 30 | £39 | £390 |
-| Medium yard | 31 to 99 | £149 | £1,490 |
-| Large yard | 100 or more | £279 | £2,790 |
+| Plan | Price | What it is for |
+|---|---|---|
+| Basic | £1.25 per horse a month | Run the yard: horses, health, feed, fields, owners, staff and the rota |
+| Pro | £1.75 per horse a month | Everything in Basic, and the office: invoices, extras, co-owner shares, costs, Xero and owner updates |
+| Accountancy add-on | £350 a month up to 20 horses, £500 for 21 to 50, £650 for more than 50 | Our team does the books, payroll, VAT returns, accounts and tax. With Basic or Pro |
 
 - Prices do not include VAT.
-- No plans, no add-ons and no charge for each member of staff.
-- Training and Breeding are coming very soon, in every yard's price. A
-  build partner uses them first.
-- Review sites ask for a "starting price": use £39 a month, "flat rate".
+- No minimum charge, and no charge for each member of staff.
+- A free 2-month trial, in-person onboarding and set-up, and ongoing support.
+- Training and Breeding are coming very soon, in Pro. A build partner uses
+  them first.
+- Review sites ask for a "starting price": use £1.25 per horse a month,
+  "per unit" (or "per user", if the site has no other choice).
 
 ## 3. Short description
 
@@ -75,9 +77,9 @@ Pick the one that fits the field.
 >
 > **Office.** Owners and co-owners, each with their horses and what they owe. Yard staff add extra charges, and the office approves them. Monthly livery invoices are built from the records in one click, emailed to each owner, and sent to Xero, where payments are matched back. Staff have their own logins with set access, a weekly rota, and hours and holiday.
 >
-> **Manage.** Training and breeding records are coming very soon, in every yard's price. Build partners use them first.
+> **Manage.** Training and breeding records are coming very soon, in Pro. Build partners use them first.
 >
-> Cgate works on a phone, a tablet and a computer. Set-up and moving your data in are done for you. One price for each size of yard, with every feature: from £39 a month, plus VAT. Free 30-day trial, and 1 month's notice.
+> Cgate works on a phone, a tablet and a computer. Set-up and moving your data in are done for you. Basic is £1.25 and Pro is £1.75 for each horse a month, plus VAT. Free 2-month trial, and 1 month's notice.
 
 ## 5. Features, for check lists
 
@@ -182,8 +184,8 @@ in this film are invented."
 
 > Cgate is yard management software for UK yards: horses, owners,
 > health records, fields, charges, the staff rota and monthly invoices,
-> with a link to Xero. From £39 a month, with every feature, plus VAT. Ask
-> for a free 30-day trial: https://c-gate.app/contact/
+> with a link to Xero. From £1.25 per horse a month, plus VAT. Ask for a
+> free 2-month trial: https://c-gate.app/contact/
 
 Settings for each film: public; not made for children; category Science &
 Technology; language English (United Kingdom). Upload its `.vtt` file as
@@ -266,7 +268,7 @@ other products, so the first reply often wins. Change the parts in
 >   system);
 > - if you use Xero.
 >
-> After the demo, you can have a free 30-day trial, set up with your own
+> After the demo, you can have a free 2-month trial, set up with your own
 > horses and owners.
 >
 > [your name]
@@ -298,9 +300,9 @@ in section 1.
 > "[A sentence from you: why you made Cgate, and the problem it fixes for
 > yards.]" said [your name], [your role] of Cgate.
 >
-> Cgate costs one price for each size of yard, with every feature: from
-> £39 a month, plus VAT. Set-up and moving the yard's data in are included. Yards can ask for a free
-> 30-day trial at https://c-gate.app.
+> Cgate costs £1.25 a horse a month for Basic, and £1.75 for Pro with
+> invoicing and Xero, plus VAT. Set-up and moving the yard's data in are
+> included. Yards can ask for a free 2-month trial at https://c-gate.app.
 >
 > **About Cgate:** Cgate is livery yard management software, made in the
 > UK for livery yards of 1 to 250 horses. https://c-gate.app
