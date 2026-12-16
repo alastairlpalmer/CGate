@@ -1012,19 +1012,37 @@ SCROLL_DEMOS = [
          {'at': .74, 'on': ['toast'], 'cam': 'list'},
      ],
      'parts': {'start': [720, 20, 440, 800], 'list': [40, 60, 700, 520]}},
-    # "Accounts and tax" (templates/marketing/see_it/_accounts.html; your request of 16 December 2026): the
-    # service add-on, as a year of the yard's books. Month by month, the money in and out grows on the graph,
-    # and the jobs our team does that month are ticked (FINANCES): a VAT return each quarter, the year-end
-    # accounts and tax in December. The graph has no figures: its shape is an example (sd_accounts).
+    # "Accounts and tax" (templates/marketing/see_it/_accounts.html; your requests of 16 December 2026): the
+    # service add-on, in three views with tabs (SD_ACCOUNTS). One cost: a vet visit goes into Helen Marsh's bill,
+    # is split, is paid by Direct Debit and is in the books, with the clear pictures of the partner's finance
+    # page. Who does what: the yard's part, then our team's. Your year: month by month, the money in and out
+    # grows on the graph, and the jobs our team does that month are ticked (FINANCES): a VAT return each
+    # quarter, the year-end accounts and tax in December. The graph has no figures: its shape is an example.
     {'key': 'accounts', 'tab': 'Accounts and tax', 'icon': 'receipt', 'film': None,
      'still': 'marketing/see_it/still-accounts.webp',
      'title': 'Accounts and tax',
      'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns, month by month.',
-     'caption': 'A year of an example yard\'s books: each month the money in and out is added, the books are kept and '
-                'staff are paid. Each quarter the VAT return is filed, and in December the year-end accounts and tax.',
-     'steps': [{'at': round(.04 + n * .065, 3), 'on': [f'm{n + 1}'], **({'cam': 'year'} if n == 6 else {})}
-               for n in range(12)] + [{'at': .84, 'on': ['done'], 'cam': 'start'}],
-     'parts': {'start': [30, 70, 760, 720], 'year': [770, 70, 490, 720]}},
+     'caption': 'One cost, with example figures: a vet visit of £186.00 goes into Helen Marsh\'s bill, her 50% '
+                'share is £93.00, she pays by Direct Debit, and it is in the yard\'s books. Who does what: the '
+                'yard adds its costs and checks the invoices; our team does the books, payroll, VAT, payment '
+                'chasing, the year-end accounts and tax, and gives advice. Your year: each month the money in and '
+                'out is added; each quarter the VAT return is filed, and in December the year-end accounts and tax.',
+     'steps': [
+         {'at': .03, 'on': ['f-cost']},
+         {'at': .08, 'on': ['f-split'], 'cam': 'side'},
+         {'at': .13, 'on': ['f-paid'], 'cam': 'start'},
+         {'at': .18, 'on': ['f-books'], 'cam': 'side'},
+         {'at': .23, 'move': 'tab-team', 'cam': 'tabs'},
+         {'at': .26, 'click': True, 'on': ['at-team'], 'move': None, 'cam': 'yours'},
+         {'at': .3, 'on': ['t-yours']},
+         {'at': .35, 'on': ['t-ours'], 'cam': 'ours'},
+         {'at': .4, 'move': 'tab-year', 'cam': 'tabs'},
+         {'at': .43, 'click': True, 'on': ['at-year'], 'off': ['at-team'], 'move': None, 'cam': 'graph'},
+     ] + [{'at': round(.47 + n * .035, 3), 'on': [f'm{n + 1}'], **({'cam': 'year'} if n == 6 else {})}
+          for n in range(12)] + [{'at': .9, 'on': ['done'], 'cam': 'graph'}],
+     'parts': {'start': [30, 74, 760, 500], 'side': [780, 70, 480, 640], 'tabs': [820, 10, 460, 300],
+               'yours': [30, 70, 400, 560], 'ours': [430, 70, 830, 560],
+               'graph': [30, 70, 760, 720], 'year': [770, 70, 490, 720]}},
 ]
 # "Dashboard to Horses": what the screens show. Every name is invented;
 # the photos are real (static/marketing/see_it/).
@@ -1243,16 +1261,74 @@ SD_PORTAL = {
 }
 
 
+# The Accounts and tax demo (_accounts.html; your request of 16 December
+# 2026: the clear pictures of the partner's finance page, beside the year).
+# Three views, each a tab at the top:
+#   flow:  one cost, start to end. The vet visit of the example yard goes in,
+#          is split between its 3 owners, is paid by Helen Marsh by Direct
+#          Debit, and is in the books. Names and amounts are the example of
+#          FEATURE_VISUALS (owners and invoicing): invented, and marked
+#          "Example figures" on the screen.
+#   team:  who does what. The yard's part, then everything our team does
+#          (the jobs of FINANCES and the advice of ACCOUNTS).
+#   year:  the year of the books, month by month (sd_accounts, below).
+SD_ACCOUNTS = {
+    'tabs': [('flow', 'One cost'), ('team', 'Who does what'), ('year', 'Your year')],
+    'example': 'Example figures',
+    'steps': ['Cost in', 'Split', 'Paid', 'In your books'],
+    # The new cost: (what, horse, when, full amount, her share in per cent, her share).
+    'cost': {'what': 'Vet visit', 'note': 'Added by the yard, 8 Dec', 'full': '£186.00', 'share': 50,
+             'part': '£93.00'},
+    # Her bill before the vet visit goes in (310 + 47.50 + 22.50), and with the full £186.00 before it is split.
+    'start': '£380.00', 'before': '£566.00',
+    'paid': 'Paid by Direct Debit',
+    'books_line': 'In your books. Nothing to type.',
+    'split_head': 'Split between 3 owners',
+    'books_head': 'In your books',
+    'books': ['Invoice sent to Xero', 'Payment matched to the bank', 'In the month\'s accounts'],
+    # Under the bill, the four steps in words: (who, what, line). Each lights up with its step.
+    'how': [('You', 'You add the cost', 'The horse, what it was and the amount.'),
+            ('Your owners', 'Each owner gets their share', 'Split by their shares, on their monthly bill.'),
+            ('Your owners', 'Owners pay', 'By Direct Debit or Apple Pay. Late bills are chased.'),
+            ('Our team', 'We do your books', 'The same numbers go into your books, VAT and accounts.')],
+    'yours': {'head': 'Your part',
+              'jobs': [('Add your costs', 'The horse, what it was and the amount.'),
+                       ('Check the month\'s invoices', 'A quick look on the 1st, then send.'),
+                       ('Answer the odd question', 'We ask, you reply.')],
+              'foot': 'That is all. No spreadsheets.'},
+    # The jobs of FINANCES, and the advice of ACCOUNTS.
+    'ours': {'head': 'Everything else, done by our team',
+             # Each is (icon, name, line, how often).
+             'jobs': [('receipt', 'Bookkeeping', 'Every cost recorded and matched to the bank.', 'Each month'),
+                      ('staff', 'Payroll', 'Wages and payslips for your staff.', 'Each month'),
+                      ('percent', 'VAT returns', 'Prepared and filed with HMRC.', 'Each quarter'),
+                      ('bell', 'Payment chasing', 'Reminders on time, and a follow-up on what is owed.',
+                       'Each month'),
+                      ('calendar', 'Year-end accounts and tax', 'Your annual accounts and tax return.', 'Each year'),
+                      ('chat', 'Advice', 'A real person to ask about your yard\'s money.', 'When you need it')],
+             'foot': 'Your accounts stay in Xero, in your name: you or your accountant can look at any time.'},
+}
+
+
 def sd_accounts():
-    """The Accounts and tax demo (_accounts.html): twelve months of an
-    example yard's books, as heights (0 to 100) on a graph with no figures:
-    money in from invoices, and costs. Busier in spring and summer. Each job
-    of FINANCES is ticked in its months."""
+    """The Accounts and tax demo (_accounts.html): SD_ACCOUNTS, then twelve
+    months of an example yard's books, as heights (0 to 100) on a graph with
+    no figures: money in from invoices, and costs. Busier in spring and
+    summer. Each job of FINANCES is ticked in its months."""
     money_in = [62, 58, 66, 72, 80, 86, 88, 84, 76, 70, 64, 68]
     costs = [48, 46, 50, 54, 58, 62, 64, 60, 56, 52, 50, 55]
     months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     year = finance_year()
-    return {'months': [{'n': n + 1, 'name': name, 'in': money_in[n], 'out': costs[n],
+    bill = FEATURE_VISUALS['invoicing']
+    split = FEATURE_VISUALS['owners']
+    return {**SD_ACCOUNTS, 'name': bill['title'], 'horse': split['meta'], 'month': SD_PORTAL['month'],
+            'total': bill['total'], 'number': FEATURE_VISUALS['xero']['title'],
+            # Her bill: (what, note, amount, the new cost); the new cost is the vet visit.
+            'lines': [{'what': what, 'note': note, 'amount': amount, 'new': what == SD_ACCOUNTS['cost']['what']}
+                      for what, note, amount in bill['rows']],
+            'owners': [{'name': name, 'share': share, 'amount': amount, 'n': n + 1}
+                       for n, (name, share, amount) in enumerate(split['rows'])],
+            'months': [{'n': n + 1, 'name': name, 'in': money_in[n], 'out': costs[n],
                         'vat': (n + 1) % 3 == 0} for n, name in enumerate(months)],
             # The costs as one line across the graph (an SVG path, 0 to 1200 wide, 0 to 100 high).
             'line': ' '.join(f'{"M" if n == 0 else "L"}{n * 100 + 50},{100 - c}' for n, c in enumerate(costs)),

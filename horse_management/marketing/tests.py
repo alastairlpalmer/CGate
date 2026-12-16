@@ -920,6 +920,29 @@ class FeaturePageTests(TestCase):
         css = (settings.BASE_DIR / 'static/css/home.input.css').read_text()
         self.assertIn('.tl.fe { padding: 0; }', css)
 
+    def test_the_accounts_demo_has_one_cost_who_does_what_and_the_year(self):
+        # Your request of 16 December 2026: the clear pictures of the partner's finance page, beside the year.
+        from marketing import content
+
+        html = self.client.get('/features/').content.decode()
+        for words in ('One cost', 'Who does what', 'Your year', 'Cost in', 'In your books', 'Example figures',
+                      'Paid by Direct Debit', 'Split between 3 owners', 'Your part',
+                      'Everything else, done by our team', 'Money in and out', 'Done for you'):
+            self.assertIn(words, html)
+        # The figures are the example yard's, and they add up: her 50% of the vet visit, and her bill.
+        a = content.sd_accounts()
+        self.assertEqual(a['cost']['part'], '£93.00')
+        amounts = [float(line['amount'].strip('£')) for line in a['lines']]
+        self.assertEqual(f'£{sum(amounts):.2f}', a['total'])
+        self.assertEqual(f'£{sum(amounts) - 93:.2f}', a['start'])
+        self.assertEqual(f'£{sum(amounts) - 93 + 186:.2f}', a['before'])
+        demo = next(demo for demo in content.SCROLL_DEMOS if demo['key'] == 'accounts')
+        names = {name for step in demo['steps'] for name in step.get('on', [])}
+        self.assertTrue({'f-cost', 'f-split', 'f-paid', 'f-books', 'at-team', 't-yours', 't-ours', 'at-year',
+                         'm12', 'done'} <= names)
+        for step in demo['steps']:
+            self.assertIn(step.get('cam', 'start'), demo['parts'])
+
     def test_yard_and_office_have_six_tiles_with_the_portal_and_accounts(self):
         # Your request of 16 December 2026: six tiles in Yard and in Office; Never miss a thing in Yard; Owners
         # and Owner updates in one tile; the Payment portal and Accounts and tax (with a border) in Office.

@@ -1,18 +1,95 @@
 {% comment %}
 "Accounts and tax" (the Accounts and tax tile on the Features page; your
-request of 16 December 2026): the service add-on, as a year of an example
-yard's books. On the left, a graph of the money in from invoices (bars)
-and the costs (a line), which grows month by month; a VAT return is filed
-at the end of each quarter. On the right, what our team does (content.
-FINANCES), ticked month by month. The graph has no figures: its shape is an
-example (content.sd_accounts). The steps (content.SCROLL_DEMOS) are classes
-on the figure: m1 to m12, then done. Needs "sd_accounts".
+requests of 16 December 2026). Three views, each a tab at the top
+(content.SD_ACCOUNTS), with the clear pictures of the partner's finance page:
+  One cost: Helen Marsh's December bill. A vet visit goes in (Cost in), her
+    share of it is worked out (Split), she pays by Direct Debit (Paid), and it
+    is in the yard's books (In your books). On the right, the split between
+    the horse's 3 owners, and what is done in the books. Example figures,
+    marked as such on the screen.
+  Who does what: the yard's part, then everything our team does.
+  Your year: a year of an example yard's books. On the left, a graph of the
+    money in from invoices (bars) and the costs (a line), which grows month by
+    month; a VAT return is filed at the end of each quarter. On the right,
+    what our team does (content.FINANCES), ticked month by month. The graph
+    has no figures: its shape is an example.
+The steps (content.SCROLL_DEMOS) are classes on the figure: f-cost, f-split,
+f-paid, f-books; at-team, t-yours, t-ours; at-year, m1 to m12, then done.
+Needs "sd_accounts".
 {% endcomment %}
 {% with a=sd_accounts %}
 <div class="sd-screen sda" data-sd-screen>
     <p class="sda-top"><span>{% include "marketing/_mark.html" with cls="h-6 w-6" %}<b>Your books</b><small>Hill Farm, kept by the Cgate finance team</small></span>
+        <span class="sda-tabs">{% for key, name in a.tabs %}<i class="sda-t-{{ key }}" data-sd-at="tab-{{ key }}">{{ name }}</i>{% endfor %}</span>
         <span class="sda-now">{% for m in a.months %}<i class="sda-now-{{ m.n }}">{{ m.name }}</i>{% endfor %}<i class="sda-now-done">Year end</i></span></p>
 
+    {# ── One cost, start to end ── #}
+    <div class="sda-view sda-flow">
+        <div class="sda-bill">
+            <ol class="sda-steps">{% for step in a.steps %}<li class="sda-s{{ forloop.counter }}"><i></i>{{ step }}</li>{% endfor %}</ol>
+            <div class="sda-bh">
+                <p><small>Owner bill, {{ a.month }}</small><b>{{ a.name }}</b><small>{{ a.horse }}, {{ a.cost.share }}% share</small><em>{{ a.example }}</em></p>
+                <p class="sda-total"><small><span class="sda-due">Total due</span><span class="sda-paid-l">Paid</span></small>
+                    <b><span class="sda-v0">{{ a.start }}</span><span class="sda-v1">{{ a.before }}</span><span class="sda-v2">{{ a.total }}</span></b></p>
+            </div>
+            <span class="sda-stamp">{{ a.paid }}</span>
+            {% for line in a.lines %}
+            <div class="sda-line-row{% if line.new %} is-new{% endif %}">
+                <p><b>{{ line.what }}</b><small>{% if line.new %}{{ a.cost.note }}{% else %}{{ line.note }}{% endif %}</small></p>
+                {% if line.new %}<i class="sda-chip">{{ a.cost.share }}% of {{ a.cost.full }}</i>
+                <span class="sda-amt"><span class="sda-full">{{ a.cost.full }}</span><span class="sda-part">{{ a.cost.part }}</span></span>
+                {% else %}<span class="sda-amt">{{ line.amount }}</span>{% endif %}
+            </div>
+            {% endfor %}
+            <p class="sda-booked">{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}{{ a.books_line }}</p>
+        </div>
+
+        <div class="sda-side">
+            <div class="sda-split">
+                <p class="sda-ch"><b>{{ a.split_head }}</b><small>{{ a.cost.what }}, {{ a.horse }}</small><span>{{ a.cost.full }}</span></p>
+                <p class="sda-shares">{% for o in a.owners %}<i class="sda-sh{{ o.n }}" style="--w: {{ o.share }}%"></i>{% endfor %}</p>
+                {% for o in a.owners %}
+                <p class="sda-owner{% if forloop.first %} is-hers{% endif %}"><i class="sda-dot{{ o.n }}"></i><span>{{ o.name }}</span><small>{{ o.share }}%</small><b>{{ o.amount }}</b></p>
+                {% endfor %}
+            </div>
+            <div class="sda-books">
+                <p class="sda-ch"><b>{{ a.books_head }}</b><small>{{ a.number }}, {{ a.name }}</small><span>{{ a.total }}</span></p>
+                {% for item in a.books %}
+                <p class="sda-bk sda-bk{{ forloop.counter }}"><i>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}</i>{{ item }}</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="sda-how">
+            {% for who, what, line in a.how %}
+            <p class="sda-h{{ forloop.counter }}"><small>{{ who }}</small><b>{{ what }}</b><span>{{ line }}</span></p>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# ── Who does what ── #}
+    <div class="sda-view sda-team">
+        <div class="sda-yours">
+            <p class="sda-th">{{ a.yours.head }}</p>
+            {% for name, line in a.yours.jobs %}
+            <p class="sda-y sda-y{{ forloop.counter }}"><i>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}</i><span><b>{{ name }}</b><small>{{ line }}</small></span></p>
+            {% endfor %}
+            <p class="sda-yf">{{ a.yours.foot }}</p>
+        </div>
+        <div class="sda-ours">
+            <p class="sda-th">{{ a.ours.head }}</p>
+            <div class="sda-grid">
+                {% for icon, name, line, often in a.ours.jobs %}
+                <p class="sda-o sda-o{{ forloop.counter }}"><i>{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</i><b>{{ name }}</b><small>{{ line }}</small><span>{{ often }}</span>
+                    <em>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4" %}</em></p>
+                {% endfor %}
+            </div>
+        </div>
+        <p class="sda-of">{% include "marketing/_icon.html" with name="xero" cls="h-6 w-6" %}{{ a.ours.foot }}</p>
+    </div>
+
+    {# ── Your year ── #}
+    <div class="sda-view sda-yearview">
     <div class="sda-graph">
         <p class="sda-gh"><b>Money in and out</b><span><i class="is-in"></i>In, from invoices<i class="is-out"></i>Costs</span></p>
         <div class="sda-plot">
@@ -37,6 +114,7 @@ on the figure: m1 to m12, then done. Needs "sd_accounts".
             <p class="sda-cells">{% for cell in job.cells %}<i class="sda-cell{% if cell.on %} is-on sda-k{{ cell.n }}{% endif %}">{% if cell.on %}{% include "marketing/_icon.html" with name="check" cls="sda-tick" %}{% endif %}</i>{% endfor %}</p>
         </div>
         {% endfor %}
+    </div>
     </div>
 </div>
 {% endwith %}
