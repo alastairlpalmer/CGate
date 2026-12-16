@@ -284,8 +284,7 @@ TILES = {
 # The Features page, /features/ (your request of 15 December 2026: one page,
 # in the tile design of Home). The old pages /features/yard/, /features/manage/
 # and /features/office/ go to its parts (FEATURE_ANCHORS). Each part: its
-# tiles, then "Everything in …": the feature groups (GROUPS), each a card in
-# its tile's colour (GROUP_TINTS), with its help guide.
+# tiles. Each tile folds over to show its feature groups (FEATURE_DETAILS).
 FEATURES_PAGE = {
     'title': 'Features: horses, owners, charges and invoices | Cgate',
     'description': 'See each part of Cgate working: horses, stables and fields, health and feed, owners and owner '
@@ -305,13 +304,17 @@ FEATURES_PAGE = {
          'tiles': ['training', 'breeding']},
     ],
 }
+# The back of each tile on the Features page (your request of 16 December
+# 2026: each tile folds over to show what is in it, in place of the
+# "Everything in ..." cards that were under the tiles). For each tile, the
+# feature groups (GROUPS) whose points it shows, with their help guides.
+# Door tags shows DOOR_TAG's points, Never miss a thing its demo's line, and
+# Training and Breeding their points from COMING.
+FEATURE_DETAILS = {'horses': ['horses'], 'locations': ['stables', 'maps'], 'health': ['health'], 'feed': ['feed'],
+                   'owners': ['owners'], 'updates': ['updates'], 'extras': ['charges'],
+                   'finances': ['invoicing', 'xero'], 'rota': ['staff']}
 # Where each old feature page goes on /features/ (views.feature): a part of FEATURES_PAGE.
 FEATURE_ANCHORS = {'yard': 'yard', 'office': 'office', 'manage': 'coming'}
-# Each feature group's colour on the Features page: the colour of its tile.
-GROUP_TINTS = {'horses': '#1E4A4C', 'health': '#6E3B2A', 'stables': '#2F6B4F', 'feed': '#5A6430', 'maps': '#2F6B4F',
-               'owners': '#7A4A1E', 'updates': '#4A3B5C', 'staff': '#2E5A5E', 'invoicing': '#24405A',
-               'charges': '#7A3B4E', 'xero': '#24405A'}
-
 # Door tags for racing yards (docs/DOOR_TAGS_PLAN.md, steps 1 to 3, built on
 # 14 December 2026): a name tag for each stable door, filled from the horse
 # record, in the owner's racing colours. On in a yard when racing is on for

@@ -792,16 +792,13 @@ class AreaTests(TestCase):
     def test_the_features_page_shows_yard_and_office_with_no_plan_tags(self):
         # Yard and Office are on the Features page; Home shows the phone in their place (11 December 2026).
         html = self.client.get(reverse('marketing:features')).content.decode()
-        for key in ('feed', 'staff', 'charges'):
+        for key in ('feed', 'rota', 'extras'):
             self.assertIn(f'id="{key}"', html)
         self.assertIn(escape("The week's rota"), html)
-        self.assertIn('Extras, checked by the office', html)
-        # Barns and stables, and Owner updates (13 December 2026), each with its points.
+        # Barns and stables, and Owner updates (13 December 2026), each with its points, on the back of a tile.
         from .content import GROUPS
         by_key = {group['key']: group for group in GROUPS}
         for key in ('stables', 'updates'):
-            self.assertIn(f'id="{key}"', html)
-            self.assertIn(escape(by_key[key]['title']), html)
             for point in by_key[key]['points']:
                 self.assertIn(escape(point), html)
         self.assertIn('Fields and the map', html)
@@ -834,7 +831,7 @@ class FeaturePageTests(TestCase):
         return response.content.decode()
 
     def test_the_page_has_each_part_its_tiles_and_its_groups(self):
-        from .content import FEATURE_TILES, FEATURES_PAGE, areas
+        from .content import FEATURE_TILES, FEATURES_PAGE
 
         html = self.html()
         self.assertIn('<h1 id="page-title"', html)
@@ -845,17 +842,57 @@ class FeaturePageTests(TestCase):
             self.assertIn(f'href="#{part["key"]}"', html)
             for key in part['tiles']:
                 self.assertIn(f'<h3 class="tl-title">{escape(FEATURE_TILES[key]["title"])}</h3>', html)
-        # "Everything in Yard" and "Everything in Office": each feature group as a card in its tile's colour.
-        for area in areas():
-            for group in area['groups']:
-                self.assertRegex(html, rf'<li id="{group["key"]}" class="fe-card" style="--tint: #[0-9A-F]{{6}}">')
-        self.assertIn('Everything in Yard', html)
-        self.assertIn('Everything in Office', html)
+        # No "Everything in ..." cards under the tiles (16 December 2026): each tile folds over to show them.
+        self.assertNotIn('Everything in', html)
+        self.assertNotIn('fe-card', html)
         self.assertIn('Become a design partner', html)
         self.assertIn('href="/contact/?topic=partner"', html)
         # The page uses Home's tile styles and loads the demos' screens when it is quiet.
         self.assertIn('css/home.css', html)
         self.assertRegex(html, r'data-tl-css="/static/css/demos\.css\?v=\w+"')
+
+    def test_each_tile_folds_over_to_show_what_is_in_it(self):
+        # Your request of 16 December 2026: each tile's back has its feature groups, every point once, and their
+        # help guides, in place of the cards that were under the tiles.
+        from .content import COMING, DOOR_TAG, FEATURE_DETAILS, FEATURES_PAGE, GROUPS
+
+        html = self.html()
+        tiles = [key for part in FEATURES_PAGE['parts'] for key in part['tiles']]
+        for key in tiles:
+            self.assertIn(f'<li id="{key}" class="tl-tile', html)
+            self.assertIn(f'aria-controls="tl-back-{key}"', html)
+            self.assertIn(f'<div class="tl-back" id="tl-back-{key}" data-tl-back', html)
+        # Every feature group is on the back of one tile, and only one.
+        shown = [name for names in FEATURE_DETAILS.values() for name in names]
+        self.assertEqual(sorted(shown), sorted(group['key'] for group in GROUPS))
+        self.assertTrue(set(FEATURE_DETAILS) <= set(tiles))
+
+        def back(key):
+            start = html.index(f'id="tl-back-{key}"')
+            return html[start:html.index('</li>\n', start)]
+
+        by_key = {group['key']: group for group in GROUPS}
+        for tile, names in FEATURE_DETAILS.items():
+            for name in names:
+                for point in by_key[name]['points']:
+                    self.assertIn(escape(point), back(tile))
+        # A tile with two groups names each; the guides show once each.
+        self.assertIn('<h4 class="tl-back-h">Fields and the map</h4>', back('locations'))
+        self.assertEqual(back('locations').count('Read the guide:'), 1)
+        self.assertIn('Read the guide: Xero', back('finances'))
+        for point in DOOR_TAG['points']:
+            self.assertIn(escape(point), back('doortags'))
+        self.assertIn('Read the guide: Notifications', back('notifications'))
+        for item in COMING:
+            self.assertIn(escape(item['points'][0]), back(item['key']))
+            # Not out: no demo to open.
+            self.assertNotIn('data-tl-back-open', back(item['key']))
+        self.assertIn('data-tl-back-open', back('horses'))
+        # No gap under the parts' bar: the tiles' box has no padding of its own.
+        from django.conf import settings
+
+        css = (settings.BASE_DIR / 'static/css/home.input.css').read_text()
+        self.assertIn('.tl.fe { padding: 0; }', css)
 
     def test_an_unknown_area_is_not_found(self):
         self.assertEqual(self.client.get('/features/stud/').status_code, 404)
@@ -1052,6 +1089,7 @@ class HomeQuickVideoTests(TestCase):
             self.assertNotIn(words, html, words)
         # The new feed out stays in Feed History to the end of the demo, after the app's messages close.
         from django.conf import settings
+
         css = (settings.BASE_DIR / 'static' / 'css' / 'demos.input.css').read_text()
         self.assertIn('.at-feed .sdfd-new { display: grid;', css)
         self.assertNotIn('.toast .sdfd-new', css)

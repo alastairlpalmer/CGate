@@ -671,33 +671,51 @@ html.tl-lock { overflow: hidden; }
 /* On a phone the open demo's window fills the room, so the camera zooms in on each step. */
 @media (max-width: 639px) { .tl-over-stage .sd-win { height: 100%; width: 100%; aspect-ratio: auto; } }
 
-/* The Features page (features.html): a part for each area, each with its tiles, then "Everything in …", each
-   feature group a card in its tile's colour (--tint). */
+/* The Features page (features.html): a part for each area, each with its tiles. The page's parts have their own
+   padding, so the tiles' box (.tl) has none: no gap under the parts' bar. */
+.tl.fe { padding: 0; }
 .fe-nav ul { display: flex; gap: .5rem; overflow-x: auto; padding-top: .75rem; padding-bottom: .75rem; }
 .fe-nav a { display: inline-flex; min-height: 2.75rem; align-items: center; border-radius: 99px; padding: 0 1rem; font-weight: 600; color: #1E4A4C; box-shadow: inset 0 0 0 1px rgb(30 74 76 / .3); white-space: nowrap; }
 .fe-nav a:hover { background: #F5F3EB; }
 .fe-part { scroll-margin-top: 5rem; background: #fff; padding: 3.5rem 0; }
 .fe-part.is-alt { background: #F5F3EB; }
 @media (min-width: 1024px) { .fe-part { padding: 5rem 0; } }
+.fe-part:first-child { padding-top: 2rem; }
+@media (min-width: 1024px) { .fe-part:first-child { padding-top: 2.75rem; } }
 .fe-eyebrow { font-size: .8125rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #A0522D; }
 .fe-h2 { margin-top: .375rem; max-width: 40rem; }
-.fe-h3 { margin-top: 3rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.25rem; font-weight: 600; color: #2A3435; }
-.fe-cards { margin-top: 1.25rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr)); gap: 1.25rem; }
-.fe-card { scroll-margin-top: 5rem; display: flex; flex-direction: column; overflow: hidden; border-radius: 1rem; background: #fff; box-shadow: 0 0 0 1px rgb(42 52 53 / .08), 0 12px 28px -22px rgb(0 0 0 / .4); }
-.fe-card-top { background: var(--tint); padding: 1rem 1.25rem 1.125rem; color: #fff; }
-.fe-card-top h4 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.125rem; font-weight: 600; }
-.fe-card-top p { margin-top: .25rem; font-size: .875rem; line-height: 1.45; color: rgb(255 255 255 / .88); }
-.fe-card-points { display: grid; gap: .375rem; padding: 1rem 1.25rem; font-size: .9375rem; color: #3E4A4A; }
-.fe-card-points li { display: flex; gap: .5rem; }
-.fe-card-points svg { margin-top: .2rem; color: var(--tint); }
-.fe-card-guide { margin: auto 1.25rem 1rem; display: inline-flex; min-height: 2.75rem; align-items: center; font-size: .875rem; font-weight: 600; color: #1E4A4C; text-decoration: underline; text-decoration-color: rgb(30 74 76 / .3); text-underline-offset: 4px; }
-.fe-card-guide:hover { text-decoration-color: #1E4A4C; }
-.fe-card-note { margin: auto 1.25rem 1rem; font-size: .875rem; color: #555D5D; }
-.fe-tag { border-radius: 99px; background: #D9C393; padding: .125rem .5rem; font-size: .75rem; font-weight: 600; color: #2C4650; }
-.fe-card.is-partner { justify-content: flex-start; gap: .5rem; background: #1E4A4C; padding: 1.25rem; color: #fff; }
-.fe-card.is-partner h4 { font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.125rem; font-weight: 600; }
-.fe-card.is-partner p { font-size: .9375rem; line-height: 1.5; color: rgb(255 255 255 / .88); }
-.fe-card.is-partner .tl-more-go { margin: auto 0 0; }
+/* The back of a tile (_tile.html, "back"; your request of 16 December 2026): "What's in it" folds a sheet in
+   the tile's colour down over the tile, from its top edge, with the tile's feature groups and their guides. It
+   shows only with the script (.is-ready). A long back scrolls inside the tile. */
+.tl-flip { display: none; }
+.tl.is-ready .tl-flip { position: absolute; right: 1.25rem; bottom: 1.25rem; z-index: 3; display: inline-flex; min-height: 2.25rem; align-items: center; border-radius: 99px; background: var(--tint); padding: 0 .875rem; font-size: .875rem; font-weight: 600; color: #fff; box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5), inset 0 0 0 1px rgb(255 255 255 / .35); }
+.tl-flip:hover { box-shadow: 0 10px 24px -10px rgb(0 0 0 / .5), inset 0 0 0 1.5px #fff; }
+.tl-flip:focus-visible, .tl-back-close:focus-visible, .tl-back-guide:focus-visible, .tl-back-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
+.tl-back { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; border-radius: inherit; background: var(--tint); color: #fff; transform-origin: 50% 0; transform: perspective(1600px) rotateX(-90deg); visibility: hidden; transition: transform .5s cubic-bezier(.3, 0, .2, 1), visibility 0s .5s; }
+.tl-tile.is-flipped .tl-back { transform: perspective(1600px) rotateX(0); visibility: visible; transition: transform .5s cubic-bezier(.3, 0, .2, 1), visibility 0s; }
+.tl-back:focus { outline: none; }
+.tl-back-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; padding: 1.25rem 1rem 0 1.5rem; }
+.tl-back-title { padding-top: .25rem; font-family: "DM Sans", "DM Sans Fallback", sans-serif; font-size: 1.375rem; font-weight: 600; line-height: 1.15; }
+.tl-back-close { display: inline-flex; height: 2.5rem; width: 2.5rem; flex: none; align-items: center; justify-content: center; border-radius: 99px; background: rgb(255 255 255 / .14); color: #fff; }
+.tl-back-close:hover { background: rgb(255 255 255 / .24); }
+.tl-back-close svg { height: 1.125rem; width: 1.125rem; }
+.tl-back-body { flex: 1; min-height: 0; overflow-y: auto; padding: .25rem 1.5rem 1.5rem; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .35) transparent; -webkit-mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); mask-image: linear-gradient(#000 calc(100% - 1.25rem), transparent); }
+.tl-back-h { margin-top: .875rem; font-size: .875rem; font-weight: 600; }
+.tl-back-h + .tl-back-points { margin-top: .375rem; }
+.tl-back-line { margin-top: .5rem; font-size: .9375rem; line-height: 1.45; color: rgb(255 255 255 / .85); }
+.tl-back-points { margin-top: .75rem; display: grid; gap: .375rem; font-size: .875rem; line-height: 1.4; }
+.tl-back-points li { display: flex; gap: .5rem; }
+.tl-back-points svg { margin-top: .125rem; color: #D9C393; }
+.tl-back-note { margin-top: .875rem; font-size: .875rem; color: rgb(255 255 255 / .75); }
+.tl-back-guide { display: flex; min-height: 2.5rem; width: fit-content; align-items: center; font-size: .875rem; font-weight: 600; color: #fff; text-decoration: underline; text-decoration-color: rgb(255 255 255 / .4); text-underline-offset: 4px; }
+.tl-back-points + .tl-back-guide, .tl-back-note + .tl-back-guide, .tl-back-line + .tl-back-guide { margin-top: .5rem; }
+.tl-back-guide:hover { text-decoration-color: #fff; }
+.tl-back-foot { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }
+.tl-back-go { display: inline-flex; min-height: 2.5rem; align-items: center; border-radius: 99px; background: #fff; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #2A3435; }
+.tl-back-go:hover { background: #F5F3EB; }
+@media (prefers-reduced-motion: reduce) { .tl-back, .tl-tile.is-flipped .tl-back { transition: none; } }
+/* Coming soon ends with a tile for design partners (features.html). */
+.fe-partner .tl-line { max-width: none; }
 
 /* "A horse CRM for your whole yard" (_crm_reels.html): who uses Cgate and
    what each one does, as two reels (js/crm_reels.js). Roles on the left,

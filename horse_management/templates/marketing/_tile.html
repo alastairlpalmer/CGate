@@ -10,8 +10,13 @@ data-film). A "Coming soon" tile has its picture and no button. A tile with
 a "badge" says who it is for (Door tags: "Racing yards"). A tile with a
 "card" shows that picture, a part of its demo cut to fit the tile, in place
 of the demo's first screen (has-card).
+On the Features page a tile has a "back" (views._tile_back; your request of
+16 December 2026): "What's in it" folds a sheet down over the tile, with
+its feature groups (a heading for each when there are two), their points
+and their help guides, and a button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
+folds it back. Without the script, the back does not show.
 {% endcomment %}
-<li class="tl-tile{% if tile.soon %} is-soon{% endif %}{% if tile.card %} has-card{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
+<li{% if tile.back %} id="{{ tile.key }}"{% endif %} class="tl-tile{% if tile.soon %} is-soon{% endif %}{% if tile.card %} has-card{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
     <img class="tl-photo" src="{% static tile.photo %}" alt="" loading="lazy">
     <span class="tl-shade" aria-hidden="true"></span>
     <h3 class="tl-title">{{ tile.title }}</h3>
@@ -41,5 +46,20 @@ of the demo's first screen (has-card).
         </figure>
     </template>
     {% endfor %}
+    {% endif %}
+    {% if tile.back %}
+    <button type="button" class="tl-flip" data-tl-flip aria-expanded="false" aria-controls="tl-back-{{ tile.key }}">What's in it<span class="sr-only">: {{ tile.title }}</span></button>
+    <div class="tl-back" id="tl-back-{{ tile.key }}" data-tl-back tabindex="-1" aria-label="{{ tile.title }}: what's in it" role="region">
+        <p class="tl-back-top"><span class="tl-back-title">{{ tile.title }}</span><button type="button" class="tl-back-close" data-tl-flip aria-label="Fold {{ tile.title }} back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>
+        <div class="tl-back-body">
+            {% for group in tile.back.groups %}
+            {% if tile.back.groups|length > 1 %}<h4 class="tl-back-h">{{ group.title }}</h4>{% elif group.line %}<p class="tl-back-line">{{ group.line }}</p>{% endif %}
+            {% if group.points %}<ul class="tl-back-points">{% for point in group.points %}<li>{% include "marketing/_icon.html" with name="check" cls="h-4 w-4 shrink-0" %}{{ point }}</li>{% endfor %}</ul>{% endif %}
+            {% endfor %}
+            {% if tile.back.note %}<p class="tl-back-note">{{ tile.back.note }}</p>{% endif %}
+            {% for guide in tile.back.guides %}<a class="tl-back-guide" href="{% url 'marketing:help_guide' guide.slug %}">Read the guide: {{ guide.title }}</a>{% endfor %}
+        </div>
+        {% if tile.screens %}<p class="tl-back-foot"><button type="button" class="tl-back-go" data-tl-back-open>See it working</button></p>{% endif %}
+    </div>
     {% endif %}
 </li>
