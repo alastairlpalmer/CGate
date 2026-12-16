@@ -235,7 +235,10 @@ FEATURE_TILES = {
     'doortags': {'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
                  'parts': [('doortags', 'Door tags')], 'badge': 'Racing yards',
                  'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#6B4A1A'},
-    'owners': {'title': 'Owners', 'line': 'Bill each owner by their share.', 'parts': [('owners', 'Owners')],
+    # Owners and Owner updates in one tile on the Features page (your request of 16 December 2026): its demo
+    # in two parts. Home's tile (TILES) has its own words.
+    'owners': {'title': 'Owners and owner updates', 'line': 'Bills by share, and a weekly update.',
+               'parts': [('owners', 'Owners'), ('updates', 'Owner updates')],
                'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E', 'card': 'marketing/tiles/owners.webp'},
     'updates': {'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
                 'parts': [('updates', 'Owner updates')], 'photo': 'marketing/see_it/horse-bay.webp',
@@ -251,6 +254,17 @@ FEATURE_TILES = {
     'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
                       'parts': [('notifications', 'Never miss a thing')], 'photo': 'marketing/l2h/map-field.webp',
                       'tint': '#3D5A63'},
+    # The payment portal (your request of 16 December 2026, from the partner's site): each owner's own page,
+    # with their bill, each cost and their share, and a way to pay. Its demo: see_it/_portal.html.
+    'portal': {'title': 'Payment portal', 'line': 'Owners see each cost, and pay sooner.',
+               'parts': [('portal', 'Payment portal')], 'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#4A3B5C',
+               'card': 'marketing/tiles/portal.webp'},
+    # Accounts and tax (your request of 16 December 2026): the service add-on, our team keeps the books and
+    # files the returns (FINANCES). A border makes it stand out (featured); its "demo" is the year of the
+    # books, month by month (see_it/_accounts.html).
+    'accounts': {'title': 'Accounts and tax', 'line': 'Books, VAT and payroll, done by our team.',
+                 'parts': [('accounts', 'Accounts and tax')], 'badge': 'Service add-on', 'featured': True,
+                 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2C4650', 'card': 'marketing/tiles/accounts.webp'},
     'training': {'title': 'Training', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/training.jpg',
                  'photo': 'marketing/l2h/horse-tall.webp', 'tint': '#55534C'},
     'breeding': {'title': 'Breeding', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/breeding.jpg',
@@ -268,7 +282,7 @@ TILES = {
     'tiles': [
         {**FEATURE_TILES['horses'], 'key': 'horses'},
         {**FEATURE_TILES['locations'], 'key': 'locations'},
-        {**FEATURE_TILES['owners'], 'key': 'owners', 'line': 'Owners, shares and weekly owner updates.',
+        {**FEATURE_TILES['owners'], 'key': 'owners', 'title': 'Owners', 'line': 'Owners, shares and weekly owner updates.',
          'parts': [('owners', 'Owners'), ('updates', 'Owner updates')], 'card': FEATURE_TILES['updates']['card']},
         {**FEATURE_TILES['health'], 'key': 'charges', 'title': 'Charge tracking',
          'line': 'Farrier, vet, feed, hay and extras, all billed.',
@@ -295,11 +309,9 @@ FEATURES_PAGE = {
     'og_image_alt': 'Cgate features: the Locations screen, in an example yard.',
     'parts': [
         {'key': 'yard', 'name': 'Yard', 'line': 'Know where every horse is, and what it\'s due.',
-         'tiles': ['horses', 'locations', 'health', 'feed', 'doortags']},
+         'tiles': ['horses', 'locations', 'health', 'feed', 'doortags', 'notifications']},
         {'key': 'office', 'name': 'Office', 'line': 'Bill every owner correctly, with less admin.',
-         'tiles': ['owners', 'updates', 'extras', 'finances', 'rota']},
-        {'key': 'everyone', 'name': 'For everyone', 'line': 'One list of what needs doing.',
-         'tiles': ['notifications']},
+         'tiles': ['owners', 'portal', 'extras', 'finances', 'rota', 'accounts']},
         {'key': 'coming', 'name': 'Coming soon', 'line': 'Training and Breeding, in every yard\'s price.',
          'tiles': ['training', 'breeding']},
     ],
@@ -308,11 +320,27 @@ FEATURES_PAGE = {
 # 2026: each tile folds over to show what is in it, in place of the
 # "Everything in ..." cards that were under the tiles). For each tile, the
 # feature groups (GROUPS) whose points it shows, with their help guides.
-# Door tags shows DOOR_TAG's points, Never miss a thing its demo's line, and
-# Training and Breeding their points from COMING.
+# Door tags shows DOOR_TAG's points, Never miss a thing its demo's line,
+# Payment portal PORTAL's, Accounts and tax ACCOUNTS', and Training and
+# Breeding their points from COMING.
 FEATURE_DETAILS = {'horses': ['horses'], 'locations': ['stables', 'maps'], 'health': ['health'], 'feed': ['feed'],
-                   'owners': ['owners'], 'updates': ['updates'], 'extras': ['charges'],
+                   'owners': ['owners', 'updates'], 'extras': ['charges'],
                    'finances': ['invoicing', 'xero'], 'rota': ['staff']}
+# The back of the Payment portal tile (your request of 16 December 2026; the
+# points of the partner's owner page). Owners pay by Apple Pay, from a
+# payment link, or by Direct Debit (your answer of 16 December 2026).
+PORTAL = {'line': 'Each owner gets their own page: the bill you send is the page they see. Fewer phone calls, and '
+                  'bills paid on time.',
+          'points': ['Their bill, any time: the month so far, on any phone or computer',
+                     'Every cost explained: the date, what it was and their share',
+                     'Their horses, and what they own of each',
+                     'A notice when a large cost is added',
+                     'Pay by Apple Pay from a payment link, or by Direct Debit',
+                     'You see each bill viewed and paid']}
+# The back of the Accounts and tax tile: what our team does, and when (FINANCES).
+ACCOUNTS = {'line': 'A service add-on. Our team keeps your books, manages your HMRC returns and offers strategic '
+                    'advice.',
+            'link': 'Ask about finances'}
 # Where each old feature page goes on /features/ (views.feature): a part of FEATURES_PAGE.
 FEATURE_ANCHORS = {'yard': 'yard', 'office': 'office', 'manage': 'coming'}
 
@@ -959,6 +987,41 @@ SCROLL_DEMOS = [
      'parts': {'start': [200, 36, 720, 480], 'menu': [600, 36, 680, 440], 'edit': [200, 36, 640, 800],
                'tag': [780, 80, 500, 420],
                'pdf': [300, 60, 780, 740]}},
+    # "Payment portal" (templates/marketing/see_it/_portal.html; your request of 16 December 2026, from the
+    # partner's owner page): Helen Marsh's page on her phone, with her December bill, a new cost and her share,
+    # every cost, then Pay now and Apple Pay. In the yard's invoices, her bill goes from Sent to Viewed to Paid.
+    # Names and amounts are the example of the Owners and Invoices sheets (FEATURE_VISUALS); SD_PORTAL.
+    {'key': 'portal', 'tab': 'Payment portal', 'icon': 'invoicing', 'film': None,
+     'still': 'marketing/see_it/still-portal.webp',
+     'title': 'Payment portal',
+     'line': 'Each owner sees their bill, every cost and their share, and pays by Apple Pay or Direct Debit.',
+     'caption': 'Helen Marsh opens her page: her December bill so far, and a new vet visit with her share. See every '
+                'cost lists each item. Pay now, then Apple Pay: the bill is paid, and the yard sees it marked paid.',
+     'steps': [
+         {'at': .05, 'on': ['notice']},
+         {'at': .14, 'move': 'costs'},
+         {'at': .2, 'click': True, 'on': ['at-costs', 'viewed']},
+         {'at': .34, 'move': 'pay-now'},
+         {'at': .4, 'click': True, 'on': ['at-pay'], 'off': ['at-costs']},
+         {'at': .5, 'move': 'apple'},
+         {'at': .56, 'click': True, 'on': ['paying']},
+         {'at': .64, 'on': ['paid'], 'off': ['at-pay', 'paying', 'notice'], 'move': None},
+         {'at': .74, 'on': ['toast'], 'cam': 'list'},
+     ],
+     'parts': {'start': [720, 20, 440, 800], 'list': [40, 60, 700, 520]}},
+    # "Accounts and tax" (templates/marketing/see_it/_accounts.html; your request of 16 December 2026): the
+    # service add-on, as a year of the yard's books. Month by month, the money in and out grows on the graph,
+    # and the jobs our team does that month are ticked (FINANCES): a VAT return each quarter, the year-end
+    # accounts and tax in December. The graph has no figures: its shape is an example (sd_accounts).
+    {'key': 'accounts', 'tab': 'Accounts and tax', 'icon': 'receipt', 'film': None,
+     'still': 'marketing/see_it/still-accounts.webp',
+     'title': 'Accounts and tax',
+     'line': 'Our team keeps your books, runs payroll and files your VAT and tax returns, month by month.',
+     'caption': 'A year of an example yard\'s books: each month the money in and out is added, the books are kept and '
+                'staff are paid. Each quarter the VAT return is filed, and in December the year-end accounts and tax.',
+     'steps': [{'at': round(.04 + n * .065, 3), 'on': [f'm{n + 1}'], **({'cam': 'year'} if n == 6 else {})}
+               for n in range(12)] + [{'at': .84, 'on': ['done'], 'cam': 'start'}],
+     'parts': {'start': [30, 70, 760, 720], 'year': [770, 70, 490, 720]}},
 ]
 # "Dashboard to Horses": what the screens show. Every name is invented;
 # the photos are real (static/marketing/see_it/).
@@ -1162,6 +1225,35 @@ SD_NOTES = [
 # How much scroll each stop takes, in screens: a demo, and a part that is coming. Raised from 1 and
 # 0.5 on 10 December 2026 (your request: more resistance).
 SCROLL_DEMO_LENGTH = 1.6
+
+# The Payment portal demo (_portal.html): Helen Marsh's December bill, as on
+# the Invoices sheet (FEATURE_VISUALS['invoicing']), and the yard's invoices.
+SD_PORTAL = {
+    'yard': 'Hill Farm', 'owner': 'Helen', 'name': 'Helen Marsh', 'initials': 'HM', 'month': 'December',
+    'due': '5 January', 'total': '£473.00', 'horse': 'Ember Lad', 'share': '50%',
+    'lines': FEATURE_VISUALS['invoicing']['rows'],
+    'notice': {'what': 'Vet visit, annual check', 'when': '8 Dec', 'full': '£186.00', 'share': '£93.00'},
+    'number': FEATURE_VISUALS['xero']['title'],
+    # The yard's other invoices this month: (number, owner, amount, state).
+    'others': [('INV00075', 'Tom Hart', '£283.80', 'Paid'), ('INV00076', 'Dan Price', '£196.20', 'Viewed'),
+               ('INV00077', 'Olivia Reed', '£612.40', 'Sent')],
+}
+
+
+def sd_accounts():
+    """The Accounts and tax demo (_accounts.html): twelve months of an
+    example yard's books, as heights (0 to 100) on a graph with no figures:
+    money in from invoices, and costs. Busier in spring and summer. Each job
+    of FINANCES is ticked in its months."""
+    money_in = [62, 58, 66, 72, 80, 86, 88, 84, 76, 70, 64, 68]
+    costs = [48, 46, 50, 54, 58, 62, 64, 60, 56, 52, 50, 55]
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    year = finance_year()
+    return {'months': [{'n': n + 1, 'name': name, 'in': money_in[n], 'out': costs[n],
+                        'vat': (n + 1) % 3 == 0} for n, name in enumerate(months)],
+            # The costs as one line across the graph (an SVG path, 0 to 1200 wide, 0 to 100 high).
+            'line': ' '.join(f'{"M" if n == 0 else "L"}{n * 100 + 50},{100 - c}' for n, c in enumerate(costs)),
+            'jobs': year['jobs'], 'head': year['head'], 'letters': year['months']}
 SCROLL_SOON_LENGTH = 0.6
 # The kinds of yard in the Home heading: "Software for <kind>". The word
 # changes about every 2 seconds, round and round, with a button to pause it

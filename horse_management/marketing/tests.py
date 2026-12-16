@@ -812,9 +812,8 @@ class AreaTests(TestCase):
             back = back[:back.index('</li>\n')]
             self.assertIn(f'class="fv is-{visual["kind"]}" aria-hidden="true"', back)
             self.assertIn(escape(visual['title']), back)
-        # Not on the other tiles, and nothing about the owner portal, which is not out yet.
+        # Not on the other tiles. The owner portal has its own tile (your request of 16 December 2026).
         self.assertEqual(html.count('class="fv is-'), len(FEATURE_VISUALS))
-        self.assertNotIn('portal', html.lower())
 
     def test_the_features_page_shows_yard_and_office_with_no_plan_tags(self):
         # Yard and Office are on the Features page; Home shows the phone in their place (11 December 2026).
@@ -920,6 +919,35 @@ class FeaturePageTests(TestCase):
 
         css = (settings.BASE_DIR / 'static/css/home.input.css').read_text()
         self.assertIn('.tl.fe { padding: 0; }', css)
+
+    def test_yard_and_office_have_six_tiles_with_the_portal_and_accounts(self):
+        # Your request of 16 December 2026: six tiles in Yard and in Office; Never miss a thing in Yard; Owners
+        # and Owner updates in one tile; the Payment portal and Accounts and tax (with a border) in Office.
+        from .content import FEATURES_PAGE, FINANCES, PORTAL
+
+        parts = {part['key']: part['tiles'] for part in FEATURES_PAGE['parts']}
+        self.assertEqual(list(parts), ['yard', 'office', 'coming'])
+        self.assertEqual(len(parts['yard']), 6)
+        self.assertEqual(len(parts['office']), 6)
+        self.assertIn('notifications', parts['yard'])
+        self.assertNotIn('updates', parts['office'])
+        html = self.html()
+        self.assertNotIn('href="#everyone"', html)
+        self.assertIn('aria-label="See Owners and owner updates working"', html)
+        self.assertIn('data-part="Owner updates"', html)
+        self.assertIn('<li id="accounts" class="tl-tile has-card is-featured"', html)
+        self.assertIn('Service add-on', html)
+        # The portal's demo: the bill, a new cost and its share, every cost, and paying by Apple Pay or
+        # Direct Debit. Its back says how owners pay.
+        for words in ('Hello Helen', 'New cost: Vet visit, annual check', 'Every cost, December',
+                      'Pay with Apple Pay', 'Set up Direct Debit', 'Helen Marsh paid INV00074 by Apple Pay.'):
+            self.assertIn(escape(words), html)
+        for point in PORTAL['points']:
+            self.assertIn(escape(point), html)
+        # Accounts and tax: what our team does and when, on its back and in its year.
+        for name, _often, _months in FINANCES['jobs']:
+            self.assertIn(escape(name), html)
+        self.assertIn('href="/contact/?topic=finances"', html)
 
     def test_an_unknown_area_is_not_found(self):
         self.assertEqual(self.client.get('/features/stud/').status_code, 404)
@@ -1472,7 +1500,9 @@ class TopicPageTests(TestCase):
         # Your request of 13 December 2026: the owner's view, the update email and the owner's own page.
         from .content import OWNER_VIEW
 
-        for path in ('/racing-yard-software/', reverse('marketing:features')):
+        # Not on Features since 16 December 2026 (your request): the Payment portal tile is there.
+        self.assertNotIn('What your owners see', self.client.get(reverse('marketing:features')).content.decode())
+        for path in ('/racing-yard-software/',):
             html = self.client.get(path).content.decode()
             self.assertIn('What your owners see', html, path)
             for point in OWNER_VIEW['points']:
@@ -1542,7 +1572,11 @@ class FeatureTileTests(TestCase):
         # Each demo opens the full screen of the app, with its steps: on Home, a part each (8); on the Features
         # page, one each (11).
         self.assertEqual(home.count('<template data-tl-demo '), 8)
-        self.assertEqual(features.count('<template data-tl-demo '), 11)
+        # 16 December 2026: the Payment portal and Accounts and tax add a demo each.
+        self.assertEqual(features.count('<template data-tl-demo '), 13)
+        for key in ('portal', 'accounts'):
+            self.assertTrue((settings.BASE_DIR / 'static' / 'marketing' / 'see_it' / f'still-{key}.webp').exists(), key)
+            self.assertTrue((settings.BASE_DIR / 'static' / 'marketing' / 'tiles' / f'{key}.webp').exists(), key)
         for still in ('horses', 'locations', 'health', 'office', 'charges'):
             self.assertIn(f'src="/static/marketing/videos/{still}.jpg"', features)
         # The 4 tiles of 15 December 2026 each have a still of their own demo's first screen.

@@ -587,7 +587,10 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-chrome i { height: 7px; width: 7px; border-radius: 99px; background: rgb(42 52 53 / .18); }
 .tl-badge { position: absolute; right: 1rem; top: 1rem; border-radius: 99px; background: #D9C393; padding: .2rem .6rem; font-size: .75rem; font-weight: 600; color: #2C4650; }
 .tl-badge.is-for { background: #fff; color: #1E4A4C; }
+.tl-tile:has(.tl-badge) .tl-title { padding-right: 9rem; }
 .tl-tile.is-soon .tl-win { filter: grayscale(.6); opacity: .8; }
+/* A featured tile (Accounts and tax, the service add-on; your request of 16 December 2026): a gold border. */
+.tl-tile.is-featured, .tl-grid .tl-tile.is-featured { box-shadow: 0 0 0 3px #D9C393, 0 18px 36px -24px rgb(0 0 0 / .45); }
 .tl-open { display: none; }
 .tl.is-ready .tl-open { position: absolute; inset: 0; z-index: 2; display: flex; align-items: flex-end; justify-content: flex-start; padding: 1.25rem; border-radius: inherit; }
 .tl.is-ready .tl-open { display: flex; }

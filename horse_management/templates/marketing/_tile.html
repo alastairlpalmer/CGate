@@ -7,7 +7,8 @@ js/marketing.js "Feature tiles"): the full screen of the app, as a user sees
 it, moved on by the scroll. A demo in parts has a template for each part
 (its chip's name in data-part, and the full film, if there is one, in
 data-film). A "Coming soon" tile has its picture and no button. A tile with
-a "badge" says who it is for (Door tags: "Racing yards"). A tile with a
+a "badge" says who it is for (Door tags: "Racing yards"). A "featured" tile
+(Accounts and tax) has a border, so it stands out. A tile with a
 "card" shows that picture, a part of its demo cut to fit the tile, in place
 of the demo's first screen (has-card).
 On the Features page a tile has a "back" (views._tile_back; your request of
@@ -17,7 +18,7 @@ their example sheets (_feature_visual.html), and their help guides, and a
 button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
 folds it back. Without the script, the back does not show.
 {% endcomment %}
-<li{% if tile.back %} id="{{ tile.key }}"{% endif %} class="tl-tile{% if tile.soon %} is-soon{% endif %}{% if tile.card %} has-card{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
+<li{% if tile.back %} id="{{ tile.key }}"{% endif %} class="tl-tile{% if tile.soon %} is-soon{% endif %}{% if tile.card %} has-card{% endif %}{% if tile.featured %} is-featured{% endif %}" style="--tint: {{ tile.tint }}" data-tl-tile>
     <img class="tl-photo" src="{% static tile.photo %}" alt="" loading="lazy">
     <span class="tl-shade" aria-hidden="true"></span>
     <h3 class="tl-title">{{ tile.title }}</h3>
@@ -59,6 +60,7 @@ folds it back. Without the script, the back does not show.
             {% if group.visual %}{% include "marketing/_feature_visual.html" with v=group.visual %}{% endif %}
             {% endfor %}
             {% if tile.back.note %}<p class="tl-back-note">{{ tile.back.note }}</p>{% endif %}
+            {% if tile.back.link %}<a class="tl-back-guide" href="{{ tile.back.link.href }}">{{ tile.back.link.title }}</a>{% endif %}
             {% for guide in tile.back.guides %}<a class="tl-back-guide" href="{% url 'marketing:help_guide' guide.slug %}">Read the guide: {{ guide.title }}</a>{% endfor %}
         </div>
         {% if tile.screens %}<p class="tl-back-foot"><button type="button" class="tl-back-go" data-tl-back-open>See it working</button></p>{% endif %}
