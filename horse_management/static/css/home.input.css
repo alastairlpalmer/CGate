@@ -208,13 +208,19 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .of-grid { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); }
 }
 .of-tile { position: relative; }
+/* Played by the scroll on a wide screen (your request of 16 December 2026; js/marketing.js "Two ways we help"):
+   the section is taller than its content (.of-pin, the script sets its height), and the content stays in place,
+   under the site header, while the page scrolls through that extra height. */
+.of-pin > .mk-container { position: sticky; }
+.of-pin .of-flow { margin-top: 1rem; }
+.of-pin .of-results { margin-top: 1rem; }
 .of-panel {
-    position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 1rem; container-type: inline-size;
+    position: relative; overflow: hidden; aspect-ratio: var(--of-ratio, 1); border-radius: 1rem; container-type: inline-size;
     background: radial-gradient(70% 60% at 50% 42%, rgb(255 255 255 / .75), transparent 70%), linear-gradient(165deg, #F1EFE7 0%, #E6E7DF 100%);
     box-shadow: inset 0 0 0 1px rgb(42 52 53 / .06);
     transition: box-shadow .4s ease;
 }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
 .of-title { margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: #2A3435; }
 .of-line { margin-top: .375rem; max-width: 34rem; line-height: 1.6; color: #555D5D; }
 .of-link { margin-top: .25rem; display: inline-flex; min-height: 2.75rem; align-items: center; gap: .375rem; }
@@ -233,7 +239,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-pulse.is-in { --d: 1.65s; --t: .3s; }
 .of-pulse.is-feed { --d: 1.95s; --t: .45s; }
 .of-pulse.is-job { --d: calc(2.4s + var(--n, 0) * .08s); --t: .5s; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-pulse { animation: of-run var(--t) cubic-bezier(.45, 0, .3, 1) var(--d) both; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-pulse { animation: of-run var(--t) cubic-bezier(.45, 0, .3, 1) var(--d) both; }
 @keyframes of-run { 0% { opacity: 1; stroke-dashoffset: .16; } 85% { opacity: 1; } 100% { opacity: 0; stroke-dashoffset: -1; } }
 /* The bridge's own short lines in each panel, to the edge: only side by side. */
 @media (max-width: 767px) { .of-wire.is-bridge, .of-pulse.is-out, .of-pulse.is-in { display: none; } }
@@ -253,19 +259,19 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-txt b, .of-job b { font-size: max(11px, 2.7cqw); font-weight: 600; color: #2A3435; }
 .of-txt small, .of-job small { font-size: max(9.5px, 2.1cqw); color: #555D5D; }
 .of-dot { height: 1.5cqw; width: 1.5cqw; flex: none; border-radius: 99px; background: rgb(42 52 53 / .18); transition: background-color .3s ease, box-shadow .3s ease; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-node { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-dot {
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-node { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, 0px))); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-dot {
     background: #3F7A4F; box-shadow: 0 0 0 .8cqw rgb(63 122 79 / .15);
     transition-delay: calc(.75s + var(--n, 0) * .08s);
 }
 /* The two ends of the bridge: the CRM's Invoices, and the paid invoices
    that come in to Finances. Each gets a Deep Teal ring as the flow passes. */
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) :is(.of-node.is-out, .of-source) {
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) :is(.of-node.is-out, .of-source) {
     box-shadow: 0 0 0 .5cqw rgb(30 74 76 / .55), 0 8px 18px -10px rgb(31 58 64 / .35);
 }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-node.is-out { transition-delay: .85s; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-source { transition-delay: 1.9s; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-source .of-dot { transition-delay: 1.9s; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-node.is-out { transition-delay: .85s; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-source { transition-delay: 1.9s; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-source .of-dot { transition-delay: 1.9s; }
 
 /* CRM: the horse's record in the middle. */
 .of-hub {
@@ -278,7 +284,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-hub p { margin: 0; display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
 .of-hub b { font-family: var(--font-heading, "Jost", sans-serif); font-size: max(13px, 3.6cqw); font-weight: 600; }
 .of-hub span { font-size: max(10px, 2.3cqw); color: rgb(255 255 255 / .78); }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-hub { transform: translate(-50%, -50%) scale(1.04); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-hub { transform: translate(-50%, -50%) scale(1.04); }
 
 /* The bridge. Side by side: a line across the gap at --bridge-y of the
    panel's height (the panel is square, so of its width: half the grid less
@@ -293,8 +299,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     box-shadow: 0 0 0 1px rgb(42 52 53 / .08), 0 6px 14px -8px rgb(31 58 64 / .45);
     transition: background-color .3s ease, color .3s ease;
 }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-dot { animation: of-down .45s cubic-bezier(.45, 0, .3, 1) 1.25s both; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-ic { background: #1E4A4C; color: #fff; transition-delay: 1.4s; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-bridge-dot { animation: of-down .45s cubic-bezier(.45, 0, .3, 1) 1.25s both; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-bridge-ic { background: #1E4A4C; color: #fff; transition-delay: 1.4s; }
 @keyframes of-down { 0% { opacity: 1; top: 0; } 90% { opacity: 1; } 100% { opacity: 0; top: 100%; } }
 @keyframes of-across { 0% { opacity: 1; left: 0; } 90% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
 @media (min-width: 768px) {
@@ -302,7 +308,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .of-bridge-line { left: 0; right: 0; top: 0; bottom: auto; border-left: 0; border-top: 1.5px dashed rgb(30 74 76 / .35); transform: translateY(-50%); }
     .of-bridge-dot { left: 0; top: 0; margin: -.25rem 0 0 -.25rem; }
     .of-bridge-ic { top: 0; transform: translate(-50%, -50%); }
-    :is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bridge-dot { animation-name: of-across; }
+    :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-bridge-dot { animation-name: of-across; }
 }
 
 /* Finances & payroll: paid invoices, into the books, out to each job. */
@@ -315,7 +321,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-books-h span { border-radius: 99px; background: rgb(217 195 147 / .2); padding: .3cqw 1.6cqw; font-size: max(9px, 1.9cqw); font-weight: 600; color: #D9C393; }
 .of-bars { margin: 2cqw 0 0; display: flex; height: 7cqw; align-items: flex-end; gap: 1.2cqw; }
 .of-bars i { flex: 1; height: var(--h); border-radius: .6cqw .6cqw 0 0; background: rgb(217 195 147 / .75); transform-origin: bottom; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-bars i { animation: of-grow .7s cubic-bezier(.2, .7, .2, 1) 2.2s; }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-bars i { animation: of-grow .7s cubic-bezier(.2, .7, .2, 1) 2.2s; }
 .of-bars i:nth-child(2) { animation-delay: 2.25s !important; } .of-bars i:nth-child(3) { animation-delay: 2.3s !important; }
 .of-bars i:nth-child(4) { animation-delay: 2.35s !important; } .of-bars i:nth-child(5) { animation-delay: 2.4s !important; }
 .of-bars i:nth-child(6) { animation-delay: 2.45s !important; }
@@ -333,8 +339,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     border-radius: 99px; background: #fff; padding: .7cqw; color: rgb(42 52 53 / .3); box-shadow: 0 0 0 1px rgb(42 52 53 / .1);
     transition: background-color .3s ease, color .3s ease, box-shadow .3s ease;
 }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-job { transform: translate(-50%, calc(-50% - 1cqw)); transition-delay: calc(2.8s + var(--n, 0) * .08s); }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-tick {
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-job { transform: translate(-50%, calc(-50% - 1cqw)); transition-delay: calc(2.8s + var(--n, 0) * .08s); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-tick {
     background: #3F7A4F; color: #fff; box-shadow: none; animation: mk-pop .4s cubic-bezier(.2, .9, .3, 1.2) both;
     animation-delay: calc(2.85s + var(--n, 0) * .08s); transition-delay: calc(2.85s + var(--n, 0) * .08s);
 }
@@ -343,11 +349,13 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
    each line above fills with Deep Teal as the flow passes its step. */
 .of-results { margin: 2.5rem 0 0; display: grid; gap: 1.25rem; padding: 0; list-style: none; counter-reset: of; }
 @media (min-width: 768px) { .of-results { margin-top: 3rem; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3rem; } }
-.of-results li { position: relative; padding-top: 1rem; counter-increment: of; --d: 0s; }
-.of-results li:nth-child(2) { --d: 1.3s; } .of-results li:nth-child(3) { --d: 2.4s; }
+/* --of-at: when the flow reaches the result. Not --d: the reveal script sets --d on each child of the row, and
+   that lit all three at once (fixed 16 December 2026). */
+.of-results li { position: relative; padding-top: 1rem; counter-increment: of; --of-at: 0s; }
+.of-results li:nth-child(2) { --of-at: 1.3s; } .of-results li:nth-child(3) { --of-at: 2.4s; }
 .of-results li::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: rgb(42 52 53 / .12); }
 .of-results li::after { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: #1E4A4C; transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
-:is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) .of-results li::after { transform: none; transition: transform .7s cubic-bezier(.2, .7, .2, 1) var(--d); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-results li::after { transform: none; transition: transform .7s cubic-bezier(.2, .7, .2, 1) var(--of-at); }
 .of-results h3 { display: flex; align-items: baseline; gap: .625rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.125rem; font-weight: 600; color: #2A3435; }
 .of-results h3::before { content: counter(of, decimal-leading-zero); font-family: var(--font-body, "Inter", sans-serif); font-size: .8125rem; font-weight: 600; color: #4F7270; font-variant-numeric: tabular-nums; }
 .of-results p { margin-top: .25rem; line-height: 1.6; color: #555D5D; }
@@ -361,7 +369,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 }
 @media (prefers-reduced-motion: reduce) {
     .of-flow *, .of-flow *::before, .of-flow *::after { transition: none !important; animation: none !important; }
-    :is(.of-flow:hover, .of-flow:focus-within, .of-flow.is-play) :is(.of-node, .of-hub, .of-job) { transform: translate(-50%, -50%); }
+    :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) :is(.of-node, .of-hub, .of-job) { transform: translate(-50%, -50%); }
     .of-results li::after { transform: none; }
 }
 
@@ -691,20 +699,23 @@ html.tl-lock { overflow: hidden; }
    the tile's feature groups and their guides. It shows only with the script (.is-ready). A long back scrolls
    inside the tile.
    The way in (your request of 16 December 2026, in place of the "What's in it" button): the tile's bottom right
-   corner is folded over, like a page, with "What's in it" on the fold. The part of the corner that is folded
+   corner is curled over, like a page, with "What's in it" on the curl. The part of the corner that is folded
    away shows the page behind the tile (--tl-page). A pointer that rests on the corner opens the fold a little
    more and turns the tile over (js/marketing.js); a tap, a click, Enter or Space does the same. The tile turns
    from that corner. */
 .tl-grid { --tl-page: #fff; }
 .fe-part.is-alt .tl-grid { --tl-page: #F5F3EB; }
 .tl-flip { display: none; }
-.tl.is-ready .tl-flip { --ear: 5.75rem; position: absolute; right: 0; bottom: 0; z-index: 3; display: block; height: var(--ear); width: var(--ear); background: linear-gradient(to top left, var(--tl-page) 50%, transparent 50%); cursor: pointer; transition: height .25s cubic-bezier(.3, 0, .2, 1), width .25s cubic-bezier(.3, 0, .2, 1); }
-.tl.is-ready .tl-flip:hover, .tl.is-ready .tl-flip:focus-visible { --ear: 6.75rem; }
-.tl-ear { position: absolute; inset: 0; filter: drop-shadow(-3px -3px 5px rgb(0 0 0 / .35)); pointer-events: none; }
-.tl-ear-flap { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%); background: linear-gradient(to bottom right, #FBFAF6 10%, #F1EDE2 55%, #DCD4C1 100%); }
-.tl-ear-text { position: absolute; left: 36%; top: 36%; translate: -50% -50%; rotate: -45deg; font-size: .75rem; font-weight: 700; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #1E4A4C; }
+.tl.is-ready .tl-flip { --ear: 6rem; position: absolute; right: 0; bottom: 0; z-index: 3; display: block; height: var(--ear); width: var(--ear); cursor: pointer; transition: height .3s cubic-bezier(.3, 0, .2, 1), width .3s cubic-bezier(.3, 0, .2, 1); }
+.tl.is-ready .tl-flip:hover, .tl.is-ready .tl-flip:focus-visible { --ear: 7rem; }
+/* The curl (your request of 16 December 2026: curved and more modern): the fold is a soft curve, the corner rolls
+   back over it as a curved leaf, and a light band along the fold makes it read as rolled paper. */
+.tl-ear { position: absolute; inset: 0; pointer-events: none; }
+.tl-ear svg { position: absolute; inset: 0; height: 100%; width: 100%; overflow: visible; filter: drop-shadow(-4px -4px 6px rgb(0 0 0 / .28)); }
+.tl-ear-cut { fill: var(--tl-page); }
+.tl-ear-text { position: absolute; left: 39%; top: 39%; translate: -50% -50%; rotate: -45deg; font-size: .75rem; font-weight: 700; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #1E4A4C; }
 .tl-flip:focus-visible { outline: none; }
-.tl-flip:focus-visible .tl-ear-flap { box-shadow: inset 0 0 0 3px #A0522D; }
+.tl-flip:focus-visible .tl-ear-flap { stroke: #A0522D; stroke-width: 3px; vector-effect: non-scaling-stroke; }
 .tl-back-close:focus-visible, .tl-back-guide:focus-visible, .tl-back-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
 .tl-back { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; border-radius: inherit; background: var(--tint); color: #fff; transform-origin: 0 0; transform: perspective(1800px) rotate3d(1, -1, 0, 90deg); visibility: hidden; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s .55s; }
 .tl-tile.is-flipped .tl-back { transform: perspective(1800px) rotate3d(1, -1, 0, 0deg); visibility: visible; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s; }

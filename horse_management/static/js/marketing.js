@@ -1127,18 +1127,108 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 })();
 
 // Two ways we help (templates/marketing/_offers.html): the two panels are
-// one flow, and it plays once on hover. A phone has no hover, so there it
-// plays once (.is-play) when the bridge between the panels reaches the
-// middle of the screen, so that the end of the CRM panel and the start of
-// Finances are both in view. With less motion asked for, nothing moves
-// (home.input.css).
+// one flow.
+// On a wide screen (your request of 16 December 2026) the scroll plays it:
+// when the section's heading reaches the top, under the site header, the
+// section stays in place (.of-pin, the container is sticky) while the page
+// scrolls on, and the scroll moves the flow forward or back. When the flow
+// has played, the page scrolls on. The flow is the same CSS as on hover
+// (home.input.css, "Two ways we help"): the script turns it on (.is-play),
+// holds every animation it starts, and sets their time from the scroll.
+// If the whole section is too tall for the window, the panels get a little
+// wider than tall (--of-ratio) so that it fits; if even that is not enough,
+// the section does not stay in place and the flow plays on hover.
+// A phone has no hover, so there it plays once (.is-play) when the bridge
+// between the panels reaches the middle of the screen. With less motion
+// asked for, nothing moves and nothing stays in place.
 (function () {
     'use strict';
     var flow = document.querySelector('[data-of-flow]');
     var bridge = flow && flow.querySelector('.of-bridge');
     var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
-    if (!bridge || still || hover || !('IntersectionObserver' in window)) { return; }
+    if (!bridge || still) { return; }
+    var section = flow.closest('section');
+    var box = section && section.querySelector('.mk-container');
+    var panel = flow.querySelector('.of-panel');
+    var header = document.querySelector('header');
+    var MAX_RATIO = 1.8;      // The widest the panels may get, to fit the window.
+    var SCROLL = 1.1;         // How far the page scrolls while it stays, in window heights.
+    var wide = window.matchMedia('(min-width: 1024px)');
+    var scrub = !!(section && box && panel && flow.getAnimations && wide.matches);
+    var pinTop = 0;
+    var distance = 0;
+    var held = null;
+    var total = 0;
+    var ticking = false;
+
+    function layout() {
+        section.classList.remove('of-pin');
+        section.style.height = '';
+        box.style.top = '';
+        flow.style.removeProperty('--of-ratio');
+        if (!wide.matches) { return false; }
+        section.classList.add('of-pin');
+        var head = header ? header.getBoundingClientRect().height : 0;
+        var padTop = parseFloat(window.getComputedStyle(box).paddingTop) || 0;
+        var padBottom = parseFloat(window.getComputedStyle(box).paddingBottom) || 0;
+        var room = window.innerHeight - head - 16;
+        var height = box.offsetHeight - padTop - padBottom;
+        var side = panel.offsetWidth;
+        var ratio = 1;
+        if (height > room) {
+            var fit = side - (height - room);
+            if (fit <= 0 || side / fit > MAX_RATIO) { section.classList.remove('of-pin'); return false; }
+            ratio = side / fit;
+            flow.style.setProperty('--of-ratio', ratio.toFixed(3));
+        }
+        pinTop = head + 16 - padTop;
+        distance = Math.round(window.innerHeight * SCROLL);
+        box.style.top = pinTop + 'px';
+        section.style.height = (box.offsetHeight + distance) + 'px';
+        return true;
+    }
+    function hold() {
+        // Every animation the flow starts when it turns on, held still; the time comes from the scroll.
+        var before = flow.getAnimations({ subtree: true });
+        flow.classList.add('is-play');
+        void flow.offsetWidth;
+        held = flow.getAnimations({ subtree: true }).filter(function (a) { return before.indexOf(a) < 0; });
+        total = 0;
+        held.forEach(function (a) {
+            a.pause();
+            total = Math.max(total, a.effect.getComputedTiming().endTime);
+        });
+    }
+    function update() {
+        ticking = false;
+        if (!section.classList.contains('of-pin')) { return; }
+        var p = (pinTop - section.getBoundingClientRect().top) / distance;
+        if (p <= 0 && !held) { return; }
+        if (!held) { hold(); }
+        // The flow ends a little before the section moves on, so its last step can be seen.
+        var t = Math.min(Math.max(p / 0.85, 0), 1) * Math.max(total - 1, 0);
+        held.forEach(function (a) { a.currentTime = t; });
+    }
+    function onScroll() { if (!ticking) { ticking = true; window.requestAnimationFrame(update); } }
+
+    if (scrub && layout()) {
+        flow.classList.add('is-scrub');
+        window.addEventListener('scroll', onScroll, { passive: true });
+        var resized = null;
+        window.addEventListener('resize', function () {
+            window.clearTimeout(resized);
+            resized = window.setTimeout(function () {
+                // Too narrow or too short now: the section scrolls by, and the flow shows as played.
+                if (!layout()) { flow.classList.remove('is-scrub'); if (held) { held.forEach(function (a) { a.finish(); }); held = null; } return; }
+                flow.classList.add('is-scrub');
+                update();
+            }, 150);
+        });
+        update();
+        return;
+    }
+    if (hover || !('IntersectionObserver' in window)) { return; }
     var watch = new IntersectionObserver(function (entries) {
         if (!entries.some(function (entry) { return entry.isIntersecting; })) { return; }
         flow.classList.add('is-play');
