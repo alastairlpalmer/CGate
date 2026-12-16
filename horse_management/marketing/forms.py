@@ -19,8 +19,8 @@ PAGE_ORDER = ('name', 'email', 'phone', 'horses', 'message', 'found_via')
 class ContactForm(forms.ModelForm):
     # A field people never see. A bot that fills every field fills this one.
     website = forms.CharField(required=False, label='Leave this empty')
-    # "band=medium" from a tier's button on Pricing (or "horses=22" from an
-    # older link). The price is worked out again from it
+    # "plan=pro" from a plan's button on Pricing (with "horses=22" if a
+    # link gives it). The price is worked out again from it
     # (content.quote_from_spec), never trusted.
     quote_spec = forms.CharField(required=False, max_length=200, widget=forms.HiddenInput)
 

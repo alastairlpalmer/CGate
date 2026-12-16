@@ -1,7 +1,9 @@
 # Pricing proposal: one price for each size of yard
 
-Status: **live on the site:** three tiers, chosen on 9 December 2026
-(section 8). Option A (section 7) was live from 8 to 9 December 2026.
+Status: **live on the site:** Basic, Pro and the Accountancy add-on, a
+price for each horse, chosen on 16 December 2026 (section 9). The three
+tiers (section 8) were live from 9 to 16 December 2026. Option A
+(section 7) was live from 8 to 9 December 2026.
 
 ## 1. The idea
 
@@ -152,3 +154,33 @@ limit, so there is no "we agree a price" any more. The Pricing page has no
 slider: it shows each feature as a tag, then the three tiers, each with a
 "Start a free trial" button (Contact gets `band=small`, `medium` or `large`).
 
+
+## 9. Basic, Pro and the Accountancy add-on (16 December 2026)
+
+The three tiers by yard size were changed to two plans with a price for
+each horse, and an add-on for our finance service. The layout follows the
+Plans section of the partner's site (equitab.netlify.app).
+
+| Plan | Price | What it is for |
+|---|---|---|
+| Basic | £1.25 per horse a month | Run the yard: horses, health, feed, fields, owners, staff and the rota |
+| Pro | £1.75 per horse a month | Everything in Basic, and the office: invoices, extras, co-owner shares, costs, Xero, owner updates. Payment portal, Training and Breeding when they are out |
+| Accountancy add-on | £350 a month up to 20 horses, £500 for 21 to 50, £650 for more than 50 | Our team: bookkeeping and payroll, payment chasing, VAT returns and management accounts, year-end accounts and tax, advice |
+
+Prices plus VAT.
+
+- **No minimum charge.** We count the horses on the 1st of each month.
+- **On Basic and Pro:** a free 2-month trial, in-person onboarding and
+  set-up, data moved in, ongoing support, no charge for each member of
+  staff, month by month with 1 month's notice.
+- **Pay for a year (2 months free):** taken off the page. Ask if it
+  should come back.
+- **The split of features between Basic and Pro** is a first version, to
+  check (`marketing/content.py`, `PLANS` and `COMPARE`).
+
+On the site: `marketing/content.py` (`PLANS`, `ACCOUNTANCY`, `COMPARE`,
+`INCLUDED`, `quote`, `PRICING_FAQ`, the search pages' prices), the
+Pricing page, the Contact box (`plan=basic`, `pro` or `accountancy`), and
+the trial on Home. Still to do: the Pricing share picture
+(`static/marketing/og/pricing.jpg`), `docs/MARKETING_LISTINGS.md` and the
+facts in `docs/AI_SEARCH_PLAN.md`.

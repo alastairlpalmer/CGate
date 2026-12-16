@@ -1,8 +1,8 @@
 """The words and prices on the marketing pages, in one place to edit.
 
-Prices: one price a month for each size of yard (BANDS), and every yard
-gets every feature (docs/PRICING_PROPOSAL.md, Option A, chosen on
-8 December 2026). All prices exclude VAT.
+Prices: Basic and Pro, each a price for each horse a month, and the
+Accountancy add-on (PLANS, ACCOUNTANCY; docs/PRICING_PROPOSAL.md,
+section 9, chosen on 16 December 2026). All prices exclude VAT.
 """
 
 from datetime import date
@@ -25,8 +25,8 @@ AREAS = [
 ]
 _AREA_NAMES = {area['key']: area['name'] for area in AREAS}
 
-# The features, in groups. Each group is in one area, and every yard gets
-# every group (BANDS). Training and Breeding (the Manage area) are coming
+# The features, in groups. Each group is in one area. Basic has the Yard
+# groups, Pro has every group (PLANS, COMPARE). Training and Breeding (the Manage area) are coming
 # soon (COMING, below). Each group has an anchor (#key) on the pages that
 # show it.
 GROUPS = [
@@ -80,8 +80,8 @@ GROUPS = [
 for _group in GROUPS:
     _group['area_name'] = _AREA_NAMES[_group['area']]
 
-# In every yard's price: shown once, under the bands.
-TRIAL_DAYS = 30
+# In every yard's price, on Basic or Pro (your answer of 16 December 2026: a 2-month trial).
+TRIAL = '2-month'
 NOTICE = '1 month'
 EVERY_YARD = {'key': 'support', 'icon': 'security', 'title': 'Included for every yard',
               'points': ['Set up with you', 'Your data moved in for you', 'Help for as long as you use Cgate',
@@ -315,7 +315,7 @@ FEATURES_PAGE = {
          'tiles': ['horses', 'locations', 'health', 'feed', 'doortags', 'notifications']},
         {'key': 'office', 'name': 'Office', 'line': 'Bill every owner correctly, with less admin.',
          'tiles': ['owners', 'portal', 'extras', 'finances', 'rota', 'accounts']},
-        {'key': 'coming', 'name': 'Coming soon', 'line': 'Training and Breeding, in every yard\'s price.',
+        {'key': 'coming', 'name': 'Coming soon', 'line': 'Training and Breeding, in Pro.',
          'tiles': ['training', 'breeding']},
     ],
 }
@@ -595,17 +595,10 @@ COMING = [
      'points': ['Coverings and scans', 'Foaling dates', 'A pedigree tree for each horse']},
 ]
 # The words under each one on Home, and the topic of its sign-up link.
-PARTNER = {'line': 'In every yard\'s price when it\'s out. Design partners use it first and help shape it.',
+PARTNER = {'line': 'In Pro when it\'s out. Design partners use it first and help shape it.',
            'button': 'Become a design partner', 'topic': 'partner'}
 _COMING = {item['key']: item for item in COMING}
 
-# Pricing: every feature, as a short tag (all in every tier), then what is
-# coming. True of the app today (templates/help/articles/).
-PRICING_TAGS = ['Horses', 'Health, farrier and vet', 'Feed', 'Fields and the map', 'Barns and stables',
-                'Owners and co-owners', 'Owner updates', 'Staff and the rota', 'Invoices and payments', 'Extras',
-                'Costs', 'Xero',
-                'Phone, tablet and computer', 'Set-up and data move']
-PRICING_SOON = ['Training', 'Breeding']
 
 # The public help guide for each feature group (content.HELP_CENTRE): the
 # feature pages link to it, so a yard can see how it works before it buys.
@@ -1276,94 +1269,154 @@ def _shown(key):
     return {'key': key, 'area': group['area'], 'title': group['title']}
 
 
-# The tiers: one price a month for each size of yard, with every feature
-# (decision of 9 December 2026: three tiers, simpler to read). "up_to" is the
-# most horses in the tier; the last tier has no limit. We count the horses
-# on the yard on the 1st of each month (PRICING_FAQ).
-BANDS = [
-    {'key': 'small', 'name': 'Small yard', 'up_to': 30, 'price': Decimal('39')},
-    {'key': 'medium', 'name': 'Medium yard', 'up_to': 99, 'price': Decimal('149')},
-    {'key': 'large', 'name': 'Large yard', 'up_to': None, 'price': Decimal('279')},
+# The plans (your answers of 16 December 2026; docs/PRICING_PROPOSAL.md,
+# section 9): a price for each horse a month, in place of the three tiers
+# by yard size. Basic runs the yard. Pro runs the yard and the office. The
+# Accountancy add-on is our team's finance service (FINANCES), priced by
+# the size of the yard, and goes with Basic or Pro. No minimum charge. We
+# count the horses on the yard on the 1st of each month (PRICING_FAQ).
+# The split of features between Basic and Pro is ours for now (COMPARE).
+PLANS = [
+    {'key': 'basic', 'name': 'Basic', 'per_horse': Decimal('1.25'),
+     'line': 'Run the yard from one place: every horse, its health, its feed and where it is.',
+     'points': ['Horse records, passports and history', 'Health, farrier and vet, with a due list',
+                'Feed', 'Fields, barns, stables and the map', 'Owners and co-owners', 'Staff and the rota']},
+    {'key': 'pro', 'name': 'Pro', 'per_horse': Decimal('1.75'), 'featured': True,
+     'line': 'Run the yard and the office. Bill every owner correctly, and get paid faster.',
+     'points': ['Everything in Basic', 'Invoices from the records, in one batch', 'Extras from the yard, checked '
+                'by the office', 'Co-owner shares on each bill', 'Costs and receipts', 'Xero',
+                'Owner updates by email']},
 ]
-# Pay for a year: 12 months for the price of YEAR_MONTHS_PAID.
-YEAR_MONTHS_PAID = 10
+# The Accountancy add-on: (most horses, price a month); None is no limit.
+ACCOUNTANCY = {
+    'key': 'accountancy', 'name': 'Accountancy add-on',
+    'line': 'Our team keeps your books, manages your HMRC returns and offers strategic advice.',
+    'sizes': [(20, Decimal('350')), (50, Decimal('500')), (None, Decimal('650'))],
+    'points': ['Bookkeeping and payroll, each month', 'Payment chasing, each month',
+               'VAT returns and management accounts, each quarter', 'Year-end accounts and tax, each year',
+               'Advice when you need it'],
+    'with': 'Add it to Basic or Pro.',
+}
+# Pricing, "Compare Basic and Pro": (feature, in Basic, in Pro, coming soon).
+COMPARE = [
+    ('Horse records, passports and history', True, True, False),
+    ('Health, farrier and vet, with a due list', True, True, False),
+    ('Feed', True, True, False),
+    ('Fields, barns, stables and the map', True, True, False),
+    ('Owners and co-owners', True, True, False),
+    ('Staff and the rota', True, True, False),
+    ('Door tags', True, True, False),
+    ('Phone, tablet and computer', True, True, False),
+    ('Invoices and payments', False, True, False),
+    ('Extras from the yard', False, True, False),
+    ('Co-owner shares on each bill', False, True, False),
+    ('Costs and receipts', False, True, False),
+    ('Xero', False, True, False),
+    ('Owner updates by email', False, True, False),
+    ('Payment portal for owners', False, True, True),
+    ('Training and Breeding', False, True, True),
+]
+# What every yard gets, on Basic or Pro (your answer of 16 December 2026).
+INCLUDED = [f'A free {TRIAL} trial', 'In-person onboarding and set-up', 'Your data moved in for you',
+            'Ongoing support, for as long as you use Cgate', 'No charge for each member of staff',
+            f'Month by month, with {NOTICE}\'s notice']
+# The example yard under each price: "20 horses: £25 a month".
 EXAMPLE_HORSES = 20
 # MAX_HORSES only stops nonsense input (the Contact form).
 MAX_HORSES = 100_000
 
 
 def money(amount):
-    """£39, £7.50, £1,200: no pence when the amount is whole (marketing prices)."""
+    """£39, £1.25, £1,200: no pence when the amount is whole (marketing prices)."""
     amount = Decimal(amount).quantize(Decimal('0.01'))
     return f'£{amount:,.0f}' if amount == amount.to_integral_value() else f'£{amount:,.2f}'
 
 
+for _plan in PLANS:
+    _plan['price_label'] = money(_plan['per_horse'])
+    _plan['example_label'] = money(_plan['per_horse'] * EXAMPLE_HORSES)
 _low = 1
-for _band in BANDS:
-    _band['from'] = _low
-    if _band['up_to'] is None:
-        _band['horses_label'] = f'{_low} horses or more'
+ACCOUNTANCY['size_rows'] = []
+for _up_to, _price in ACCOUNTANCY['sizes']:
+    if _up_to is None:
+        _label = f'More than {_low - 1} horses'
     elif _low == 1:
-        _band['horses_label'] = f"Up to {_band['up_to']} horses"
+        _label = f'Up to {_up_to} horses'
     else:
-        _band['horses_label'] = f"{_low} to {_band['up_to']} horses"
-    _band['price_label'] = money(_band['price'])
-    _band['year_label'] = money(_band['price'] * YEAR_MONTHS_PAID)
-    _low = (_band['up_to'] or 0) + 1
-_BANDS = {band['key']: band for band in BANDS}
-# The lowest price: "from £39 a month".
-FROM_PRICE = BANDS[0]['price_label']
+        _label = f'{_low} to {_up_to} horses'
+    ACCOUNTANCY['size_rows'].append({'label': _label, 'price_label': money(_price)})
+    _low = (_up_to or 0) + 1
+ACCOUNTANCY['from_label'] = money(ACCOUNTANCY['sizes'][0][1])
+_PLANS = {plan['key']: plan for plan in PLANS}
+# The lowest price: "from £1.25 per horse a month".
+FROM_PRICE = f"{PLANS[0]['price_label']} per horse"
+PRO_PRICE = f"{_PLANS['pro']['price_label']} per horse"
 
 
-def band_for(horses):
-    """The tier for a number of horses."""
-    return next(band for band in BANDS if band['up_to'] is None or horses <= band['up_to'])
+def accountancy_price(horses):
+    """The Accountancy add-on's price a month for a yard of ``horses``."""
+    return next(price for up_to, price in ACCOUNTANCY['sizes'] if up_to is None or horses <= up_to)
 
 
-def quote(horses):
-    """The price for a yard of ``horses``: its tier."""
+def _horses(value):
     try:
-        horses = max(1, min(int(horses), MAX_HORSES))
+        return max(1, min(int(value), MAX_HORSES))
     except (TypeError, ValueError):
-        horses = EXAMPLE_HORSES
-    return {'horses': horses, 'band': band_for(horses)}
+        return None
+
+
+def quote(plan_key, horses=None):
+    """The price for a plan (basic, pro or accountancy) and, if known, a yard of ``horses``, or None."""
+    horses = _horses(horses) if horses is not None else None
+    if plan_key == ACCOUNTANCY['key']:
+        plan = ACCOUNTANCY
+        total = accountancy_price(horses) if horses else None
+        unit = f"from {ACCOUNTANCY['from_label']} a month"
+    elif plan_key in _PLANS:
+        plan = _PLANS[plan_key]
+        total = plan['per_horse'] * horses if horses else None
+        unit = f"{plan['price_label']} per horse a month"
+    else:
+        return None
+    return {'key': plan['key'], 'name': plan['name'], 'horses': horses, 'unit': unit,
+            'total_label': money(total) if total is not None else ''}
 
 
 def quote_from_spec(spec):
-    """A quote from "band=medium" (a tier's button on Pricing) or "horses=22"
-    (an older link), or None. A plan or add-ons in an older link change nothing."""
+    """A quote from "plan=pro" (a plan's button on Pricing), with "horses=22" if given, or None.
+    An older link (band=medium, or horses only) gives no quote."""
     from urllib.parse import parse_qs
 
     values = parse_qs(spec or '')
-    band = _BANDS.get((values.get('band') or [''])[0])
-    if band:
-        return {'horses': None, 'band': band}
-    if 'horses' not in values:
-        return None
-    return quote(values['horses'][0])
+    return quote((values.get('plan') or [''])[0], (values.get('horses') or [None])[0])
 
 
 def quote_summary(q):
     """One line for the team's email and the admin."""
-    band = q['band']
-    horses = f"{q['horses']} horses · " if q['horses'] else ''
-    return (f"{horses}{band['name']} ({band['horses_label']}) · {band['price_label']} a month + VAT, "
-            f"or {band['year_label']} a year")
+    if q['total_label']:
+        return f"{q['name']}: {q['horses']} horses, {q['total_label']} a month + VAT ({q['unit']})"
+    return f"{q['name']}: {q['unit']} + VAT"
 
 
 PRICING_FAQ = [
     ('Can we try it first?',
-     f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We\'ll set it up with your own horses and owners, so you see '
+     f'Yes. Ask us for a free {TRIAL} trial. We\'ll set it up with your own horses and owners, so you see '
      'Cgate working on your yard before you decide.'),
-    ('What do we get for the price?',
-     'Every feature: horses, health, feed, fields and the map, owners, invoices, extras, Xero, staff and the rota. '
-     'Training and Breeding too, when they\'re out. There are no add-ons.'),
+    ('What is the difference between Basic and Pro?',
+     'Basic runs the yard: horses, health, feed, fields, owners, staff and the rota. Pro adds the office: '
+     'invoices, extras, co-owner shares, costs, Xero and owner updates. Training and Breeding come in Pro, when '
+     'they\'re out.'),
+    ('What is the Accountancy add-on?',
+     'Our team keeps your books and payroll, chases late payments, and does your VAT returns, management '
+     'accounts, year-end accounts and tax. You can add it to Basic or Pro. The price depends on the size of '
+     'your yard.'),
     ('How do you count horses?',
-     'We count the horses on your yard on the 1st of each month. If you\'re over your tier for 2 months in a row, '
-     'you move up. If you go under it, you move down the next month.'),
+     'We count the horses on your yard on the 1st of each month, and bill for that number. There is no minimum.'),
     ('How does billing work?',
-     'One bill a month for your tier, plus VAT. Or pay for a year, and get 2 months free. Set-up and moving your '
-     'data in are included.'),
+     'One bill a month: the number of horses times your plan\'s price, plus VAT. For example, 20 horses on Pro '
+     'is £35 a month. Set-up and moving your data in are included.'),
+    ('Can we change plan?',
+     'Yes. Move from Basic to Pro, or back, at the start of any month.'),
     ('Do you charge for each member of staff?',
      'No. The price is for the yard. Each member of staff can have their own login.'),
     ('How hard is it to get started?',
@@ -1373,7 +1426,8 @@ PRICING_FAQ = [
      'No. We move your data in for you, from spreadsheets, another system or paper lists. You check it before you '
      'go live.'),
     ('What support do we get?',
-     'We help with set-up, your first invoice run and any question after that, for as long as you use Cgate.'),
+     'We set you up in person, help with your first month and answer any question after that, for as long as '
+     'you use Cgate.'),
     ('Is there a contract? What if we want to leave?',
      f'There\'s no long contract. You pay month by month and can leave with {NOTICE}\'s notice. You can export '
      'your horses and owners at any time.'),
@@ -1611,8 +1665,8 @@ ABOUT = {
     'work': [
         'We set Cgate up with you, and we move your data in from your spreadsheets or paper lists. Then we help '
         'with your first invoice run, and with any question after it.',
-        'Cgate is for livery, racing, polo and stud yards. Every yard gets every feature, at one price for its '
-        'size.',
+        'Cgate is for livery, racing, polo and stud yards. Basic runs the yard, and Pro runs the office too, each '
+        'at a price for each horse.',
     ],
 }
 
@@ -1626,11 +1680,10 @@ ABOUT = {
 # does it. Each has its own address, title, steps, video and questions.
 # Every claim is true of the app today (xero_integration, invoicing).
 # One line for the price, used on the search pages and guides.
-_PRICE_LINE = (f"{BANDS[0]['price_label']} a month up to {BANDS[0]['up_to']} horses, {BANDS[1]['price_label']} for "
-               f"{BANDS[1]['from']} to {BANDS[1]['up_to']} and {BANDS[2]['price_label']} for {BANDS[2]['from']} or more")
+PRICE_LINE = (f"Basic is {PLANS[0]['price_label']} and Pro is {PLANS[1]['price_label']} for each horse a month")
 # The date of the last change to a search page's facts, shown on the page.
 # Change it when a fact on the page changes (docs/AI_SEARCH_PLAN.md, part 3).
-_CHECKED = date(2026, 12, 8)
+_CHECKED = date(2026, 12, 16)
 # Optional parts of a search page (templates/marketing/topic.html):
 #   steps_title  the heading over the steps (default "How it works")
 #   checklist    numbered checks: (title, what to look for, what Cgate does)
@@ -1643,7 +1696,7 @@ TOPIC_PAGES = {
         'area': 'office', 'label': 'Xero',
         'title': 'Xero for livery yards: invoices and payments in sync | Cgate',
         'description': 'Send livery invoices from Cgate to Xero in one click. Each owner is a Xero contact, and payments '
-                       'in Xero are matched back each night. From ' + FROM_PRICE + ' a month.',
+                       'in Xero are matched back each night. In Pro, ' + PRO_PRICE + ' a month.',
         'heading': 'Xero for livery yards',
         'intro': 'Cgate is not accounting software. It does the yard\'s side: horses, owners and what each owes. '
                  'It makes the invoices and keeps Xero up to date, so your accounts stay in Xero and nothing is '
@@ -1678,8 +1731,8 @@ TOPIC_PAGES = {
                                               'Xero up to date, so the office does not type anything twice.'),
             ('Do we need Xero to use Cgate?', 'No. Cgate makes and emails the invoices without Xero. The Xero '
                                               'link is for yards that keep their accounts in Xero.'),
-            ('Does the Xero link cost more?', f'No. Every yard gets every feature, the Xero link too: {FROM_PRICE} a '
-                                              f'month for up to {BANDS[0]["up_to"]} horses, plus VAT.'),
+            ('Does the Xero link cost more?', f'The Xero link is in Pro: {PRO_PRICE} a month, plus VAT. There is '
+                                              'no extra charge for it.'),
             ('Who sends the invoice to the owner?', 'Cgate emails it to each owner, from your yard. The same invoice '
                                                     'is in Xero, for your accounts.'),
             ('Do we send each invoice to Xero by hand?', 'No. Send one invoice, or tick the whole month and send them '
@@ -1696,7 +1749,7 @@ TOPIC_PAGES = {
         'area': 'office', 'label': 'Invoicing',
         'title': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
         'description': 'Make every owner\'s monthly livery invoice from your records in one click: livery days, '
-                       'extras and co-owner shares. Email each owner, and send them to Xero. From ' + FROM_PRICE + ' a month.',
+                       'extras and co-owner shares. Email each owner, and send them to Xero. In Pro, ' + PRO_PRICE + ' a month.',
         'heading': 'Livery yard invoicing',
         'intro': 'Each month\'s invoices come from what the yard already records: livery days, extras and co-owner '
                  'shares. Make the month\'s invoices in one go, then email them to owners.',
@@ -1724,7 +1777,7 @@ TOPIC_PAGES = {
                                               'up to date.'),
             ('Do we need Xero?', 'No. Cgate makes, sends and follows up invoices without it. The Xero link is there if '
                                  'your accounts are in Xero.'),
-            ('Does invoicing cost more?', f'No. Every yard gets every feature: {_PRICE_LINE}, plus VAT.'),
+            ('Does invoicing cost more?', f'Invoicing is in Pro: {PRO_PRICE} a month, plus VAT.'),
         ],
         'og_image_alt': 'Cgate: livery yard invoicing. The Charges screen, in an example yard.',
         'updated': _CHECKED,
@@ -1771,8 +1824,7 @@ TOPIC_PAGES = {
             ('Works on a phone', 'Staff can use it in the yard, not only on the office computer.',
              'It runs in the browser on a phone, a tablet or a computer.'),
             ('A clear price', 'The price for your number of horses, what costs more, the contract and the notice.',
-             f'One price for your size of yard, with every feature: from {FROM_PRICE} a month, plus VAT. Monthly, '
-             f'with {NOTICE}\'s notice.'),
+             f'A price for each horse: {PRICE_LINE}, plus VAT. Monthly, with {NOTICE}\'s notice.'),
             ('Moving in, and moving out', 'Who moves your data in, and how you get it out if you leave.',
              'We move your data in. You can export your horses and owners at any time.'),
         ],
@@ -1788,13 +1840,13 @@ TOPIC_PAGES = {
         'videos': ['horses', 'office'],
         'faq': [
             ('How much does livery yard software cost?', 'Most products charge per horse each month, per module, or '
-                                                         'a fixed fee. Cgate charges one price for your size of yard, '
-                                                         f'with every feature: {_PRICE_LINE}, plus VAT.'),
+                                                         'a fixed fee. Cgate charges for each horse: '
+                                                         f'{PRICE_LINE}, plus VAT.'),
             ('What is the difference between livery yard software and accounting software?',
              'Livery yard software does the yard\'s side: horses, owners, health, fields, extras and invoices. '
              'Accounting software, such as Xero, keeps the ledger, the bank and VAT. Cgate does the yard\'s side '
              'and sends the invoices to Xero.'),
-            ('Can I try it before I pay?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial. We set it up with your '
+            ('Can I try it before I pay?', f'Yes. Ask us for a free {TRIAL} trial. We set it up with your '
                                            'own horses and owners.'),
             ('Will I have to type in all my data?', 'No. We move your data in for you, from spreadsheets, another '
                                                     'system or paper lists. You check it before you go live.'),
@@ -1840,7 +1892,7 @@ TOPIC_PAGES = {
             ('Staff', 'One shared file: anyone can change anything', 'A login for each person, with set access'),
             ('Xero', 'You type each invoice again', 'Invoices go to Xero, and payments come back'),
             ('On a phone', 'Hard to read and to change', 'Made for a phone at the yard'),
-            ('Price', 'Free', f'From {FROM_PRICE} a month, plus VAT, with every feature'),
+            ('Price', 'Free', f'From {FROM_PRICE} a month, plus VAT'),
         ],
         'steps_title': 'Moving from a spreadsheet',
         'steps': [
@@ -1853,11 +1905,10 @@ TOPIC_PAGES = {
         'faq': [
             ('Can Cgate use my spreadsheet?', 'Yes. Send it to us, and we move your horses, owners, fields and rates '
                                               'into Cgate. You check it before you go live.'),
-            ('Which features do I get?', 'All of them: horses, health, feed, fields, owners, invoices, extras, '
-                                         f'Xero and staff. The price depends only on your number of horses: '
-                                         f'{_PRICE_LINE}, plus VAT.'),
+            ('Which features do I get?', 'Basic has horses, health, feed, fields, owners and staff. Pro adds '
+                                         f'invoices, extras and Xero. {PRICE_LINE}, plus VAT.'),
             ('Can I get my data out again?', 'Yes. You can export your horses and owners at any time.'),
-            ('Can I try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own horses and '
+            ('Can I try it first?', f'Yes. Ask us for a free {TRIAL} trial, set up with your own horses and '
                                     'owners.'),
         ],
         'og_image_alt': 'Cgate: a spreadsheet or livery yard software? The Owners screen, in an example yard.',
@@ -1937,7 +1988,7 @@ TOPIC_PAGES = {
                                            'result starts one too. Add your word and photos, then send it.'),
         ],
         # Training is built but not out: shown as coming (topic.html), with the design partner link.
-        'soon': 'Lots and the lot board, each horse\'s work, and the gallops. In every yard\'s price when it\'s out. '
+        'soon': 'Lots and the lot board, each horse\'s work, and the gallops. In Pro when it\'s out. '
                 'Design partners use it first and help shape it.',
         'points_title': 'What a racing yard gets',
         'points': ['A plan of every barn, with who is in each stable', 'Door tags in each owner\'s racing colours',
@@ -1970,8 +2021,7 @@ TOPIC_PAGES = {
             ('Do owners get a login?',
              'Not today. Owners get their updates by email, with a link to their own page.'),
             ('What does it cost?',
-             f'Every yard gets every feature, at one price for its size: {_PRICE_LINE}, plus VAT. Set-up and moving '
-             f'your data in are included.'),
+             f'{PRICE_LINE}, plus VAT. Set-up and moving your data in are included.'),
         ],
         'og_image_alt': 'Cgate for racing yards: a barn\'s stables and an owner update, in an example yard.',
         'updated': date(2026, 12, 14),
@@ -2038,8 +2088,8 @@ TOPIC_PAGES = {
             ('Bill each patron from your records', 'Cgate counts each pony\'s days at its rate, adds the extras, and '
                                                    'makes each patron\'s invoice.'),
         ],
-        'soon': 'Lots and the lot board, and each pony\'s work. Chukka planning is part of it. In every yard\'s price '
-                'when it\'s out. Design partners use it first and help shape it.',
+        'soon': 'Lots and the lot board, and each pony\'s work. Chukka planning is part of it. In Pro when it\'s '
+                'out. Design partners use it first and help shape it.',
         'points_title': 'What a polo yard gets',
         'points': ['Every pony on record, with a due list for health and the farrier',
                    'A map of your fields and a plan of each barn', 'Patrons and co-owners, billed by share',
@@ -2062,9 +2112,8 @@ TOPIC_PAGES = {
              'Send a quick update with photos and a voice note, for one pony or many. Every owner of the pony gets '
              'it by email, with a link to their own page.'),
             ('What does it cost?',
-             f'Every yard gets every feature, at one price for its size: {_PRICE_LINE}, plus VAT. Set-up and moving '
-             f'your data in are included.'),
-            ('Can we try it first?', f'Yes. Ask us for a free {TRIAL_DAYS}-day trial, set up with your own ponies '
+             f'{PRICE_LINE}, plus VAT. Set-up and moving your data in are included.'),
+            ('Can we try it first?', f'Yes. Ask us for a free {TRIAL} trial, set up with your own ponies '
                                      'and patrons.'),
         ],
         'og_image_alt': 'Cgate for polo yards: a barn\'s stables, a quick update and a patron\'s bill, in an example '
@@ -2078,7 +2127,7 @@ TOPIC_PAGES = {
         'area': 'office', 'label': 'Owner updates',
         'title': 'Horse owner updates: photos and news for every owner | Cgate',
         'description': 'Each week Cgate drafts an update for each horse from your records. Add your word and photos, '
-                       'then send it to every owner. From ' + FROM_PRICE + ' a month.',
+                       'then send it to every owner. In Pro, ' + PRO_PRICE + ' a month.',
         'heading': 'Horse owner updates',
         'intro': 'Owners want to hear about their horse. Each week Cgate drafts an update for each horse from what '
                  'the yard recorded. Add your word and photos, and send it to every owner.',
@@ -2126,7 +2175,7 @@ TOPIC_PAGES = {
              'For 90 days after the last update that carried it, and only while they own the horse. You can stop an '
              'owner\'s links at any time, for example after a sale.'),
             ('What does it cost?',
-             f'Owner updates are in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+             f'Owner updates are in Pro: {PRO_PRICE} a month, plus VAT.'),
         ],
         'og_image_alt': 'Cgate: horse owner updates. The update email and the owner\'s own page, in an example yard.',
         'updated': date(2026, 12, 13),
@@ -2141,7 +2190,7 @@ TOPIC_PAGES = {
         'area': 'office', 'label': 'Co-owners',
         'title': 'Billing co-owners of a horse: split livery by share | Cgate',
         'description': 'Split each horse\'s livery and extras between its co-owners by share. Each owner gets their '
-                       'own invoice, and every penny is billed. From ' + FROM_PRICE + ' a month.',
+                       'own invoice, and every penny is billed. In Pro, ' + PRO_PRICE + ' a month.',
         'heading': 'Billing co-owners of a horse',
         'intro': 'A horse with two or more owners needs each bill split the same way, every month. Cgate splits the '
                  'livery and the extras by each owner\'s share, and makes each owner their own invoice.',
@@ -2181,7 +2230,7 @@ TOPIC_PAGES = {
             ('Do co-owners get owner updates too?',
              'Yes. Every owner of the horse gets its updates, not only the main contact.'),
             ('What does it cost?',
-             f'Co-owner billing is in every yard\'s price: {_PRICE_LINE}, plus VAT.'),
+             f'Co-owner billing is in Pro: {PRO_PRICE} a month, plus VAT.'),
         ],
         'og_image_alt': 'Cgate: billing co-owners of a horse. The Owners screen, in an example yard.',
         'updated': date(2026, 12, 13),

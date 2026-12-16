@@ -76,7 +76,7 @@ def root(request):
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'crm_roles': content.crm_roles(),
             'finances': content.finance_year(),
-            'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
+            'trial': content.TRIAL, 'notice': content.NOTICE,
         })
         search.mark_indexable(response)
     # The same address gives two pages, chosen by the session cookie.
@@ -103,7 +103,7 @@ def topic(request, slug):
         raise Http404
     page['videos'] = [videos.film(video) for video in page['videos']]
     return render(request, 'marketing/topic.html', {
-        'page': 'features', 'topic': page, 'from_price': content.FROM_PRICE,
+        'page': 'features', 'topic': page, 'price_line': content.PRICE_LINE,
         # The example door tag (racing), drawn by the app's own tag code.
         'door_tag': demo.door_tag(timezone.localdate()) if page.get('door_tag') else None,
         # The share picture (tools/og_image/): a still from its first film.
@@ -138,7 +138,7 @@ def _tile_back(key):
                 'guides': [guide for guide in [help_centre.guide('notifications')] if guide]}
     coming = next(item for item in content.COMING if item['key'] == key)
     return {'groups': [{'title': coming['name'], 'line': coming['line'], 'points': coming['points']}], 'guides': [],
-            'note': f'{coming["status"]}. In every yard\'s price, when it\'s out.'}
+            'note': f'{coming["status"]}. In Pro, when it\'s out.'}
 
 
 @require_GET
@@ -173,17 +173,16 @@ def feature(request, area):
 
 @require_GET
 def pricing(request):
-    """The Pricing page: every feature as a tag, then the three tiers. ``?horses=22`` marks that yard's tier."""
+    """The Pricing page: Basic, Pro and the Accountancy add-on, then a table that compares Basic and Pro."""
     if not site_enabled():
         raise Http404
-    chosen = content.quote(request.GET['horses']) if request.GET.get('horses') else None
     return render(request, 'marketing/pricing.html', {
-        'page': 'pricing', 'bands': content.BANDS, 'quote': chosen, 'tags': content.PRICING_TAGS,
-        'soon': content.PRICING_SOON, 'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
-        'trial_days': content.TRIAL_DAYS, 'notice': content.NOTICE,
+        'page': 'pricing', 'plans': content.PLANS, 'accountancy': content.ACCOUNTANCY,
+        'compare': content.COMPARE, 'included': content.INCLUDED, 'example_horses': content.EXAMPLE_HORSES,
+        'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
         'og_image': 'marketing/og/pricing.jpg',
-        'og_image_alt': f'Cgate pricing: one price for your size of yard, from {content.FROM_PRICE} a month, '
-                        'with every feature.',
+        'og_image_alt': f'Cgate pricing: Basic and Pro, from {content.FROM_PRICE} a month, and the Accountancy '
+                        'add-on.',
     })
 
 
@@ -252,9 +251,9 @@ def contact(request):
     initial = {}
     if request.GET.get('topic') in ContactMessage.Topic.values:
         initial['topic'] = request.GET['topic']
-    if request.GET.get('band') or request.GET.get('horses'):
-        # A tier's button on Pricing (band=medium), or an older link (horses=22).
-        initial['quote_spec'] = urlencode({key: request.GET[key] for key in ('band', 'horses') if request.GET.get(key)})
+    if request.GET.get('plan'):
+        # A plan's button on Pricing (plan=pro), with horses=22 if a link gives it.
+        initial['quote_spec'] = urlencode({key: request.GET[key] for key in ('plan', 'horses') if request.GET.get(key)})
         chosen = content.quote_from_spec(initial['quote_spec'])
         if chosen and chosen['horses']:
             initial['horses'] = chosen['horses']
@@ -271,6 +270,8 @@ def contact(request):
         elif form.is_valid():
             message = form.save(commit=False)
             chosen = content.quote_from_spec(form.cleaned_data.get('quote_spec'))
+            if chosen and message.horses:
+                chosen = content.quote(chosen['key'], message.horses)
             if chosen:
                 message.quote = content.quote_summary(chosen)[:500]
             message.save()
