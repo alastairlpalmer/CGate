@@ -215,31 +215,37 @@ OWNER_VIEW = {
 # parts ("parts": each a SCROLL_DEMOS key and the name of its chip). Training
 # and Breeding are "Coming soon", with no demo. FEATURE_TILES are all the
 # tiles; Home (TILES) and the Features page (FEATURES_PAGE) pick from them.
+# "card" (your request of 16 December 2026): the tile's picture, cut from the
+# part of its demo that shows it best (the map, the owner in her colours, the
+# hay billed to owners, the invoice in Xero), in place of the demo's first
+# screen. A tile with no card shows its demo's still.
 FEATURE_TILES = {
     'horses': {'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'parts': [('horses', 'Horses')],
-               'photo': 'marketing/l2h/horse.webp', 'tint': '#1E4A4C'},
+               'photo': 'marketing/l2h/horse.webp', 'tint': '#1E4A4C', 'card': 'marketing/tiles/horses.webp'},
     'locations': {'title': 'Stables and fields', 'line': 'See where every horse is.',
                   'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/l2h/map-yard.webp',
-                  'tint': '#2F6B4F'},
+                  'tint': '#2F6B4F', 'card': 'marketing/tiles/locations.webp'},
     'health': {'title': 'Health and farrier', 'line': 'Know what is due. Bill the owner.',
-               'parts': [('health', 'Health and farrier')], 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A'},
+               'parts': [('health', 'Health and farrier')], 'photo': 'marketing/see_it/leg.webp', 'tint': '#6E3B2A',
+               'card': 'marketing/tiles/health.webp'},
     'feed': {'title': 'Feed and hay', 'line': 'Hay to the field, split between owners.',
-             'parts': [('feed', 'Feed and hay')], 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430'},
+             'parts': [('feed', 'Feed and hay')], 'photo': 'marketing/l2h/map-field.webp', 'tint': '#5A6430',
+             'card': 'marketing/tiles/feed.webp'},
     # Racing yards only: a new yard has racing off until we turn it on (organisations.Organisation).
     'doortags': {'title': 'Door tags', 'line': 'Name tags in each owner\'s colours.',
                  'parts': [('doortags', 'Door tags')], 'badge': 'Racing yards',
                  'photo': 'marketing/see_it/horse-bay.webp', 'tint': '#6B4A1A'},
     'owners': {'title': 'Owners', 'line': 'Bill each owner by their share.', 'parts': [('owners', 'Owners')],
-               'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E'},
+               'photo': 'marketing/see_it/horse-saffron.webp', 'tint': '#7A4A1E', 'card': 'marketing/tiles/owners.webp'},
     'updates': {'title': 'Owner updates', 'line': 'Drafted each week. Add a voice note.',
                 'parts': [('updates', 'Owner updates')], 'photo': 'marketing/see_it/horse-bay.webp',
-                'tint': '#4A3B5C'},
+                'tint': '#4A3B5C', 'card': 'marketing/tiles/updates.webp'},
     'extras': {'title': 'Extras from the yard', 'line': 'Staff ask. The office approves.',
                'parts': [('extras', 'Extras from the yard')], 'photo': 'marketing/l2h/horse-tall.webp',
                'tint': '#7A3B4E'},
     'finances': {'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
                  'parts': [('finances', 'Invoices and Xero')], 'photo': 'marketing/l2h/backdrop.webp',
-                 'tint': '#24405A'},
+                 'tint': '#24405A', 'card': 'marketing/tiles/finances.webp'},
     'rota': {'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
              'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/l2h/backdrop.webp', 'tint': '#2E5A5E'},
     'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
@@ -254,17 +260,20 @@ FEATURE_TILES = {
 # "See each part working" on Home (your request of 15 December 2026): the main
 # features only, then "See more", which names the rest and what is coming, and
 # opens the Features page. Owners and Charge tracking each open a demo in parts.
+# The heading and lead are the section's earlier words again (your request of
+# 16 December 2026).
 TILES = {
-    'heading': 'See each part working',
-    'lead': 'Pick a part of Cgate. It plays a short demo of the app.',
+    'heading': 'Automate your office – use a platform that works for everyone',
+    'lead': 'Each part of Cgate uses the same records, so you enter a job only once.',
     'tiles': [
         {**FEATURE_TILES['horses'], 'key': 'horses'},
         {**FEATURE_TILES['locations'], 'key': 'locations'},
         {**FEATURE_TILES['owners'], 'key': 'owners', 'line': 'Owners, shares and weekly owner updates.',
-         'parts': [('owners', 'Owners'), ('updates', 'Owner updates')]},
+         'parts': [('owners', 'Owners'), ('updates', 'Owner updates')], 'card': FEATURE_TILES['updates']['card']},
         {**FEATURE_TILES['health'], 'key': 'charges', 'title': 'Charge tracking',
          'line': 'Farrier, vet, feed, hay and extras, all billed.',
-         'parts': [('health', 'Farrier and vet'), ('feed', 'Feed and hay'), ('extras', 'Extras from the yard')]},
+         'parts': [('health', 'Farrier and vet'), ('feed', 'Feed and hay'), ('extras', 'Extras from the yard')],
+         'card': FEATURE_TILES['feed']['card']},
         {**FEATURE_TILES['finances'], 'key': 'finances', 'title': 'Finance and invoices'},
     ],
     'more': {'title': 'See more', 'line': 'More in Cgate, and what comes next.',

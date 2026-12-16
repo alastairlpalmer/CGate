@@ -186,9 +186,29 @@ class SiteOnTests(TestCase):
         from .content import TILES
 
         html = self.client.get('/').content.decode()
-        self.assertIn(TILES['heading'], html)
+        self.assertIn(escape(TILES['heading']), html)
         self.assertNotIn('One record for the yard', html)
-        self.assertNotIn('Automate your office', html)
+        # The earlier heading and lead are back (your request of 16 December 2026).
+        self.assertEqual(TILES['heading'], 'Automate your office – use a platform that works for everyone')
+        self.assertIn(escape(TILES['lead']), html)
+        self.assertNotIn('See each part working', html)
+
+    def test_each_home_tile_shows_its_own_picture(self):
+        # Each main tile shows the part of its demo that shows it best (your request of 16 December 2026):
+        # the map for Stables and fields, the owner in her racing colours for Owners, and so on.
+        from django.contrib.staticfiles import finders
+
+        from .content import TILES
+
+        html = self.client.get('/').content.decode()
+        cards = [tile['card'] for tile in TILES['tiles']]
+        self.assertEqual(len(set(cards)), len(cards))
+        for tile in TILES['tiles']:
+            self.assertTrue(finders.find(tile['card']), tile['card'])
+            self.assertIn(f'/static/{tile["card"]}', html)
+        self.assertEqual(TILES['tiles'][1]['card'], 'marketing/tiles/locations.webp')
+        self.assertEqual(TILES['tiles'][2]['card'], 'marketing/tiles/updates.webp')
+        self.assertEqual(html.count('class="tl-tile has-card"'), len(TILES['tiles']))
 
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
