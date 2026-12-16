@@ -2,49 +2,99 @@
 {% load marketing_search %}
 {% block title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
 {% block og_title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
-{% block description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
-{% block og_description %}Cgate pricing: three tiers by the size of your yard, each with every feature. From {{ from_price }} a month for up to 30 horses, plus VAT. Set-up included.{% endblock %}
+{% block description %}Cgate pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
+{% block og_description %}Cgate pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
 {% block structured_data %}{% faq_json_ld faq %}{% endblock %}
 {% block content %}
-{% include "marketing/_page_intro.html" with title="One price for your yard, with everything in it" intro="Three tiers, by the number of horses. Every tier has every feature, and set-up and moving your data in are included. Prices are plus VAT." %}
+{% include "marketing/_page_intro.html" with title="Pay for each horse, and only for what you use" intro="Basic runs the yard. Pro runs the yard and the office. Add our Accountancy team to either, and we keep your books. Prices are plus VAT." %}
 
 {% comment %}
-Every feature as a short tag (content.PRICING_TAGS), then the three tiers
-(content.BANDS). Each tier's button takes it to Contact (band=...).
-?horses=22 marks that yard's tier ("Your yard").
+Three columns (content.PLANS, content.ACCOUNTANCY): Basic, Pro and the
+Accountancy add-on. Pro is filled in forest: it is the plan with the most
+in it. Each button takes its plan to Contact (plan=...). Under them, what
+every yard gets (content.INCLUDED) and a table that compares Basic and Pro
+(content.COMPARE). On a phone the columns stack, Pro first.
 {% endcomment %}
-<section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="included-title">
+<section id="prices" class="scroll-mt-20 bg-white" aria-labelledby="plans-title">
     <div class="mk-container pb-12 pt-8 sm:pb-20 sm:pt-12 lg:pb-24 lg:pt-14">
-        <h2 id="included-title" class="font-heading text-lg font-semibold text-charcoal">Every feature, in every tier</h2>
-        <ul class="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2" data-reveal-group data-reveal-step="35">
-            {% for tag in tags %}
-            <li class="inline-flex items-center gap-1.5 rounded-full bg-parchment px-2.5 py-1 text-[13px] font-medium text-charcoal ring-1 ring-charcoal/10 sm:px-3 sm:py-1.5 sm:text-sm">{% include "marketing/_icon.html" with name="check" cls="h-3.5 w-3.5 text-meadow" %}{{ tag }}</li>
-            {% endfor %}
-            {% for tag in soon %}
-            <li class="inline-flex items-center gap-1.5 rounded-full bg-forest px-2.5 py-1 text-[13px] font-medium text-sand sm:px-3 sm:py-1.5 sm:text-sm">{{ tag }}<span class="text-xs text-sand">coming very soon</span></li>
-            {% endfor %}
-        </ul>
-
-        <h2 class="sr-only">Prices</h2>
-        <div class="mt-6 grid gap-3 sm:mt-10 sm:gap-5 md:grid-cols-3" data-reveal-group>
-            {% for band in bands %}
-            <article class="mk-band mk-lift {% if quote.band.key == band.key %}is-current{% endif %}" {% if quote.band.key == band.key %}aria-current="true"{% endif %} aria-labelledby="band-{{ band.key }}">
-                {# On a phone the card is a grid (.mk-band): the name and horses on the left, the price on the right. #}
-                <div class="flex items-start justify-between gap-2 max-sm:col-start-1 max-sm:row-start-1">
-                    <h3 id="band-{{ band.key }}" class="font-heading text-lg font-semibold text-charcoal sm:text-xl">{{ band.name }}</h3>
-                    <span class="mk-band-tag">Your yard</span>
-                </div>
-                <p class="text-charcoal-light max-sm:col-start-1 max-sm:row-start-2 max-sm:text-sm">{{ band.horses_label }}</p>
-                <p class="mt-6 flex items-baseline gap-1.5 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:mt-0 max-sm:self-center">
-                    <span class="font-heading text-4xl font-semibold tracking-[-0.025em] text-charcoal sm:text-5xl">{{ band.price_label }}</span>
-                    <span class="text-charcoal-light max-sm:text-sm">a month</span>
+        <h2 id="plans-title" class="sr-only">Plans and prices</h2>
+        <div class="grid gap-4 md:grid-cols-3 md:gap-5" data-reveal-group>
+            {% for plan in plans %}
+            <article class="flex flex-col rounded-xl p-5 sm:p-7 {% if plan.featured %}bg-forest text-white max-md:order-first{% else %}border border-charcoal/15 bg-white{% endif %}" aria-labelledby="plan-{{ plan.key }}">
+                <h3 id="plan-{{ plan.key }}" class="font-heading text-xl font-semibold sm:text-2xl {% if not plan.featured %}text-charcoal{% endif %}">{{ plan.name }}</h3>
+                <p class="mt-2 leading-relaxed md:min-h-[5.25rem] {% if plan.featured %}text-white/80{% else %}text-charcoal-light{% endif %}">{{ plan.line }}</p>
+                <p class="mt-6 flex items-baseline gap-1.5">
+                    <span class="font-heading text-5xl font-semibold tracking-[-0.025em] {% if not plan.featured %}text-charcoal{% endif %}">{{ plan.price_label }}</span>
+                    <span class="{% if plan.featured %}text-white/80{% else %}text-charcoal-light{% endif %}">per horse a month</span>
                 </p>
-                <p class="mt-1 text-sm text-charcoal-light max-sm:col-span-2 max-sm:mt-2">or {{ band.year_label }} a year: 2 months free</p>
-                <a href="{% url 'marketing:contact' %}?band={{ band.key }}&amp;topic=offer" class="mk-btn mk-btn-primary mt-8 max-sm:col-span-2 max-sm:mt-3 max-sm:h-11">Start a free trial</a>
+                <p class="mt-1 text-sm {% if plan.featured %}text-white/80{% else %}text-charcoal-light{% endif %}">{{ example_horses }} horses: {{ plan.example_label }} a month</p>
+                <ul class="mb-8 mt-6 space-y-2.5 border-t pt-6 {% if plan.featured %}border-white/20{% else %}border-charcoal/10 text-charcoal{% endif %}">
+                    {% for point in plan.points %}
+                    <li class="flex items-start gap-2.5 {% if forloop.first and plan.key == 'pro' %}font-semibold{% endif %}">{% if plan.featured %}{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-sand" %}{% else %}{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{% endif %}{{ point }}</li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'marketing:contact' %}?plan={{ plan.key }}&amp;topic=offer" class="mk-btn mt-auto {% if plan.featured %}bg-sand text-charcoal hover:bg-white{% else %}mk-btn-primary{% endif %}">Start a free trial</a>
             </article>
             {% endfor %}
+
+            <article class="flex flex-col rounded-xl border border-charcoal/15 bg-parchment p-5 sm:p-7" aria-labelledby="plan-{{ accountancy.key }}">
+                <h3 id="plan-{{ accountancy.key }}" class="font-heading text-xl font-semibold text-charcoal sm:text-2xl">{{ accountancy.name }}</h3>
+                <p class="mt-2 leading-relaxed text-charcoal-light md:min-h-[5.25rem]">{{ accountancy.line }}</p>
+                <p class="mt-6 flex items-baseline gap-1.5">
+                    <span class="text-charcoal-light">from</span>
+                    <span class="font-heading text-5xl font-semibold tracking-[-0.025em] text-charcoal">{{ accountancy.from_label }}</span>
+                    <span class="text-charcoal-light">a month</span>
+                </p>
+                <p class="mt-1 text-sm text-charcoal-light">{{ accountancy.with }}</p>
+                <dl class="mt-4 divide-y divide-charcoal/10 border-y border-charcoal/10 text-sm">
+                    {% for size in accountancy.size_rows %}
+                    <div class="flex justify-between gap-3 py-2"><dt class="text-charcoal-light">{{ size.label }}</dt><dd class="font-semibold tabular-nums text-charcoal">{{ size.price_label }}</dd></div>
+                    {% endfor %}
+                </dl>
+                <ul class="mb-8 mt-6 space-y-2.5 text-charcoal">
+                    {% for point in accountancy.points %}
+                    <li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>
+                    {% endfor %}
+                </ul>
+                <a href="{% url 'marketing:contact' %}?plan={{ accountancy.key }}&amp;topic=finances" class="mk-btn mk-btn-secondary mt-auto">Ask about finances</a>
+            </article>
         </div>
-        <p class="mt-6 text-charcoal-light">Every tier: a free {{ trial_days }}-day trial, month by month with {{ notice }}'s notice, no charge for each member of staff, and set-up and moving your data in included. <a href="{% url 'marketing:your_data' %}" class="mk-link">How we keep your data safe</a>.</p>
+
+        <div class="mt-8 border-t border-charcoal/10 pt-6 sm:mt-12">
+            <h2 class="font-heading text-lg font-semibold text-charcoal">On Basic and Pro</h2>
+            <ul class="mt-3 grid gap-x-6 gap-y-2 text-charcoal sm:grid-cols-2 lg:grid-cols-3">
+                {% for item in included %}
+                <li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ item }}</li>
+                {% endfor %}
+            </ul>
+            <p class="mt-4 text-sm text-charcoal-light"><a href="{% url 'marketing:your_data' %}" class="mk-link">How we keep your data safe</a></p>
+        </div>
+    </div>
+</section>
+
+<section class="border-t border-charcoal/10 bg-white" aria-labelledby="compare-title">
+    <div class="mk-container pb-12 sm:pb-20">
+        <h2 id="compare-title" class="mk-h2 pt-10 sm:pt-16">Compare Basic and Pro</h2>
+        <div class="mt-6 overflow-x-auto sm:mt-8">
+            <table class="w-full max-w-4xl border-collapse text-left">
+                <thead>
+                    <tr class="border-b border-charcoal/20">
+                        <th scope="col" class="py-3 pr-4 font-heading font-semibold text-charcoal">Feature</th>
+                        <th scope="col" class="w-16 py-3 text-center font-heading font-semibold text-charcoal sm:w-32">Basic</th>
+                        <th scope="col" class="w-16 py-3 text-center font-heading font-semibold text-charcoal sm:w-32">Pro</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for name, basic, pro, soon in compare %}
+                    <tr class="border-b border-charcoal/10">
+                        <th scope="row" class="py-3 pr-4 font-normal text-charcoal">{{ name }}{% if soon %} <span class="mk-tag ml-1">Soon</span>{% endif %}</th>
+                        <td class="py-3 text-center">{% if basic %}{% include "marketing/_icon.html" with name="check" cls="mx-auto h-5 w-5 text-meadow" %}<span class="sr-only">Yes</span>{% else %}<span class="text-charcoal-light" aria-hidden="true">&ndash;</span><span class="sr-only">No</span>{% endif %}</td>
+                        <td class="py-3 text-center">{% if pro %}{% include "marketing/_icon.html" with name="check" cls="mx-auto h-5 w-5 text-meadow" %}<span class="sr-only">Yes</span>{% else %}<span class="text-charcoal-light" aria-hidden="true">&ndash;</span><span class="sr-only">No</span>{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 </section>
 
@@ -68,5 +118,5 @@ Every feature as a short tag (content.PRICING_TAGS), then the three tiers
     </div>
 </section>
 
-{# No end banner here: each tier has its own button. #}
+{# No end banner here: each plan has its own button. #}
 {% endblock %}
