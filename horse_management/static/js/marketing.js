@@ -391,7 +391,10 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 
     // The arrows: one tile at a time.
     if (arrows && row) {
-        arrows.hidden = false;
+        // Only while the row scrolls: on a wide screen all the tiles fit (16 December 2026).
+        var showArrows = function () { arrows.hidden = row.scrollWidth <= row.clientWidth + 1; };
+        showArrows();
+        window.addEventListener('resize', showArrows);
         var step = function (dir) {
             var tile = row.querySelector('[data-tl-tile]');
             row.scrollBy({ left: dir * (tile ? tile.offsetWidth - 16 : 280), behavior: still ? 'auto' : 'smooth' });
