@@ -49,12 +49,9 @@
             <h2 id="about-title" class="mk-h2">A horse CRM for your whole yard</h2>
             <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. Cgate keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
             <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built Cgate</a>
-            {% include "marketing/_pedigree_build.html" %}
         </div>
-        <div data-reveal>
-            {% include "marketing/_crm_reels.html" %}
-            <div class="mt-8 sm:mt-10">{% include "marketing/_coming_next.html" %}</div>
-        </div>
+        {# Only the words and the reels: the pedigree card and "Coming next" are off Home (your request of 16 December 2026). #}
+        <div data-reveal>{% include "marketing/_crm_reels.html" %}</div>
     </div>
 </section>
 

@@ -737,4 +737,5 @@ html.tl-lock { overflow: hidden; }
     /* Room for the role's name on one line: the task beside it carries the tag. */
     .is-roles .crm-icon, .is-roles .crm-tag { display: none; }
 }
+.crm.is-moving .crm-chip, .crm.is-moving .crm-icon { transition: none; }
 @media (prefers-reduced-motion: reduce) { .crm-reel, .crm-chip { transition: none; } }
