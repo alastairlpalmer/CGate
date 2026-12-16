@@ -657,6 +657,48 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
     });
 })();
 
+// The back of a tile on the Features page (templates/marketing/_tile.html, its "back"; your request of
+// 16 December 2026): "What's in it" folds a sheet down over the tile, with what is in that part of Cgate.
+// The close button or Esc folds it back, and the focus goes back to "What's in it". "See it working" on the
+// back folds it and opens the tile's demo. A folded back is inert, so the keyboard skips it.
+(function () {
+    'use strict';
+    var box = document.querySelector('[data-tl]');
+    if (!box) { return; }
+    var backs = box.querySelectorAll('[data-tl-back]');
+    if (!backs.length) { return; }
+    Array.prototype.forEach.call(backs, function (back) { back.inert = true; });
+    function fold(tile, open, keepFocus) {
+        var flip = tile.querySelector('.tl-flip');
+        var back = tile.querySelector('[data-tl-back]');
+        tile.classList.toggle('is-flipped', open);
+        flip.setAttribute('aria-expanded', open ? 'true' : 'false');
+        back.inert = !open;
+        if (keepFocus) { return; }
+        if (open) { back.focus({ preventScroll: true }); } else { flip.focus({ preventScroll: true }); }
+    }
+    box.addEventListener('click', function (e) {
+        var flip = e.target.closest('[data-tl-flip]');
+        if (flip) {
+            var tile = flip.closest('[data-tl-tile]');
+            fold(tile, !tile.classList.contains('is-flipped'));
+            return;
+        }
+        var go = e.target.closest('[data-tl-back-open]');
+        if (go) {
+            var shown = go.closest('[data-tl-tile]');
+            fold(shown, false, true);
+            var demo = shown.querySelector('[data-tl-open]');
+            if (demo) { demo.click(); }
+        }
+    });
+    box.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') { return; }
+        var tile = e.target.closest('.tl-tile.is-flipped');
+        if (tile) { fold(tile, false); }
+    });
+})();
+
 // "In the yard, on your phone" on Home (templates/marketing/_on_the_move.html):
 // a finger opens Fern in the list of horses, then Record, then Request
 // charge; a service from the price list fills the form, and it is sent to

@@ -110,28 +110,44 @@ def topic(request, slug):
     })
 
 
+def _tile_back(key):
+    """The back of a tile on the Features page: its feature groups (content.
+    FEATURE_DETAILS), each with its points and its example sheet, if it has one
+    (content.FEATURE_VISUALS), and their help guides, once each.
+    Door tags, Never miss a thing, Training and Breeding have no group: they
+    show their own points or line."""
+    groups = {group['key']: group for group in content.GROUPS}
+    if key in content.FEATURE_DETAILS:
+        shown = [{**groups[name], 'visual': content.FEATURE_VISUALS.get(name)}
+                 for name in content.FEATURE_DETAILS[key]]
+        slugs = dict.fromkeys(content.GROUP_GUIDES.get(group['key'], '') for group in shown)
+        return {'groups': shown, 'guides': [guide for guide in map(help_centre.guide, slugs) if guide]}
+    if key == 'doortags':
+        return {'groups': [{'title': content.DOOR_TAG['title'], 'points': content.DOOR_TAG['points']}], 'guides': []}
+    if key == 'notifications':
+        demo = next(demo for demo in content.SCROLL_DEMOS if demo['key'] == key)
+        return {'groups': [{'title': demo['title'], 'line': demo['line'], 'points': []}],
+                'guides': [guide for guide in [help_centre.guide('notifications')] if guide]}
+    coming = next(item for item in content.COMING if item['key'] == key)
+    return {'groups': [{'title': coming['name'], 'line': coming['line'], 'points': coming['points']}], 'guides': [],
+            'note': f'{coming["status"]}. In every yard\'s price, when it\'s out.'}
+
+
 @require_GET
 def features(request):
     """/features/: every part of Cgate as a tile that opens its demo, in the
     tile design of Home (your request of 15 December 2026), in four parts:
-    Yard, Office, For everyone and Coming soon. Under Yard and Office, every
-    feature group as a card, with its help guide."""
+    Yard, Office, For everyone and Coming soon. Each tile folds over to show
+    what is in it, with its help guides (your request of 16 December 2026)."""
     if not site_enabled():
         raise Http404
     page = content.FEATURES_PAGE
-    groups = {area['key']: area['groups'] for area in content.areas()}
-    parts = []
-    for part in page['parts']:
-        cards = [{**group, 'tint': content.GROUP_TINTS.get(group['key'], '#1E4A4C'),
-                  'guide': help_centre.guide(content.GROUP_GUIDES.get(group['key'], '')),
-                  'visual': content.FEATURE_VISUALS.get(group['key'])}
-                 for group in groups.get(part['key'], [])]
-        parts.append({**part, 'tiles': videos.tiles([{**content.FEATURE_TILES[key], 'key': key}
-                                                     for key in part['tiles']]), 'cards': cards})
+    parts = [{**part, 'tiles': [{**tile, 'back': _tile_back(tile['key'])} for tile in videos.tiles(
+        [{**content.FEATURE_TILES[key], 'key': key} for key in part['tiles']])]} for part in page['parts']]
     # The search pages, linked from the foot of the page ("Read next").
     topics = [{'slug': slug, 'heading': topic['heading']} for slug, topic in content.TOPIC_PAGES.items()]
     response = render(request, 'marketing/features.html', {
-        'page': 'features', 'features': page, 'parts': parts, 'coming': content.COMING,
+        'page': 'features', 'features': page, 'parts': parts,
         'partner': content.PARTNER, 'ov': content.OWNER_VIEW, 'topics': topics, **_demos(timezone.localdate()),
         'og_image': page['og_image'], 'og_image_alt': page['og_image_alt'],
     })
