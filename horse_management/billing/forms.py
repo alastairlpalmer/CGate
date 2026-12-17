@@ -13,6 +13,7 @@ from core.forms import owners_for_picker
 from core.images import heic_to_jpeg
 from core.models import Horse, prime_current_owners
 from core.widgets import MoneyInput
+from organisations.forms import UniqueInYardFormMixin
 from organisations.people import members
 
 from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, FeedType, ServiceItem, ServiceProvider, YardCost
@@ -589,7 +590,7 @@ class FeedStockForm(forms.ModelForm):
         return cleaned
 
 
-class ServiceProviderForm(forms.ModelForm):
+class ServiceProviderForm(UniqueInYardFormMixin, forms.ModelForm):
     """A provider, and (for a farrier) the login that opens their own page.
 
     The login list offers only Farrier-role logins (docs/FARRIER_PAGE_PLAN.md)

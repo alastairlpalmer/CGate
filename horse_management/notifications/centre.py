@@ -595,12 +595,20 @@ def push_summary(user, today=None, rows=None):
     }
 
 
+def _sync_key(user_pk):
+    """The throttle of one person in the current yard. Without the yard, a
+    sync in yard A held back the sync of the person's yard B."""
+    from organisations.fields import yard_or_default_id
+
+    return f'notif-sync:{yard_or_default_id()}:{user_pk}'
+
+
 def sync_actions(user, *, force=False, today=None):
     """Bring this person's needs-action notifications in step with the
     attention list. New rows are made unread; rows that left the list are
     closed. Runs at most every SYNC_EVERY_SECONDS unless ``force``.
     Returns True when it ran."""
-    if not force and not cache.add(f'notif-sync:{user.pk}', 1, SYNC_EVERY_SECONDS):
+    if not force and not cache.add(_sync_key(user.pk), 1, SYNC_EVERY_SECONDS):
         return False
     try:
         _sync_actions(user, today or timezone.localdate())
@@ -663,9 +671,9 @@ def resync_soon(user=None):
     dismissal, a restore, or a job done from the panel)."""
     if user is None:
         for pk in members(get_user_model().objects.filter(is_active=True)).values_list('pk', flat=True):
-            cache.delete(f'notif-sync:{pk}')
+            cache.delete(_sync_key(pk))
     else:
-        cache.delete(f'notif-sync:{user.pk}')
+        cache.delete(_sync_key(user.pk))
 
 
 # ── Clean-up ─────────────────────────────────────────────────────────────────

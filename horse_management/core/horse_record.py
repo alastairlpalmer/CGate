@@ -148,7 +148,17 @@ def _related(user, name):
         return None
 
 
-def who(user):
+_LOOK_UP = object()
+
+
+def _provider_of(user):
+    """The login's service provider in the current yard, or None."""
+    from billing.models import ServiceProvider
+
+    return ServiceProvider.objects.filter(user=user).first()
+
+
+def who(user, provider=_LOOK_UP):
     """The ``Who`` for a user, or None for no user.
 
     A supplier is a login of a ServiceProvider (the farrier page) or of a
@@ -158,7 +168,10 @@ def who(user):
     """
     if user is None:
         return None
-    provider = _related(user, 'service_provider')
+    # The provider of this yard only: a login can be a provider in each
+    # yard (organisations/tests/test_one_login_in_each_yard.py).
+    if provider is _LOOK_UP:
+        provider = _provider_of(user)
     if provider is not None:
         kind, icon = SUPPLIER_KINDS.get(provider.provider_type, SUPPLIER)
         return Who('supplier', kind, provider.name, icon)
@@ -184,17 +197,20 @@ def _user_ids(event):
 def mark_added_by(events):
     """Give each Timeline event ``by`` (a list of ``Who``, at most
     ADDED_BY_SHOWN, empty when the app does not know) and ``by_more`` (the
-    number of other people). One query for all the rows."""
+    number of other people). Two queries for all the rows."""
     ids = [_user_ids(event) for event in events]
     wanted = {pk for row in ids for pk in row}
-    users = {}
+    users, providers = {}, {}
     if wanted:
+        from billing.models import ServiceProvider
+
         users = {
             user.pk: user for user in get_user_model().objects.filter(pk__in=wanted)
-            .select_related('service_provider', 'practice_membership__practice')
+            .select_related('practice_membership__practice')
         }
+        providers = {p.user_id: p for p in ServiceProvider.objects.filter(user_id__in=wanted)}
     for event, row in zip(events, ids):
-        people = [w for w in (who(users.get(pk)) for pk in row) if w]
+        people = [w for w in (who(users.get(pk), providers.get(pk)) for pk in row) if w]
         # Two photos of one supplier login and one of another are one
         # supplier: show each label once.
         people = list(dict.fromkeys(people))

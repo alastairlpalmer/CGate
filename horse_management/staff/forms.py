@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from django.db.models import Q
 from django.utils import timezone
 
+from organisations.forms import UniqueInYardFormMixin
 from organisations.people import members
 
 from .models import EMERGENCY_FIELDS, Certificate, StaffMember
@@ -10,7 +11,7 @@ from .models import EMERGENCY_FIELDS, Certificate, StaffMember
 DATE_WIDGET = forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
 
 
-class StaffMemberForm(forms.ModelForm):
+class StaffMemberForm(UniqueInYardFormMixin, forms.ModelForm):
     """Add or change a member of staff.
 
     ``can_add_rider``: offer "Also a rider" (a new person, with Training on
@@ -66,11 +67,14 @@ class StaffMemberForm(forms.ModelForm):
             # A yard with one site, or no locations yet: nothing to choose.
             del self.fields['sites']
 
-        users = Q(is_active=True, staff_member__isnull=True)
-        if self.instance.user_id:
-            users |= Q(pk=self.instance.user_id)
+        # Logins that are not staff in this yard yet. A person who is staff
+        # in another yard can be staff here too.
+        taken = StaffMember.objects.exclude(user__isnull=True)
+        if self.instance.pk:
+            taken = taken.exclude(pk=self.instance.pk)
         self.fields['user'].queryset = members(
-            get_user_model().objects.filter(users)).order_by('first_name', 'username')
+            get_user_model().objects.filter(is_active=True).exclude(pk__in=taken.values('user_id'))
+        ).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
 
         if not can_add_rider or self.instance.pk:
