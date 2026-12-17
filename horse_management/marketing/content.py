@@ -512,7 +512,7 @@ OFFERS = {
         'title': 'Yard Management App',
         'line': 'Every horse, owner, job and bill in one place. Invoices are made from the records.',
         'link': 'See the features',
-        'hub': ('Juniper', 'Full livery · Top Field'),
+        'hub': ('Juniper', 'Full training · Top Field'),
         'nodes': [
             ('Owners', 'Tom Hart', 'owners', 22, 22),
             ('Invoices', 'Sent to owners', 'invoicing', 79, OFFERS_BRIDGE_Y),
