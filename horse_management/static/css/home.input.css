@@ -769,24 +769,20 @@ html.tl-lock { overflow: hidden; }
 /* The back of a tile (_tile.html, "back"; your request of 16 December 2026): a sheet in the tile's colour, with
    the tile's feature groups and their guides. It shows only with the script (.is-ready). A long back scrolls
    inside the tile.
-   The way in (your request of 16 December 2026, in place of the "What's in it" button): the tile's bottom right
-   corner is curled over, like a page, with "What's in it" on the curl. The part of the corner that is folded
-   away shows the page behind the tile (--tl-page). A pointer that rests on the corner opens the fold a little
-   more and turns the tile over (js/marketing.js); a tap, a click, Enter or Space does the same. The tile turns
-   from that corner. */
-.tl-grid { --tl-page: #fff; }
-.fe-part.is-alt .tl-grid { --tl-page: #F5F3EB; }
+   The way in (your request of 17 December 2026, in place of the curled paper corner): a tab, "What's in it", cut
+   on the tile's bottom right corner. The tab is the tile's own colour (--tint), and its two inner corners are
+   rounded the other way, so the tile seems to wrap round the corner of its picture, not to have a sticker on it.
+   The words are level and white, so they are easy to read on any picture. A pointer that rests on the tab turns the tile over (js/marketing.js), and the arrows turn
+   with it; a tap, a click, Enter or Space does the same. The tile turns from that corner. */
 .tl-flip { display: none; }
-.tl.is-ready .tl-flip { --ear: 6rem; position: absolute; right: 0; bottom: 0; z-index: 3; display: block; height: var(--ear); width: var(--ear); cursor: pointer; transition: height .3s cubic-bezier(.3, 0, .2, 1), width .3s cubic-bezier(.3, 0, .2, 1); }
-.tl.is-ready .tl-flip:hover, .tl.is-ready .tl-flip:focus-visible { --ear: 7rem; }
-/* The curl (your request of 16 December 2026: curved and more modern): the fold is a soft curve, the corner rolls
-   back over it as a curved leaf, and a light band along the fold makes it read as rolled paper. */
-.tl-ear { position: absolute; inset: 0; pointer-events: none; }
-.tl-ear svg { position: absolute; inset: 0; height: 100%; width: 100%; overflow: visible; filter: drop-shadow(-4px -4px 6px rgb(0 0 0 / .28)); }
-.tl-ear-cut { fill: var(--tl-page); }
-.tl-ear-text { position: absolute; left: 39%; top: 39%; translate: -50% -50%; rotate: -45deg; font-size: .75rem; font-weight: 700; line-height: 1; letter-spacing: .01em; white-space: nowrap; color: #1E4A4C; }
-.tl-flip:focus-visible { outline: none; }
-.tl-flip:focus-visible .tl-ear-flap { stroke: #A0522D; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+.tl.is-ready .tl-flip { --notch: .875rem; position: absolute; right: 0; bottom: 0; z-index: 3; display: inline-flex; min-height: 2.75rem; align-items: center; gap: .4rem; border-top-left-radius: 1rem; background: var(--tint); padding: .3rem 1.1rem 0 1rem; font-size: .875rem; font-weight: 600; line-height: 1; color: #fff; cursor: pointer; transition: color .2s; }
+.tl.is-ready .tl-flip::before, .tl.is-ready .tl-flip::after { content: ""; position: absolute; height: var(--notch); width: var(--notch); background: radial-gradient(circle at 0 0, transparent calc(var(--notch) - .5px), var(--tint) var(--notch)); pointer-events: none; }
+.tl.is-ready .tl-flip::before { right: 0; bottom: 100%; }
+.tl.is-ready .tl-flip::after { right: 100%; bottom: 0; }
+.tl-ear-icon { height: 1rem; width: 1rem; flex: none; color: #D9C393; transition: rotate .45s cubic-bezier(.3, 0, .2, 1); }
+.tl.is-ready .tl-flip:hover { color: #F3EBD6; }
+.tl-flip:hover .tl-ear-icon, .tl-flip:focus-visible .tl-ear-icon { rotate: 180deg; }
+.tl-flip:focus-visible { outline: 3px solid #D9C393; outline-offset: -5px; }
 .tl-back-close:focus-visible, .tl-back-guide:focus-visible, .tl-back-go:focus-visible { outline: 3px solid #D9C393; outline-offset: 2px; }
 .tl-back { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; border-radius: inherit; background: var(--tint); color: #fff; transform-origin: 0 0; transform: perspective(1800px) rotate3d(1, -1, 0, 90deg); visibility: hidden; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s .55s; }
 .tl-tile.is-flipped .tl-back { transform: perspective(1800px) rotate3d(1, -1, 0, 0deg); visibility: visible; transition: transform .55s cubic-bezier(.3, 0, .2, 1), visibility 0s; }
@@ -810,7 +806,7 @@ html.tl-lock { overflow: hidden; }
 .tl-back-foot { display: flex; justify-content: flex-end; padding: 0 1.25rem 1.25rem; }
 .tl-back-go { display: inline-flex; min-height: 2.5rem; align-items: center; border-radius: 99px; background: #fff; padding: 0 1rem; font-size: .875rem; font-weight: 600; color: #2A3435; }
 .tl-back-go:hover { background: #F5F3EB; }
-@media (prefers-reduced-motion: reduce) { .tl-back, .tl-tile.is-flipped .tl-back, .tl.is-ready .tl-flip { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tl-back, .tl-tile.is-flipped .tl-back, .tl.is-ready .tl-flip, .tl-ear-icon { transition: none; } }
 /* Coming soon ends with a tile for design partners (features.html). */
 .fe-partner .tl-line { max-width: none; }
 

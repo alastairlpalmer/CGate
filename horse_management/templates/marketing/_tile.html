@@ -14,9 +14,9 @@ EquiTab's logo in place of a badge, on EquiTab's Deep Teal (docs/EQUITAB_BRAND.m
 "card" shows that picture, a part of its demo cut to fit the tile, in place
 of the demo's first screen (has-card).
 On the Features page a tile has a "back" (views._tile_back; your request of
-16 December 2026): a curled paper corner, "What's in it", at the bottom
-right (curved, 16 December 2026) turns the tile over when the pointer rests on it, or when it is
-tapped or pressed (16 December 2026, in place of a button). The back has
+16 December 2026): a tab cut into the bottom right corner, "What's in it"
+(17 December 2026, in place of the curled paper corner), turns the tile over when the pointer rests
+on it, or when it is tapped or pressed. The back has
 its feature groups (a heading for each when there are two), their points
 their example sheets (_feature_visual.html), and their help guides, and a
 button that opens the demo (js/marketing.js "Feature tiles"). The close button or Esc
@@ -54,7 +54,7 @@ folds it back. Without the script, the back does not show.
     {% endfor %}
     {% endif %}
     {% if tile.back %}
-    <button type="button" class="tl-flip" data-tl-flip aria-expanded="false" aria-controls="tl-back-{{ tile.key }}"><span class="tl-ear" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><defs><linearGradient id="tl-ear-{{ tile.key }}" x1="0" y1="0" x2="1" y2="1"><stop offset=".25" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#EFEADD"/><stop offset=".56" stop-color="#FFFFFF"/><stop offset=".62" stop-color="#D8CFB9"/></linearGradient></defs><path class="tl-ear-cut" d="M0 100Q60 60 100 0V100Z"/><path class="tl-ear-flap" d="M0 100Q60 60 100 0Q8 8 0 100Z" fill="url(#tl-ear-{{ tile.key }})"/></svg><span class="tl-ear-text">What's in it</span></span><span class="sr-only">What's in it: {{ tile.title }}</span></button>
+    <button type="button" class="tl-flip" data-tl-flip aria-expanded="false" aria-controls="tl-back-{{ tile.key }}"><span class="tl-ear-text" aria-hidden="true">What's in it</span><svg class="tl-ear-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 0 0-14.9-4"/><path d="M4 4v3.5h3.5"/><path d="M4 13a8 8 0 0 0 14.9 4"/><path d="M20 20v-3.5h-3.5"/></svg><span class="sr-only">What's in it: {{ tile.title }}</span></button>
     <div class="tl-back" id="tl-back-{{ tile.key }}" data-tl-back tabindex="-1" aria-label="{{ tile.title }}: what's in it" role="region">
         <p class="tl-back-top"><span class="tl-back-title">{{ tile.title }}</span><button type="button" class="tl-back-close" data-tl-flip aria-label="Fold {{ tile.title }} back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>
         <div class="tl-back-body">
