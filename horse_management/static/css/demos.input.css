@@ -991,6 +991,8 @@
 .sda { background: #ECE9E0; }
 .sda-top { position: absolute; left: 40px; right: 40px; top: 26px; display: flex; align-items: center; justify-content: space-between; }
 .sda-top > span:first-child { display: flex; align-items: center; gap: 10px; color: #1E4A4C; }
+/* The books are EquiTab's (17 December 2026): its horse mark, in Racing Green. */
+.sda-top > span:first-child > svg { color: var(--color-equitab); }
 .sda-top b { font-size: 20px; font-weight: 600; color: #2A3435; }
 .sda-top small { font-size: 13px; color: #6B7272; }
 .sda-now { position: relative; height: 32px; width: 110px; }

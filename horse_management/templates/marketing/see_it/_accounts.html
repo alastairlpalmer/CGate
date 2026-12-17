@@ -1,4 +1,4 @@
-{% comment %}
+{% load static %}{% comment %}
 "Accounts and tax" (the Accounts and tax tile on the Features page; your
 requests of 16 December 2026). Three views, each a tab at the top
 (content.SD_ACCOUNTS), with the clear pictures of the partner's finance page:
@@ -15,11 +15,12 @@ requests of 16 December 2026). Three views, each a tab at the top
     has no figures: its shape is an example.
 The steps (content.SCROLL_DEMOS) are classes on the figure: f-cost, f-split,
 f-paid, f-books; at-team, t-yours, t-ours; at-year, m1 to m12, then done.
-Needs "sd_accounts".
+The top bar has EquiTab's horse mark: the books are EquiTab's work
+(17 December 2026; docs/EQUITAB_BRAND.md). Needs "sd_accounts".
 {% endcomment %}
 {% with a=sd_accounts %}
 <div class="sd-screen sda" data-sd-screen>
-    <p class="sda-top"><span>{% include "marketing/_mark.html" with cls="h-6 w-6" %}<b>Your books</b><small>Hill Farm, kept by the Cgate finance team</small></span>
+    <p class="sda-top"><span><svg class="h-6 w-10" aria-hidden="true" focusable="false"><use href="{% static 'brand/equitab/equitab-mark.svg' %}#mark"/></svg><b>Your books</b><small>Hill Farm, kept by EquiTab</small></span>
         <span class="sda-tabs">{% for key, name in a.tabs %}<i class="sda-t-{{ key }}" data-sd-at="tab-{{ key }}">{{ name }}</i>{% endfor %}</span>
         <span class="sda-now">{% for m in a.months %}<i class="sda-now-{{ m.n }}">{{ m.name }}</i>{% endfor %}<i class="sda-now-done">Year end</i></span></p>
 

@@ -37,7 +37,8 @@ every yard gets (content.INCLUDED) and a table that compares Basic and Pro
             </article>
             {% endfor %}
 
-            <article class="flex flex-col rounded-xl border border-charcoal/15 bg-parchment p-5 sm:p-7" aria-labelledby="plan-{{ accountancy.key }}">
+            {# The Accountancy add-on is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): Cream, Field Green ticks, EquiTab's logo over a Racing Green button. The logo is at the foot, so the three titles stay in line. #}
+            <article class="flex flex-col rounded-xl border border-equitab/15 bg-equitab-cream p-5 sm:p-7" aria-labelledby="plan-{{ accountancy.key }}">
                 <h3 id="plan-{{ accountancy.key }}" class="font-heading text-xl font-semibold text-charcoal sm:text-2xl">{{ accountancy.name }}</h3>
                 <p class="mt-2 leading-relaxed text-charcoal-light md:min-h-[5.25rem]">{{ accountancy.line }}</p>
                 <p class="mt-6 flex items-baseline gap-1.5">
@@ -53,10 +54,11 @@ every yard gets (content.INCLUDED) and a table that compares Basic and Pro
                 </dl>
                 <ul class="mb-8 mt-6 space-y-2.5 text-charcoal">
                     {% for point in accountancy.points %}
-                    <li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-meadow" %}{{ point }}</li>
+                    <li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-equitab-field" %}{{ point }}</li>
                     {% endfor %}
                 </ul>
-                <a href="{% url 'marketing:contact' %}?plan={{ accountancy.key }}&amp;topic=finances" class="mk-btn mk-btn-secondary mt-auto">Ask about finances</a>
+                <p class="mt-auto mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-equitab/15 pt-4">{% include "marketing/_equitab.html" with cls="h-6 w-auto" %}<span class="text-sm text-charcoal-light">{{ equitab.by }}</span></p>
+                <a href="{% url 'marketing:contact' %}?plan={{ accountancy.key }}&amp;topic=finances" class="mk-btn bg-equitab text-equitab-cream hover:bg-equitab/90">Ask about finances</a>
             </article>
         </div>
 

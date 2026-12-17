@@ -121,6 +121,14 @@ class SiteOnTests(TestCase):
         self.assertIn(SD_PORTAL['total'], phone)
         self.assertNotIn('£', section[:section.index('class="fyp-phone"')])
         self.assertIn('js/finance_year.js', html)
+        # It is EquiTab's work (docs/EQUITAB_BRAND.md): EquiTab's colours, its Cream logo and the line that says it
+        # is Cgate's over the heading, and its horse mark on the owner's bill.
+        from .content import EQUITAB
+        self.assertIn('class="hm-teal is-equitab', html[html.index('id="finances"') - 60:html.index('id="finances"') + 60])
+        self.assertIn('brand/equitab/equitab-logo-horizontal-reverse.svg" alt="EquiTab"', section)
+        self.assertIn(escape(EQUITAB['by']), section)
+        self.assertLess(section.index('equitab-logo-horizontal-reverse.svg'), section.index(escape(FINANCES['heading'])))
+        self.assertIn('brand/equitab/equitab-mark.svg#mark', phone)
 
     def test_the_roles_cover_the_yard_and_their_tags_are_true(self):
         # Vet and farrier are roles (your request of 16 December 2026). "Soon" is only for Training and
@@ -241,7 +249,9 @@ class SiteOnTests(TestCase):
             self.assertIn(f'/static/{tile["card"]}', html)
         self.assertEqual(TILES['tiles'][1]['card'], 'marketing/tiles/locations.webp')
         self.assertEqual(TILES['tiles'][2]['card'], 'marketing/tiles/updates.webp')
-        self.assertEqual(html.count('class="tl-tile has-card"'), len(TILES['tiles']))
+        # Finance and invoices is EquiTab's work: it has EquiTab's class (docs/EQUITAB_BRAND.md).
+        self.assertEqual(html.count('class="tl-tile has-card"') + html.count('class="tl-tile has-card is-equitab"'),
+                         len(TILES['tiles']))
 
     def test_the_hero_has_no_button_or_price(self):
         # On a phone, the walk through the app comes up sooner: the header has "Get in touch".
@@ -414,6 +424,11 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(title), offers)
             self.assertIn(escape(line), offers)
         self.assertIn('Service add-on', offers)
+        # Each product's logo over its own panel: Cgate over the CRM, EquiTab over Finances (docs/EQUITAB_BRAND.md).
+        self.assertEqual(offers.count('class="of-brand"'), 2)
+        self.assertIn('brand/c-gate-logo.svg', offers)
+        self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', offers)
+        self.assertLess(offers.index('c-gate-logo.svg'), offers.index('equitab-logo-horizontal.svg'))
         # The diagrams are for the eye only: the title and the line say what each offer is.
         self.assertEqual(offers.count('class="of-panel" aria-hidden="true"'), 2)
         self.assertIn('href="/features/"', offers)
@@ -771,6 +786,12 @@ class PricingTests(TestCase):
         self.assertIn('href="/contact/?plan=basic&amp;topic=offer"', html)
         self.assertIn('href="/contact/?plan=pro&amp;topic=offer"', html)
         self.assertIn('href="/contact/?plan=accountancy&amp;topic=finances"', html)
+        # The Accountancy add-on is EquiTab's work: its card has EquiTab's Cream and logo (docs/EQUITAB_BRAND.md).
+        card = html[html.index('aria-labelledby="plan-accountancy"'):]
+        card = card[:card.index('</article>')]
+        self.assertIn('bg-equitab-cream', html[html.index('aria-labelledby="plan-accountancy"') - 120:])
+        self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', card)
+        self.assertIn('Billing, books and tax by Cgate', card)
         self.assertIn('Compare Basic and Pro', html)
         for name, _basic, _pro, _soon in COMPARE:
             self.assertIn(escape(name), html)
@@ -1003,8 +1024,15 @@ class FeaturePageTests(TestCase):
         self.assertNotIn('href="#everyone"', html)
         self.assertIn('aria-label="See Owners and owner updates working"', html)
         self.assertIn('data-part="Owner updates"', html)
-        self.assertIn('<li id="accounts" class="tl-tile has-card is-featured"', html)
-        self.assertIn('Service add-on', html)
+        self.assertIn('<li id="accounts" class="tl-tile has-card is-featured is-equitab"', html)
+        # Accounts and tax, Invoices and Xero and the Payment portal are EquiTab's work: its logo in place of a
+        # badge (docs/EQUITAB_BRAND.md).
+        for key in ('accounts', 'finances', 'portal'):
+            tile = html[html.index(f'<li id="{key}"'):html.index('</li>', html.index(f'<li id="{key}"'))]
+            self.assertIn('is-equitab', tile)
+            self.assertIn('class="tl-eq"', tile)
+            self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', tile)
+        self.assertNotIn('Service add-on', html[html.index('<li id="accounts"'):])
         # The portal's demo: the bill, a new cost and its share, every cost, and paying by Apple Pay or
         # Direct Debit. Its back says how owners pay.
         for words in ('Hello Helen', 'New cost: Vet visit, annual check', 'Every cost, December',

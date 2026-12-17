@@ -264,6 +264,20 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-link:focus-visible { outline: none; }
 .of-link:focus-visible::after { outline: 3px solid #1E4A4C; outline-offset: 4px; }
 .of-badge { border-radius: 999px; background: #EEE5CF; padding: .125rem .625rem; font-family: var(--font-body, "Inter", sans-serif); font-size: .75rem; font-weight: 600; color: #5C4A22; }
+/* The logo of the product over each title (17 December 2026): Cgate over the CRM, EquiTab over Finances &
+   payroll. Both are set to the same height of wordmark, so neither looks bigger. */
+.of-brand { margin: 0 0 .75rem; display: flex; height: 2.25rem; align-items: center; justify-content: center; }
+.is-crm .of-brand-logo { height: 2.25rem; width: auto; }
+.is-fin .of-brand-logo { height: 1.75rem; width: auto; }
+/* Finances & payroll is EquiTab's work, so its panel has EquiTab's colours (docs/EQUITAB_BRAND.md): the books
+   card is Racing Green with Lime and Mint, and the pulses, dots and ticks are Field Green. The CRM keeps Cgate's. */
+.is-fin .of-badge { background: #E4F1EA; color: var(--color-equitab); }
+.is-fin .of-pulse { stroke: var(--color-equitab-field); }
+.is-fin .of-ic { background: #E4F1EA; color: var(--color-equitab-field); }
+.is-fin .of-books { background: var(--color-equitab); box-shadow: 0 18px 32px -16px rgb(13 59 46 / .7); }
+.is-fin .of-books-h span { background: rgb(200 243 108 / .16); color: var(--color-equitab-lime); }
+.is-fin .of-bars i { background: rgb(127 224 180 / .8); }
+.is-fin .of-bars i:last-child { background: var(--color-equitab-lime); }
 
 /* The lines: a faint dashed wire, and the pulse that runs along it once.
    --d is when it starts, --t how long it takes. */
@@ -379,6 +393,8 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     background: #3F7A4F; color: #fff; box-shadow: none; animation: mk-pop .4s cubic-bezier(.2, .9, .3, 1.2) both;
     animation-delay: calc(2.85s + var(--n, 0) * .08s); transition-delay: calc(2.85s + var(--n, 0) * .08s);
 }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .is-fin :is(.of-tick, .of-dot) { background: var(--color-equitab-field); }
+:is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .is-fin .of-dot { box-shadow: 0 0 0 .8cqw rgb(20 128 90 / .15); }
 
 /* The three results under the panels, in the order the flow reaches them:
    each line above fills with Deep Teal as the flow passes its step. */
@@ -643,6 +659,13 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-badge { position: absolute; right: 1rem; top: 1rem; border-radius: 99px; background: #D9C393; padding: .2rem .6rem; font-size: .75rem; font-weight: 600; color: #2C4650; }
 .tl-badge.is-for { background: #fff; color: #1E4A4C; }
 .tl-tile:has(.tl-badge) .tl-title { padding-right: 9rem; }
+/* A tile of EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): EquiTab's logo, Racing Green on a Cream
+   pill, where a badge goes. Its "featured" border is EquiTab's Lime ring, in place of Cgate's Gold. */
+.tl-eq { position: absolute; right: 1rem; top: 1.125rem; display: flex; }
+.tl-eq .eq-chip { padding: .375rem .625rem; }
+.tl-eq .eq-logo { height: .9375rem; }
+.tl-tile:has(.tl-eq) .tl-title { padding-right: 8rem; }
+.tl-tile.is-equitab.is-featured, .tl-grid .tl-tile.is-equitab.is-featured { box-shadow: 0 0 0 3px rgb(200 243 108 / .85), 0 18px 36px -24px rgb(0 0 0 / .45); }
 .tl-tile.is-soon .tl-win { filter: grayscale(.6); opacity: .8; }
 /* A featured tile (Accounts and tax, the service add-on; your request of 16 December 2026): a gold border. */
 .tl-tile.is-featured, .tl-grid .tl-tile.is-featured { box-shadow: 0 0 0 3px #D9C393, 0 18px 36px -24px rgb(0 0 0 / .45); }
@@ -996,6 +1019,30 @@ html.tl-lock { overflow: hidden; }
 .hm-teal .fy-part b { color: #fff; }
 .hm-teal .fy-part-ic { background: #D9C393; color: #1E4A4C; }
 .hm-teal .fy-board { box-shadow: 0 24px 48px -28px rgb(0 0 0 / .55); }
+
+/* "A finance team, without hiring one" is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md), so it has
+   EquiTab's colours: Racing Green in place of Cgate's teal, so the page shows where Cgate hands over to EquiTab;
+   Lime for the ticks of the parts and the focus ring; Racing Green and Lime in the year. Its logo, and the line that
+   says it is Cgate's, sit over the heading. */
+.hm-teal.is-equitab { background: var(--color-equitab); }
+.hm-teal + .hm-teal.is-equitab > .mk-container { border-top-color: transparent; }
+.hm-teal.is-equitab :focus-visible { outline-color: var(--color-equitab-lime); }
+.hm-teal.is-equitab .fy-part-ic { background: var(--color-equitab-lime); color: var(--color-equitab); }
+.hm-teal.is-equitab .crm-tag { background: rgb(200 243 108 / .18); color: var(--color-equitab-lime); }
+.fy-brand { margin: 0 0 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.fy-brand-logo { height: 2rem; width: auto; }
+.fy-brand .eq-by { border-left: 1px solid rgb(244 241 230 / .3); padding-left: 1rem; color: rgb(244 241 230 / .8); }
+@media (max-width: 639px) { .fy-brand { flex-direction: column; align-items: flex-start; } .fy-brand .eq-by { border-left: 0; padding-left: 0; } }
+.is-equitab .fy-cell.is-on { background: var(--color-equitab); }
+.is-equitab .fy-row:last-child .fy-cell.is-on { background: var(--color-equitab-lime); color: var(--color-equitab); }
+.is-equitab .fy-line { background: var(--color-equitab-field); }
+.is-equitab .fy.is-ready .fy-cell.is-on { background: #fff; box-shadow: inset 0 0 0 1.5px rgb(13 59 46 / .22); }
+.is-equitab .fy.is-play .fy-cell.is-on { background: var(--color-equitab); box-shadow: none; }
+.is-equitab .fy.is-play .fy-row:last-child .fy-cell.is-on { background: var(--color-equitab-lime); color: var(--color-equitab); }
+.is-equitab .fyp-top { color: var(--color-equitab); }
+.is-equitab .fyp-top i { background: var(--color-equitab); }
+.fyp-eq { height: .8125rem; width: 1.4rem; }
+.is-equitab .fyp-paid { background: var(--color-equitab-field); }
 
 /* Phones (your request of 16 December 2026: check the day's changes on a phone).
    - Features: a tile that is turned over grows to the height of its back, so the page scrolls it and there is no
