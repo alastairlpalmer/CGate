@@ -37,6 +37,8 @@ export const VIEWS = {
 };
 
 export function createYard(canvas, opts = {}) {
+  const mark = (n) => { try { performance.mark(n); } catch (e) { /* old browser */ } }; // load timeline (DevTools > Performance)
+  mark('yard:build');
   let themeName = THEMES[opts.theme] ? (opts.theme === 'light' ? 'white' : opts.theme) : 'white';
   let theme = THEMES[themeName];
   // up to 2: on a 1.5x or 2x screen the cards and their text then stay sharp (adapt lowers it only last)
@@ -63,7 +65,8 @@ export function createYard(canvas, opts = {}) {
   const sun = new THREE.DirectionalLight('#fff3e3', 3.3);
   sun.position.set(55, 46, 55); sun.target.position.set(21, 0, 26);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(opts.shadowMap ?? 4096, opts.shadowMap ?? 4096);
+  const shadowSize = opts.shadowMap ?? (opts.band ? 2048 : 4096); // the flat band style needs no 4096 map
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 54, bottom: -54, near: 5, far: 220 });
   sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2;
   scene.add(sun); scene.add(sun.target);
@@ -76,12 +79,12 @@ export function createYard(canvas, opts = {}) {
   const ropes = [];
   const world = new THREE.Group(); scene.add(world);
 
-  const lawnTex = lawnTexture(); lawnTex.repeat.set(1 / 5, 1 / 5);
-  const lawnM = new THREE.MeshStandardMaterial({ map: lawnTex, roughness: 0.95 });
-  const gravelTex = gravelTexture(); gravelTex.repeat.set(1 / 4, 1 / 4);
-  const gravelM = new THREE.MeshStandardMaterial({ map: gravelTex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
-  const gallopTex = gallopTexture(); gallopTex.repeat.set(1 / 4, 1 / 4);
-  const gallopM = new THREE.MeshStandardMaterial({ map: gallopTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  // the clean style (style.js) uses flat colours: it does not paint the ground textures at all (a quicker start)
+  const clean = opts.style !== 'detail';
+  const ground = (make, rep) => { if (clean) return null; const t = make(); t.repeat.set(rep, rep); return t; };
+  const lawnM = new THREE.MeshStandardMaterial({ map: ground(lawnTexture, 1 / 5), roughness: 0.95 });
+  const gravelM = new THREE.MeshStandardMaterial({ map: ground(gravelTexture, 1 / 4), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const gallopM = new THREE.MeshStandardMaterial({ map: ground(gallopTexture, 1 / 4), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
 
   const add = (parent, obj, x = 0, y = 0, z = 0, ry = 0) => {
     obj.position.set(x, y, z); obj.rotation.y = ry; parent.add(obj);
@@ -130,7 +133,7 @@ export function createYard(canvas, opts = {}) {
 
   // racing colours used across the yard
   const SILK = { sheet: BRAND.teal, trim: BRAND.lime, pad: BRAND.teal, cap: BRAND.lime, top: BRAND.green, vest: '#173a3b' };
-  const ctx = { world, add, person, horse, rope, updaters, glowM, slab, lawnM, gravelM, gallopM, rrShape, flat, SILK, BRAND, get theme() { return theme; } };
+  const ctx = { world, add, person, horse, rope, updaters, glowM, slab, lawnM, gravelM, gallopM, rrShape, flat, SILK, BRAND, clean, get theme() { return theme; } };
 
   // ======================================================
   // the islands
@@ -208,6 +211,7 @@ export function createYard(canvas, opts = {}) {
   // ======================================================
   // merge static meshes (far fewer draw calls)
   // ======================================================
+  mark('yard:built');
   if (opts.bake !== false) {
     const stats = islands.map((r) => bakeStatic(r));
     world.userData.bake = stats.reduce((a, b) => ({ before: a.before + b.before, after: a.after + b.after }), { before: 0, after: 0 });
@@ -227,7 +231,7 @@ export function createYard(canvas, opts = {}) {
   controls.autoRotate = !!opts.spin; controls.autoRotateSpeed = 0.35;
   // one fixed angle by default: the cards move, the camera does not
   controls.enabled = !!opts.orbit;
-  const post = makeComposer(renderer, scene, camera, W, H, { ao: opts.ao !== false, bloom: opts.bloom === true, tilt: opts.tilt !== false && !opts.band, ui: story });
+  const post = makeComposer(renderer, scene, camera, W, H, { ao: opts.ao !== false && !opts.band, bloom: opts.bloom === true, tilt: opts.tilt !== false && !opts.band, ui: story });
   // band (the home hero): a clean product look, every part in focus: no tilt-shift blur and no film grain
   if (opts.band) post.grain.uniforms.amount.value = 0;
   // The frame: the picture is always a 16:9 frame (VW x VH css px), and the canvas shows the part of it
@@ -242,7 +246,7 @@ export function createYard(canvas, opts = {}) {
     const VH = Math.min(H / crop, (W * 9) / 16), VW = (VH * 16) / 9;
     const mid = opts.band ? (BAND.top + BAND.bottom) / 2 : 0.5;
     // card scale: on screen the cards are W / 1600 of their reference size (0.78 to 1.05)
-    const want = Math.min(1.05, Math.max(0.78, W / 1600));
+    const want = 0.88 * Math.min(1.05, Math.max(0.78, W / 1600)); // a little smaller, so they cover less
     const cs = opts.band ? Math.min(2.4, Math.max(1, want / (VW / 1920))) : 1;
     frame = { VW, VH, ox: (VW - W) / 2, oy: mid * VH - H / 2, W, H, band: !!opts.band, cs: opts.cardScale ?? cs };
     camera.aspect = 16 / 9;
@@ -412,9 +416,11 @@ export function createYard(canvas, opts = {}) {
     if (!running) return;
     step();
     clock.getDelta(); lastT = born = performance.now();
+    mark('yard:first-frame');
     firstDone();
     if (!opts.static) loop();
   };
+  mark('yard:baked');
   const warm = renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => null) : Promise.resolve();
   Promise.race([warm, new Promise((r) => setTimeout(r, 1500))]).then(begin);
 

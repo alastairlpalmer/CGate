@@ -52,13 +52,16 @@ The deploy does not run this build. This folder has its own `package.json`, so t
 - Sharpness: each card is drawn again at the exact number of screen pixels it covers, and sits on whole pixels, so its text is not stretched.
   The scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
   then uses a smaller shadow map, and only then lowers the pixel ratio, because that makes the cards and their text soft.
+- Load speed: in a band there is no AO pass and the shadow map is 2048 px (4096 in other modes), and the clean style paints no ground textures.
+  This halves the work for each frame (about 1,950 draw calls in place of 3,780). The scene sets performance marks
+  `yard:boot`, `yard:build`, `yard:built`, `yard:baked` and `yard:first-frame`, so you can measure the start in the browser's performance panel.
 - People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
 
 Canvas options on the home page:
 
 | Attribute | Meaning |
 |---|---|
-| `data-band="1"` | A short, wide canvas under a headline. The islands fill its height and the cards dock in the space at the sides. A clean product look: no tilt-shift blur and no film grain. |
+| `data-band="1"` | A short, wide canvas under a headline. The islands fill its height and the cards dock in the space at the sides. The cards take turns: on the left, the cost cards are at the top and bottom; on the right, the race plan, owner update and invoices are at the top, and the bill, split, payment and Xero cards are at the bottom, above the page's pause button. A card docks only when the side has room for it; else it stays next to its place in the scene. A clean product look: no tilt-shift blur and no film grain. |
 | `data-theme="page"` | A white background with a faint teal dot grid that fades out at the canvas edges, so the canvas has no edge on the white page. |
 | `data-hotspots="0"` | The section tags are not buttons. |
 | `data-query="0"` | Do not read options from the page address. |

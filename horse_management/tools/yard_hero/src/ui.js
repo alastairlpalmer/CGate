@@ -392,7 +392,7 @@ function tileCard(w, bodyH, { tint, title, badge, brand }, draw) {
   sh.addColorStop(0, 'rgba(255,255,255,0.13)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = sh; shape(); g.fill();
   txt(g, title, 12, 20.5, { size: 13.5, weight: 600, color: '#ffffff', font: F_TILE });
-  if (brand === 'equitab') equitabBadge(g, w - 8, 16, { h: 18 });
+  if (brand === 'equitab') equitabBadge(g, w - 7, 15.5, { h: 22 }); // a little bigger, so EquiTab reads at a glance
   if (badge) { // .tl-badge: the gold pill
     g.save(); g.font = `600 9.5px ${FONT_B}`; const bw = g.measureText(badge).width + 14;
     g.fillStyle = CG.gold; rr(g, w - 9 - bw, 8, bw, 16, 8); g.fill();
@@ -585,7 +585,7 @@ export function syncCard() {
 // brand: 'equitab' adds the EquiTab badge after the title (the part EquiTab does)
 export function stepTag(n, title, sub, dark = true, brand = null) {
   const [, m] = cv(2, 2); m.font = `600 15px ${FONT_H}`; const tw = m.measureText(title).width; m.font = `500 12px ${FONT_B}`; const sw = m.measureText(sub).width;
-  const bw = brand === 'equitab' ? equitabBadge(m, -1000, -1000, { h: 18 }) + 8 : 0;
+  const bw = brand === 'equitab' ? equitabBadge(m, -1000, -1000, { h: 22 }) + 8 : 0;
   const w = Math.ceil(Math.max(tw + bw, sw) + 76), h = 52;
   return uiPicture(w, h, (g, S) => {
   g.shadowColor = dark ? 'rgba(30,74,76,0.30)' : 'rgba(10,30,31,0.30)'; g.shadowBlur = 18 * S; g.shadowOffsetY = 7 * S;
@@ -594,7 +594,7 @@ export function stepTag(n, title, sub, dark = true, brand = null) {
   g.fillStyle = dark ? CG.gold : CG.teal; g.beginPath(); g.arc(26, 26, 14.5, 0, 7); g.fill();
   txt(g, String(n), 26, 31.2, { size: 14, weight: 700, color: dark ? CG.teal : CG.gold, align: 'center', font: FONT_H });
   txt(g, title, 51, 23.5, { size: 15, weight: 600, color: dark ? '#ffffff' : CG.teal, font: FONT_H });
-  if (bw) { g.font = `600 15px ${FONT_H}`; equitabBadge(g, 51 + g.measureText(title).width + bw, 18.5, { h: 18 }); }
+  if (bw) { g.font = `600 15px ${FONT_H}`; equitabBadge(g, 51 + g.measureText(title).width + bw, 18, { h: 22 }); }
   txt(g, sub, 51, 40, { size: 12, weight: 500, color: dark ? 'rgba(255,255,255,0.74)' : K.mute });
   });
 }

@@ -10,8 +10,8 @@ import * as P from '../props.js';
 export function buildOffice(ctx, pos) {
   const { world, add, person, updaters, slab } = ctx;
   const W = 20, D = 14;
-  const oak = oakTexture(); oak.repeat.set(1 / 4, 1 / 4);
-  const floorM = new THREE.MeshStandardMaterial({ map: oak, roughness: 0.7 });
+  let oak = null; if (!ctx.clean) { oak = oakTexture(); oak.repeat.set(1 / 4, 1 / 4); }
+  const floorM = new THREE.MeshStandardMaterial({ map: oak, color: oak ? '#ffffff' : '#e3d3b8', roughness: 0.7 }); // clean style: a flat oak colour
   const isl = slab({ type: 'rrect', w: W, d: D, r: 3, thick: 1.1, topMaterial: floorM });
   isl.position.set(...pos);
   world.add(isl);
