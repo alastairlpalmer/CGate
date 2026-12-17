@@ -1,0 +1,14 @@
+{% load static %}{% comment %}
+The EquiTab logo (brand pack: docs/EQUITAB_BRAND.md; files in
+static/brand/equitab). EquiTab is Cgate's billing, books and tax product:
+use it only where a page talks about that work, never in place of the
+Cgate logo in the header or footer.
+- Plain: the horizontal logo, Racing Green, for white, Ivory or Cream.
+  "reverse" gives the Cream logo, for Racing Green or a dark photo.
+- "chip": the logo in a small pill, next to a title (.eq-chip). On a dark
+  surface add "dark" (a Cream pill with the Racing Green logo).
+- "cls" sets the size (default .eq-logo, 28 px high). Keep it 14 px high
+  or more: below that the horse's lines close up.
+The picture's alt text is "EquiTab"; add "decorative" for an empty alt
+when the words next to it already say EquiTab.
+{% endcomment %}{% if chip %}<span class="eq-chip{% if dark %} is-dark{% endif %}"><img src="{% if dark %}{% static 'brand/equitab/equitab-logo-horizontal.svg' %}{% else %}{% static 'brand/equitab/equitab-logo-horizontal-reverse.svg' %}{% endif %}" alt="{% if not decorative %}EquiTab{% endif %}" width="942" height="175" class="eq-logo" decoding="async"></span>{% else %}<img src="{% if reverse %}{% static 'brand/equitab/equitab-logo-horizontal-reverse.svg' %}{% else %}{% static 'brand/equitab/equitab-logo-horizontal.svg' %}{% endif %}" alt="{% if not decorative %}EquiTab{% endif %}" width="942" height="175" class="{{ cls|default:'eq-logo' }}" decoding="async">{% endif %}

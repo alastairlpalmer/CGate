@@ -85,6 +85,32 @@
     --color-ivory: #F5F3EB;
 }
 
+/* EquiTab, Cgate's billing, books and tax product (brand pack:
+   docs/EQUITAB_BRAND.md, files in static/brand/equitab). Use these only
+   where the page talks about EquiTab's work: owner bills, payments, Xero,
+   the books, VAT, payroll and tax. Cgate's colours stay everywhere else.
+   - equitab = Racing Green #0D3B2E, its main colour. Cream or white text
+     on it is 11:1 or better.
+   - equitab-field = Field Green #14805A, for text or icons on white (4.9:1).
+   - equitab-lime = Lime #C8F36C and equitab-mint = Mint #7FE0B4: small
+     accents on Racing Green only (9.8:1 and 7.9:1). Never on white.
+   - equitab-cream = Cream #F4F1E6, the reverse logo and light panels.
+   - equitab-teal = Cgate's Deep Teal #1E4A4C, kept in EquiTab's palette
+     (your request of 17 December 2026): on the Cgate site, EquiTab's large
+     surfaces (sections, tiles, buttons) are Deep Teal, and Racing Green,
+     Lime and Mint sit on it, so the two brands blend. Lime on it is 7.7:1,
+     Mint 6.2:1, Cream 8.7:1.
+   "static" keeps the variables in the CSS when no class uses them, so
+   home.css and demos.css can use var(--color-equitab-*). */
+@theme static {
+    --color-equitab: #0D3B2E;
+    --color-equitab-field: #14805A;
+    --color-equitab-lime: #C8F36C;
+    --color-equitab-mint: #7FE0B4;
+    --color-equitab-cream: #F4F1E6;
+    --color-equitab-teal: #1E4A4C;
+}
+
 /* ── Marketing site (templates/marketing) ─────────────────────────────────
    The design system of the public pages (docs/DESIGN_REVIEW.md). One type
    scale, one container, one section spacing, one button and one tag. Use
@@ -118,6 +144,19 @@
    the row: without it they sat past the row's end and made Home wider than
    a phone (9 December 2026). */
 .mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(42 52 53 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+
+/* EquiTab (templates/marketing/_equitab.html; docs/EQUITAB_BRAND.md).
+   .eq-logo: the horizontal logo; its height sets its width (941 x 175).
+   .eq-chip: the logo in a small pill, where a page names EquiTab next to a
+   title. Racing Green with the Cream logo on a light surface; Cream with
+   the Racing Green logo on a dark one (.is-dark).
+   .eq-by: the line under or beside the logo that says EquiTab is Cgate's
+   ("Billing, books and tax by Cgate"). */
+.eq-logo { display: block; height: 1.75rem; width: auto; }
+.eq-chip { display: inline-flex; flex: none; align-items: center; border-radius: 999px; background: var(--color-equitab); padding: .3125rem .625rem; line-height: 1; vertical-align: middle; }
+.eq-chip .eq-logo { height: .875rem; }
+.eq-chip.is-dark { background: var(--color-equitab-cream); }
+.eq-by { font-size: .875rem; line-height: 1.4; }
 
 /* The Home heading's changing word (js/marketing.js): it fades and moves up
    a little as it changes. Without the script, or with less motion asked

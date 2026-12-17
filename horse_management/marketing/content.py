@@ -208,6 +208,18 @@ OWNER_VIEW = {
                'weekly update, each with the yard\'s word and a photo.',
 }
 
+# EquiTab (your request of 17 December 2026): Cgate's product for the money
+# side of a yard, owner bills, payments, Xero, the books, VAT, payroll and
+# tax. Its brand pack: docs/EQUITAB_BRAND.md. The site shows its logo where
+# it talks about that work (templates/marketing/_equitab.html); Cgate's logo
+# stays in the header and footer. "by" says whose it is, next to the logo.
+EQUITAB = {'name': 'EquiTab', 'by': 'Billing, books and tax by Cgate'}
+# The tiles of EquiTab's work have its logo in place of a badge (FEATURE_TILES
+# "equitab"), on Cgate's Deep Teal: teal stays in EquiTab's branding on this
+# site, with EquiTab's green, Lime and Mint on it (your request of 17 December
+# 2026).
+EQUITAB_TINT = '#1E4A4C'
+
 # Feature tiles (your request of 15 December 2026: tiles that fold over each
 # other, as on notion.com; a tile opens a quick demo that starts from the full
 # screen of the app). Each tile: its title, a short line on what it gives the
@@ -250,7 +262,7 @@ FEATURE_TILES = {
                'tint': '#7A3B4E'},
     'finances': {'title': 'Invoices and Xero', 'line': 'Monthly invoices, sent to Xero.',
                  'parts': [('finances', 'Invoices and Xero')], 'photo': 'marketing/tiles/bg/backdrop.webp',
-                 'tint': '#24405A', 'card': 'marketing/tiles/finances.webp'},
+                 'tint': EQUITAB_TINT, 'equitab': True, 'card': 'marketing/tiles/finances.webp'},
     'rota': {'title': 'Staff and the rota', 'line': 'Who is on, and hours for payroll.',
              'parts': [('rota', 'Staff and the rota')], 'photo': 'marketing/tiles/bg/backdrop.webp', 'tint': '#2E5A5E'},
     'notifications': {'title': 'Never miss a thing', 'line': 'What needs doing, in one list.',
@@ -262,14 +274,16 @@ FEATURE_TILES = {
     # The payment portal (your request of 16 December 2026, from the partner's site): each owner's own page,
     # with their bill, each cost and their share, and a way to pay. Its demo: see_it/_portal.html.
     'portal': {'title': 'Payment portal', 'line': 'Owners see each cost, and pay sooner.',
-               'parts': [('portal', 'Payment portal')], 'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#4A3B5C',
-               'card': 'marketing/tiles/portal.webp'},
+               'parts': [('portal', 'Payment portal')], 'photo': 'marketing/tiles/bg/horse-bay.webp',
+               'tint': EQUITAB_TINT, 'equitab': True, 'card': 'marketing/tiles/portal.webp'},
     # Accounts and tax (your request of 16 December 2026): the service add-on, our team keeps the books and
-    # files the returns (FINANCES). A border makes it stand out (featured); its "demo" is the year of the
+    # files the returns (FINANCES). It is EquiTab's (EQUITAB): its logo in place of the "Service add-on"
+    # badge (17 December 2026). A border makes it stand out (featured); its "demo" is the year of the
     # books, month by month (see_it/_accounts.html).
     'accounts': {'title': 'Accounts and tax', 'line': 'Books, VAT and payroll, done by our team.',
-                 'parts': [('accounts', 'Accounts and tax')], 'badge': 'Service add-on', 'featured': True,
-                 'photo': 'marketing/tiles/bg/backdrop.webp', 'tint': '#2C4650', 'card': 'marketing/tiles/accounts.webp'},
+                 'parts': [('accounts', 'Accounts and tax')], 'featured': True, 'equitab': True,
+                 'photo': 'marketing/tiles/bg/backdrop.webp', 'tint': EQUITAB_TINT,
+                 'card': 'marketing/tiles/accounts.webp'},
     'training': {'title': 'Training', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/training.jpg',
                  'photo': 'marketing/tiles/bg/horse-tall.webp', 'tint': '#55534C'},
     'breeding': {'title': 'Breeding', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/breeding.jpg',

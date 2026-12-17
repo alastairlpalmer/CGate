@@ -1,4 +1,4 @@
-{% comment %}
+{% load static %}{% comment %}
 Home, the bookkeeping and finances service (your request of 16 December
 2026): who does what, and when. The same size as "A horse CRM for your
 whole yard", with the sides swapped: the year on the left, the words on
@@ -18,14 +18,19 @@ reaches December, the charges come in one by one, then the total, then
 Apple Pay, and the bill is paid. Without the script, or with less motion
 asked for, the bill shows whole and unpaid. The bill is the example of the
 Payment portal demo on Features (content.SD_PORTAL).
+It is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): EquiTab's
+logo and "Billing, books and tax by Cgate" over the heading, Cgate's teal
+kept as the ground, EquiTab's Lime for the ticks, Racing Green and Lime in
+the year, and its horse mark on the owner's bill.
 The year and the phone are decoration for a screen reader (aria-hidden):
 it hears the plain list and the portal's words. Words and months:
 content.FINANCES. Needs "finances".
 {% endcomment %}
 {% with fin=finances %}
-<section id="finances" class="hm-teal scroll-mt-16" aria-labelledby="finances-title">
+<section id="finances" class="hm-teal is-equitab scroll-mt-16" aria-labelledby="finances-title">
     <div class="mk-container mk-section fy-grid">
         <div class="fy-words" data-reveal>
+            <p class="fy-brand">{% include "marketing/_equitab.html" with reverse=True cls="fy-brand-logo" %}<span class="eq-by">{{ equitab.by }}</span></p>
             <h2 id="finances-title" class="mk-h2">{{ fin.heading }}</h2>
             <p class="mk-lead mt-5">{{ fin.lead }}</p>
             <ul class="fy-part">
@@ -59,7 +64,7 @@ content.FINANCES. Needs "finances".
             <div class="fyp">
                 <p class="fyp-note"><b>{{ po.title }}</b>{% if po.tag %} <i class="crm-tag">{{ po.tag }}</i>{% endif %}<br>{{ po.line }}</p>
                 <div class="fyp-phone" aria-hidden="true">
-                    <p class="fyp-top"><span>{% include "marketing/_mark.html" with cls="h-3.5 w-3.5" %}<b>{{ b.yard }}</b></span><i>{{ b.initials }}</i></p>
+                    <p class="fyp-top"><span><svg class="fyp-eq" aria-hidden="true" focusable="false"><use href="{% static 'brand/equitab/equitab-mark.svg' %}#mark"/></svg><b>{{ b.yard }}</b></span><i>{{ b.initials }}</i></p>
                     <p class="fyp-l">Your {{ b.month }} bill</p>
                     <p class="fyp-t">{{ b.total }}</p>
                     <p class="fyp-s">{{ b.horse }}, {{ b.share }} share</p>
