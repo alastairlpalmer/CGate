@@ -428,7 +428,8 @@ class AxisQueryCountTests(TestCase):
             {'group_by': 'owner', 'show_empty': '1'},
         ):
             with self.subTest(**params):
-                self.assertLessEqual(self._count(**params), 21)
+                # 22: +1 for an Administrator's Yardman check (core/switching.py).
+                self.assertLessEqual(self._count(**params), 22)
 
     def test_showing_empty_groups_adds_no_queries_per_group(self):
         """25 locations, not 25 queries."""

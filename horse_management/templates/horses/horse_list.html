@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load switching %}
 
 {% block title %}Horses - Cgate{% endblock %}
 
@@ -42,6 +43,13 @@
             {% if feature_access.locations.full %}
             <a href="{% url 'placement_create' %}" hx-get="{% url 'placement_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add placement" role="menuitem" class="row-menu-item">
                 Add placement <span class="block text-xs text-sage">A stay for a horse that has a record</span>
+            </a>
+            {% endif %}
+            {% yardman_switch as switch %}
+            {% if switch %}
+            {# A yard that is moving from Yardman (core/switching.py). #}
+            <a href="{% url 'yardman_import' %}" role="menuitem" class="row-menu-item" data-testid="horse-add-yardman">
+                Import from Yardman <span class="block text-xs text-sage">Horses, owners and stays from Yardman reports</span>
             </a>
             {% endif %}
         </div>

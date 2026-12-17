@@ -94,7 +94,9 @@ class QueryCountTestCase(TestCase):
         # 17 since the list flags every health kind the dashboard collects
         # (vaccination, farrier, worming, vet, egg count): a fixed handful,
         # not one per horse (core.tests.test_ux_phase4).
-        self.assertMaxQueries(reverse('horse_list'), 17)
+        # +1 for an Administrator: is the yard moving from Yardman (the
+        # Add menu's "Import from Yardman", core/switching.py). One query.
+        self.assertMaxQueries(reverse('horse_list'), 18)
 
     def test_dashboard_query_count(self):
         # Measured 17 after the chart queries moved to the Finances page,
@@ -130,7 +132,9 @@ class QueryCountTestCase(TestCase):
         # today (one rota count), To approve (the waiting charge requests
         # and the farrier visits to bill) and Staff hours (one sum). Each is
         # one aggregate, whatever the number of rows.
-        self.assertMaxQueries(reverse('dashboard'), 40)
+        # +1 for an Administrator: the "Moving from Yardman" card
+        # (core/switching.py), one query for the usual case.
+        self.assertMaxQueries(reverse('dashboard'), 41)
 
     def test_finances_query_count(self):
         # Measured 9 (revenue, costs union, placements, capacity, two

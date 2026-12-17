@@ -284,6 +284,10 @@ def app_settings(request):
         ctx['failed_task_count'] = for_current_yard(
             FailedTask.objects.filter(resolved_at__isnull=True)).count()
 
+    # Import from Yardman (core/switching.py): Administrators only.
+    from .. import mfa, switching
+    ctx['yardman_admin'] = mfa.is_administrator(request.user)
+    ctx['yardman_hidden'] = ctx['yardman_admin'] and switching.is_hidden()
     return render(request, 'settings.html', ctx)
 
 
