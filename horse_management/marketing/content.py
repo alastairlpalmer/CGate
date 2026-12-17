@@ -1412,9 +1412,35 @@ COMPARE = [
     ('Training and Breeding', False, True, True),
 ]
 # What every yard gets, on Basic or Pro (your answer of 16 December 2026).
-INCLUDED = [f'A free {TRIAL} trial', 'In-person onboarding and set-up', 'Your data moved in for you',
-            'Ongoing support, for as long as you use EquiTab', 'No charge for each member of staff',
+# Set-up, data, training and support are in SETUP, under "Getting set up".
+INCLUDED = [f'A free {TRIAL} trial', 'No charge for each member of staff',
             f'Month by month, with {NOTICE}\'s notice']
+# Pricing, "Getting set up" (your request of 17 December 2026): what we do
+# to start a yard on EquiTab. "yard" is for Basic and Pro (the yard app).
+# "finance" is for EquiTab Finance: invoices and the owner payment portal
+# (Pro), and our team's services (the Accountancy add-on). Each point is
+# (what we do, one plain sentence about it).
+SETUP = {
+    'title': 'Getting set up',
+    'intro': 'We do the set-up work with you, so your yard is ready on day one.',
+    'yard': {'name': 'Your yard app', 'with': 'On Basic and Pro', 'points': [
+        ('We move your data in', 'From spreadsheets, another system or paper lists. We do this as standard, and '
+         'you check it before you go live.'),
+        ('We train your team in person', 'We come to your yard, set EquiTab up with you and show each person how '
+         'to use it.'),
+        ('The app for all your users', 'Each member of staff has their own login on their phone or computer.'),
+        ('Support and new features', 'We answer your questions for as long as you use EquiTab, and we keep making '
+         'it better.'),
+    ]},
+    'finance': {'name': 'Your finances', 'with': 'With Pro and the Accountancy add-on', 'points': [
+        ('We set up invoicing for every client', 'Your bills use the records from the yard app, so each charge '
+         'is correct.'),
+        ('Payment portals for owners and syndicates', 'Each bill is split out and itemised, so every owner sees '
+         'what they pay for.'),
+        ('Accountancy, payroll and VAT returns', 'Add our team to your subscription, and we do them for you.'),
+        ('Strategic advice and guidance', 'Our team helps you plan, using your own figures.'),
+    ]},
+}
 # The example yard under each price: "20 horses: £25 a month".
 EXAMPLE_HORSES = 20
 # MAX_HORSES only stops nonsense input (the Contact form).

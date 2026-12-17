@@ -178,7 +178,8 @@ def pricing(request):
         raise Http404
     return render(request, 'marketing/pricing.html', {
         'page': 'pricing', 'plans': content.PLANS, 'accountancy': content.ACCOUNTANCY,
-        'compare': content.COMPARE, 'included': content.INCLUDED, 'example_horses': content.EXAMPLE_HORSES,
+        'compare': content.COMPARE, 'included': content.INCLUDED, 'setup': content.SETUP,
+        'example_horses': content.EXAMPLE_HORSES,
         'faq': content.PRICING_FAQ, 'from_price': content.FROM_PRICE,
         'og_image': 'marketing/og/pricing.jpg',
         'og_image_alt': f'EquiTab pricing: Basic and Pro, from {content.FROM_PRICE} a month, and the Accountancy '
