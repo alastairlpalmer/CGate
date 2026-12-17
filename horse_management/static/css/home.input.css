@@ -264,11 +264,12 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-link:focus-visible { outline: none; }
 .of-link:focus-visible::after { outline: 3px solid #1E4A4C; outline-offset: 4px; }
 .of-badge { border-radius: 999px; background: #EEE5CF; padding: .125rem .625rem; font-family: var(--font-body, "Inter", sans-serif); font-size: .75rem; font-weight: 600; color: #5C4A22; }
-/* The logo of the product over each title (17 December 2026): Cgate over the CRM, EquiTab over Finances &
-   payroll. Both are set to the same height of wordmark, so neither looks bigger. */
-.of-brand { margin: 0 0 .75rem; display: flex; height: 2.25rem; align-items: center; justify-content: center; }
-.is-crm .of-brand-logo { height: 2.25rem; width: auto; }
-.is-fin .of-brand-logo { height: 1.75rem; width: auto; }
+/* Over each title, the EquiTab logo and the name of its part (17 December 2026): the yard app over the CRM,
+   Finance over Finances & payroll. */
+.of-brand { margin: 0 0 .75rem; display: flex; flex-direction: column; align-items: center; gap: .375rem; }
+.of-brand-logo { height: 1.75rem; width: auto; }
+.of-part { font-size: .875rem; font-weight: 600; color: #555D5D; }
+.is-fin .of-part { color: var(--color-equitab-field); }
 /* Finances & payroll is EquiTab's work, so its panel has EquiTab's colours (docs/EQUITAB_BRAND.md): the books
    card is Racing Green with Lime and Mint, and the pulses, dots and ticks are Field Green. The CRM keeps Cgate's. */
 .is-fin .of-badge { background: #E4F1EA; color: var(--color-equitab); }

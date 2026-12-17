@@ -2,11 +2,11 @@
 <!--
 The share picture of the public site (static/marketing/og-image.png): what
 a link to the site shows in a message or a social post. 1200 x 630.
-make_og_image.js renders this page. The C-GATE brand (brand pack v1.0):
-Deep Teal #1E4A4C, Sage #A9BCB2, Gold #D9C393 (small accents on Deep Teal
-only), Ivory #F5F3EB; Jost for headings, Inter for text. The logo is the
-supplied reverse file (static/brand/c-gate-logo-reverse.svg), at 120 px
-wide or more with 1X clear round it. No names, no photos.
+make_og_image.js renders this page. The EquiTab brand (docs/EQUITAB_BRAND.md;
+17 December 2026): Deep Teal #1E4A4C ground, Ivory #F5F3EB, EquiTab Lime #C8F36C
+accents; Jost for headings, Inter for text. The logo is EquiTab's Cream
+horizontal file (static/brand/equitab/equitab-logo-horizontal-reverse.svg),
+with the height of its "E" clear round it. No names, no photos.
 A page's own picture sets ?title=, ?line= and, for a still from a demo
 video, ?shot=<poster path> (make_og_image.js lists the pages). Without
 them it is Home's picture. The demo stills show invented data only.
@@ -14,7 +14,7 @@ them it is Home's picture. The demo stills show invented data only.
 <html lang="en-GB">
 <head>
 <meta charset="UTF-8">
-<title>Cgate share picture</title>
+<title>EquiTab share picture</title>
 <style>
     @font-face {
         font-family: "Jost";
@@ -54,7 +54,7 @@ them it is Home's picture. The demo stills show invented data only.
     .brand { display: flex; }
     .brand img { display: block; height: 56px; width: auto; }
     .words { margin-top: auto; }
-    .accent { width: 88px; height: 8px; border-radius: 4px; background: #D9C393; }
+    .accent { width: 88px; height: 8px; border-radius: 4px; background: #C8F36C; }
     h1 {
         margin: 28px 0 0;
         font-family: "Jost", sans-serif;
@@ -80,9 +80,9 @@ them it is Home's picture. The demo stills show invented data only.
         <path d="M142 16Q147 92 140 162M262 14Q257 90 264 160" stroke="#A9BCB2" stroke-opacity=".45" stroke-width="2"/>
         <rect x="24" y="196" width="296" height="72" rx="12" fill="#F5F3EB" fill-opacity=".05" stroke="#F5F3EB" stroke-opacity=".3" stroke-width="2"/>
         <path d="M83 196V268M142 196V268M202 196V268M261 196V268" stroke="#F5F3EB" stroke-opacity=".22" stroke-width="2"/>
-        <circle cx="112" cy="232" r="7" fill="#D9C393"/>
+        <circle cx="112" cy="232" r="7" fill="#C8F36C"/>
     </svg>
-    <div class="brand"><img src="../../static/brand/c-gate-logo-reverse.svg" alt="Cgate"></div>
+    <div class="brand"><img src="../../static/brand/equitab/equitab-logo-horizontal-reverse.svg" alt="EquiTab"></div>
     <div class="words">
         <div class="accent"></div>
         <h1>Yard management<br>software</h1>

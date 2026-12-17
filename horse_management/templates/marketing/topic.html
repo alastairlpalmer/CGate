@@ -37,7 +37,7 @@ page does not have (content.py says which) are left out.
     </div>
 </section>
 
-{# The checks (a guide): what to look for, and what Cgate does #}
+{# The checks (a guide): what to look for, and what EquiTab does #}
 {% if topic.checklist %}
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="checks-title">
     <div class="mk-container mk-section">
@@ -50,7 +50,7 @@ page does not have (content.py says which) are left out.
                     <h3 class="mk-h3">{{ title }}</h3>
                     <p class="mt-1 leading-relaxed text-charcoal-light">{{ look_for }}</p>
                 </div>
-                <p class="leading-relaxed text-charcoal"><span class="font-semibold">In Cgate:</span> {{ in_cgate }}</p>
+                <p class="leading-relaxed text-charcoal"><span class="font-semibold">In EquiTab:</span> {{ in_cgate }}</p>
             </li>
             {% endfor %}
         </ol>
@@ -66,14 +66,14 @@ page does not have (content.py says which) are left out.
         <div class="mt-8 overflow-hidden rounded-xl border border-charcoal/10">
             <table class="w-full text-left">
                 <thead class="hidden bg-parchment text-sm text-charcoal sm:table-header-group">
-                    <tr><th scope="col" class="px-4 py-3 font-semibold">Task</th><th scope="col" class="px-4 py-3 font-semibold">In a spreadsheet</th><th scope="col" class="px-4 py-3 font-semibold">In Cgate</th></tr>
+                    <tr><th scope="col" class="px-4 py-3 font-semibold">Task</th><th scope="col" class="px-4 py-3 font-semibold">In a spreadsheet</th><th scope="col" class="px-4 py-3 font-semibold">In EquiTab</th></tr>
                 </thead>
                 <tbody class="divide-y divide-charcoal/10 bg-white">
                     {% for task, sheet, cgate in topic.compare %}
                     <tr class="block px-4 py-3 sm:table-row sm:p-0">
                         <th scope="row" class="block font-semibold text-charcoal sm:table-cell sm:px-4 sm:py-3">{{ task }}</th>
                         <td class="mt-1 block text-charcoal-light sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In a spreadsheet: </span>{{ sheet }}</td>
-                        <td class="mt-1 block text-charcoal sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In Cgate: </span>{{ cgate }}</td>
+                        <td class="mt-1 block text-charcoal sm:mt-0 sm:table-cell sm:px-4 sm:py-3"><span class="font-semibold sm:hidden">In EquiTab: </span>{{ cgate }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -121,11 +121,11 @@ page does not have (content.py says which) are left out.
 </section>
 {% endif %}
 
-{# When Cgate is not the right choice (a guide): honest limits #}
+{# When EquiTab is not the right choice (a guide): honest limits #}
 {% if topic.not_for %}
 <section class="border-t border-charcoal/10 bg-white" aria-labelledby="not-for-title">
     <div class="mk-container mk-section">
-        <h2 id="not-for-title" class="mk-h2">When Cgate is not the right choice</h2>
+        <h2 id="not-for-title" class="mk-h2">When EquiTab is not the right choice</h2>
         <ul class="mt-8 max-w-3xl divide-y divide-charcoal/10 border-y border-charcoal/10">
             {% for line in topic.not_for %}<li class="py-3 leading-relaxed text-charcoal sm:py-4">{{ line }}</li>{% endfor %}
         </ul>

@@ -55,11 +55,16 @@ export function dashboardTexture() {
   g.fillStyle = C.bg2; g.fillRect(0, 0, W, H);
   // side bar
   g.fillStyle = C.teal; g.fillRect(0, 0, 250, H);
-  // the C-Gate mark and name, as in the app's sidebar
-  g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 3; g.beginPath();
-  for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(56 + Math.cos(a) * 21, 58 + Math.sin(a) * 21); }
-  g.closePath(); g.stroke();
-  g.save(); g.letterSpacing = '4px'; txt(g, 'C-GATE', 90, 69, { size: 28, weight: 500, color: '#fff', font: FONT_H }); g.restore();
+  // the EquiTab mark (in white) and name: EquiTab is the name of the whole product
+  if (equitabMark.complete && equitabMark.naturalWidth) {
+    const mh = 30, mw = mh * EQUITAB.markW / EQUITAB.markH;
+    const [mc, mg] = cv(Math.ceil(mw), mh);
+    mg.drawImage(equitabMark, 0, 0, mw, mh);
+    mg.globalCompositeOperation = 'source-in'; mg.fillStyle = '#fff'; mg.fillRect(0, 0, mw, mh);
+    g.drawImage(mc, 28, 43);
+  }
+  txt(g, 'Equi', 94, 69, { size: 30, weight: 700, color: '#fff', font: FONT_H });
+  txt(g, 'Tab', 94 + g.measureText('Equi').width, 69, { size: 30, weight: 400, color: '#fff', font: FONT_H });
   const nav = ['Dashboard', 'Horses', 'Owners', 'Invoices', 'Reports', 'Settings'];
   nav.forEach((n, i) => {
     const y = 160 + i * 66;

@@ -16,7 +16,7 @@ the script).
                 {% for source in film.sources %}<source src="{{ source.src }}" type="{{ source.type }}">{% endfor %}
             </video>
             {% else %}
-            <img class="block aspect-[8/5] w-full" src="{{ film.poster }}" width="1280" height="800" loading="{% if first %}eager{% else %}lazy{% endif %}" alt="{{ film.title }} in Cgate, in an example yard">
+            <img class="block aspect-[8/5] w-full" src="{{ film.poster }}" width="1280" height="800" loading="{% if first %}eager{% else %}lazy{% endif %}" alt="{{ film.title }} in EquiTab, in an example yard">
             {% endif %}
         </div>
     </div>

@@ -19,7 +19,7 @@ Apple Pay, and the bill is paid. Without the script, or with less motion
 asked for, the bill shows whole and unpaid. The bill is the example of the
 Payment portal demo on Features (content.SD_PORTAL).
 It is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): EquiTab's
-logo and "Billing, books and tax by Cgate" over the heading, Cgate's teal
+logo and "Finance: billing, books and tax" over the heading, EquiTab's teal
 kept as the ground, EquiTab's Lime for the ticks, Racing Green and Lime in
 the year, and its horse mark on the owner's bill.
 The year and the phone are decoration for a screen reader (aria-hidden):
@@ -30,7 +30,7 @@ content.FINANCES. Needs "finances".
 <section id="finances" class="hm-teal is-equitab scroll-mt-16" aria-labelledby="finances-title">
     <div class="mk-container mk-section fy-grid">
         <div class="fy-words" data-reveal>
-            <p class="fy-brand">{% include "marketing/_equitab.html" with reverse=True cls="fy-brand-logo" %}<span class="eq-by">{{ equitab.by }}</span></p>
+            <p class="fy-brand">{% include "marketing/_equitab.html" with reverse=True cls="fy-brand-logo" %}<span class="eq-by">{{ equitab.parts.finance }}</span></p>
             <h2 id="finances-title" class="mk-h2">{{ fin.heading }}</h2>
             <p class="mk-lead mt-5">{{ fin.lead }}</p>
             <ul class="fy-part">
