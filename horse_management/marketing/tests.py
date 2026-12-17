@@ -311,8 +311,8 @@ class SiteOnTests(TestCase):
         self.assertIn('/static/js/home_yard.js', html)
         for path in ('marketing/yard/yard.js', 'marketing/yard/yard-still.webp', 'js/home_yard.js'):
             self.assertTrue(finders.find(path), path)
-        # Phones and tablets keep "Location to Horse View".
-        self.assertIn('class="hm-l2h', hero)
+        # Phones and tablets see the yard as a picture (test_the_hero_shows_the_yard_as_a_picture_on_a_phone).
+        self.assertIn('class="hm-yard-phone"', hero)
 
     def test_the_about_page_tells_how_cgate_started(self):
         from .content import ABOUT
@@ -393,29 +393,19 @@ class SiteOnTests(TestCase):
             self.assertNotIn(old, html)
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
-    def test_the_hero_shows_location_to_horse_view(self):
-        from .content import L2H_FIELDS, L2H_HORSES, OFFERS
+    def test_the_hero_shows_the_yard_as_a_picture_on_a_phone(self):
+        from .content import OFFERS
 
         html = self.client.get('/').content.decode()
         hero = html[html.index('id="hero-title"'):html.index('id="offers"')]
-        # The app in a browser window on a painted backdrop: the map of the yard, a field, a horse.
-        self.assertIn('data-l2h aria-labelledby="l2h-caption"', hero)
-        self.assertIn('/static/marketing/l2h/backdrop.webp', hero)
-        self.assertIn('/static/marketing/l2h/map-yard.webp', hero)
-        for name, *_ in L2H_FIELDS:
-            self.assertIn(escape(name), hero)
-        for name, owner, *_ in L2H_HORSES:
-            self.assertIn(escape(name), hero)
-            self.assertIn(escape(owner), hero)
-        # A screen reader hears what it shows; the window itself is for the eye only.
-        self.assertIn('data-l2h-window aria-hidden="true"', hero)
-        self.assertIn("Ember Lad's quick view opens, then its full page", hero)
-        # It moves for about 20 seconds, so it has a pause button (WCAG 2.2.2). The script shows it.
-        self.assertRegex(hero, r'<button type="button" class="l2h-toggle" data-l2h-toggle hidden')
-        # The map is from OpenStreetMap: its credit shows, with the script and without it.
-        self.assertEqual(hero.count('© OpenStreetMap contributors'), 2)
-        # The map and the photos are real; every word on the screen is invented. No name from the
-        # yard's own screens: its horses, owners, farm, roads, villages or the person signed in.
+        # Phones, tablets and screens without WebGL see the same racing yard as the laptop, as a picture
+        # (your request of 17 December 2026), in place of "Location to Horse View".
+        self.assertIn('class="hm-yard-phone" role="img" aria-label="A racing yard', hero)
+        self.assertRegex(hero, r'srcset="/static/marketing/yard/yard-phone-780w\.webp\?v=\w+ 780w, '
+                               r'/static/marketing/yard/yard-phone\.webp\?v=\w+ 1170w"')
+        self.assertNotIn('data-l2h', hero)
+        # Every word on the page is invented. No name from the yard's own screens: its horses, owners,
+        # farm, roads, villages or the person signed in.
         for real in ('Lightening', 'Punk Rock', 'Ainsley', 'Snoop', 'Melinda', 'Indigo', 'Connor', 'Tamara',
                      'Nick May', 'Osbourne', 'Menard', 'Land Force', 'Holy Roman', 'Colgate', 'Ham Road',
                      'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
