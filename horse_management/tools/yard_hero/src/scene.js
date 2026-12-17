@@ -25,9 +25,19 @@ export const BRAND = { teal: CG.teal, green: CG.teal2, mint: CG.sage, lime: CG.g
 
 const T_CLOSE = { focus: 0.5, band: 0.13, falloff: 0.3, amount: 6 };
 // island positions (world): the story runs left to right: yard and gallops -> office -> billing
-export const LAYOUT = { yard: [0, 0, 0], gallops: [0, -1.6, 25.5], office: [39.0, 1.2, 20.9], billing: [31.9, -0.6, 49.7], supplier: [62, 1.0, 26] };
+// The office, billing and supplier islands sit further to the right on screen (SPREAD), with more room
+// between the islands; the camera is further away (ZOOM), so each island is smaller and the scene wider.
+const SPREAD = 1.3, ZOOM = 1.2;
+const SCREEN_RIGHT = [0.836, 0.549]; // the hero camera's right direction on the ground (x, z)
+const spread = ([x, y, z]) => {
+  const r = (x * SCREEN_RIGHT[0] + (z - 12) * SCREEN_RIGHT[1]) * (SPREAD - 1);
+  return [x + r * SCREEN_RIGHT[0], y, z + r * SCREEN_RIGHT[1]];
+};
+export const LAYOUT = { yard: [0, 0, 0], gallops: [0, -1.6, 25.5], office: spread([39.0, 1.2, 20.9]), billing: spread([31.9, -0.6, 49.7]), supplier: spread([62, 1.0, 26]) };
+const heroTarget = [14.7 + 7 * SCREEN_RIGHT[0], -1, 22.3 + 7 * SCREEN_RIGHT[1]];
+const heroPos = [-61.7, 100.1, 138.6].map((v, i) => [14.7, -1, 22.3][i] + (v - [14.7, -1, 22.3][i]) * ZOOM + (heroTarget[i] - [14.7, -1, 22.3][i]));
 export const VIEWS = {
-  hero: { pos: [-61.7, 100.1, 138.6], target: [14.7, -1, 22.3], fov: 20, tilt: { focus: 0.5, band: 0.36, falloff: 0.35, amount: 1.4 } },
+  hero: { pos: heroPos, target: heroTarget, fov: 20, tilt: { focus: 0.5, band: 0.36, falloff: 0.35, amount: 1.4 } },
   office: { pos: [23.5, 18.5, 42.9], target: [39.5, 1.2, 20.9], fov: 32, tilt: { focus: 0.5, band: 0.16, falloff: 0.32, amount: 4 } },
   billing: { pos: [14.2, 20, 75.5], target: [32.3, 1.4, 49.9], fov: 32, tilt: { focus: 0.5, band: 0.18, falloff: 0.32, amount: 3.5 } },
   yard: { pos: [-25, 21, 29], target: [-1.5, 0, 1], fov: 30, tilt: { focus: 0.5, band: 0.15, falloff: 0.32, amount: 5 } },
@@ -239,7 +249,7 @@ export function createYard(canvas, opts = {}) {
   // canvas under the headline on a laptop) the frame is made bigger, so the islands fill the canvas height,
   // and its empty top and bottom are cut off. The cards then get their own scale (cs), so they stay readable.
   // band: the part of the frame's height that must show (the islands, the tags and room for the cards).
-  const BAND = { top: 0.135, bottom: 0.865 };
+  const BAND = { top: 0.15, bottom: 0.87 }; // the part of the 16:9 frame the band shows
   let frame = null;
   const makeFrame = () => {
     const crop = opts.band ? BAND.bottom - BAND.top : 1;
