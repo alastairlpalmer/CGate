@@ -34,7 +34,7 @@ export function buildSupplier(ctx, pos) {
 
   // the driver with a delivery note
   const driver = person({ shirt: '#f3efe6', jacket: '#e0a33a', pants: '#2f3b4a', boots: '#2a211b', hat: 'beanie', hatColor: '#2f3b4a', mouth: 'line' }, 'offer');
-  add(isl, driver, 0.6, 0, 1.9, -0.9);
+  add(isl, driver, -2.0, 0, 1.9, -1.9);
   driver.userData.J.handR.add(at(mesh(RBOX(0.16, 0.22, 0.01, 0.005, 1), clay('#ffffff')), 0, -0.1, 0.06));
 
   return { isl, top: (x, y, z) => isl.localToWorld(new THREE.Vector3(x, y, z)) };

@@ -6,9 +6,9 @@ import { gait } from '../horse.js';
 import { makeBarn } from '../barn.js';
 import * as P from '../props.js';
 
-// Racing yard island (stables, horse walker, vet in the wash bay, farrier, horsebox) and the gallops island,
-// joined by a bridge. Horses: 5 heads over doors, 4 on the walker, 1 with the vet, 1 with the farrier, 1 led, 6 on the gallops.
-const TREE = ['#7f9a87', '#87a18f', '#90a897']; // light sage crowns (the clean style)
+// Racing yard island (stables, horse walker, vet in the wash bay, farrier, horsebox) and the gallops island.
+// Horses: 5 heads over doors, 4 on the walker, 1 with the vet, 1 with the farrier, 1 led, 6 on the gallops.
+
 const HEDGE = CG.hedge;
 
 export function buildRacing(ctx) {
@@ -82,12 +82,8 @@ updaters.push((t) => {
   groundHuman(poseHuman(leader, { ...POSES.lead, hipL: [-sw - 0.05], kneeL: [Math.max(0, sw) * 0.8 + 0.1], hipR: [sw - 0.05], kneeR: [Math.max(0, -sw) * 0.8 + 0.1] }), 0);
 });
 
-// --- horsebox, trees, hedges ---
+// --- horsebox (no trees: a cleaner look; your request of 17 December 2026) ---
 add(yard, P.horsebox(BRAND.teal, BRAND.lime), 12.1, 0, 7.1, 0);
-add(yard, P.roundTree(0.95, TREE[0]), -14.2, 0, -10.2);
-add(yard, P.roundTree(1.05, TREE[1]), 14.1, 0, -10.2);
-add(yard, P.roundTree(0.8, TREE[2]), -14.5, 0, 1.1);
-add(yard, P.roundTree(0.75, TREE[0]), 14.3, 0, 0.6);
 
 // ======================================================
 // ISLAND 2: GALLOPS (uphill all-weather strip, horses canter up and walk back)
@@ -158,22 +154,7 @@ updaters.push((t) => {
   }
 });
 
-// ======================================================
-// bridge between the islands
-// ======================================================
-gal.updateMatrixWorld(true);
-const bridgeEnd = gal.localToWorld(new THREE.Vector3(3, 0, -5.3));
-{
-  const a = new THREE.Vector3(3, -0.02, 11.6), b = bridgeEnd.clone().setY(bridgeEnd.y - 0.02);
-  const d = b.clone().sub(a), len = d.length();
-  const br = new THREE.Group(); br.position.copy(a).add(b).multiplyScalar(0.5);
-  br.rotation.order = 'YXZ'; br.rotation.y = Math.atan2(d.x, d.z); br.rotation.x = -Math.asin(d.y / len);
-  br.add(at(mesh(RBOX(2.3, 0.22, len, 0.06, 1), clay('#c4c9c2', { roughness: 0.9 })), 0, -0.11, 0));
-  br.add(at(mesh(RBOX(2.0, 0.5, len - 0.6, 0.2, 2), clay('#4d5a54', { roughness: 0.8 })), 0, -0.45, 0));
-  const gm = glowM();
-  for (const s of [1, -1]) { const e = mesh(CYL(0.035, 0.035, len, 6), gm, { cast: false, receive: false }); e.rotation.x = Math.PI / 2; e.position.set(1.16 * s, 0.0, 0); e.userData.noAO = true; br.add(e); }
-  world.add(br);
-}
+// (no bridge between the islands: it did not show anything; your request of 17 December 2026)
 
   const galTop = (x, y, z) => gal.localToWorld(new THREE.Vector3(x, y, z));
   // points the story cards are pinned to (world)
