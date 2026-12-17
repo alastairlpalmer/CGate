@@ -49,14 +49,24 @@ def _too_many():
         status=429, content_type='text/plain; charset=utf-8'))
 
 
+def _portal_login(user):
+    """A farrier's login (``is_provider_only``) or a vet's login (the C-vet
+    Vet role: Full on C-vet and no dashboard, as cvet's own rule). They
+    get the page for visitors."""
+    from ..permissions import LEVEL_FULL, LEVEL_HIDDEN, access_map, is_provider_only
+
+    levels = access_map(user)
+    vet_only = levels.get('cvet') == LEVEL_FULL and levels.get('dashboard') == LEVEL_HIDDEN
+    return is_provider_only(user) or vet_only
+
+
 def _member_access(request, organisation_id):
     """The person's membership of the yard if they may open the horse's
     page there, else None. A farrier's or a vet's login: None."""
-    from cvet.access import is_vet_only
     from organisations.context import organisation_context
     from organisations.models import Membership
 
-    from ..permissions import LEVEL_VIEW, has_feature_access, is_provider_only, remember_role
+    from ..permissions import LEVEL_VIEW, has_feature_access, remember_role
 
     user = request.user
     if not user.is_authenticated:
@@ -71,7 +81,7 @@ def _member_access(request, organisation_id):
         if membership is None or not membership.organisation.is_open:
             return None
         remember_role(user, membership.role, organisation_id)
-        if is_provider_only(user) or is_vet_only(user):
+        if _portal_login(user):
             return None
         if not has_feature_access(user, 'horses', LEVEL_VIEW):
             return None
