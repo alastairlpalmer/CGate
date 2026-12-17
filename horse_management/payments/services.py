@@ -190,7 +190,7 @@ def start_checkout(link, *, success_url, cancel_url):
     account = PaymentAccount.objects.first()
     provider = get_provider(account.provider if account else None)
     with transaction.atomic():
-        invoice = Invoice.objects.select_for_update().select_related('owner').get(pk=link.invoice_id)
+        invoice = Invoice.objects.select_for_update(of=('self',)).select_related('owner').get(pk=link.invoice_id)
         reason = why_not_payable(invoice, account)
         if reason:
             raise ValueError(reason)
