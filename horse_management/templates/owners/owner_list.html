@@ -18,6 +18,7 @@
     {% if feature_access.settings.full %}
     {# The import tool (core/owner_import.py): Administrators only. #}
     <a href="{% url 'owner_import' %}" class="btn-secondary shrink-0 ml-auto max-sm:hidden" data-testid="owner-import">Import owners</a>
+    <a href="{% url 'yardman_import' %}" class="btn-secondary shrink-0 max-sm:hidden" data-testid="yardman-import">Import from Yardman</a>
     {% endif %}
     {% if feature_access.owners.full %}
     {# Always here from `sm`, not only on an empty list (December 2026). A phone has the + in the app bar on the same screen; two plus buttons there read as a mistake. #}

@@ -13,6 +13,10 @@ from .analytics_proxy import posthog_proxy  # noqa: F401
 from .owner_import import (  # noqa: F401
     owner_import_cancel, owner_import_page, owner_import_save, owner_import_template, owner_import_undo,
 )
+from .yardman_import import (  # noqa: F401
+    yardman_import_cancel, yardman_import_correct, yardman_import_page, yardman_import_save,
+    yardman_import_undo,
+)
 from .calendar_entries import calendar_entry_add, calendar_entry_edit  # noqa: F401
 from .boundary_import import boundary_import_match, boundary_import_upload  # noqa: F401
 from .documents import document_create, document_delete, document_open, document_restore  # noqa: F401

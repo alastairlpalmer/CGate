@@ -338,7 +338,12 @@ row is made for the current organisation from the first line of code.
   Import a file: review, then Apply) now reads an **Owner** column. A
   new horse gets that owner of the yard (by name), and its place and
   rate when the file has them.
-- Still to do: a Yardman preset (it needs a sample export), placements
+- Built, 17 December 2026: **Import from Yardman** (`core/yardman_import.py`,
+  [YARDMAN_IMPORT_PLAN.md](YARDMAN_IMPORT_PLAN.md)). Upload the Yardman
+  reports together: owners, horses, shares, locations, rates, current
+  stays and a keep-history note on each horse. Check, correct, import,
+  undo in 14 days.
+- Still to do: placements
   for each row (each horse its own field and rate), health history, and
   opening balances.
 

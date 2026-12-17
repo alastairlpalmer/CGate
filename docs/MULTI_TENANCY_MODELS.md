@@ -89,6 +89,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `billing` | `ServiceItem` |  |
 | `core` | `Owner` | The yard's record of an owner. An owner account above yards comes later (section 2.2, part 11). |
 | `core` | `OwnerImport` | One file of owners from the import tool (`core/owner_import.py`): the ids it made, for undo. |
+| `core` | `YardmanImport` | One upload of Yardman files (`core/yardman_import.py`): the checked data until Import or Cancel, then only the ids it made, for undo. |
 | `core` | `Location` |  |
 | `core` | `Stable` |  |
 | `core` | `LocationBoundaryHistory` |  |
