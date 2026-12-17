@@ -604,6 +604,12 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .tl-tile { position: relative; flex: none; width: 18.5rem; height: 30rem; margin-left: -1rem; overflow: hidden; border-radius: 1.25rem; background: var(--tint); scroll-snap-align: start; box-shadow: -14px 0 28px -18px rgb(0 0 0 / .55); transition: width .45s cubic-bezier(.3, 0, .2, 1), translate .3s ease; }
 .tl-tile:first-child { margin-left: 0; }
 @media (hover: hover) and (min-width: 1024px) and (max-width: 1279px) { .tl-tile:hover, .tl-tile:focus-within { width: 25rem; } }
+/* The words of a tile keep their width when the tile grows or shrinks on hover, so they do not move or wrap
+   again (your request of 17 December 2026). Here: the width of a tile at rest. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    .tl-row .tl-title, .tl-row .tl-line { width: 18.5rem; }
+    .tl-row .tl-more { width: 15.5rem; }
+}
 /* On a wide screen (your request of 16 December 2026): all the tiles fit in one row, in the middle of the page,
    a little wider than the sections above and below, and each folds further over the one before. The row does not
    scroll, so the arrows stay hidden (js/marketing.js). A tile opens wider on hover or focus; the others give it
@@ -615,6 +621,12 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     .tl-tile:not(:last-child) .tl-title, .tl-tile:not(:last-child) .tl-line { padding-right: 3.75rem; max-width: none; }
     .tl-win { top: 10.25rem; }
     .tl-title { font-size: 1.375rem; }
+    /* The words keep one width (your request of 17 December 2026): the width of a tile when another tile is open,
+       its narrowest, so they never wrap again or get cut off. --tl-n is the number of tiles (_tiles.html). */
+    .tl-row { container-type: inline-size; --tl-text: calc((100cqi + (var(--tl-n, 6) - 1) * 2.75rem) / (var(--tl-n, 6) + .55)); }
+    .tl-row .tl-title, .tl-row .tl-line { flex: none; width: var(--tl-text); }
+    .tl-row .tl-tile:not(:last-child) .tl-title, .tl-row .tl-tile:not(:last-child) .tl-line { padding-right: 3.25rem; }
+    .tl-row .tl-more { width: calc(var(--tl-text) - 3rem); }
 }
 @media (hover: hover) and (min-width: 1280px) { .tl-tile:hover, .tl-tile:focus-within { flex-grow: 1.55; } }
 .tl-photo { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; opacity: .55; }

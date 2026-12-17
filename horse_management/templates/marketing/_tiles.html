@@ -22,7 +22,7 @@ the page is quiet, or before the first demo opens.
             <button type="button" class="tl-arrow" data-tl-next aria-label="More parts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>
         </p>
     </div>
-    <ul class="tl-row" data-tl-row>
+    <ul class="tl-row" data-tl-row style="--tl-n: {{ tiles|length|add:1 }}">
         {% for tile in tiles %}{% include "marketing/_tile.html" %}{% endfor %}
         {% with more=tiles_words.more %}
         <li class="tl-tile is-more" data-tl-tile>
