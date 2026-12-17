@@ -151,7 +151,7 @@ export function createYard(canvas, opts = {}) {
   const yardPort = new THREE.Vector3(15.2, 0.02, 3.2);
   makeFlow(ctx, yardPort, office.top(-9.0, 0.02, -2.2), { lift: 7, packets: 4, speed: 6 });
   makeFlow(ctx, galTop(22.5, 0.02, -1.8), office.top(-8.6, 0.02, 3.6), { lift: 6, packets: 3, speed: 5.5 });
-  const fSup = makeFlow(ctx, supplier.top(-2.6, 0.02, 2.2), office.top(5.6, 0.02, -4.4), { lift: 5, packets: 2, speed: 4.5 });
+  const fSup = makeFlow(ctx, supplier.top(-3.1, 0.02, 0.9), office.top(5.6, 0.02, -4.4), { lift: 5, packets: 2, speed: 4.5 });
   makeFlow(ctx, office.top(1.5, 0.02, 6.2), billing.top(2.6, 0.02, -7.4), { lift: 8, packets: 3, speed: 6, kind: 'card', cardTex: invoiceTexture(0) });
   const fUpd = makeFlow(ctx, office.top(7.6, 0.02, 5.0), billing.top(7.0, 0.02, -3.4), { lift: 6, packets: 2, speed: 5 });
   makeFlow(ctx, billing.top(-6.0, 3.0, -3.0), billing.top(-8.6, 4.0, -1.0), { lift: 1.6, packets: 2, speed: 2.2, startPort: false, endPort: false });
