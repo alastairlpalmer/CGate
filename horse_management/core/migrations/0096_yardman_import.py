@@ -9,7 +9,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0094_placement_departure_reason"),
+        ("core", "0095_dashboardpreference_one_per_user_in_yard"),
         ("organisations", "0007_demo_yard"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
