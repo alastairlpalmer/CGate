@@ -253,7 +253,16 @@ export function createYard(canvas, opts = {}) {
     camera.setViewOffset(VW, VH, frame.ox, frame.oy, W, H);
     camera.updateProjectionMatrix();
     story.setFrame(frame, prNow);
+    sendTextures();
   };
+  // Send every picture to the GPU now (the cards are drawn again for each screen size). Else each card's
+  // picture goes to the GPU when the card first shows, and that frame stutters.
+  function sendTextures() {
+    const send = (t) => { if (t && t.isTexture) renderer.initTexture(t); };
+    for (const s of [scene, story.scene]) s.traverse((o) => { for (const m of [].concat(o.material ?? [])) { send(m.map); send(m.alphaMap); send(m.emissiveMap); } });
+    for (const it of story.items) for (const c of it.cards) send(c.tex);
+    for (const t of story.tags) { send(t.vers?.dark?.tex); send(t.vers?.light?.tex); }
+  }
   const fitFov = (fov) => fov; // the frame (setViewOffset) keeps the 16:9 picture at any canvas shape
 
   // views: smooth camera moves between presets
@@ -344,7 +353,7 @@ export function createYard(canvas, opts = {}) {
   // stops only when a frame takes 90 ms or more on average at the lowest quality.
   let slow = 0, crawl = 0, lastT = performance.now(), avg = 16;
   let born = lastT, fast = 0, ups = 0;
-  const setPr = (v) => { prNow = v; renderer.setPixelRatio(v); post.composer.setPixelRatio(v); post.setSize(W, H); story.setFrame(frame, v); };
+  const setPr = (v) => { prNow = v; renderer.setPixelRatio(v); post.composer.setPixelRatio(v); post.setSize(W, H); story.setFrame(frame, v); sendTextures(); };
   const stopSlow = () => { playing = false; dirty = true; canvas.dispatchEvent(new CustomEvent('yard:slow', { bubbles: true })); };
   const adapt = () => {
     const now = performance.now(), dt = now - lastT; lastT = now;
@@ -426,7 +435,8 @@ export function createYard(canvas, opts = {}) {
     if (!opts.static) loop();
   };
   mark('yard:baked');
-  const warm = renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => null) : Promise.resolve();
+  sendTextures();
+  const warm = post.warm().catch(() => null).then(() => mark('yard:compiled'));
   Promise.race([warm, new Promise((r) => setTimeout(r, 1500))]).then(begin);
 
   const setTheme = (name) => {
