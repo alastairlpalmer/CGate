@@ -3,6 +3,7 @@
 {% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">
 <script defer src="{% static_v 'js/crm_reels.js' %}"></script>
 <script defer src="{% static_v 'js/finance_year.js' %}"></script>
+<script defer src="{% static_v 'js/crm_phone.js' %}"></script>
 {# The racing yard in 3D (your request of 16 December 2026): decided here, before the page draws, so the hero does not jump. The same test as wants3d in js/home_yard.js, which then loads the scene. #}
 <script>(function(d,w){var m=w.matchMedia,c=w.navigator.connection;if(m&&m('(min-width: 1024px) and (min-height: 600px)').matches&&w.WebGL2RenderingContext&&!(c&&c.saveData))d.documentElement.classList.add('yard-3d');})(document,window);</script>
 <link rel="preload" as="script" href="{% static_v 'marketing/yard/yard.js' %}" media="(min-width: 1024px) and (min-height: 600px)">
@@ -70,14 +71,16 @@
 
 {# ── A horse CRM: who uses EquiTab and what each one does in it, as two turning columns (your request of 16 December 2026; _crm_reels.html, content.CRM_ROLES). This part and the finances part under it sit on one teal block, to break up the page (hm-teal, home.input.css; 16 December 2026). ── #}
 <section id="about" class="hm-teal scroll-mt-16" aria-labelledby="about-title">
-    <div class="mk-container mk-section grid gap-8 sm:gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
-        <div data-reveal>
+    <div class="mk-container mk-section crm-grid">
+        <div class="crm-words" data-reveal>
             <h2 id="about-title" class="mk-h2">A horse CRM for your whole yard</h2>
             <p class="mk-lead mt-5">Yards run on paper, spreadsheets and memory. That costs time and money. EquiTab keeps every horse, owner, job and bill in one place, and does the admin from the records.</p>
             <a href="{% url 'marketing:about' %}" class="mk-link mt-5 inline-flex min-h-11 items-center">Why we built EquiTab</a>
         </div>
         {# Only the words and the reels: the pedigree card and "Coming next" are off Home (your request of 16 December 2026). #}
-        <div data-reveal>{% include "marketing/_crm_reels.html" %}</div>
+        <div class="crm-reels" data-reveal>{% include "marketing/_crm_reels.html" %}</div>
+        {# Under the words, the app on a small phone, the same size and format as the owner's bill under the finance year (your request of 17 December 2026; _crm_phone.html). On a phone, it comes after the reels. #}
+        <div class="crm-phone" data-reveal>{% include "marketing/_crm_phone.html" %}</div>
     </div>
 </section>
 

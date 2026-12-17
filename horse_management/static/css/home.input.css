@@ -951,6 +951,114 @@ html.tl-lock { overflow: hidden; }
     .fyp-phone { width: 10.5rem; }
 }
 
+/* "A horse CRM for your whole yard" (home.html): the words, the reels, and under the words the app on a
+   small phone (your request of 17 December 2026). On a wide screen the reels sit in the middle of the right
+   side; on a phone they come after the words, then the phone. */
+.crm-grid { display: grid; gap: 2rem; }
+@media (min-width: 640px) { .crm-grid { gap: 3rem; } }
+@media (min-width: 1024px) {
+    .crm-grid { grid-template-columns: 1fr 1.3fr; column-gap: 4rem; row-gap: 2.5rem; }
+    .crm-words { grid-column: 1; grid-row: 1; }
+    .crm-reels { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+    .crm-phone { grid-column: 1; grid-row: 2; }
+}
+
+/* "The app in the yard" (_crm_phone.html, content.CRM_PHONE): the same phone and note as the owner's bill
+   (.fyp), with a short, clean version of "In the yard, on your phone" in it. js/crm_phone.js sets the steps
+   as classes on the figure (.sheet, .menu, .form, .filled, .sent), moves the finger (--x, --y) and shows
+   each tap: the finger presses (.is-down), the part goes darker (.is-press) and a ripple grows in it
+   (.cp-ripple). Without the script, and with less motion asked for, the filled form shows (the markup). */
+.cp { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.25rem; }
+.cp-note { margin-top: 1.5rem; }
+.cp-fig { position: relative; flex: none; margin: 0; }
+.cp-phone { position: relative; width: 11.5rem; height: 23rem; overflow: hidden; border-radius: 1.625rem; background: #F7F5EF; font-size: .6875rem; line-height: 1.3; color: #2A3435; box-shadow: 0 0 0 5px #1F2A2E, 0 0 0 6px rgb(255 255 255 / .12), 0 28px 48px -20px rgb(0 0 0 / .55); }
+.cp-phone::before { content: ''; position: absolute; left: 50%; top: .375rem; z-index: 80; height: .3125rem; width: 2.75rem; margin-left: -1.375rem; border-radius: 99px; background: #1F2A2E; }
+.cp-screen { position: absolute; inset: 1.125rem 0 0; overflow: hidden; }
+.cp-screen :where(p, ul, li) { margin: 0; padding: 0; list-style: none; }
+.cp-screen svg { height: .8125rem; width: .8125rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* A part that can be pressed: the ripple stays inside it. */
+.cp-row, .cp-btns span, .cp-menu li, .cp-field, .cp-send { position: relative; overflow: hidden; transition: scale .2s ease, filter .2s ease, background-color .25s ease, box-shadow .25s ease; }
+.cp .is-press { scale: .96; filter: brightness(.9); transition-duration: .1s; }
+.cp-ripple { position: absolute; left: 50%; top: 50%; height: 12rem; width: 12rem; margin: -6rem 0 0 -6rem; border-radius: 999px; background: currentColor; opacity: 0; pointer-events: none; animation: cp-ripple .6s ease-out; }
+@keyframes cp-ripple { from { opacity: .22; transform: scale(.04); } to { opacity: 0; transform: scale(1); } }
+
+.cp-top { display: flex; align-items: center; gap: .375rem; padding: .375rem .75rem .5rem; }
+.cp-top b { flex: 1; font-size: .9375rem; font-weight: 700; letter-spacing: -.01em; }
+.cp-ic { display: inline-flex; height: 1.5rem; width: 1.5rem; align-items: center; justify-content: center; border-radius: .4375rem; background: #fff; box-shadow: inset 0 0 0 1px #DCD6C8; color: #1E4A4C; }
+.cp-ic.is-add { background: #A0522D; box-shadow: none; color: #fff; }
+.cp-list { margin: 0 .625rem; overflow: hidden; border-radius: .625rem; background: #fff; box-shadow: 0 0 0 1px rgb(42 52 53 / .08); }
+.cp-row { display: flex; align-items: center; gap: .5rem; padding: .4375rem .5rem; color: #1E4A4C; }
+.cp-row + .cp-row { box-shadow: inset 0 1px 0 rgb(42 52 53 / .08); }
+.cp-row span { display: flex; min-width: 0; flex-direction: column; }
+.cp-row b { font-weight: 600; color: #2A3435; }
+.cp-row small { font-size: .625rem; color: #6B7272; }
+.cp-fig.sheet .cp-row.is-fern, .cp-fig.sent .cp-row.is-fern { background: #EDF0F0; }
+.cp-ava { display: inline-flex; height: 1.5rem; width: 1.5rem; flex: none; align-items: center; justify-content: center; border-radius: 999px; font-size: .625rem; font-style: normal; font-weight: 600; color: #fff; }
+.cp-ava.is-bay { background: #6B3F26; }
+.cp-ava.is-brown { background: #8B5A3C; }
+.cp-ava.is-chestnut { background: #A0522D; }
+.cp-ava.is-grey { background: #A9A9A4; }
+.cp-nav { position: absolute; inset: auto 0 0; display: flex; gap: .25rem; border-top: 1px solid #E7E2D6; background: #fff; padding: .375rem .5rem .75rem; }
+.cp-nav span { flex: 1; border-radius: .4375rem; padding: .25rem 0; text-align: center; font-size: .5625rem; color: #6B7272; }
+.cp-nav .is-on { background: #EDF0F0; font-weight: 600; color: #1E4A4C; }
+
+/* Fern's sheet, from the foot of the screen; Record's menu over it. */
+.cp-sheet { position: absolute; inset: auto 0 0; z-index: 20; border-radius: 1rem 1rem 0 0; background: #fff; padding: 0 .75rem 2.75rem; box-shadow: 0 -10px 24px -12px rgb(0 0 0 / .3); transform: translateY(105%); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.cp-fig.sheet .cp-sheet { transform: none; }
+.cp-handle { display: block; height: 3px; width: 1.75rem; margin: .375rem auto .5rem; border-radius: 3px; background: #D4D9DA; }
+.cp-hname { display: flex; align-items: center; gap: .5rem; }
+.cp-hname .cp-ava { height: 2rem; width: 2rem; font-size: .75rem; }
+.cp-hname span { display: flex; flex-direction: column; }
+.cp-hname b { font-size: .9375rem; font-weight: 600; }
+.cp-hname small { font-size: .625rem; color: #6B7272; }
+.cp-btns { margin-top: .625rem; display: flex; gap: .375rem; }
+.cp-btns span { flex: 1; border-radius: .5rem; padding: .4375rem 0; text-align: center; font-weight: 600; color: #fff; background: #A0522D; }
+.cp-btns .is-rec { background: #3F7A4F; }
+.cp-menu { position: absolute; right: .625rem; bottom: 5.375rem; z-index: 30; width: 8.25rem; overflow: hidden; border-radius: .625rem; background: #fff; padding: .25rem 0; box-shadow: 0 0 0 1px #E7E2D6, 0 14px 28px -12px rgb(0 0 0 / .4); opacity: 0; transform: translateY(.375rem) scale(.96); transform-origin: 75% 100%; transition: opacity .2s, transform .2s; }
+.cp-fig.menu .cp-menu { opacity: 1; transform: none; }
+.cp-menu li { padding: .375rem .75rem; color: #2A3435; }
+.cp-menu .is-charge { margin-top: .125rem; box-shadow: inset 0 1px 0 rgb(42 52 53 / .08); font-weight: 600; color: #1E4A4C; }
+
+/* Request charge: the form comes up over a shade. */
+.cp-screen::after { content: ''; position: absolute; inset: 0; z-index: 35; background: rgb(30 30 30 / .3); opacity: 0; pointer-events: none; transition: opacity .3s; }
+.cp-fig.form .cp-screen::after { opacity: 1; }
+.cp-form { position: absolute; inset: auto 0 0; z-index: 40; border-radius: 1rem 1rem 0 0; background: #fff; padding: 0 .75rem 1rem; transform: translateY(105%); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.cp-fig.form .cp-form { transform: none; }
+.cp-formhead { display: flex; align-items: baseline; justify-content: space-between; font-size: .8125rem; font-weight: 700; }
+.cp-formhead small { font-size: .625rem; font-weight: 500; color: #6B7272; }
+.cp-label { margin-top: .5rem; font-size: .625rem; color: #6B7272; }
+.cp-field { margin-top: .25rem; display: flex; height: 1.875rem; align-items: center; border-radius: .4375rem; padding: 0 .5rem; box-shadow: inset 0 0 0 1px #CBD3D4; color: #1E4A4C; }
+.cp-field svg { margin-left: auto; }
+.cp-empty { color: #8A9090; }
+.cp-full { display: none; font-weight: 500; color: #2A3435; }
+.cp-fig.filled .cp-empty { display: none; }
+.cp-fig.filled .cp-full { display: inline; }
+.cp-fig.filled .cp-field { background: #F3F7F2; box-shadow: inset 0 0 0 1px #A9CDB3; }
+.cp-send { margin-top: .75rem; border-radius: .5rem; background: #A0522D; padding: .5rem 0; text-align: center; font-weight: 600; color: #fff; }
+
+/* The app's message after it is sent. */
+.cp-toast { position: absolute; left: .625rem; right: .625rem; top: 2.5rem; z-index: 45; display: flex; align-items: flex-start; gap: .4375rem; border-radius: .625rem; background: #EAF3EC; padding: .5rem .625rem; box-shadow: 0 0 0 1px #BFD9C6, 0 12px 22px -12px rgb(0 0 0 / .3); color: #2F6B4F; opacity: 0; transform: translateY(-.375rem); transition: opacity .3s, transform .3s; }
+.cp-fig.sent .cp-toast { opacity: 1; transform: none; }
+.cp-toast svg { height: 1.125rem; width: 1.125rem; border-radius: 999px; background: #2F6B4F; padding: .1875rem; color: #fff; stroke-width: 2.6; }
+.cp-toast span { display: flex; flex-direction: column; font-size: .625rem; }
+.cp-toast b { font-size: .6875rem; font-weight: 600; }
+
+/* The finger: it glides to a part, then presses. */
+.cp-finger { position: absolute; left: 0; top: 0; z-index: 70; height: 1.375rem; width: 1.375rem; margin: -.6875rem 0 0 -.6875rem; border-radius: 999px; background: rgb(42 52 53 / .28); box-shadow: 0 0 0 2px rgb(255 255 255 / .95), 0 4px 10px rgb(0 0 0 / .25); opacity: 0; pointer-events: none; transform: translate(var(--x, 8rem), var(--y, 22rem)); transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .25s, scale .12s ease, background-color .12s ease; }
+.cp-fig.is-touch .cp-finger { opacity: 1; }
+.cp-finger.is-down { scale: .78; background: rgb(42 52 53 / .45); }
+
+.cp-toggle { position: absolute; left: -3rem; bottom: 0; display: inline-flex; height: 2.75rem; width: 2.75rem; align-items: center; justify-content: center; border-radius: .5rem; color: rgb(255 255 255 / .7); }
+.cp-toggle:hover { background: rgb(255 255 255 / .1); color: #fff; }
+
+@media (max-width: 639px) {
+    .cp { gap: .875rem; }
+    .cp-note { margin-top: .5rem; font-size: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cp *, .cp *::before, .cp *::after { transition: none !important; animation: none !important; }
+}
+
 /* A small picture on the back of a Features tile (_feature_visual.html,
    content.FEATURE_VISUALS): an example sheet on a soft tint of the tile's
    colour. The split bar uses the tile's colour, lighter for each owner. */

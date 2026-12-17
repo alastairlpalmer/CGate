@@ -1,0 +1,70 @@
+{% comment %}
+Under "A horse CRM for your whole yard" on Home (your request of 17 December
+2026): a small phone, the same size and format as the owner's bill under the
+finance year (_finance_year.html), with the app in words beside it. It is a
+short, clean version of "In the yard, on your phone" (_on_the_move.html):
+the list of horses, Fern opened, Record, Request charge, a service from the
+price list, then Send to the Office.
+
+js/crm_phone.js plays it, about 12 seconds, round and round, only while it
+is in view, with a pause button (WCAG 2.2.2). It sets the steps as classes
+on the figure: sheet, menu, form, filled, sent. Each tap shows a small
+finger that presses, and a ripple from the part it presses, which goes
+darker for a moment (home.input.css, "The app in the yard"). With less
+motion asked for, and without the script, the filled form shows, still (the
+classes in the markup). The phone is for the eye only: the caption says what
+it shows. Words: content.CRM_PHONE. Needs "crm_phone".
+{% endcomment %}
+{% with cp=crm_phone %}
+<div class="cp">
+    <p class="fyp-note cp-note"><b>{{ cp.title }}</b><br>{{ cp.line }}</p>
+    <figure class="cp-fig sheet form filled" data-cp aria-labelledby="cp-caption">
+        <div class="cp-phone" aria-hidden="true">
+            <div class="cp-screen" data-cp-screen>
+                <p class="cp-top"><b>Horses</b><span class="cp-ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg></span><span class="cp-ic is-add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></p>
+                <ul class="cp-list">
+                    {% for name, place, tone in cp.rows %}
+                    <li class="cp-row{% if name == 'Fern' %} is-fern{% endif %}"{% if name == 'Fern' %} data-cp-at="row"{% endif %}><i class="cp-ava is-{{ tone }}">{{ name|first }}</i><span><b>{{ name }}</b><small>{{ place }}</small></span></li>
+                    {% endfor %}
+                </ul>
+                <p class="cp-nav"><span class="is-on">Horses</span><span>Health</span><span>More</span></p>
+
+                {# Fern's sheet, from the foot of the screen. #}
+                <div class="cp-sheet">
+                    <i class="cp-handle"></i>
+                    <p class="cp-hname"><i class="cp-ava is-bay">F</i><span><b>Fern</b><small>12yo · Bay mare</small></span></p>
+                    <p class="cp-btns"><span>Move</span><span class="is-rec" data-cp-at="record">+ Record</span></p>
+                </div>
+
+                {# Record: the jobs, and the charge. #}
+                <ul class="cp-menu">
+                    {% for item in cp.record %}<li{% if forloop.last %} class="is-charge" data-cp-at="charge"{% endif %}>{{ item }}</li>{% endfor %}
+                </ul>
+
+                {# Request charge, from the price list. #}
+                <div class="cp-form">
+                    <i class="cp-handle"></i>
+                    <p class="cp-formhead">Request charge<small>Fern</small></p>
+                    <p class="cp-label">Service</p>
+                    <p class="cp-field" data-cp-at="service"><span class="cp-empty">Choose a service…</span><span class="cp-full">{{ cp.service.0 }}</span><svg viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></svg></p>
+                    <p class="cp-label">Amount</p>
+                    <p class="cp-field"><span class="cp-empty">£0.00</span><span class="cp-full">{{ cp.service.1 }}</span></p>
+                    <p class="cp-send" data-cp-at="send">Send to the Office</p>
+                </div>
+
+                {# The app's message after it is sent. #}
+                <p class="cp-toast"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span><b>{{ cp.sent }}</b>Fern · {{ cp.service.0 }} · {{ cp.service.1 }}</span></p>
+
+                {# The finger. #}
+                <span class="cp-finger" data-cp-finger></span>
+            </div>
+        </div>
+        <button type="button" class="cp-toggle" data-cp-toggle hidden aria-pressed="false">
+            <span class="sr-only" data-cp-label>Pause the phone demo</span>
+            <svg data-cp-icon="pause" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg>
+            <svg data-cp-icon="play" hidden class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+        </button>
+        <figcaption id="cp-caption" class="sr-only">{{ cp.caption }}</figcaption>
+    </figure>
+</div>
+{% endwith %}

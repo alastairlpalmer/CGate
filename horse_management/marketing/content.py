@@ -1687,6 +1687,23 @@ def crm_roles():
             for role in CRM_ROLES]
 
 
+# Under "A horse CRM for your whole yard" on Home (your request of 17 December 2026): a small phone, the same
+# size and format as the owner's bill under the finance year (FINANCES['portal']). It is a short, clean
+# version of "In the yard, on your phone" (MOBILE): open a horse, Record, Request charge, a service from the
+# price list, send it to the Office (_crm_phone.html, js/crm_phone.js). Every name is invented.
+CRM_PHONE = {
+    'title': 'The app in the yard',
+    'line': 'Open a horse, record the job or add a charge. The office checks it before it goes on the bill.',
+    # The list of horses: name, where, the colour of the round picture (MOBILE['rows']).
+    'rows': [('Archie', 'Barn B', 'bay'), ('Bonnie', 'Bottom Paddock', 'brown'), ('Clover', 'Mare Paddock', 'chestnut'),
+             ('Duke', 'Barn A', 'grey'), ('Fern', 'Mare Paddock', 'bay'), ('Flint', 'Top Field', 'grey')],
+    'record': ['Vaccination', 'Farrier visit', 'Worming', 'Request charge'],
+    'service': ('Extra hay', '£4.50'),
+    'sent': 'Sent to the Office',
+    'caption': 'EquiTab on a phone, in an example yard: Fern is opened, then Record, then Request charge. Extra '
+               'hay, £4.50, from the price list, is sent to the Office to approve.',
+}
+
 # Home, the bookkeeping and finances service (your requests of 16 December
 # 2026; _finance_year.html). "Better records make better books" (OFFERS)
 # shows where the money goes; this shows what our team does, and when.
