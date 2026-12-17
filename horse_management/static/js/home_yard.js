@@ -6,8 +6,8 @@
 // data, it puts "yard-3d" on <html>. The hero then shows the still picture of
 // the yard in place of "Location to Horse View" (home.input.css), so nothing
 // moves when the scene comes. This file loads the scene
-// (static/marketing/yard/yard.js, about 230 KB compressed) once the page has
-// loaded, so the words and the picture come first. When the scene is ready it
+// (static/marketing/yard/yard.js, about 230 KB compressed) as soon as the page
+// is parsed; the page head preloads it on a big screen, so it starts at once. When the scene is ready it
 // fades in over the picture and its pause button shows (WCAG 2.2.2). If WebGL
 // fails, the picture stays. The scene's source: tools/yard_hero.
 (function (root, factory) {
@@ -40,8 +40,9 @@
             script.onerror = still;
             doc.head.appendChild(script);
         };
-        if (doc.readyState === 'complete') { load(); }
-        else { win.addEventListener('load', load, { once: true }); }
+        // at once (this file is deferred, so the page is parsed): the page head already asked for
+        // yard.js (a preload), so the scene starts as soon as it is ready, not after every image
+        load();
     }
 
     return { MEDIA: MEDIA, wants3d: wants3d, start: start };
