@@ -568,6 +568,9 @@ class Payment(models.Model):
         # A credit note reduces what is owed without money changing hands
         # (invoicing.services.issue_credit_note). It has its own number.
         CREDIT_NOTE = 'credit_note', 'Credit note'
+        # Paid by the owner from the payment link, through the yard's
+        # connected account (payments app, docs/payments/PAYMENT_PORTAL_PLAN.md).
+        ONLINE = 'online', 'Paid online'
 
     invoice = models.ForeignKey(
         Invoice,
@@ -594,6 +597,12 @@ class Payment(models.Model):
     # A payment brought in from Xero (xero_integration.services): its
     # PaymentID, so the nightly check records each one once.
     xero_payment_id = models.CharField(max_length=50, null=True, blank=True, editable=False)
+    # A payment taken online (payments app): the provider's id of the
+    # payment (Stripe: the PaymentIntent), so each one is recorded once,
+    # and the fees that came off it, for the yard's bookkeeper.
+    provider_payment_id = models.CharField(max_length=255, null=True, blank=True, editable=False)
+    provider_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, editable=False)
+    platform_fee = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, editable=False)
     # The one-time token of the form that recorded this payment. The same
     # form sent twice (a lost reply, then Save again) records one payment.
     form_token = models.CharField(max_length=36, null=True, blank=True, unique=True, editable=False)
@@ -617,6 +626,7 @@ class Payment(models.Model):
             models.CheckConstraint(condition=Q(amount__gt=0), name='payment_amount_positive'),
             unique_in_yard('credit_note_number', name='payment_credit_note_unique_in_yard'),
             unique_in_yard('xero_payment_id', name='payment_xero_id_unique_in_yard'),
+            unique_in_yard('provider_payment_id', name='payment_provider_id_unique_in_yard'),
         ]
         ordering = ['-date', '-created_at']
         # Reconciliation, finances and the money widget filter by date.

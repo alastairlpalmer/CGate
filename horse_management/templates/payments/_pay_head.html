@@ -1,0 +1,18 @@
+{% load static cache_bust %}
+{% comment %}
+The <head> of the payer pages (no sign-in), as the owner's pages
+(owner_updates/_owner_head.html), with one change: the referrer policy is
+"same-origin", not "no-referrer". With "no-referrer" the browser sends
+"Origin: null" with the Pay form, and the CSRF check refuses it. The key
+still never goes to another site.
+{% endcomment %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="{% static_v 'css/styles.css' %}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Jost-Variable.woff2' %}">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Inter-Variable.woff2' %}">
+<meta name="theme-color" content="#1E4A4C">
+<link rel="icon" type="image/svg+xml" href="{% static 'icons/favicon.svg' %}">
+<link rel="icon" type="image/png" sizes="32x32" href="{% static 'icons/favicon-32.png' %}">

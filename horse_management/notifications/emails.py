@@ -15,6 +15,13 @@ from .mail import SKIPPED, can_email, health_unsubscribe_url, message, yard_repl
 logger = logging.getLogger(__name__)
 
 
+def _pay_url(invoice):
+    """The "View and pay" link (payments app), or None."""
+    from payments.services import email_pay_url
+
+    return email_pay_url(invoice)
+
+
 def send_invoice_email(invoice):
     """Send invoice email with PDF attachment."""
     from invoicing.pdf import generate_invoice_pdf
@@ -29,6 +36,7 @@ def send_invoice_email(invoice):
     context = {
         'invoice': invoice,
         'business': business,
+        'pay_url': _pay_url(invoice),
     }
 
     html_content = render_to_string('notifications/email/invoice.html', context)
@@ -217,6 +225,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
         'final': final,
         # The yard's own words (Settings → Billing), in every reminder.
         'note': business.overdue_reminder_message.strip(),
+        'pay_url': _pay_url(invoice),
     }
 
     html_content = render_to_string('notifications/email/invoice_overdue.html', context)

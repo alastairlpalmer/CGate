@@ -1,0 +1,7 @@
+<footer class="text-xs text-sage space-y-1">
+    <p>Payments go to {{ business.business_name }} through Stripe. This page does not see or keep your card or bank details.</p>
+    <p>This page is for {{ owner.name }} only. Do not share the link.</p>
+    {% if business.phone or business.email %}
+    <p>Questions? {% if business.phone %}<a class="link" href="tel:{{ business.phone }}">{{ business.phone }}</a>{% endif %}{% if business.phone and business.email %} or {% endif %}{% if business.email %}<a class="link" href="mailto:{{ business.email }}">{{ business.email }}</a>{% endif %}</p>
+    {% endif %}
+</footer>

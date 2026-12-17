@@ -149,6 +149,10 @@ urlpatterns = [
     # Owner updates (docs/OWNER_UPDATES.md): /updates/ for the yard, /o/<key>/
     # for an owner from a link. Every URL is 404 while OWNER_UPDATES_ENABLED is off.
     path('', include('owner_updates.urls')),
+    # Online payments (docs/payments/PAYMENT_PORTAL_PLAN.md): /payments/ for
+    # the yard and the webhook, /pay/<key>/ for a payer from a link. Every
+    # URL is 404 while PAYMENTS_ENABLED is off.
+    path('', include('payments.urls')),
 ]
 
 # Serve uploaded media through Django in production when SERVE_MEDIA=True

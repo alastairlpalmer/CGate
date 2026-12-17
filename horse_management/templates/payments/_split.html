@@ -1,0 +1,63 @@
+{% load ui_extras %}
+{% comment %}
+The items of one invoice by horse, with the full cost, the share and the
+payer's part (payments.split). Used by the payer page and the done page.
+{% endcomment %}
+{% for group in groups %}
+<section class="card p-4 space-y-3" data-testid="pay-horse">
+    <div class="flex items-baseline justify-between gap-3">
+        <h2 class="text-lg font-semibold text-forest">{{ group.horse_name }}</h2>
+        {% if group.is_shared %}<span class="badge-info" data-testid="pay-share">Your share: {{ group.share|floatformat:"-2" }}%</span>{% endif %}
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead>
+                <tr class="text-left text-xs text-sage">
+                    <th class="py-1 pr-2 font-medium">Item</th>
+                    {% if group.is_shared %}
+                    <th class="py-1 px-2 font-medium text-right">Full cost</th>
+                    <th class="py-1 px-2 font-medium text-right">Share</th>
+                    {% endif %}
+                    <th class="py-1 pl-2 font-medium text-right">{% if group.is_shared %}You pay{% else %}Amount{% endif %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in group.lines %}
+                <tr class="border-t border-sage/20" data-testid="pay-line">
+                    <td class="py-2 pr-2">{{ line.description }}</td>
+                    {% if group.is_shared %}
+                    <td class="py-2 px-2 text-right tabular-nums">{{ line.full_cost|gbp }}</td>
+                    <td class="py-2 px-2 text-right tabular-nums">{{ line.share|floatformat:"-2" }}%</td>
+                    {% endif %}
+                    <td class="py-2 pl-2 text-right tabular-nums font-medium">{{ line.amount|gbp }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="border-t border-sage/40">
+                    <td class="py-2 pr-2 font-semibold">Total for {{ group.horse_name }}</td>
+                    {% if group.is_shared %}
+                    <td class="py-2 px-2 text-right tabular-nums text-sage">{{ group.full_subtotal|gbp }}</td>
+                    <td></td>
+                    {% endif %}
+                    <td class="py-2 pl-2 text-right tabular-nums font-semibold">{{ group.subtotal|gbp }}</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% if group.is_shared %}
+    <div class="rounded-md bg-parchment/60 p-3 text-sm space-y-1" data-testid="pay-split">
+        <h3 class="font-semibold text-forest">How {{ group.horse_name }}'s costs are split</h3>
+        <ul class="space-y-0.5">
+            <li class="flex justify-between"><span>You ({{ owner.name }})</span><span class="tabular-nums">{{ group.share|floatformat:"-2" }}%</span></li>
+            {% for co in group.co_owners %}
+            <li class="flex justify-between" data-testid="pay-co-owner"><span>{% if show_names %}{{ co.name }}{% else %}Co-owner {{ forloop.counter }}{% endif %}</span><span class="tabular-nums">{{ co.share|floatformat:"-2" }}%</span></li>
+            {% empty %}
+            <li class="flex justify-between"><span>Other owners</span><span class="tabular-nums">{{ group.others_share|floatformat:"-2" }}%</span></li>
+            {% endfor %}
+        </ul>
+        <p class="text-xs text-sage">Each owner gets their own invoice for their share. This page is only for your share.</p>
+    </div>
+    {% endif %}
+</section>
+{% endfor %}

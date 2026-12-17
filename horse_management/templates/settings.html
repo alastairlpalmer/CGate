@@ -47,7 +47,8 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         <div class="settings-nav-sub" x-show="current === 'billing'" x-cloak>
             <a href="#services" class="settings-nav-sublink">Services &amp; prices</a>
             <a href="#set-rates" class="settings-nav-sublink">Rate types</a>
-            {% if feature_access.xero.full %}<a href="#set-integrations" class="settings-nav-sublink">Integrations</a>{% endif %}
+            {% load payments_tags %}{% payments_enabled as payments_nav %}
+            {% if feature_access.xero.full or payments_nav and feature_access.settings.full %}<a href="#set-integrations" class="settings-nav-sublink">Integrations</a>{% endif %}
         </div>
         {% endif %}
         <a href="#you" class="settings-nav-link" :class="current === 'you' && 'is-active'" :aria-current="current === 'you' ? 'page' : null" @click.prevent="show('you')">Your preferences</a>
@@ -636,12 +637,26 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
         </div>
 
         <!-- ── Integrations ── -->
-        {% if feature_access.xero.full %}
+        {% load payments_tags %}{% payments_enabled as payments_on %}
+        {% if feature_access.xero.full or payments_on and feature_access.settings.full %}
         <div id="set-integrations" class="card overflow-hidden">
             <div class="section-header">
                 <h3 class="section-title">Integrations</h3>
             </div>
             <div class="settings-rows">
+                {% if payments_on and feature_access.settings.full %}
+                {# Online payments (docs/payments/PAYMENT_PORTAL_PLAN.md). #}
+                <div class="settings-row" data-testid="settings-online-payments">
+                    <div class="settings-row-main">
+                        <span class="settings-row-title">Online payments</span>
+                        <span class="settings-row-meta">Owners pay each invoice from a link, by card or bank, with Stripe</span>
+                    </div>
+                    <div class="settings-actions">
+                        <a href="{% url 'payments:settings' %}" class="btn-secondary btn-sm mr-2">Open</a>
+                    </div>
+                </div>
+                {% endif %}
+                {% if feature_access.xero.full %}
                 <div class="settings-row">
                     <div class="settings-row-main">
                         <span class="settings-row-title">Xero</span>
@@ -666,6 +681,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         {% endif %}
                     </div>
                 </div>
+                {% endif %}
             </div>
         </div>
         {% endif %}

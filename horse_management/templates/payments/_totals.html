@@ -1,0 +1,10 @@
+{% load ui_extras %}
+<section class="card p-4 text-sm" data-testid="pay-totals">
+    <dl class="space-y-1">
+        <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ invoice.subtotal|gbp }}</dd></div>
+        {% if invoice.vat_amount %}<div class="flex justify-between"><dt>VAT ({{ invoice.vat_rate|floatformat:"-2" }}%)</dt><dd class="tabular-nums">{{ invoice.vat_amount|gbp }}</dd></div>{% endif %}
+        <div class="flex justify-between font-semibold"><dt>Invoice total</dt><dd class="tabular-nums">{{ invoice.total|gbp }}</dd></div>
+        {% if amount_paid %}<div class="flex justify-between text-sage"><dt>Paid so far</dt><dd class="tabular-nums">−{{ amount_paid|gbp }}</dd></div>{% endif %}
+        <div class="flex justify-between font-semibold text-forest border-t border-sage/30 pt-1"><dt>You owe</dt><dd class="tabular-nums">{{ balance_due|gbp }}</dd></div>
+    </dl>
+</section>

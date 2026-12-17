@@ -19,6 +19,7 @@
 | Document | What it covers |
 |---|---|
 | [`ROADMAP.md`](ROADMAP.md) | Product roadmap in five phases: yard office, owner portal, payments, SaaS growth loop, later. Many items come from the Prism review. |
+| [`payments/PAYMENT_PORTAL_PLAN.md`](payments/PAYMENT_PORTAL_PLAN.md) | Payment portal (Dec 2026): a link for each invoice shows the items, the owner's share of each shared cost and what they owe, and takes the payment with Stripe Connect (direct charges on each yard's own account). Phase 1 built. |
 | [`MODULES_PLAN.md`](MODULES_PLAN.md) | How to separate the code and the interfaces: base, modules and interfaces; module registry and per-yard switches; editions by yard type; the order of work. |
 | [`MULTI_TENANCY_PLAN.md`](MULTI_TENANCY_PLAN.md) | How to rebuild C-gate for many yards (shared database, organisation key, row-level security), the build in waves with parallel agents, and how to run the platform after it. Section 7 (10 Dec 2026): start now, with the import tool and the other onboarding parts in scope from the start. |
 | [`MULTI_TENANCY_MODELS.md`](MULTI_TENANCY_MODELS.md) | Wave 0 of multi-tenancy (10 Dec 2026): each of the 111 models in a group (yard data, yard settings, C-vet, the person, platform), the 87 that get the yard key, two decisions, and the links to check in wave 1. For review. |

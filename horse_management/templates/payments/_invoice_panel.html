@@ -1,0 +1,61 @@
+{% load ui_extras %}
+{% if show %}
+{% comment %}
+The invoice page's "Online payment" card (payments_tags.payment_panel):
+the payment link, and for each shared horse who has paid their part.
+{% endcomment %}
+<div id="payment-link" class="card overflow-hidden" data-testid="payment-panel">
+    <div class="section-header">
+        <h3 class="section-title">Online payment</h3>
+    </div>
+    <div class="p-4 space-y-3 text-sm">
+        {% if not account.can_take_payments %}
+            <p>Owners cannot pay online yet. {% if feature_access.settings.full %}<a class="link" href="{% url 'payments:settings' %}">Connect Stripe</a>.{% else %}An administrator can connect Stripe in Settings.{% endif %}</p>
+        {% elif link %}
+            <div class="space-y-2" x-data="{ copied: false }">
+                <label class="block text-xs text-sage" for="payment-link-url">Payment link for {{ invoice.owner.name }}</label>
+                <div class="flex gap-2">
+                    <input id="payment-link-url" type="text" readonly value="{{ link_url }}" class="form-input flex-1 text-xs" data-testid="payment-link-url" @focus="$el.select()">
+                    <button type="button" class="btn-secondary btn-sm" @click="navigator.clipboard.writeText('{{ link_url|escapejs }}'); copied = true; setTimeout(() => copied = false, 2000)"><span x-show="!copied">Copy</span><span x-show="copied" x-cloak>Copied</span></button>
+                </div>
+                <p class="text-xs text-sage">{% if link.last_opened_at %}Last opened {{ link.last_opened_at|timesince }} ago.{% else %}Not opened yet.{% endif %} Stops on {{ link.expires_at|date:"j M Y" }}.</p>
+                {% if feature_access.invoices.full %}
+                <form method="post" action="{% url 'payments:invoice_link_stop' invoice.pk %}" hx-boost="false">
+                    {% csrf_token %}
+                    <button type="submit" class="settings-action-danger text-xs">Stop this link</button>
+                </form>
+                {% endif %}
+            </div>
+        {% elif can_have_link and feature_access.invoices.full %}
+            <form method="post" action="{% url 'payments:invoice_link' invoice.pk %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary btn-sm" data-testid="payment-link-make">Make a payment link</button>
+            </form>
+            <p class="text-xs text-sage">The invoice email has the link already. Make one here to send by WhatsApp or text.</p>
+        {% elif invoice.status == 'draft' %}
+            <p class="text-sage">The payment link goes with the invoice email when you send it.</p>
+        {% endif %}
+
+        {% for attempt in attempts %}
+            {% if forloop.first %}<ul class="text-xs space-y-0.5" data-testid="payment-attempts">{% endif %}
+            <li>{{ attempt.created_at|date:"j M, H:i" }} · {{ attempt.amount|gbp }} · {{ attempt.get_state_display }}{% if attempt.failure_reason %} · {{ attempt.failure_reason }}{% endif %}</li>
+            {% if forloop.last %}</ul>{% endif %}
+        {% endfor %}
+
+        {% for group in groups %}
+        <div class="border-t border-sage/20 pt-3 space-y-1" data-testid="payment-split">
+            <h4 class="font-semibold text-forest">Who pays for {{ group.horse_name }}</h4>
+            <ul class="space-y-0.5">
+                <li class="flex justify-between gap-3"><span>{{ invoice.owner.name }} · {{ group.share|floatformat:"-2" }}% · this invoice</span><span>{% if invoice.balance_due <= 0 or invoice.status == "paid" %}<span class="badge-success">Paid</span>{% else %}{{ invoice.balance_due|gbp }} to pay{% endif %}</span></li>
+                {% for co in group.co_owners %}
+                <li class="flex justify-between gap-3" data-testid="payment-co-owner">
+                    <span>{{ co.name }} · {{ co.share|floatformat:"-2" }}%{% if co.invoice %} · <a class="link" href="{% url 'invoice_detail' co.invoice.pk %}">{{ co.invoice.invoice_number }}</a>{% endif %}</span>
+                    <span>{% if co.state == 'paid' %}<span class="badge-success">Paid</span>{% elif co.state == 'part_paid' %}<span class="badge-warning">{{ co.balance|gbp }} to pay</span>{% elif co.state == 'owes' %}{{ co.balance|gbp }} to pay{% else %}<span class="text-sage">{{ co.state_label }}</span>{% endif %}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}

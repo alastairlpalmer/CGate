@@ -91,6 +91,9 @@ crispy-tailwind~=1.0.3
 # Xero API integration
 requests~=2.34.2
 
+# Online payments: Stripe Connect (docs/payments/PAYMENT_PORTAL_PLAN.md)
+stripe~=17.1.0
+
 # Notifications to the iPhone app (notifications/apns.py). Apple's push
 # service speaks HTTP/2 only, and requests does not: httpx with its http2
 # extra (h2) does.
