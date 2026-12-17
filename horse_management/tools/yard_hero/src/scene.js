@@ -65,7 +65,7 @@ export function createYard(canvas, opts = {}) {
   const sun = new THREE.DirectionalLight('#fff3e3', 3.3);
   sun.position.set(55, 46, 55); sun.target.position.set(21, 0, 26);
   sun.castShadow = true;
-  const shadowSize = opts.shadowMap ?? (opts.band ? 2048 : 4096); // the flat band style needs no 4096 map
+  const shadowSize = opts.shadowMap ?? 4096; // a 2048 map makes shadow edges grainy; adapt drops to 2048 on a slow computer
   sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 54, bottom: -54, near: 5, far: 220 });
   sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035; sun.shadow.radius = 2;
@@ -343,7 +343,8 @@ export function createYard(canvas, opts = {}) {
   // A laptop that only draws 20 to 25 frames a second keeps playing at a lower quality: the scene
   // stops only when a frame takes 90 ms or more on average at the lowest quality.
   let slow = 0, crawl = 0, lastT = performance.now(), avg = 16;
-  let born = lastT;
+  let born = lastT, fast = 0, ups = 0;
+  const setPr = (v) => { prNow = v; renderer.setPixelRatio(v); post.composer.setPixelRatio(v); post.setSize(W, H); story.setFrame(frame, v); };
   const stopSlow = () => { playing = false; dirty = true; canvas.dispatchEvent(new CustomEvent('yard:slow', { bubbles: true })); };
   const adapt = () => {
     const now = performance.now(), dt = now - lastT; lastT = now;
@@ -353,11 +354,15 @@ export function createYard(canvas, opts = {}) {
     // a slow frame counts more when it is slower (a 200 ms frame counts 5)
     avg += (dt - avg) * 0.1;
     slow = dt > 50 ? slow + Math.min(Math.floor(dt / 50), 8) : Math.max(0, slow - 1);
+    // fast again for 4 s after a drop (a short busy spell: scroll, another tab): back to full sharpness
+    fast = dt < 20 && avg < 20 ? fast + dt : 0;
+    if (prNow < pr && fast > 4000 && ups < 2) { fast = 0; ups += 1; setPr(Math.min(pr, prNow + 0.25)); }
     if (slow > 45) {
       slow = 0;
       if (post.gtao && post.gtao.enabled) post.gtao.enabled = false;
       else if (renderer.shadowMap.enabled && sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
-      else if (prNow > 1.01) { prNow = Math.max(1, prNow - 0.25); renderer.setPixelRatio(prNow); post.composer.setPixelRatio(prNow); post.setSize(W, H); story.setFrame(frame, prNow); }
+      // the pixel ratio drops only when frames stay slow (under about 30 a second), not for a short spell
+      else if (prNow > 1.01) { if (avg > 32) setPr(Math.max(1, prNow - 0.25)); }
       // still very slow at the lowest quality: stop on this frame, so the page stays quick (yard:slow)
       else if (avg > 90) stopSlow();
     }

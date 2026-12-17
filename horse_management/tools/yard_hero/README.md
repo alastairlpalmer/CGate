@@ -51,8 +51,9 @@ The deploy does not run this build. This folder has its own `package.json`, so t
   The first 3 s after the first frame do not count.
 - Sharpness: each card is drawn again at the exact number of screen pixels it covers, and sits on whole pixels, so its text is not stretched.
   The scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
-  then uses a smaller shadow map, and only then lowers the pixel ratio, because that makes the cards and their text soft.
-- Load speed: in a band there is no AO pass and the shadow map is 2048 px (4096 in other modes), and the clean style paints no ground textures.
+  then uses a smaller shadow map (4096 to 2048 px), and only then lowers the pixel ratio, because that makes the cards and their text soft.
+  It lowers the pixel ratio only when frames stay slow (about 32 ms or more on average), and it goes back up when frames are fast again for 4 s.
+- Load speed: in a band there is no AO pass, and the clean style paints no ground textures.
   This halves the work for each frame (about 1,950 draw calls in place of 3,780). The scene sets performance marks
   `yard:boot`, `yard:build`, `yard:built`, `yard:baked` and `yard:first-frame`, so you can measure the start in the browser's performance panel.
 - People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
