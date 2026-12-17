@@ -85,9 +85,13 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
     const hw = (it.cards[0].w / 2) * cs, hh = (Math.max(...it.cards.map((c) => c.h)) / 2) * cs;
     let { x, y } = b;
     if (x === 'left') { x = vis[0] + DOCK + hw; if (x + hw > (b.edge ?? 256)) return null; }
-    else if (x === 'right') { x = vis[2] - DOCK - hw; if (x - hw < (b.edge ?? 1760)) return null; }
+    else if (x === 'right') {
+      // bottom right may reach over the billing island's empty right corner
+      x = vis[2] - DOCK - hw; if (x - hw < (b.edge ?? (y === 'bottom' ? 1540 : 1690))) return null;
+    }
     if (y === 'top') y = vis[1] + 12 * cs + hh;
-    else if (y === 'bottom') y = vis[3] - 12 * cs - hh;
+    // bottom right: sit above the page's pause button (44 px high, 12 px from the bottom)
+    else if (y === 'bottom') y = vis[3] - (b.x === 'right' ? 66 * k : 12 * cs) - hh;
     return [x - A[0], y - A[1]];
   };
   let pxPerRef = 1;
@@ -273,7 +277,7 @@ export function buildStory(story, R) {
   const COSTS = [
     { id: 'farrier', at: R.farrier, off: [4, -242], to: R.recPort, band: { x: 'left', y: 'top' }, o: { tile: 'health', tileTitle: 'Health and farrier', kicker: 'Farrier', title: 'New plates', sub: 'Northern Lark', amount: '£95.00' } },
     { id: 'vet', at: R.vet, off: [-100, -110], to: R.recPort, band: { x: 'left', y: 'bottom' }, o: { tile: 'health', tileTitle: 'Health and farrier', kicker: 'Vet', title: 'Flu jab', sub: 'Northern Lark', amount: '£68.00' } },
-    { id: 'transport', at: R.box, off: [-18, -160], to: R.recPort, band: { x: 1010, y: 'bottom' }, o: { tile: 'extras', tileTitle: 'Extras from the yard', kicker: 'Transport', title: 'Horsebox to Kempton', sub: 'Northern Lark', amount: '£85.00' } },
+    { id: 'transport', at: R.box, off: [-18, -160], to: R.recPort, band: { x: 'left', y: 'top' }, o: { tile: 'extras', tileTitle: 'Extras from the yard', kicker: 'Transport', title: 'Horsebox to Kempton', sub: 'Northern Lark', amount: '£85.00' } },
     { id: 'entry', at: R.entry, off: [119, 162], to: R.workPort, band: { x: 'left', y: 'bottom' }, o: { tile: 'extras', tileTitle: 'Extras from the yard', kicker: 'Race entry', title: 'Kempton 3:15', sub: 'Northern Lark · Sat 19', amount: '£72.00' } },
   ];
   COSTS.forEach((c, i) => {
@@ -285,21 +289,24 @@ export function buildStory(story, R) {
   // 2. office: the race plan; a supplier bill comes in; an owner update goes out
   // band: in a short, wide canvas the office and billing cards stack at the right, the yard costs at the left
   story.add({ id: 'plan', cards: [racePlanCard()], anchor: V(R.board), off: [-81, -204], band: { x: 'right', y: 'top', edge: 1690 }, t: [10.6, 15.2] });
-  story.add({ id: 'bill', cards: [billCard(0), billCard(1)], anchor: V(R.billPort), off: [185, -101], band: { x: 'right', y: 'bottom' }, t: [13.2, 18.6], travel: { curve: R.supplyCurve, t0: 13.4, t1: 15.4, off0: [0, -50] }, swap: [[16.0, 1]] });
+  // the bill comes in as the race plan goes, so the two never cover each other at the right
+  story.add({ id: 'bill', cards: [billCard(0), billCard(1)], anchor: V(R.billPort), off: [185, -101], band: { x: 'right', y: 'bottom' }, t: [14.6, 19.4], travel: { curve: R.supplyCurve, t0: 14.8, t1: 16.6, off0: [0, -50] }, swap: [[17.2, 1]] });
   story.add({ id: 'update', cards: [updateCard()], anchor: V(R.ownersMid), off: [119, -115], band: { x: 'right', y: 'top', edge: 1690 }, t: [18.8, 22.6], travel: { curve: R.updateCurve, t0: 18.9, t1: 20.9, off0: [0, -54] } });
 
   // 3. billing: the bill is split, invoices go to the owners, they pay, the books sync
-  story.add({ id: 'split', cards: [splitCard()], anchor: V(R.laptop), off: [-261, 85], band: { x: 1010, y: 'bottom' }, t: [21.0, 24.4] });
+  // in a band, the billing cards take turns at the right: top (update, owners) and bottom (split, pay, sync)
+  story.add({ id: 'split', cards: [splitCard()], anchor: V(R.laptop), off: [-261, 85], band: { x: 'right', y: 'bottom' }, t: [21.0, 24.4] });
   R.owners.forEach((o, i) => story.addPacket(o.curve, 22.2 + i * 0.25, 23.2 + i * 0.25));
   story.add({ id: 'owners', cards: [0, 1, 2, 3].map(ownersCard), anchor: V(R.ownersMid), off: [119, -122], band: { x: 'right', y: 'top', edge: 1690 }, t: [23.1, 30.0], swap: [[25.9, 1], [26.7, 2], [27.4, 3]] });
   story.addPacket(arc(R.owners[0].anchor, R.phone, 3), 25.0, 25.9);
-  story.add({ id: 'pay', cards: [payCard()], anchor: V(R.phone), off: [-20, 240], band: { x: 'right', y: 'bottom' }, t: [25.7, 29.0], onUpdate: R.onPay });
+  story.add({ id: 'pay', cards: [payCard()], anchor: V(R.phone), off: [-20, 240], band: { x: 'right', y: 'bottom' }, t: [25.6, 28.2], onUpdate: R.onPay });
   story.addPacket(arc(R.phone, R.xero, 4), 27.6, 28.6);
-  story.add({ id: 'sync', cards: [syncCard()], anchor: V(R.xero), off: [-173, -74], band: { x: 1010, y: 'bottom' }, t: [28.4, 31.5] });
+  story.add({ id: 'sync', cards: [syncCard()], anchor: V(R.xero), off: [-173, -74], band: { x: 'right', y: 'bottom' }, t: [28.8, 31.5] });
 
   // section tags on the island fronts; the one that is playing is lit
   story.addTag('yard', 1, 'Yard & gallops', 'Costs logged as they happen', R.tagYard);
   story.addTag('office', 2, 'Office', 'Race plans · bills in · owner updates', R.tagOffice);
-  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling, [0, 0], null, 'equitab');
+  // in a band, tag 3 moves a little left, so the cards at the bottom right do not cover it
+  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling, [0, 0], [-190, 0], 'equitab');
   story.setSections(Object.entries(SEC));
 }

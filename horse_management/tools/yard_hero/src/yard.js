@@ -94,6 +94,7 @@ function boot() {
     if (app) { try { app.dispose(); } catch (e) { /* ignore */ } }
     canvasEl = c;
     try {
+      try { performance.mark('yard:boot'); } catch (e) { /* old browser */ }
       app = createYard(c, readOpts(c));
       window.__yard = app;
       syncButtons();

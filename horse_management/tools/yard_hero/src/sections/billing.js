@@ -10,8 +10,8 @@ import * as P from '../props.js';
 export function buildBilling(ctx, pos) {
   const { world, add, person, updaters, slab } = ctx;
   const W = 24, D = 18;
-  const grid = gridTexture(); grid.repeat.set(1 / 4, 1 / 4);
-  const topM = new THREE.MeshStandardMaterial({ map: grid, roughness: 0.6 });
+  let grid = null; if (!ctx.clean) { grid = gridTexture(); grid.repeat.set(1 / 4, 1 / 4); }
+  const topM = new THREE.MeshStandardMaterial({ map: grid, color: grid ? '#ffffff' : '#f1f2ec', roughness: 0.6 });
   const isl = slab({ type: 'rrect', w: W, d: D, r: 3.5, thick: 1.1, topMaterial: topM });
   isl.position.set(...pos);
   world.add(isl);
@@ -88,11 +88,11 @@ export function buildBilling(ctx, pos) {
   });
   // ---- EquiTab: this island is the part EquiTab does ----
   // its sign at the front left, floating like the Xero tile
-  const sign = P.card(equitabSignTexture(), 5.0, 3.11, { depth: 0.24, radius: 0.42, color: EQUITAB.cream });
-  const signG = new THREE.Group(); signG.position.set(9.0, 2.5, 1.2); signG.rotation.y = FACE; isl.add(signG); signG.add(sign);
+  const sign = P.card(equitabSignTexture(), 6.2, 3.86, { depth: 0.26, radius: 0.5, color: EQUITAB.cream });
+  const signG = new THREE.Group(); signG.position.set(9.0, 2.9, 1.2); signG.rotation.y = FACE; isl.add(signG); signG.add(sign);
   isl.add(at(mesh(CYL(1.2, 1.3, 0.16, 32), clay('#ffffff', { roughness: 0.4 })), 9.0, 0.08, 1.2));
   signG.userData.dynamic = true;
-  updaters.push((t) => { signG.position.y = 2.5 + 0.08 * Math.sin(t * 1.1 + 1.3); });
+  updaters.push((t) => { signG.position.y = 2.9 + 0.08 * Math.sin(t * 1.1 + 1.3); });
   // a glow round the island's edge in EquiTab's mint and lime, with a light that runs round it
   {
     const shape = isl.userData.shape, N = 240, OUT = 2.6;
