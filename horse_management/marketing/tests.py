@@ -88,6 +88,27 @@ class SiteOnTests(TestCase):
                 self.assertIn(escape(words), html)
                 self.assertIn(f'<div class="crm-row" data-role="{role["key"]}"><span class="crm-chip">{escape(words)}', reel)
 
+    def test_the_crm_section_has_the_app_on_a_small_phone(self):
+        # Under the CRM's words, a small phone like the owner's bill under the finance year (your request of
+        # 17 December 2026; _crm_phone.html): the app in words beside it, the phone for the eye only, its
+        # caption for a screen reader, a pause button, and the filled form without the script.
+        from .content import CRM_PHONE
+
+        html = self.client.get('/').content.decode()
+        section = html[html.index('id="about"'):]
+        section = section[:section.index('</section>')]
+        self.assertIn(escape(CRM_PHONE['title']), section)
+        self.assertIn(escape(CRM_PHONE['line']), section)
+        self.assertIn('class="cp-fig sheet form filled" data-cp aria-labelledby="cp-caption"', section)
+        self.assertIn('<div class="cp-phone" aria-hidden="true">', section)
+        self.assertIn(escape(CRM_PHONE['caption']), section)
+        self.assertIn('data-cp-toggle', section)
+        for name, place, _tone in CRM_PHONE['rows']:
+            self.assertIn(f'<b>{name}</b><small>{place}</small>', section)
+        for name in ('row', 'record', 'charge', 'service', 'send'):
+            self.assertEqual(section.count(f'data-cp-at="{name}"'), 1)
+        self.assertIn('js/crm_phone.js', html)
+
     def test_home_shows_the_finance_year_after_the_crm(self):
         # The bookkeeping and finances service (your request of 16 December 2026; _finance_year.html):
         # after the CRM section, the four parts of the service in words, and each job our team does, marked in its

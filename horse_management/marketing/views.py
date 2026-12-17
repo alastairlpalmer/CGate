@@ -75,6 +75,7 @@ def root(request):
             'invoice_visits': content.INVOICE_VISITS, 'invoice_visits_said': content.INVOICE_VISITS_SAID,
             'hero_yards': content.HERO_YARDS, 'hero_yards_said': content.HERO_YARDS_SAID,
             'from_price': content.FROM_PRICE, 'crm_roles': content.crm_roles(),
+            'crm_phone': content.CRM_PHONE,
             'finances': content.finance_year(),
             'trial': content.TRIAL, 'notice': content.NOTICE,
         })
