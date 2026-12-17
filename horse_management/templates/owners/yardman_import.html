@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+
+{% block title %}Import from Yardman - Cgate{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Import from Yardman</h1>
+            <p class="page-subtitle">Your owners, horses, locations, rates and current stays, from the Yardman reports.</p>
+        </div>
+    </div>
+
+    {% if not plan %}
+    <div class="card px-4 py-3 space-y-3 text-sm text-charcoal" data-testid="yardman-import-start">
+        <ol class="list-decimal pl-5 space-y-1">
+            <li>In Yardman, save these reports as CSV files: {{ labels|join:", " }}. "Horses by name" is the most important. Each other report adds more.</li>
+            <li>Upload all the files at the same time. You see what the import will make before anything is saved.</li>
+            <li>Correct the sites, locations and rates if necessary. Then import.</li>
+        </ol>
+        <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-3" data-testid="yardman-import-upload">
+            {% csrf_token %}
+            <input type="file" name="files" accept=".csv,text/csv" class="form-input" multiple required>
+            <button type="submit" class="btn-primary">Check the files</button>
+        </form>
+        <p class="text-sage">The files are not kept. Horses and owners that are in the yard already are left out.</p>
+    </div>
+    {% else %}
+    <div class="card px-4 py-3 space-y-3 text-sm text-charcoal" data-testid="yardman-import-check">
+        <p>Files: {% for file in batch.files %}<span class="font-medium">{{ file.label }}</span> ({{ file.rows }} rows){% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+        <p data-testid="yardman-import-summary">The import makes {{ counts.horses }} horses, {{ counts.owners }} new owners,
+            {{ counts.locations }} new locations, {{ counts.rates }} new rates and {{ counts.stays }} stays.
+            {% if counts.left %}{{ counts.left }} horses are added as "left the yard".{% endif %}
+            {% if counts.owners_in_yard %}{{ counts.owners_in_yard }} owners are in the yard already: they are used.{% endif %}
+            {% if counts.in_yard %}{{ counts.in_yard }} horses are in the yard already: left out.{% endif %}
+            {% if counts.left_out %}{{ counts.left_out }} horses are left out (no name, or gone).{% endif %}
+            Nothing is saved yet.</p>
+        {% for note in plan.notes %}<p class="text-sage">{{ note }}</p>{% endfor %}
+        {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
+        <p class="text-sage">Cgate invoices a stay from its start date. Do not make invoices in Cgate for a month that Yardman has invoiced.</p>
+        <div class="flex flex-wrap gap-3">
+            {% if counts.horses %}
+            <form method="post" action="{% url 'yardman_import_save' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary" data-testid="yardman-import-save">Import {{ counts.horses }} horses</button>
+            </form>
+            {% endif %}
+            <form method="post" action="{% url 'yardman_import_cancel' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary" data-testid="yardman-import-cancel">Cancel</button>
+            </form>
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'yardman_import_correct' %}" class="card px-4 py-3 space-y-4 text-sm text-charcoal" data-testid="yardman-import-correct">
+        {% csrf_token %}
+        <h2 class="section-title">Check and correct</h2>
+        <fieldset class="space-y-1">
+            <legend class="font-medium">Horses with the keep "Away (temp)"</legend>
+            <label class="flex items-center gap-2"><input type="radio" name="away" value="{{ away_stay }}" {% if plan.away == away_stay %}checked{% endif %}> They stay at their location, at the rate "Away (temp)", £0.00.</label>
+            <label class="flex items-center gap-2"><input type="radio" name="away" value="{{ away_left }}" {% if plan.away == away_left %}checked{% endif %}> They are added as horses that have left the yard (no stay).</label>
+        </fieldset>
+        {% if plan.location_rows %}
+        <div class="overflow-x-auto">
+            <p class="font-medium">Locations. The site is the farm or yard. The name is the paddock, barn or stable block.</p>
+            <table class="w-full">
+                <thead><tr class="text-left text-sage"><th class="py-1 pr-4">In Yardman</th><th class="py-1 pr-4">Site</th><th class="py-1 pr-4">Name</th><th class="py-1">Horses</th></tr></thead>
+                <tbody class="divide-y divide-light-sage">
+                {% for row in plan.location_rows %}
+                <tr>
+                    <td class="py-1 pr-4">{{ row.raw|default:"(no location)" }}<input type="hidden" name="location" value="{{ row.raw }}"></td>
+                    {% if row.raw %}
+                    <td class="py-1 pr-4"><input class="form-input" name="site:{{ row.raw }}" value="{{ row.site }}" maxlength="100" aria-label="Site of {{ row.raw }}"></td>
+                    <td class="py-1 pr-4"><input class="form-input" name="name:{{ row.raw }}" value="{{ row.name }}" maxlength="200" aria-label="Name of {{ row.raw }}"></td>
+                    {% else %}
+                    <td class="py-1 pr-4">{{ row.site }}</td><td class="py-1 pr-4">{{ row.name }}</td>
+                    {% endif %}
+                    <td class="py-1">{{ row.horses }}{% if row.existing %} <span class="text-sage">(in the yard)</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if plan.rate_rows %}
+        <div class="overflow-x-auto">
+            <p class="font-medium">Rates (each day, in £)</p>
+            <table class="w-full">
+                <thead><tr class="text-left text-sage"><th class="py-1 pr-4">Name</th><th class="py-1 pr-4">Daily rate</th><th class="py-1">Horses</th></tr></thead>
+                <tbody class="divide-y divide-light-sage">
+                {% for row in plan.rate_rows %}
+                <tr>
+                    <td class="py-1 pr-4"><input type="hidden" name="rate" value="{{ row.key }}"><input class="form-input" name="rate_name:{{ row.key }}" value="{{ row.name }}" maxlength="100" aria-label="Name of the rate {{ row.name }}"></td>
+                    <td class="py-1 pr-4"><input class="form-input" name="rate_value:{{ row.key }}" value="{{ row.rate }}" inputmode="decimal" aria-label="Daily rate of {{ row.name }}"></td>
+                    <td class="py-1">{{ row.horses }}{% if row.existing %} <span class="text-sage">(in the yard)</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        <button type="submit" class="btn-secondary">Save the changes</button>
+    </form>
+
+    <div class="card overflow-x-auto">
+        <table class="w-full text-sm" data-testid="yardman-import-horses">
+            <thead><tr class="text-left text-sage"><th class="px-3 py-2">Horse</th><th class="px-3 py-2">Owner</th><th class="px-3 py-2">Location</th><th class="px-3 py-2">Rate</th><th class="px-3 py-2">From</th><th class="px-3 py-2">What happens</th></tr></thead>
+            <tbody class="divide-y divide-light-sage">
+            {% for horse in plan.horses %}
+            <tr>
+                <td class="px-3 py-2">{{ horse.name|default:"–" }}</td>
+                <td class="px-3 py-2">{{ horse.owner_labels|join:", " }}</td>
+                <td class="px-3 py-2">{% if horse.location %}{{ horse.location.0 }}, {{ horse.location.1 }}{% endif %}</td>
+                <td class="px-3 py-2">{% if horse.rate %}{{ horse.rate.0 }} £{{ horse.rate.1 }}{% endif %}</td>
+                <td class="px-3 py-2">{{ horse.start|date:"j M Y" }}</td>
+                <td class="px-3 py-2">
+                    {% if horse.status == 'new' %}{% if horse.leaves %}Added as left the yard{% else %}Added{% endif %}{% else %}Left out: {{ horse.note }}{% endif %}
+                    {% for problem in horse.problems %}<br><span class="text-error-red">{{ problem }}</span>{% endfor %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if batches %}
+    <div class="card px-4 py-3 text-sm text-charcoal space-y-2" data-testid="yardman-import-batches">
+        <h2 class="section-title">Earlier imports</h2>
+        <p class="text-sage">You can undo an import in its first {{ undo_days }} days. A record that has other records by then (for example an invoice or a vaccination) is kept.</p>
+        <ul class="divide-y divide-light-sage">
+            {% for item in batches %}
+            <li class="py-2 flex flex-wrap items-center justify-between gap-3">
+                <span>{{ item.imported_at|default:item.created_at|date:"j M Y H:i" }}: {{ item.counts.horses|default:0 }} horses, {{ item.counts.owners|default:0 }} owners{% if item.status == 'undone' %} (undone){% endif %}</span>
+                {% if item.can_undo %}
+                <form method="post" action="{% url 'yardman_import_undo' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-secondary btn-sm" data-testid="yardman-import-undo">Undo</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

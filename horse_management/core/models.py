@@ -3318,6 +3318,8 @@ class AuditEvent(models.Model):
         RECORDS_IMPORTED = 'records_imported', 'Horse records imported'
         OWNERS_IMPORTED = 'owners_imported', 'Owners imported'
         OWNER_IMPORT_UNDONE = 'owner_import_undone', 'Owner import undone'
+        YARDMAN_IMPORTED = 'yardman_imported', 'Yardman files imported'
+        YARDMAN_IMPORT_UNDONE = 'yardman_import_undone', 'Yardman import undone'
         SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
         SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
         ACCOUNT_DELETED = 'account_deleted', 'Account deleted by its owner'
@@ -3426,3 +3428,45 @@ class OwnerImport(models.Model):
 
     def __str__(self):
         return f'{self.file_name or "Owners"} ({len(self.owner_ids)})'
+
+
+class YardmanImport(models.Model):
+    """One upload of Yardman files (core/yardman_import.py).
+
+    While it is "checked", ``data`` holds what was read from the files and
+    ``corrections`` what the person changed on the check page. At Import
+    both are emptied: the files are personal data. ``made`` then keeps
+    only the ids of the records the import made, so that the batch can be
+    undone in its first 14 days.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    class Status(models.TextChoices):
+        CHECKED = 'checked', 'Checked'
+        IMPORTED = 'imported', 'Imported'
+        UNDONE = 'undone', 'Undone'
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.CHECKED)
+    files = models.JSONField(default=list)
+    data = models.JSONField(default=dict, blank=True)
+    corrections = models.JSONField(default=dict, blank=True)
+    made = models.JSONField(default=dict, blank=True)
+    counts = models.JSONField(default=dict, blank=True)
+    imported_at = models.DateTimeField(null=True, blank=True)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Yardman import {self.created_at:%d %b %Y} ({self.status})'
+
+    @property
+    def file_names(self):
+        return ', '.join(f.get('name', '') for f in self.files)

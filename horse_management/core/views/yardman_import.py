@@ -1,0 +1,184 @@
+"""Owners, Import from Yardman: the pages of the Yardman import
+(core/yardman_import.py, docs/YARDMAN_IMPORT_PLAN.md).
+
+Only an Administrator: the files are personal data. What was read from
+the files waits in a checked batch row until Import or Cancel. The files
+themselves are not kept.
+"""
+
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .. import audit, mfa
+from .. import yardman_import as importer
+from ..models import AuditEvent, YardmanImport
+
+SESSION_KEY = 'cgate_yardman_import'
+# A checked batch that nobody imported or cancelled is deleted after this.
+CHECKED_KEPT_FOR = timedelta(days=1)
+
+
+def _administrators_only(request):
+    if not mfa.is_administrator(request.user):
+        raise Http404
+
+
+def _checked_batch(request):
+    pk = request.session.get(SESSION_KEY)
+    if not pk:
+        return None
+    return YardmanImport.objects.filter(
+        pk=pk, status=YardmanImport.Status.CHECKED, created_by=request.user,
+    ).first()
+
+
+def _remove_old_checked():
+    YardmanImport.objects.filter(
+        status=YardmanImport.Status.CHECKED, created_at__lt=timezone.now() - CHECKED_KEPT_FOR,
+    ).delete()
+
+
+@login_required
+def yardman_import_page(request):
+    _administrators_only(request)
+    _remove_old_checked()
+    if request.method == 'POST':
+        uploads = request.FILES.getlist('files')
+        try:
+            if any(upload.size > importer.MAX_BYTES for upload in uploads):
+                raise importer.ImportError_('A file is larger than 2 MB.')
+            data = importer.read_files([(upload.name, upload.read()) for upload in uploads])
+        except importer.ImportError_ as error:
+            messages.error(request, str(error))
+            return redirect('yardman_import')
+        old = _checked_batch(request)
+        if old is not None:
+            old.delete()
+        batch = YardmanImport.objects.create(
+            created_by=request.user, files=data['files'], data=data,
+            corrections={'away': importer.AWAY_STAY},
+        )
+        request.session[SESSION_KEY] = batch.pk
+        return redirect('yardman_import')
+
+    batch = _checked_batch(request)
+    batches = list(YardmanImport.objects.exclude(status=YardmanImport.Status.CHECKED)[:10])
+    for item in batches:
+        item.can_undo = importer.can_undo(item)
+    plan = importer.build(batch.data, batch.corrections) if batch else None
+    return render(request, 'owners/yardman_import.html', {
+        'batch': batch,
+        'plan': plan,
+        'counts': plan.counts if plan else {},
+        'labels': [label for _kind, _columns, label in importer.KINDS][::-1],
+        'batches': batches,
+        'undo_days': importer.UNDO_DAYS,
+        'away_stay': importer.AWAY_STAY,
+        'away_left': importer.AWAY_LEFT,
+    })
+
+
+@login_required
+@require_POST
+def yardman_import_correct(request):
+    """The person's changes on the check page: sites, fields, rates, and
+    what an "Away (temp)" horse becomes."""
+    _administrators_only(request)
+    batch = _checked_batch(request)
+    if batch is None:
+        messages.error(request, 'Upload the files again: the checked files are not here any more.')
+        return redirect('yardman_import')
+    corrections = dict(batch.corrections)
+    away = request.POST.get('away')
+    if away in (importer.AWAY_STAY, importer.AWAY_LEFT):
+        corrections['away'] = away
+    locations = dict(corrections.get('locations', {}))
+    for raw in request.POST.getlist('location'):
+        site = request.POST.get(f'site:{raw}', '').strip()
+        name = request.POST.get(f'name:{raw}', '').strip()
+        if site and name:
+            locations[raw] = [site[:100], name[:200]]
+    corrections['locations'] = locations
+    rates = dict(corrections.get('rates', {}))
+    problems = []
+    for key in request.POST.getlist('rate'):
+        name = request.POST.get(f'rate_name:{key}', '').strip()
+        value = request.POST.get(f'rate_value:{key}', '').strip().lstrip('£')
+        try:
+            if not name or float(value) < 0 or float(value) > 100000:
+                raise ValueError
+        except ValueError:
+            problems.append(name or key.split('|')[0])
+            continue
+        rates[key] = [name[:100], value]
+    corrections['rates'] = rates
+    batch.corrections = corrections
+    batch.save(update_fields=['corrections'])
+    if problems:
+        messages.error(request, f'These rates are not changed, because the daily rate is not a number: {", ".join(problems)}.')
+    else:
+        messages.success(request, 'Changes saved. Nothing is imported yet.')
+    return redirect('yardman_import')
+
+
+@login_required
+@require_POST
+def yardman_import_save(request):
+    _administrators_only(request)
+    batch = _checked_batch(request)
+    if batch is None:
+        messages.error(request, 'Upload the files again: the checked files are not here any more.')
+        return redirect('yardman_import')
+    importer.save(batch, user=request.user)
+    request.session.pop(SESSION_KEY, None)
+    counts = batch.counts
+    audit.record(
+        AuditEvent.Action.YARDMAN_IMPORTED, request=request,
+        detail=(f'{counts.get("horses", 0)} horses, {counts.get("owners", 0)} owners, '
+                f'{counts.get("placements", 0)} stays from {batch.file_names}')[:500],
+    )
+    messages.success(
+        request,
+        f'Imported: {counts.get("horses", 0)} horses, {counts.get("owners", 0)} new owners, '
+        f'{counts.get("locations", 0)} new locations, {counts.get("rate_types", 0)} new rates and '
+        f'{counts.get("placements", 0)} stays.',
+    )
+    return redirect('yardman_import')
+
+
+@login_required
+@require_POST
+def yardman_import_cancel(request):
+    _administrators_only(request)
+    batch = _checked_batch(request)
+    if batch is not None:
+        batch.delete()
+    request.session.pop(SESSION_KEY, None)
+    return redirect('yardman_import')
+
+
+@login_required
+@require_POST
+def yardman_import_undo(request, pk):
+    _administrators_only(request)
+    batch = get_object_or_404(YardmanImport, pk=pk)
+    if not importer.can_undo(batch):
+        messages.error(request, f'This import cannot be undone: it is undone already, or older than {importer.UNDO_DAYS} days.')
+        return redirect('yardman_import')
+    deleted, kept = importer.undo(batch)
+    audit.record(
+        AuditEvent.Action.YARDMAN_IMPORT_UNDONE, request=request,
+        detail=(f'{deleted["horses"]} horses and {deleted["owners"]} owners deleted; '
+                f'{len(kept)} records kept (they have other records now).')[:500],
+    )
+    text = f'Import undone: {deleted["horses"]} horses and {deleted["owners"]} owners deleted.'
+    if kept:
+        text += f' {len(kept)} kept, because they have other records now: {", ".join(kept[:5])}.'
+    messages.success(request, text)
+    return redirect('yardman_import')
