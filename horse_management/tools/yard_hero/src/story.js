@@ -307,6 +307,6 @@ export function buildStory(story, R) {
   story.addTag('yard', 1, 'Yard & gallops', 'Costs logged as they happen', R.tagYard);
   story.addTag('office', 2, 'Office', 'Race plans · bills in · owner updates', R.tagOffice);
   // in a band, tag 3 moves a little left, so the cards at the bottom right do not cover it
-  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling, [0, 0], [-190, 0], 'equitab');
+  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling, [0, 0], [-190, 0]);
   story.setSections(Object.entries(SEC));
 }

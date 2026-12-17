@@ -546,7 +546,7 @@ export function splitCard() {
 
 // the owners' invoices: one row per owner, marked paid as the money comes in (the Invoices and Xero tile)
 export function ownersCard(paid = 0) {
-  return tileCard(276, 108, { tint: TILE.finances, title: 'Invoices and Xero', brand: 'equitab' }, (g, x, y, w) => {
+  return tileCard(276, 108, { tint: TILE.finances, title: 'Invoices and Xero' }, (g, x, y, w) => {
     label(g, 'Owner invoices · Northern Lark', x, y + 16);
     txt(g, `${paid} of 3 paid`, x + w, y + 16, { size: 9.5, weight: 600, color: paid === 3 ? CG.pillFg : K.mute, align: 'right' });
     field(g, x - 2, y + 24, w + 4, 78);
@@ -565,7 +565,7 @@ export function ownersCard(paid = 0) {
 
 // a payment in the owner's portal (the Payment portal tile)
 export function payCard() {
-  return tileCard(262, 52, { tint: TILE.portal, title: 'Payment portal', brand: 'equitab' }, (g, x, y, w) => {
+  return tileCard(262, 52, { tint: TILE.portal, title: 'Payment portal' }, (g, x, y, w) => {
     g.fillStyle = CG.pillBg; g.beginPath(); g.arc(x + 13, y + 27, 13, 0, 7); g.fill();
     glyph(g, 'check', x + 13, y + 27, 7, CG.pillFg, CG.pillBg);
     label(g, 'Payment received', x + 34, y + 17);
@@ -576,7 +576,7 @@ export function payCard() {
 }
 // the books in Xero (the Invoices and Xero tile)
 export function syncCard() {
-  return tileCard(250, 52, { tint: TILE.finances, title: 'Invoices and Xero', brand: 'equitab' }, (g, x, y, w) => {
+  return tileCard(250, 52, { tint: TILE.finances, title: 'Invoices and Xero' }, (g, x, y, w) => {
     g.fillStyle = CG.teal; g.beginPath(); g.arc(x + 13, y + 27, 13, 0, 7); g.fill();
     glyph(g, 'sync', x + 13, y + 27, 9, '#ffffff', CG.teal);
     label(g, 'Xero', x + 34, y + 17);

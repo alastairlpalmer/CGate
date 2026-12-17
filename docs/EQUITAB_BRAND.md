@@ -103,15 +103,17 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 
 ## 6. How to show the 2 parts
 
-- **The 2 parts side by side:** put the EquiTab logo over each part, with
-  the part's label under it, at the same size. Example: Home, "Better
+- **The 2 parts side by side:** use the part's own title ("Yard
+  Management App", "Finances & payroll"). Do not repeat the EquiTab logo
+  over each part: the header already shows it. Example: Home, "Better
   records make better books".
 - **A section about Finance:** Deep Teal background, the Cream horizontal
   logo, "Finance: billing, books and tax" next to it, Lime ticks, and
   Racing Green for cards inside it. Example: Home, "A finance team,
   without hiring one".
-- **A tile or card about Finance:** the EquiTab chip where a badge goes,
-  Deep Teal for the tile's colour, and a Lime ring on a featured tile.
+- **A tile or card about Finance:** Deep Teal for the tile's colour, and a
+  Lime ring on a featured tile. No EquiTab chip: the whole site is
+  EquiTab, so a chip on one card says nothing new.
   Example: Features, "Invoices and Xero", "Payment portal", "Accounts and
   tax".
 - **A price:** Cream card, Field Green ticks, the logo and the Finance
@@ -128,6 +130,7 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 - Do not set the name "EquiTab" in a font as a logo. Use the files.
 - Do not put the logo on a busy photo without a dark layer behind it.
 - Do not make a separate logo for the Yard app or for Finance.
+- Do not put an EquiTab chip or badge on a single card or tile.
 
 ## 8. Where the site uses it now
 
@@ -138,9 +141,9 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 | Share pictures (`static/marketing/og-image.png`, `og/*.jpg`) | The Cream EquiTab logo on Deep Teal, with a Lime accent. |
 | Page titles, meta text and all copy | "EquiTab" in place of "Cgate". |
 | Home, 3D yard | The laptop screen shows the EquiTab name; the sign on the billing island shows the EquiTab logo. |
-| Home, "Better records make better books" | The EquiTab logo over each part: "Yard app" and "Finance". |
+| Home, "Better records make better books" | The 2 parts by their titles, with no extra logo. |
 | Home, "A finance team, without hiring one" | Deep Teal background, EquiTab logo and the Finance label, Lime ticks. |
-| Features | Deep Teal tiles with the EquiTab chip for the Finance features. |
+| Home and Features | Deep Teal tiles for the Finance features, with no EquiTab chip. |
 | Pricing | Accountancy add-on: Cream card, EquiTab logo, Deep Teal button. |
 
 Not changed yet:
