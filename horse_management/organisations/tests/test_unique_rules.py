@@ -9,6 +9,7 @@ in use somewhere.
 import datetime
 
 from django.apps import apps
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, models, transaction
 from django.test import TestCase
 from django.urls import get_resolver
@@ -33,6 +34,12 @@ INSTALL_WIDE = {
     ('messaging.ChatLink', ('platform', 'user')): 'one person has one account on each platform',
     ('messaging.LinkCode', ('code_hash',)): 'a code is found before the yard is known',
     ('billing.ChargeRequest', ('record_type', 'record_id')): 'the record is one row, in one yard',
+    # A login linked to one record. A person who is staff, a rider, a
+    # provider or an owner in 2 yards cannot be linked in both yet.
+    ('training.Rider', ('user',)): 'one login is one rider (not yet one in each yard)',
+    ('staff.StaffMember', ('user',)): 'one login is one member of staff (not yet one in each yard)',
+    ('billing.ServiceProvider', ('user',)): 'one login is one provider (not yet one in each yard)',
+    ('core.Owner', ('user',)): 'one login is one owner (not yet one in each yard)',
 }
 
 
@@ -41,6 +48,13 @@ def _unique_rules(model):
     rules = [
         (field.name,) for field in model._meta.concrete_fields
         if field.unique and not field.primary_key and not field.one_to_one
+    ]
+    # A one-to-one link to a login is a unique rule too: a row made for
+    # each person (core.DashboardPreference, before) then exists in one
+    # yard only, and the person's second yard fails.
+    rules += [
+        (field.name,) for field in model._meta.concrete_fields
+        if field.one_to_one and field.related_model is get_user_model()
     ]
     rules += [tuple(together) for together in model._meta.unique_together]
     rules += [
