@@ -403,7 +403,7 @@ class OwnerSignInLinkTests(TestCase):
         from django.contrib.auth import get_user_model
         user = get_user_model().objects.create_user(username='jane', password='pw')
         owner = Owner.objects.create(name='Jane', user=user)
-        self.assertEqual(user.owner_record, owner)
+        self.assertEqual(user.owner_records.get(), owner)
         user.delete()
         owner.refresh_from_db()
         self.assertIsNone(owner.user)

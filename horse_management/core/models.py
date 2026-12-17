@@ -131,9 +131,10 @@ class Owner(models.Model):
     # The owner's own sign-in, for the owner portal (roadmap phase 2).
     # A link alone gives no access to anything: the yard office checks
     # staff roles, and an owner user has none.
-    user = models.OneToOneField(
+    # A login is an owner once in each yard (unique_in_yard below).
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
-        related_name='owner_record',
+        related_name='owner_records',
         help_text="This owner's sign-in, for the owner portal. Gives no access to the yard office.",
     )
     notes = models.TextField(blank=True)
@@ -160,6 +161,7 @@ class Owner(models.Model):
 
     class Meta:
         ordering = ['name']
+        constraints = [unique_in_yard('user', name='owner_one_per_login_in_yard')]
 
     def __str__(self):
         return self.name

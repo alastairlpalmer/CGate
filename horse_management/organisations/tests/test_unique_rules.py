@@ -34,12 +34,6 @@ INSTALL_WIDE = {
     ('messaging.ChatLink', ('platform', 'user')): 'one person has one account on each platform',
     ('messaging.LinkCode', ('code_hash',)): 'a code is found before the yard is known',
     ('billing.ChargeRequest', ('record_type', 'record_id')): 'the record is one row, in one yard',
-    # A login linked to one record. A person who is staff, a rider, a
-    # provider or an owner in 2 yards cannot be linked in both yet.
-    ('training.Rider', ('user',)): 'one login is one rider (not yet one in each yard)',
-    ('staff.StaffMember', ('user',)): 'one login is one member of staff (not yet one in each yard)',
-    ('billing.ServiceProvider', ('user',)): 'one login is one provider (not yet one in each yard)',
-    ('core.Owner', ('user',)): 'one login is one owner (not yet one in each yard)',
 }
 
 

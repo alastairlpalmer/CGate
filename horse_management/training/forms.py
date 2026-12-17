@@ -393,7 +393,7 @@ class VenueForm(UniqueInYardFormMixin, forms.ModelForm):
         }
 
 
-class RiderForm(forms.ModelForm):
+class RiderForm(UniqueInYardFormMixin, forms.ModelForm):
     class Meta:
         model = Rider
         fields = ['staff', 'name', 'user', 'position']
@@ -414,11 +414,14 @@ class RiderForm(forms.ModelForm):
         from django.contrib.auth import get_user_model
 
         from staff.models import StaffMember
-        users = Q(is_active=True, rider__isnull=True)
-        if self.instance.user_id:
-            users |= Q(pk=self.instance.user_id)
+        # Logins that are not a rider in this yard yet. A rider in another
+        # yard can be a rider here too.
+        taken = Rider.objects.exclude(user__isnull=True)
+        if self.instance.pk:
+            taken = taken.exclude(pk=self.instance.pk)
         self.fields['user'].queryset = members(
-            get_user_model().objects.filter(users)).order_by('first_name', 'username')
+            get_user_model().objects.filter(is_active=True).exclude(pk__in=taken.values('user_id'))
+        ).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
         self.fields['user'].required = False
         # Staff (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.5): current staff

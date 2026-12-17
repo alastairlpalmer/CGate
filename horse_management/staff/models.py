@@ -68,9 +68,10 @@ class StaffMember(models.Model):
         validators=[FileExtensionValidator(allowed_extensions=IMAGE_EXTENSIONS), validate_file_size,
                     validate_file_content],
     )
-    user = models.OneToOneField(
+    # A login is a member of staff once in each yard (unique_in_yard below).
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
-        related_name='staff_member', verbose_name='Login',
+        related_name='staff_members', verbose_name='Login',
     )
     notes = models.TextField(blank=True)
 
@@ -120,6 +121,7 @@ class StaffMember(models.Model):
         ordering = ['name']
         verbose_name = 'member of staff'
         verbose_name_plural = 'staff'
+        constraints = [unique_in_yard('user', name='staffmember_one_per_login_in_yard')]
 
     def __str__(self):
         return self.name

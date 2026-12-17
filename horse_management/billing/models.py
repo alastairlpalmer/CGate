@@ -18,7 +18,7 @@ from django.db.models.functions import Lower
 from simple_history.models import HistoricalRecords
 
 from core.templatetags.ui_extras import gbp
-from organisations.fields import organisation_key
+from organisations.fields import organisation_key, unique_in_yard
 from organisations.files import YardPath
 from organisations.managers import OrgScopedManager
 
@@ -52,12 +52,13 @@ class ServiceProvider(models.Model):
     # page. Empty for providers who never sign in. Every record and charge
     # made from that page gets this provider, and every query on it is
     # scoped to this provider (docs/FARRIER_PAGE_PLAN.md, section 8).
-    user = models.OneToOneField(
+    # A login is a provider once in each yard (unique_in_yard below).
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
-        related_name='service_provider',
+        related_name='service_providers',
         help_text="The login this provider uses for their own visit page.",
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -65,6 +66,7 @@ class ServiceProvider(models.Model):
 
     class Meta:
         ordering = ['provider_type', 'name']
+        constraints = [unique_in_yard('user', name='serviceprovider_one_per_login_in_yard')]
 
     def __str__(self):
         return f"{self.name} ({self.get_provider_type_display()})"

@@ -40,6 +40,10 @@ class UniqueInYardFormMixin:
             if any(name not in self.fields or name in self._errors for name in names):
                 continue
             values = {name: getattr(self.instance, model._meta.get_field(name).attname) for name in names}
+            if any(value is None for value in values.values()):
+                # The database takes many rows with no value (NULL is never
+                # equal to NULL): a member of staff with no login.
+                continue
             rows = model._default_manager.filter(**values)
             if self.instance.pk is not None:
                 rows = rows.exclude(pk=self.instance.pk)

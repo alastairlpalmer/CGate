@@ -248,10 +248,11 @@ class QueryTests(Base):
                 horse=self.horse, date=self.today - timedelta(days=n + 1), reason=f'Visit {n}', created_by=person)
         self.assertEqual(self.count(), before)
 
-    def test_the_labels_cost_one_query(self):
+    def test_the_labels_cost_two_queries(self):
+        # The people, and the service providers of this yard.
         HorseNote.objects.create(horse=self.horse, text='One.', created_by=self.admin)
         events = [{'type': 'note', 'obj': HorseNote.objects.get()}]
-        with self.assertNumQueries(1):
+        with self.assertNumQueries(2):
             horse_record.mark_added_by(events)
         with self.assertNumQueries(0):
             horse_record.mark_added_by([{'type': 'note', 'obj': HorseNote(horse=self.horse, text='x')}])

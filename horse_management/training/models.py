@@ -519,8 +519,9 @@ class Rider(models.Model):
     organisation = organisation_key()
 
     name = models.CharField(max_length=80)
-    user = models.OneToOneField(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='rider',
+    # A login is a rider once in each yard (unique_in_yard below).
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='riders',
     )
     # A rider can be a member of staff, an owner or another person, so the
     # link is optional (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, 6.5).
@@ -535,6 +536,7 @@ class Rider(models.Model):
 
     class Meta:
         ordering = ['position', 'name']
+        constraints = [unique_in_yard('user', name='rider_one_per_login_in_yard')]
 
     def __str__(self):
         return self.name
