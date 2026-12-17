@@ -185,8 +185,8 @@ export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
 
   // always-on step tags (clickable)
   const tags = [];
-  const addTag = (id, n, title, sub, anchor, off = [0, 0], offBand = null) => {
-    const vers = { dark: stepTag(n, title, sub, true), light: stepTag(n, title, sub, false) };
+  const addTag = (id, n, title, sub, anchor, off = [0, 0], offBand = null, brand = null) => {
+    const vers = { dark: stepTag(n, title, sub, true, brand), light: stepTag(n, title, sub, false, brand) };
     const m = plane((dark ? vers.dark : vers.light).tex, 1, 1);
     m.renderOrder = 1 + tags.length; // under the cards
     const t = { id, title, anchor, off, offBand, vers, m, box: null };
@@ -300,6 +300,6 @@ export function buildStory(story, R) {
   // section tags on the island fronts; the one that is playing is lit
   story.addTag('yard', 1, 'Yard & gallops', 'Costs logged as they happen', R.tagYard);
   story.addTag('office', 2, 'Office', 'Race plans · bills in · owner updates', R.tagOffice);
-  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling);
+  story.addTag('billing', 3, 'Billing & owners', 'Bills split · owners invoiced · paid', R.tagBilling, [0, 0], null, 'equitab');
   story.setSections(Object.entries(SEC));
 }

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { clay, mesh, at, CYL, RBOX } from '../util.js';
 import { gridTexture } from '../textures.js';
-import { dashboardTexture, syncTileTexture, phoneScreenTexture, chartBaseTexture, statTexture } from '../ui.js';
+import { dashboardTexture, syncTileTexture, phoneScreenTexture, chartBaseTexture, statTexture, equitabSignTexture } from '../ui.js';
+import { EQUITAB } from '../brand.js';
 import * as P from '../props.js';
 
 // Billing island: the laptop dashboard, the accounting sync tile, the monthly chart, a phone that
@@ -85,6 +86,58 @@ export function buildBilling(ctx, pos) {
     add(isl, p, x, 0, z, FACE - 0.35 - i * 0.12);
     p.userData.J.handR.add(at(mesh(RBOX(0.075, 0.15, 0.012, 0.01, 1), clay('#0f1513', { roughness: 0.3 })), 0, -0.05, 0.05));
   });
+  // ---- EquiTab: this island is the part EquiTab does ----
+  // its sign at the front left, floating like the Xero tile
+  const sign = P.card(equitabSignTexture(), 5.0, 3.11, { depth: 0.24, radius: 0.42, color: EQUITAB.cream });
+  const signG = new THREE.Group(); signG.position.set(9.0, 2.5, 1.2); signG.rotation.y = FACE; isl.add(signG); signG.add(sign);
+  isl.add(at(mesh(CYL(1.2, 1.3, 0.16, 32), clay('#ffffff', { roughness: 0.4 })), 9.0, 0.08, 1.2));
+  signG.userData.dynamic = true;
+  updaters.push((t) => { signG.position.y = 2.5 + 0.08 * Math.sin(t * 1.1 + 1.3); });
+  // a glow round the island's edge in EquiTab's mint and lime, with a light that runs round it
+  {
+    const shape = isl.userData.shape, N = 240, OUT = 2.6;
+    const P2 = shape.getSpacedPoints(N).slice(0, N).map((p) => new THREE.Vector3(p.x, 0, -p.y));
+    const nrm = P2.map((p, i) => { const a = P2[(i - 1 + N) % N], b = P2[(i + 1) % N]; const tt = b.clone().sub(a); return new THREE.Vector3(tt.z, 0, -tt.x).normalize(); });
+    if (nrm[0].dot(P2[0]) < 0) nrm.forEach((n) => n.negate());
+    const pos = [], uv = [], idx = [];
+    for (let i = 0; i <= N; i++) {
+      const k = i % N, p = P2[k], n = nrm[k];
+      pos.push(p.x + n.x * 0.02, 0.03, p.z + n.z * 0.02, p.x + n.x * OUT, 0.03, p.z + n.z * OUT);
+      uv.push(i / N, 0, i / N, 1);
+    }
+    for (let i = 0; i < N; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    const toV = (hex) => new THREE.Color(hex);
+    const glowM = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, cA: { value: toV(EQUITAB.mint) }, cB: { value: toV(EQUITAB.lime) }, cCore: { value: toV('#1f9a68') } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform float time; uniform vec3 cA, cB, cCore; varying vec2 vUv;
+        void main(){
+          float v = vUv.y;
+          // a light that runs round the edge, twice per loop
+          float run = 0.0;
+          for (int k = 0; k < 2; k++) { float d = fract(vUv.x - time * 0.07 + float(k) * 0.5); d = min(d, 1.0 - d); run += exp(-d * d * 900.0); }
+          float pulse = 0.82 + 0.18 * sin(time * 1.6);
+          float halo = pow(1.0 - v, 1.8) * 0.85 * pulse + run * pow(1.0 - v, 1.2) * 0.6;
+          float core = smoothstep(0.07, 0.02, v);
+          vec3 col = mix(cA, cB, 0.5 + 0.5 * sin(vUv.x * 6.2832 + time * 0.4));
+          col = mix(col, cCore, core * 0.75);
+          float a = clamp(halo + core * 0.95, 0.0, 1.0);
+          gl_FragColor = vec4(col * a, a); // premultiplied: the page background is added in the last pass
+        }`,
+      transparent: true, depthWrite: false, toneMapped: false, premultipliedAlpha: true, side: THREE.DoubleSide, blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    const glow = new THREE.Mesh(geo, glowM);
+    glow.userData.noAO = true; glow.userData.dynamic = true; glow.renderOrder = 2; glow.frustumCulled = false;
+    isl.add(glow);
+    updaters.push((t) => { glowM.uniforms.time.value = t; });
+  }
+
   const top = (x, y, z) => isl.localToWorld(new THREE.Vector3(x, y, z));
   return { isl, size: { w: W, d: D }, top, tile: tileG, laptop: lap, flash, owners: OWN.map((q) => q.pos) };
 }
