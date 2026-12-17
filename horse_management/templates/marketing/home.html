@@ -57,7 +57,10 @@
             <svg data-icon="play" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
         </button>
     </div>
-    <div class="hm-l2h mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
+    {# Phones, tablets and screens without WebGL (your request of 17 December 2026): the same racing yard as a picture, with the feed bill card, in place of "Location to Horse View". A picture, not the 3D scene: no 230 KB script and no GPU work on a phone. #}
+    <div class="hm-yard-phone" role="img" aria-label="A racing yard, its office and the billing desk. A feed bill from the supplier comes into the office, ready to share across the horses.">
+        <img src="{% static_v 'marketing/yard/yard-phone.webp' %}"{% srcset 'marketing/yard/yard-phone.webp' '(min-width: 640px) 640px, 100vw' bust=True %} alt="" width="1170" height="600" fetchpriority="high">
+    </div>
 </section>
 
 {# ── Two ways we help your yard (your request of 15 December 2026): the Yard Management App and the Finances & payroll service, as two panels (titles centred and large, 17 December 2026) (_offers.html, content.OFFERS) ── #}

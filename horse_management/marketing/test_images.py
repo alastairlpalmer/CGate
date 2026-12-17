@@ -77,7 +77,6 @@ class PagesUseTheCopiesTests(TestCase):
         html = self.client.get('/about/').content.decode()
         self.assertIn('/static/marketing/about/foal-300w.webp 300w', html)
 
-    def test_home_horse_photos_have_their_copies(self):
+    def test_home_phone_yard_picture_has_its_copy(self):
         html = self.client.get('/').content.decode()
-        self.assertIn('/static/marketing/l2h/horse-500w.webp 500w', html)
-        self.assertIn('/static/marketing/l2h/horse-tall-245w.webp 245w', html)
+        self.assertIn('/static/marketing/yard/yard-phone-780w.webp', html)

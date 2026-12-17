@@ -29,7 +29,10 @@
 /* a supporting picture, not the whole screen: the words lead, and the next section starts in the first screen (your request of 17 December 2026).
    Outside the media query: a page that started with the 3D yard keeps it when the window is made narrow (it does not jump to "Location to Horse View"). */
 .yard-3d .hm-yard { position: relative; display: block; flex: none; width: 100%; height: clamp(240px, min(46vh, 26vw), 420px); max-width: 1600px; margin: 0 auto; container-type: size; }
-.yard-3d .hm-l2h { display: none; }
+.yard-3d .hm-yard-phone { display: none; }
+/* the yard as a picture where the 3D scene does not run (phones, tablets, no WebGL); top and bottom fade into the page */
+.hm-yard-phone { width: 100%; max-width: 640px; margin: 0 auto; padding: .5rem 0 2.5rem; }
+.hm-yard-phone img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 3%, #000 86%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 3%, #000 86%, transparent); }
 .hm-yard-scene { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); } /* the bottom fades into the page, as the top does */
 .hm-yard-still { position: absolute; left: 50%; top: 50%; width: auto; max-width: none; height: min(100cqh, 100cqw * .375); aspect-ratio: 1920 / 720; transform: translate(-50%, -50%); }
 .hm-yard-canvas { position: absolute; inset: 0; display: block; height: 100%; width: 100%; opacity: 0; transition: opacity .5s ease; }
