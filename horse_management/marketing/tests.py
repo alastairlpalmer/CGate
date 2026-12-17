@@ -424,12 +424,9 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(title), offers)
             self.assertIn(escape(line), offers)
         self.assertIn('Service add-on', offers)
-        # The EquiTab logo over each panel, with the name of its part: the yard app, then Finance
-        # (content.EQUITAB; docs/EQUITAB_BRAND.md).
-        from .content import EQUITAB
-        self.assertEqual(offers.count('class="of-brand"'), 2)
-        self.assertEqual(offers.count('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"'), 2)
-        self.assertLess(offers.index(escape(EQUITAB['parts']['yard'])), offers.index(escape(EQUITAB['parts']['finance'])))
+        # No logo over the panels: the header already shows EquiTab (your request of 17 December 2026).
+        self.assertNotIn('of-brand', offers)
+        self.assertNotIn('equitab-logo', offers)
         self.assertNotIn('c-gate-logo', html)
         # The diagrams are for the eye only: the title and the line say what each offer is.
         self.assertEqual(offers.count('class="of-panel" aria-hidden="true"'), 2)
@@ -1039,13 +1036,13 @@ class FeaturePageTests(TestCase):
         self.assertIn('aria-label="See Owners and owner updates working"', html)
         self.assertIn('data-part="Owner updates"', html)
         self.assertIn('<li id="accounts" class="tl-tile has-card is-featured is-equitab"', html)
-        # Accounts and tax, Invoices and Xero and the Payment portal are EquiTab's work: its logo in place of a
-        # badge (docs/EQUITAB_BRAND.md).
+        # Accounts and tax, Invoices and Xero and the Payment portal are Finance: Deep Teal, and no EquiTab
+        # chip, because the whole site is EquiTab (docs/EQUITAB_BRAND.md).
         for key in ('accounts', 'finances', 'portal'):
             tile = html[html.index(f'<li id="{key}"'):html.index('</li>', html.index(f'<li id="{key}"'))]
             self.assertIn('is-equitab', tile)
-            self.assertIn('class="tl-eq"', tile)
-            self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', tile)
+            self.assertNotIn('tl-eq', tile)
+            self.assertNotIn('eq-chip', tile)
         self.assertNotIn('Service add-on', html[html.index('<li id="accounts"'):])
         # The portal's demo: the bill, a new cost and its share, every cost, and paying by Apple Pay or
         # Direct Debit. Its back says how owners pay.

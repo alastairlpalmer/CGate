@@ -11,10 +11,9 @@ A line joins the CRM's Invoices node to the paid invoices in Finances,
 across the gap (one above the other on a phone: a short line down between
 them). Under the panels, three results, in the order the flow reaches them.
 Each panel's title is above its diagram (your request of 16 December 2026),
-large and centred, with its line right under it (17 December 2026). Over
-each title, the EquiTab logo and the name of its part (17 December 2026;
-content.EQUITAB "parts"; docs/EQUITAB_BRAND.md): the yard app over the
-CRM, Finance over Finances & payroll. The Finances panel has EquiTab's colours: its books card is Racing Green, and
+large and centred, with its line right under it (17 December 2026). No logo
+over the titles (your request of 17 December 2026): the header already
+shows EquiTab. The Finances panel has EquiTab's colours: its books card is Racing Green, and
 its ticks and pulses are Field Green.
 On a wide screen the scroll plays it: as the page scrolls the panels up
 through the window, the scroll moves the flow on or back. The section does
@@ -49,7 +48,6 @@ and the results say it in words. Words and positions: content.OFFERS.
                 {% with crm=offers.crm %}
                 <article class="of-tile is-crm">
                     <div class="of-head">
-                        <p class="of-brand">{% include "marketing/_equitab.html" with cls="of-brand-logo" %}<span class="of-part">{{ equitab.parts.yard }}</span></p>
                         <h3 class="of-title">{{ crm.title }}</h3>
                         <p class="of-line">{{ crm.line }}</p>
                     </div>
@@ -80,7 +78,6 @@ and the results say it in words. Words and positions: content.OFFERS.
                 {% with fin=offers.finances %}
                 <article class="of-tile is-fin">
                     <div class="of-head">
-                        <p class="of-brand">{% include "marketing/_equitab.html" with cls="of-brand-logo" %}<span class="of-part">{{ equitab.parts.finance }}</span></p>
                         <h3 class="of-title">{{ fin.title }} <span class="of-badge">{{ fin.badge }}</span></h3>
                         <p class="of-line">{{ fin.line }}</p>
                     </div>
