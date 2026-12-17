@@ -2302,6 +2302,9 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     # The setup checklist on the dashboard (core/setup_checklist.py): hidden
     # by an Administrator before each step is done.
     setup_checklist_hidden = models.BooleanField(default=False, db_default=False)
+    # "Import from Yardman" in the app (core/switching.py): '' by the rules,
+    # 'shown', or 'done' (the yard has moved: hidden but in Settings).
+    yardman_switch = models.CharField(max_length=10, blank=True, default='', db_default='')
     website = models.URLField(blank=True)
     vat_registration = models.CharField(
         max_length=50,

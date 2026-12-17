@@ -124,6 +124,47 @@
     </div>
     {% endif %}
 
+    {% if to_check and not plan %}
+    <div id="to-check" class="card overflow-x-auto" data-testid="yardman-import-to-check">
+        <div class="px-4 pt-3 pb-2 text-sm text-charcoal space-y-1">
+            <h2 class="section-title">Horses to check after the import</h2>
+            <p class="text-sage">Yardman did not give all the details for these horses. Open each one and correct it.</p>
+        </div>
+        <table class="w-full text-sm">
+            <tbody class="divide-y divide-light-sage border-t border-light-sage">
+            {% for horse, problems in to_check %}
+            <tr>
+                <td class="px-4 py-2 align-top"><a class="underline" href="{% url 'horse_detail' horse.pk %}">{{ horse.name }}</a></td>
+                <td class="px-4 py-2">{% for problem in problems %}{{ problem }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if not plan %}
+    <div class="card px-4 py-3 text-sm text-charcoal space-y-2" data-testid="yardman-import-visibility">
+        {% if hidden %}
+        <p>Import from Yardman is hidden on the dashboard, Horses and Owners. You find it here, in Settings, Data.</p>
+        <form method="post" action="{% url 'yardman_switch_choose' %}">
+            {% csrf_token %}
+            <input type="hidden" name="choice" value="shown">
+            <input type="hidden" name="next" value="yardman_import">
+            <button type="submit" class="btn-secondary btn-sm">Show it again</button>
+        </form>
+        {% else %}
+        <p>When you have moved to Cgate and closed Yardman, remove Import from Yardman from the dashboard, Horses and Owners. It stays in Settings, Data.{% if switch.stage == 'finish' %} It goes away by itself on {{ switch.ends|date:"j M Y" }}.{% endif %}</p>
+        <form method="post" action="{% url 'yardman_switch_choose' %}">
+            {% csrf_token %}
+            <input type="hidden" name="choice" value="done">
+            <input type="hidden" name="next" value="yardman_import">
+            <button type="submit" class="btn-secondary btn-sm" data-testid="yardman-import-finish">We have moved: remove it</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
     {% if batches %}
     <div class="card px-4 py-3 text-sm text-charcoal space-y-2" data-testid="yardman-import-batches">
         <h2 class="section-title">Earlier imports</h2>

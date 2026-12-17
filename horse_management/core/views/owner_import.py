@@ -51,7 +51,7 @@ def owner_import_page(request):
         request.session[SESSION_KEY] = {
             'file_name': file_name,
             'rows': [{'number': r.number, 'values': r.values, 'problems': r.problems, 'status': r.status}
-                     for r in rows],
+                     for r in rows],  # check() runs again before anything is saved
         }
     elif rows is not None:
         owner_import.check(rows)  # the yard may have changed since the file was read
@@ -78,12 +78,16 @@ def owner_import_save(request):
         messages.error(request, 'Upload the file again: the checked rows are not here any more.')
         return redirect('owner_import')
     batch = owner_import.save(rows, user=request.user, file_name=file_name)
+    filled = sum(1 for row in rows if row.status == 'fill')
     request.session.pop(SESSION_KEY, None)
     audit.record(
         AuditEvent.Action.OWNERS_IMPORTED, request=request,
-        detail=f'{len(batch.owner_ids)} owners from {file_name or "a file"}.',
+        detail=f'{len(batch.owner_ids)} owners from {file_name or "a file"}; {filled} filled in.',
     )
-    messages.success(request, f'{len(batch.owner_ids)} owners imported. Next: import the horses.')
+    text = f'{len(batch.owner_ids)} owners imported.'
+    if filled:
+        text += f' {filled} owners in the yard got their missing details.'
+    messages.success(request, text)
     return redirect('owner_import')
 
 

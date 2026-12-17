@@ -55,8 +55,9 @@ class Row:
     number: int
     values: dict = field(default_factory=dict)
     problems: list = field(default_factory=list)
-    status: str = 'new'  # new, in_yard, twice, problem
+    status: str = 'new'  # new, fill, in_yard, twice, problem
     note: str = ''
+    fill: dict = field(default_factory=dict)  # status 'fill': owner id, and what it adds
 
 
 def _key(text):
@@ -131,22 +132,50 @@ def _tidy(number, keys, cells):
     return row
 
 
-def check(rows):
-    """Mark each row: new, already in the yard, twice in the file."""
-    from .models import Owner
+# What a row can add to an owner that is in the yard, when the owner has
+# none (an owner from Import from Yardman has a name only).
+FILL_FIELDS = ['email', 'phone', 'address', 'invoice_email', 'account_code']
+FILL_LABELS = {'email': 'email', 'phone': 'phone', 'address': 'address',
+               'invoice_email': 'invoice email', 'account_code': 'account code'}
 
-    names = {name.lower() for name in Owner.objects.values_list('name', flat=True)}
+
+def check(rows):
+    """Mark each row: new, fills in an owner in the yard, already in the
+    yard, twice in the file."""
+    from .models import Owner
+    from .yardman_import import owner_key
+
+    by_name, by_key = {}, {}
+    for owner in Owner.objects.all():
+        by_name.setdefault(owner.name.lower(), []).append(owner)
+        by_key.setdefault(owner_key(owner.name), []).append(owner)
     emails = {email.lower() for email in Owner.objects.exclude(email='').values_list('email', flat=True)}
     seen = set()
     for row in rows:
+        row.fill = {}
         if row.status == 'problem':
             continue
+        row.status, row.note = 'new', ''
         name = row.values['name'].lower()
         email = row.values.get('email', '')
-        if name in names or (email and email in emails):
-            row.status, row.note = 'in_yard', 'Already in the yard (same name or email): left out.'
-        elif name in seen:
+        # The same name, or the same name with no "Mr" or "Mrs": that owner.
+        same = by_name.get(name) or by_key.get(owner_key(name)) or []
+        if name in seen:
             row.status, row.note = 'twice', 'The same name is on an earlier row: left out.'
+        elif len(same) == 1:
+            owner = same[0]
+            adds = {key: row.values[key] for key in FILL_FIELDS
+                    if row.values.get(key) and not getattr(owner, key)}
+            if adds.get('email') and adds['email'] in emails:
+                adds.pop('email')
+            if adds:
+                row.status, row.fill = 'fill', {'owner': owner.pk, 'values': adds}
+                row.note = (f'In the yard as {owner.name}: adds the '
+                            + ', '.join(FILL_LABELS[key] for key in adds) + '.')
+            else:
+                row.status, row.note = 'in_yard', 'Already in the yard (same name or email): left out.'
+        elif same or (email and email in emails):
+            row.status, row.note = 'in_yard', 'Already in the yard (same name or email): left out.'
         seen.add(name)
     return rows
 
@@ -158,6 +187,12 @@ def save(rows, *, user, file_name=''):
 
     made = []
     for row in check(rows):
+        if row.status == 'fill':
+            owner = Owner.objects.select_for_update().get(pk=row.fill['owner'])
+            for key, value in row.fill['values'].items():
+                setattr(owner, key, value)
+            owner.save(update_fields=[*row.fill['values'], 'updated_at'])
+            continue
         if row.status != 'new':
             continue
         owner = Owner(**row.values)
