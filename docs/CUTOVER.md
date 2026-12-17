@@ -12,6 +12,7 @@ One Railway project, four services, all built from this repo:
 |----------|--------------|--------------------------------|
 | `web`    | gunicorn + WhiteNoise, migrate on deploy | `/horse_management/railway/web.json` |
 | `worker` | `manage.py wait_for_migrations`, then `celery -A horse_management worker` | `/horse_management/railway/worker.json` |
+| `worker-slow` | The same, for the `slow` queue only (the Xero tasks). Optional: see "The slow queue" below | `/horse_management/railway/worker_slow.json` |
 | `beat`   | `manage.py wait_for_migrations`, then `celery -A horse_management beat` (django-celery-beat DB scheduler) | `/horse_management/railway/beat.json` |
 | `Redis`  | Railway Redis plugin — Celery broker | n/a |
 
@@ -28,6 +29,26 @@ Node 22, `pip install -r requirements.txt`, `npm run build:css` (Tailwind),
 Vercel it let a preview build change the production schema. The `worker`
 and `beat` services wait until that migrate is done
 (`manage.py wait_for_migrations`) before their new code starts.
+
+### The slow queue
+
+The Xero tasks (`xero_integration.tasks.*`) go to the `slow` queue
+(`CELERY_TASK_ROUTES` in settings). They wait about 1.1 s after each call
+to Xero, so one yard's sweep can take 10 minutes or more. The `worker`
+takes the queues in its variable `WORKER_QUEUES`, by default
+`celery,slow`: both, so nothing waits when there is no `worker-slow`.
+
+To give the slow tasks their own worker:
+
+1. Make a new service `worker-slow` from the same repo, set up as
+   `worker` (Root Directory `horse_management`, the same variables, and
+   `RAILPACK_CONFIG_FILE=railpack.worker.json`), with the config file
+   `/horse_management/railway/worker_slow.json`.
+2. When its log shows `slow@... ready`, set `WORKER_QUEUES=celery` on
+   `worker`. Its next start takes only the fast queue.
+
+To go back, remove `WORKER_QUEUES` from `worker` first, then remove
+`worker-slow`.
 
 ## 1. Create the project and services
 

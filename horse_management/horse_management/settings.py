@@ -731,6 +731,20 @@ CELERY_TASK_TIME_LIMIT = 30 * 60
 # losing it. Each task must then be safe to run twice: the sends claim
 # their rows first, and scheduled tasks claim their day (core/jobs.py).
 # One message at a time per worker process, so a crash returns at most one.
+# Slow tasks have their own queue, so that they do not hold up the fast
+# ones. The Xero tasks wait about 1.1 s after each call to stay under
+# Xero's limit: one yard's sweep of 500 invoices takes about 9 minutes,
+# and beat queues one sweep for each yard at the same hour. On the
+# "celery" queue they held both worker processes, and invoice emails,
+# owner updates and phone notifications waited behind them.
+# The worker takes the queues in WORKER_QUEUES (railway/worker.json):
+# both, until a second worker service takes "slow" (docs/CUTOVER.md, "The slow queue").
+CELERY_TASK_DEFAULT_QUEUE = 'celery'
+SLOW_QUEUE = 'slow'
+CELERY_TASK_ROUTES = {
+    'xero_integration.tasks.sync_xero_invoice_statuses': {'queue': SLOW_QUEUE},
+    'xero_integration.tasks.push_invoices_to_xero': {'queue': SLOW_QUEUE},
+}
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1

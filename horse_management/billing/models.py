@@ -205,7 +205,7 @@ class ExtraCharge(SoftDeleteModel):
         ]
         ordering = ['-date']
         indexes = [
-            models.Index(fields=['invoiced', 'date'], name='charge_invoiced_date'),
+            models.Index(fields=['organisation', 'invoiced', 'date'], name='charge_yard_invoiced_date'),
             models.Index(fields=['horse', 'invoiced'], name='charge_horse_invoiced'),
         ]
 
@@ -463,8 +463,8 @@ class YardCost(SoftDeleteModel):
         ]
         ordering = ['-date']
         indexes = [
-            models.Index(fields=['date', 'category'], name='yardcost_date_category'),
-            models.Index(fields=['is_recurring'], name='yardcost_recurring'),
+            models.Index(fields=['organisation', 'date', 'category'], name='yardcost_yard_date_category'),
+            models.Index(fields=['organisation', 'is_recurring'], name='yardcost_yard_recurring'),
         ]
 
     def __str__(self):
@@ -577,7 +577,7 @@ class ChargeRequest(models.Model):
                 name='chargerequest_one_waiting_per_record',
             ),
         ]
-        indexes = [models.Index(fields=['status', 'requested_at'], name='chargerequest_status')]
+        indexes = [models.Index(fields=['organisation', 'status', 'requested_at'], name='chargerequest_yard_status')]
 
     def __str__(self):
         return f"{self.horse.name} - {self.description}: £{self.amount} ({self.get_status_display()})"

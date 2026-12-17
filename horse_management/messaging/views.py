@@ -55,10 +55,29 @@ def _can_connect(user):
     return has_feature_access(user, 'settings', LEVEL_FULL)
 
 
+def _link_in_another_yard(user):
+    """The person's Telegram link at another yard, or None.
+
+    A Telegram account is linked to one yard: the bot must know which
+    yard a photo is for. A person of two yards sees here which yard
+    has it, and that a new link here moves it.
+    """
+    from organisations.context import all_organisations, current_organisation_id
+
+    with all_organisations():
+        return (
+            ChatLink._base_manager.filter(user=user, platform=Platform.TELEGRAM)
+            .exclude(organisation_id=current_organisation_id())
+            .select_related('organisation').first()
+        )
+
+
 def _page(request, **extra):
     user = request.user
+    link = ChatLink.objects.filter(user=user, platform=Platform.TELEGRAM).first()
     context = {
-        'link': ChatLink.objects.filter(user=user, platform=Platform.TELEGRAM).first(),
+        'link': link,
+        'other_link': None if link else _link_in_another_yard(user),
         'can_add_photo': capture.can_add_photo(user),
         'can_add_note': capture.can_add_note(user),
         'bot_username': settings.TELEGRAM_BOT_USERNAME,

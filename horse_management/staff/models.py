@@ -368,7 +368,7 @@ class Shift(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['staff', 'date'], name='staff_shift_one_a_day'),
         ]
-        indexes = [models.Index(fields=['date'], name='staff_shift_date')]
+        indexes = [models.Index(fields=['organisation', 'date'], name='staff_shift_yard_date')]
 
     def __str__(self):
         return f'{self.staff} {self.date}: {self.get_part_display()}'

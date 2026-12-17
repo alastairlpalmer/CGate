@@ -1,7 +1,8 @@
 {% load static %}
 {% comment %}
 The public privacy policy (core.views.legal.privacy_policy). No sign-in.
-The yard's name, address and email come from Settings → Business.
+The yard's name, address and email come from Settings → Business. A visitor
+with no yard (no sign-in) gets the platform text: each yard is the controller.
 Keep it the same as docs/DATA_RETENTION.md. When the text changes, change
 PRIVACY_LAST_UPDATED in core/views/legal.py.
 {% endcomment %}
@@ -11,7 +12,7 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Privacy policy - Cgate</title>
-    <meta name="description" content="How Cgate and {{ business.business_name }} use personal data.">
+    <meta name="description" content="How Cgate{% if business %} and {{ business.business_name }}{% else %} and the yards that use it{% endif %} use personal data.">
     {% include "registration/_auth_head.html" %}
 </head>
 <body class="font-body antialiased bg-parchment text-charcoal">
@@ -25,11 +26,18 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
 
         <section>
             <h2>1. Who we are</h2>
+            {% if business %}
             <p>Cgate is the yard management app that {{ business.business_name }} uses to run its livery yard. It holds records about horses, their owners, the yard's staff and the people who work for the yard, such as farriers.</p>
             <p>{{ business.business_name }} is the data controller for the personal data in Cgate. This means we decide how and why the data is used.</p>
             {% if business.address %}<p>Address: {{ business.address|linebreaksbr }}</p>{% endif %}
             {% if business.email %}<p>Email: <a href="mailto:{{ business.email }}">{{ business.email }}</a></p>{% endif %}
             {% if business.phone %}<p>Telephone: {{ business.phone }}</p>{% endif %}
+            {% else %}
+            <p>Cgate is a yard management app. Many livery yards use it to run their yards. Each yard keeps records about horses, their owners, the yard's staff and the people who work for the yard, such as farriers.</p>
+            <p>Each yard is the data controller for the personal data that it keeps in Cgate. This means the yard decides how and why its data is used. In this policy, "we" means the yard that holds your data. Cgate keeps and processes the data for each yard, and keeps the data of each yard apart from the data of other yards.</p>
+            <p>The name and contact details of your yard are on its invoices and emails, and in Cgate when you sign in.</p>
+            {% if support_email %}<p>If you do not know which yard holds your data, email Cgate at <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>{% endif %}
+            {% endif %}
         </section>
 
         <section>
@@ -263,7 +271,7 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
                 <li>get your data in a portable format;</li>
                 <li>unsubscribe from reminder emails at any time.</li>
             </ul>
-            <p>To use any of these rights, contact us{% if business.email %} at <a href="mailto:{{ business.email }}">{{ business.email }}</a>{% else %} with the details on your invoice{% endif %}. We will reply within one month.</p>
+            <p>To use any of these rights, contact {% if business %}us{% else %}your yard{% endif %}{% if business.email %} at <a href="mailto:{{ business.email }}">{{ business.email }}</a>{% else %} with the details on your invoice{% endif %}. We will reply within one month.</p>
             <p>If you are not happy with how we use your data, you can complain to the Information Commissioner's Office (ICO): <a href="https://ico.org.uk/make-a-complaint/" rel="noopener">ico.org.uk/make-a-complaint</a>, telephone 0303 123 1113.</p>
         </section>
 

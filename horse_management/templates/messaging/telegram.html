@@ -54,7 +54,7 @@
             <p class="text-xs text-charcoal font-mono break-all select-all" data-testid="telegram-start-command">{{ start_command }}</p>
             <p class="text-xs text-sage">Do not give this link to a different person. It links their Telegram to your account.</p>
             {% elif link %}
-            <p class="text-sm text-charcoal" data-testid="telegram-linked"><strong>Linked.</strong>{% if link.display_name %} Telegram account: {{ link.display_name }}.{% endif %}</p>
+            <p class="text-sm text-charcoal" data-testid="telegram-linked"><strong>Linked.</strong>{% if link.display_name %} Telegram account: {{ link.display_name }}.{% endif %}{% if current_yard %} Photos and notes go to {{ current_yard }}.{% endif %}</p>
             <p class="text-sm text-sage">Linked on {{ link.linked_at|date:"j M Y" }}. {% if link.last_used_at %}Last used {{ link.last_used_at|date:"j M Y" }}.{% else %}Not used yet.{% endif %}</p>
             <a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener noreferrer" class="btn-secondary btn-sm">Open the chat</a>
             {# Notifications in the chat (messaging/notify.py): the "On your phone" topics of the profile. #}
@@ -74,7 +74,12 @@
                 <button type="submit" class="btn-secondary btn-sm text-error-red border-error-red/30 hover:bg-error-red-50">Remove the link</button>
             </form>
             {% else %}
+            {% if other_link %}
+            <p class="text-sm text-charcoal" data-testid="telegram-linked-elsewhere"><strong>Linked to {{ other_link.organisation.name }}.</strong> Your Telegram account is linked to one yard at a time. Photos and notes that you send go to {{ other_link.organisation.name }}.</p>
+            <p class="text-sm text-sage">Get a link here to move it to this yard. Then Telegram stops working for {{ other_link.organisation.name }}.</p>
+            {% else %}
             <p class="text-sm text-charcoal"><strong>Not linked.</strong></p>
+            {% endif %}
             <p class="text-sm text-sage">You need the Telegram app on your phone. The link tells Cgate that your Telegram account is you.</p>
             <form method="post" action="{% url 'telegram_account' %}">
                 {% csrf_token %}

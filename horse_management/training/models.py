@@ -212,7 +212,7 @@ class Activity(models.Model):
         ]
         indexes = [
             models.Index(fields=['horse', '-date'], name='activity_horse_date'),
-            models.Index(fields=['date', 'status'], name='activity_date_status'),
+            models.Index(fields=['organisation', 'date', 'status'], name='activity_yard_date_status'),
         ]
 
     def __str__(self):
@@ -464,7 +464,7 @@ class LotDay(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['lot', 'date'], name='lotday_one_per_lot_per_date'),
         ]
-        indexes = [models.Index(fields=['date'], name='lotday_date')]
+        indexes = [models.Index(fields=['organisation', 'date'], name='lotday_yard_date')]
 
     def __str__(self):
         return f"{self.lot} · {self.date:%d %b %Y}"

@@ -206,7 +206,7 @@ class Vaccination(AddedBy):
         ordering = ['-date_given']
         indexes = [
             models.Index(fields=['horse', 'next_due_date'], name='vax_horse_nextdue'),
-            models.Index(fields=['next_due_date'], name='vax_nextdue'),
+            models.Index(fields=['organisation', 'next_due_date'], name='vax_yard_nextdue'),
         ]
 
     def __str__(self):
@@ -464,7 +464,7 @@ class FarrierVisit(AddedBy):
         ordering = ['-date']
         indexes = [
             models.Index(fields=['horse', 'next_due_date'], name='farrier_horse_nextdue'),
-            models.Index(fields=['next_due_date'], name='farrier_nextdue'),
+            models.Index(fields=['organisation', 'next_due_date'], name='farrier_yard_nextdue'),
         ]
 
     def __str__(self):
@@ -621,7 +621,7 @@ class WormingTreatment(AddedBy):
         ordering = ['-date']
         indexes = [
             models.Index(fields=['horse', 'next_due_date'], name='worming_horse_nextdue'),
-            models.Index(fields=['next_due_date'], name='worming_nextdue'),
+            models.Index(fields=['organisation', 'next_due_date'], name='worming_yard_nextdue'),
         ]
 
     def __str__(self):
