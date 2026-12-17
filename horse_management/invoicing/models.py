@@ -123,9 +123,9 @@ class Invoice(models.Model):
             models.Index(fields=['owner', 'status'], name='invoice_owner_status'),
             # The list's default order, the overdue/aged-debtor/reminder
             # filters, and the finances months (a full scan at 2,600 rows).
-            models.Index(fields=['created_at'], name='invoice_created'),
-            models.Index(fields=['status', 'due_date'], name='invoice_status_due'),
-            models.Index(fields=['period_end'], name='invoice_period_end'),
+            models.Index(fields=['organisation', 'created_at'], name='invoice_yard_created'),
+            models.Index(fields=['organisation', 'status', 'due_date'], name='invoice_yard_status_due'),
+            models.Index(fields=['organisation', 'period_end'], name='invoice_yard_period_end'),
         ]
 
     def __str__(self):
@@ -620,7 +620,7 @@ class Payment(models.Model):
         ]
         ordering = ['-date', '-created_at']
         # Reconciliation, finances and the money widget filter by date.
-        indexes = [models.Index(fields=['date'], name='payment_date')]
+        indexes = [models.Index(fields=['organisation', 'date'], name='payment_yard_date')]
 
     def __str__(self):
         return f"£{self.amount} against {self.invoice.invoice_number} on {self.date}"

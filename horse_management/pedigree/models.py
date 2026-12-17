@@ -69,7 +69,7 @@ class PedigreeHorse(models.Model):
 
     class Meta:
         ordering = ['name', 'country', 'year_of_birth']
-        indexes = [models.Index(fields=['name_key', 'country'])]
+        indexes = [models.Index(fields=['organisation', 'name_key', 'country'], name='pedigree_yard_name_country')]
 
     def __str__(self):
         return self.label

@@ -362,6 +362,26 @@ class AccountPageTests(TestCase):
         capture.link_account(Platform.TELEGRAM, 501, 'Sam', code)
         self.assertContains(self.client.get(self.url), 'Linked.')
 
+    def test_a_person_of_two_yards_sees_which_yard_has_the_link(self):
+        from organisations.context import organisation_context
+        from organisations.middleware import SESSION_KEY
+        from organisations.models import Organisation
+        from organisations.roles import set_role
+        from organisations.tests.test_choose_yard import administrator_of
+
+        yard_a = Organisation.objects.default()
+        yard_b = Organisation.objects.create(name='Barton Yard', slug='barton')
+        set_role(self.user, administrator_of(yard_b))
+        with organisation_context(yard_a):
+            ChatLink.objects.create(user=self.user, platform=Platform.TELEGRAM, external_id='501')
+        self.assertContains(self.client.get(self.url), f'Photos and notes go to {yard_a.name}.')
+        session = self.client.session
+        session[SESSION_KEY] = yard_b.pk
+        session.save()
+        response = self.client.get(self.url)
+        self.assertContains(response, f'Linked to {yard_a.name}.')
+        self.assertNotContains(response, 'Not linked.')
+
     def test_unlink_only_your_own(self):
         other = ChatLink.objects.create(user=make_admin('jo'), platform=Platform.TELEGRAM, external_id='900')
         ChatLink.objects.create(user=self.user, platform=Platform.TELEGRAM, external_id='501')

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK"
+  },
+  "deploy": {
+    "startCommand": "python manage.py wait_for_migrations && celery -A horse_management worker --loglevel=info --concurrency=1 -Q slow -n slow@%h",
+    "restartPolicyType": "ALWAYS"
+  }
+}

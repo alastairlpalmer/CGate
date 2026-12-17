@@ -1809,7 +1809,7 @@ class Placement(AddedBy):
             models.Index(fields=['horse', 'end_date'], name='placement_horse_enddate'),
             models.Index(fields=['horse', 'location', 'end_date'], name='placement_horse_loc_end'),
             models.Index(fields=['horse', 'owner', 'end_date'], name='placement_horse_owner_end'),
-            models.Index(fields=['end_date'], name='placement_enddate_solo'),
+            models.Index(fields=['organisation', 'end_date'], name='placement_yard_enddate'),
             # Location detail / capacity / emptiness checks all filter
             # location + open placement; the horse-led indexes can't serve them.
             models.Index(fields=['location', 'end_date'], name='placement_loc_enddate'),
@@ -2695,7 +2695,7 @@ class Document(SoftDeleteModel):
     class Meta:
         ordering = ['-uploaded_at']
         # Expiry reminders and the dashboard filter on it.
-        indexes = [models.Index(fields=['expiry_date'], name='document_expiry')]
+        indexes = [models.Index(fields=['organisation', 'expiry_date'], name='document_yard_expiry')]
 
     def __str__(self):
         attached_to = self.horse or self.owner

@@ -189,7 +189,7 @@ class OwnerUpdate(models.Model):
                            | (Q(owner__isnull=True, horse__isnull=False) & ~Q(kind__in=['note', 'news']))),
                 name='owner_update_horse_or_owner_by_kind'),
         ]
-        indexes = [models.Index(fields=['status', 'horse'], name='owner_update_status_horse')]
+        indexes = [models.Index(fields=['organisation', 'status', 'horse'], name='owner_update_yard_status')]
 
     def __str__(self):
         if self.horse_id:
