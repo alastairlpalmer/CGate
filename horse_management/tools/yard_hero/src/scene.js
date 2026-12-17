@@ -335,23 +335,27 @@ export function createYard(canvas, opts = {}) {
   // A computer that draws a frame in 400 ms or more (WebGL with no graphics chip) blocks the page,
   // and lower quality does not save it: after 4 such frames in a row, stop (yard:slow).
   // One long frame alone is a pause, a hidden tab or the first frames (shaders), so it does not count.
-  let slow = 0, crawl = 0, lastT = performance.now();
-  const born = lastT;
+  // The first 3 s after the first frame do not count (shaders and textures still go to the GPU).
+  // A laptop that only draws 20 to 25 frames a second keeps playing at a lower quality: the scene
+  // stops only when a frame takes 90 ms or more on average at the lowest quality.
+  let slow = 0, crawl = 0, lastT = performance.now(), avg = 16;
+  let born = lastT;
   const stopSlow = () => { playing = false; dirty = true; canvas.dispatchEvent(new CustomEvent('yard:slow', { bubbles: true })); };
   const adapt = () => {
     const now = performance.now(), dt = now - lastT; lastT = now;
-    if (now - born < 1500) return;
+    if (now - born < 3000) return;
     if (dt > 400) { crawl += 1; if (crawl >= 4) { crawl = 0; stopSlow(); } return; }
     crawl = 0;
     // a slow frame counts more when it is slower (a 200 ms frame counts 5)
-    slow = dt > 38 ? slow + Math.min(Math.floor(dt / 38), 8) : Math.max(0, slow - 1);
+    avg += (dt - avg) * 0.1;
+    slow = dt > 50 ? slow + Math.min(Math.floor(dt / 50), 8) : Math.max(0, slow - 1);
     if (slow > 45) {
       slow = 0;
       if (post.gtao && post.gtao.enabled) post.gtao.enabled = false;
       else if (renderer.shadowMap.enabled && sun.shadow.mapSize.x > 2048) { sun.shadow.mapSize.set(2048, 2048); sun.shadow.map?.dispose(); sun.shadow.map = null; }
       else if (prNow > 1.01) { prNow = Math.max(1, prNow - 0.25); renderer.setPixelRatio(prNow); post.composer.setPixelRatio(prNow); post.setSize(W, H); story.setFrame(frame, prNow); }
-      // still slow at the lowest quality (no graphics chip): stop on this frame, so the page stays quick (yard:slow)
-      else stopSlow();
+      // still very slow at the lowest quality: stop on this frame, so the page stays quick (yard:slow)
+      else if (avg > 90) stopSlow();
     }
   };
 
@@ -400,7 +404,19 @@ export function createYard(canvas, opts = {}) {
     if (playing && fixedT === null) { simT += dt; storyT += dt * speed; }
     if (playing || dirty || tween || (opts.orbit && controls.enabled)) { step(); if (playing) adapt(); }
   };
-  if (opts.static) step(); else loop();
+  // Start: send the shaders to the GPU first (in parallel where the browser can), then draw the
+  // first frame and start the clocks there, so the story starts at its beginning when the scene shows.
+  let firstDone;
+  const firstFrame = new Promise((r) => { firstDone = r; });
+  const begin = () => {
+    if (!running) return;
+    step();
+    clock.getDelta(); lastT = born = performance.now();
+    firstDone();
+    if (!opts.static) loop();
+  };
+  const warm = renderer.compileAsync ? renderer.compileAsync(scene, camera).catch(() => null) : Promise.resolve();
+  Promise.race([warm, new Promise((r) => setTimeout(r, 1500))]).then(begin);
 
   const setTheme = (name) => {
     if (name === 'light') name = 'white';
@@ -411,7 +427,7 @@ export function createYard(canvas, opts = {}) {
   };
 
   return {
-    renderer, scene, camera, controls, post, story,
+    renderer, scene, camera, controls, post, story, firstFrame,
     setView, setTheme, step,
     setTime(t) { fixedT = t; storyT = t; step(); },
     setSpeed(v) { speed = Math.max(0.25, Math.min(3, +v || 1)); dirty = true; },
