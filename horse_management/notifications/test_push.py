@@ -39,6 +39,7 @@ from .models import (
     PushKey,
     PushSettings,
     PushSubscription,
+    PushSummarySent,
 )
 from .test_centre import CentreTestBase, _invoice
 
@@ -680,7 +681,7 @@ class SummaryTests(PushTestBase):
         with self.assertLogs('core.encryption', level='ERROR'), self.assertRaises(push.KeyUnreadable):
             self._run(hour=7)
         self.assertEqual(self.sent(), [])
-        self.assertIsNone(PushSettings.objects.filter(user=self.groom).values_list('last_summary_on', flat=True).first())
+        self.assertFalse(PushSummarySent._base_manager.exists())
         self.assertEqual(PushSubscription.objects.count(), 1)
 
     def test_the_summary_comes_at_the_persons_hour(self):
@@ -774,6 +775,74 @@ class SummaryTests(PushTestBase):
         name = 'notifications.tasks.send_push_summaries'
         self.assertIn(name, settings.HOURLY_SCHEDULED_TASKS)
         self.assertIn(name, {entry['task'] for entry in settings.CELERY_BEAT_SCHEDULE.values()})
+
+
+class SummaryInEachYardTests(PushTestBase):
+    """The task runs once for each yard (organisations/background.py).
+    Each copy is for the people of its yard, and claims the day for each
+    of them in its yard only."""
+
+    _at = SummaryTests._at
+    _run = SummaryTests._run
+
+    def setUp(self):
+        super().setUp()
+        from organisations.models import Organisation
+
+        self.horse = self._arrive()
+        Placement.objects.filter(horse=self.horse).update(expected_departure=timezone.localdate())
+        self._device(self.groom)
+
+        self.yard_a = Organisation.objects.default()
+        self.yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+
+    def _run_in(self, yard, hour=7):
+        from organisations.context import organisation_context
+
+        with organisation_context(yard):
+            return self._run(hour=hour)
+
+    def test_another_yard_does_not_take_the_day_of_a_person_who_is_not_its_member(self):
+        # Yard B runs first. The groom is not a member of yard B.
+        self._run_in(self.yard_b)
+        self.post.assert_not_called()
+        self.assertFalse(PushSummarySent._base_manager.exists())
+        # The groom's own yard still sends the summary.
+        self._run_in(self.yard_a)
+        self.assertEqual(self.post.call_count, 1)
+
+    def test_a_person_in_two_yards_gets_the_summary_of_each_yard(self):
+        from core.models import Horse, Location, Owner, RateType
+        from organisations.context import organisation_context
+        from organisations.roles import set_role
+        from organisations.tests.test_choose_yard import administrator_of
+
+        set_role(self.groom, administrator_of(self.yard_b))
+        with organisation_context(self.yard_b):
+            horse = Horse.objects.create(name='Bo')
+            Placement.objects.create(
+                horse=horse, owner=Owner.objects.create(name='Sam Hart'),
+                location=Location.objects.create(site='Barton', name='Low Field'),
+                rate_type=RateType.objects.create(name='Grass', daily_rate=Decimal('5.00')),
+                start_date=timezone.localdate() - timedelta(days=30),
+                expected_departure=timezone.localdate(),
+            )
+        self._run_in(self.yard_a)
+        self._run_in(self.yard_b)
+        self.assertEqual([request['message']['body'] for request in self.sent()], ['Ida', 'Bo'])
+        # One a day in each yard.
+        self._run_in(self.yard_a, hour=8)
+        self._run_in(self.yard_b, hour=8)
+        self.assertEqual(self.post.call_count, 2)
+
+    def test_old_claims_are_purged(self):
+        from organisations.context import all_organisations
+
+        self._run_in(self.yard_a)
+        self.assertEqual(PushSummarySent._base_manager.count(), 1)
+        with all_organisations():
+            centre.purge_old(now=timezone.now() + timedelta(days=centre.KEEP_SUMMARY_CLAIM_DAYS + 1))
+        self.assertFalse(PushSummarySent._base_manager.exists())
 
 
 # ── The views ────────────────────────────────────────────────────────────────

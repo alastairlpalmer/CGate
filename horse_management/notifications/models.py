@@ -146,7 +146,8 @@ class PushSettings(models.Model):
     # no quiet hours.
     quiet_from = models.PositiveSmallIntegerField(null=True, blank=True)
     quiet_to = models.PositiveSmallIntegerField(null=True, blank=True)
-    # The day of the last summary, so there is one a day.
+    # Not used since the summary is kept for each yard (PushSummarySent).
+    # Kept so that the code of before can still run during a deploy.
     last_summary_on = models.DateField(null=True, blank=True)
 
     def __str__(self):
@@ -160,6 +161,29 @@ class PushSettings(models.Model):
         if start < end:
             return start <= hour < end
         return hour >= start or hour < end
+
+
+class PushSummarySent(models.Model):
+    """One person had the day's summary of one yard's work on their phone.
+
+    The claim of the summary (notifications.tasks.send_push_summaries).
+    The summary is the work of one yard, and the task runs once for each
+    yard, so the claim is for each person in each yard: a person who
+    works at two yards gets the summary of each yard. The nightly purge
+    removes old rows (notifications.centre.purge_old).
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    day = models.DateField()
+
+    class Meta:
+        constraints = [unique_in_yard('user', 'day', name='push_summary_once_a_day_in_yard')]
+
+    def __str__(self):
+        return f'Summary of {self.day} for {self.user}'
 
 
 class PushSubscription(models.Model):

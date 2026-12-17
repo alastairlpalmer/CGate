@@ -261,6 +261,27 @@ class HealthCheckTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()['checks']['scheduled_tasks'], 'failed')
 
+    def test_a_failed_run_of_a_paused_yard_does_not_fail_the_check(self):
+        # A suspended or closed yard runs no tasks, so its last failed run
+        # stays its newest one. It must not keep /_health/ at 503.
+        from organisations.models import Organisation
+
+        paused = Organisation.objects.create(name='Paused', slug='paused', status=Organisation.Status.SUSPENDED)
+        now = timezone.now()
+        ScheduledRun.objects.create(
+            task_name=CHECK_STATUS, run_key='2026-01-01', task_id='x',
+            status=ScheduledRun.Status.SUCCESS, finished_at=now - timedelta(hours=2),
+        )
+        ScheduledRun.objects.create(
+            organisation=paused, task_name=CHECK_STATUS, run_key='2026-01-01', task_id='y',
+            status=ScheduledRun.Status.FAILED, finished_at=now - timedelta(hours=1),
+        )
+        self.assertEqual(self.client.get('/_health/').json()['checks']['scheduled_tasks'], 'ok')
+        # The same failure counts again when the yard is open again.
+        paused.status = Organisation.Status.ACTIVE
+        paused.save(update_fields=['status'])
+        self.assertEqual(self.client.get('/_health/').json()['checks']['scheduled_tasks'], 'failed')
+
     @override_settings(BACKUP_ENABLED=False)
     def test_backups_off_shows_disabled(self):
         response = self.client.get('/_health/')

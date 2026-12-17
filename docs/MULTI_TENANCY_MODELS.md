@@ -138,6 +138,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `messaging` | `LinkCode` | Added 11 Dec 2026. Found by the base manager, as `ChatLink`. |
 | `messaging` | `Capture` | Added 11 Dec 2026. |
 | `notifications` | `Notification` | A notification is about one yard's horse, invoice or job. |
+| `notifications` | `PushSummarySent` | Added 17 Dec 2026. The claim of one person's daily phone summary in one yard: the summary is one yard's work, so a person in two yards gets one from each. |
 | `owner_updates` | `RaceEntry` |  |
 | `owner_updates` | `OwnerUpdate` |  |
 | `owner_updates` | `OwnerLink` |  |
