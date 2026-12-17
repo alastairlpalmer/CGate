@@ -10,7 +10,8 @@ a title and one line under it:
 A line joins the CRM's Invoices node to the paid invoices in Finances,
 across the gap (one above the other on a phone: a short line down between
 them). Under the panels, three results, in the order the flow reaches them.
-Each panel's title is above its diagram (your request of 16 December 2026).
+Each panel's title is above its diagram (your request of 16 December 2026),
+large and centred, with its line right under it (17 December 2026).
 On a wide screen the scroll plays it: as the page scrolls the panels up
 through the window, the scroll moves the flow on or back. The section does
 not stay in place (your request of 16 December 2026; js/marketing.js). Elsewhere, on hover or keyboard
@@ -43,7 +44,10 @@ and the results say it in words. Words and positions: content.OFFERS.
             <div class="of-grid" style="--bridge-y: {{ offers.bridge_y }}">
                 {% with crm=offers.crm %}
                 <article class="of-tile is-crm">
-                    <h3 class="of-title">{{ crm.title }}</h3>
+                    <div class="of-head">
+                        <h3 class="of-title">{{ crm.title }}</h3>
+                        <p class="of-line">{{ crm.line }}</p>
+                    </div>
                     <div class="of-panel" aria-hidden="true">
                         <svg class="of-lines" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
                             {% for node in crm.nodes %}<path class="of-wire" d="{{ node.path }}"/>{% endfor %}
@@ -63,7 +67,6 @@ and the results say it in words. Words and positions: content.OFFERS.
                         </p>
                         {% endfor %}
                     </div>
-                    <p class="of-line">{{ crm.line }}</p>
                     <a href="{% url 'marketing:features' %}" class="of-link mk-link">{{ crm.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
                 </article>
                 {% endwith %}
@@ -71,7 +74,10 @@ and the results say it in words. Words and positions: content.OFFERS.
                 <div class="of-bridge" aria-hidden="true"><i class="of-bridge-line"></i><i class="of-bridge-dot"></i><span class="of-bridge-ic">{% include "marketing/_icon.html" with name="arrow" cls="h-full w-full" %}</span></div>
                 {% with fin=offers.finances %}
                 <article class="of-tile is-fin">
-                    <h3 class="of-title">{{ fin.title }} <span class="of-badge">{{ fin.badge }}</span></h3>
+                    <div class="of-head">
+                        <h3 class="of-title">{{ fin.title }} <span class="of-badge">{{ fin.badge }}</span></h3>
+                        <p class="of-line">{{ fin.line }}</p>
+                    </div>
                     <div class="of-panel" aria-hidden="true">
                         <svg class="of-lines" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
                             <path class="of-wire is-bridge" d="{{ fin.in }}"/>
@@ -98,7 +104,6 @@ and the results say it in words. Words and positions: content.OFFERS.
                         </p>
                         {% endfor %}
                     </div>
-                    <p class="of-line">{{ fin.line }}</p>
                     <a href="{% url 'marketing:contact' %}?topic=finances" class="of-link mk-link">{{ fin.link }} {% include "marketing/_icon.html" with name="arrow" cls="h-4 w-4" %}</a>
                 </article>
                 {% endwith %}
