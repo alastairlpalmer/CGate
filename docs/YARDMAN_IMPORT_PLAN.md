@@ -108,3 +108,13 @@ section 5.
 - `core.YardmanImport`: the batch (migration).
 - Tests: `core/tests/test_yardman_import.py`, with small made-up files in
   each Yardman format.
+
+## 8. Where it shows, and when it goes (added 17 December 2026)
+
+`core/switching.py`. For Administrators only.
+
+| Stage | When | Where |
+|---|---|---|
+| Start | No import yet, and the yard is new: in its trial, or no horses yet. | Dashboard card "Moving from Yardman?" (Import from Yardman, We do not use Yardman). Horses, Add menu, "Import from Yardman". Owners, button "Import from Yardman". |
+| Finish | An import in the last 60 days. | Dashboard card "Finish the move from Yardman": check the horses Yardman left unclear, add owner emails (Import owners fills them in), send the first invoices, Finish. The same Horses and Owners entries. |
+| Gone | Finish, "We do not use Yardman" or "We have moved: remove it", or 60 days after the import. An established yard that never imported never sees it. | Settings, Data, "Import from Yardman": Open, and Show again. |
