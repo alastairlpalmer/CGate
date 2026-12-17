@@ -2539,10 +2539,14 @@ class DashboardPreference(models.Model):
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    user = models.OneToOneField(
+    # One row for each person in each yard: a person in 2 yards has a
+    # layout in each. (A one-to-one link to the user, before, let a person
+    # have a row in one yard only: the dashboard and Settings of their
+    # second yard failed.)
+    user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='dashboard_preference',
+        related_name='dashboard_preferences',
     )
     # {"attention": {"visible": True, "order": 0}, ...}
     layout = models.JSONField(default=dict, blank=True)
@@ -2555,6 +2559,9 @@ class DashboardPreference(models.Model):
         related_name='pinned_by',
     )
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [unique_in_yard('user', name='dashboardpreference_one_per_user_in_yard')]
 
     def __str__(self):
         return f"DashboardPreference for {self.user}"

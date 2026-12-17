@@ -8,7 +8,7 @@ from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
 from core import audit, mfa
-from core.models import AuditEvent, BusinessSettings, Owner, Role
+from core.models import AuditEvent, BusinessSettings, DashboardPreference, Owner, Role
 from core.roles_testutils import administrator_role, make_admin, viewer_role
 from organisations.context import (
     all_organisations,
@@ -102,6 +102,18 @@ class SwitcherTests(YardTestCase):
         self.client.post(reverse('switch_yard'), {'organisation': self.yard_a.pk})
         self.client.post(reverse('switch_yard'), {'organisation': yard_c.pk})
         self.assertEqual(self.client.session[SESSION_KEY], self.yard_a.pk)
+
+    def test_the_dashboard_and_settings_open_in_each_yard(self):
+        # Each yard keeps its own dashboard layout for the person. Before,
+        # the layout row of the first yard blocked a row in the second, and
+        # the second yard's dashboard and Settings failed.
+        for yard in (self.yard_a, self.yard_b):
+            self.client.post(reverse('switch_yard'), {'organisation': yard.pk})
+            self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)
+            self.assertEqual(self.client.get(reverse('app_settings')).status_code, 200)
+        self.assertEqual(
+            DashboardPreference._base_manager.filter(user=self.ann).count(), 2,
+        )
 
     def test_the_menu_offers_the_other_yards_only(self):
         request = RequestFactory().get('/')
