@@ -288,9 +288,9 @@ export function buildStory(story, R) {
 
   // 2. office: the race plan; a supplier bill comes in; an owner update goes out
   // band: in a short, wide canvas the office and billing cards stack at the right, the yard costs at the left
-  story.add({ id: 'plan', cards: [racePlanCard()], anchor: V(R.board), off: [-81, -204], band: { x: 'right', y: 'top', edge: 1690 }, t: [10.6, 15.2] });
+  story.add({ id: 'plan', cards: [racePlanCard()], anchor: V(R.board), off: [-81, -204], band: { x: 'right', y: 'top', edge: 1690 }, t: [10.6, 14.9] });
   // the bill comes in as the race plan goes, so the two never cover each other at the right
-  story.add({ id: 'bill', cards: [billCard(0), billCard(1)], anchor: V(R.billPort), off: [185, -101], band: { x: 'right', y: 'bottom' }, t: [14.6, 19.4], travel: { curve: R.supplyCurve, t0: 14.8, t1: 16.6, off0: [0, -50] }, swap: [[17.2, 1]] });
+  story.add({ id: 'bill', cards: [billCard(0), billCard(1)], anchor: V(R.billPort), off: [185, -101], band: { x: 'right', y: 'bottom' }, t: [15.3, 19.6], travel: { curve: R.supplyCurve, t0: 15.4, t1: 17.1, off0: [0, -50] }, swap: [[17.7, 1]] });
   story.add({ id: 'update', cards: [updateCard()], anchor: V(R.ownersMid), off: [119, -115], band: { x: 'right', y: 'top', edge: 1690 }, t: [18.8, 22.6], travel: { curve: R.updateCurve, t0: 18.9, t1: 20.9, off0: [0, -54] } });
 
   // 3. billing: the bill is split, invoices go to the owners, they pay, the books sync
