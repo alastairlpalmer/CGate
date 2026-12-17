@@ -24,11 +24,25 @@ person can change both before each print.
                 {% include "includes/form_field.html" with field=form.sheet help="On A4, cut along the lines." %}
             </div>
             {% include "includes/form_field.html" with field=form.show_qr %}
+            <div class="space-y-3 border-t border-light-sage pt-3">
+                <p class="text-sm text-gray-600">When a person with no login scans the code:</p>
+                {% include "includes/form_field.html" with field=form.guest_page %}
+                {% include "includes/form_field.html" with field=form.guest_photo %}
+            </div>
         </div>
         <div class="form-footer">
             <a href="{% url 'app_settings' %}#set-door-tags" class="btn-secondary">Cancel</a>
             <button type="submit" class="btn-primary">Save</button>
         </div>
     </form>
+
+    {% if form.instance.show_qr %}
+    <form method="post" action="{% url 'racing:door_tags_new_codes' %}" class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          onsubmit="return confirm('Make new QR codes for all horses? The codes on the printed tags will stop working.')">
+        {% csrf_token %}
+        <p class="text-sm text-gray-600">New QR codes for all horses. The codes on the printed tags stop working, so print all the tags again.</p>
+        <button type="submit" class="btn-secondary" data-testid="new-qr-codes">New codes for all horses</button>
+    </form>
+    {% endif %}
 </div>
 {% endblock %}

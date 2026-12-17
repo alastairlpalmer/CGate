@@ -37,6 +37,8 @@
 /* The public marketing pages have their own stylesheet (marketing.input.css),
    so the app does not download their styles. */
 @source not "../../templates/marketing";
+/* The page for visitors of a door tag's QR code: marketing.css. */
+@source not "../../templates/tag_scan";
 /* Classes built at runtime, which the scan cannot see (was `safelist`) */
 @source inline("bg-info-blue text-info-blue border-l-info-blue bg-saddle text-saddle border-l-saddle bg-error-red text-error-red border-l-error-red bg-sand text-sand border-l-sand bg-sage bg-forest");
 

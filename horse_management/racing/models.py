@@ -198,8 +198,19 @@ class DoorTagSettings(OneRowForEachYard, models.Model):
     )
     show_qr = models.BooleanField(
         default=False, verbose_name='QR code',
-        help_text="A QR code that opens the horse's page in the app. Only on tags 100 mm high "
-                  "or more: A6, C6, DL and A5.",
+        help_text="A QR code on each tag. Your staff scan it to open the horse's page in the app. "
+                  "Only on tags 100 mm high or more: A6, C6, DL and A5.",
+    )
+    # What a person with no login sees when they scan the code
+    # (docs/DOOR_TAG_QR_PLAN.md, section 5).
+    guest_page = models.BooleanField(
+        default=True, verbose_name='Page for visitors',
+        help_text="A visitor who scans the code (a vet, a farrier, a buyer) sees the facts on the tag "
+                  "and can call the yard. Off: they see only the yard's name and phone.",
+    )
+    guest_photo = models.BooleanField(
+        default=False, verbose_name="Horse's photo for visitors",
+        help_text="Show the horse's profile photo on the page for visitors.",
     )
     # The last print of many tags (a barn, the horses ticked on a list, or
     # all the horses). The January reminder stops when there is one this year.

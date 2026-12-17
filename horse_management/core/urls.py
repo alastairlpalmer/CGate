@@ -10,6 +10,7 @@ from marketing import views as marketing_views
 
 from . import views
 from .views import exports as export_views
+from .views import tag_scan
 
 urlpatterns = [
     # Dashboard
@@ -42,6 +43,9 @@ urlpatterns = [
     path('horses/new-arrival/check/', views.new_arrival_check, name='horse_new_arrival_check'),
     path('horses/identity-check/', views.horse_identity_check, name='horse_identity_check'),
     path('horses/<int:pk>/', views.HorseDetailView.as_view(), name='horse_detail'),
+    # The QR code on a door tag (docs/DOOR_TAG_QR_PLAN.md): no sign-in.
+    path('t/<str:key>/', tag_scan.horse_scan, name='horse_scan'),
+    path('t/<str:key>/photo/', tag_scan.horse_scan_photo, name='horse_scan_photo'),
     path('horses/<int:pk>/edit/', views.HorseUpdateView.as_view(), name='horse_update'),
     path('horses/<int:pk>/quick-edit/', views.horse_quick_edit, name='horse_quick_edit'),
     path('horses/<int:pk>/quick-view/', views.horse_quick_view, name='horse_quick_view'),

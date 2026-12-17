@@ -99,5 +99,15 @@ The form is not boosted: "Save and open PDF" gives a PDF, in a new tab.
         </div>
     </form>
 
+    {% if can_new_code %}
+    {% comment %} A lost or copied tag: a new key stops the old code (racing.views.door_tag_new_code). {% endcomment %}
+    <form method="post" action="{% url 'racing:door_tag_new_code' horse.pk %}" class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          onsubmit="return confirm('Make a new QR code? The code on the printed tag will stop working.')">
+        {% csrf_token %}
+        <p class="text-sm text-gray-600">Tag lost or copied? Make a new QR code. The old code stops working.</p>
+        <button type="submit" class="btn-secondary" data-testid="new-qr-code">New QR code</button>
+    </form>
+    {% endif %}
+
 </div>
 {% endblock %}

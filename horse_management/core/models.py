@@ -2876,6 +2876,33 @@ class HorseNote(models.Model):
         return (user.get_full_name() or user.username) if user else ''
 
 
+def new_tag_key():
+    """12 random bytes: 16 characters, short enough for a small QR code."""
+    import secrets
+
+    return secrets.token_urlsafe(12)
+
+
+class HorseTagLink(models.Model):
+    """The secret of a horse's QR code: the address ``/t/<key>/``.
+
+    The door tag's QR code holds this address, not the horse's id
+    (docs/DOOR_TAG_QR_PLAN.md). A scan by a person of the yard opens the
+    horse page; anybody else gets the guest page. A new key (a lost tag)
+    stops the old code. One for each horse, made at the first print.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    horse = models.OneToOneField(Horse, on_delete=models.CASCADE, related_name='tag_link')
+    key = models.CharField(max_length=32, unique=True, default=new_tag_key, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.horse} · QR code"
+
+
 class HorsePhoto(SoftDeleteModel):
     """A quick-add photo on a horse's record: condition shots, markings,
     injuries, arrival/check-in snaps.

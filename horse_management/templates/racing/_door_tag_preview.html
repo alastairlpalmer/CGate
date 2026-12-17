@@ -44,7 +44,13 @@ with no id, so that the copies do not share one.
         </div>
 
         <div class="relative shrink-0 border-t border-[#C9CFD4]" style="height: 25cqh; margin: 0 5cqh; padding-top: 3.2cqh;">
-            {% if tag.qr %}<div class="absolute right-0" style="bottom: 4cqh; width: 17cqh; height: 17cqh;" data-testid="tag-qr">{% qr_svg content.qr_url %}</div>{% endif %}
+            {% if tag.qr %}
+            {% comment %} The EquiTab code (racing/qr_brand.py): the measures are door_tag_pdf's QR, QR_BOTTOM, CAPTION_LINE and CAPTION. {% endcomment %}
+            <div class="absolute right-0" style="bottom: 4.6cqh; width: 17cqh; height: 17cqh;" data-testid="tag-qr">{% qr_svg content.qr_url %}</div>
+            <div class="absolute right-0 flex items-end justify-center font-bold whitespace-nowrap" style="color: #0D3B2E; bottom: 1.1cqh; width: 17cqh; height: 2.6cqh; font-size: 2.4cqh; gap: 0.35em;" data-testid="tag-qr-caption">
+                <span class="block" style="height: 0.95em;">{% qr_mark_svg %}</span><span>Scan me</span>
+            </div>
+            {% endif %}
             <p class="font-bold text-[#5F6B76]" style="font-size: 3.3cqh; margin-bottom: 1.4cqh;">NOTES</p>
             {% if tag.notes %}
             <div style="font-size: 4.6cqh; line-height: 1.22;" data-testid="tag-notes">

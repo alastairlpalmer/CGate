@@ -10,6 +10,8 @@
 @source "../../templates/help/articles";
 /* The racing page shows the app's door tag preview (marketing/demo.py, door_tag). */
 @source "../../templates/racing/_door_tag_preview.html";
+/* The page for visitors of a door tag's QR code (core/views/tag_scan.py). */
+@source "../../templates/tag_scan";
 
 /* The C-GATE brand fonts (brand pack, 05_Typography; SIL Open Font
    License, static/fonts/OFL-*.txt): Jost for headings, Inter for text.

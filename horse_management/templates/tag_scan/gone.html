@@ -1,0 +1,14 @@
+{% extends 'tag_scan/_base.html' %}
+{% comment %} A wrong key, or a code that the yard replaced (core.views.tag_scan.horse_scan). {% endcomment %}
+
+{% block title %}This code no longer works - EquiTab{% endblock %}
+
+{% block content %}
+<header class="bg-equitab px-5 pb-7 pt-8 text-equitab-cream">
+    <h1 class="font-heading text-2xl font-semibold leading-tight" data-testid="tag-gone">This code no longer works</h1>
+    <p class="mt-2 text-sm text-equitab-mint">The yard made a new code for this horse, or the horse left the yard.</p>
+</header>
+<div class="px-5 py-6 text-base text-[#0A1410]/80">
+    <p>Ask the yard for help, or scan the new tag on the door.</p>
+</div>
+{% endblock %}

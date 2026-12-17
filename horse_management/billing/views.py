@@ -21,6 +21,7 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.utils.functional import cached_property
+from django.utils.http import urlencode
 from django.views.generic import CreateView, DeleteView, FormView, ListView, UpdateView
 
 from core import audit
@@ -32,7 +33,7 @@ from .forms import (
     ChargeRequestApproveForm, ChargeRequestForm, ChargeRequestRefuseForm, ExtraChargeForm, FeedOutForm,
     FeedStockForm, FeedTypeForm, MultiHorseChargeForm, ServiceProviderForm, YardCostForm,
 )
-from . import charge_requests
+from . import charge_requests, quick_log
 from .models import ChargeRequest, ExtraCharge, FeedOut, FeedStock, FeedType, ServiceProvider, YardCost
 from core.templatetags.ui_extras import gbp
 
@@ -100,7 +101,6 @@ def charge_margin(request):
     ticked charges. The rules are in ``billing.margin``.
     """
     from django.utils.dateparse import parse_date
-    from django.utils.http import urlencode
 
     from . import margin
 
@@ -182,8 +182,9 @@ class ChargeRequestCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated and charge_requests.can_bill(request.user):
             url = reverse('charge_create')
-            horse_id = request.GET.get('horse', '')
-            return redirect(f'{url}?horse={horse_id}' if horse_id.isdigit() else url)
+            # Keep the horse and the service (the Quick log card).
+            query = {key: request.GET[key] for key in ('horse', 'service') if request.GET.get(key, '').isdigit()}
+            return redirect(f'{url}?{urlencode(query)}' if query else url)
         return super().dispatch(request, *args, **kwargs)
 
     def get_popup_submit_label(self):
@@ -195,6 +196,7 @@ class ChargeRequestCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
         horse_id = self.request.GET.get('horse', '')
         if horse_id.isdigit():
             initial['horse'] = horse_id
+        initial.update(quick_log.initial_for(self.request))
         return initial
 
     def form_valid(self, form):
@@ -400,6 +402,8 @@ class ExtraChargeCreateView(PopupFormMixin, FeatureAccessMixin, CreateView):
     def get_initial(self):
         initial = super().get_initial()
         initial['date'] = timezone.localdate()
+        # A service of the Quick log card (billing/quick_log.py).
+        initial.update(quick_log.initial_for(self.request))
         horse_id = self.request.GET.get('horse', '')
         if not horse_id.isdigit():
             return initial

@@ -1,0 +1,70 @@
+{% extends 'tag_scan/_base.html' %}
+{% load racing_tags %}
+{% comment %}
+The page for a visitor who scans a door tag (core.views.tag_scan.guest_context):
+the facts on the tag, and a button to call the yard. Never the owners.
+``full`` off (the yard turned the page off, racing is off, or the horse
+left): the yard's name and phone only.
+{% endcomment %}
+
+{% block title %}{% if full %}{{ name }} - {% endif %}{{ business.business_name }}{% endblock %}
+
+{% block content %}
+<header class="bg-equitab px-5 pb-6 pt-7 text-equitab-cream">
+    <p class="text-xs font-semibold uppercase tracking-[0.14em] text-equitab-mint" data-testid="tag-yard-name">{{ business.business_name }}</p>
+    {% if full %}
+    <h1 class="mt-2 font-heading text-[2rem] font-semibold uppercase leading-none tracking-[0.02em]" data-testid="tag-guest-name">{{ name }}</h1>
+    {% if box %}<p class="mt-3"><span class="inline-flex items-center rounded-full bg-equitab-lime px-3 py-1 text-sm font-bold text-equitab" data-testid="tag-guest-box">{{ box }}</span></p>{% endif %}
+    {% elif gone %}
+    <h1 class="mt-2 font-heading text-2xl font-semibold leading-tight" data-testid="tag-guest-gone">This horse is no longer at {{ business.business_name }}</h1>
+    {% else %}
+    <h1 class="mt-2 font-heading text-2xl font-semibold leading-tight">A horse at {{ business.business_name }}</h1>
+    {% endif %}
+</header>
+{% if full and strip %}
+<div class="flex h-2" aria-hidden="true">{% for colour in strip %}<span class="flex-1" style="background: {{ colour }};"></span>{% endfor %}</div>
+{% endif %}
+
+<div class="space-y-3 px-4 py-5">
+    {% if full %}
+    {% if photo %}
+    <img src="{% url 'horse_scan_photo' key %}" alt="{{ name }}" class="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm" data-testid="tag-guest-photo">
+    {% endif %}
+
+    {% if silks or facts %}
+    <section class="rounded-2xl bg-white p-4 shadow-sm">
+        {% if silks %}
+        <div class="flex items-center gap-4{% if facts %} mb-4 border-b border-equitab-cream pb-4{% endif %}">
+            <div class="h-16 w-16 shrink-0">{% silks_svg silks %}</div>
+            <div>
+                <p class="text-xs font-semibold uppercase tracking-[0.1em] text-equitab-field">Racing colours</p>
+                {% if colours_words %}<p class="mt-0.5 text-base" data-testid="tag-guest-colours">{{ colours_words }}</p>{% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% if facts %}
+        <dl class="space-y-3" data-testid="tag-guest-facts">
+            {% for title, text in facts %}
+            <div>
+                <dt class="text-xs font-semibold uppercase tracking-[0.1em] text-equitab-field">{{ title }}</dt>
+                <dd class="mt-0.5 text-base">{{ text }}</dd>
+            </div>
+            {% endfor %}
+        </dl>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    {% if notes %}
+    <section class="rounded-2xl border-l-4 border-equitab-lime bg-white p-4 shadow-sm" data-testid="tag-guest-notes">
+        <h2 class="text-xs font-semibold uppercase tracking-[0.1em] text-equitab-field">On the door</h2>
+        <p class="mt-1 whitespace-pre-line text-base">{{ notes }}</p>
+    </section>
+    {% endif %}
+    {% else %}
+    <p class="px-1 text-base text-[#0A1410]/80">To ask about this horse, call the yard.</p>
+    {% endif %}
+
+    {% include 'tag_scan/_call.html' %}
+</div>
+{% endblock %}

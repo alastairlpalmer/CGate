@@ -131,12 +131,17 @@ class DoorTagSettingsForm(forms.ModelForm):
 
     class Meta:
         model = DoorTagSettings
-        fields = ['size', 'sheet', 'show_qr']
-        labels = {'size': 'Size', 'sheet': 'Paper', 'show_qr': 'Show a QR code'}
+        fields = ['size', 'sheet', 'show_qr', 'guest_page', 'guest_photo']
+        labels = {
+            'size': 'Size', 'sheet': 'Paper', 'show_qr': 'Show a QR code',
+            'guest_page': 'Show a page to visitors', 'guest_photo': "Show the horse's photo to visitors",
+        }
         widgets = {
             'size': forms.Select(attrs={'class': 'form-select'}),
             'sheet': forms.Select(attrs={'class': 'form-select'}),
             'show_qr': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+            'guest_page': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+            'guest_photo': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
         }
 
 

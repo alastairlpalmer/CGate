@@ -1,0 +1,30 @@
+{% comment %}
+The Quick log card (billing/quick_log.py): after a scan of the door
+tag's QR code (?scan=1). Each service opens the charge pop-up with the
+horse and the service filled in: Save logs it. A person who may only
+request charges sends a request to the Office.
+Context: horse, quick_log ({services, url, verb}).
+{% endcomment %}
+<section class="card" data-testid="quick-log-card" aria-labelledby="quick-log-title">
+    <div class="section-header">
+        <h2 id="quick-log-title" class="section-title">Quick log for {{ horse.name }}</h2>
+        <a href="{% url 'horse_detail' horse.pk %}" class="text-sm text-sage" aria-label="Close Quick log">Close</a>
+    </div>
+    <div class="px-4 py-3 space-y-3">
+        {% if quick_log.services %}
+        <div class="grid grid-cols-2 gap-2">
+            {% for item in quick_log.services %}
+            <a href="{{ quick_log.url }}?horse={{ horse.pk }}&amp;service={{ item.pk }}" hx-get="{{ quick_log.url }}?horse={{ horse.pk }}&amp;service={{ item.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="{{ quick_log.verb }}: {{ item.name }} for {{ horse.name }}" class="btn-secondary justify-center text-center" data-testid="quick-log-service">{{ item.name }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+        <div class="flex flex-wrap gap-2">
+            {% if quick_log.url %}
+            <a href="{{ quick_log.url }}?horse={{ horse.pk }}" hx-get="{{ quick_log.url }}?horse={{ horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="{% if quick_log.verb == 'Request' %}Request charge{% else %}Other charge{% endif %} for {{ horse.name }}" class="btn-secondary" data-testid="quick-log-other">{% if quick_log.verb == 'Request' %}Request charge{% else %}Other charge{% endif %}</a>
+            {% endif %}
+            <a href="#diary-text" class="btn-secondary" data-testid="quick-log-note">Add note</a>
+        </div>
+    </div>
+</section>

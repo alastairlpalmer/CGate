@@ -1210,6 +1210,13 @@ CLIENT_IP_PROXY_COUNT = env.int('CLIENT_IP_PROXY_COUNT', default=1)
 FARRIER_QR_LIMIT_PER_IP = env.int('FARRIER_QR_LIMIT_PER_IP', default=20)
 FARRIER_QR_LIMIT_WINDOW = 15 * 60
 
+# The QR code on a door tag (docs/DOOR_TAG_QR_PLAN.md): wrong keys, and
+# pages for visitors, from one address in each window. A yard's own
+# people are not counted.
+TAG_SCAN_WRONG_LIMIT_PER_IP = env.int('TAG_SCAN_WRONG_LIMIT_PER_IP', default=20)
+TAG_SCAN_GUEST_LIMIT_PER_IP = env.int('TAG_SCAN_GUEST_LIMIT_PER_IP', default=120)
+TAG_SCAN_LIMIT_WINDOW = 15 * 60
+
 # Invitation links for new users (Settings → Users → Add user, password
 # left blank). Longer than a reset link, because a new starter may not
 # read the email the same day.
