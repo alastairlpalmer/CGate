@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     atomic = False
 
     dependencies = [
-        ("core", "0098_yard_first_indexes"),
+        ("core", "0099_yard_first_indexes"),
         ("invoicing", "0020_unique_rules_in_yard"),
         ("organisations", "0007_demo_yard"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),

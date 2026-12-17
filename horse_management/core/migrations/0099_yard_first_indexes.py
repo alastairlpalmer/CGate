@@ -12,7 +12,7 @@ class Migration(migrations.Migration):
     atomic = False
 
     dependencies = [
-        ("core", "0097_merge_0096_one_per_login_in_yard_0096_yardman_import"),
+        ("core", "0098_yardman_switch"),
         ("organisations", "0007_demo_yard"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]

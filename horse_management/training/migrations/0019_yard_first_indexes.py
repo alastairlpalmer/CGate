@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("billing", "0036_yard_first_indexes"),
-        ("core", "0098_yard_first_indexes"),
+        ("core", "0099_yard_first_indexes"),
         ("organisations", "0007_demo_yard"),
         ("training", "0018_one_per_login_in_yard"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
