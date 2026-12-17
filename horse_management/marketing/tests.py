@@ -774,7 +774,7 @@ class PricingTests(TestCase):
         self.assertIsNone(quote_from_spec('plan=core'))
 
     def test_the_page_shows_three_columns_then_the_compare_table(self):
-        from .content import COMPARE, INCLUDED
+        from .content import COMPARE, INCLUDED, SETUP
 
         html = self.client.get(reverse('marketing:pricing')).content.decode()
         for name in ('Basic', 'Pro', 'Accountancy add-on'):
@@ -800,6 +800,17 @@ class PricingTests(TestCase):
             self.assertIn(escape(name), html)
         for item in INCLUDED:
             self.assertIn(escape(item), html)
+        # Getting set up: the yard app's four points, then Finance's four (content.SETUP).
+        self.assertIn('>Getting set up</h2>', html)
+        yard = html.index('id="setup-yard"')
+        finance = html.index('id="setup-finance"')
+        self.assertLess(yard, finance)
+        self.assertLess(finance, html.index('Compare Basic and Pro'))
+        for part, start, end in (('yard', yard, finance), ('finance', finance, html.index('compare-title'))):
+            self.assertEqual(len(SETUP[part]['points']), 4)
+            for title, text in SETUP[part]['points']:
+                self.assertIn(escape(title), html[start:end])
+                self.assertIn(escape(text), html[start:end])
         for worry in ('Can we try it first?', 'How does billing work?', 'How do you count horses?',
                       'What is the difference between Basic and Pro?', 'What is the Accountancy add-on?',
                       'Do you charge for each member of staff?'):
