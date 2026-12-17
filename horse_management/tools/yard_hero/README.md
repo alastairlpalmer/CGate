@@ -44,6 +44,11 @@ The deploy does not run this build. This folder has its own `package.json`, so t
   Phones and tablets do not download it and keep the "Location to horse" demo.
 - The page head preloads `yard.js` on a big screen, and `static/js/home_yard.js` adds it as soon as the page is parsed (it does not wait for every image).
 - The scene sends its shaders to the GPU first, draws its first frame, and then fades in (0.5 s) and plays the story from the start.
+  The shaders are made for the composer's render target (`post.warm()` in `src/post.js`). Made for the screen, they are other programs,
+  and the first frame then makes them again, one after the other (this cost about 0.3 to 0.7 s at the start).
+  All pictures (the cards, the tags) go to the GPU before the first frame and after each new screen size (`sendTextures`),
+  so a card does not make its frame stutter when it first shows.
+- The page head also preloads the still picture, so the hero is not empty while the scene loads.
   Until the scene is ready, the page shows the still picture `static/marketing/yard/yard-still.webp`.
 - If the scene cannot start (`yard:error`), the still picture stays.
 - If the computer is too slow, the scene stops on its current frame (`yard:slow`), so the page stays quick. The Play button starts it again.
@@ -55,7 +60,7 @@ The deploy does not run this build. This folder has its own `package.json`, so t
   It lowers the pixel ratio only when frames stay slow (about 32 ms or more on average), and it goes back up when frames are fast again for 4 s.
 - Load speed: in a band there is no AO pass, and the clean style paints no ground textures.
   This halves the work for each frame (about 1,950 draw calls in place of 3,780). The scene sets performance marks
-  `yard:boot`, `yard:build`, `yard:built`, `yard:baked` and `yard:first-frame`, so you can measure the start in the browser's performance panel.
+  `yard:boot`, `yard:build`, `yard:built`, `yard:baked`, `yard:compiled` and `yard:first-frame`, so you can measure the start in the browser's performance panel.
 - People who ask for reduced motion get one still moment with cards (23.8 s: bill split and owner invoices). The Play button starts it.
 
 Canvas options on the home page:
