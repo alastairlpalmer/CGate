@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CG, TILE } from './palette.js';
-import { EQUITAB, equitabMark } from './brand.js';
+import { EQUITAB, equitabMark, equitabLogo } from './brand.js';
 
 // Flat UI pictures drawn on canvases: laptop and phone screens, invoices, notification cards,
 // the accounting-sync tile, the whiteboard. All data here is sample data.
@@ -208,6 +208,17 @@ export function syncTileTexture() {
   g.fillStyle = CG.meadow; g.beginPath(); g.arc(W / 2 - 132, 500, 13, 0, 7); g.fill();
   txt(g, 'Connected', W / 2 - 108, 513, { size: 38, weight: 600, color: C.green });
   txt(g, 'Synced 2 min ago', W / 2, 572, { size: 32, weight: 500, color: C.mute, align: 'center' });
+  return tex(c);
+}
+
+// the EquiTab sign on the billing island: its logo on its cream, and what it does
+export function equitabSignTexture() {
+  const W = 900, H = 560;
+  const [c, g] = cv(W, H);
+  g.fillStyle = EQUITAB.cream; rr(g, 0, 0, W, H, 70); g.fill();
+  const lh = 300, lw = lh * EQUITAB.logoW / EQUITAB.logoH;
+  if (equitabLogo.complete && equitabLogo.naturalWidth) g.drawImage(equitabLogo, (W - lw) / 2, 60, lw, lh);
+  txt(g, 'Billing · books · tax', W / 2, 452, { size: 50, weight: 600, color: EQUITAB.green, align: 'center', font: `"Inter Tight", ${FONT_B}` });
   return tex(c);
 }
 
@@ -571,9 +582,11 @@ export function syncCard() {
 }
 
 // numbered section tag: a Deep Teal pill with a gold number (an ivory pill on the teal page)
-export function stepTag(n, title, sub, dark = true) {
+// brand: 'equitab' adds the EquiTab badge after the title (the part EquiTab does)
+export function stepTag(n, title, sub, dark = true, brand = null) {
   const [, m] = cv(2, 2); m.font = `600 15px ${FONT_H}`; const tw = m.measureText(title).width; m.font = `500 12px ${FONT_B}`; const sw = m.measureText(sub).width;
-  const w = Math.ceil(Math.max(tw, sw) + 76), h = 52;
+  const bw = brand === 'equitab' ? equitabBadge(m, -1000, -1000, { h: 18 }) + 8 : 0;
+  const w = Math.ceil(Math.max(tw + bw, sw) + 76), h = 52;
   return uiPicture(w, h, (g, S) => {
   g.shadowColor = dark ? 'rgba(30,74,76,0.30)' : 'rgba(10,30,31,0.30)'; g.shadowBlur = 18 * S; g.shadowOffsetY = 7 * S;
   g.fillStyle = dark ? CG.teal : CG.ivory; rr(g, 0, 0, w, h, h / 2); g.fill();
@@ -581,6 +594,7 @@ export function stepTag(n, title, sub, dark = true) {
   g.fillStyle = dark ? CG.gold : CG.teal; g.beginPath(); g.arc(26, 26, 14.5, 0, 7); g.fill();
   txt(g, String(n), 26, 31.2, { size: 14, weight: 700, color: dark ? CG.teal : CG.gold, align: 'center', font: FONT_H });
   txt(g, title, 51, 23.5, { size: 15, weight: 600, color: dark ? '#ffffff' : CG.teal, font: FONT_H });
+  if (bw) { g.font = `600 15px ${FONT_H}`; equitabBadge(g, 51 + g.measureText(title).width + bw, 18.5, { h: 18 }); }
   txt(g, sub, 51, 40, { size: 12, weight: 500, color: dark ? 'rgba(255,255,255,0.74)' : K.mute });
   });
 }

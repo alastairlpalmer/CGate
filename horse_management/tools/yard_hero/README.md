@@ -17,7 +17,7 @@ All names and amounts in the scene are sample data.
 | `src/ui.js` | How each card and screen is drawn (the same tile style as the Features page). |
 | `src/palette.js` | The C-Gate colours and the feature tile colours. Change colours here. |
 | `src/style.js` | The clean product style: flat matte colours in place of painted textures, calmer colours (the teals stay the accent), the lawn, gallop and yard colours. `data-style="detail"` turns it off on a test page. |
-| `src/brand.js` | EquiTab's horse mark, for the EquiTab badge on the cards of the steps EquiTab does (owner invoices, payment, Xero). |
+| `src/brand.js` | EquiTab's horse mark and logo: the EquiTab badge on the cards and on tag 3, and the EquiTab sign on the billing island. The billing island (the part EquiTab does) also has a mint and lime glow round its edge (`sections/billing.js`). |
 | `src/sections/` | The office, supplier, billing and racing islands, and the flows. |
 | `build.mjs` | Builds `static/marketing/yard/yard.js`. |
 
