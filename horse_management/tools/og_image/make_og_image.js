@@ -34,14 +34,14 @@ const PAGES = [
     { out: 'og/office.jpg', title: 'Owners, invoices and charges', line: 'Invoices in one click, sent to each owner and to Xero.', shot: 'office.jpg' },
     { out: 'og/xero-for-livery-yards.jpg', title: 'Xero for livery yards', line: 'Invoices to Xero in one click. Payments matched back each night.', shot: 'office.jpg' },
     { out: 'og/livery-yard-invoicing.jpg', title: 'Livery yard invoicing', line: 'Monthly invoices from your records, in one click.', shot: 'charges.jpg' },
-    { out: 'og/how-to-choose-livery-yard-software.jpg', title: 'How to choose livery yard software', line: '10 checks for UK yards, and when Cgate is not the right choice.', shot: 'horses.jpg' },
+    { out: 'og/how-to-choose-livery-yard-software.jpg', title: 'How to choose livery yard software', line: '10 checks for UK yards, and when EquiTab is not the right choice.', shot: 'horses.jpg' },
     { out: 'og/livery-yard-spreadsheet.jpg', title: 'A spreadsheet or livery yard software?', line: 'Compare the two, task by task.', shot: 'office.jpg' },
     { out: 'og/racing-yard-software.jpg', title: 'Racing yard software', line: 'Your barns, stables and owners, in one place.', shot: 'office.jpg' },
     { out: 'og/horse-owner-updates.jpg', title: 'Horse owner updates', line: 'Drafted each week. Your word and photos. Every owner.', shot: 'office.jpg' },
     { out: 'og/horse-co-ownership-billing.jpg', title: 'Billing co-owners of a horse', line: 'Livery and extras split by share. Every penny billed.', shot: 'office.jpg' },
     { out: 'og/your-data.jpg', title: 'Your data', line: 'Backed up every night. A login for each person. Yours to export.' },
     { out: 'og/polo-yard-software.jpg', title: 'Polo yard software', line: 'Your ponies, fields and patrons, in one place.', shot: 'locations.jpg' },
-    { out: 'og/help-centre.jpg', title: 'Cgate help centre', line: 'Step-by-step guides for you and your team.' },
+    { out: 'og/help-centre.jpg', title: 'EquiTab help centre', line: 'Step-by-step guides for you and your team.' },
 ];
 const MAX_BYTES = 150 * 1024;
 

@@ -1,9 +1,9 @@
 {% extends "marketing/base.html" %}
 {% load marketing_search %}
-{% block title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
-{% block og_title %}Pricing: livery yard software from {{ from_price }} a month | Cgate{% endblock %}
-{% block description %}Cgate pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
-{% block og_description %}Cgate pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
+{% block title %}Pricing: livery yard software from {{ from_price }} a month | EquiTab{% endblock %}
+{% block og_title %}Pricing: livery yard software from {{ from_price }} a month | EquiTab{% endblock %}
+{% block description %}EquiTab pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
+{% block og_description %}EquiTab pricing: Basic runs the yard and Pro runs the office too, each a price for each horse a month, from {{ from_price }}. Add our Accountancy service to either. Plus VAT.{% endblock %}
 {% block structured_data %}{% faq_json_ld faq %}{% endblock %}
 {% block content %}
 {% include "marketing/_page_intro.html" with title="Pay for each horse, and only for what you use" intro="Basic runs the yard. Pro runs the yard and the office. Add our Accountancy team to either, and we keep your books. Prices are plus VAT." %}
@@ -37,7 +37,7 @@ every yard gets (content.INCLUDED) and a table that compares Basic and Pro
             </article>
             {% endfor %}
 
-            {# The Accountancy add-on is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): Cream, Field Green ticks, EquiTab's logo over a Deep Teal button (Cgate's teal, kept in EquiTab's palette). The logo is at the foot, so the three titles stay in line. #}
+            {# The Accountancy add-on is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md): Cream, Field Green ticks, EquiTab's logo over a Deep Teal button (EquiTab's teal, kept in EquiTab's palette). The logo is at the foot, so the three titles stay in line. #}
             <article class="flex flex-col rounded-xl border border-equitab/15 bg-equitab-cream p-5 sm:p-7" aria-labelledby="plan-{{ accountancy.key }}">
                 <h3 id="plan-{{ accountancy.key }}" class="font-heading text-xl font-semibold text-charcoal sm:text-2xl">{{ accountancy.name }}</h3>
                 <p class="mt-2 leading-relaxed text-charcoal-light md:min-h-[5.25rem]">{{ accountancy.line }}</p>
@@ -57,7 +57,7 @@ every yard gets (content.INCLUDED) and a table that compares Basic and Pro
                     <li class="flex items-start gap-2.5">{% include "marketing/_icon.html" with name="check" cls="mt-1 h-4 w-4 shrink-0 text-equitab-field" %}{{ point }}</li>
                     {% endfor %}
                 </ul>
-                <p class="mt-auto mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-equitab/15 pt-4">{% include "marketing/_equitab.html" with cls="h-6 w-auto" %}<span class="text-sm text-charcoal-light">{{ equitab.by }}</span></p>
+                <p class="mt-auto mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-equitab/15 pt-4">{% include "marketing/_equitab.html" with cls="h-6 w-auto" %}<span class="text-sm text-charcoal-light">{{ equitab.parts.finance }}</span></p>
                 <a href="{% url 'marketing:contact' %}?plan={{ accountancy.key }}&amp;topic=finances" class="mk-btn bg-equitab-teal text-equitab-cream hover:bg-forest-light">Ask about finances</a>
             </article>
         </div>

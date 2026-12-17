@@ -76,7 +76,7 @@ class SiteOnTests(TestCase):
         html = self.client.get('/').content.decode()
         self.assertIn('The horse CRM for your yard: manage quicker, get paid faster', html)
         self.assertIn('A horse CRM for your whole yard', html)
-        self.assertIn('Cgate keeps every horse, owner, job and bill in one place, and does the admin from the '
+        self.assertIn('EquiTab keeps every horse, owner, job and bill in one place, and does the admin from the '
                       'records.', html)
         self.assertIn('data-crm-toggle', html)
         reel = html[html.index('data-crm-reel="tasks"'):]
@@ -122,11 +122,11 @@ class SiteOnTests(TestCase):
         self.assertNotIn('£', section[:section.index('class="fyp-phone"')])
         self.assertIn('js/finance_year.js', html)
         # It is EquiTab's work (docs/EQUITAB_BRAND.md): EquiTab's colours, its Cream logo and the line that says it
-        # is Cgate's over the heading, and its horse mark on the owner's bill.
+        # is EquiTab's over the heading, and its horse mark on the owner's bill.
         from .content import EQUITAB
         self.assertIn('class="hm-teal is-equitab', html[html.index('id="finances"') - 60:html.index('id="finances"') + 60])
         self.assertIn('brand/equitab/equitab-logo-horizontal-reverse.svg" alt="EquiTab"', section)
-        self.assertIn(escape(EQUITAB['by']), section)
+        self.assertIn(escape(EQUITAB['parts']['finance']), section)
         self.assertLess(section.index('equitab-logo-horizontal-reverse.svg'), section.index(escape(FINANCES['heading'])))
         self.assertIn('brand/equitab/equitab-mark.svg#mark', phone)
 
@@ -193,7 +193,7 @@ class SiteOnTests(TestCase):
         from .content import CONTACT_SUPPORT
 
         page = self.client.get('/contact/').content.decode()
-        self.assertIn('We make the move to Cgate easy', page)
+        self.assertIn('We make the move to EquiTab easy', page)
         for _icon, title, _line in CONTACT_SUPPORT:
             self.assertIn(title, page)
         self.assertNotIn('What happens next', page)
@@ -312,7 +312,7 @@ class SiteOnTests(TestCase):
             self.assertIn(f'alt="{escape(alt)}"', html)
         self.assertNotIn('<figcaption', html)
         # Live numbers from our own yard: an empty yard has none above 0, so the section is not shown.
-        self.assertNotIn('Live from our own yard on Cgate', html)
+        self.assertNotIn('Live from our own yard on EquiTab', html)
         self.assertNotIn('_page_intro', html)
         # The menu marks it, and Home links to it.
         self.assertRegex(html, r'href="/about/"[^>]*aria-current="page"')
@@ -326,7 +326,7 @@ class SiteOnTests(TestCase):
             self.assertIn(f'id="{key}"', html)
         # Racing yards (13 December 2026): the hero links to their page, and no demo shows Training as out.
         # The hero's racing yards link and 'We set you up' line came off on 17 December 2026 (kept in a comment).
-        self.assertNotIn('Run a racing yard? See your barns and owners in Cgate', html)
+        self.assertNotIn('Run a racing yard? See your barns and owners in EquiTab', html)
         self.assertNotIn('We set you up and move your data in ·', html)
         self.assertNotIn('lot board', html.lower())
         self.assertIn('2 owner updates to send', html)
@@ -424,11 +424,13 @@ class SiteOnTests(TestCase):
             self.assertIn(escape(title), offers)
             self.assertIn(escape(line), offers)
         self.assertIn('Service add-on', offers)
-        # Each product's logo over its own panel: Cgate over the CRM, EquiTab over Finances (docs/EQUITAB_BRAND.md).
+        # The EquiTab logo over each panel, with the name of its part: the yard app, then Finance
+        # (content.EQUITAB; docs/EQUITAB_BRAND.md).
+        from .content import EQUITAB
         self.assertEqual(offers.count('class="of-brand"'), 2)
-        self.assertIn('brand/c-gate-logo.svg', offers)
-        self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', offers)
-        self.assertLess(offers.index('c-gate-logo.svg'), offers.index('equitab-logo-horizontal.svg'))
+        self.assertEqual(offers.count('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"'), 2)
+        self.assertLess(offers.index(escape(EQUITAB['parts']['yard'])), offers.index(escape(EQUITAB['parts']['finance'])))
+        self.assertNotIn('c-gate-logo', html)
         # The diagrams are for the eye only: the title and the line say what each offer is.
         self.assertEqual(offers.count('class="of-panel" aria-hidden="true"'), 2)
         self.assertIn('href="/features/"', offers)
@@ -461,17 +463,17 @@ class SiteOnTests(TestCase):
         self.assertEqual(stats['sites'], 2)       # Meadow End has no horses: it is not counted.
         self.assertEqual(stats['barn'], 1)        # One barn: "barn", not "barns".
         self.assertEqual(stats['fields'], 2)      # Every field, also the spare one with no horses.
-        self.assertEqual(stats['horses on Cgate'], 3)  # Every horse ever, also the one that left.
+        self.assertEqual(stats['horses on EquiTab'], 3)  # Every horse ever, also the one that left.
         self.assertEqual(stats['owner'], 1)
-        # No health records and no invoices yet: a 0 does not show that Cgate is in use, so it is not shown.
+        # No health records and no invoices yet: a 0 does not show that EquiTab is in use, so it is not shown.
         self.assertNotIn('health records', stats)
         self.assertNotIn('invoices generated', stats)
         html = self.client.get(reverse('marketing:about')).content.decode()
-        self.assertIn('Live from our own yard on Cgate', html)
+        self.assertIn('Live from our own yard on EquiTab', html)
         # Where the numbers come from, and how old they can be (the cache is one hour).
         self.assertIn('Counted from our live database. Updated every hour.', html)
         self.assertIn('data-count="3">3</span><span', html)
-        for words in ('sites', 'barn', 'fields', 'horses on Cgate', 'owner'):
+        for words in ('sites', 'barn', 'fields', 'horses on EquiTab', 'owner'):
             self.assertIn(f'>{words}</span>', html)
         cache.delete(CACHE_KEY)
 
@@ -531,12 +533,13 @@ class SiteOnTests(TestCase):
         self.client.force_login(make_user_with_access('yard2', dashboard='full'))
         html = self.client.get(reverse('marketing:pricing')).content.decode()
         header = html.split('</header>', 1)[0]
-        open_app = re.search(r'<a href="/" class="([^"]*)">Open Cgate</a>', header).group(1).split()
+        open_app = re.search(r'<a href="/" class="([^"]*)">Open EquiTab</a>', header).group(1).split()
         self.assertNotIn('hidden', open_app)                                # on a phone too
         self.assertNotIn('>Sign in</a>', header)
 
     def test_the_sign_in_page_links_back_home(self):
         html = self.client.get(reverse('login')).content.decode()
+        # The app's sign-in page is not changed by the EquiTab rebrand (17 December 2026).
         self.assertIn('Back to Cgate home', html)
 
     def test_the_pages_only_answer_get(self):
@@ -560,8 +563,8 @@ class SiteOffTests(TestCase):
             self.assertEqual(self.client.get(reverse(name)).status_code, 404, name)
 
     def test_the_sign_in_page_has_no_home_link(self):
-        self.assertNotIn('Back to Cgate home', self.client.get(reverse('login')).content.decode())
-        self.assertNotIn('Back to Cgate home', self.client.get(reverse('privacy_policy')).content.decode())
+        self.assertNotIn('Back to EquiTab home', self.client.get(reverse('login')).content.decode())
+        self.assertNotIn('Back to EquiTab home', self.client.get(reverse('privacy_policy')).content.decode())
 
 
 GOOD_POST = {
@@ -630,7 +633,7 @@ class ContactFormTests(TestCase):
         from .models import ContactMessage
 
         html = self.client.get(reverse('marketing:contact')).content.decode()
-        self.assertIn('How did you find Cgate? (optional)', html)
+        self.assertIn('How did you find EquiTab? (optional)', html)
         self.assertIn('<option value="" selected>Choose one</option>', html)
         self.client.post(reverse('marketing:contact'), GOOD_POST)
         self.assertEqual(ContactMessage.objects.get().found_via, '')
@@ -791,7 +794,7 @@ class PricingTests(TestCase):
         card = card[:card.index('</article>')]
         self.assertIn('bg-equitab-cream', html[html.index('aria-labelledby="plan-accountancy"') - 120:])
         self.assertIn('brand/equitab/equitab-logo-horizontal.svg" alt="EquiTab"', card)
-        self.assertIn('Billing, books and tax by Cgate', card)
+        self.assertIn('Finance: billing, books and tax', card)
         self.assertIn('Compare Basic and Pro', html)
         for name, _basic, _pro, _soon in COMPARE:
             self.assertIn(escape(name), html)
@@ -1105,7 +1108,7 @@ class FeaturePageTests(TestCase):
 
         found = re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html('/polo-yard-software/'), re.S)
         films = [item for item in json.loads(found.group(1)) if item.get('@type') == 'VideoObject']
-        self.assertEqual(films[0]['name'], 'Locations in Cgate')
+        self.assertEqual(films[0]['name'], 'Locations in EquiTab')
         self.assertEqual(films[0]['contentUrl'], 'https://videos.example.com/cgate/locations.mp4')
         self.assertTrue(films[0]['thumbnailUrl'].endswith('/static/marketing/videos/locations.jpg'))
         self.assertRegex(films[0]['duration'], r'^PT\d+S$')
@@ -1420,9 +1423,9 @@ class TopicPageTests(TestCase):
         for title, _look_for, in_cgate in page['checklist']:
             self.assertIn(escape(title), html)
             self.assertIn(escape(in_cgate), html)
-        self.assertIn('When Cgate is not the right choice', html)
-        self.assertIn('Cgate links to Xero only.', html)
-        self.assertIn('Cgate does not do bookings.', html)
+        self.assertIn('When EquiTab is not the right choice', html)
+        self.assertIn('EquiTab links to Xero only.', html)
+        self.assertIn('EquiTab does not do bookings.', html)
         self.assertIn('Basic is £1.25 and Pro is £1.75 for each horse a month, plus VAT.', html)
         self.assertIn('href="/features/#yard"', html)  # "Everything in Yard"
 
@@ -1432,13 +1435,13 @@ class TopicPageTests(TestCase):
         html = self.client.get('/livery-yard-spreadsheet/').content.decode()
         self.assertIn('Which one fits your yard', html)
         self.assertIn('Moving from a spreadsheet', html)
-        self.assertIn('>In Cgate</th>', html)
+        self.assertIn('>In EquiTab</th>', html)
         for task, sheet, cgate in TOPIC_PAGES['livery-yard-spreadsheet']['compare']:
             self.assertIn(f'sm:py-3">{escape(task)}</th>', html)
             self.assertIn(escape(sheet), html)
             self.assertIn(escape(cgate), html)
         self.assertNotIn('Who does what', html)
-        self.assertNotIn('When Cgate is not the right choice', html)
+        self.assertNotIn('When EquiTab is not the right choice', html)
 
     def test_the_racing_page_shows_barns_and_owners(self):
         # Your request of 13 December 2026: a racing yard's focus is its barns and its owners. Training stays
@@ -1500,7 +1503,7 @@ class TopicPageTests(TestCase):
         for pony, days, amount in example['bill']['rows']:
             self.assertIn(escape(pony), html)
         self.assertIn(escape(example['caption']), html)
-        self.assertIn('Does Cgate plan chukkas and lots?', html)
+        self.assertIn('Does EquiTab plan chukkas and lots?', html)
         self.assertIn('Coming very soon', html)
         self.assertNotIn('What your owners see', html)  # that one is the racing example
         # Linked from the other search pages and the footer.
@@ -1517,7 +1520,7 @@ class TopicPageTests(TestCase):
             for point in points:
                 self.assertIn(escape(point), html)
         self.assertIn('Nothing is sent until you send it', html)
-        self.assertIn('No. Cgate drafts them. A person reads each one and sends it.', html)
+        self.assertIn('No. EquiTab drafts them. A person reads each one and sends it.', html)
         self.assertIn('What your owners see', html)  # the email and the owner's page
         # The Office page lists it under Read next.
         office = self.client.get(reverse('marketing:features')).content.decode()
@@ -1530,7 +1533,7 @@ class TopicPageTests(TestCase):
 
         page = TOPIC_PAGES['horse-co-ownership-billing']
         html = self.client.get('/horse-co-ownership-billing/').content.decode()
-        self.assertIn('A spreadsheet, or Cgate', html)
+        self.assertIn('A spreadsheet, or EquiTab', html)
         for task, sheet, cgate in page['compare']:
             self.assertIn(escape(task), html)
             self.assertIn(escape(cgate), html)
@@ -1540,7 +1543,7 @@ class TopicPageTests(TestCase):
         self.assertIn('href="/horse-co-ownership-billing/"', office)
 
     def test_your_data_says_how_records_are_kept_safe(self):
-        # Your request of 13 December 2026: a page on how Cgate keeps a yard's data safe. Only what the app does
+        # Your request of 13 December 2026: a page on how EquiTab keeps a yard's data safe. Only what the app does
         # today: no hosting region, no certifications, no security.txt (not live).
         from .content import YOUR_DATA
 
@@ -1578,7 +1581,7 @@ class TopicPageTests(TestCase):
         self.assertIn('Olivia Reed and James Whitlock', html)
         self.assertIn('background: #2346B8', html)  # The header: royal blue, the main colour of the silks.
         self.assertIn(f'bay filly · {timezone.localdate().year - 2023}yo', html)
-        self.assertIn(escape('Can Cgate print the name tags for our stable doors?'), html)
+        self.assertIn(escape('Can EquiTab print the name tags for our stable doors?'), html)
         self.assertIn(escape(DOOR_TAG['caption']), html)
         # Only the racing page has it.
         for path in ('/polo-yard-software/', '/horse-owner-updates/'):
@@ -1616,15 +1619,15 @@ class TopicPageTests(TestCase):
 
     def test_the_xero_page_says_xero_only(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
-        self.assertIn('Not today. Cgate works with Xero only.', html)
+        self.assertIn('Not today. EquiTab works with Xero only.', html)
 
     def test_the_xero_page_says_cgate_is_the_yard_side_not_the_accounts(self):
         html = self.client.get('/xero-for-livery-yards/').content.decode()
-        self.assertIn('Cgate is not accounting software.', html)
+        self.assertIn('EquiTab is not accounting software.', html)
         self.assertIn('Who does what', html)
-        self.assertIn(escape("Cgate: the yard's side"), html)
+        self.assertIn(escape("EquiTab: the yard's side"), html)
         self.assertIn('Xero: your accounts', html)
-        self.assertIn('Is Cgate accounting software?', html)
+        self.assertIn('Is EquiTab accounting software?', html)
 
     def test_the_pages_link_to_each_other_and_from_office(self):
         xero = self.client.get('/xero-for-livery-yards/').content.decode()

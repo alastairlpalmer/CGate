@@ -1,24 +1,30 @@
 # EquiTab brand pack
 
-Version 1.1, 17 December 2026 (Deep Teal kept in the palette).
+Version 2.0, 17 December 2026 (EquiTab is the master brand).
 
-EquiTab is Cgate's product for the money side of a yard: owner bills,
-payments, Xero, the books, VAT, payroll and tax. Cgate is the main brand.
-EquiTab has its own logo and colours, and it always reads as a Cgate
-product.
+EquiTab is the name of the company and of the whole product. The product
+has 2 parts:
+
+- **Yard app:** yard management software (horses, health, fields, staff,
+  owners).
+- **Finance:** billing, books and tax (owner bills, payments, Xero, VAT,
+  payroll).
 
 The files are in `horse_management/static/brand/equitab/`.
 
 ## 1. Brand structure
 
-- **Cgate** is the company and the main brand. Its logo goes in the header
-  and the footer of every page. EquiTab never replaces it.
-- **EquiTab** is a Cgate product. Use its logo only where a page talks
-  about EquiTab's work.
-- Say whose it is near the logo: **"Billing, books and tax by Cgate"**
-  (`content.EQUITAB['by']`).
+- **EquiTab** is the master brand. Its logo goes in the header and the
+  footer of every page, in the favicon and in the share pictures.
+- Name a part with the EquiTab logo and a plain label next to it:
+  **"Yard app: yard management software"** and **"Finance: billing, books
+  and tax"** (`content.EQUITAB['parts']`). Do not make a new logo for a
+  part.
 - Write the name as **EquiTab**: capital E, capital T, one word. Not
   "Equitab", "EQUITAB" or "Equi Tab".
+- **The old C-Gate brand:** its files stay in
+  `horse_management/static/brand/` (and `static/icons/` for the app), but
+  the marketing site does not show them. Do not delete them.
 
 ## 2. Logo files
 
@@ -51,10 +57,11 @@ files by hand.
 
 ## 4. Colours
 
-EquiTab keeps Cgate's Deep Teal in its palette, so the two brands blend.
-On the Cgate site, Deep Teal is the ground of EquiTab's large surfaces, and
-Racing Green, Lime and Mint sit on it. Racing Green leads on EquiTab's own
-materials and is always the colour of the logo on a light ground.
+Deep Teal (the colour of the old C-Gate brand) stays in the palette and
+blends with the EquiTab greens. On the website, Deep Teal is the ground of
+large surfaces (sections, tiles, buttons, the browser bar), and Racing
+Green, Lime and Mint sit on it. Racing Green is always the colour of the
+logo on a light ground.
 
 | Name | Hex | Token | Use |
 | --- | --- | --- | --- |
@@ -63,8 +70,8 @@ materials and is always the colour of the logo on a light ground.
 | Lime | `#C8F36C` | `equitab-lime` | Small accents on Racing Green only: ticks, a "done" state, a focus ring. |
 | Mint | `#7FE0B4` | `equitab-mint` | Small accents on Racing Green only: bars of a chart, a second state. |
 | Cream | `#F4F1E6` | `equitab-cream` | The reverse logo, and light EquiTab panels. |
-| Deep Teal (Cgate) | `#1E4A4C` | `equitab-teal` | Shared with Cgate. On the Cgate site, the ground for EquiTab's large surfaces: sections, tiles and buttons. |
-| Ink | `#0A1410` | none | Body text on EquiTab's own site. On the Cgate site, use Cgate's Charcoal. |
+| Deep Teal | `#1E4A4C` | `equitab-teal` | From the old C-Gate brand. The ground for large surfaces on the website: sections, tiles, buttons, the browser bar colour. |
+| Ink | `#0A1410` | none | Body text. The website still uses its Charcoal for body text. |
 
 The tokens are in `horse_management/static/css/marketing.input.css`, as
 `--color-equitab-*` and as Tailwind classes (`bg-equitab`,
@@ -88,51 +95,58 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 
 ## 5. Type
 
-- **On the Cgate site:** EquiTab sections use Cgate's fonts. Jost for
-  headings, Inter for text. Only the logo uses Montserrat, as an outline.
-- **On EquiTab's own pages:** Inter Tight for headings (600 to 800, tight
-  letter spacing), Inter for text.
+- **On the website:** Jost for headings, Inter for text. Only the logo
+  uses Montserrat, as an outline.
+- **On other EquiTab materials:** Inter Tight for headings (600 to 800,
+  tight letter spacing), Inter for text.
 - Sentence case for all headings and buttons.
 
-## 6. How EquiTab sits with Cgate
+## 6. How to show the 2 parts
 
-- **Side by side:** when a page shows a Cgate part and an EquiTab part
-  together, put each product's logo over its own part, at the same height
-  of name. Example: Home, "Better records make better books".
-- **A section of EquiTab's work:** Deep Teal background, the Cream
-  horizontal logo, "Billing, books and tax by Cgate" next to it, Lime
-  ticks, and Racing Green for cards inside it.
-  Example: Home, "A finance team, without hiring one".
-- **A tile or card of EquiTab's work:** the EquiTab chip (the logo in a
-  small pill) where a badge goes, Deep Teal for the tile's colour, and a
-  Lime ring on a featured tile.
+- **The 2 parts side by side:** put the EquiTab logo over each part, with
+  the part's label under it, at the same size. Example: Home, "Better
+  records make better books".
+- **A section about Finance:** Deep Teal background, the Cream horizontal
+  logo, "Finance: billing, books and tax" next to it, Lime ticks, and
+  Racing Green for cards inside it. Example: Home, "A finance team,
+  without hiring one".
+- **A tile or card about Finance:** the EquiTab chip where a badge goes,
+  Deep Teal for the tile's colour, and a Lime ring on a featured tile.
   Example: Features, "Invoices and Xero", "Payment portal", "Accounts and
   tax".
-- **A price:** Cream card, Field Green ticks, the logo and the "by Cgate"
-  line at the foot, and a Deep Teal button. Example: Pricing,
+- **A price:** Cream card, Field Green ticks, the logo and the Finance
+  label at the foot, and a Deep Teal button. Example: Pricing,
   "Accountancy add-on".
 
 ## 7. Do not
 
-- Do not put the EquiTab logo in the Cgate header or footer, or use it for
-  a Cgate feature that is not EquiTab's work (horses, health, fields,
-  staff).
+- Do not show the C-Gate logo, mark or name on the marketing site.
 - Do not change the colours of the logo. Use Racing Green or Cream only.
 - Do not stretch, turn, outline or add a shadow or glow to the logo.
 - Do not put Lime or Mint on white or Cream.
 - Do not put Racing Green text on Deep Teal (1.3:1): they are both dark.
 - Do not set the name "EquiTab" in a font as a logo. Use the files.
 - Do not put the logo on a busy photo without a dark layer behind it.
-- Do not join the two logos into one new logo.
+- Do not make a separate logo for the Yard app or for Finance.
 
 ## 8. Where the site uses it now
 
-| Page | Part | What changed |
-| --- | --- | --- |
-| Home | "Better records make better books" | The Cgate logo over "Yard Management App", the EquiTab logo over "Finances & payroll"; EquiTab colours in the Finances panel. |
-| Home | "A finance team, without hiring one" | Deep Teal background, EquiTab logo and "by Cgate" line, Lime ticks, EquiTab horse on the owner's bill. |
-| Features | Invoices and Xero, Payment portal, Accounts and tax | Deep Teal tiles with the EquiTab chip; a Lime border on Accounts and tax. |
-| Features | Accounts and tax demo | The EquiTab horse and "Hill Farm, kept by EquiTab" at the top. |
-| Pricing | Accountancy add-on | Cream card, EquiTab logo, Field Green ticks, Deep Teal button. |
+| Place | What it shows |
+| --- | --- |
+| Header and footer of every page | The EquiTab horizontal logo (Cream in the footer and the demo sidebars). |
+| Browser tab and home screen icon | The EquiTab app icon (`equitab-app-icon*.png`, `.svg`). |
+| Share pictures (`static/marketing/og-image.png`, `og/*.jpg`) | The Cream EquiTab logo on Deep Teal, with a Lime accent. |
+| Page titles, meta text and all copy | "EquiTab" in place of "Cgate". |
+| Home, 3D yard | The laptop screen shows the EquiTab name; the sign on the billing island shows the EquiTab logo. |
+| Home, "Better records make better books" | The EquiTab logo over each part: "Yard app" and "Finance". |
+| Home, "A finance team, without hiring one" | Deep Teal background, EquiTab logo and the Finance label, Lime ticks. |
+| Features | Deep Teal tiles with the EquiTab chip for the Finance features. |
+| Pricing | Accountancy add-on: Cream card, EquiTab logo, Deep Teal button. |
 
-The product app is not changed.
+Not changed yet:
+
+- The product app (it still says C-Gate).
+- The app screenshots in the feature tiles and the films. They show the
+  app, so they change when the app changes.
+- The help guides, which come from the app (`templates/help/articles`).
+- The domain (c-gate.app) and the hosting set-up.

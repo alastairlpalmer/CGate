@@ -3,7 +3,7 @@
 {% comment %}
 The Features page, /features/ (marketing.views.features; your request of
 15 December 2026: one page, in the tile design of Home). Every part of
-Cgate as a tile (_tile.html) that opens its demo over the page
+EquiTab as a tile (_tile.html) that opens its demo over the page
 (_tile_overlay.html), in three parts: Yard and Office, six tiles each, and
 Coming soon (your request of 16 December 2026). Each tile folds over to show what is in it (_tile.html, its "back";
 your request of 16 December 2026), and Coming soon ends with a tile for
@@ -20,7 +20,7 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
 {% block content %}
 {% include "marketing/_page_intro.html" with title=features.heading intro=features.lead %}
 
-<nav class="fe-nav border-b border-charcoal/10 bg-white" aria-label="Parts of Cgate">
+<nav class="fe-nav border-b border-charcoal/10 bg-white" aria-label="Parts of EquiTab">
     <ul class="mk-container">
         {% for part in parts %}<li><a href="#{{ part.key }}">{{ part.name }}</a></li>{% endfor %}
     </ul>
@@ -60,5 +60,5 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
     </div>
 </section>
 
-{% include "marketing/_cta.html" with cta_title="See your own yard in Cgate" %}
+{% include "marketing/_cta.html" with cta_title="See your own yard in EquiTab" %}
 {% endblock %}

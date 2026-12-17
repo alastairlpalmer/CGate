@@ -220,13 +220,13 @@ class PageHeadTests(TestCase):
 
     def test_each_page_has_its_title_and_the_same_og_title(self):
         titles = {
-            '/': 'Livery yard management software | Cgate',
-            '/pricing/': 'Pricing: livery yard software from £1.25 per horse a month | Cgate',
-            '/contact/': 'Get in touch | Cgate',
-            '/about/': 'About Cgate: a horse CRM, built by those doing it | Cgate',
-            '/features/': 'Features: horses, owners, charges and invoices | Cgate',
-            '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | Cgate',
-            '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | Cgate',
+            '/': 'Livery yard management software | EquiTab',
+            '/pricing/': 'Pricing: livery yard software from £1.25 per horse a month | EquiTab',
+            '/contact/': 'Get in touch | EquiTab',
+            '/about/': 'About EquiTab: a horse CRM, built by those doing it | EquiTab',
+            '/features/': 'Features: horses, owners, charges and invoices | EquiTab',
+            '/xero-for-livery-yards/': 'Xero for livery yards: invoices and payments in sync | EquiTab',
+            '/livery-yard-invoicing/': 'Livery yard invoicing software: monthly invoices in one click | EquiTab',
         }
         for path, title in titles.items():
             html = self.html(path)
@@ -288,7 +288,7 @@ class PageHeadTests(TestCase):
         self.assertEqual(json.loads(blocks[0]), {
             '@context': 'https://schema.org',
             '@type': 'Organization',
-            'name': 'Cgate',
+            'name': 'EquiTab',
             'url': 'https://c-gate.app/',
             'logo': 'https://c-gate.app/static/icons/icon-512.png',
             'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',
