@@ -33,7 +33,8 @@ their part (#yard, #coming, #office). The page uses Home's tile styles
             <p class="fe-eyebrow">{{ part.name }}</p>
             <h2 id="fe-{{ part.key }}-title" class="mk-h2 fe-h2">{{ part.line }}</h2>
             <ul class="tl-grid">
-                {% for tile in part.tiles %}{% include "marketing/_tile.html" %}{% endfor %}
+                {# The first row is the first thing on the screen: its pictures load at once (eager). #}
+                {% for tile in part.tiles %}{% if forloop.parentloop.first and forloop.counter <= 3 %}{% include "marketing/_tile.html" with eager=True %}{% else %}{% include "marketing/_tile.html" %}{% endif %}{% endfor %}
                 {% if part.key == 'coming' %}
                 <li class="tl-tile is-more fe-partner">
                     <h3 class="tl-title">{{ partner.button }}</h3>

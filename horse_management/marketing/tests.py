@@ -292,8 +292,13 @@ class SiteOnTests(TestCase):
         hero = html[html.index('aria-labelledby="hero-title"'):html.index('</section>', html.index('hero-title'))]
         self.assertIn('data-yard-stage data-yard-src="/static/marketing/yard/yard.js?v=', hero)
         self.assertNotIn('<script src="/static/marketing/yard/yard.js', html)
+        # The still at 1x, 1.5x and 2x (tools/make_image_sizes.py): a 1x screen downloads the 1920 copy.
         self.assertRegex(hero, r'<source media="\(min-width: 1024px\) and \(min-height: 600px\)" '
-                               r'srcset="/static/marketing/yard/yard-still.webp')
+                               r'srcset="/static/marketing/yard/yard-still-1920w\.webp\?v=\w+ 1920w, '
+                               r'/static/marketing/yard/yard-still-2880w\.webp\?v=\w+ 2880w, '
+                               r'/static/marketing/yard/yard-still\.webp\?v=\w+ 3840w" sizes="100vw"')
+        # The preload asks for the same copy as the <source>, so it is not downloaded twice.
+        self.assertIn('imagesrcset="/static/marketing/yard/yard-still-1920w.webp', html)
         self.assertIn('data-band="1" data-theme="page" data-hotspots="0" data-query="0"', hero)
         # A screen reader hears what the scene shows; the scene itself is one picture.
         self.assertRegex(hero, r'class="hm-yard-scene" role="img" aria-label="[^"]+"')
