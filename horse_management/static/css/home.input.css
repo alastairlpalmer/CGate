@@ -238,7 +238,10 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-grid { display: grid; container-type: inline-size; }
 @media (min-width: 768px) {
     .of-flow { margin-top: 3rem; }
-    .of-grid { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); }
+    .of-grid { grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); grid-template-rows: auto auto auto; }
+    /* Each tile's head, panel and link share the grid's rows, so the two panels start level
+       and the bridge sits on the panels' row, whatever the length of each head. */
+    .of-tile { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
 }
 .of-tile { position: relative; }
 .of-panel {
@@ -248,9 +251,14 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     transition: box-shadow .4s ease;
 }
 :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
-.of-title { margin-bottom: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.25rem; font-weight: 600; line-height: 1.3; color: #2A3435; }
-.of-line { margin-top: 1.25rem; max-width: 34rem; line-height: 1.6; color: #555D5D; }
-.of-link { margin-top: .25rem; display: inline-flex; min-height: 2.75rem; align-items: center; gap: .375rem; }
+/* Each panel's title: centred and large (your request of 17 December 2026). */
+.of-title { margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .75rem; text-align: center; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.75rem; font-weight: 600; line-height: 1.2; color: #2A3435; }
+@media (min-width: 1024px) { .of-title { font-size: 2.25rem; } }
+/* The title, and its line right under it, above the panel, centred (17 December 2026). */
+.of-head { margin-bottom: 1.25rem; text-align: center; }
+.of-head .of-title { margin-bottom: .5rem; }
+.of-line { margin-inline: auto; max-width: 34rem; line-height: 1.6; color: #555D5D; }
+.of-link { margin-top: .75rem; display: flex; width: fit-content; margin-inline: auto; min-height: 2.75rem; align-items: center; gap: .375rem; }
 /* The tile's link covers the whole tile, so the panel can be pressed too. */
 .of-link::after { content: ''; position: absolute; inset: 0; border-radius: 1rem; }
 .of-link:focus-visible { outline: none; }
@@ -331,7 +339,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 @keyframes of-down { 0% { opacity: 1; top: 0; } 90% { opacity: 1; } 100% { opacity: 0; top: 100%; } }
 @keyframes of-across { 0% { opacity: 1; left: 0; } 90% { opacity: 1; } 100% { opacity: 0; left: 100%; } }
 @media (min-width: 768px) {
-    .of-bridge { align-self: start; height: 0; margin-top: calc((100cqw - 3rem) / 2 * var(--bridge-y) / 100); }
+    .of-bridge { grid-row: 2; grid-column: 2; align-self: start; height: 0; margin-top: calc((100cqw - 3rem) / 2 * var(--bridge-y) / 100); }
     .of-bridge-line { left: 0; right: 0; top: 0; bottom: auto; border-left: 0; border-top: 1.5px dashed rgb(30 74 76 / .35); transform: translateY(-50%); }
     .of-bridge-dot { left: 0; top: 0; margin: -.25rem 0 0 -.25rem; }
     .of-bridge-ic { top: 0; transform: translate(-50%, -50%); }

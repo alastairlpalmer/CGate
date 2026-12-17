@@ -32,9 +32,11 @@
         <p class="hm-lede mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">The horse CRM for your yard: manage quicker, get paid faster, and keep your team and owners informed.</p>
         {# No button here: the header has "Get in touch", so on a phone the walk through the app comes up sooner. #}
         <div class="hm-hero-meta">
-            <p class="mt-3 text-sm text-charcoal-light sm:mt-4">Free {{ trial }} trial · We set you up and move your data in · {{ notice }}'s notice</p>
-            {# For racing yards: their barns and their owners (your request of 13 December 2026). #}
+            <p class="mt-3 text-sm text-charcoal-light sm:mt-4">Free {{ trial }} trial</p>
+            {% comment %}Off the hero (your request of 17 December 2026), kept here for reference:
+            "We set you up and move your data in · {{ notice }}'s notice", after the trial, and under it the racing yards link:
             <p class="mt-1 text-sm"><a href="{% url 'marketing:topic-racing-yard-software' %}" class="mk-link inline-flex min-h-11 items-center">Run a racing yard? See your barns and owners in Cgate</a></p>
+            {% endcomment %}
         </div>
     </div>
     {# The racing yard in 3D, on a big screen only (your request of 16 December 2026): the yard and gallops, the office and the billing desk, with a card for each step in the colour of its Features tile. Until the scene is ready, its first frame as a picture (only a big screen downloads it: the <source>). A screen reader hears what it shows. It moves, so it has a pause button (WCAG 2.2.2), shown with the scene. #}
@@ -55,7 +57,7 @@
     <div class="hm-l2h mk-container max-w-6xl pb-14 sm:pb-20">{% include "marketing/_location_to_horse.html" %}</div>
 </section>
 
-{# ── Two ways we help your yard (your request of 15 December 2026): the CRM and the Finances & payroll service, as two panels (_offers.html, content.OFFERS) ── #}
+{# ── Two ways we help your yard (your request of 15 December 2026): the Yard Management App and the Finances & payroll service, as two panels (titles centred and large, 17 December 2026) (_offers.html, content.OFFERS) ── #}
 {% include "marketing/_offers.html" %}
 
 {# ── "See it working": a tile for each part of Cgate; each opens its demo, the full screen of the app (your request of 15 December 2026; _tiles.html, content.TILES). ── #}
