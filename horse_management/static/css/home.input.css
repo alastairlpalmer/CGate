@@ -1020,12 +1020,10 @@ html.tl-lock { overflow: hidden; }
 .hm-teal .fy-part-ic { background: #D9C393; color: #1E4A4C; }
 .hm-teal .fy-board { box-shadow: 0 24px 48px -28px rgb(0 0 0 / .55); }
 
-/* "A finance team, without hiring one" is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md), so it has
-   EquiTab's colours: Racing Green in place of Cgate's teal, so the page shows where Cgate hands over to EquiTab;
-   Lime for the ticks of the parts and the focus ring; Racing Green and Lime in the year. Its logo, and the line that
-   says it is Cgate's, sit over the heading. */
-.hm-teal.is-equitab { background: var(--color-equitab); }
-.hm-teal + .hm-teal.is-equitab > .mk-container { border-top-color: transparent; }
+/* "A finance team, without hiring one" is EquiTab's work (17 December 2026; docs/EQUITAB_BRAND.md). It keeps
+   Cgate's teal (your request of 17 December 2026), blended with EquiTab's colours: Lime for the ticks of the parts
+   and the focus ring; Racing Green and Lime in the year. Its logo, and the line that says it is Cgate's, sit over
+   the heading. */
 .hm-teal.is-equitab :focus-visible { outline-color: var(--color-equitab-lime); }
 .hm-teal.is-equitab .fy-part-ic { background: var(--color-equitab-lime); color: var(--color-equitab); }
 .hm-teal.is-equitab .crm-tag { background: rgb(200 243 108 / .18); color: var(--color-equitab-lime); }

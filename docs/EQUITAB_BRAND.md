@@ -1,6 +1,6 @@
 # EquiTab brand pack
 
-Version 1.0, 17 December 2026.
+Version 1.1, 17 December 2026 (Deep Teal kept in the palette).
 
 EquiTab is Cgate's product for the money side of a yard: owner bills,
 payments, Xero, the books, VAT, payroll and tax. Cgate is the main brand.
@@ -51,6 +51,11 @@ files by hand.
 
 ## 4. Colours
 
+EquiTab keeps Cgate's Deep Teal in its palette, so the two brands blend.
+On the Cgate site, Deep Teal is the ground of EquiTab's large surfaces, and
+Racing Green, Lime and Mint sit on it. Racing Green leads on EquiTab's own
+materials and is always the colour of the logo on a light ground.
+
 | Name | Hex | Token | Use |
 | --- | --- | --- | --- |
 | Racing Green | `#0D3B2E` | `equitab` | The main colour. The logo, EquiTab panels, buttons. |
@@ -58,6 +63,7 @@ files by hand.
 | Lime | `#C8F36C` | `equitab-lime` | Small accents on Racing Green only: ticks, a "done" state, a focus ring. |
 | Mint | `#7FE0B4` | `equitab-mint` | Small accents on Racing Green only: bars of a chart, a second state. |
 | Cream | `#F4F1E6` | `equitab-cream` | The reverse logo, and light EquiTab panels. |
+| Deep Teal (Cgate) | `#1E4A4C` | `equitab-teal` | Shared with Cgate. On the Cgate site, the ground for EquiTab's large surfaces: sections, tiles and buttons. |
 | Ink | `#0A1410` | none | Body text on EquiTab's own site. On the Cgate site, use Cgate's Charcoal. |
 
 The tokens are in `horse_management/static/css/marketing.input.css`, as
@@ -72,6 +78,9 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 | Cream on Racing Green | 11.0:1 | AA and AAA, all sizes |
 | Lime on Racing Green | 9.8:1 | AA and AAA, all sizes |
 | Mint on Racing Green | 7.9:1 | AA and AAA, all sizes |
+| Cream on Deep Teal | 8.7:1 | AA and AAA, all sizes |
+| Lime on Deep Teal | 7.7:1 | AA and AAA, all sizes |
+| Mint on Deep Teal | 6.2:1 | AA, all sizes |
 | Field Green on white | 4.9:1 | AA, all sizes |
 | Field Green on Cream | 4.4:1 | AA for large text and icons only |
 | Lime on white | 1.3:1 | Do not use |
@@ -90,15 +99,17 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 - **Side by side:** when a page shows a Cgate part and an EquiTab part
   together, put each product's logo over its own part, at the same height
   of name. Example: Home, "Better records make better books".
-- **A section of EquiTab's work:** Racing Green background, the Cream
-  horizontal logo, and "Billing, books and tax by Cgate" next to it.
+- **A section of EquiTab's work:** Deep Teal background, the Cream
+  horizontal logo, "Billing, books and tax by Cgate" next to it, Lime
+  ticks, and Racing Green for cards inside it.
   Example: Home, "A finance team, without hiring one".
 - **A tile or card of EquiTab's work:** the EquiTab chip (the logo in a
-  small pill) where a badge goes, and Racing Green for the tile's colour.
+  small pill) where a badge goes, Deep Teal for the tile's colour, and a
+  Lime ring on a featured tile.
   Example: Features, "Invoices and Xero", "Payment portal", "Accounts and
   tax".
 - **A price:** Cream card, Field Green ticks, the logo and the "by Cgate"
-  line at the foot, and a Racing Green button. Example: Pricing,
+  line at the foot, and a Deep Teal button. Example: Pricing,
   "Accountancy add-on".
 
 ## 7. Do not
@@ -109,6 +120,7 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 - Do not change the colours of the logo. Use Racing Green or Cream only.
 - Do not stretch, turn, outline or add a shadow or glow to the logo.
 - Do not put Lime or Mint on white or Cream.
+- Do not put Racing Green text on Deep Teal (1.3:1): they are both dark.
 - Do not set the name "EquiTab" in a font as a logo. Use the files.
 - Do not put the logo on a busy photo without a dark layer behind it.
 - Do not join the two logos into one new logo.
@@ -118,9 +130,9 @@ The tokens are in `horse_management/static/css/marketing.input.css`, as
 | Page | Part | What changed |
 | --- | --- | --- |
 | Home | "Better records make better books" | The Cgate logo over "Yard Management App", the EquiTab logo over "Finances & payroll"; EquiTab colours in the Finances panel. |
-| Home | "A finance team, without hiring one" | Racing Green background, EquiTab logo and "by Cgate" line, Lime ticks, EquiTab horse on the owner's bill. |
-| Features | Invoices and Xero, Payment portal, Accounts and tax | Racing Green tiles with the EquiTab chip; a Lime border on Accounts and tax. |
+| Home | "A finance team, without hiring one" | Deep Teal background, EquiTab logo and "by Cgate" line, Lime ticks, EquiTab horse on the owner's bill. |
+| Features | Invoices and Xero, Payment portal, Accounts and tax | Deep Teal tiles with the EquiTab chip; a Lime border on Accounts and tax. |
 | Features | Accounts and tax demo | The EquiTab horse and "Hill Farm, kept by EquiTab" at the top. |
-| Pricing | Accountancy add-on | Cream card, EquiTab logo, Field Green ticks, Racing Green button. |
+| Pricing | Accountancy add-on | Cream card, EquiTab logo, Field Green ticks, Deep Teal button. |
 
 The product app is not changed.

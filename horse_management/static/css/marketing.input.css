@@ -95,6 +95,11 @@
    - equitab-lime = Lime #C8F36C and equitab-mint = Mint #7FE0B4: small
      accents on Racing Green only (9.8:1 and 7.9:1). Never on white.
    - equitab-cream = Cream #F4F1E6, the reverse logo and light panels.
+   - equitab-teal = Cgate's Deep Teal #1E4A4C, kept in EquiTab's palette
+     (your request of 17 December 2026): on the Cgate site, EquiTab's large
+     surfaces (sections, tiles, buttons) are Deep Teal, and Racing Green,
+     Lime and Mint sit on it, so the two brands blend. Lime on it is 7.7:1,
+     Mint 6.2:1, Cream 8.7:1.
    "static" keeps the variables in the CSS when no class uses them, so
    home.css and demos.css can use var(--color-equitab-*). */
 @theme static {
@@ -103,6 +108,7 @@
     --color-equitab-lime: #C8F36C;
     --color-equitab-mint: #7FE0B4;
     --color-equitab-cream: #F4F1E6;
+    --color-equitab-teal: #1E4A4C;
 }
 
 /* ── Marketing site (templates/marketing) ─────────────────────────────────

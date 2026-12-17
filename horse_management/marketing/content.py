@@ -214,9 +214,11 @@ OWNER_VIEW = {
 # it talks about that work (templates/marketing/_equitab.html); Cgate's logo
 # stays in the header and footer. "by" says whose it is, next to the logo.
 EQUITAB = {'name': 'EquiTab', 'by': 'Billing, books and tax by Cgate'}
-# The tiles of EquiTab's work have its colour, Racing Green, and its logo in
-# place of a badge (FEATURE_TILES "equitab").
-EQUITAB_TINT = '#0D3B2E'
+# The tiles of EquiTab's work have its logo in place of a badge (FEATURE_TILES
+# "equitab"), on Cgate's Deep Teal: teal stays in EquiTab's branding on this
+# site, with EquiTab's green, Lime and Mint on it (your request of 17 December
+# 2026).
+EQUITAB_TINT = '#1E4A4C'
 
 # Feature tiles (your request of 15 December 2026: tiles that fold over each
 # other, as on notion.com; a tile opens a quick demo that starts from the full
