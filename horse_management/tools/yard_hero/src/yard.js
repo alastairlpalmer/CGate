@@ -89,7 +89,7 @@ let brandOk = false;
 brandReady.then(() => { brandOk = true; });
 function boot() {
   const c = document.querySelector('canvas[data-yard]');
-  if (c && !app && !(fontsOk && brandOk)) { setTimeout(boot, 100); return; }
+  if (c && !app && !(fontsOk && brandOk)) { setTimeout(boot, 25); return; }
   if (c && c !== canvasEl && c.isConnected && c.clientWidth > 0) {
     if (app) { try { app.dispose(); } catch (e) { /* ignore */ } }
     canvasEl = c;

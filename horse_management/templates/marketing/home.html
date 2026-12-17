@@ -6,6 +6,8 @@
 {# The racing yard in 3D (your request of 16 December 2026): decided here, before the page draws, so the hero does not jump. The same test as wants3d in js/home_yard.js, which then loads the scene. #}
 <script>(function(d,w){var m=w.matchMedia,c=w.navigator.connection;if(m&&m('(min-width: 1024px) and (min-height: 600px)').matches&&w.WebGL2RenderingContext&&!(c&&c.saveData))d.documentElement.classList.add('yard-3d');})(document,window);</script>
 <link rel="preload" as="script" href="{% static_v 'marketing/yard/yard.js' %}" media="(min-width: 1024px) and (min-height: 600px)">
+{# its still picture too, so the hero is not empty while the page's CSS loads #}
+<link rel="preload" as="image" fetchpriority="high" href="{% static_v 'marketing/yard/yard-still.webp' %}" type="image/webp" media="(min-width: 1024px) and (min-height: 600px)">
 <script defer src="{% static_v 'js/home_yard.js' %}"></script>{% endblock %}
 {% block title %}Livery yard management software | EquiTab{% endblock %}
 {% block og_title %}Livery yard management software | EquiTab{% endblock %}

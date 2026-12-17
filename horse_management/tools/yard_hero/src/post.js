@@ -139,6 +139,20 @@ export function makeComposer(renderer, scene, camera, w, h, opts = {}) {
       grain.uniforms.res.value.set(w2 * pr, h2 * pr);
     },
     render(t) { grain.uniforms.time.value = t; composer.render(); },
+    // Send the scene's and the cards' shaders to the GPU before the first frame, in parallel where the
+    // browser can (KHR_parallel_shader_compile). They must be made for the composer's render target
+    // (linear colour, no tone mapping): made for the screen, they are other programs, and the first
+    // frame then makes them again, one after the other, and stops the page.
+    warm() {
+      if (!renderer.compileAsync) return Promise.resolve();
+      const prev = renderer.getRenderTarget();
+      renderer.setRenderTarget(composer.readBuffer);
+      const jobs = [renderer.compileAsync(scene, camera)];
+      if (opts.overlay) jobs.push(renderer.compileAsync(opts.overlay, camera));
+      if (opts.ui) jobs.push(renderer.compileAsync(opts.ui.scene, opts.ui.camera));
+      renderer.setRenderTarget(prev);
+      return Promise.all(jobs);
+    },
     // page background: three sRGB colours (centre, middle, edge), dot colour [r,g,b,a] 0..1, vignette
     setBackground({ bg, dot, vig = 0, edgeFade = 0 }) {
       grain.uniforms.edgeFade.value = edgeFade;
