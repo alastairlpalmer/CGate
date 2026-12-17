@@ -509,7 +509,7 @@ OFFERS_BRIDGE_Y = 22
 OFFERS = {
     'heading': 'Better records make better books',
     'crm': {
-        'title': 'CRM',
+        'title': 'Yard Management App',
         'line': 'Every horse, owner, job and bill in one place. Invoices are made from the records.',
         'link': 'See the features',
         'hub': ('Juniper', 'Full livery · Top Field'),

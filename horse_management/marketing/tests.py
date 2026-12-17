@@ -315,8 +315,9 @@ class SiteOnTests(TestCase):
         for key in ['features', 'about']:
             self.assertIn(f'id="{key}"', html)
         # Racing yards (13 December 2026): the hero links to their page, and no demo shows Training as out.
-        self.assertIn('href="/racing-yard-software/"', html)
-        self.assertIn('Run a racing yard? See your barns and owners in Cgate', html)
+        # The hero's racing yards link and 'We set you up' line came off on 17 December 2026 (kept in a comment).
+        self.assertNotIn('Run a racing yard? See your barns and owners in Cgate', html)
+        self.assertNotIn('We set you up and move your data in ·', html)
         self.assertNotIn('lot board', html.lower())
         self.assertIn('2 owner updates to send', html)
         # "In the yard, on your phone" (your request of 11 December 2026) is in place of Yard and Office and
@@ -880,7 +881,8 @@ class TrialAndNoticeTests(TestCase):
     def test_home_and_faq_state_trial_and_notice(self):
         home = self.client.get('/').content.decode()
         self.assertIn('Free 2-month trial', home)
-        self.assertIn("1 month's notice", home)  # the hero's small print
+        # The notice came off the hero's small print (17 December 2026); Pricing still states it.
+        self.assertNotIn("1 month's notice", home)
         pricing = self.client.get('/pricing/').content.decode()
         self.assertIn('A free 2-month trial', pricing)
         self.assertIn('1 month&#x27;s notice', pricing)
