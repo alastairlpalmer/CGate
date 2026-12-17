@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% load ui_extras %}
+{% load ui_extras switching %}
 
 {% block title %}Dashboard - Cgate{% endblock %}
 
@@ -58,6 +58,8 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
     {# ── Help to install the app: a phone's browser only (js/app_install.js) ── #}
     {% if not native_app %}{% include 'partials/dashboard/_install_card.html' %}{% endif %}
 
+    {% yardman_switch as switch %}
+    {% if switch %}{% include 'partials/dashboard/_yardman_switch.html' %}{% endif %}
     {% if setup_steps %}{% include 'partials/dashboard/_setup_checklist.html' %}{% endif %}
 
     {# ── The yard's figures, across the whole width ── #}

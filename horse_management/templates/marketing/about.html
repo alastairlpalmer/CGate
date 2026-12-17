@@ -1,5 +1,5 @@
 {% extends "marketing/base.html" %}
-{% load humanize static %}
+{% load humanize marketing_images static %}
 {% block title %}About EquiTab: a horse CRM, built by those doing it | EquiTab{% endblock %}
 {% block og_title %}About EquiTab: a horse CRM, built by those doing it | EquiTab{% endblock %}
 {% block description %}EquiTab is a horse CRM: every horse, owner, job and bill in one place. Manage the yard quicker, get paid faster, track expenses, and keep staff and owners informed.{% endblock %}
@@ -17,10 +17,10 @@ work with a yard. The photos stay small on the screen.
         <h1 id="page-title" class="mk-h1 mx-auto max-w-3xl text-balance">{{ about.heading }}</h1>
         <p class="mx-auto mt-4 max-w-2xl text-balance text-[1.0625rem] leading-relaxed text-charcoal-light sm:mt-6 sm:text-xl">{{ about.intro }}</p>
 
-        {# Your photos: one even row under the intro, the same size, no captions. #}
+        {# Your photos: one even row under the intro, the same size, no captions. A third of the row (at most 288px), a little wider for "cover": the sizes for their smaller copies (tools/make_image_sizes.py). #}
         <div class="mx-auto mt-10 grid max-w-4xl grid-cols-3 gap-2 sm:mt-14 sm:gap-4" data-reveal>
             {% for file, alt, width, height in about.photos %}
-            <img class="aspect-[4/3] w-full rounded-lg object-cover sm:rounded-xl" src="{% static 'marketing/about/'|add:file %}" alt="{{ alt }}" width="{{ width }}" height="{{ height }}"{% if not forloop.first %} loading="lazy"{% endif %}>
+            <img class="aspect-[4/3] w-full rounded-lg object-cover sm:rounded-xl" src="{% static 'marketing/about/'|add:file %}"{% srcset 'marketing/about/'|add:file '(min-width: 640px) 288px, 34vw' box='4:3' %} alt="{{ alt }}" width="{{ width }}" height="{{ height }}"{% if not forloop.first %} loading="lazy"{% endif %}>
             {% endfor %}
         </div>
     </div>

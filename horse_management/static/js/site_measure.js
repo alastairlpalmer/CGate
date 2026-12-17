@@ -174,5 +174,17 @@
         show();
     }
 
-    start();
+    // PostHog (about 120 KB) loads once the page has loaded and the browser
+    // is quiet, so it does not hold up the page's own pictures and scripts.
+    // The page view is still counted then: it waits at most 2 seconds more.
+    function whenQuiet(fn) {
+        function go() {
+            if (root.requestIdleCallback) { root.requestIdleCallback(fn, { timeout: 2000 }); }
+            else { root.setTimeout(fn, 1); }
+        }
+        if (doc.readyState === 'complete') { go(); }
+        else { root.addEventListener('load', go, { once: true }); }
+    }
+
+    whenQuiet(start);
 })(typeof window !== 'undefined' ? window : this);

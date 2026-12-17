@@ -90,6 +90,7 @@ urlpatterns = [
     path('owners/import/yardman/save/', views.yardman_import_save, name='yardman_import_save'),
     path('owners/import/yardman/cancel/', views.yardman_import_cancel, name='yardman_import_cancel'),
     path('owners/import/yardman/<int:pk>/undo/', views.yardman_import_undo, name='yardman_import_undo'),
+    path('owners/import/yardman/switch/', views.yardman_switch_choose, name='yardman_switch_choose'),
     path('owners/<int:pk>/', views.OwnerDetailView.as_view(), name='owner_detail'),
     path('owners/<int:pk>/preview/', views.owner_preview, name='owner_preview'),
     path('owners/<int:pk>/edit/', views.OwnerUpdateView.as_view(), name='owner_update'),

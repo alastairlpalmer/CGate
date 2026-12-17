@@ -1,4 +1,4 @@
-{% load static %}{% comment %}
+{% load static marketing_images %}{% comment %}
 "Location to Horse View" (decision of 10 December 2026): the Home hero's demo.
 A browser window with the app in it, on a painted backdrop (our own, made
 with tools/; not Notion's). The map is real, from the yard (the road and
@@ -16,6 +16,8 @@ the figure (at-field, at-quick, at-horse, at-treat, typed, timed, done).
 With less motion asked for, the horse's page shows, still. Without the
 script, the map shows. The window is for the eye only: the caption says
 what it shows.
+The two horse photos have smaller copies ({% srcset %},
+tools/make_image_sizes.py), so a screen downloads the size it shows.
 {% endcomment %}
 <figure class="l2h" data-l2h aria-labelledby="l2h-caption">
     <div class="l2h-stage">
@@ -94,7 +96,7 @@ what it shows.
                         <div class="l2h-horse">
                             <p class="l2h-hnav"><span>‹ All horses</span><span>‹ Juniper&nbsp;&nbsp;&nbsp;Kestrel ›</span></p>
                             <div class="l2h-hcard">
-                                <img class="l2h-hphoto" src="{% static 'marketing/l2h/horse-tall.webp' %}" alt="" width="245" height="283" loading="lazy">
+                                <img class="l2h-hphoto" src="{% static 'marketing/l2h/horse-tall.webp' %}"{% srcset 'marketing/l2h/horse-tall.webp' cover='150x175' %} alt="" width="245" height="283" loading="lazy">
                                 <div class="l2h-hinfo">
                                     <b class="l2h-hname">Ember Lad</b>
                                     <p class="l2h-muted">2yo · Bay · Gelding</p>
@@ -136,7 +138,7 @@ what it shows.
                         {# ── The horse's quick view ── #}
                         <div class="l2h-drawer l2h-quick">
                             <p class="l2h-dnav"><span>✕</span><span>‹ Juniper &nbsp;2 of 6&nbsp; Kestrel ›</span></p>
-                            <img class="l2h-qphoto" src="{% static 'marketing/l2h/horse.webp' %}" alt="" width="1000" height="730" loading="lazy">
+                            <img class="l2h-qphoto" src="{% static 'marketing/l2h/horse.webp' %}"{% srcset 'marketing/l2h/horse.webp' cover='400x230' %} alt="" width="1000" height="730" loading="lazy">
                             <b class="l2h-hname">Ember Lad</b>
                             <p><i class="l2h-active">● Active</i></p>
                             <p class="l2h-muted">2yo · Bay · Gelding · born 3 May 2024</p>

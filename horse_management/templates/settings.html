@@ -742,6 +742,26 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <a href="{% url 'feed_stock_clear' %}" hx-get="{% url 'feed_stock_clear' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Clear feed stock" class="settings-action-danger">Reset</a>
                     </div>
                 </div>
+                {# Moving from Yardman (core/switching.py): always here, also when it is hidden everywhere else. #}
+                {% if yardman_admin %}
+                <div class="settings-row" data-testid="settings-yardman">
+                    <div class="settings-row-main">
+                        <span class="settings-row-title">Import from Yardman</span>
+                        <span class="settings-row-meta">Owners, horses, locations, rates and stays from Yardman reports.{% if yardman_hidden %} Hidden on the dashboard, Horses and Owners.{% endif %}</span>
+                    </div>
+                    <div class="settings-actions">
+                        <a href="{% url 'yardman_import' %}" class="settings-action">Open</a>
+                        {% if yardman_hidden %}
+                        <form method="post" action="{% url 'yardman_switch_choose' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="choice" value="shown">
+                            <input type="hidden" name="next" value="app_settings">
+                            <button type="submit" class="settings-action" data-testid="settings-yardman-show">Show again</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
             </div>
         </div>
     </section>

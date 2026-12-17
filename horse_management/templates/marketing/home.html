@@ -1,5 +1,5 @@
 {% extends "marketing/base.html" %}
-{% load cache_bust marketing_search static %}
+{% load cache_bust marketing_images marketing_search static %}
 {% block page_styles %}<link rel="stylesheet" href="{% static_v 'css/home.css' %}">
 <script defer src="{% static_v 'js/crm_reels.js' %}"></script>
 <script defer src="{% static_v 'js/finance_year.js' %}"></script>
@@ -7,8 +7,8 @@
 {# The racing yard in 3D (your request of 16 December 2026): decided here, before the page draws, so the hero does not jump. The same test as wants3d in js/home_yard.js, which then loads the scene. #}
 <script>(function(d,w){var m=w.matchMedia,c=w.navigator.connection;if(m&&m('(min-width: 1024px) and (min-height: 600px)').matches&&w.WebGL2RenderingContext&&!(c&&c.saveData))d.documentElement.classList.add('yard-3d');})(document,window);</script>
 <link rel="preload" as="script" href="{% static_v 'marketing/yard/yard.js' %}" media="(min-width: 1024px) and (min-height: 600px)">
-{# its still picture too, so the hero is not empty while the page's CSS loads #}
-<link rel="preload" as="image" fetchpriority="high" href="{% static_v 'marketing/yard/yard-still.webp' %}" type="image/webp" media="(min-width: 1024px) and (min-height: 600px)">
+{# its still picture too, so the hero is not empty while the page's CSS loads. The same srcset as the <source> below, so the browser takes the same copy (2x is 3840 wide; a 1x screen takes the 1920 copy). #}
+<link rel="preload" as="image" fetchpriority="high" href="{% static_v 'marketing/yard/yard-still.webp' %}"{% srcset 'marketing/yard/yard-still.webp' '100vw' bust=True preload=True %} type="image/webp" media="(min-width: 1024px) and (min-height: 600px)">
 <script defer src="{% static_v 'js/home_yard.js' %}"></script>{% endblock %}
 {% block title %}Livery yard management software | EquiTab{% endblock %}
 {% block og_title %}Livery yard management software | EquiTab{% endblock %}
@@ -46,7 +46,7 @@
     <div class="hm-yard" data-yard-stage data-yard-src="{% static_v 'marketing/yard/yard.js' %}">
         <div class="hm-yard-scene" role="img" aria-label="A racing yard, its office and the billing desk. Cards show each step: the farrier, vet, transport and race entry costs logged in the yard, the race plan, a feed bill shared across the horses, an owner update, the bill split between three owners, their invoices, a payment, and the books up to date in Xero.">
             <picture>
-                <source media="(min-width: 1024px) and (min-height: 600px)" srcset="{% static_v 'marketing/yard/yard-still.webp' %}" width="1920" height="788">
+                <source media="(min-width: 1024px) and (min-height: 600px)"{% srcset 'marketing/yard/yard-still.webp' '100vw' bust=True %} width="1920" height="788">
                 <img class="hm-yard-still" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="1920" height="788">
             </picture>
             <canvas class="hm-yard-canvas" data-yard data-band="1" data-theme="page" data-hotspots="0" data-query="0"></canvas>

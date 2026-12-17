@@ -12,12 +12,13 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .. import audit, mfa
+from .. import audit, mfa, switching
 from .. import yardman_import as importer
-from ..models import AuditEvent, YardmanImport
+from ..models import AuditEvent, Horse, YardmanImport
 
 SESSION_KEY = 'cgate_yardman_import'
 # A checked batch that nobody imported or cancelled is deleted after this.
@@ -73,6 +74,9 @@ def yardman_import_page(request):
         item.can_undo = importer.can_undo(item)
     plan = importer.build(batch.data, batch.corrections) if batch else None
     return render(request, 'owners/yardman_import.html', {
+        'switch': switching.state(request),
+        'to_check': _to_check(batches),
+        'hidden': switching.is_hidden(),
         'batch': batch,
         'plan': plan,
         'counts': plan.counts if plan else {},
@@ -82,6 +86,37 @@ def yardman_import_page(request):
         'away_stay': importer.AWAY_STAY,
         'away_left': importer.AWAY_LEFT,
     })
+
+
+def _to_check(batches):
+    """The horses of the last import that have something to check, with
+    the problems, while they are in the yard."""
+    last = next((b for b in batches if b.status == YardmanImport.Status.IMPORTED), None)
+    if last is None:
+        return []
+    problems = {horse_id: items for horse_id, items in last.made.get('to_check', [])}
+    horses = Horse.objects.filter(pk__in=problems).order_by('name')
+    return [(horse, problems[horse.pk]) for horse in horses]
+
+
+@login_required
+@require_POST
+def yardman_switch_choose(request):
+    """ "Finish" or "We do not use Yardman" (hide), or Settings, "Show"."""
+    _administrators_only(request)
+    choice = request.POST.get('choice')
+    if choice == switching.DONE:
+        switching.choose(switching.DONE)
+        messages.success(request, 'Import from Yardman is hidden. You can open it again from Settings, Data.')
+    elif choice == switching.SHOWN:
+        switching.choose(switching.SHOWN)
+        messages.success(request, 'Import from Yardman shows again on the dashboard, Horses and Owners.')
+    next_url = request.POST.get('next', '')
+    if next_url == 'app_settings':
+        return redirect(reverse('app_settings') + '#data')
+    if next_url == 'yardman_import':
+        return redirect('yardman_import')
+    return redirect('dashboard')
 
 
 @login_required

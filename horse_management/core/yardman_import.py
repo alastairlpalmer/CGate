@@ -847,7 +847,7 @@ def save(batch, *, user):
 
     plan = build(batch.data, batch.corrections)
     made = {'owners': [], 'horses': [], 'locations': [], 'rate_types': [], 'shares': [],
-            'placements': [], 'notes': []}
+            'placements': [], 'notes': [], 'to_check': []}
 
     owner_rows, location_rows, rate_rows = {}, {}, {}
 
@@ -900,6 +900,9 @@ def save(batch, *, user):
             is_active=not item.leaves,
         )
         made['horses'].append(horse.pk)
+        if item.problems:
+            # What to check after the import (the dashboard card, core/switching.py).
+            made['to_check'].append([horse.pk, item.problems])
         primary_owner = None
         for key, percentage, primary in item.owners:
             owner = owner_for(key)
@@ -926,7 +929,7 @@ def save(batch, *, user):
     batch.status = batch.Status.IMPORTED
     batch.imported_at = timezone.now()
     batch.made = made
-    batch.counts = {key: len(ids) for key, ids in made.items()}
+    batch.counts = {key: len(ids) for key, ids in made.items() if key != 'to_check'}
     batch.data = {}
     batch.corrections = {}
     batch.save()

@@ -15,7 +15,7 @@
     <div class="card px-4 py-3 space-y-3 text-sm text-charcoal">
         <ol class="list-decimal pl-5 space-y-1">
             <li>Save your list of owners as a CSV file. The first row has the column names.</li>
-            <li>Upload it. You see each row before anything is saved.</li>
+            <li>Upload it. You see each row before anything is saved. An owner that is in the yard with no email, phone or address gets them from the file (for example the owners from Import from Yardman).</li>
             <li>Import. Then import the horses: Horses, Import a file. Its "Owner" column links each horse to its owner.</li>
         </ol>
         <p>The columns it reads: {{ columns|join:", " }}. Other names for them work too, for example "Mobile" or "Postcode".
@@ -29,16 +29,17 @@
     {% else %}
     <div class="card px-4 py-3 space-y-2 text-sm text-charcoal" data-testid="owner-import-check">
         <p><span class="font-medium">{{ file_name }}</span>: {{ counts.new|default:0 }} new owners.
+            {% if counts.fill %}{{ counts.fill }} owners in the yard get their missing details (for example an email).{% endif %}
             {% if counts.in_yard %}{{ counts.in_yard }} already in the yard.{% endif %}
             {% if counts.twice %}{{ counts.twice }} on the file twice.{% endif %}
             {% if counts.problem %}{{ counts.problem }} with a problem.{% endif %}
             Nothing is saved yet.</p>
         {% if unknown %}<p class="text-sage">Columns that are not read: {{ unknown|join:", " }}.</p>{% endif %}
         <div class="flex flex-wrap gap-3">
-            {% if counts.new %}
+            {% if counts.new or counts.fill %}
             <form method="post" action="{% url 'owner_import_save' %}">
                 {% csrf_token %}
-                <button type="submit" class="btn-primary" data-testid="owner-import-save">Import {{ counts.new }} owners</button>
+                <button type="submit" class="btn-primary" data-testid="owner-import-save">{% if counts.new %}Import {{ counts.new }} owners{% else %}Add the details{% endif %}</button>
             </form>
             {% endif %}
             <form method="post" action="{% url 'owner_import_cancel' %}">
@@ -58,7 +59,7 @@
                     <td class="px-3 py-2">{{ row.values.email|default:"" }}</td>
                     <td class="px-3 py-2">{{ row.values.phone|default:"" }}</td>
                     <td class="px-3 py-2">
-                        {% if row.status == 'new' %}Added{% elif row.status == 'in_yard' %}Left out: already in the yard{% elif row.status == 'twice' %}Left out: on an earlier row{% else %}Left out{% endif %}
+                        {% if row.status == 'new' %}Added{% elif row.status == 'fill' %}{{ row.note }}{% elif row.status == 'in_yard' %}Left out: already in the yard{% elif row.status == 'twice' %}Left out: on an earlier row{% else %}Left out{% endif %}
                         {% for problem in row.problems %}<br><span class="text-error-red">{{ problem }}</span>{% endfor %}
                     </td>
                 </tr>
@@ -71,7 +72,7 @@
     {% if batches %}
     <div class="card px-4 py-3 text-sm text-charcoal space-y-2">
         <h2 class="section-title">Earlier imports</h2>
-        <p class="text-sage">You can undo an import in its first {{ undo_days }} days. An owner that has records by then (a horse, a stay, an invoice) is kept.</p>
+        <p class="text-sage">You can undo an import in its first {{ undo_days }} days. An owner that has records by then (a horse, a stay, an invoice) is kept. Details added to owners in the yard stay.</p>
         <ul class="divide-y divide-light-sage">
             {% for batch in batches %}
             <li class="py-2 flex flex-wrap items-center justify-between gap-3">

@@ -37,9 +37,25 @@ class ReadTests(TestCase):
     def test_each_row_is_checked(self):
         Owner.objects.create(name='Ben Cole')
         rows = owner_import.check(owner_import.read(FILE.encode())[0])
-        self.assertEqual([row.status for row in rows], ['new', 'in_yard', 'problem', 'new', 'twice'])
+        # Ben Cole is in the yard with no email: the row fills it in.
+        self.assertEqual([row.status for row in rows], ['new', 'fill', 'problem', 'new', 'twice'])
         self.assertIn('not an email address', rows[3].problems[0])
         self.assertNotIn('email', rows[3].values)
+
+    def test_an_owner_in_the_yard_with_the_details_is_left_out(self):
+        Owner.objects.create(name='Ben Cole', email='ben@example.com')
+        rows = owner_import.check(owner_import.read(FILE.encode())[0])
+        self.assertEqual(rows[1].status, 'in_yard')
+
+    def test_an_owner_from_yardman_gets_the_missing_details(self):
+        ben = Owner.objects.create(name='Mr Ben Cole')  # Yardman gives a name only
+        rows = owner_import.check(owner_import.read(FILE.encode())[0])
+        self.assertEqual(rows[1].status, 'fill')
+        self.assertIn('email', rows[1].note)
+        owner_import.save(rows, user=None)
+        ben.refresh_from_db()
+        self.assertEqual(ben.email, 'ben@example.com')
+        self.assertEqual(Owner.objects.filter(name__icontains='Ben Cole').count(), 1)
 
     def test_a_windows_file_is_read(self):
         rows, _unknown = owner_import.read('Name\nZoë Grant £\n'.encode('cp1252'))

@@ -1,0 +1,66 @@
+{# Moving from Yardman (core/switching.py): an Administrator of a yard that is moving. It goes away at "Finish", or by itself. #}
+{% if switch.stage == 'start' %}
+<section class="card px-4 py-3 space-y-3" aria-labelledby="yardman-switch-title" data-testid="yardman-switch-start">
+    <div class="flex items-start justify-between gap-3">
+        <div class="space-y-1">
+            <h2 id="yardman-switch-title" class="section-title">Moving from Yardman?</h2>
+            <p class="text-sm text-charcoal">Bring in your owners, horses, locations, rates and current stays from your Yardman reports, in one step. You see everything before it is saved, and you can undo it for 14 days.</p>
+        </div>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+        <a href="{% url 'yardman_import' %}" class="btn-primary min-h-[44px] sm:min-h-0 inline-flex items-center" data-testid="yardman-switch-open">Import from Yardman</a>
+        <form method="post" action="{% url 'yardman_switch_choose' %}">
+            {% csrf_token %}
+            <input type="hidden" name="choice" value="done">
+            <input type="hidden" name="next" value="dashboard">
+            <button type="submit" class="text-sm text-sage underline min-h-[44px] sm:min-h-0" data-testid="yardman-switch-not-used">We do not use Yardman</button>
+        </form>
+    </div>
+</section>
+{% elif switch.stage == 'finish' %}
+<section class="card overflow-hidden" aria-labelledby="yardman-finish-title" data-testid="yardman-switch-finish">
+    <div class="section-header px-4 pt-3">
+        <h2 id="yardman-finish-title" class="section-title">Finish the move from Yardman</h2>
+    </div>
+    <p class="px-4 pb-2 text-sm text-sage">You imported {{ switch.horses }} horses on {{ switch.batch.imported_at|date:"j M Y" }}. This card goes away when you press Finish, or by itself on {{ switch.ends|date:"j M Y" }}.</p>
+    <ol class="divide-y divide-light-sage border-t border-light-sage">
+        <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+            {% if switch.to_check %}
+            <span class="training-step" aria-hidden="true">1</span>
+            <span class="flex-1 text-sm font-medium text-charcoal">Check {{ switch.to_check }} horse{{ switch.to_check|pluralize }} that Yardman did not give all the details for</span>
+            <a href="{% url 'yardman_import' %}#to-check" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0 inline-flex items-center">Open the list</a>
+            {% else %}
+            <span class="training-step is-done" aria-hidden="true">&#10003;</span>
+            <span class="flex-1 text-sm text-sage line-through">Check the horses that Yardman did not give all the details for</span>
+            <span class="sr-only">Done</span>
+            {% endif %}
+        </li>
+        <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+            {% if switch.owners_without_email %}
+            <span class="training-step" aria-hidden="true">2</span>
+            <span class="flex-1 text-sm font-medium text-charcoal">Add email addresses: {{ switch.owners_without_email }} owner{{ switch.owners_without_email|pluralize }} from Yardman ha{{ switch.owners_without_email|pluralize:"s,ve" }} none</span>
+            <a href="{% url 'owner_import' %}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0 inline-flex items-center">Import owners</a>
+            {% else %}
+            <span class="training-step is-done" aria-hidden="true">&#10003;</span>
+            <span class="flex-1 text-sm text-sage line-through">Add the owners' email addresses</span>
+            <span class="sr-only">Done</span>
+            {% endif %}
+        </li>
+        <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+            <span class="training-step" aria-hidden="true">3</span>
+            <span class="flex-1 text-sm font-medium text-charcoal">Send your first invoices from Cgate, for a month that Yardman did not invoice. Then close your Yardman subscription.</span>
+            <a href="{% url 'invoice_list' %}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0 inline-flex items-center">Invoices</a>
+        </li>
+        <li class="flex items-center gap-3 px-4 py-2.5 min-h-[52px]">
+            <span class="training-step" aria-hidden="true">4</span>
+            <span class="flex-1 text-sm font-medium text-charcoal">You have moved. Remove this card and Import from Yardman.</span>
+            <form method="post" action="{% url 'yardman_switch_choose' %}">
+                {% csrf_token %}
+                <input type="hidden" name="choice" value="done">
+                <input type="hidden" name="next" value="dashboard">
+                <button type="submit" class="btn-primary btn-sm min-h-[44px] sm:min-h-0" data-testid="yardman-switch-finish-button">Finish</button>
+            </form>
+        </li>
+    </ol>
+</section>
+{% endif %}
