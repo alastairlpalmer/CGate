@@ -98,7 +98,8 @@ function boot() {
       window.__yard = app;
       syncButtons();
       // the page can swap its still picture for the scene now (yard:ready), or keep it (yard:error)
-      requestAnimationFrame(() => requestAnimationFrame(() => { window.__ready = true; c.dispatchEvent(new CustomEvent('yard:ready', { bubbles: true })); }));
+      // after its first frame (yard:ready): it then fades in over the still picture and plays from the start
+      app.firstFrame.then(() => requestAnimationFrame(() => { window.__ready = true; c.dispatchEvent(new CustomEvent('yard:ready', { bubbles: true })); }));
     } catch (e) {
       console.error('yard failed to start', e);
       window.__ready = true;

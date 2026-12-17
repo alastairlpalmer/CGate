@@ -42,11 +42,13 @@ The deploy does not run this build. This folder has its own `package.json`, so t
 - Only a screen that is at least 1024 px wide and 600 px high, with WebGL 2, gets the scene.
   A small script in the page head adds the `yard-3d` class to `<html>` (the same test is in `static/js/home_yard.js`).
   Phones and tablets do not download it and keep the "Location to horse" demo.
-- `static/js/home_yard.js` loads `yard.js` after the page has loaded.
+- The page head preloads `yard.js` on a big screen, and `static/js/home_yard.js` adds it as soon as the page is parsed (it does not wait for every image).
+- The scene sends its shaders to the GPU first, draws its first frame, and then fades in (0.5 s) and plays the story from the start.
   Until the scene is ready, the page shows the still picture `static/marketing/yard/yard-still.webp`.
 - If the scene cannot start (`yard:error`), the still picture stays.
 - If the computer is too slow, the scene stops on its current frame (`yard:slow`), so the page stays quick. The Play button starts it again.
-  "Too slow" is 4 frames in a row of 400 ms or more (WebGL with no graphics chip), or still slow after the scene has lowered its quality.
+  "Too slow" is 4 frames in a row of 400 ms or more (WebGL with no graphics chip), or 90 ms a frame on average after the scene has lowered its quality.
+  The first 3 s after the first frame do not count.
 - Sharpness: each card is drawn again at the exact number of screen pixels it covers, and sits on whole pixels, so its text is not stretched.
   The scene draws at the screen's pixel ratio, up to 2. When frames are slow, it first turns off the soft shadows in corners (AO),
   then uses a smaller shadow map, and only then lowers the pixel ratio, because that makes the cards and their text soft.
