@@ -262,15 +262,24 @@ def last_runs(runs=None):
 def failed_latest_runs():
     """The failed ScheduledRun rows that are the newest of their task in
     their yard: a task that fails each day for one yard must not hide
-    behind its runs for the other yards."""
-    from django.db.models import Exists, OuterRef, Value
+    behind its runs for the other yards.
+
+    Only for install-wide tasks and for yards whose tasks run (in their
+    trial or active). A suspended or closed yard runs no tasks
+    (organisations/background.py), so its last failed run stayed the
+    newest one, and kept /_health/ at 503 until the purge removed it,
+    90 days later."""
+    from django.db.models import Exists, OuterRef, Q, Value
     from django.db.models.functions import Coalesce
 
     from core.models import ScheduledRun
+    from organisations.models import Organisation
 
     # 0 for no yard (an install-wide task): no yard has id 0, and NULL is
     # not equal to NULL in SQL.
-    with_yard = ScheduledRun.objects.annotate(yard=Coalesce('organisation_id', Value(0)))
+    with_yard = ScheduledRun.objects.filter(
+        Q(organisation__isnull=True) | Q(organisation__status__in=Organisation.OPEN_STATUSES),
+    ).annotate(yard=Coalesce('organisation_id', Value(0)))
     newer = with_yard.filter(
         task_name=OuterRef('task_name'), yard=OuterRef('yard'), started_at__gt=OuterRef('started_at'),
     )

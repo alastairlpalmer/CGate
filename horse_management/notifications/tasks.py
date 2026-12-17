@@ -585,15 +585,24 @@ SUMMARY_LATE_HOURS = 2
 def send_push_summaries(now=None):
     """Each hour: the day's summary of work to the phone of each person
     whose hour it is. One a day, and none on a day with nothing to do.
-    ``now``: the yard's time, for a test."""
+    ``now``: the yard's time, for a test.
+
+    The task runs once for each yard (organisations/background.py), so
+    each copy looks only at the people of its yard, and claims the day
+    for each person in its yard (PushSummarySent). Before, each copy
+    looked at every person with a phone, in every yard, and claimed the
+    day on the person: the first yard to run took the day of people who
+    were not its members, found no work for them, and their own yard
+    then sent nothing."""
     from django.contrib.auth import get_user_model
-    from django.db.models import Q
+    from django.db import IntegrityError
 
     from messaging import notify as telegram
+    from organisations.people import members
 
     from . import apns, push
     from .centre import push_summary, unread_count
-    from .models import PushSettings, PushSubscription
+    from .models import PushSettings, PushSubscription, PushSummarySent
 
     # Telegram is one more place for the summary (messaging/notify.py).
     chats = set(telegram.user_ids())
@@ -611,15 +620,16 @@ def send_push_summaries(now=None):
     # Before a day is claimed: if this worker cannot read the key, the
     # task fails (Settings shows it) and each summary can still go later.
     keys = push.key_pair() if with_device else None
-    for user in get_user_model().objects.filter(pk__in=with_device | with_app | chats, is_active=True):
+    people = members(get_user_model().objects.filter(pk__in=with_device | with_app | chats, is_active=True))
+    for user in people:
         settings_row, _ = PushSettings.objects.get_or_create(user=user)
         if not settings_row.summary_hour <= now.hour <= settings_row.summary_hour + SUMMARY_LATE_HOURS:
             continue
-        # Claim the day first, so two workers send one summary.
-        claimed = PushSettings.objects.filter(pk=settings_row.pk).filter(
-            Q(last_summary_on__isnull=True) | Q(last_summary_on__lt=today),
-        ).update(last_summary_on=today)
-        if not claimed:
+        # Claim the day in this yard first, so two workers send one summary.
+        try:
+            with transaction.atomic():
+                PushSummarySent.objects.create(user=user, day=today)
+        except IntegrityError:
             continue
         try:
             summary = push_summary(user, today)

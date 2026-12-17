@@ -73,6 +73,35 @@ class PlainTextTests(TestCase):
             self.assertEqual(message.alternatives[0][1], 'text/html')
 
 
+class ReplyToTests(TestCase):
+    """Every yard sends from the platform's one address. A reply from an
+    owner must go to their yard, not to the platform."""
+
+    def test_an_owner_s_reply_goes_to_the_yard(self):
+        settings_row = BusinessSettings.get_settings()
+        settings_row.email = 'office@hillfarm.example'
+        settings_row.save()
+        owner = _owner()
+        send_invoice_email(_invoice(owner))
+        send_vaccination_digest(owner, [_vaccination(owner)])
+        self.assertEqual([m.reply_to for m in mail.outbox], [['office@hillfarm.example']] * 2)
+
+    def test_a_yard_with_no_email_sets_no_reply_address(self):
+        BusinessSettings.get_settings()
+        send_invoice_email(_invoice(_owner()))
+        self.assertEqual(mail.outbox[0].reply_to, [])
+
+    def test_each_yard_gets_its_own_replies(self):
+        from organisations.context import organisation_context
+        from organisations.models import Organisation
+
+        yard_b = Organisation.objects.create(name='Yard B', slug='yard-b')
+        with organisation_context(yard_b):
+            BusinessSettings.objects.update_or_create(defaults={'email': 'b@yardb.example'})
+            send_invoice_email(_invoice(_owner()))
+        self.assertEqual(mail.outbox[0].reply_to, ['b@yardb.example'])
+
+
 @override_settings(SITE_URL='https://yard.example')
 class UnsubscribeTests(TestCase):
     def setUp(self):

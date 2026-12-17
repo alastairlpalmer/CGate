@@ -679,11 +679,18 @@ def resync_soon(user=None):
 # ── Clean-up ─────────────────────────────────────────────────────────────────
 
 KEEP_READ_DAYS = 90
+KEEP_SUMMARY_CLAIM_DAYS = 7
 
 
 def purge_old(now=None):
     """Delete notifications read more than KEEP_READ_DAYS ago."""
     from datetime import timedelta
-    cutoff = (now or timezone.now()) - timedelta(days=KEEP_READ_DAYS)
+    from .models import PushSummarySent
+
+    now = now or timezone.now()
+    cutoff = now - timedelta(days=KEEP_READ_DAYS)
     deleted, _ = Notification.objects.filter(read_at__lt=cutoff).delete()
+    # The claims of old phone summaries: only today's claim stops a second
+    # summary, so a week is plenty.
+    PushSummarySent.objects.filter(day__lt=(now - timedelta(days=KEEP_SUMMARY_CLAIM_DAYS)).date()).delete()
     return deleted

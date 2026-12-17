@@ -37,6 +37,11 @@ jobs:
         run: ruff check .
 
       - name: Missing migrations
+        # The real settings: test_settings turns the migration files off,
+        # so with it this check saw no file at all, and a model change with
+        # no migration (marketing 0008) reached main.
+        env:
+          DJANGO_SETTINGS_MODULE: horse_management.settings
         run: python manage.py makemigrations --check --dry-run
 
       - name: Django system checks

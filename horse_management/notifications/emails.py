@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from core.models import BusinessSettings
 
-from .mail import SKIPPED, can_email, health_unsubscribe_url, message
+from .mail import SKIPPED, can_email, health_unsubscribe_url, message, yard_reply_to
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +33,7 @@ def send_invoice_email(invoice):
 
     html_content = render_to_string('notifications/email/invoice.html', context)
 
-    email = message(subject, html_content, [invoice.owner.billing_email])
+    email = message(subject, html_content, [invoice.owner.billing_email], reply_to=yard_reply_to(business))
 
     # The PDF *is* the invoice. Sending without it used to report success,
     # mark the invoice SENT and drop it from the draft queue, while the
@@ -89,7 +89,10 @@ def send_vaccination_digest(owner, vaccinations):
         },
     )
 
-    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
+    email = message(
+        subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe,
+        reply_to=yard_reply_to(business),
+    )
 
     try:
         email.send()
@@ -125,7 +128,10 @@ def send_farrier_digest(owner, visits):
         },
     )
 
-    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
+    email = message(
+        subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe,
+        reply_to=yard_reply_to(business),
+    )
 
     try:
         email.send()
@@ -166,7 +172,10 @@ def send_ehv_reminder(breeding_record, month_number):
 
     html_content = render_to_string('notifications/email/ehv_reminder.html', context)
 
-    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
+    email = message(
+        subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe,
+        reply_to=yard_reply_to(business),
+    )
 
     try:
         email.send()
@@ -212,7 +221,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
 
     html_content = render_to_string('notifications/email/invoice_overdue.html', context)
 
-    email = message(subject, html_content, [invoice.owner.billing_email])
+    email = message(subject, html_content, [invoice.owner.billing_email], reply_to=yard_reply_to(business))
 
     try:
         email.send()
@@ -240,7 +249,7 @@ def send_owner_statement(owner):
         'business': business,
     })
 
-    email = message(subject, html_content, [owner.billing_email])
+    email = message(subject, html_content, [owner.billing_email], reply_to=yard_reply_to(business))
 
     try:
         pdf_file = generate_owner_statement_pdf(owner, statement)
@@ -307,7 +316,10 @@ def send_breeding_digest(owner, entries):
         {'entries': entries, 'owner': owner,
             'unsubscribe_url': unsubscribe, 'business': business},
     )
-    email = message(subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe)
+    email = message(
+        subject, html_content, [owner.updates_address], unsubscribe_url=unsubscribe,
+        reply_to=yard_reply_to(business),
+    )
     try:
         email.send()
         return True
@@ -341,7 +353,7 @@ def send_farrier_visit_summary(visit, lines, to_email):
         'visits_url': absolute_url(reverse('farrier:visit_list')),
     })
     try:
-        message(subject, html_content, [to_email]).send()
+        message(subject, html_content, [to_email], reply_to=yard_reply_to(business)).send()
         return True
     except Exception:
         logger.exception("Failed to send the visit summary to the farrier (visit %s)", visit.pk)

@@ -65,19 +65,31 @@ class _Message(EmailMultiAlternatives):
         return super().send(fail_silently=fail_silently)
 
 
-def message(subject, html_body, to, *, unsubscribe_url=None) -> EmailMultiAlternatives:
-    """An email with HTML and plain-text parts, ready for attachments."""
+def message(subject, html_body, to, *, unsubscribe_url=None, reply_to=None) -> EmailMultiAlternatives:
+    """An email with HTML and plain-text parts, ready for attachments.
+
+    ``reply_to``: the addresses a reply goes to (``yard_reply_to``). Every
+    yard sends from the one DEFAULT_FROM_EMAIL, so without it an owner's
+    answer to their yard's invoice goes to the platform's address.
+    """
     msg = _Message(
         subject=subject,
         body=html_to_text(html_body),
         from_email=settings.DEFAULT_FROM_EMAIL,
         to=to,
+        reply_to=reply_to or None,
     )
     msg.attach_alternative(html_body, 'text/html')
     if unsubscribe_url:
         msg.extra_headers['List-Unsubscribe'] = f'<{unsubscribe_url}>'
         msg.extra_headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click'
     return msg
+
+
+def yard_reply_to(business) -> list[str]:
+    """``[the yard's email]`` from its Business Settings, or [] if it has none."""
+    address = (getattr(business, 'email', '') or '').strip()
+    return [address] if address else []
 
 
 # Backends that "send" without delivering anything. Fine on a developer's

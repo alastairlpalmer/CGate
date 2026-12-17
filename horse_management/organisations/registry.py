@@ -107,6 +107,7 @@ MODEL_GROUPS = {
     'invoicing.InvoiceLineItem': YARD_DATA,
     'invoicing.Payment': YARD_DATA,
     'notifications.Notification': YARD_DATA,
+    'notifications.PushSummarySent': YARD_DATA,
     'owner_updates.OwnerLink': YARD_DATA,
     'owner_updates.OwnerUpdate': YARD_DATA,
     'owner_updates.RaceEntry': YARD_DATA,
