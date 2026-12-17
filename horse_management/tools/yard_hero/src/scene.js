@@ -34,7 +34,7 @@ const spread = ([x, y, z]) => {
   return [x + r * SCREEN_RIGHT[0], y, z + r * SCREEN_RIGHT[1]];
 };
 export const LAYOUT = { yard: [0, 0, 0], gallops: [0, -1.6, 25.5], office: spread([39.0, 1.2, 20.9]), billing: spread([31.9, -0.6, 49.7]), supplier: spread([62, 1.0, 26]) };
-const heroTarget = [14.7 + 7 * SCREEN_RIGHT[0], -1, 22.3 + 7 * SCREEN_RIGHT[1]];
+const heroTarget = [14.7 + 9.5 * SCREEN_RIGHT[0], -1, 22.3 + 9.5 * SCREEN_RIGHT[1]];
 const heroPos = [-61.7, 100.1, 138.6].map((v, i) => [14.7, -1, 22.3][i] + (v - [14.7, -1, 22.3][i]) * ZOOM + (heroTarget[i] - [14.7, -1, 22.3][i]));
 export const VIEWS = {
   hero: { pos: heroPos, target: heroTarget, fov: 20, tilt: { focus: 0.5, band: 0.36, falloff: 0.35, amount: 1.4 } },
@@ -249,11 +249,12 @@ export function createYard(canvas, opts = {}) {
   // canvas under the headline on a laptop) the frame is made bigger, so the islands fill the canvas height,
   // and its empty top and bottom are cut off. The cards then get their own scale (cs), so they stay readable.
   // band: the part of the frame's height that must show (the islands, the tags and room for the cards).
-  const BAND = { top: 0.15, bottom: 0.87 }; // the part of the 16:9 frame the band shows
+  const BAND = { top: 0.16, bottom: 0.88 }; // the part of the 16:9 frame the band shows
   let frame = null;
   const makeFrame = () => {
     const crop = opts.band ? BAND.bottom - BAND.top : 1;
-    const VH = Math.min(H / crop, (W * 9) / 16), VW = (VH * 16) / 9;
+    // a narrow band: the islands reach a little past the 16:9 frame's sides, so keep 4% room each side
+    const VH = Math.min(H / crop, (W * 9) / 16 / (opts.band ? 1.08 : 1)), VW = (VH * 16) / 9;
     const mid = opts.band ? (BAND.top + BAND.bottom) / 2 : 0.5;
     // card scale: on screen the cards are W / 1600 of their reference size (0.78 to 1.05)
     const want = 0.88 * Math.min(1.05, Math.max(0.78, W / 1600)); // a little smaller, so they cover less

@@ -79,8 +79,8 @@ Other options for a test page: `data-t` (start time in seconds), `data-static="1
 
 If the islands change, make the still picture again:
 
-1. Open a test page with a 1920 × 777 canvas (the band: 0.72 of a 16:9 frame, `BAND` in `src/scene.js`) and `data-band="1" data-static="1" data-t="0" data-labels="0" data-theme="page"`, at a pixel ratio of 2.
-2. Take a screenshot of the canvas (3840 × 1554).
+1. Open a test page with a 1920 × 720 canvas (CSS size too; the band shows 0.72 of a 16:9 frame, `BAND` in `src/scene.js`, and the frame keeps 4% room at each side: 1920 / 1.08 × 9/16 × 0.72 = 720) and `data-band="1" data-static="1" data-t="0" data-labels="0" data-theme="page"`, at a pixel ratio of 2.
+2. Take a screenshot of the canvas (3840 × 1440).
 3. Save it as WebP, quality 80, to `static/marketing/yard/yard-still.webp`. It is drawn at 2x, so it is sharp on high-density laptop screens.
    Also save copies 1920 and 2880 px wide as `yard-still-1920w.webp` and `yard-still-2880w.webp` (the page's srcset).
 
