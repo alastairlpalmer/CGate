@@ -150,6 +150,10 @@ def yardman_import_correct(request):
     for key in request.POST.getlist('rate'):
         name = request.POST.get(f'rate_name:{key}', '').strip()
         value = request.POST.get(f'rate_value:{key}', '').strip().lstrip('£')
+        merge_into = request.POST.get(f'rate_merge:{key}', '')
+        if '|' in merge_into:
+            # "Merge into" another rate with the same name: its name and price.
+            name, value = merge_into.rsplit('|', 1)
         try:
             if not name or float(value) < 0 or float(value) > 100000:
                 raise ValueError

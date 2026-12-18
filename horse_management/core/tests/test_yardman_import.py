@@ -525,3 +525,41 @@ class UpdateTests(TestCase):
         self.assertContains(response, 'Update 3 horses')
         self.assertContains(response, 'data-testid="yardman-import-update"', count=3)
         self.assertContains(response, 'data-testid="yardman-import-updates"')
+
+
+class SameNameRateTests(TestCase):
+    """One rate name with two prices (two horses on an older price)."""
+
+    FILES = [('horses-by-name-simple.csv', (
+        'HorseName,CurrentOwnership,CurrentKeepStatus\n'
+        '"Comet, 13yo grey gelding, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay @£5.5 per day since 23/09/2025\n'
+        '"Dot, 9yo bay mare, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay £4.725 per day since 23/09/2024\n'
+        '"Ember, 9yo bay mare, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay £4.725 per day since 23/09/2024\n'
+    ).encode('cp1252'))]
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        self.client.force_login(self.admin)
+
+    def test_the_check_names_the_prices(self):
+        plan = y.build(y.read_files(self.FILES))
+        self.assertEqual(plan.same_name_rates, [('Grass Livery incl hay', [('4.73', 2), ('5.50', 1)])])
+        merge = {row['rate']: [m['value'] for m in row['merge_into']] for row in plan.rate_rows}
+        self.assertEqual(merge['4.73'], ['Grass Livery incl hay|5.50'])
+
+    def test_merge_into_gives_one_rate(self):
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in self.FILES]
+        response = self.client.post(reverse('yardman_import'), {'files': files}, follow=True)
+        self.assertContains(response, 'data-testid="yardman-import-same-name-rate"')
+        self.assertContains(response, 'data-testid="yardman-import-rate-merge"', count=2)
+        self.client.post(reverse('yardman_import_correct'), {
+            'rate': ['grass livery incl hay|4.73', 'grass livery incl hay|5.50'],
+            'rate_name:grass livery incl hay|4.73': 'Grass Livery incl hay',
+            'rate_value:grass livery incl hay|4.73': '4.73',
+            'rate_merge:grass livery incl hay|4.73': 'Grass Livery incl hay|5.50',
+            'rate_name:grass livery incl hay|5.50': 'Grass Livery incl hay',
+            'rate_value:grass livery incl hay|5.50': '5.50',
+        })
+        self.client.post(reverse('yardman_import_save'))
+        self.assertEqual(list(RateType.objects.values_list('daily_rate', flat=True)), [Decimal('5.50')])
+        self.assertEqual(Placement.objects.filter(rate_type__daily_rate=Decimal('5.50')).count(), 3)

@@ -37,6 +37,7 @@
             {% if counts.left_out %}{{ counts.left_out }} horses are left out (no name, or gone).{% endif %}
             Nothing is saved yet.</p>
         {% for note in plan.notes %}<p class="text-sage">{{ note }}</p>{% endfor %}
+        {% for name, prices in plan.same_name_rates %}<p data-testid="yardman-import-same-name-rate">The rate "{{ name }}" has {{ prices|length }} prices: {% for price, horses in prices %}£{{ price }} ({{ horses }} horse{{ horses|pluralize }}){% if not forloop.last %}, {% endif %}{% endfor %}. Each horse keeps its own price. To give them one price, use "Merge into" under Rates below.</p>{% endfor %}
         {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
         <p data-testid="yardman-import-billed-from">Cgate invoices livery from <span class="font-medium">{{ plan.billed_from|date:"j M Y" }}</span>. Days before it were billed in Yardman, so invoices leave them out. You can change this date below, or later in Settings.</p>
         <div class="flex flex-wrap gap-3">
@@ -99,13 +100,14 @@
         <div class="overflow-x-auto">
             <p class="font-medium">Rates (each day, in £)</p>
             <table class="w-full">
-                <thead><tr class="text-left text-sage"><th class="py-1 pr-4">Name</th><th class="py-1 pr-4">Daily rate</th><th class="py-1">Horses</th></tr></thead>
+                <thead><tr class="text-left text-sage"><th class="py-1 pr-4">Name</th><th class="py-1 pr-4">Daily rate</th><th class="py-1 pr-4">Horses</th><th class="py-1">Merge into</th></tr></thead>
                 <tbody class="divide-y divide-light-sage">
                 {% for row in plan.rate_rows %}
                 <tr>
                     <td class="py-1 pr-4"><input type="hidden" name="rate" value="{{ row.key }}"><input class="form-input" name="rate_name:{{ row.key }}" value="{{ row.name }}" maxlength="100" aria-label="Name of the rate {{ row.name }}"></td>
                     <td class="py-1 pr-4"><input class="form-input" name="rate_value:{{ row.key }}" value="{{ row.rate }}" inputmode="decimal" aria-label="Daily rate of {{ row.name }}"></td>
-                    <td class="py-1">{{ row.horses }}{% if row.existing %} <span class="text-sage">(in the yard)</span>{% endif %}</td>
+                    <td class="py-1 pr-4">{{ row.horses }}{% if row.existing %} <span class="text-sage">(in the yard)</span>{% endif %}</td>
+                    <td class="py-1">{% if row.merge_into %}<select class="form-input" name="rate_merge:{{ row.key }}" aria-label="Merge {{ row.name }} £{{ row.rate }} into" data-testid="yardman-import-rate-merge"><option value="">Keep £{{ row.rate }}</option>{% for other in row.merge_into %}<option value="{{ other.value }}">£{{ other.rate }} ({{ other.horses }} horse{{ other.horses|pluralize }})</option>{% endfor %}</select>{% endif %}</td>
                 </tr>
                 {% endfor %}
                 </tbody>

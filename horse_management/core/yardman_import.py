@@ -691,9 +691,27 @@ class Plan:
         for key, rate in sorted(self.rates.items(), key=lambda item: (item[1]['name'].lower(), item[1]['rate'])):
             pair = (rate['name'], rate['rate'])
             if pair in used:
-                rows.append({'key': '|'.join(key), 'name': rate['name'], 'rate': rate['rate'],
+                rows.append({'key': '|'.join(key), 'pair': pair, 'name': rate['name'], 'rate': rate['rate'],
                              'existing': rate['existing'], 'horses': used[pair]})
+        # Rates with one name and other prices: the person can merge one
+        # into another. Each horse keeps its price until then.
+        for row in rows:
+            row['merge_into'] = [{'value': f'{other["name"]}|{other["rate"]}', 'rate': other['rate'],
+                                  'horses': other['horses']}
+                                 for other in rows
+                                 if other['pair'] != row['pair'] and other['name'].lower() == row['name'].lower()]
         return rows
+
+    @property
+    def same_name_rates(self):
+        """[(name, [(price, horses)])] for each rate name with two or more prices."""
+        groups = {}
+        for row in self.rate_rows:
+            group = groups.setdefault(row['name'].lower(), [])
+            if all(other['pair'] != row['pair'] for other in group):
+                group.append(row)
+        return [(rows[0]['name'], [(row['rate'], row['horses']) for row in rows])
+                for rows in groups.values() if len(rows) > 1]
 
 
 def _owner_in_yard(name, owners_by_key, owners_by_name):
