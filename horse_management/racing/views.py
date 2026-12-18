@@ -16,6 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core import tag_links
 from core.downloads import attachment_header
 from core.features import LEVEL_FULL, LEVEL_VIEW
 from core.models import Horse, Location, Owner
@@ -95,11 +96,28 @@ def colours_remove(request, owner_pk):
 
 # --- door tags (docs/DOOR_TAGS_PLAN.md, step 2) -------------------------------
 
-def _qr_url(request, horse, defaults):
-    """The horse's page, for the QR code, if the yard shows QR codes."""
+# A preview never makes a key (no row on a GET). Until the first print it
+# shows this address: the same length as a real one, so the same code size.
+PREVIEW_KEY = 'preview-xxxxxxxx'
+
+
+def _qr_url(request, horse, defaults, key=None):
+    """The address of the QR code, if the yard shows QR codes: the scan
+    address with the horse's secret key (docs/DOOR_TAG_QR_PLAN.md), never
+    the horse's id. ``key`` given: use it (a print of many tags reads all
+    the keys with one query)."""
     if not defaults.show_qr:
         return ''
-    return request.build_absolute_uri(reverse('horse_detail', args=[horse.pk]))
+    return tag_links.scan_url(request, key or tag_links.key_for(horse))
+
+
+def _preview_qr_url(request, horse, defaults):
+    """The QR code of a preview: the horse's key if it has one, else a
+    stand-in. Makes nothing."""
+    if not defaults.show_qr:
+        return ''
+    link = getattr(horse, 'tag_link', None)  # no row: None (the error is an AttributeError)
+    return tag_links.scan_url(request, link.key if link else PREVIEW_KEY)
 
 
 def _preview_context(view, size_key, qr_url=''):
@@ -121,6 +139,7 @@ def _preview_context(view, size_key, qr_url=''):
 def door_tag_edit(request, horse_pk):
     horse = get_object_or_404(Horse, pk=horse_pk)
     view = TagView(horse)
+    defaults = DoorTagSettings.load()
     if request.method == 'POST':
         form = DoorTagForm(request.POST, view=view)
         if form.is_valid():
@@ -149,7 +168,9 @@ def door_tag_edit(request, horse_pk):
             'words': view.words_by_choice(),
             'choice': form['colours_choice'].value() or '',
         },
-        **_preview_context(shown, form['size'].value(), _qr_url(request, horse, DoorTagSettings.load())),
+        **_preview_context(shown, form['size'].value(), _preview_qr_url(request, horse, defaults)),
+        # The "New QR code" button: only for a horse with a printed code.
+        'can_new_code': defaults.show_qr and hasattr(horse, 'tag_link'),
     })
 
 
@@ -165,7 +186,7 @@ def door_tag_preview(request, horse_pk):
     shown = apply_form(view.tag, form.cleaned_data)
     return render(request, 'racing/_door_tag_preview.html',
                   _preview_context(shown, form.cleaned_data.get('size'),
-                                   _qr_url(request, horse, DoorTagSettings.load())))
+                                   _preview_qr_url(request, horse, DoorTagSettings.load())))
 
 
 @racing_enabled
@@ -263,8 +284,10 @@ def door_tags_pdf(request):
     defaults = DoorTagSettings.load()
     size = request.GET.get('size')
     sheet = request.GET.get('sheet')
+    keys = tag_links.keys_for(chosen.horses) if defaults.show_qr else {}
     pdf = render_pdf(
-        [TagView(horse).content(qr_url=_qr_url(request, horse, defaults)) for horse in chosen.horses],
+        [TagView(horse).content(qr_url=_qr_url(request, horse, defaults, keys.get(horse.pk)))
+         for horse in chosen.horses],
         size if size in SIZES else defaults.size,
         sheet if sheet in SHEETS else defaults.sheet,
         title=f'Door tags - {chosen.label}',
@@ -291,3 +314,32 @@ def door_tag_settings(request):
     else:
         form = DoorTagSettingsForm(instance=row)
     return render(request, 'racing/door_tag_settings.html', {'form': form})
+
+
+# --- new QR codes (docs/DOOR_TAG_QR_PLAN.md, section 3) ------------------------
+
+@racing_enabled
+@feature_required('horses', LEVEL_FULL)
+@require_POST
+def door_tag_new_code(request, horse_pk):
+    """A new QR code for one horse: a lost tag. The old code stops."""
+    horse = get_object_or_404(Horse, pk=horse_pk)
+    tag_links.new_key(horse)
+    messages.success(
+        request, f"New QR code for {horse.name}. The old code no longer works: print the tag again.")
+    return redirect('racing:door_tag_edit', horse_pk=horse.pk)
+
+
+@racing_enabled
+@feature_required('settings', LEVEL_FULL)
+@require_POST
+def door_tags_new_codes(request):
+    """A new QR code for every horse of the yard. Every old code stops."""
+    count = tag_links.new_keys_for_yard()
+    if count:
+        messages.success(
+            request, f"New QR codes for {count} horse{'s' if count != 1 else ''}. "
+                     "The old codes no longer work: print the door tags again.")
+    else:
+        messages.info(request, 'No horse has a QR code yet. A code is made when a tag is printed.')
+    return redirect('racing:door_tag_settings')

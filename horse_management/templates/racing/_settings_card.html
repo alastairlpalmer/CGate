@@ -28,5 +28,13 @@ is on. The yard's defaults; Edit opens racing.views.door_tag_settings.
                 <span class="settings-row-meta">{% if door_tags.show_qr %}On, on tags 100 mm high or more{% else %}Off{% endif %}</span>
             </div>
         </div>
+        {% if door_tags.show_qr %}
+        <div class="settings-row">
+            <div class="settings-row-main">
+                <span class="settings-row-title">Visitors who scan it</span>
+                <span class="settings-row-meta">{% if not door_tags.guest_page %}The yard's name and phone only{% elif door_tags.guest_photo %}The tag's facts and the horse's photo{% else %}The tag's facts, no photo{% endif %}</span>
+            </div>
+        </div>
+        {% endif %}
     </div>
 </div>

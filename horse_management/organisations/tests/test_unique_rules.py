@@ -30,6 +30,7 @@ INSTALL_WIDE = {
     ('core.Horse', ('uid',)): 'a random id, kept when a horse moves to another yard',
     ('invoicing.Payment', ('form_token',)): 'a random token that stops a form being sent twice',
     ('owner_updates.OwnerLink', ('key',)): "the random key in an owner's link, which finds the yard",
+    ('core.HorseTagLink', ('key',)): "the random key in a door tag's QR code, which finds the yard",
     ('messaging.ChatLink', ('platform', 'external_id')): 'one messaging account is one person',
     ('messaging.ChatLink', ('platform', 'user')): 'one person has one account on each platform',
     ('messaging.LinkCode', ('code_hash',)): 'a code is found before the yard is known',

@@ -1421,6 +1421,20 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
     template_name = 'horses/horse_detail.html'
     context_object_name = 'horse'
 
+    def _quick_log(self, horse):
+        """The Quick log card: the services to log for this person, and
+        where a tap goes (the charge, or a request to the Office)."""
+        from billing import charge_requests, quick_log
+
+        user = self.request.user
+        if charge_requests.can_bill(user):
+            url, verb = reverse('charge_create'), 'Charge'
+        elif charge_requests.can_request(user):
+            url, verb = reverse('charge_request_create'), 'Request'
+        else:
+            return {'services': [], 'url': '', 'verb': ''}
+        return {'services': quick_log.services(), 'url': url, 'verb': verb}
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         horse = self.object
@@ -1438,6 +1452,9 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             end_date__isnull=True
         ).select_related('owner', 'location', 'rate_type').first()
         context['today'] = timezone.localdate()
+        # A scan of the door tag's QR code (core/views/tag_scan.py): the
+        # Quick log card on top (billing/quick_log.py).
+        context['quick_log'] = self._quick_log(horse) if self.request.GET.get('scan') == '1' else None
         context['placements'] = horse.placements.select_related(
             'owner', 'location', 'rate_type'
         ).all()[:10]

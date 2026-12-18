@@ -128,30 +128,19 @@ def _lines(text, font, size, width, most):
     return out
 
 
-def qr_matrix(url):
-    """The QR code for ``url``: rows of True (black) and False (white)."""
-    import qrcode
-
-    qr = qrcode.QRCode(border=0, error_correction=qrcode.constants.ERROR_CORRECT_M)
-    qr.add_data(url)
-    qr.make(fit=True)
-    return qr.get_matrix()
-
-
 def _qr(canvas, url, x, y, size):
-    matrix = qr_matrix(url)
-    cell = size / len(matrix)
-    canvas.setFillColor(_hex(INK))
-    for r, row in enumerate(matrix):
-        for c, on in enumerate(row):
-            if on:
-                canvas.rect(x + c * cell, y + size - (r + 1) * cell, cell, cell, stroke=0, fill=1)
+    """The EquiTab QR code (racing/qr_brand.py)."""
+    from . import qr_brand
+
+    qr_brand.draw(canvas, url, x, y, size)
 
 
 # Measures on a tag, as parts of its height (1 = 1 %).
 HEAD, STRIP, MARGIN, NOTES = 18, 3, 5, 25
 LABEL, BOX, NAME, NAME_SMALLEST = 3.3, 6.2, 11, 5
 VALUE, VALUE_SMALLEST, SUB, NOTE, WORDS = 5.4, 3.6, 3.9, 4.6, 3.2
+# The QR code's side, the space under it, and "Scan me" under that.
+QR, QR_BOTTOM, CAPTION_LINE, CAPTION = 17, 4.6, 1.5, 2.4
 # The drawing of the silks and its words take this part of the width.
 SILKS_COLUMN = 0.30
 
@@ -275,7 +264,7 @@ def layout_for_size(tag: TagContent, size_key) -> TagLayout:
 
 def _qr_width(u):
     """The QR code's side, and the gap beside it."""
-    return (NOTES - 2 * MARGIN + 2) * u + 3 * u
+    return QR * u + 3 * u
 
 
 def draw_tag(canvas, tag: TagContent, x0, y0, w, h):
@@ -319,8 +308,13 @@ def draw_tag(canvas, tag: TagContent, x0, y0, w, h):
     canvas.line(x0 + m, top_of_notes, x0 + w - m, top_of_notes)
 
     if lay.qr:
-        qr_size = notes_h - 2 * m + 2 * u
-        _qr(canvas, tag.qr_url, x0 + w - m - qr_size, y0 + m - u, qr_size)
+        # The code, and "Scan me" with the EquiTab mark under it.
+        from . import qr_brand
+
+        qr_size = QR * u
+        qr_x = x0 + w - m - qr_size
+        _qr(canvas, tag.qr_url, qr_x, y0 + QR_BOTTOM * u, qr_size)
+        qr_brand.draw_caption(canvas, BOLD, qr_x, y0 + CAPTION_LINE * u, qr_size, CAPTION * u)
 
     label = LABEL * u
     canvas.setFillColor(_hex(MUTED))

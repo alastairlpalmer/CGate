@@ -7,6 +7,9 @@
 {% block content %}
 <div class="space-y-4">
 
+    {# After a scan of the door tag's QR code: first, so no scroll is needed. #}
+    {% if quick_log %}{% include 'horses/partials/quick_log_card.html' %}{% endif %}
+
     {% comment %}Back link, and the horses either side in the list, so a round
     of the yard does not go back to the list each time. Opened from a
     filtered or grouped list (?from=), both stay inside that list (UX review

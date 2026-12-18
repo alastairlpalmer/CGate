@@ -336,6 +336,10 @@ class ProviderPortalMiddleware:
         path = request.path
         if path.startswith(self.PORTAL_PREFIX) or path.startswith(settings.STATIC_URL):
             return False
+        # A door tag's QR code (core/views/tag_scan.py): this login sees the
+        # page for visitors, as a person with no login does.
+        if path.startswith('/t/'):
+            return False
         # Horse profile photos only (the horse list shows them). Every
         # other upload (passports, receipts, owner documents) stays fenced,
         # and the media view's own role check still applies on top.

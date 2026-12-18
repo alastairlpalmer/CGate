@@ -36,7 +36,7 @@ The parts of the tag, from the top:
 3. **Silks.** A drawing of the jacket, sleeves and cap. Under it, the colours in words, for example "Royal blue, white chevron, red sleeves, white cap".
 4. **Facts.** Breeding, born, owners.
 5. **Notes.** The notes for the door. With no notes, the box has ruled lines, so staff can write on it.
-6. **QR code** (optional). It opens the horse's page in the app. Only on tags 100 mm high or more.
+6. **QR code** (optional). Staff get the horse's page in the app; a visitor gets a page with the tag's facts (docs/DOOR_TAG_QR_PLAN.md). Only on tags 100 mm high or more.
 
 The text gets smaller to fit a long name or a long list of owners. Text that is still too long ends with "…".
 
@@ -255,7 +255,7 @@ Not in step 2 (step 3 built both):
 | **Door tags** on Settings, Yard setup, and its page (full access to Settings) | `templates/racing/_settings_card.html`, `templates/racing/door_tag_settings.html`, `templates/settings.html` |
 | One PDF for many horses, in box order: barn by barn in the order of the stables, then the horses that are not in a stable, by name. At most 200 tags in one print. | `racing/views.py` (`door_tags_print`, `door_tags_pdf`), `racing/door_tags.py` (`in_box_order`) |
 | **Door tags** on a barn's page. **Print door tags** in the bulk bar (horse list, location page, owner page). Both open a pop-up with the size and the paper, then the PDF in a new tab. View access to Horses can print. | `templates/locations/location_detail.html`, `templates/health/partials/bulk_action_bar.html`, `templates/racing/_door_tags_print_form.html` |
-| The QR code: it opens the horse's page. Only on tags 100 mm high or more (all sizes except C7). The preview shows it too. | `racing/door_tag_pdf.py` (`qr_matrix`), `racing/templatetags/racing_tags.py` (`qr_svg`) |
+| The QR code: since December 2026 a secret address for each horse, in EquiTab's colours (docs/DOOR_TAG_QR_PLAN.md). Only on tags 100 mm high or more (all sizes except C7). The preview shows it too. | `racing/qr_brand.py`, `racing/door_tag_pdf.py`, `racing/templatetags/racing_tags.py` (`qr_svg`) |
 | The January reminder: **Print the door tags again** in Needs action, from 1 to 7 January, for a yard that uses door tags. It stops after a print of many tags this year. An Administrator can dismiss it for the year. It is also a **Door tags** row on the profile's Notifications tab (in the app, by email, to the phone), only while racing is on. | `racing/attention.py`, `core/dashboard/attention.py`, `core/sections.py`, `notifications/topics.py` |
 | Tests: box order, the settings, the QR code, the pages, the PDF size and paper, access, the switch, the reminder, two yards | `racing/tests.py` |
 
