@@ -209,7 +209,10 @@ class BuildTests(TestCase):
         Horse.objects.create(name='Bella')  # two Bellas in the file: it needs the owner
         plan = y.build(y.read_files(ALL))
         statuses = {(h.name, h.owner_labels[0]): h.status for h in plan.horses}
-        self.assertEqual(statuses[('Comet', 'Ms Amy Cole (60.00%)')], 'in_yard')
+        # In the yard, with no stay: Yardman's stay is the change.
+        self.assertEqual(statuses[('Comet', 'Ms Amy Cole (60.00%)')], 'update')
+        comet_plan = next(h for h in plan.horses if h.name == 'Comet')
+        self.assertEqual([c[0] for c in comet_plan.changes], ['Stay'])
         self.assertEqual(statuses[('Bella', 'Mr Ben Hart')], 'new')
         self.assertEqual(plan.owners[y.owner_key('Ms Amy Cole')]['existing'], amy)
 
@@ -378,3 +381,381 @@ class PageTests(TestCase):
         self.client.force_login(other)
         self.client.post(reverse('yardman_import_save'))
         self.assertEqual(Horse.objects.count(), 0)
+
+
+class BilledFromTests(TestCase):
+    """Cgate does not invoice livery days that Yardman billed."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+
+    def test_the_default_is_the_day_after_yardmans_invoice_report(self):
+        data = y.read_files(ALL)
+        self.assertEqual(data['billed_until'], '2025-12-31')
+        self.assertEqual(y.build(data).billed_from, date(2026, 1, 1))
+
+    def test_with_no_invoice_report_it_is_the_first_of_next_month(self):
+        data = y.read_files(ALL[:3])
+        self.assertEqual(y.default_billed_from(data, today=date(2026, 12, 17)), date(2027, 1, 1))
+
+    def test_import_sets_it_and_undo_puts_it_back(self):
+        data = y.read_files(ALL)
+        batch = YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections={'billed_from': '2026-02-01'})
+        y.save(batch, user=self.admin)
+        from core.models import BusinessSettings
+        self.assertEqual(BusinessSettings.get_settings().livery_billed_from, date(2026, 2, 1))
+        y.undo(batch)
+        self.assertIsNone(BusinessSettings.get_settings().livery_billed_from)
+
+    def test_invoices_leave_out_the_days_before_it(self):
+        from core.models import BusinessSettings
+        from invoicing.services import InvoiceService
+        data = y.read_files(ALL)
+        batch = YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections={'billed_from': '2026-01-15'})
+        y.save(batch, user=self.admin)
+        amy = Owner.objects.get(name='Ms Amy Cole')
+        charges = InvoiceService.calculate_livery_charges(amy, date(2026, 1, 1), date(2026, 1, 31))
+        self.assertTrue(charges)
+        self.assertTrue(all(c['days'] == 17 for c in charges))
+        self.assertEqual(InvoiceService.calculate_livery_charges(amy, date(2025, 12, 1), date(2025, 12, 31)), [])
+        settings = BusinessSettings.get_settings()
+        settings.livery_billed_from = None
+        settings.save()
+        self.assertTrue(InvoiceService.calculate_livery_charges(amy, date(2025, 12, 1), date(2025, 12, 31)))
+
+
+def changed_files():
+    """The same yard some weeks later: Comet moved, Ember has a new rate,
+    Dot a new owner, and Bella (Mrs Cara Lee) moves after today."""
+    by_name = (BY_NAME
+               .replace('Mare at grass and feed daily @£9day since 01/10/2025',
+                        'Mare at grass and feed daily @£10day since 01/12/2025')
+               .replace('"Cole, Ms Amy since 05/10/2024"', 'Mr Ben Hart since 05/12/2025'))
+    by_location = (BY_LOCATION
+                   .replace('23-Sep-25,Hill Farm - Top Field,,Comet', '1-Dec-25,Brook Bottom field,,Comet')
+                   .replace('Dot - no passport," Cole, Ms Amy"', 'Dot - no passport, Mr Ben Hart')
+                   .replace('1-Feb-25,Brook Bottom field,,Bella', f'{date.today().year + 1}-01-01,Hill Farm - Top Field,,Bella'))
+    return [('horses-by-name-simple.csv', by_name.encode('cp1252')),
+            ('horses-by-location.csv', by_location.encode())]
+
+
+class UpdateTests(TestCase):
+    """Run Yardman and Cgate side by side: a second import moves the
+    horses that changed in Yardman."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        y.save(self.batch(y.read_files(ALL)), user=self.admin)
+
+    def batch(self, data, corrections=None):
+        return YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections=corrections or {})
+
+    def plan_of(self, plan, name, status=None):
+        found = [h for h in plan.horses if h.name == name and (status is None or h.status == status)]
+        self.assertEqual(len(found), 1, [(h.name, h.status, h.note) for h in plan.horses])
+        return found[0]
+
+    def test_the_check_shows_each_change(self):
+        plan = y.build(y.read_files(changed_files()))
+        self.assertEqual(plan.count('new'), 0)
+        comet = self.plan_of(plan, 'Comet')
+        self.assertEqual(comet.status, 'update')
+        self.assertEqual([c[0] for c in comet.changes], ['Location'])
+        self.assertEqual(comet.move['day'], date(2025, 12, 1))
+        ember = self.plan_of(plan, 'Ember, Fern and Flint')
+        self.assertEqual([c[0] for c in ember.changes], ['Rate'])
+        dot = self.plan_of(plan, 'Dot')
+        self.assertEqual([c[0] for c in dot.changes], ['Owner'])
+        self.assertEqual(dot.move['day'], date(2025, 12, 5))
+        bellas = [h for h in plan.horses if h.name == 'Bella']
+        later = [h for h in bellas if 'after today' in h.note]
+        self.assertEqual(len(later), 1)
+        self.assertEqual(later[0].status, 'in_yard')
+        self.assertEqual(plan.counts['updates'], 3)
+        self.assertEqual(plan.counts['horses'], 0)
+
+    def test_updates_can_be_turned_off(self):
+        plan = y.build(y.read_files(changed_files()), {'updates': False})
+        self.assertEqual(plan.counts['updates'], 0)
+        self.assertTrue(plan.has_changes)
+        self.assertIn('left out', self.plan_of(plan, 'Comet').note)
+
+    def test_save_moves_the_horses(self):
+        batch = self.batch(y.read_files(changed_files()))
+        y.save(batch, user=self.admin)
+        comet = Horse.objects.get(name='Comet')
+        stays = list(comet.placements.order_by('start_date'))
+        self.assertEqual(len(stays), 2)
+        self.assertEqual(stays[0].end_date, date(2025, 11, 30))
+        self.assertEqual((stays[1].location.site, stays[1].location.name), ('Brook', 'Bottom field'))
+        self.assertEqual(stays[1].rate_type, stays[0].rate_type)
+        ember = Horse.objects.get(name='Ember, Fern and Flint')
+        self.assertEqual(ember.current_placement.rate_type.daily_rate, Decimal('10.00'))
+        self.assertEqual(ember.current_placement.start_date, date(2025, 12, 1))
+        dot = Horse.objects.get(name='Dot')
+        self.assertEqual(dot.current_placement.owner.name, 'Mr Ben Hart')
+        self.assertEqual([s.owner.name for s in dot.ownership_shares.all()], ['Mr Ben Hart'])
+        batch.refresh_from_db()
+        self.assertEqual(batch.counts['updates'], 3)
+        self.assertEqual(Horse.objects.count(), 6)
+
+    def test_undo_puts_the_horses_back(self):
+        batch = self.batch(y.read_files(changed_files()))
+        y.save(batch, user=self.admin)
+        deleted, kept = y.undo(batch)
+        self.assertEqual(kept, [])
+        self.assertEqual(deleted['moves'], 3)
+        comet = Horse.objects.get(name='Comet')
+        self.assertEqual(comet.placements.count(), 1)
+        self.assertIsNone(comet.current_placement.end_date)
+        self.assertEqual(comet.current_placement.location.name, 'Top Field')
+        self.assertEqual(Horse.objects.get(name='Ember, Fern and Flint').current_placement.rate_type.daily_rate,
+                         Decimal('9.00'))
+        dot = Horse.objects.get(name='Dot')
+        self.assertEqual([s.owner.name for s in dot.ownership_shares.all()], ['Ms Amy Cole'])
+        self.assertFalse(RateType.objects.filter(daily_rate=Decimal('10.00')).exists())
+
+    def test_the_page_shows_the_updates(self):
+        self.client.force_login(self.admin)
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in changed_files()]
+        response = self.client.post(reverse('yardman_import'), {'files': files}, follow=True)
+        self.assertContains(response, 'Update 3 horses')
+        self.assertContains(response, 'data-testid="yardman-import-update"', count=3)
+        self.assertContains(response, 'data-testid="yardman-import-updates"')
+
+
+class SameNameRateTests(TestCase):
+    """One rate name with two prices (two horses on an older price)."""
+
+    FILES = [('horses-by-name-simple.csv', (
+        'HorseName,CurrentOwnership,CurrentKeepStatus\n'
+        '"Comet, 13yo grey gelding, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay @£5.5 per day since 23/09/2025\n'
+        '"Dot, 9yo bay mare, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay £4.725 per day since 23/09/2024\n'
+        '"Ember, 9yo bay mare, ",Ms Amy Cole since 01/09/2025,Grass Livery incl hay £4.725 per day since 23/09/2024\n'
+    ).encode('cp1252'))]
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        self.client.force_login(self.admin)
+
+    def test_the_check_names_the_prices(self):
+        plan = y.build(y.read_files(self.FILES))
+        self.assertEqual(plan.same_name_rates, [('Grass Livery incl hay', [('4.73', 2), ('5.50', 1)])])
+        merge = {row['rate']: [m['value'] for m in row['merge_into']] for row in plan.rate_rows}
+        self.assertEqual(merge['4.73'], ['Grass Livery incl hay|5.50'])
+
+    def test_merge_into_gives_one_rate(self):
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in self.FILES]
+        response = self.client.post(reverse('yardman_import'), {'files': files}, follow=True)
+        self.assertContains(response, 'data-testid="yardman-import-same-name-rate"')
+        self.assertContains(response, 'data-testid="yardman-import-rate-merge"', count=2)
+        self.client.post(reverse('yardman_import_correct'), {
+            'rate': ['grass livery incl hay|4.73', 'grass livery incl hay|5.50'],
+            'rate_name:grass livery incl hay|4.73': 'Grass Livery incl hay',
+            'rate_value:grass livery incl hay|4.73': '4.73',
+            'rate_merge:grass livery incl hay|4.73': 'Grass Livery incl hay|5.50',
+            'rate_name:grass livery incl hay|5.50': 'Grass Livery incl hay',
+            'rate_value:grass livery incl hay|5.50': '5.50',
+        })
+        self.client.post(reverse('yardman_import_save'))
+        self.assertEqual(list(RateType.objects.values_list('daily_rate', flat=True)), [Decimal('5.50')])
+        self.assertEqual(Placement.objects.filter(rate_type__daily_rate=Decimal('5.50')).count(), 3)
+
+
+class GoneHorseTests(TestCase):
+    """Horses in the keep history that are not in the yard now."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+
+    def batch(self, corrections=None):
+        data = y.read_files(ALL)
+        return YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections=corrections or {})
+
+    def test_read_finds_them(self):
+        data = y.read_files(ALL)
+        gone = {g['name']: g for g in data['gone_horses']}
+        self.assertEqual(sorted(gone), ['Gone Girl', 'Old Timer'])
+        self.assertEqual(gone['Gone Girl']['owner'], 'Ms Amy Cole')
+        self.assertIn('Grass Livery incl hay', gone['Gone Girl']['history'][0])
+        self.assertEqual(gone['Old Timer']['history'], ['Since 01/01/2024: Grass Livery incl hay £4.725 per day (5 days)'])
+        self.assertEqual(gone['Old Timer']['last'], '2024-01-01')
+
+    def test_they_are_left_out_unless_asked_for(self):
+        plan = y.build(y.read_files(ALL))
+        self.assertEqual(plan.counts['gone_found'], 2)
+        self.assertEqual(plan.counts['gone'], 0)
+        y.save(self.batch(), user=self.admin)
+        self.assertFalse(Horse.objects.filter(name='Old Timer').exists())
+
+    def test_past_horses(self):
+        batch = self.batch({'gone': True})
+        y.save(batch, user=self.admin)
+        girl = Horse.objects.get(name='Gone Girl')
+        self.assertFalse(girl.is_active)
+        self.assertFalse(girl.placements.exists())
+        self.assertEqual([s.owner.name for s in girl.ownership_shares.all()], ['Ms Amy Cole'])
+        note = HorseNote.objects.get(horse=girl).text
+        self.assertIn('Left the yard (Yardman)', note)
+        self.assertFalse(Horse.objects.get(name='Old Timer').ownership_shares.exists())
+        self.assertEqual(batch.counts['gone'], 2)
+        self.assertEqual(Horse.objects.count(), 8)
+        deleted, kept = y.undo(batch)
+        self.assertEqual(kept, [])
+        self.assertEqual(Horse.objects.count(), 0)
+
+    def test_the_page_has_the_choice(self):
+        self.client.force_login(self.admin)
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in ALL]
+        response = self.client.post(reverse('yardman_import'), {'files': files}, follow=True)
+        self.assertContains(response, 'data-testid="yardman-import-gone"')
+        self.client.post(reverse('yardman_import_correct'), {'gone_shown': '1', 'gone': '1'})
+        response = self.client.get(reverse('yardman_import'))
+        self.assertContains(response, 'Import 8 horses')
+
+
+def make_xlsx(rows, date_columns=()):
+    """A small .xlsx file: shared strings, numbers, and dates (style 1)."""
+    import io
+    import zipfile
+    from xml.sax.saxutils import escape
+
+    strings, sheet_rows = [], []
+    for r, row in enumerate(rows, start=1):
+        cells = []
+        for c, value in enumerate(row):
+            ref = f'{chr(65 + c)}{r}'
+            if isinstance(value, date):
+                serial = (value - date(1899, 12, 30)).days
+                cells.append(f'<c r="{ref}" s="1"><v>{serial}</v></c>')
+            elif isinstance(value, (int, float)):
+                cells.append(f'<c r="{ref}"><v>{value}</v></c>')
+            elif value:
+                strings.append(value)
+                cells.append(f'<c r="{ref}" t="s"><v>{len(strings) - 1}</v></c>')
+        sheet_rows.append(f'<row r="{r}">{"".join(cells)}</row>')
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+    rel_ns = 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, 'w') as book:
+        book.writestr('xl/workbook.xml', f'<workbook {ns} {rel_ns}><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        book.writestr('xl/_rels/workbook.xml.rels',
+                      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                      '<Relationship Id="rId1" Target="worksheets/sheet1.xml" Type="x"/></Relationships>')
+        book.writestr('xl/worksheets/sheet1.xml', f'<worksheet {ns}><sheetData>{"".join(sheet_rows)}</sheetData></worksheet>')
+        book.writestr('xl/sharedStrings.xml',
+                      f'<sst {ns}>' + ''.join(f'<si><t>{escape(s)}</t></si>' for s in strings) + '</sst>')
+        book.writestr('xl/styles.xml', f'<styleSheet {ns}><cellXfs><xf numFmtId="0"/><xf numFmtId="14"/></cellXfs></styleSheet>')
+    return buffer.getvalue()
+
+
+class ExcelTests(TestCase):
+
+    def test_an_excel_file_reads_as_its_csv(self):
+        raw = make_xlsx([
+            ['SinceDate', 'Location', 'Box', 'Horse', 'Owners', 'Description', 'Breeding'],
+            [date(2025, 9, 23), 'Hill Farm - Top Field', '', 'Comet', 'Ms Amy Cole', '13yo grey gelding', ''],
+        ])
+        kind, rows = y.read_file('horses-by-location.xlsx', raw)
+        self.assertEqual(kind, 'by_location')
+        self.assertEqual(rows[0]['sincedate'], '23/09/2025')
+        self.assertEqual(rows[0]['horse'], 'Comet')
+        data = y.read_files([('horses-by-location.xlsx', raw)])
+        self.assertEqual(data['horses'][0]['location_since'], '2025-09-23')
+
+    def test_numbers(self):
+        raw = make_xlsx([['OwnerName', 'HorseName', 'SexColour', 'Owned', 'TrainingFee'],
+                         ['Cole, Ms Amy', 'Comet', '13yo gr g', 60, 5.5]])
+        _kind, rows = y.read_file('holdings.xlsx', raw)
+        self.assertEqual((rows[0]['owned'], rows[0]['trainingfee']), ('60', '5.5'))
+
+    def test_a_broken_excel_file(self):
+        with self.assertRaises(y.ImportError_):
+            y.read_file('broken.xlsx', b'PK\x03\x04 not a zip')
+
+
+class AutoSaveTests(TestCase):
+    """The check page saves each change (htmx) and sends back the check part."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        self.client.force_login(self.admin)
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in ALL]
+        self.client.post(reverse('yardman_import'), {'files': files})
+
+    def test_a_change_comes_back_saved(self):
+        response = self.client.post(reverse('yardman_import_correct'), {'away': y.AWAY_LEFT},
+                                    HTTP_HX_REQUEST='true')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="yardman-check"')
+        self.assertContains(response, 'data-testid="yardman-import-correct-status"')
+        self.assertEqual(YardmanImport.objects.get().corrections['away'], y.AWAY_LEFT)
+
+    def test_a_bad_rate_is_named(self):
+        response = self.client.post(reverse('yardman_import_correct'), {
+            'rate': ['grass livery incl hay|5.50'],
+            'rate_name:grass livery incl hay|5.50': 'Grass', 'rate_value:grass livery incl hay|5.50': 'abc',
+        }, HTTP_HX_REQUEST='true')
+        self.assertContains(response, 'not a number: Grass')
+
+    def test_no_batch_reloads_the_page(self):
+        self.client.post(reverse('yardman_import_cancel'))
+        response = self.client.post(reverse('yardman_import_correct'), {}, HTTP_HX_REQUEST='true')
+        self.assertEqual(response.headers.get('HX-Refresh'), 'true')
+
+
+class BackgroundTests(TestCase):
+    """A large import runs as a task (eager in the tests)."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        self.client.force_login(self.admin)
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in ALL]
+        self.client.post(reverse('yardman_import'), {'files': files})
+
+    def test_a_large_import_runs_in_the_background(self):
+        from unittest import mock
+        with mock.patch.object(y, 'BACKGROUND_FROM', 3):
+            response = self.client.post(reverse('yardman_import_save'), follow=True)
+        self.assertContains(response, 'runs in the background')
+        batch = YardmanImport.objects.get()
+        self.assertEqual(batch.status, YardmanImport.Status.IMPORTED)  # the task ran (eager)
+        self.assertEqual(Horse.objects.count(), 6)
+        self.assertTrue(AuditEvent.objects.filter(action=AuditEvent.Action.YARDMAN_IMPORTED).exists())
+
+    def test_the_page_polls_while_it_runs(self):
+        YardmanImport.objects.update(status=YardmanImport.Status.IMPORTING)
+        response = self.client.get(reverse('yardman_import'))
+        self.assertContains(response, 'data-testid="yardman-import-running"')
+        self.assertContains(response, 'hx-trigger="every 3s"')
+
+    def test_a_stopped_import_saves_nothing(self):
+        from unittest import mock
+
+        from core.tasks import run_yardman_import
+        batch = YardmanImport.objects.get()
+        YardmanImport.objects.update(status=YardmanImport.Status.IMPORTING)
+        with mock.patch.object(y, 'history_note', side_effect=RuntimeError('disk full')):
+            self.assertEqual(run_yardman_import(batch.pk, self.admin.pk), 'failed')
+        batch.refresh_from_db()
+        self.assertEqual(batch.status, YardmanImport.Status.FAILED)
+        self.assertEqual(Horse.objects.count(), 0)
+        response = self.client.get(reverse('yardman_import'))
+        self.assertContains(response, 'stopped, nothing was saved: disk full')
+        self.assertEqual(run_yardman_import(batch.pk, self.admin.pk), 'nothing')
+
+
+class ExcelSafetyTests(TestCase):
+
+    def test_an_entity_is_refused(self):
+        import io
+        import zipfile
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as book:
+            book.writestr('xl/workbook.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><workbook>&a;</workbook>')
+        with self.assertRaises(y.ImportError_):
+            y.read_file('bomb.xlsx', buffer.getvalue())
