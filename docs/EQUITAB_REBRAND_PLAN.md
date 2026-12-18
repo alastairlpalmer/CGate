@@ -63,3 +63,20 @@ browser before the next one starts.
 - The domain `c-gate.app`, the hosting and the Xero developer app name.
 - `website/` (the separate farm website).
 - PR 569 (rename to C-GATE) is replaced by step 4.
+
+## Status (18 December 2026)
+
+| Step | State |
+| --- | --- |
+| 1 Foundation | Done (#631). |
+| 2 Marketing site | Done (#632). |
+| 3 Signed-in app | Done (#632). |
+| 4 Name | Done (#633). Migration core 0102 (labels only). The Xero steps say "the app named Cgate (EquiTab)" until the app is renamed in the Xero developer portal. |
+| 5 iPhone app | Done in the repo (#633). It reaches phones with the next TestFlight build. |
+| 6 Sweep | Done: the manifest screenshots, Jost removed. Demo films: horses, locations, health and training are made again with the new look. arrival, office and charges stop part way, because the app's forms changed after their scripts were written (`tools/demo_videos/scenes.js`), so they still show the old look. |
+
+Still to do by a person:
+
+- Rename the app in the Xero developer portal (Cgate to EquiTab).
+- Upload the new demo films (`tools/demo_videos/README.md`, "Put the videos on the site"), then run `publish.py` so the posters and captions match.
+- Send a new TestFlight build of the iPhone app.
