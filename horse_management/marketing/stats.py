@@ -65,7 +65,9 @@ def live_stats():
 
     The counts are totals only: no yard's name or data is shown.
     """
-    return _cached(LIVE_CACHE_KEY, all_organisations, 'Home')
+    # On Home a site is called a yard (your request of 18 December 2026).
+    yards = {'sites': 'yards', 'site': 'yard'}
+    return [(number, yards.get(words, words)) for number, words in _cached(LIVE_CACHE_KEY, all_organisations, 'Home')]
 
 
 def about_stats():
