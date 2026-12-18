@@ -1,0 +1,30 @@
+{% comment %}
+Treatment on the vet visit form, with the bandaging and dressings that
+were used under it (VetVisit.SUPPLIES): a number for each one. In the
+pop-up sheet it takes the place of the Treatment box
+(PopupFormMixin.popup_custom_field), and the full page includes it.
+The items have no price yet.
+
+Context: form (VetVisitForm).
+{% endcomment %}
+{% include "includes/form_field.html" with field=form.treatment span="2" %}
+{# A button, not a <details>: this part is in "More details", which is a <details> also. #}
+<div class="sm:col-span-2 rounded-lg border border-light-sage px-3 py-2" data-testid="visit-supplies"
+     x-data="{ open: {% if form.instance.supplies or form.errors %}true{% else %}false{% endif %} }">
+    <button type="button" class="flex w-full items-center justify-between gap-2 text-left text-sm font-medium text-charcoal tap-pad" @click="open = !open" :aria-expanded="open.toString()" aria-expanded="false" aria-controls="visit-supplies-list">
+        <span>Bandaging and dressings used <span class="font-normal text-sage">optional</span></span>
+        <svg class="w-4 h-4 shrink-0 transition-transform" :class="open && 'rotate-90'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+    </button>
+    <div id="visit-supplies-list" x-show="open"{% if not form.instance.supplies and not form.errors %} x-cloak{% endif %}>
+    <p class="mt-1 text-xs text-sage">Type how many of each were used. Leave the others empty.</p>
+    <div class="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+        {% for field in form.supply_fields %}
+        <div class="flex items-center justify-between gap-3{% if field.errors %} field-invalid{% endif %}">
+            <label for="{{ field.id_for_label }}" class="text-sm text-charcoal">{{ field.label }}</label>
+            <div class="w-20 shrink-0">{{ field }}</div>
+        </div>
+        {% if field.errors %}<p class="form-error text-xs text-error-red sm:col-span-2" role="alert">{{ field.label }}: {{ field.errors.0 }}</p>{% endif %}
+        {% endfor %}
+    </div>
+    </div>
+</div>

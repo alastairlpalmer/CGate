@@ -7,3 +7,12 @@ condition of the visit is above "More details"
 {% endcomment %}
 {% include 'health/partials/_vet_visit_vaccinations.html' %}
 {% include 'health/partials/_vet_visit_photos.html' %}
+{% if object.pk %}
+{% comment %}Delete, in the sheet: a button, not a form of its own, because
+it is in the form of the visit. hx-post takes the form's CSRF token with it.{% endcomment %}
+<div class="flex items-center justify-between gap-3 border-t border-light-sage pt-3" data-testid="visit-delete">
+    <p class="text-xs text-sage">The vaccinations and the photos stay on the horse.</p>
+    <button type="button" class="btn-secondary btn-sm shrink-0 whitespace-nowrap text-error-red border-error-red/30 hover:bg-error-red-50"
+            hx-post="{% url 'vet_visit_delete' object.pk %}" hx-confirm="Delete this vet visit? An unbilled charge for it goes to Recently Deleted." hx-swap="none" hx-push-url="false">Delete visit</button>
+</div>
+{% endif %}

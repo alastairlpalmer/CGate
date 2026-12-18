@@ -265,7 +265,7 @@ class NewVisitTests(Base):
 
     def test_the_photos_and_the_vaccinations_are_one_save(self):
         flu = VaccinationType.objects.create(name='Flu', interval_months=6)
-        self.add(_photo(), vaccinated='on', vaccination_types=[flu.pk])
+        self.add(_photo(), vaccinated='on', vaccination_types=[flu.pk], vaccination_dose='booster')
         visit = VetVisit.objects.get()
         self.assertEqual(visit.vaccinations.count(), 1)
         self.assertEqual(len(visit_photos.photos_of(visit)), 1)
@@ -289,9 +289,21 @@ class EditTests(Base):
         response = self.client.get(reverse('vet_visit_update', args=[visit.pk]), **POPUP)
         self.assertEqual(response.context['visit_photos'], [first])
         self.assertContains(response, 'data-testid="visit-photos-saved"')
-        self.assertContains(response, '1 photo with this visit. Add more below.')
+        self.assertContains(response, '1 photo with this visit. Tick Remove under a photo to take it off when you save. Add more below.')
         self.assertContains(response, f'data-lightbox-src="{first.image.url}"', count=1)
         self.assertContains(response, f'data-lightbox-group="form-visit-{visit.pk}"')
+
+    def test_a_ticked_photo_is_removed_on_save(self):
+        visit = self.visit()
+        first, second = self.give(visit, 2)
+        other = self.visit()
+        (elsewhere,) = self.give(other, 1)
+        # A photo of another visit is not removed from this form.
+        self.assertEqual(self.edit(visit, remove_photos=[str(first.pk), str(elsewhere.pk)]).status_code, 204)
+        self.assertEqual(visit_photos.photos_of(visit), [second])
+        self.assertEqual(visit_photos.photos_of(other), [elsewhere])
+        self.assertTrue(HorsePhoto.all_objects.get(pk=first.pk).is_deleted)
+        self.assertIn('1 photo removed from the visit.', self.messages_after())
 
     def test_a_visit_with_no_photo_has_the_part_and_no_list(self):
         response = self.client.get(reverse('vet_visit_update', args=[self.visit().pk]), **POPUP)

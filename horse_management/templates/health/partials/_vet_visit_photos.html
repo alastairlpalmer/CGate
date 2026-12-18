@@ -2,7 +2,7 @@
 The Photos part of the vet visit form
 (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.13), in the pop-up sheet (below
 the boxes) and on the full page. On Edit, the photos that the visit has
-show first. Each new photo is saved after the visit
+show first, each with a Remove tick (health.views.remove_visit_photos). Each new photo is saved after the visit
 (health/visit_photos.py).
 
 This part is the photo component (static/js/photo_quick_add.js). It is a
@@ -16,16 +16,22 @@ photos that the visit has), photos_lost.
     <legend class="block text-sm font-medium text-charcoal">Photos <span class="font-normal text-sage">optional</span></legend>
     {% if visit_photos %}
     <div data-testid="visit-photos-saved">
-        <p class="text-xs text-sage">{{ visit_photos|length }} photo{{ visit_photos|length|pluralize }} with this visit. Add more below.</p>
-        <div class="flex flex-wrap gap-1.5 mt-1.5">
+        <p class="text-xs text-sage">{{ visit_photos|length }} photo{{ visit_photos|length|pluralize }} with this visit. Tick Remove under a photo to take it off when you save. Add more below.</p>
+        <div class="flex flex-wrap gap-2 mt-1.5">
             {% for photo in visit_photos %}
-            <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
-               data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ object.horse.name }}"
-               data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="form-visit-{{ object.pk }}">
-                <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
-                     alt="Photo {{ forloop.counter }} of this vet visit"
-                     class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
-            </a>
+            <div class="flex flex-col items-center gap-1" data-testid="visit-photo-saved">
+                <a href="{{ photo.image.url }}" target="_blank" rel="noopener" hx-boost="false" class="block shrink-0 cursor-zoom-in"
+                   data-lightbox-src="{{ photo.image.url }}" data-lightbox-title="{{ object.horse.name }}"
+                   data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} data-lightbox-group="form-visit-{{ object.pk }}">
+                    <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
+                         alt="Photo {{ forloop.counter }} of this vet visit"
+                         class="w-16 h-16 object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+                </a>
+                <label class="inline-flex items-center gap-1 text-xs text-error-red tap-pad cursor-pointer">
+                    <input type="checkbox" name="remove_photos" value="{{ photo.pk }}" class="form-checkbox" data-testid="visit-photo-remove">
+                    <span>Remove</span>
+                </label>
+            </div>
             {% endfor %}
         </div>
     </div>

@@ -28,6 +28,7 @@ async function run(kind) {
   const closed = () => page.waitForFunction(() => !document.querySelector('#popup-body form'), null, { timeout: 20000 });
   const part = () => page.locator('#popup-body [data-testid="visit-vaccinations"]');
   const type = (name) => part().locator('[role="group"] label', { hasText: name });
+  const dose = (name) => part().locator('[role="radiogroup"] label', { hasText: name });
 
   // 1. The vet visit form has the part, closed.
   await openTile('Vet visit');
@@ -51,11 +52,13 @@ async function run(kind) {
   await shot('2-form-open');
   check(t('the form is not wider than the sheet'), (await overflow(page)) <= 0, await overflow(page));
   await save();
-  await page.waitForFunction(() => { const b = document.querySelector('#popup-body'); return b && b.innerText.includes('Tick each vaccination that the vet gave.'); }, null, { timeout: 20000 });
+  await page.waitForFunction(() => { const b = document.querySelector('#popup-body'); return b && b.innerText.includes('Tick each vaccine that the vet gave.') && b.innerText.includes('Choose which dose the vet gave.'); }, null, { timeout: 20000 });
   check(t('the tick with no vaccination: a message, the list stays open, nothing is saved'), await type('Tetanus').isVisible() && state() === before, state());
   check(t('the typed text is kept'), (await page.inputValue('#popup-body input[name="reason"]')) === 'Annual check');
 
-  // 3. Two vaccinations in the same save.
+  // 3. Two vaccinations in the same save, with the dose.
+  check(t('the doses are the 5 of the yard'), await dose('Annual booster (12 months)').isVisible() && await dose('6 month booster').isVisible() && await dose('Primary course 1').isVisible() && await dose('V2 (21-60 days').isVisible() && await dose('V3 (120-180 days').isVisible());
+  await dose('Annual booster (12 months)').locator('input').check();
   await type('Equine Influenza').locator('input').check();
   await type('Tetanus').locator('input').check();
   await save();
@@ -83,6 +86,7 @@ async function run(kind) {
   const more = part().locator('label', { hasText: 'The vet gave one more vaccination' });
   check(t('the tick now says "The vet gave one more vaccination"'), await more.isVisible());
   await more.locator('input').check();
+  await dose('Annual booster (12 months)').locator('input').check();
   await type('Herpes (EHV)').locator('input').check();
   await save();
   await closed();
@@ -93,6 +97,7 @@ async function run(kind) {
   await openTile('Vet visit');
   await page.fill('#popup-body input[name="reason"]', 'Second visit of the day');
   await part().locator('label', { hasText: 'The vet vaccinated the horse' }).locator('input').check();
+  await dose('Annual booster (12 months)').locator('input').check();
   await type('Tetanus').locator('input').check();
   await save();
   await closed();

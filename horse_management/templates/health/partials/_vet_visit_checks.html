@@ -1,0 +1,33 @@
+{% comment %}
+"What did the vet do?" on the vet visit form: a tick for each check or
+test (VetVisit.CHECKS). A visit can have more than one. A tick on Coggins
+opens a box for the reason of the test, and a tick on Dental examination
+opens a box for the dental notes. The ticks become the start of the reason
+of the visit (health.forms.VetVisitForm._clean_checks).
+
+Context: form (VetVisitForm).
+{% endcomment %}
+{% with ticked=form.checks_ticked %}
+<fieldset class="space-y-2{% if form.checks.errors %} field-invalid{% endif %}" data-testid="visit-checks" aria-labelledby="visit-checks-label"
+          x-data="{ coggins: {% if 'coggins' in ticked %}true{% else %}false{% endif %}, dental: {% if 'dental' in ticked %}true{% else %}false{% endif %} }">
+    <p class="block text-sm font-medium text-charcoal" id="visit-checks-label">{{ form.checks.label }} <span class="font-normal text-sage">tick all that apply</span></p>
+    <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+        {% for choice in form.checks %}
+        <label class="flex items-start gap-2 text-sm text-charcoal tap-pad cursor-pointer">
+            <input type="checkbox" name="{{ form.checks.html_name }}" value="{{ choice.data.value }}" id="{{ choice.id_for_label }}" class="form-checkbox"
+                   {% if choice.data.value in ticked %}checked{% endif %}
+                   {% if choice.data.value == 'coggins' %}x-model="coggins"{% elif choice.data.value == 'dental' %}x-model="dental"{% endif %}
+                   data-testid="visit-check-{{ choice.data.value }}">
+            <span>{{ choice.choice_label }}</span>
+        </label>
+        {% endfor %}
+    </div>
+    {% if form.checks.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.checks.errors.0 }}</p>{% endif %}
+    <div x-show="coggins"{% if 'coggins' not in ticked %} x-cloak{% endif %} data-testid="visit-coggins-reason">
+        {% include "includes/form_field.html" with field=form.coggins_reason %}
+    </div>
+    <div x-show="dental"{% if 'dental' not in ticked %} x-cloak{% endif %} data-testid="visit-dental-notes">
+        {% include "includes/form_field.html" with field=form.dental_notes %}
+    </div>
+</fieldset>
+{% endwith %}

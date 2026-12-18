@@ -18,7 +18,7 @@ from .models import Vaccination, VaccinationType
 
 
 def types_to_give():
-    """The vaccinations a person can tick on the vet visit form."""
+    """The vaccines a person can tick on the vet visit form."""
     return VaccinationType.objects.filter(is_active=True).order_by('name')
 
 
@@ -48,10 +48,11 @@ def _with_due(vaccination):
     return f"{vaccination.vaccination_type.name} (next due {due.day} {due:%b %Y})" if due else vaccination.vaccination_type.name
 
 
-def give(visit, types):
+def give(visit, types, stage=''):
     """Record each of ``types`` as a vaccination of the visit's horse, on
     the date of the visit, by the vet of the visit. Call it in the
-    transaction that saves the visit.
+    transaction that saves the visit. ``stage`` is the dose of the course
+    (``Vaccination.CourseStage``): it sets the next due date.
 
     A vaccination of the same type that is recorded for that day is not
     made a second time: it is joined to the visit. So a person who
@@ -68,7 +69,7 @@ def give(visit, types):
             # Vaccination.save() works out the next due date from the type.
             result.made.append(Vaccination.objects.create(
                 horse_id=visit.horse_id, vaccination_type=vaccination_type, date_given=visit.date,
-                vet=visit.vet, vet_visit=visit,
+                vet=visit.vet, vet_visit=visit, course_stage=stage or '',
             ))
         elif same_day.vet_visit_id is None:
             # update(), not save(): nothing of the vaccination changes but its visit.

@@ -96,6 +96,7 @@ def _health_facts(horse_ids, today):
             horse_id__in=horse_ids,
             follow_up_date__gte=today - timedelta(days=VET_BEHIND_DAYS),
             follow_up_date__lte=today + timedelta(days=VET_AHEAD_DAYS),
+            follow_up_cleared=False,
         ).order_by('follow_up_date').values_list('horse_id', 'follow_up_date')
     ):
         follow_ups.setdefault(horse_id, day)

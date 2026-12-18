@@ -616,14 +616,20 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
     class Meta:
         model = VetVisit
         fields = [
-            'horse', 'date', 'vet', 'reason', 'condition', 'diagnosis',
-            'treatment', 'follow_up_date', 'cost', 'notes'
+            'horse', 'date', 'vet', 'reason', 'coggins_reason', 'dental_notes', 'condition',
+            'diagnosis', 'treatment', 'follow_up_date', 'cost', 'notes'
         ]
+        labels = {
+            'coggins_reason': 'Reason for the Coggins test',
+            'dental_notes': 'Dental notes',
+        }
         widgets = {
             'horse': forms.Select(attrs={'class': 'form-select'}),
             'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
             'vet': forms.Select(attrs={'class': 'form-select'}),
             'reason': forms.TextInput(attrs={'class': 'form-input'}),
+            'coggins_reason': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2, 'placeholder': 'For example: export, sale, a show'}),
+            'dental_notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3, 'placeholder': 'For example: hooks rasped, wolf teeth, next check'}),
             'condition': forms.Select(attrs={'class': 'form-select'}),
             'diagnosis': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
             'treatment': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
@@ -639,8 +645,28 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
         required=False, label='The vet vaccinated the horse',
         widget=forms.CheckboxInput(attrs={'class': 'form-checkbox', 'x-model': 'vaccinated'}),
     )
+    # Which dose of the course the vet gave. It sets the next due date of
+    # each vaccination (Vaccination.CourseStage).
+    vaccination_dose = forms.ChoiceField(
+        required=False, label='Which dose?', widget=forms.RadioSelect,
+        choices=[
+            (Vaccination.CourseStage.BOOSTER, 'Annual booster (12 months)'),
+            (Vaccination.CourseStage.BOOSTER_6M, '6 month booster'),
+            (Vaccination.CourseStage.PRIMARY_1, 'Primary course 1 (V1)'),
+            (Vaccination.CourseStage.PRIMARY_2, 'V2 (21-60 days after V1)'),
+            (Vaccination.CourseStage.FIRST_BOOSTER, 'V3 (120-180 days after V2)'),
+        ],
+    )
+    # Only when the yard has more than one vaccine in its list (flu,
+    # tetanus): with one, that one is given, and with none, flu.
     vaccination_types = forms.ModelMultipleChoiceField(
-        queryset=VaccinationType.objects.none(), required=False, label='Which vaccinations?',
+        queryset=VaccinationType.objects.none(), required=False, label='Which vaccines?',
+        widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
+    )
+    # "What did the vet do?": a tick for each check or test. The reason of
+    # the visit is made from the ticks and the Reason box (``_clean_checks``).
+    checks = forms.MultipleChoiceField(
+        required=False, label='What did the vet do?', choices=VetVisit.CHECKS,
         widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
     )
     # Photos of the visit (health.visit_photos). Not a field of the visit:
@@ -656,32 +682,85 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
         self._set_vet()
         self._set_conditions()
         self._set_vaccinations()
+        self._set_checks()
+        self._set_supplies()
         # A visit for an injury needs no reason: the name of the injury is
         # the reason (``clean``).
         self.fields['reason'].required = False
-        self.fields['reason'].help_text = 'For a visit for an injury or condition, you can leave this empty: its name is used.'
+        self.fields['reason'].label = 'Other reason'
+        self.fields['reason'].help_text = (
+            'Leave this empty when a tick above or an injury or condition below says why the vet came.')
+
+    def _set_checks(self):
+        """The ticks of a saved visit. The Reason box shows only what the
+        person typed: the names of the ticks are not typed twice."""
+        visit = self.instance
+        if not (visit.pk and visit.checks):
+            return
+        self.initial.setdefault('checks', list(visit.checks))
+        names = ', '.join(visit.check_labels)
+        reason = visit.reason or ''
+        if reason == names:
+            self.initial['reason'] = ''
+        elif names and reason.startswith(names + ', '):
+            self.initial['reason'] = reason[len(names) + 2:]
+
+    def _set_supplies(self):
+        """A number box for each item of bandaging and dressings
+        (``VetVisit.SUPPLIES``). The costs come later."""
+        used = self.instance.supplies or {}
+        for key, label in VetVisit.SUPPLIES:
+            self.fields[f'supply_{key}'] = forms.IntegerField(
+                required=False, min_value=0, max_value=999, label=label, initial=used.get(key) or None,
+                widget=forms.NumberInput(attrs={'class': 'form-input', 'inputmode': 'numeric', 'min': 0, 'placeholder': '0'}),
+            )
+
+    def checks_ticked(self):
+        """The keys of the ticked checks, as the form shows them now."""
+        return [str(value) for value in (self['checks'].value() or [])]
+
+    def supply_fields(self):
+        """The number boxes of the bandaging and dressings, for the template."""
+        return [self[f'supply_{key}'] for key, _label in VetVisit.SUPPLIES]
 
     def _set_vet(self):
-        """The Vet box has each provider of the yard: a dentist or a physio
-        can be the one who came. The vets come first in it. Before, the
-        list was in the order of the kind of provider, and a farrier came
-        before the vet."""
+        """The Vet box has the providers of the yard but the farriers: a
+        dentist or a physio can be the one who came. The vets come first in
+        it. Before, the list was in the order of the kind of provider, and
+        a farrier came before the vet."""
         field = self.fields['vet']
         field.empty_label = 'Select vet...'
-        field.queryset = field.queryset.order_by(
+        # A farrier is never the one at a vet visit. A visit that has one
+        # from before keeps it.
+        keep = ~Q(provider_type='farrier')
+        if self.instance.pk and self.instance.vet_id:
+            keep |= Q(pk=self.instance.vet_id)
+        field.queryset = field.queryset.filter(keep).order_by(
             Case(When(provider_type='vet', then=0), default=1, output_field=IntegerField()), 'name',
         )
 
     def _set_vaccinations(self):
-        """The vaccinations a person can tick. With no vaccination type in
-        the yard's list there is nothing to tick, and the part is not there."""
+        """The vaccines a person can tick, when the yard has more than one."""
         from .visit_vaccinations import types_to_give
 
         types = types_to_give()
-        if not types.exists():
-            del self.fields['vaccinated'], self.fields['vaccination_types']
+        if types.count() < 2:
+            # One vaccine or none: nothing to choose (``vaccines_given``).
+            del self.fields['vaccination_types']
             return
         self.fields['vaccination_types'].queryset = types
+
+    def vaccines_given(self):
+        """The vaccines to record for a valid form: the ticked ones, else
+        the one vaccine of the yard, else flu."""
+        from .visit_vaccinations import types_to_give
+
+        if not self.cleaned_data.get('vaccinated'):
+            return []
+        if 'vaccination_types' in self.fields:
+            return list(self.cleaned_data.get('vaccination_types') or [])
+        only = types_to_give().first()
+        return [only or VaccinationType.default_flu()]
 
     def _set_conditions(self):
         """The box "For an injury or condition": the conditions of this
@@ -703,19 +782,55 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
         follow_up = cleaned_data.get('follow_up_date')
         if visit_date and follow_up and follow_up <= visit_date:
             self.add_error('follow_up_date', "Follow-up date must be after the visit date.")
-        if 'vaccinated' in self.fields:
-            if not cleaned_data.get('vaccinated'):
-                # The boxes are hidden then: a tick left in them is not a vaccination.
-                cleaned_data['vaccination_types'] = []
-            elif not cleaned_data.get('vaccination_types'):
-                self.add_error('vaccination_types', 'Tick each vaccination that the vet gave.')
-            elif visit_date and visit_date > timezone.localdate():
+        if not cleaned_data.get('vaccinated'):
+            # The boxes are hidden then: a tick left in them is not a vaccination.
+            cleaned_data['vaccination_types'] = []
+            cleaned_data['vaccination_dose'] = ''
+        else:
+            if 'vaccination_types' in self.fields and not cleaned_data.get('vaccination_types'):
+                self.add_error('vaccination_types', 'Tick each vaccine that the vet gave.')
+            if not cleaned_data.get('vaccination_dose'):
+                self.add_error('vaccination_dose', 'Choose which dose the vet gave.')
+            if visit_date and visit_date > timezone.localdate():
                 # The same rule as the vaccination form: a date after today
                 # moves the next due date, and the reminders with it.
                 self.add_error('date', 'A vaccination cannot have a date after today. Record the vaccination when the vet has given it.')
+        self._clean_checks(cleaned_data)
         self._clean_new_condition(cleaned_data)
         self._clean_reason(cleaned_data)
         return cleaned_data
+
+    def _clean_checks(self, cleaned_data):
+        """The ticks become the start of the reason: "Coggins (EIA), EVA",
+        then what the person typed. The notes of a check that is not ticked
+        are hidden, so they are not kept."""
+        ticked = set(cleaned_data.get('checks') or [])
+        checks = [key for key, _label in VetVisit.CHECKS if key in ticked]
+        cleaned_data['checks'] = checks
+        if 'coggins' not in ticked:
+            cleaned_data['coggins_reason'] = ''
+        if 'dental' not in ticked:
+            cleaned_data['dental_notes'] = ''
+        if not checks:
+            return
+        labels = [label for key, label in VetVisit.CHECKS if key in ticked]
+        typed = (cleaned_data.get('reason') or '').strip()
+        cleaned_data['reason'] = ', '.join(labels + ([typed] if typed else []))[:500]
+
+    def _post_clean(self):
+        super()._post_clean()
+        # Not fields of the model form: set on the visit here, so each save
+        # (and the view's save) keeps them.
+        if hasattr(self, 'cleaned_data'):
+            self.instance.checks = self.cleaned_data.get('checks') or []
+            self.instance.supplies = {
+                key: self.cleaned_data[f'supply_{key}']
+                for key, _label in VetVisit.SUPPLIES
+                if self.cleaned_data.get(f'supply_{key}')
+            }
+            if 'follow_up_date' in self.changed_data:
+                # A new follow-up date is due again, also after Clear.
+                self.instance.follow_up_cleared = False
 
     def _clean_new_condition(self, cleaned_data):
         """"New injury or condition…": its name is needed. The choice
@@ -745,7 +860,7 @@ class VetVisitForm(HorseOfTheFormMixin, ServicePickerMixin, ActiveHorseFormMixin
         elif self._new_condition and cleaned_data.get('new_condition_name'):
             cleaned_data['reason'] = reason_for(self._unsaved_condition(cleaned_data))
         elif not self._new_condition:
-            self.add_error('reason', 'Say why the vet came, or choose an injury or condition.')
+            self.add_error('reason', 'Tick what the vet did, say why the vet came, or choose an injury or condition.')
 
     def _unsaved_condition(self, cleaned_data):
         """The new condition, not saved: for its name and its reason."""

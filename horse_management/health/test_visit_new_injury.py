@@ -100,7 +100,7 @@ class FormRuleTests(Base):
     def test_no_reason_and_no_condition_is_refused(self):
         form = self.form(condition='')
         self.assertFalse(form.is_valid())
-        self.assertEqual(form.errors['reason'], ['Say why the vet came, or choose an injury or condition.'])
+        self.assertEqual(form.errors['reason'], ['Tick what the vet did, say why the vet came, or choose an injury or condition.'])
 
     def test_a_reason_and_no_condition_is_good(self):
         form = self.form(condition='', reason='Teeth')
