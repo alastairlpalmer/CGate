@@ -1327,7 +1327,7 @@ class HomeQuickVideoTests(TestCase):
             ('billing/forms.py', 'The yard pays (no charge to the owner)'),
             ('staff/rota_views.py', 'Rota saved.'),
             ('templates/staff/hours_week.html', 'Start from the rota'),
-            ('templates/staff/hours_month.html', 'to payroll</button>'),
+            ('templates/staff/hours_month.html', 'Send {{ first|date:"F" }} to payroll'),
             ('templates/staff/hours_month.html', 'The rate, NI number and bank details stay in Xero.'),
             ('staff/hours_views.py', 'sent to payroll. A change to its hours now needs a reason.'),
             ('templates/racing/_door_tag_line.html', 'Typed for the tag'),

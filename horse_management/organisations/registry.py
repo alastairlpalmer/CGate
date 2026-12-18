@@ -136,6 +136,8 @@ MODEL_GROUPS = {
     'training.Venue': YARD_DATA,
     'training.WorkType': YARD_DATA,
     'xero_integration.XeroContactMapping': YARD_DATA,
+    'xero_integration.XeroEmployeeMapping': YARD_DATA,
+    'xero_integration.XeroTimesheetPush': YARD_DATA,
     'xero_integration.XeroInvoiceSync': YARD_DATA,
     # YARD_SETTINGS
     'core.BusinessSettings': YARD_SETTINGS,

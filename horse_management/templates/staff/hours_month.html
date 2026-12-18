@@ -47,14 +47,43 @@ tax code and bank details stay in Xero.
         {% else %}
         <p class="text-sm">{% if weeks_missing %}<span class="badge-warning">Not entered</span> {{ weeks_missing }} week{{ weeks_missing|pluralize }}, for {{ people_missing }} {{ people_missing|pluralize:"person,people" }}. Enter {{ weeks_missing|pluralize:"it,them" }} on This week before you send the month.{% elif rows %}Every week is entered.{% else %}No hours in this month.{% endif %}</p>
         {% if can_edit and rows and is_over %}
+        <div class="flex flex-wrap items-center gap-2">
+        {% if xero.on and xero.ready %}
+        <form method="post" action="{{ xero_send_url }}" hx-confirm="Send the hours of {{ xero.to_send|length }} {{ xero.to_send|length|pluralize:'person,people' }} to Xero Payroll as draft timesheets?{% if weeks_missing %} {{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered.{% endif %}">
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
+            <button type="submit" class="btn-primary btn-sm" data-testid="send-to-xero">Send {{ first|date:"F" }} to Xero</button>
+        </form>
+        {% endif %}
         <form method="post" action="{% url 'staff_month_lock' %}"{% if weeks_missing %} hx-confirm="{{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered. Send {{ first|date:'F Y' }} to payroll all the same?"{% endif %}>
             {% csrf_token %}
             <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
-            <button type="submit" class="btn-primary btn-sm" data-testid="lock-month">Send {{ first|date:"F" }} to payroll</button>
+            <button type="submit" class="{% if xero.on and xero.ready %}btn-ghost{% else %}btn-primary{% endif %} btn-sm" data-testid="lock-month">{% if xero.on and xero.ready %}Mark as sent, without Xero{% else %}Send {{ first|date:"F" }} to payroll{% endif %}</button>
         </form>
+        </div>
         {% endif %}
         {% endif %}
     </div>
+
+    {% if xero.on and can_edit and not lock %}
+    {% if not xero.has_payroll %}
+    <div class="alert-info flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-reconnect">
+        <p>To send the hours to Xero Payroll, connect Xero again and allow Payroll. Do it once.</p>
+        <a href="{% url 'xero_connect' %}" class="btn-secondary btn-sm">Connect Xero again</a>
+    </div>
+    {% elif not xero.ready %}
+    <div class="alert-warning flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-not-ready">
+        <p>Before you send to Xero:
+            {% if not xero.rate_name %}choose the pay item for the hours.{% endif %}
+            {% if xero.not_linked %}Link {{ xero.not_linked|length }} {{ xero.not_linked|length|pluralize:"person,people" }} to Xero.{% endif %}
+            {% if xero.no_pay_type %}Set hourly or salary for {% for person in xero.no_pay_type %}{{ person.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+        </p>
+        <a href="{{ xero_setup_url }}" class="btn-secondary btn-sm" data-testid="xero-setup-link">Xero Payroll setup</a>
+    </div>
+    {% else %}
+    <p class="text-xs text-sage">Hours go to Xero as draft timesheets, on "{{ xero.rate_name }}". Salaried staff get no timesheet: Xero pays the salary. <a href="{{ xero_setup_url }}" class="link">Xero Payroll setup</a></p>
+    {% endif %}
+    {% endif %}
 
     {% if rows %}
     <form method="post" {% if not can_edit %}inert{% endif %} data-testid="payroll-form">
@@ -78,6 +107,7 @@ tax code and bank details stay in Xero.
                         <tr data-testid="month-row">
                             <td class="whitespace-nowrap">
                                 <a href="{{ row.url }}" class="link font-medium">{{ row.person.name }}</a>
+                                {% if row.xero %}<span class="block text-xs {% if row.xero.status == 'sent' %}text-sage{% else %}text-error-red{% endif %}" data-testid="xero-state">{% if row.xero.status == 'sent' %}In Xero: {{ row.xero.hours|hours }} h{% else %}Not in Xero: {{ row.xero.error_message|truncatechars:80 }}{% endif %}</span>{% endif %}
                                 {% if row.weeks_not_entered %}<span class="block mt-0.5"><span class="badge-warning whitespace-nowrap">{{ row.weeks_not_entered }} week{{ row.weeks_not_entered|pluralize }} not entered</span></span>{% endif %}
                             </td>
                             <td class="text-charcoal-light">{% if row.person.pay_type %}{{ row.person.get_pay_type_display }}{% else %}<span class="text-sage">&mdash;</span>{% endif %}</td>

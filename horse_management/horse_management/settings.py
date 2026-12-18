@@ -599,6 +599,14 @@ XERO_CLIENT_ID = env('XERO_CLIENT_ID', default='')
 XERO_CLIENT_SECRET = env('XERO_CLIENT_SECRET', default='')
 XERO_REDIRECT_URI = env('XERO_REDIRECT_URI', default='')
 XERO_SCOPES = 'openid profile email accounting.invoices accounting.contacts offline_access'
+# Send the Payroll month to Xero Payroll (UK) as timesheets
+# (docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5). Off until a yard has tried
+# it on a real Xero account. On: Connect asks for these permissions too, so
+# a yard that connected before must connect again once.
+XERO_PAYROLL_ENABLED = env.bool('XERO_PAYROLL_ENABLED', default=False)
+XERO_PAYROLL_SCOPES = env(
+    'XERO_PAYROLL_SCOPES', default='payroll.employees.read payroll.timesheets payroll.settings.read',
+)
 
 # Product analytics (PostHog)
 # --------------------------
@@ -766,6 +774,7 @@ SLOW_QUEUE = 'slow'
 CELERY_TASK_ROUTES = {
     'xero_integration.tasks.sync_xero_invoice_statuses': {'queue': SLOW_QUEUE},
     'xero_integration.tasks.push_invoices_to_xero': {'queue': SLOW_QUEUE},
+    'xero_integration.tasks.send_payroll_month_to_xero': {'queue': SLOW_QUEUE},
 }
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True

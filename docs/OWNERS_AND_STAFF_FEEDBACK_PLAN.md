@@ -69,14 +69,40 @@ The app holds no NI number, tax code, pay rate or bank details for staff,
 and a test checks that the model has none. The forms and the Payroll page
 say so.
 
-## 5. Next: send the month to Xero Payroll (PR 2)
+## 5. Send the month to Xero Payroll
 
-- A new Xero permission for Payroll (UK): the yard reconnects Xero once.
-- Match each person to their Xero employee (by name, with a choice to
-  change it).
-- Choose the pay item for ordinary hours in Settings.
-- **Send *month* to Xero** makes a draft timesheet in Xero for each
-  person, then marks the month as sent.
-- Salaried staff: their hours go too (minimum wage evidence), but payroll
-  pays the salary.
-- It needs a test on a real Xero account before it goes live.
+Built in the same pull request (a second commit). Off until
+`XERO_PAYROLL_ENABLED=True`, because it needs one test on a real Xero
+account first.
+
+- **Connect.** With the setting on, Connect asks Xero for
+  `payroll.employees.read payroll.timesheets payroll.settings.read` too
+  (`XERO_PAYROLL_SCOPES`). A yard that connected before sees "Connect Xero
+  again" on Payroll.
+- **Setup** (Payroll, "Xero Payroll setup"): choose the pay item for the
+  hours (usually "Ordinary hours"), and the Xero employee of each person
+  paid hourly. A person with the same name in Xero is chosen already.
+  Cgate keeps only the employee's id, name and pay calendar.
+- **Send *month* to Xero**, when the month is over: for each person paid
+  hourly, a line for each day with hours, in a **draft** timesheet for
+  each of their Xero pay periods in the month. A period that started in
+  the month before already has its timesheet: the days are added to it.
+  Then the month is marked as sent. With a worker it runs in the
+  background (about 5 seconds a person, for Xero's limit of 60 calls a
+  minute).
+- **Not sent:** salaried staff (Xero pays the salary; hours on a pay item
+  for hours would add to it), people with no hourly or salary set, and
+  holiday, days off and absences (leave is in Xero).
+- **Again:** a month opened again and sent again takes away the lines that
+  Cgate sent before, then sends the new ones. An approved timesheet is
+  never changed: that person fails with "change it to draft in Xero".
+- **Each line on Payroll** shows "In Xero: 132 h", or why it was not sent.
+  "Mark as sent, without Xero" stays for a month done by hand.
+
+### Before turning it on
+
+1. In the Xero developer portal, check that the app may ask for the
+   Payroll (UK) permissions.
+2. On a yard with Xero Payroll, set `XERO_PAYROLL_ENABLED=True`, connect
+   Xero again, do the setup, and send one month for one person. Check the
+   draft timesheet in Xero, then delete it there.

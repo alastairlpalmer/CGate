@@ -155,6 +155,12 @@ def month(request):
     days, rows = hours.month_rows(first, today)
     for row in rows:
         row.url = _person_url(request.user, row.person)
+    from . import xero_payroll
+    xero = xero_payroll.readiness([row.person for row in rows])
+    if xero.on:
+        sent = xero_payroll.last_sent(first, [row.person for row in rows])
+        for row in rows:
+            row.xero = sent.get(row.person.pk)
     lock = MonthLock.objects.filter(month=first).select_related('locked_by').first()
     previous = hours.month_start(first - timedelta(days=1))
     following = hours.next_month(first)
@@ -165,6 +171,9 @@ def month(request):
         'days': days,
         'rows': rows,
         'lock': lock,
+        'xero': xero,
+        'xero_send_url': reverse('staff_month_xero'),
+        'xero_setup_url': f"{reverse('staff_xero_setup')}?month={first:%Y-%m}",
         'can_edit': can_edit,
         'total_hours': sum((row.hours for row in rows), Decimal('0')),
         'weeks_missing': sum(row.weeks_not_entered for row in rows),
@@ -203,6 +212,112 @@ def month_lock(request):
         MonthLock.objects.get_or_create(month=first, defaults={'locked_by': request.user})
         messages.success(request, f'{first:%B %Y} sent to payroll. A change to its hours now needs a reason.')
     return redirect(f"{reverse('staff_month')}?month={first:%Y-%m}")
+
+
+@require_POST
+@feature_required('staff_hours', LEVEL_FULL)
+def month_xero(request):
+    """Send the month to Xero Payroll as timesheets (staff/xero_payroll.py)."""
+    from xero_integration.client import XeroAPIError
+
+    from . import xero_payroll
+
+    first = _month(request.POST.get('month'), None)
+    if first is None:
+        raise Http404
+    back = f"{reverse('staff_month')}?month={first:%Y-%m}"
+    if hours.next_month(first) > timezone.localdate():
+        messages.error(request, f'{first:%B %Y} is not over yet. Send it to Xero when it is over.')
+        return redirect(back)
+    if MonthLock.objects.filter(month=first).exists():
+        messages.info(request, f'{first:%B %Y} was sent already. To send it again, open it again first.')
+        return redirect(back)
+    from django.conf import settings
+
+    if not xero_payroll.readiness(list(hours.people_between(first, hours.next_month(first) - timedelta(days=1)))).ready:
+        messages.warning(request, 'Nothing was sent. Finish the Xero Payroll setup first.')
+        return redirect(back)
+    if getattr(settings, 'INVOICE_SEND_ASYNC', False):
+        # Paced for Xero's limit, so it can take a minute: a worker does it.
+        from xero_integration.tasks import send_payroll_month_to_xero
+        send_payroll_month_to_xero.delay(first.isoformat(), request.user.pk)
+        messages.success(request, (
+            f'Sending {first:%B %Y} to Xero in the background. It takes about 5 seconds a person. '
+            'Each line shows "In Xero" when it is done. Refresh the page to see it.'
+        ))
+        return redirect(back)
+    try:
+        result = xero_payroll.send_month(first, request.user)
+    except XeroAPIError as error:
+        messages.error(request, f'Xero did not take the month: {error}')
+        return redirect(back)
+    if result.sent:
+        total = sum((hours_sent for _person, hours_sent in result.sent), Decimal('0'))
+        messages.success(request, (
+            f'{len(result.sent)} timesheet{"s" if len(result.sent) != 1 else ""} sent to Xero '
+            f'({hours.format_hours(total)} hours), as drafts. Approve them in Xero Payroll.'
+        ))
+    for person, message in result.failed:
+        messages.error(request, f'{person.name}: not sent. {message}')
+    if result.locked:
+        messages.info(request, f'{first:%B %Y} is marked as sent. A change to its hours now needs a reason.')
+    elif not result.sent and not result.failed:
+        messages.warning(request, 'Nothing was sent. Finish the Xero Payroll setup first.')
+    return redirect(back)
+
+
+@feature_required('staff_hours', LEVEL_FULL)
+def xero_setup(request):
+    """Xero Payroll setup: the pay item for hours, and the Xero employee of
+    each person paid hourly (staff/xero_payroll.py)."""
+    from django.conf import settings
+
+    from xero_integration.client import XeroAPIError, XeroClient
+    from xero_integration.models import XeroConnection, XeroEmployeeMapping
+
+    from . import xero_payroll
+
+    if not settings.XERO_PAYROLL_ENABLED:
+        raise Http404
+    first = _month(request.GET.get('month'), hours.month_start(timezone.localdate()))
+    back = f"{reverse('staff_month')}?month={first:%Y-%m}"
+    conn = XeroConnection.get_connection()
+    if not conn.has_payroll:
+        messages.info(request, 'Connect Xero again to let Cgate send timesheets to Xero Payroll.')
+        return redirect(back)
+    client = XeroClient()
+    try:
+        employees = client.payroll_employees()
+        rates = client.payroll_earnings_rates()
+    except XeroAPIError as error:
+        messages.error(request, f'Could not read Xero Payroll: {error}')
+        return redirect(back)
+    last = hours.next_month(first) - timedelta(days=1)
+    people = [person for person in hours.people_between(first, last)
+              if person.pay_type == StaffMember.PayType.HOURLY]
+    if request.method == 'POST':
+        rate = next((r for r in rates if r['id'] == request.POST.get('rate')), None)
+        if rate:
+            conn.payroll_earnings_rate_id, conn.payroll_earnings_rate_name = rate['id'], rate['name']
+            conn.save(update_fields=['payroll_earnings_rate_id', 'payroll_earnings_rate_name'])
+        changed = xero_payroll.save_links(people, employees, request.POST)
+        messages.success(request, 'Xero Payroll setup saved.' + (f' {changed} link{"s" if changed != 1 else ""} changed.'
+                                                                  if changed else ''))
+        return redirect(back)
+    links = {m.staff_id: m.xero_employee_id for m in XeroEmployeeMapping.objects.filter(staff__in=people)}
+    for person in people:
+        person.xero_choice = links.get(person.pk) or xero_payroll.suggested(person, employees)
+        person.xero_suggested = person.pk not in links and bool(person.xero_choice)
+    return render(request, 'staff/xero_setup.html', {
+        'nav': 'staff',
+        'first': first,
+        'people': people,
+        'employees': employees,
+        'rates': rates,
+        'rate_id': conn.payroll_earnings_rate_id,
+        'back_url': back,
+        'tenant_name': conn.xero_tenant_name,
+    })
 
 
 # ── One person ──────────────────────────────────────────────────────────────

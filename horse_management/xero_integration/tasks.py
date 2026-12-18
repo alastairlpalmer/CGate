@@ -211,3 +211,25 @@ def push_invoices_to_xero(invoice_ids):
             f"{failed} invoice{'s' if failed != 1 else ''} failed. Each invoice shows its Xero status.",
         )
     return summary
+
+
+@shared_task
+def send_payroll_month_to_xero(month, user_id=None):
+    """Send a Payroll month to Xero Payroll as timesheets
+    (staff/xero_payroll.py), within Xero's rate limit: about 3 calls a
+    person, 1.1 s apart. Each person's line on Payroll shows the result."""
+    from datetime import date
+
+    from django.contrib.auth import get_user_model
+
+    from staff import xero_payroll
+
+    user = get_user_model().objects.filter(pk=user_id).first() if user_id else None
+    result = xero_payroll.send_month(date.fromisoformat(month), user)
+    if result.failed:
+        _tell_problem(
+            'some timesheets were not sent',
+            f"{len(result.failed)} {'person' if len(result.failed) == 1 else 'people'} not sent. "
+            "Payroll shows why on each line.",
+        )
+    return f'Sent {len(result.sent)} timesheet(s) to Xero Payroll, {len(result.failed)} failed.'
