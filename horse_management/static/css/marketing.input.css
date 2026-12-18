@@ -13,14 +13,14 @@
 /* The page for visitors of a door tag's QR code (core/views/tag_scan.py). */
 @source "../../templates/tag_scan";
 
-/* The C-GATE brand fonts (brand pack, 05_Typography; SIL Open Font
-   License, static/fonts/OFL-*.txt): Jost for headings, Inter for text.
-   Latin subsets, weights 400 to 700. The *Fallback faces are Arial
-   metric-matched to each font (computed with fontTools against Liberation
-   Sans), so text keeps its measure while the woff2 loads. */
+/* The EquiTab brand fonts (EquiTab brand guidelines v1.0, page 11; SIL
+   Open Font License, static/fonts/OFL-*.txt): Montserrat for headings,
+   Inter for text. Latin subsets, weights 400 to 700. The *Fallback faces
+   are Arial metric-matched to each font (computed with fontTools against
+   Liberation Sans), so text keeps its measure while the woff2 loads. */
 @font-face {
-    font-family: "Jost";
-    src: url("../fonts/Jost-Variable.woff2") format("woff2");
+    font-family: "Montserrat";
+    src: url("../fonts/Montserrat-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
@@ -29,9 +29,9 @@
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "Jost Fallback";
+    font-family: "Montserrat Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 92.31%; ascent-override: 115.92%; descent-override: 40.63%; line-gap-override: 0.00%;
+    size-adjust: 114.25%; ascent-override: 84.73%; descent-override: 21.97%; line-gap-override: 0.00%;
 }
 @font-face {
     font-family: "Inter Fallback";
@@ -57,60 +57,57 @@
     --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 }
 
-/* The C-GATE brand (brand pack v1.0, December 2026; guidelines page 10).
-   The marketing pages only: the app keeps tailwind.config.js as it is.
-   The old token names point at the brand colours, so every class on these
-   pages takes the brand at once:
-   - forest = Deep Teal #1E4A4C (primary), forest-light = Teal #28595A.
-   - charcoal = Charcoal #2A3435; charcoal-light is Charcoal at 80% on white
-     (#555D5D: 6.8:1 on white, 6.1:1 on Ivory).
-   - parchment = Ivory #F5F3EB, the base surface.
-   - sand = Gold #D9C393: small accents only. Gold text goes on Deep Teal
-     (5.7:1); on a light surface use gold-deep, never gold.
+/* The EquiTab brand (brand guidelines v1.0, 18 December 2026, page 10;
+   docs/EQUITAB_BRAND.md). The old token names point at the brand colours,
+   so every class on these pages takes the brand at once:
+   - forest, brim, deep-teal = Teal #1C4A4A (primary); forest-light, teal =
+     a lighter Teal #245858 for hover. White text on Teal is 9.9:1.
+   - charcoal = Ink #101A1A; charcoal-light #4A5656 (7.6:1 on white, 7.1:1
+     on Paper).
+   - parchment, ivory = Paper #F7F7F7, the base surface.
+   - sand, gold, brand-sage = Sage #88B4A5: shapes and small accents. Sage
+     text goes on Deep Teal only (5.8:1); on Teal it is 4.3:1, large text
+     only. On a light surface use gold-deep (#4A7468, 5.3:1 on white).
    Saddle stays the app's colour: only the app demos on Home use it. */
 @theme {
-    --font-heading: "Jost", "Jost Fallback", system-ui, sans-serif;
+    --font-heading: "Montserrat", "Montserrat Fallback", system-ui, sans-serif;
     --font-body: "Inter", "Inter Fallback", system-ui, sans-serif;
-    --color-forest: #1E4A4C;
-    --color-forest-light: #28595A;
-    --color-brim: #1E4A4C;
-    --color-brim-light: #28595A;
-    --color-charcoal: #2A3435;
-    --color-charcoal-light: #555D5D;
-    --color-parchment: #F5F3EB;
-    --color-sand: #D9C393;
-    --color-deep-teal: #1E4A4C;
-    --color-teal: #28595A;
-    --color-gold: #D9C393;
-    --color-gold-deep: #A98E57;
-    --color-brand-sage: #A9BCB2;
-    --color-ivory: #F5F3EB;
+    --color-forest: #1C4A4A;
+    --color-forest-light: #245858;
+    --color-brim: #1C4A4A;
+    --color-brim-light: #245858;
+    --color-charcoal: #101A1A;
+    --color-charcoal-light: #4A5656;
+    --color-parchment: #F7F7F7;
+    --color-sand: #88B4A5;
+    --color-deep-teal: #1C4A4A;
+    --color-teal: #245858;
+    --color-gold: #88B4A5;
+    --color-gold-deep: #4A7468;
+    --color-brand-sage: #88B4A5;
+    --color-ivory: #F7F7F7;
 }
 
-/* EquiTab, Cgate's billing, books and tax product (brand pack:
-   docs/EQUITAB_BRAND.md, files in static/brand/equitab). Use these only
-   where the page talks about EquiTab's work: owner bills, payments, Xero,
-   the books, VAT, payroll and tax. Cgate's colours stay everywhere else.
-   - equitab = Racing Green #0D3B2E, its main colour. Cream or white text
-     on it is 11:1 or better.
-   - equitab-field = Field Green #14805A, for text or icons on white (4.9:1).
-   - equitab-lime = Lime #C8F36C and equitab-mint = Mint #7FE0B4: small
-     accents on Racing Green only (9.8:1 and 7.9:1). Never on white.
-   - equitab-cream = Cream #F4F1E6, the reverse logo and light panels.
-   - equitab-teal = Cgate's Deep Teal #1E4A4C, kept in EquiTab's palette
-     (your request of 17 December 2026): on the Cgate site, EquiTab's large
-     surfaces (sections, tiles, buttons) are Deep Teal, and Racing Green,
-     Lime and Mint sit on it, so the two brands blend. Lime on it is 7.7:1,
-     Mint 6.2:1, Cream 8.7:1.
-   "static" keeps the variables in the CSS when no class uses them, so
-   home.css and demos.css can use var(--color-equitab-*). */
+/* The EquiTab palette by its own names (static/brand/equitab). home.css
+   and demos.css use var(--color-equitab-*) ("static" keeps the variables
+   in the CSS when no class uses them).
+   - equitab = Teal #1C4A4A: the logo, panels and buttons.
+   - equitab-field = Sage Deep #4A7468: text and icons on white (5.3:1).
+   - equitab-lime = Sage #88B4A5 and equitab-mint = Light Sage #B4D0C5:
+     accents on Deep Teal (5.8:1 and 8.0:1). Never as text on white.
+   - equitab-cream = Mist #E4EEEA: light panels. Teal on it is 8.3:1.
+   - equitab-teal = Deep Teal #123535: the ground of large dark surfaces.
+   The old names (lime, mint, cream) stay so the pages keep working; they
+   now hold the EquiTab colours. */
 @theme static {
-    --color-equitab: #0D3B2E;
-    --color-equitab-field: #14805A;
-    --color-equitab-lime: #C8F36C;
-    --color-equitab-mint: #7FE0B4;
-    --color-equitab-cream: #F4F1E6;
-    --color-equitab-teal: #1E4A4C;
+    --color-equitab: #1C4A4A;
+    --color-equitab-field: #4A7468;
+    --color-equitab-lime: #88B4A5;
+    --color-equitab-mint: #B4D0C5;
+    --color-equitab-cream: #E4EEEA;
+    --color-equitab-teal: #123535;
+    --color-equitab-paper: #F7F7F7;
+    --color-equitab-ink: #101A1A;
 }
 
 /* ── Marketing site (templates/marketing) ─────────────────────────────────
@@ -118,8 +115,8 @@
    scale, one container, one section spacing, one button and one tag. Use
    these classes, not long class lists, so that every page stays the same.
    - Surfaces: white and parchment; forest for the hero and the footer only.
-   - Text: charcoal; charcoal-light for secondary text. Headings Jost 600, text Inter.
-   - Deep Teal for the main button; Gold for small accents on Deep Teal.
+   - Text: charcoal; charcoal-light for secondary text. Headings Montserrat 600, text Inter.
+   - Teal for the main button; Sage for small accents on Deep Teal.
    - No scroll effects and no grid patterns: motion is for the films only. */
 @layer components {
     .mk-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
@@ -148,12 +145,11 @@
 .mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(42 52 53 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 
 /* EquiTab (templates/marketing/_equitab.html; docs/EQUITAB_BRAND.md).
-   .eq-logo: the horizontal logo; its height sets its width (941 x 175).
+   .eq-logo: the horizontal logo; its height sets its width (1254 x 170).
    .eq-chip: the logo in a small pill, where a page names EquiTab next to a
-   title. Racing Green with the Cream logo on a light surface; Cream with
-   the Racing Green logo on a dark one (.is-dark).
-   .eq-by: the line under or beside the logo that says EquiTab is Cgate's
-   ("Billing, books and tax by Cgate"). */
+   title. Teal with the reverse logo on a light surface; Mist with the
+   Teal logo on a dark one (.is-dark).
+   .eq-by: a short line under or beside the logo. */
 .eq-logo { display: block; height: 1.75rem; width: auto; }
 .eq-chip { display: inline-flex; flex: none; align-items: center; border-radius: 999px; background: var(--color-equitab); padding: .3125rem .625rem; line-height: 1; vertical-align: middle; }
 .eq-chip .eq-logo { height: .875rem; }

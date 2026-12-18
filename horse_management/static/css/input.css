@@ -1,11 +1,11 @@
-/* The C-GATE brand fonts (Jost for headings, Inter for text; SIL OFL,
-   static/fonts/OFL-*.txt), self-hosted (latin subsets, variable weight). The *Fallback
+/* The EquiTab brand fonts (Montserrat for headings, Inter for text; SIL
+   OFL, static/fonts/OFL-*.txt), self-hosted (latin subsets, variable weight). The *Fallback
    faces are Arial metric-matched to each web font (computed with fontTools
    against Liberation Sans) so text keeps its measure while the woff2 loads
    and stays put if it never does. */
 @font-face {
-    font-family: "Jost";
-    src: url("../fonts/Jost-Variable.woff2") format("woff2");
+    font-family: "Montserrat";
+    src: url("../fonts/Montserrat-Variable.woff2") format("woff2");
     font-weight: 400 700; font-style: normal; font-display: swap;
 }
 @font-face {
@@ -19,9 +19,9 @@
     font-weight: 400 500; font-style: normal; font-display: swap;
 }
 @font-face {
-    font-family: "Jost Fallback";
+    font-family: "Montserrat Fallback";
     src: local("Arial"), local("Liberation Sans"), local("Helvetica");
-    size-adjust: 92.31%; ascent-override: 115.92%; descent-override: 40.63%; line-gap-override: 0.00%;
+    size-adjust: 114.25%; ascent-override: 84.73%; descent-override: 21.97%; line-gap-override: 0.00%;
 }
 @font-face {
     font-family: "Inter Fallback";
@@ -61,8 +61,8 @@
     /* One hover and one selected look for the whole app
        (docs/HOVER_AND_SELECTED_PLAN.md). Hover is a light forest tint;
        selected is a stronger tint with a 2px forest edge (`chosen`). */
-    --color-hover-tint: rgb(30 74 76 / 0.06);
-    --color-chosen-tint: rgb(30 74 76 / 0.1);
+    --color-hover-tint: rgb(28 74 74 / 0.06);
+    --color-chosen-tint: rgb(28 74 74 / 0.1);
 }
 
 /* The selected look: a chip, pill, tab, menu item or card that is the one
@@ -239,11 +239,11 @@
     .nav-link { @apply flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-btn text-white/70 ring-1 ring-inset ring-transparent hover:text-white hover:bg-white/[0.05] hover:ring-white/[0.08] transition-all duration-100 active:scale-[0.98]; }
     .nav-link > svg { @apply transition-colors duration-100; }
     .nav-link:hover > svg { @apply text-gold/80; }
-    /* Active item: a Gold tile (a 10% fill, a hairline ring and a thin edge)
-       with Gold text and a Gold icon: the brand's one accent, on Deep Teal.
-       Gold is for the dark sidebar only: 5:1 or better on this tile, 1.6:1
-       on white. Actions are Deep Teal (.btn-primary). */
-    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 shadow-[inset_3px_0_0_#D9C393] transition-all duration-100 active:scale-[0.98]; }
+    /* Active item: a Sage tile (a 10% fill, a hairline ring and a thin edge)
+       with Sage text and a Sage icon: the brand's accent, on Deep Teal.
+       Sage is for the dark sidebar only: 4.8:1 or better on this tile, 2.3:1
+       on white. Actions are Teal (.btn-primary). */
+    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 shadow-[inset_3px_0_0_#88B4A5] transition-all duration-100 active:scale-[0.98]; }
     .nav-link-active > svg { @apply text-gold; }
     .nav-group-label { @apply px-3 pt-5 pb-1 text-[11px] font-semibold text-white/70 uppercase tracking-widest; }
 
@@ -778,7 +778,7 @@ input[type="file"]:not(.hidden):not(.sr-only) { @apply block w-full text-sm text
 }
 
 /* Progress bar glow */
-#htmx-progress { box-shadow: 0 0 8px rgba(30, 74, 76, 0.6); }
+#htmx-progress { box-shadow: 0 0 8px rgba(28, 74, 74, 0.6); }
 
 /* Page entrance animation */
 @keyframes page-in {
@@ -796,7 +796,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     #htmx-progress { height: 3px; }
     /* A row under a finger. The tap highlight is off for these rows
        (see the split view), so this is the only sign before the answer. */
-    tr[data-horse-row]:active, [data-split-row]:active { background-color: var(--color-sand-100, #F4EDDF); }
+    tr[data-horse-row]:active, [data-split-row]:active { background-color: var(--color-sand-100, #EDF4F1); }
 }
 
 /* A list reloading after a filter or search change (base.html). The
@@ -875,7 +875,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .skeleton-text-sm,
 .skeleton-circle,
 .skeleton-card {
-    background: linear-gradient(90deg, #E5EBE8 25%, #E8DBBE 37%, #E5EBE8 63%);
+    background: linear-gradient(90deg, #E4EEEA 25%, #DCE8E3 37%, #E4EEEA 63%);
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
     border-radius: 0.375rem;
@@ -1176,12 +1176,12 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-cards :is(tbody, tfoot) td[data-label]::before {
         content: attr(data-label); display: block;
         font-weight: 600; font-size: 0.625rem; line-height: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em;
-        color: #28595A; white-space: nowrap;
+        color: #245858; white-space: nowrap;
     }
     /* The card's title: the record's name, or a cell with an empty label (a totals row). */
     .data-table-cards :is(tbody, tfoot) td:is([data-label="Horse"], [data-label="Name"], [data-label="Owner"], [data-label="Mare"], [data-label=""]):first-child { grid-column: 1 / -1; font-weight: 600; }
     .data-table-cards :is(tbody, tfoot) td:is([data-label="Horse"], [data-label="Name"], [data-label="Owner"], [data-label="Mare"], [data-label=""]):first-child::before { display: none; }
-    .data-table-cards tfoot tr { border-top: 2px solid var(--color-light-sage, #E3E8E6); }
+    .data-table-cards tfoot tr { border-top: 2px solid var(--color-light-sage, #E4EEEA); }
 }
 
 /* One compact row for each record on a phone (docs/MOBILE_APP_PLAN.md,
@@ -1205,7 +1205,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         position: relative; display: block; min-height: 3.75rem;
         /* --row-actions: the room for the buttons at the right; set it on
            the table when a row has more than one. */
-        padding: 0.5rem var(--row-actions, 6rem) 0.5rem 1rem; border-bottom: 1px solid var(--color-light-sage, #E5EBE8);
+        padding: 0.5rem var(--row-actions, 6rem) 0.5rem 1rem; border-bottom: 1px solid var(--color-light-sage, #E4EEEA);
     }
     /* A tick box at the left of the row, as a 44px target. */
     .data-table-compact tbody tr:has(td[data-slot="check"]) { padding-left: 3rem; }
@@ -1215,8 +1215,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-compact tbody td { display: inline; border: 0; padding: 0 !important; text-align: left; }
     .data-table-compact tbody td[data-slot="hide"], .data-table-compact tbody td:empty { display: none; }
     .data-table-compact tbody td[data-slot="name"] { display: block; font-size: 1rem; line-height: 1.5rem; overflow-wrap: anywhere; }
-    .data-table-compact tbody td[data-slot="meta"] { font-size: 0.875rem; line-height: 1.25rem; color: var(--color-charcoal-light, #555D5D); }
-    .data-table-compact tbody td[data-slot="meta"] ~ td[data-slot="meta"]::before { content: " · "; color: var(--color-sage, #4F7270); }
+    .data-table-compact tbody td[data-slot="meta"] { font-size: 0.875rem; line-height: 1.25rem; color: var(--color-charcoal-light, #4A5656); }
+    .data-table-compact tbody td[data-slot="meta"] ~ td[data-slot="meta"]::before { content: " · "; color: var(--color-sage, #4A7468); }
     /* A cell's own blocks run on in the line; a second line in a cell (the
        date under "16 days overdue") is for a wide table. */
     .data-table-compact tbody td[data-slot="meta"] > div { display: inline; }
@@ -1546,8 +1546,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
        line (and a dot on the spot) back to the location it stands for. Above
        the shapes (Leaflet panes are 400), under the labels and badges. */
     .location-map-leaders { @apply absolute inset-0 z-[480] h-full w-full pointer-events-none; }
-    .location-map-leader line { stroke: #6A8984; stroke-width: 1.5; stroke-opacity: .85; }
-    .location-map-leader circle { fill: #6A8984; stroke: #fff; stroke-width: 1.5; }
+    .location-map-leader line { stroke: #6E9A8B; stroke-width: 1.5; stroke-opacity: .85; }
+    .location-map-leader circle { fill: #6E9A8B; stroke: #fff; stroke-width: 1.5; }
     .location-map-hint { @apply absolute inset-x-0 top-1/2 z-[510] mx-auto w-max max-w-[80%] -translate-y-1/2 rounded-full bg-charcoal/80 px-4 py-2 text-center text-sm text-white pointer-events-none; }
     .location-map-hint[hidden] { display: none; }
     .location-map-site { @apply absolute left-1/2 top-2.5 z-[510] -translate-x-1/2 rounded-full border border-light-sage bg-white/95 px-3 py-1 text-xs font-semibold text-charcoal shadow-xs pointer-events-none; }
@@ -1692,7 +1692,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .attn-detail { order: 2; display: inline; flex: 0 2 auto; }
     .attn-sub { order: 3; display: none; flex: 0 20 auto; margin-left: 0; }
     .attn-text > .attn-detail:not(:first-child)::before,
-    .attn-text > .attn-sub::before { content: '·'; margin: 0 .45em; color: #6A8984; }
+    .attn-text > .attn-sub::before { content: '·'; margin: 0 .45em; color: #6E9A8B; }
     .attn-foot { display: contents; }
     .attn-when { justify-content: flex-end; }
     .attn-date { display: none; }
@@ -1730,7 +1730,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 /* Motion that reports change (UI audit 3.10) */
 .zone-enter { animation: page-in .3s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes flash {
-    from { background-color: #F4EDDF; }
+    from { background-color: #EDF4F1; }
     to   { background-color: transparent; }
 }
 .flash { animation: flash 1.2s var(--ease-out) both; }
@@ -2089,7 +2089,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 @media (pointer: coarse) {
     tr[data-horse-row], [data-split-row] { -webkit-tap-highlight-color: transparent; }
     tr[data-horse-row]:active > td,
-    tr[data-split-row]:active > td { background-color: rgb(30 74 76 / 0.08); }
+    tr[data-split-row]:active > td { background-color: rgb(28 74 74 / 0.08); }
 }
 
 .split-view-handle { @apply flex justify-center pt-2.5 pb-1 shrink-0; touch-action: none; }
@@ -2339,7 +2339,7 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 
 /* ── Sidebar (includes/_sidebar.html) ─────────────────────────────────
-   Deep Teal, Ivory and Gold. Top to bottom: logo row, search, nav, then
+   Deep Teal, white and Sage. Top to bottom: logo row, search, nav, then
    Support and Settings, then the profile card. The open sidebar shows the
    reverse logo (112 px wide); the narrow rail shows the mark alone. */
 .sidebar-brand { @apply relative flex items-center gap-3 px-4 h-16 shrink-0; }
@@ -2370,7 +2370,7 @@ a.pane-item-title:hover { @apply text-forest; }
    always a plain nav-link: the page it opens is marked in the tree, and the
    group marks the name. */
 .nav-group.has-active > .nav-branch-row > a.nav-link { @apply text-white font-semibold; }
-.nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #D9C393; }
+.nav-group.has-active > .nav-branch-row > a.nav-link > svg { color: #88B4A5; }
 
 /* The tree. 1.375rem puts the line under the centre of the group's icon
    (0.75rem padding + half of the 1.25rem icon, less half the line). */
@@ -2402,7 +2402,7 @@ a.pane-item-title:hover { @apply text-forest; }
 }
 .nav-tree a.nav-link-active {
     @apply bg-transparent text-sand font-semibold;
-    background-image: radial-gradient(circle, #D9C393 0 3.5px, transparent 4px);
+    background-image: radial-gradient(circle, #88B4A5 0 3.5px, transparent 4px);
     background-repeat: no-repeat;
     background-size: 9px 9px;
     background-position: 0.875rem 50%;
@@ -3263,7 +3263,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .barn-cell.is-empty { @apply border-dashed border-sage-300; }
 .barn-cell.is-off {
     @apply border-sage-200;
-    background: repeating-linear-gradient(135deg, #E5EBE8 0 5px, transparent 5px 10px);
+    background: repeating-linear-gradient(135deg, #E4EEEA 0 5px, transparent 5px 10px);
 }
 .barn-cell.is-gap { @apply border-transparent bg-transparent items-center text-center; }
 .barn-cell.is-gap .barn-cell-label { @apply text-[10px] font-semibold uppercase tracking-wider text-sage whitespace-normal; }
@@ -3283,7 +3283,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 .barn-legend-swatch.is-empty { @apply border-dashed border-sage-300; }
 .barn-legend-swatch.is-off {
     @apply border-sage-200;
-    background: repeating-linear-gradient(135deg, #E5EBE8 0 3px, transparent 3px 6px);
+    background: repeating-linear-gradient(135deg, #E4EEEA 0 3px, transparent 3px 6px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3764,7 +3764,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .loc-sheet-label, .loc-sheet-count-label, .quick-view-label, .settings-subhead-title, .more-menu-label,
     .quick-find-group-label,
     .data-table-cards :is(tbody, tfoot) td[data-label]::before {
-        color: var(--color-charcoal-light, #555D5D);
+        color: var(--color-charcoal-light, #4A5656);
     }
 }
 

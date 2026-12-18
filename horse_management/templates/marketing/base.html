@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{% static_v 'css/marketing.css' %}">
     {# A page's own styles, after the shared ones: Home has its demos (css/home.css). #}
     {% block page_styles %}{% endblock %}
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Jost-Variable.woff2' %}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Montserrat-Variable.woff2' %}">
     <link rel="preload" as="font" type="font/woff2" crossorigin href="{% static 'fonts/Inter-Variable.woff2' %}">
     {# One main address (SITE_URL) for every host: previews must not compete with it (marketing/search.py). #}
     {% main_url request.path as page_url %}
@@ -29,7 +29,7 @@
     <meta name="twitter:card" content="summary_large_image">
     {% block structured_data %}{% endblock %}
     {% site_verification %}
-    <meta name="theme-color" content="#1E4A4C">
+    <meta name="theme-color" content="#1C4A4A">
     {# The EquiTab app icon (brand pack: docs/EQUITAB_BRAND.md), on the public pages only. The app keeps its own icons (static/icons). #}
     <link rel="icon" type="image/svg+xml" href="{% static 'brand/equitab/equitab-app-icon.svg' %}">
     <link rel="icon" type="image/png" sizes="32x32" href="{% static 'brand/equitab/equitab-app-icon-32.png' %}">

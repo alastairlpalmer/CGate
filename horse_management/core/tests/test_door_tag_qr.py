@@ -78,18 +78,20 @@ class BrandedCodeTests(SimpleTestCase):
         self.assertEqual(r0 * 2 + h, n)
         self.assertFalse(any(c0 <= c < c0 + w and r0 <= r < r0 + h for c, r in cells))
 
-    def test_the_screen_code_is_green_with_the_mark(self):
+    def test_the_screen_code_is_teal_with_the_mark(self):
         from racing.templatetags.racing_tags import qr_svg
 
         svg = qr_svg(self.url + '?a=<b>')
-        self.assertIn('#0D3B2E', svg)
-        self.assertIn('#F4F1E6', svg)
+        self.assertIn('#1C4A4A', svg)
+        self.assertIn('#88B4A5', svg)
+        self.assertIn('fill="#FFFFFF"', svg)
         self.assertNotIn('yard.example', svg)
         self.assertNotIn('<b>', svg)
 
     def test_the_mark_path_is_read(self):
         from racing import qr_brand
 
+        self.assertEqual(len(qr_brand.mark_paths()), 2)
         letters = {letter for letter, _ in qr_brand.mark_commands()}
         self.assertLessEqual(letters, {'M', 'L', 'C', 'Z'})
         self.assertIn('C', letters)

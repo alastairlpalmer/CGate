@@ -16,7 +16,7 @@ hx-sync: all nav links share one sync scope (the body), so a new nav click
 aborts an in-flight one instead of racing it. Two overlapping boosted
 swaps of #main-content crash htmx (see the stale-target guard in base.html).
 {% endcomment %}
-<aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-forest hidden lg:flex flex-col"
+<aside class="app-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-forest-deep hidden lg:flex flex-col"
        hx-sync="closest body:replace" aria-label="Main">
 
     <!-- Logo, and the control that narrows the sidebar to a rail -->
