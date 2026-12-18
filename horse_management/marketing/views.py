@@ -16,10 +16,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.cache import patch_vary_headers
 from django.utils.html import escape
-from django.views.decorators.http import require_GET, require_http_methods, require_safe
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_GET, require_http_methods, require_POST, require_safe
 
 from . import content, demo, help_centre, search, stats, videos
-from .forms import ContactForm
+from .forms import ContactForm, NewsletterForm
 from .models import ContactMessage
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,9 @@ def root(request):
             'crm_phone': content.CRM_PHONE,
             'finances': content.finance_year(),
             'trial': content.TRIAL, 'notice': content.NOTICE,
+            # Live numbers from every yard on EquiTab, and the newsletter form (18 December 2026; _live.html).
+            'live': content.LIVE, 'live_stats': stats.live_stats(),
+            'news_state': request.GET.get('news', ''),
         })
         search.mark_indexable(response)
     # The same address gives two pages, chosen by the session cookie.
@@ -288,6 +292,37 @@ def contact(request):
         'og_image': 'marketing/og/contact.jpg',
         'og_image_alt': 'EquiTab: get in touch. Ask for a demo or a free trial.',
     }, status=status)
+
+
+@csrf_exempt
+@require_POST
+def newsletter(request):
+    """The newsletter form on Home. The address is kept, then the visitor goes back to the form.
+
+    A bot (the hidden field filled) is thanked and nothing is kept. Too many
+    sends from one address in an hour are refused. With no script, the
+    answer is the Home page, at the form, with a line that says what happened.
+
+    No CSRF check: Home sets no cookie for a visitor (marketing/test_cookies.py),
+    so it has no token to send. The worst a forged post can do is add an
+    address to the list, which only ever gets news.
+    """
+    from core import ratelimit
+    from core.audit import client_ip
+
+    if not site_enabled():
+        raise Http404
+    home = reverse('dashboard')  # '/': Home, for a visitor.
+    form = NewsletterForm(request.POST)
+    if form.is_bot():
+        return redirect(f'{home}?news=thanks#news')
+    ip = client_ip(request) or ''
+    if not ratelimit.allow('marketing-newsletter', ip, settings.MARKETING_CONTACT_LIMIT_PER_HOUR, 3600):
+        return redirect(f'{home}?news=busy#news')
+    if not form.is_valid():
+        return redirect(f'{home}?news=invalid#news')
+    form.save()
+    return redirect(f'{home}?news=thanks#news')
 
 
 def _email_team(request, message):

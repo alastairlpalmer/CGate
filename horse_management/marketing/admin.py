@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ContactMessage
+from .models import ContactMessage, NewsletterSignup
 
 
 @admin.register(ContactMessage)
@@ -14,3 +14,11 @@ class ContactMessageAdmin(admin.ModelAdmin):
     search_fields = ('name', 'email', 'yard_name', 'message')
     readonly_fields = ('topic', 'name', 'email', 'phone', 'yard_name', 'horses', 'quote', 'message', 'found_via',
                        'created_at', 'emailed_at')
+
+
+@admin.register(NewsletterSignup)
+class NewsletterSignupAdmin(admin.ModelAdmin):
+    list_display = ('email', 'created_at', 'unsubscribed_at')
+    list_filter = (('unsubscribed_at', admin.EmptyFieldListFilter),)
+    search_fields = ('email',)
+    readonly_fields = ('email', 'created_at')

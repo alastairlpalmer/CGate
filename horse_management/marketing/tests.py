@@ -1738,3 +1738,74 @@ class FeatureTileTests(TestCase):
         css = (static / 'css' / 'home.input.css').read_text()
         self.assertNotIn('.tl-over-track { height: auto; }', css)
         self.assertIn('@media (hover: none) and (pointer: coarse) { .tl-hint-wheel { display: none; }', css)
+
+
+@override_settings(MARKETING_SITE_ENABLED=True, MARKETING_VIDEO_URL='', MARKETING_CONTACT_LIMIT_PER_HOUR=50)
+class LiveAndNewsletterTests(TestCase):
+    """Home: live numbers from every site on EquiTab, and the newsletter form (your request of 18 December 2026)."""
+
+    def setUp(self):
+        from django.core.cache import cache
+
+        from .stats import LIVE_CACHE_KEY
+
+        cache.delete(LIVE_CACHE_KEY)
+        self.addCleanup(cache.delete, LIVE_CACHE_KEY)
+
+    def test_home_shows_the_live_numbers_of_every_site(self):
+        from core.models import Horse
+
+        Horse.objects.create(name='Bramble')
+        Horse.objects.create(name='Maple')
+        html = self.client.get('/').content.decode()
+        self.assertIn('Live across EquiTab', html)
+        self.assertIn('Counted from every site on EquiTab. Updated every hour.', html)
+        self.assertIn('data-count="2">2</span><span class="mt-1 block text-xs leading-snug text-charcoal-light '
+                      'sm:text-sm">horses on EquiTab</span>', html)
+        # No yard is named: the numbers are every yard together.
+        section = html[html.index('id="news"'):html.index('id="features"')]
+        self.assertNotIn('our own yard', section)
+        self.assertIn('EquiTab is growing quickly.', html)
+        # The section sits between the tiles and "In the yard, on your phone".
+        self.assertLess(html.index('id="tiles"'), html.index('id="news"'))
+        self.assertLess(html.index('id="news"'), html.index('id="features"'))
+
+    def test_with_no_numbers_only_the_form_shows(self):
+        html = self.client.get('/').content.decode()
+        self.assertNotIn('Live across EquiTab', html)
+        self.assertIn('action="/newsletter/"', html)
+
+    def test_the_new_points_on_the_phone_section(self):
+        html = self.client.get('/').content.decode()
+        for title in ('Add notes to a horse', 'Get notifications in real time', 'Split charges, quicker',
+                      'Log receipts on the move'):
+            self.assertIn(title, html)
+
+    def test_a_signup_is_kept_once(self):
+        from .models import NewsletterSignup
+
+        for email in ('Jo@Example.com', 'jo@example.com'):
+            response = self.client.post('/newsletter/', {'email': email})
+            self.assertRedirects(response, '/?news=thanks#news', fetch_redirect_response=False)
+        self.assertEqual(list(NewsletterSignup.objects.values_list('email', flat=True)), ['jo@example.com'])
+        html = self.client.get('/?news=thanks').content.decode()
+        self.assertIn('Thank you. You are on the list.', html)
+
+    def test_a_wrong_address_is_not_kept(self):
+        from .models import NewsletterSignup
+
+        response = self.client.post('/newsletter/', {'email': 'not an email'})
+        self.assertRedirects(response, '/?news=invalid#news', fetch_redirect_response=False)
+        self.assertFalse(NewsletterSignup.objects.exists())
+        html = self.client.get('/?news=invalid').content.decode()
+        self.assertIn('aria-invalid="true"', html)
+
+    def test_a_bot_is_thanked_and_nothing_is_kept(self):
+        from .models import NewsletterSignup
+
+        response = self.client.post('/newsletter/', {'email': 'bot@example.com', 'website': 'http://spam'})
+        self.assertRedirects(response, '/?news=thanks#news', fetch_redirect_response=False)
+        self.assertFalse(NewsletterSignup.objects.exists())
+
+    def test_only_a_post_signs_up(self):
+        self.assertEqual(self.client.get('/newsletter/').status_code, 405)

@@ -22,6 +22,7 @@ urlpatterns = [
     path('help-centre/', views.help_index, name='help_centre'),
     path('help-centre/<slug:slug>/', views.help_guide, name='help_guide'),
     path('contact/', views.contact, name='contact'),
+    path('newsletter/', views.newsletter, name='newsletter'),
     # For search engines (marketing/search.py).
     path('robots.txt', views.robots_txt, name='robots_txt'),
     path('sitemap.xml', views.sitemap_xml, name='sitemap_xml'),
