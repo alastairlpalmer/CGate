@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("core", "0100_horse_tag_link"),
+        ("core", "0101_grazing"),
     ]
 
     operations = [
