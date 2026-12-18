@@ -1,6 +1,6 @@
 {% load humanize %}{% comment %}
 Home, between the tiles and "In the yard, on your phone" (your request of
-18 December 2026): live numbers from every site on EquiTab, to show that
+18 December 2026): live numbers from every yard on EquiTab, to show that
 EquiTab is real and growing, then a short newsletter form. The numbers
 (marketing/stats.live_stats) are totals of every yard together, counted
 once an hour; no yard is named. They count up once when they come into view
@@ -27,7 +27,7 @@ csrf_exempt; the hidden field and the rate limit stop bots.
         </div>
         {% endif %}
 
-        <div class="mx-auto {% if live_stats %}mt-8 sm:mt-10{% endif %} flex max-w-3xl flex-col gap-5 rounded-2xl bg-parchment p-5 sm:p-7 md:flex-row md:items-center md:gap-8" data-reveal>
+        <div class="mx-auto {% if live_stats %}mt-8 sm:mt-10{% endif %} flex max-w-5xl flex-col gap-4 rounded-2xl bg-parchment px-5 py-4 sm:px-7 sm:py-5 md:flex-row md:items-center md:gap-8" data-reveal>
             <div class="md:flex-1">
                 <h2 id="news-title" class="font-heading text-lg font-semibold text-charcoal sm:text-xl">{{ live.news_title }}</h2>
                 <p class="mt-1 leading-relaxed text-charcoal-light"><strong class="font-semibold text-forest">{{ live.growing }}</strong> {{ live.news_line }}</p>

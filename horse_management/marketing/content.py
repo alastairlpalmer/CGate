@@ -300,9 +300,9 @@ FEATURE_TILES = {
 LIVE = {
     'heading': 'Live across EquiTab',
     'growing': 'EquiTab is growing quickly.',
-    'source': 'Counted from every site on EquiTab. Updated every hour.',
+    'source': 'Counted from every yard on EquiTab. Updated every hour.',
     'news_title': 'Get EquiTab news',
-    'news_line': 'New features and updates, by email. You can stop them at any time.',
+    'news_line': 'Updates by email. Stop at any time.',
     'news_button': 'Subscribe',
     # The line after a send (views.newsletter: ?news=…).
     'said': {
@@ -453,23 +453,14 @@ MOBILE = {
     'lead': 'Add a charge or record a job where it happens. The office checks it, and it goes on the owner\'s '
             'next invoice.',
     'points': [
-        ('invoicing', 'Add charges on the move',
-         'Pick a service from your price list and send it. When the office approves it, it is on the owner\'s '
-         'next invoice.'),
-        ('health', 'Record jobs as you do them',
-         'Vaccinations, farrier and vet visits, worming and egg counts, from the horse.'),
-        ('phone', 'An app on your home screen',
-         'Install EquiTab on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
-         'due today.'),
-        # Your request of 18 December 2026: notes, notifications, splits and receipts.
-        ('chat', 'Add notes to a horse',
-         'Write a note in the horse\'s diary, from the stable door. The whole team can read it.'),
-        ('bell', 'Get notifications in real time',
-         'Your phone tells you when a horse moves, a charge needs approval or an invoice is paid.'),
-        ('percent', 'Split charges, quicker',
-         'Split a bill between co-owners, or across the horses in a field, in a few taps.'),
-        ('receipt', 'Log receipts on the move',
-         'Take a photo of a receipt when you pay. It goes to the office with the cost.'),
+        # One short line each (your request of 18 December 2026).
+        ('invoicing', 'Add charges on the move', 'Pick a service and send it to the office.'),
+        ('health', 'Record jobs as you do them', 'Vaccinations, farrier, vet, worming and egg counts.'),
+        ('phone', 'An app on your home screen', 'On iPhone and Android, with the work due today.'),
+        ('chat', 'Add notes to a horse', 'Write it at the stable door. The team sees it.'),
+        ('bell', 'Get notifications in real time', 'Horse moves, charges to approve, invoices paid.'),
+        ('percent', 'Split charges, quicker', 'Between co-owners, or across a field, in a few taps.'),
+        ('receipt', 'Log receipts on the move', 'Take a photo. It goes to the office with the cost.'),
     ],
     # The list of horses on the phone: name, about, owner, where, the colour of the round picture.
     'rows': [

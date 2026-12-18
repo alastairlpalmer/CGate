@@ -20,13 +20,13 @@ what it shows.
         <div data-reveal>
             <h2 id="features-title" class="mk-h2">{{ mobile.heading }}</h2>
             <p class="mk-lead mt-4 max-w-xl">{{ mobile.lead }}</p>
-            <ul class="mt-8 grid max-w-xl gap-6">
+            <ul class="mt-8 grid max-w-xl gap-5">
                 {% for icon, title, line in mobile.points %}
                 <li class="flex gap-4">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-forest text-sand">{% include "marketing/_icon.html" with name=icon cls="h-5 w-5" %}</span>
                     <div>
                         <h3 class="font-heading text-lg font-semibold text-charcoal">{{ title }}</h3>
-                        <p class="mt-1 leading-relaxed text-charcoal-light">{{ line }}</p>
+                        <p class="mt-0.5 leading-snug text-charcoal-light">{{ line }}</p>
                     </div>
                 </li>
                 {% endfor %}

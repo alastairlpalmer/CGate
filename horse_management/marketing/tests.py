@@ -1759,7 +1759,7 @@ class LiveAndNewsletterTests(TestCase):
         Horse.objects.create(name='Maple')
         html = self.client.get('/').content.decode()
         self.assertIn('Live across EquiTab', html)
-        self.assertIn('Counted from every site on EquiTab. Updated every hour.', html)
+        self.assertIn('Counted from every yard on EquiTab. Updated every hour.', html)
         self.assertIn('data-count="2">2</span><span class="mt-1 block text-xs leading-snug text-charcoal-light '
                       'sm:text-sm">horses on EquiTab</span>', html)
         # No yard is named: the numbers are every yard together.
