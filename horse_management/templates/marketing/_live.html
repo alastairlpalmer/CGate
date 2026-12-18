@@ -38,7 +38,7 @@ csrf_exempt; the hidden field and the rate limit stop bots.
                     <input id="news-email" name="email" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="Your email"
                            class="block min-h-11 w-full min-w-0 rounded-lg border {% if news_state == 'invalid' %}border-error-red{% else %}border-sage{% endif %} bg-white px-4 py-2.5 text-base text-charcoal focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest"
                            {% if news_state == 'invalid' %}aria-invalid="true" {% endif %}aria-describedby="news-said">
-                    {# A field people never see. A bot that fills every field fills this one. #}
+                    {# An input people never see. A bot that fills every input fills this one. #}
                     <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
                     <button type="submit" class="mk-btn mk-btn-primary shrink-0">{{ live.news_button }}</button>
                 </div>
