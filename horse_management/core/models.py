@@ -3491,8 +3491,10 @@ class YardmanImport(models.Model):
 
     class Status(models.TextChoices):
         CHECKED = 'checked', 'Checked'
+        IMPORTING = 'importing', 'Importing'   # in the background (core.tasks.run_yardman_import)
         IMPORTED = 'imported', 'Imported'
         UNDONE = 'undone', 'Undone'
+        FAILED = 'failed', 'Stopped'           # the background import stopped: nothing was saved
 
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(

@@ -78,12 +78,122 @@ def decode(raw: bytes) -> str:
     raise ImportError_('The file cannot be read.')  # pragma: no cover - latin-1 reads any byte
 
 
+# ---------------------------------------------------------------------------
+# Excel: a report that was opened in Excel and saved as .xlsx
+# ---------------------------------------------------------------------------
+
+_XLSX_NS = {'m': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main',
+            'r': 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+            'p': 'http://schemas.openxmlformats.org/package/2006/relationships'}
+# Excel's own number formats that show a date.
+_XLSX_DATE_FORMATS = set(range(14, 23)) | {45, 46, 47}
+_XLSX_MAX_XML = 20 * 1024 * 1024   # the unzipped size of one part
+
+
+def is_xlsx(raw: bytes) -> bool:
+    return raw[:4] == b'PK\x03\x04'
+
+
+def _xlsx_part(book, path):
+    import xml.etree.ElementTree as ET  # noqa: S405 - Python's expat refuses entity expansion attacks
+    try:
+        info = book.getinfo(path)
+    except KeyError:
+        return None
+    if info.file_size > _XLSX_MAX_XML:
+        raise ImportError_('The Excel file is too large.')
+    return ET.fromstring(book.read(info))  # noqa: S314
+
+
+def _xlsx_date_styles(book):
+    """The cell styles (by index) that show a number as a date."""
+    styles = _xlsx_part(book, 'xl/styles.xml')
+    if styles is None:
+        return set()
+    custom = {}
+    for fmt in styles.iterfind('m:numFmts/m:numFmt', _XLSX_NS):
+        code = re.sub(r'"[^"]*"|\[[^]]*\]', '', fmt.get('formatCode', '')).lower()
+        custom[int(fmt.get('numFmtId', 0))] = bool(re.search(r'[dy]', code))
+    found = set()
+    for index, xf in enumerate(styles.iterfind('m:cellXfs/m:xf', _XLSX_NS)):
+        fmt_id = int(xf.get('numFmtId', 0))
+        if fmt_id in _XLSX_DATE_FORMATS or custom.get(fmt_id):
+            found.add(index)
+    return found
+
+
+def _xlsx_number(text, is_date):
+    try:
+        value = float(text)
+    except ValueError:
+        return text
+    if is_date:
+        day = date(1899, 12, 30) + timedelta(days=int(value))
+        return f'{day:%d/%m/%Y}'
+    return str(int(value)) if value.is_integer() else f'{value:.2f}'.rstrip('0')
+
+
+def xlsx_text(name: str, raw: bytes) -> str:
+    """The first sheet of an Excel file, as CSV text. Raises ImportError_."""
+    import zipfile
+
+    try:
+        book = zipfile.ZipFile(io.BytesIO(raw))
+        workbook = _xlsx_part(book, 'xl/workbook.xml')
+        if workbook is None:
+            raise ImportError_(f'{name} is not an Excel file.')
+        sheet = workbook.find('m:sheets/m:sheet', _XLSX_NS)
+        rels = _xlsx_part(book, 'xl/_rels/workbook.xml.rels')
+        target = 'worksheets/sheet1.xml'
+        if sheet is not None and rels is not None:
+            rel_id = sheet.get(f'{{{_XLSX_NS["r"]}}}id')
+            for rel in rels.iterfind('p:Relationship', _XLSX_NS):
+                if rel.get('Id') == rel_id:
+                    target = rel.get('Target', target)
+        path = target.lstrip('/') if target.startswith('/') else f'xl/{target}'
+        sheet_xml = _xlsx_part(book, path)
+        if sheet_xml is None:
+            raise ImportError_(f'{name} has no sheet.')
+        strings_xml = _xlsx_part(book, 'xl/sharedStrings.xml')
+        strings = [] if strings_xml is None else [
+            ''.join(t.text or '' for t in item.iter(f'{{{_XLSX_NS["m"]}}}t'))
+            for item in strings_xml.iterfind('m:si', _XLSX_NS)]
+        date_styles = _xlsx_date_styles(book)
+    except (zipfile.BadZipFile, KeyError, ValueError, SyntaxError) as error:
+        raise ImportError_(f'{name} cannot be read as an Excel file.') from error
+
+    out = io.StringIO()
+    writer = csv.writer(out)
+    for count, row in enumerate(sheet_xml.iterfind('m:sheetData/m:row', _XLSX_NS)):
+        if count > MAX_ROWS + 1:
+            raise ImportError_(f'{name} has more than {MAX_ROWS} rows.')
+        cells = {}
+        for cell in row.iterfind('m:c', _XLSX_NS):
+            ref = re.match(r'[A-Z]+', cell.get('r', '')) if cell.get('r') else None
+            column = 0
+            for letter in (ref.group() if ref else ''):
+                column = column * 26 + ord(letter) - 64
+            column = column - 1 if ref else len(cells)
+            kind, value = cell.get('t', 'n'), cell.find('m:v', _XLSX_NS)
+            text = value.text if value is not None and value.text else ''
+            if kind == 's':
+                text = strings[int(text)] if text.isdigit() and int(text) < len(strings) else ''
+            elif kind == 'inlineStr':
+                text = ''.join(t.text or '' for t in cell.iter(f'{{{_XLSX_NS["m"]}}}t'))
+            elif kind == 'n' and text:
+                text = _xlsx_number(text, int(cell.get('s', 0)) in date_styles)
+            if column < 200:
+                cells[column] = text
+        writer.writerow([cells.get(i, '') for i in range(max(cells) + 1)] if cells else [])
+    return out.getvalue()
+
+
 def read_file(name: str, raw: bytes) -> tuple[str, list[dict]]:
-    """(kind, rows) of one file. Each row is a dict of tidied column name to
-    text. Raises ImportError_."""
+    """(kind, rows) of one file: a CSV file, or an Excel (.xlsx) file. Each
+    row is a dict of tidied column name to text. Raises ImportError_."""
     if len(raw) > MAX_BYTES:
         raise ImportError_(f'{name} is larger than 2 MB.')
-    text = decode(raw)
+    text = xlsx_text(name, raw) if is_xlsx(raw) else decode(raw)
     if not text.strip():
         raise ImportError_(f'{name} is empty.')
     reader = csv.reader(io.StringIO(text, newline=''))
@@ -94,7 +204,7 @@ def read_file(name: str, raw: bytes) -> tuple[str, list[dict]]:
             raise ImportError_(
                 f'{name} is not a Yardman report that this tool knows. Upload the reports '
                 f'"Horses by name", "Horses by location", "Owner holdings", "Horses keep history" '
-                f'or "Horses keep history by invoice period", as CSV files.'
+                f'or "Horses keep history by invoice period", as CSV or Excel files.'
             )
         rows = []
         for cells in reader:
@@ -520,18 +630,38 @@ def read_files(files):
         horse['sources'].append('by_location')
 
     # 4. Keep history: the note, and the keep when "Horses by name" is not here.
-    gone = set()
-    current = None
+    gone = {}  # key → a horse that has gone: {'name', 'has_passport', 'owner', 'history', 'last'}
+    current = gone_now = None
+
+    def gone_horse(raw_name):
+        key = horse_key(raw_name)
+        if key not in gone:
+            name, has_passport = tidy_horse_name(_spaces(raw_name))
+            gone[key] = {'name': name[:100], 'has_passport': has_passport, 'owner': '',
+                         'history': [], 'last': ''}
+        return gone[key]
+
+    def gone_line(entry, line, *days):
+        entry['history'].append(line)
+        for day in days:
+            day = _iso(parse_date(day))
+            if day and day > entry['last']:
+                entry['last'] = day
+
     for row in by_kind.get('keep_history', []):
-        if row.get('horse', '').strip():
-            current = horses.find(_spaces(row['horse']))
-            if current is None and not horses.by_name.get(horse_key(row['horse'])):
-                gone.add(horse_key(row['horse']))
-        if current is None:
-            continue
         dates = _spaces(row.get('keepdates', ''))
         keep = _spaces(row.get('keep', ''))
         comment = _spaces(row.get('comments', ''))
+        if row.get('horse', '').strip():
+            current = horses.find(_spaces(row['horse']))
+            gone_now = None
+            if current is None and not horses.by_name.get(horse_key(row['horse'])):
+                gone_now = gone_horse(row['horse'])
+        if gone_now is not None:
+            gone_line(gone_now, f'{dates}: {keep}' + (f'. {comment}' if comment else ''),
+                      *dates.lower().replace('since', '').split(' to '))
+        if current is None:
+            continue
         current['history'].append(f'{dates}: {keep}' + (f'. {comment}' if comment else ''))
         if current['keep'] is None and dates.lower().startswith('since'):
             current['keep'] = parse_keep(keep)
@@ -540,7 +670,8 @@ def read_files(files):
     # 5. Keep history by invoice period: the note of a horse with no keep
     #    history, "InvoiceHorse: No", and the horses that have gone.
     with_history = {id(h) for h in horses.items if h['history']}
-    current = None
+    current = gone_now = None
+    gone_from_history = False
     billed_until = None
     for row in by_kind.get('invoice_period', []):
         # "01/11/25 : 31/12/26": the period that Yardman's invoices cover.
@@ -549,24 +680,33 @@ def read_files(files):
         if last_day and (billed_until is None or last_day > billed_until):
             billed_until = last_day
         owner = owner_name(row.get('owner', ''))
-        if row.get('horse', '').strip():
-            current = horses.find(_spaces(row['horse']), owner)
-            if current is None and not horses.by_name.get(horse_key(row['horse'])):
-                gone.add(horse_key(row['horse']))
-            if current is not None and row.get('invoicehorse', '').strip().lower() == 'no':
-                current['not_invoiced'] = True
-        if current is None or id(current) in with_history:
-            continue
         start, end = _spaces(row.get('from', '')), _spaces(row.get('to', ''))
         line = f'{start} to {end}' if end else f'From {start}'
         line += f': {_spaces(row.get("keepstatus", ""))}'
         if owner:
             line += f' ({owner})'
+        if row.get('horse', '').strip():
+            current = horses.find(_spaces(row['horse']), owner)
+            gone_now = None
+            if current is None and not horses.by_name.get(horse_key(row['horse'])):
+                gone_now = gone_horse(row['horse'])
+                gone_from_history = bool(gone_now['history'])
+            if current is not None and row.get('invoicehorse', '').strip().lower() == 'no':
+                current['not_invoiced'] = True
+        if gone_now is not None:
+            if owner and not gone_now['owner']:
+                gone_now['owner'] = owner
+            if not gone_from_history:
+                gone_line(gone_now, line, start, end, row.get('departuredate', ''))
+        if current is None or id(current) in with_history:
+            continue
         current['history'].append(line)
 
     if gone:
-        notes.append(f'{len(gone)} horses in the keep history are not in the yard now (they have gone). They are left out.')
-    return {'files': names, 'horses': horses.items, 'notes': notes, 'gone': len(gone),
+        notes.append(f'{len(gone)} horses in the keep history are not in the yard now (they have gone).')
+    gone_horses = [entry for entry in gone.values() if entry['name']]
+    return {'files': names, 'horses': horses.items, 'notes': notes, 'gone': len(gone_horses),
+            'gone_horses': gone_horses,
             'billed_until': _iso(billed_until)}
 
 
@@ -616,6 +756,8 @@ class Plan:
     billed_from: date | None = None
     billed_until: date | None = None   # the end of Yardman's invoice report
     updates_wanted: bool = True        # horses in the yard get Yardman's changes
+    gone: list = field(default_factory=list)   # horses that have gone: {'name', 'owner_key', 'history', 'last', ...}
+    gone_wanted: bool = False          # they are added as past horses
 
     def count(self, status):
         return sum(1 for h in self.horses if h.status == status)
@@ -637,6 +779,8 @@ class Plan:
     def counts(self):
         used_owners = {key for h in self.new_horses for key, _p, _m in h.owners}
         used_owners |= {h.move['owner'] for h in self.updates if h.move.get('owner')}
+        if self.gone_wanted:
+            used_owners |= {g['owner_key'] for g in self.gone if g['owner_key']}
         used_locations = {h.location for h in self.new_horses if h.location}
         used_locations |= {h.move['location'] for h in self.updates if h.move.get('location')}
         used_rates = {h.rate for h in self.new_horses if h.rate}
@@ -654,6 +798,9 @@ class Plan:
             'stays': sum(1 for h in self.new_horses if not h.leaves),
             'left': sum(1 for h in self.new_horses if h.leaves),
             'updates': self.count('update'),
+            'gone': len(self.gone) if self.gone_wanted else 0,
+            'gone_found': len(self.gone),
+            'added': self.count('new') + (len(self.gone) if self.gone_wanted else 0),
             'problems': sum(1 for h in self.horses if h.problems),
         }
 
@@ -953,12 +1100,23 @@ def build(data, corrections=None):
         if plan.existing is not None:
             _changes(plan, horse, owners, today, corrections.get('updates', True))
 
+    # Horses that have gone (in the keep history only): past horses, if the
+    # person asks for them. A name in the yard already is left out.
+    gone_wanted = bool(corrections.get('gone'))
+    gone = []
+    for entry in data.get('gone_horses', []):
+        if horses_in_yard.get(entry['name'].lower()):
+            continue
+        owner = owner_entry(entry['owner']) if entry['owner'] else None
+        gone.append({**entry, 'owner_key': owner})
+
     used_locations = {h.location for h in plans if h.status in ('new', 'update') and h.location}
     locations = {raw: loc for raw, loc in locations.items()
                  if raw or (loc['site'], loc['name']) in used_locations}
     billed_from = parse_date(corrections.get('billed_from', '')) or default_billed_from(data)
     return Plan(plans, owners, locations, rates, list(data.get('notes', [])), away, billed_from,
-                parse_date(data.get('billed_until', '')), corrections.get('updates', True))
+                parse_date(data.get('billed_until', '')), corrections.get('updates', True),
+                gone, gone_wanted)
 
 
 # ---------------------------------------------------------------------------
@@ -973,6 +1131,24 @@ def history_note(horse):
     if len(text) > NOTE_LIMIT:
         text = text[:NOTE_LIMIT - 2].rsplit('\n', 1)[0] + '\n…'
     return text
+
+
+# An import with this many horses (added and updated) runs in the
+# background: about 4 s for 300 horses here, more on a busy server, and a
+# request stops after 60 s.
+BACKGROUND_FROM = 400
+
+
+def audit_detail(batch):
+    counts = batch.counts
+    return (f'{counts.get("horses", 0)} horses, {counts.get("owners", 0)} owners, '
+            f'{counts.get("placements", 0)} stays, {counts.get("updates", 0)} horses updated '
+            f'from {batch.file_names}')[:500]
+
+
+def runs_in_background(plan):
+    counts = plan.counts
+    return counts['added'] + counts['updates'] >= BACKGROUND_FROM
 
 
 @transaction.atomic
@@ -1062,6 +1238,24 @@ def save(batch, *, user):
             note = HorseNote.objects.create(horse=horse, text=text, created_by=user)
             made['notes'].append(note.pk)
 
+    # Horses that have gone: past horses, with no stay.
+    for entry in plan.gone if plan.gone_wanted else []:
+        horse = Horse.objects.create(name=entry['name'], has_passport=entry.get('has_passport', True),
+                                     is_active=False)
+        made['horses'].append(horse.pk)
+        if entry['owner_key']:
+            share = OwnershipShare(horse=horse, owner=owner_for(entry['owner_key']),
+                                   share_percentage=Decimal('100.00'), is_primary_contact=True)
+            share._total_checked_by_formset = True
+            share.save()
+            made['shares'].append(share.pk)
+        text = history_note(entry)
+        if entry.get('last'):
+            text = f'Left the yard (Yardman): last date {date.fromisoformat(entry["last"]):%d/%m/%Y}.\n' + text
+        if text:
+            note = HorseNote.objects.create(horse=horse, text=text[:NOTE_LIMIT], created_by=user)
+            made['notes'].append(note.pk)
+
     # Horses in the yard: what changed in Yardman, as one move each.
     from .services import PlacementService
     for item in plan.updates:
@@ -1092,6 +1286,7 @@ def save(batch, *, user):
     batch.made = made
     batch.counts = {key: len(ids) for key, ids in made.items() if key not in ('to_check', 'billed_from', 'billed_from_before')}
     batch.counts['updates'] = len(made['moves'])
+    batch.counts['gone'] = len(plan.gone) if plan.gone_wanted else 0
     batch.data = {}
     batch.corrections = {}
     batch.save()

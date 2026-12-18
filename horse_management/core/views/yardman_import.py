@@ -15,6 +15,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
+from django_htmx.http import HttpResponseClientRefresh
 
 from .. import audit, mfa, switching
 from .. import yardman_import as importer
@@ -67,9 +68,13 @@ def yardman_import_page(request):
         )
         request.session[SESSION_KEY] = batch.pk
         return redirect('yardman_import')
+    return _page(request)
 
+
+def _page(request, **extra):
     batch = _checked_batch(request)
     batches = list(YardmanImport.objects.exclude(status=YardmanImport.Status.CHECKED)[:10])
+    importing = next((b for b in batches if b.status == YardmanImport.Status.IMPORTING), None)
     for item in batches:
         item.can_undo = importer.can_undo(item)
     plan = importer.build(batch.data, batch.corrections) if batch else None
@@ -78,6 +83,7 @@ def yardman_import_page(request):
         'to_check': _to_check(batches),
         'hidden': switching.is_hidden(),
         'batch': batch,
+        'importing': importing,
         'plan': plan,
         'counts': plan.counts if plan else {},
         'labels': [label for _kind, _columns, label in importer.KINDS][::-1],
@@ -85,6 +91,7 @@ def yardman_import_page(request):
         'undo_days': importer.UNDO_DAYS,
         'away_stay': importer.AWAY_STAY,
         'away_left': importer.AWAY_LEFT,
+        **extra,
     })
 
 
@@ -128,11 +135,15 @@ def yardman_import_correct(request):
     batch = _checked_batch(request)
     if batch is None:
         messages.error(request, 'Upload the files again: the checked files are not here any more.')
+        if request.htmx:
+            return HttpResponseClientRefresh()
         return redirect('yardman_import')
     corrections = dict(batch.corrections)
     away = request.POST.get('away')
     if away in (importer.AWAY_STAY, importer.AWAY_LEFT):
         corrections['away'] = away
+    if request.POST.get('gone_shown'):
+        corrections['gone'] = bool(request.POST.get('gone'))
     if request.POST.get('updates_shown'):
         corrections['updates'] = bool(request.POST.get('updates'))
     billed_from = importer.parse_date(request.POST.get('billed_from', ''))
@@ -164,8 +175,14 @@ def yardman_import_correct(request):
     corrections['rates'] = rates
     batch.corrections = corrections
     batch.save(update_fields=['corrections'])
-    if problems:
-        messages.error(request, f'These rates are not changed, because the daily rate is not a number: {", ".join(problems)}.')
+    error = (f'These rates are not changed, because the daily rate is not a number: {", ".join(problems)}.'
+             if problems else None)
+    if request.htmx:
+        # Saved on each change (hx-trigger="change"): the check part of the
+        # page comes back with the new numbers.
+        return _page(request, correct_saved=True, correct_error=error)
+    if error:
+        messages.error(request, error)
     else:
         messages.success(request, 'Changes saved. Nothing is imported yet.')
     return redirect('yardman_import')
@@ -179,21 +196,25 @@ def yardman_import_save(request):
     if batch is None:
         messages.error(request, 'Upload the files again: the checked files are not here any more.')
         return redirect('yardman_import')
+    if importer.runs_in_background(importer.build(batch.data, batch.corrections)):
+        from ..tasks import run_yardman_import
+
+        YardmanImport.objects.filter(pk=batch.pk).update(status=YardmanImport.Status.IMPORTING)
+        request.session.pop(SESSION_KEY, None)
+        run_yardman_import.delay(batch.pk, request.user.pk)
+        messages.info(request, 'The import runs in the background. This page shows when it is done.')
+        return redirect('yardman_import')
     importer.save(batch, user=request.user)
     request.session.pop(SESSION_KEY, None)
     counts = batch.counts
-    audit.record(
-        AuditEvent.Action.YARDMAN_IMPORTED, request=request,
-        detail=(f'{counts.get("horses", 0)} horses, {counts.get("owners", 0)} owners, '
-                f'{counts.get("placements", 0)} stays, {counts.get("updates", 0)} horses updated '
-                f'from {batch.file_names}')[:500],
-    )
+    audit.record(AuditEvent.Action.YARDMAN_IMPORTED, request=request, detail=importer.audit_detail(batch))
     messages.success(
         request,
         f'Imported: {counts.get("horses", 0)} horses, {counts.get("owners", 0)} new owners, '
         f'{counts.get("locations", 0)} new locations, {counts.get("rate_types", 0)} new rates and '
         f'{counts.get("placements", 0)} stays.'
-        + (f' {counts["updates"]} horses in the yard updated.' if counts.get('updates') else ''),
+        + (f' {counts["updates"]} horses in the yard updated.' if counts.get('updates') else '')
+        + (f' {counts["gone"]} of the horses are past horses (they have gone).' if counts.get('gone') else ''),
     )
     return redirect('yardman_import')
 
