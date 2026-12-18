@@ -29,6 +29,7 @@ urlpatterns = [
     path('payments/<int:pk>/unvoid/', views.payment_unvoid, name='payment_unvoid'),
     path('debtors/', views.aged_debtors, name='aged_debtors'),
     path('livery-check/', views.livery_check, name='livery_check'),
+    path('livery-check/banner/', views.livery_check_banner, name='livery_check_banner'),
     path('livery-check/<int:invoice_pk>/<int:horse_pk>/add/', views.livery_check_add, name='livery_check_add'),
     path('reconciliation/', views.reconciliation, name='reconciliation'),
     path('statements/<int:owner_pk>/', views.owner_statement, name='owner_statement'),

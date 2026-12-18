@@ -118,9 +118,8 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         context['summary_count'] = summary['count'] or 0
         context['summary_invoiced'] = summary['invoiced'] or Decimal('0.00')
         context['summary_outstanding'] = outstanding
-        # Stays recorded or changed after their invoice: livery to add.
-        from . import adjustments
-        context['livery_shortfalls'] = len(adjustments.shortfalls())
+        # Stays recorded or changed after their invoice (livery to add)
+        # load after the list: livery_check_banner.
         return context
 
 
@@ -671,6 +670,18 @@ def invoice_delete(request, pk):
         )
     messages.success(request, msg)
     return redirect('invoice_list')
+
+
+@feature_required('invoices', LEVEL_VIEW)
+def livery_check_banner(request):
+    """The invoice list's Livery check warning and count, loaded after the
+    list. The check works out the livery of each invoice that a changed
+    stay touches, so the list does not wait for it."""
+    from . import adjustments
+
+    return render(request, 'invoicing/partials/livery_check_banner.html', {
+        'livery_shortfalls': len(adjustments.shortfalls()),
+    })
 
 
 @feature_required('invoices', LEVEL_VIEW)

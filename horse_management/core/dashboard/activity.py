@@ -362,10 +362,16 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
     if can('training'):
         from training.access import training_on
         if training_on():
+            from django.db.models import Count, Q
+
             from training.models import LotDay
-            done = LotDay.objects.filter(status=LotDay.Status.DONE).select_related('lot', 'work_type')
+            # The count of horses done comes with each lot, in one query:
+            # one count per lot made the Timeline slow on a busy yard.
+            done = LotDay.objects.filter(status=LotDay.Status.DONE).select_related('lot', 'work_type').annotate(
+                done_count=Count('activities', filter=Q(activities__status='done')),
+            )
             for lot_day in done.order_by('-date', '-confirmed_at')[:limit]:
-                count = lot_day.activities.filter(status='done').count()
+                count = lot_day.done_count
                 events.append(Event(
                     date=lot_day.date, kind='training',
                     what=f"{lot_day.work_type.name} · {count} horse{'s' if count != 1 else ''}",
