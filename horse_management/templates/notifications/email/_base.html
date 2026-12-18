@@ -1,67 +1,95 @@
 {% comment %}
-Shared base for notification emails. Email clients require inlined styles
-(no external/static stylesheet), so the Brim/Crown brand colours live here
-once: #1E4A4C (Brim) for the header rule + heading, #F5F3EB for the cream
-detail panel. Per-email semantic colours (alert/amount status) belong in the
-child's {% block extra_styles %}. Keep brand hex in sync with tailwind.config.js.
+Shared base for every email the app sends (invoices, statements, owner
+updates, reminders). Redesigned in December 2026 from owner feedback:
+"make emails look much nicer", in place of an owner portal.
+
+The layout: a cream page, one white card 600px wide, a Brim header band
+with the yard's name, the message, and the yard's contact details under
+the card. Email clients need inline styles and tables for the layout
+(Outlook ignores most CSS), so the frame is inline here and only the
+children's own classes are in <style>. The brand colours: #1E4A4C (Brim),
+#F5F3EB (cream), #E5E0D5 (rule). Keep them in sync with tailwind.config.js.
+
+Blocks for a child:
+- preheader: the one line a mail app shows under the subject.
+- extra_styles: the child's own classes.
+- content: the message.
+- footer: under the card (the yard's contact details by default).
 {% endcomment %}<!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="x-apple-disable-message-reformatting">
+    <meta name="color-scheme" content="light">
+    <title>{{ business.business_name }}</title>
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
-            color: #333;
-            max-width: 600px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-        .header {
-            border-bottom: 2px solid #1E4A4C;
-            padding-bottom: 20px;
-            margin-bottom: 20px;
-        }
-        .header h1 {
-            color: #1E4A4C;
-            margin: 0;
-        }
+        body { margin: 0; padding: 0; background-color: #F5F3EB; }
+        .content { font-family: Arial, Helvetica, sans-serif; font-size: 15px; line-height: 1.6; color: #2B2B2B; }
+        .content p { margin: 0 0 14px; }
+        .content h2 { color: #1E4A4C; font-size: 18px; line-height: 1.3; margin: 24px 0 8px; }
+        .content h3 { color: #1E4A4C; font-size: 15px; margin: 20px 0 6px; }
+        .content a { color: #1E4A4C; }
         .details,
         .invoice-details {
             background-color: #F5F3EB;
-            padding: 15px;
-            border-radius: 5px;
+            padding: 16px 18px;
+            border-radius: 8px;
             margin: 20px 0;
         }
-        .invoice-details table {
-            width: 100%;
+        .invoice-details table { width: 100%; border-collapse: collapse; }
+        .invoice-details td { padding: 6px 0; vertical-align: top; }
+        .invoice-details td + td { text-align: right; }
+        .amount { font-size: 24px; font-weight: bold; color: #1E4A4C; }
+        .button {
+            display: inline-block;
+            background-color: #1E4A4C;
+            color: #FFFFFF !important;
+            padding: 13px 26px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
         }
-        .invoice-details td {
-            padding: 5px 0;
-        }
-        .footer {
-            margin-top: 30px;
-            padding-top: 20px;
-            border-top: 1px solid #eee;
-            color: #666;
-            font-size: 12px;
+        .footer { font-family: Arial, Helvetica, sans-serif; font-size: 12px; line-height: 1.6; color: #6B6B6B; }
+        .footer a { color: #6B6B6B; }
+        @media (max-width: 620px) {
+            .card { border-radius: 0 !important; }
+            .pad { padding-left: 20px !important; padding-right: 20px !important; }
         }
         {% block extra_styles %}{% endblock %}
     </style>
 </head>
-<body>
-    <div class="header">
-        <h1>{{ business.business_name }}</h1>
-    </div>
-
-    {% block content %}{% endblock %}
-
-    <div class="footer">
-        {% block footer %}
-        {% if business.phone %}Tel: {{ business.phone }}<br>{% endif %}
-        {% if business.email %}Email: {{ business.email }}{% endif %}
-        {% endblock %}
-        {% if unsubscribe_url %}<p>Don't want these reminders? <a href="{{ unsubscribe_url }}">Turn them off</a>.</p>{% endif %}
-    </div>
+<body style="margin:0;padding:0;background-color:#F5F3EB;">
+    {# The line a mail app shows under the subject; hidden in the message. #}
+    <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F5F3EB;">{% block preheader %}{% endblock %}&nbsp;</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F3EB;">
+        <tr>
+            <td align="center" style="padding:24px 8px;">
+                <table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background-color:#FFFFFF;border-radius:12px;overflow:hidden;border:1px solid #E5E0D5;">
+                    <tr>
+                        <td class="pad header" style="background-color:#1E4A4C;padding:22px 32px;">
+                            <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:22px;line-height:1.3;font-weight:normal;color:#FFFFFF;letter-spacing:0.2px;">{{ business.business_name }}</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="pad content" style="padding:28px 32px 20px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#2B2B2B;">
+                            {% block content %}{% endblock %}
+                        </td>
+                    </tr>
+                </table>
+                <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;">
+                    <tr>
+                        <td class="pad footer" align="center" style="padding:18px 32px 8px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#6B6B6B;">
+                            {% block footer %}
+                            {% if business.phone %}Tel: {{ business.phone }}<br>{% endif %}
+                            {% if business.email %}Email: {{ business.email }}{% endif %}
+                            {% endblock %}
+                            {% if unsubscribe_url %}<p style="margin:10px 0 0;">Don't want these reminders? <a href="{{ unsubscribe_url }}" style="color:#6B6B6B;">Turn them off</a>.</p>{% endif %}
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
 </body>
 </html>

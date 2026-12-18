@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Xero Payroll setup - Staff - Cgate{% endblock %}
+
+{% block content %}
+{% comment %}
+Xero Payroll setup (staff/hours_views.xero_setup; staff/xero_payroll.py):
+the pay item that the hours go to, and the Xero employee of each person
+paid hourly. A name that is the same in Xero is chosen already. Salaried
+people are not here: they get no timesheet.
+{% endcomment %}
+<div class="max-w-2xl space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Xero Payroll setup</h1>
+            <p class="page-subtitle">{{ tenant_name }}. Do this once. Change it when a person joins.</p>
+        </div>
+    </div>
+
+    <form method="post" class="card" data-testid="xero-setup">
+        {% csrf_token %}
+        <fieldset class="px-4 py-3 space-y-2">
+            <legend class="text-sm font-semibold text-charcoal mb-1">Pay item for the hours</legend>
+            <label for="id_rate" class="text-sm text-sage">The Xero earnings rate each hour goes to. Usually "Ordinary hours".</label>
+            <select name="rate" id="id_rate" class="form-select" required>
+                <option value="">Choose</option>
+                {% for rate in rates %}<option value="{{ rate.id }}"{% if rate.id == rate_id %} selected{% endif %}>{{ rate.name }}</option>{% endfor %}
+            </select>
+        </fieldset>
+        <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+            <legend class="text-sm font-semibold text-charcoal mb-1">Staff paid hourly</legend>
+            {% for person in people %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                <label for="id_employee-{{ person.pk }}" class="text-sm font-medium">{{ person.name }}{% if person.xero_suggested %} <span class="text-xs text-sage">(same name in Xero)</span>{% endif %}</label>
+                <select name="employee-{{ person.pk }}" id="id_employee-{{ person.pk }}" class="form-select" data-testid="xero-employee">
+                    <option value="">Not in Xero</option>
+                    {% for employee in employees %}<option value="{{ employee.id }}"{% if employee.id == person.xero_choice %} selected{% endif %}>{{ employee.name }}</option>{% endfor %}
+                </select>
+            </div>
+            {% empty %}
+            <p class="text-sm text-sage">Nobody is paid hourly in {{ first|date:"F Y" }}. Set hourly or salary in each person's hours settings.</p>
+            {% endfor %}
+        </fieldset>
+        <div class="form-footer">
+            <a href="{{ back_url }}" class="btn-secondary">Cancel</a>
+            <button type="submit" class="btn-primary">Save</button>
+        </div>
+    </form>
+    <p class="text-xs text-sage">Cgate keeps only the Xero employee's name and id. The NI number, tax code and bank details stay in Xero.</p>
+</div>
+{% endblock %}

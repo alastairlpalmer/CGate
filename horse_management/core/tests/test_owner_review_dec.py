@@ -502,10 +502,23 @@ class OwnerListMoneyAndFilterTests(TestCase):
             self.assertEqual(rows[owner.pk].balance, page_figure, owner.name)
 
     def test_the_filters(self):
+        # "Owed to you": everyone with a balance, the overdue ones first.
+        owed = [o.pk for o in self.owners(show='owed', sort='name')]
+        self.assertEqual(set(owed), {self.debtor.pk, self.small.pk})
+        self.assertEqual(owed[0], self.debtor.pk)
+        # "Need fixing": email not arriving, or no email at all.
+        self.assertEqual({o.pk for o in self.owners(show='fix')}, {self.bounced.pk, self.silent.pk})
+
+    def test_the_old_filter_links_still_work(self):
         self.assertEqual({o.pk for o in self.owners(show='owes')}, {self.debtor.pk, self.small.pk})
-        self.assertEqual([o.pk for o in self.owners(show='overdue')], [self.debtor.pk])
-        self.assertEqual([o.pk for o in self.owners(show='bounced')], [self.bounced.pk])
-        self.assertEqual([o.pk for o in self.owners(show='no-email')], [self.silent.pk])
+        self.assertEqual({o.pk for o in self.owners(show='overdue')}, {self.debtor.pk, self.small.pk})
+        self.assertEqual({o.pk for o in self.owners(show='bounced')}, {self.bounced.pk, self.silent.pk})
+        self.assertEqual({o.pk for o in self.owners(show='no-email')}, {self.bounced.pk, self.silent.pk})
+
+    def test_need_fixing_says_why(self):
+        page = self.client.get(reverse('owner_list'), {'show': 'fix'}).content.decode()
+        self.assertIn('Email not arriving', page)
+        self.assertIn('No email', page)
 
     def test_an_unknown_filter_shows_everyone(self):
         self.assertEqual(len(self.owners(show='nonsense')), 5)
@@ -518,28 +531,28 @@ class OwnerListMoneyAndFilterTests(TestCase):
         page = self.client.get(reverse('owner_list')).content.decode()
         self.assertIn('data-testid="owner-sort-balance"', page)
         self.assertIn('£110.00', page)
-        for label in ('Owes money', 'Overdue', 'Email not arriving', 'No email', 'Sort largest balance first'):
+        for label in ('Owed to you', 'Need fixing', 'Sort largest balance first'):
             self.assertIn(label, page)
 
     def test_a_filter_keeps_the_search_and_drops_the_page(self):
         page = self.client.get(reverse('owner_list'), {'search': 'o', 'page': '1'}).content.decode()
-        self.assertIn('href="?search=o&amp;show=owes"', page)
+        self.assertIn('href="?search=o&amp;show=owed"', page)
 
     def test_a_filter_with_no_match_says_so(self):
-        Owner.objects.filter(email_bounced_at__isnull=False).update(email_bounced_at=None)
-        page = self.client.get(reverse('owner_list'), {'show': 'bounced'}).content.decode()
+        Owner.objects.update(email_bounced_at=None, email='someone@example.com')
+        page = self.client.get(reverse('owner_list'), {'show': 'fix'}).content.decode()
         self.assertIn('No owner matches this filter.', page)
 
     def test_a_role_without_invoices_sees_no_money(self):
         from core.roles_testutils import make_user_with_access
         self.client.force_login(make_user_with_access('nomoney', owners='view'))
-        response = self.client.get(reverse('owner_list'), {'show': 'owes', 'sort': 'balance'})
+        response = self.client.get(reverse('owner_list'), {'show': 'owed', 'sort': 'balance'})
         page = response.content.decode()
         self.assertNotIn('owner-sort-balance', page)
         self.assertNotIn('balance first', page)
         self.assertNotIn('£110.00', page)
-        self.assertNotIn('Owes money', page)
-        self.assertIn('Email not arriving', page)
+        self.assertNotIn('Owed to you', page)
+        self.assertIn('Need fixing', page)
         self.assertEqual(len(response.context['owners']), 5)
         self.assertFalse(hasattr(response.context['owners'][0], 'balance'))
 
@@ -642,13 +655,13 @@ class OwnerListSortTests(TestCase):
         self.assertEqual(columns['name']['url'], '?sort=name')
 
     def test_a_sort_keeps_the_filter_and_search_and_drops_the_page(self):
-        response = self.client.get(reverse('owner_list'), {'search': 'a', 'show': 'owes', 'page': '1'})
+        response = self.client.get(reverse('owner_list'), {'search': 'a', 'show': 'owed', 'page': '1'})
         columns = response.context['owner_sort_columns']
-        self.assertEqual(columns['name']['url'], '?search=a&show=owes&sort=name')
+        self.assertEqual(columns['name']['url'], '?search=a&show=owed&sort=name')
         # And a filter chip keeps the sort.
         response = self.client.get(reverse('owner_list'), {'sort': 'name-desc'})
         chips = {link['label']: link['url'] for link in response.context['owner_filter_links']}
-        self.assertEqual(chips['Owes money'], '?show=owes&sort=name-desc')
+        self.assertEqual(chips['Owed to you'], '?show=owed&sort=name-desc')
 
     def test_a_phone_has_the_sorts_over_the_cards(self):
         page = self.client.get(reverse('owner_list')).content.decode()

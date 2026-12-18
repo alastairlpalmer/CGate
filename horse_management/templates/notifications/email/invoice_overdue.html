@@ -1,18 +1,20 @@
 {% extends "notifications/email/_base.html" %}
 {% load ui_extras %}
 
+{% block preheader %}Invoice {{ invoice.invoice_number }}: {{ invoice.balance_due|gbp }} was due on {{ invoice.due_date|date:"j M Y" }}.{% endblock %}
+
 {% block extra_styles %}
         .alert {
-            background-color: #fee2e2;
-            border: 1px solid #ef4444;
-            padding: 15px;
-            border-radius: 5px;
+            background-color: #FDF1EC;
+            border-left: 4px solid #B3261E;
+            padding: 14px 16px;
+            border-radius: 6px;
             margin: 20px 0;
         }
         .amount {
             font-size: 24px;
             font-weight: bold;
-            color: #ef4444;
+            color: #B3261E;
         }
 {% endblock %}
 
@@ -61,7 +63,7 @@
 
     {% if pay_url %}
     <p style="margin: 24px 0;">
-        <a href="{{ pay_url }}" style="display: inline-block; background-color: #1E4A4C; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold;">View and pay {{ invoice.balance_due|gbp }}</a>
+        <a href="{{ pay_url }}" class="button" style="display:inline-block;background-color:#1E4A4C;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">View and pay {{ invoice.balance_due|gbp }}</a>
     </p>
     <p>The link shows each item, your share of any cost you share with other owners, and what you owe. You can pay by card, Apple Pay, Google Pay or from your bank.</p>
     {% endif %}

@@ -1,0 +1,16 @@
+{% comment %}
+The two views of This week (owners and staff feedback, December 2026):
+the hours worked (staff.hours_views.week) and the rota plan
+(staff.rota_views.rota_week). One tab, so the Staff tabs stay three.
+Shown only to a role that can open both.
+Context: week_view ('hours' or 'rota'), first (the Monday).
+{% endcomment %}
+{% if feature_access.staff.view and feature_access.staff_hours.view %}
+<div class="segmented" x-data="segmented" role="group" aria-label="This week" data-testid="week-switch">
+    <span class="segmented-thumb" x-ref="thumb" aria-hidden="true"></span>
+    <a href="{% url 'staff_hours' %}?week={{ first|date:'Y-m-d' }}" @click="pick($el)"
+       class="segmented-item{% if week_view == 'hours' %} is-active{% endif %}"{% if week_view == 'hours' %} aria-current="page"{% endif %} data-testid="week-switch-hours">Hours worked</a>
+    <a href="{% url 'staff_rota' %}?week={{ first|date:'Y-m-d' }}" @click="pick($el)"
+       class="segmented-item{% if week_view == 'rota' %} is-active{% endif %}"{% if week_view == 'rota' %} aria-current="page"{% endif %} data-testid="week-switch-rota">Rota plan</a>
+</div>
+{% endif %}

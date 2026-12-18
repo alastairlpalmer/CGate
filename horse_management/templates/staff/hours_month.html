@@ -1,27 +1,25 @@
 {% extends 'base.html' %}
 {% load staff_tags %}
 
-{% block title %}Hours: {{ first|date:"F Y" }} - Staff - Cgate{% endblock %}
+{% block title %}Payroll: {{ first|date:"F Y" }} - Staff - Cgate{% endblock %}
 
 {% block content %}
 {% comment %}
-The month for payroll (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2): the
-hours of each person on each day, the totals, and a CSV. Full can mark
-the month as sent to payroll; a change after that needs a reason.
+Payroll (owners and staff feedback, December 2026; was the Month tab). One
+line for each person: hourly or salary, the hours, holiday and sick days of
+the month, the extras the Office types (overtime, a bonus), and what changed
+(a start, a leave, hourly or salary, hours changed after sending). Full can
+save the extras and send the month to payroll; a change to its hours after
+that needs a reason. The day-by-day hours are on This week and in the CSV.
+The app records the time; it does not calculate pay. The rate, NI number,
+tax code and bank details stay in Xero.
 {% endcomment %}
-<style>
-    .month-sheet td, .month-sheet th { padding: 0.375rem 0.3rem; }
-    .month-sheet th.who, .month-sheet td.who { position: sticky; left: 0; z-index: 1; background: #fff; padding-left: 0.75rem; min-width: 8rem; }
-    .month-sheet .day { min-width: 2.25rem; text-align: center; font-size: 0.75rem; }
-    .month-sheet .weekend { background: #f9f6ef; }
-    .month-sheet .off { color: #bfcec6; }
-</style>
 <div class="space-y-4">
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">{{ first|date:"F Y" }}</h1>
-            <p class="page-subtitle">Hours for payroll. The app records the hours; it does not calculate pay.</p>
+            <h1 class="page-title">Payroll</h1>
+            <p class="page-subtitle">{{ first|date:"F Y" }}. The rate, NI number and bank details stay in Xero.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ prev_url }}" class="btn-secondary" aria-label="The month before">&larr;</a>
@@ -33,11 +31,11 @@ the month as sent to payroll; a change after that needs a reason.
         </div>
     </div>
 
-    {% include 'staff/partials/_tabs.html' with staff_tab='month' %}
+    {% include 'staff/partials/_tabs.html' with staff_tab='payroll' %}
 
     <div class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-testid="month-state">
         {% if lock %}
-        <p class="text-sm"><span class="badge-success">Sent to payroll</span> on {{ lock.locked_at|date:"j M Y" }}{% if lock.locked_by %} by {{ lock.locked_by.get_full_name|default:lock.locked_by.get_username }}{% endif %}. A change now needs a reason.</p>
+        <p class="text-sm"><span class="badge-success">Sent to payroll</span> on {{ lock.locked_at|date:"j M Y" }}{% if lock.locked_by %} by {{ lock.locked_by.get_full_name|default:lock.locked_by.get_username }}{% endif %}. A change to the hours now needs a reason.</p>
         {% if can_edit %}
         <form method="post" action="{% url 'staff_month_lock' %}" hx-confirm="Open {{ first|date:'F Y' }} again? Changes will need no reason.">
             {% csrf_token %}
@@ -47,60 +45,101 @@ the month as sent to payroll; a change after that needs a reason.
         </form>
         {% endif %}
         {% else %}
-        <p class="text-sm">{% if weeks_missing %}<span class="badge-warning">Not entered</span> {{ weeks_missing }} week{{ weeks_missing|pluralize }}, for {{ people_missing }} {{ people_missing|pluralize:"person,people" }}. Enter {{ weeks_missing|pluralize:"it,them" }} before you send the month to payroll.{% elif rows %}Every week is entered.{% else %}No hours in this month.{% endif %}</p>
+        <p class="text-sm">{% if weeks_missing %}<span class="badge-warning">Not entered</span> {{ weeks_missing }} week{{ weeks_missing|pluralize }}, for {{ people_missing }} {{ people_missing|pluralize:"person,people" }}. Enter {{ weeks_missing|pluralize:"it,them" }} on This week before you send the month.{% elif rows %}Every week is entered.{% else %}No hours in this month.{% endif %}</p>
         {% if can_edit and rows and is_over %}
-        <form method="post" action="{% url 'staff_month_lock' %}"{% if weeks_missing %} hx-confirm="{{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered. Mark {{ first|date:'F Y' }} as sent to payroll all the same?"{% endif %}>
+        <div class="flex flex-wrap items-center gap-2">
+        {% if xero.on and xero.ready %}
+        <form method="post" action="{{ xero_send_url }}" hx-confirm="Send the hours of {{ xero.to_send|length }} {{ xero.to_send|length|pluralize:'person,people' }} to Xero Payroll as draft timesheets?{% if weeks_missing %} {{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered.{% endif %}">
             {% csrf_token %}
             <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
-            <button type="submit" class="btn-primary btn-sm" data-testid="lock-month">Mark as sent to payroll</button>
+            <button type="submit" class="btn-primary btn-sm" data-testid="send-to-xero">Send {{ first|date:"F" }} to Xero</button>
         </form>
         {% endif %}
+        <form method="post" action="{% url 'staff_month_lock' %}"{% if weeks_missing %} hx-confirm="{{ weeks_missing }} week{{ weeks_missing|pluralize }} not entered. Send {{ first|date:'F Y' }} to payroll all the same?"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="month" value="{{ first|date:'Y-m' }}">
+            <button type="submit" class="{% if xero.on and xero.ready %}btn-ghost{% else %}btn-primary{% endif %} btn-sm" data-testid="lock-month">{% if xero.on and xero.ready %}Mark as sent, without Xero{% else %}Send {{ first|date:"F" }} to payroll{% endif %}</button>
+        </form>
+        </div>
+        {% endif %}
         {% endif %}
     </div>
 
-    {% if rows %}
-    <div class="card overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="data-table month-sheet" data-testid="month-sheet">
-                <thead>
-                    <tr>
-                        <th class="who" scope="col">Name</th>
-                        <th scope="col" class="text-right">Hours</th>
-                        <th scope="col" class="text-right">Holiday</th>
-                        <th scope="col" class="text-right">Absent</th>
-                        <th scope="col">Weeks</th>
-                        {% for day in days %}
-                        <th scope="col" class="day{% if day.weekday >= 5 %} weekend{% endif %}"><span class="font-normal">{{ day|date:"D"|slice:":2" }}</span><br>{{ day.day }}</th>
-                        {% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for row in rows %}
-                    <tr data-testid="month-row">
-                        <td class="who"><a href="{{ row.url }}" class="link">{{ row.person.name }}</a></td>
-                        <td class="text-right tabular-nums font-semibold">{{ row.hours|hours }}</td>
-                        <td class="text-right tabular-nums">{{ row.holiday_days|hours }}{% if row.holiday_days %} d{% endif %}</td>
-                        <td class="text-right tabular-nums">{{ row.absent_days|hours }}{% if row.absent_days %} d{% endif %}</td>
-                        <td>{% if row.weeks_not_entered %}<span class="badge-warning whitespace-nowrap">{{ row.weeks_not_entered }} not entered</span>{% else %}<span class="text-sage text-xs">All entered</span>{% endif %}</td>
-                        {% for day, text, off in row.cells %}
-                        <td class="day tabular-nums{% if day.weekday >= 5 %} weekend{% endif %}{% if off %} off{% endif %}">{% if off %}&ndash;{% else %}{{ text }}{% endif %}</td>
-                        {% endfor %}
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <th class="who" scope="row">Total</th>
-                        <td class="text-right tabular-nums font-semibold">{{ total_hours|hours }}</td>
-                        <td colspan="{{ days|length|add:3 }}"></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
+    {% if xero.on and can_edit and not lock %}
+    {% if not xero.has_payroll %}
+    <div class="alert-info flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-reconnect">
+        <p>To send the hours to Xero Payroll, connect Xero again and allow Payroll. Do it once.</p>
+        <a href="{% url 'xero_connect' %}" class="btn-secondary btn-sm">Connect Xero again</a>
     </div>
-    <p class="text-xs text-sage">H: holiday. O: day off. A: absent. /2: half a day. d: days. The CSV has one line for each person and day, with hours only: no pay.</p>
+    {% elif not xero.ready %}
+    <div class="alert-warning flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-not-ready">
+        <p>Before you send to Xero:
+            {% if not xero.rate_name %}choose the pay item for the hours.{% endif %}
+            {% if xero.not_linked %}Link {{ xero.not_linked|length }} {{ xero.not_linked|length|pluralize:"person,people" }} to Xero.{% endif %}
+            {% if xero.no_pay_type %}Set hourly or salary for {% for person in xero.no_pay_type %}{{ person.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.{% endif %}
+        </p>
+        <a href="{{ xero_setup_url }}" class="btn-secondary btn-sm" data-testid="xero-setup-link">Xero Payroll setup</a>
+    </div>
+    {% else %}
+    <p class="text-xs text-sage">Hours go to Xero as draft timesheets, on "{{ xero.rate_name }}". Salaried staff get no timesheet: Xero pays the salary. <a href="{{ xero_setup_url }}" class="link">Xero Payroll setup</a></p>
+    {% endif %}
     {% endif %}
 
-    <p class="text-sm"><a href="{{ week_url }}" class="link tap-pad">&larr; The week sheet</a></p>
+    {% if rows %}
+    <form method="post" {% if not can_edit %}inert{% endif %} data-testid="payroll-form">
+        {% csrf_token %}
+        <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="data-table" data-testid="month-sheet">
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Pay</th>
+                            <th scope="col" class="text-right">Hours</th>
+                            <th scope="col" class="text-right">Holiday</th>
+                            <th scope="col" class="text-right" title="Days marked A on This week">Sick</th>
+                            <th scope="col">Extras this month</th>
+                            <th scope="col">Changes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                        <tr data-testid="month-row">
+                            <td class="whitespace-nowrap">
+                                <a href="{{ row.url }}" class="link font-medium">{{ row.person.name }}</a>
+                                {% if row.xero %}<span class="block text-xs {% if row.xero.status == 'sent' %}text-sage{% else %}text-error-red{% endif %}" data-testid="xero-state">{% if row.xero.status == 'sent' %}In Xero: {{ row.xero.hours|hours }} h{% else %}Not in Xero: {{ row.xero.error_message|truncatechars:80 }}{% endif %}</span>{% endif %}
+                                {% if row.weeks_not_entered %}<span class="block mt-0.5"><span class="badge-warning whitespace-nowrap">{{ row.weeks_not_entered }} week{{ row.weeks_not_entered|pluralize }} not entered</span></span>{% endif %}
+                            </td>
+                            <td class="text-charcoal-light">{% if row.person.pay_type %}{{ row.person.get_pay_type_display }}{% else %}<span class="text-sage">&mdash;</span>{% endif %}</td>
+                            <td class="text-right tabular-nums font-semibold">{{ row.hours|hours }}</td>
+                            <td class="text-right tabular-nums">{{ row.holiday_days|hours }}{% if row.holiday_days %} d{% endif %}</td>
+                            <td class="text-right tabular-nums">{{ row.absent_days|hours }}{% if row.absent_days %} d{% endif %}</td>
+                            <td class="min-w-[12rem]">
+                                {% if can_edit %}
+                                <input type="text" name="extras-{{ row.person.pk }}" value="{{ row.extras }}" maxlength="300" class="form-input text-sm" placeholder="For example: 4 h overtime, £50 bonus" aria-label="Extras this month for {{ row.person.name }}" data-testid="extras-input">
+                                {% else %}{{ row.extras|default:"" }}{% endif %}
+                            </td>
+                            <td class="text-sm" data-testid="month-changes">{% for change in row.changes %}<span class="block">{{ change }}</span>{% empty %}<span class="text-sage">&mdash;</span>{% endfor %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th scope="row" colspan="2">Total</th>
+                            <td class="text-right tabular-nums font-semibold">{{ total_hours|hours }}</td>
+                            <td colspan="4"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        {% if can_edit %}
+        <div class="flex justify-end mt-3">
+            <button type="submit" class="btn-secondary" data-testid="save-extras">Save extras</button>
+        </div>
+        {% endif %}
+    </form>
+    <p class="text-xs text-sage">d: days. Sick: the days marked A on This week. The CSV has one line for each person and day, with hours only: no pay.</p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -65,15 +65,19 @@ def export_staff_member(member) -> bytes:
         'hours.csv': csv_bytes(['Date', 'Hours', 'Day'], _hours_rows(member)),
         'hours_settings.csv': csv_bytes(
             ['Usual week (Monday to Sunday)', 'Irregular hours', 'Holiday allowance (days)',
-             'Leave year starts in', 'Opted out of the 48-hour week', 'Opt-out signed on'],
+             'Leave year starts in', 'Opted out of the 48-hour week', 'Opt-out signed on', 'Pay'],
             [[' / '.join(str(member.usual_for(day) or '-') for day in range(7)),
               'Yes' if member.irregular_hours else 'No', member.holiday_allowance,
               member.get_leave_year_start_display(), 'Yes' if member.opted_out_48h else 'No',
-              member.opt_out_date]],
+              member.opt_out_date, member.get_pay_type_display()]],
         ),
         'rota.csv': csv_bytes(
             ['Date', 'Part of the day', 'Site'],
             [[shift.date, shift.get_part_display(), shift.site] for shift in member.shifts.order_by('date')],
+        ),
+        'payroll_extras.csv': csv_bytes(
+            ['Month', 'Extras'],
+            [[f'{note.month:%Y-%m}', note.extras] for note in member.month_notes.order_by('month')],
         ),
         'payments.csv': csv_bytes(
             ['Date', 'Description', 'Amount'],
@@ -96,6 +100,7 @@ def export_staff_member(member) -> bytes:
             'certificates.csv    Certificates. The copies are in certificates/.\n'
             'hours.csv           Hours worked, holiday, days off and absences, day by day.\n'
             'hours_settings.csv  The usual week, the holiday allowance and the 48-hour opt-out.\n'
+            'payroll_extras.csv  The extras typed on Payroll for each month.\n'
             'rota.csv            The days the person was on the rota.\n'
             'payments.csv        Payments to the person that the yard recorded.\n'
             'photo/              The photo, if there is one.\n'
@@ -157,9 +162,10 @@ def delete_staff_member(member) -> None:
     # The deletion adds a history row too: it holds the same details. The
     # hours and day marks go with the person (CASCADE); their history too.
     history.objects.filter(id=pk).delete()
-    from .models import DayMark, WorkDay
+    from .models import DayMark, MonthNote, WorkDay
     WorkDay.history.model.objects.filter(staff_id=pk).delete()
     DayMark.history.model.objects.filter(staff_id=pk).delete()
+    MonthNote.history.model.objects.filter(staff_id=pk).delete()
 
 
 # ── Retention ────────────────────────────────────────────────────────────────
@@ -193,13 +199,15 @@ def apply_hours_retention() -> int:
     """Delete hours, day marks and saved weeks older than
     STAFF_RECORDS_YEARS, with their history, and rota shifts older than
     STAFF_ROTA_YEARS (a plan, not a record). Returns how many rows."""
-    from .models import DayMark, EnteredWeek, Shift, WorkDay
+    from .models import DayMark, EnteredWeek, MonthNote, Shift, WorkDay
 
     cutoff = retention_cutoff(settings.STAFF_RECORDS_YEARS)
     deleted = 0
     for model in (WorkDay, DayMark):
         deleted += model.objects.filter(date__lt=cutoff).delete()[0]
         model.history.model.objects.filter(date__lt=cutoff).delete()
+    deleted += MonthNote.objects.filter(month__lt=cutoff.replace(day=1)).delete()[0]
+    MonthNote.history.model.objects.filter(month__lt=cutoff.replace(day=1)).delete()
     # A week is kept while one of its days is in the period.
     EnteredWeek.objects.filter(week_start__lt=cutoff - timedelta(days=6)).delete()
     deleted += Shift.objects.filter(date__lt=retention_cutoff(settings.STAFF_ROTA_YEARS)).delete()[0]

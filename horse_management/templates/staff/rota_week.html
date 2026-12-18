@@ -26,7 +26,7 @@ hours worked show next to the plan. On a phone: one day at a time (?day=).
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">Rota</h1>
+            <h1 class="page-title">This week</h1>
             <p class="page-subtitle">{% if single_day %}{{ single_day|date:"l j F Y" }}{% else %}Who is on, week of {{ first|date:"j M" }} to {{ last|date:"j M Y" }}{% endif %}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -42,7 +42,9 @@ hours worked show next to the plan. On a phone: one day at a time (?day=).
         </div>
     </div>
 
-    {% include 'staff/partials/_tabs.html' with staff_tab='rota' %}
+    {% include 'staff/partials/_tabs.html' with staff_tab='week' %}
+
+    {% include 'staff/partials/_week_switch.html' with week_view='rota' %}
 
     {% if single_day %}
     <p class="text-sm"><a href="{{ week_url }}" class="link tap-pad">&larr; The week</a></p>

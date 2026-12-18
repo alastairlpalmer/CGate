@@ -28,6 +28,7 @@ XERO_TOKEN_URL = 'https://identity.xero.com/connect/token'
 XERO_CONNECTIONS_URL = 'https://api.xero.com/connections'
 XERO_REVOKE_URL = 'https://identity.xero.com/connect/revocation'
 XERO_API_BASE = 'https://api.xero.com/api.xro/2.0'
+XERO_PAYROLL_BASE = 'https://api.xero.com/payroll.xro/2.0'
 
 # Longest error detail kept from a Xero response, for logs and messages.
 ERROR_SUMMARY_LENGTH = 300
@@ -48,7 +49,12 @@ def error_summary(response):
         return 'no detail'
     if not isinstance(data, dict):
         return 'no detail'
-    parts = [str(data[k]) for k in ('error', 'Message', 'Detail') if isinstance(data.get(k), str)]
+    # Accounting says Message and Detail; Payroll (UK) says title, detail
+    # and invalidFields.
+    parts = [str(data[k]) for k in ('error', 'Message', 'Detail', 'title', 'detail') if isinstance(data.get(k), str)]
+    for problem in data.get('invalidFields') or []:
+        if isinstance(problem, dict) and isinstance(problem.get('reason'), str):
+            parts.append(problem['reason'])
     for element in data.get('Elements') or []:
         if not isinstance(element, dict):
             continue
@@ -125,6 +131,21 @@ def choose_tenant(access_token, tenants):
     return None
 
 
+def scopes():
+    """The permissions Connect asks Xero for: Payroll too when it is on."""
+    if getattr(settings, 'XERO_PAYROLL_ENABLED', False):
+        return f'{settings.XERO_SCOPES} {settings.XERO_PAYROLL_SCOPES}'
+    return settings.XERO_SCOPES
+
+
+def token_scopes(access_token):
+    """The permissions a Xero access token carries, as a set."""
+    scope = _token_claims(access_token or '').get('scope') or []
+    if isinstance(scope, str):
+        scope = scope.split()
+    return {str(item) for item in scope}
+
+
 class XeroAPIError(Exception):
     """Raised when a Xero API call fails.
 
@@ -182,7 +203,7 @@ class XeroClient:
             'response_type': 'code',
             'client_id': settings.XERO_CLIENT_ID,
             'redirect_uri': settings.XERO_REDIRECT_URI,
-            'scope': settings.XERO_SCOPES,
+            'scope': scopes(),
             'state': state,
         }
         return f'{XERO_AUTHORIZE_URL}?{urlencode(params)}'
@@ -364,7 +385,7 @@ class XeroClient:
     # ── API requests ──
 
     def _api_request(self, method, endpoint, json_data=None, params=None,
-                     idempotency_key=None):
+                     idempotency_key=None, base=XERO_API_BASE):
         """Make an authenticated request to the Xero API.
 
         Network failures surface as XeroAPIError so every caller's
@@ -381,7 +402,7 @@ class XeroClient:
             raise XeroAPIError('Xero is off on staging. STAGING_XERO=True turns it on (the Xero Demo Company only).')
         self._ensure_valid_token()
 
-        url = f'{XERO_API_BASE}/{endpoint}'
+        url = f'{base}/{endpoint}'
         headers = {
             'Authorization': f'Bearer {self.connection.access_token}',
             'Xero-Tenant-Id': self.connection.xero_tenant_id,
@@ -435,6 +456,8 @@ class XeroClient:
                 retry_after=retry_after,
             )
 
+        if response.status_code == 204 or not response.content:
+            return {}
         return response.json()
 
     def _raise_for_forbidden(self, response):
@@ -531,3 +554,75 @@ class XeroClient:
         if not invoices:
             raise XeroAPIError(f'Invoice {xero_invoice_id} not found in Xero')
         return invoices[0]
+
+    # ── Payroll (UK) ──
+    # docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5. Only what the timesheets
+    # need is kept from each answer: an employee's NI number, address and
+    # date of birth are in Xero's answer and are dropped at once.
+
+    def _payroll(self, method, endpoint, **kwargs):
+        return self._api_request(method, endpoint, base=XERO_PAYROLL_BASE, **kwargs)
+
+    def payroll_employees(self):
+        """Every employee in Xero Payroll: [{id, name, calendar}], A to Z."""
+        employees, page = [], 1
+        while True:
+            data = self._payroll('GET', 'Employees', params={'page': page})
+            batch = data.get('employees') or []
+            for row in batch:
+                if not isinstance(row, dict) or not row.get('employeeID'):
+                    continue
+                if row.get('endDate'):
+                    continue  # Left: no more timesheets.
+                name = ' '.join(part for part in (row.get('firstName'), row.get('lastName')) if part)
+                employees.append({
+                    'id': row['employeeID'], 'name': name or 'No name',
+                    'calendar': row.get('payrollCalendarID') or '',
+                })
+            pagination = data.get('pagination') or {}
+            if not batch or page >= int(pagination.get('pageCount') or 1):
+                break
+            page += 1
+        return sorted(employees, key=lambda e: e['name'].lower())
+
+    def payroll_earnings_rates(self):
+        """The pay items for hours: [{id, name}]."""
+        data = self._payroll('GET', 'EarningsRates')
+        rates = []
+        for row in data.get('earningsRates') or []:
+            if isinstance(row, dict) and row.get('earningsRateID'):
+                rates.append({'id': row['earningsRateID'], 'name': row.get('name') or 'No name',
+                              'type': row.get('rateType') or ''})
+        return rates
+
+    def payroll_calendar(self, calendar_id):
+        """A pay calendar: {type, start} (the start of its current period)."""
+        data = self._payroll('GET', f'PayRunCalendars/{calendar_id}')
+        row = data.get('payRunCalendar') or {}
+        return {'type': row.get('calendarType') or '', 'start': (row.get('periodStartDate') or '')[:10]}
+
+    def payroll_timesheets(self, employee_id, start, end):
+        """The timesheets of an employee that start on ``start``."""
+        data = self._payroll('GET', 'Timesheets', params={
+            'filter': f'employeeId=={employee_id}', 'startDate': start.isoformat(), 'endDate': end.isoformat(),
+        })
+        return [row for row in data.get('timesheets') or [] if isinstance(row, dict)
+                and (row.get('startDate') or '')[:10] == start.isoformat()]
+
+    def create_timesheet(self, body, idempotency_key=None):
+        data = self._payroll('POST', 'Timesheets', json_data=body, idempotency_key=idempotency_key)
+        sheet = data.get('timesheet')
+        if not sheet:
+            raise XeroAPIError('No timesheet returned from Xero after creation')
+        return sheet
+
+    def add_timesheet_line(self, timesheet_id, line, idempotency_key=None):
+        data = self._payroll('POST', f'Timesheets/{timesheet_id}/Lines', json_data=line,
+                             idempotency_key=idempotency_key)
+        return data.get('timesheetLine') or {}
+
+    def delete_timesheet(self, timesheet_id):
+        self._payroll('DELETE', f'Timesheets/{timesheet_id}')
+
+    def delete_timesheet_line(self, timesheet_id, line_id):
+        self._payroll('DELETE', f'Timesheets/{timesheet_id}/Lines/{line_id}')

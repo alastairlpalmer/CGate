@@ -335,6 +335,8 @@ class MonthRow:
     holiday_days: Decimal
     absent_days: Decimal
     weeks_not_entered: int
+    extras: str = ''
+    changes: list = field(default_factory=list)
 
 
 def month_rows(first, today=None):
@@ -369,7 +371,40 @@ def month_rows(first, today=None):
             and any(person.works_on(day) for day in days if monday(day) == week)
         )
         rows.append(MonthRow(person, cells, hours, holiday_days, absent_days, weeks_missing))
+    from .models import MonthNote
+    extras = dict(MonthNote.objects.filter(staff__in=people, month=first).values_list('staff_id', 'extras'))
+    changes = month_changes(people, first, last)
+    for row in rows:
+        row.extras = extras.get(row.person.pk, '')
+        row.changes = changes.get(row.person.pk, [])
     return days, rows
+
+
+def save_extras(first, people, data):
+    """Save the Extras column of Payroll from a POST: an ``extras-<pk>``
+    input for each person. Returns how many changed."""
+    from .models import MonthNote
+
+    saved = {note.staff_id: note for note in MonthNote.objects.filter(staff__in=people, month=first)}
+    changed = 0
+    for person in people:
+        name = f'extras-{person.pk}'
+        if name not in data:
+            continue
+        text = (data.get(name) or '').strip()[:300]
+        note = saved.get(person.pk)
+        if note is None:
+            if text:
+                MonthNote.objects.create(staff=person, month=first, extras=text)
+                changed += 1
+        elif note.extras != text:
+            if text:
+                note.extras = text
+                note.save()
+            else:
+                note.delete()
+            changed += 1
+    return changed
 
 
 def csv_rows(first):
@@ -387,3 +422,47 @@ def csv_rows(first):
             mark = labels[cell.mark] + (' (half day)' if cell.half else '')
         rows.append([names[staff_id], day.isoformat(), format_hours(cell.hours), mark])
     return rows
+
+
+# ── Payroll (owners and staff feedback, December 2026) ──────────────────────
+
+def month_changes(people, first, last):
+    """{staff_id: [text]}: what payroll needs to know changed in the month
+    from ``first`` to ``last``. A start, a leave, a change of hourly or
+    salary, and hours changed after the month was sent to payroll (a
+    change with a reason, staff.hours.save_week)."""
+    from datetime import datetime, time
+
+    from django.utils import timezone
+
+    ids = [person.pk for person in people]
+    changes = {pk: [] for pk in ids}
+    for person in people:
+        if person.start_date and first <= person.start_date <= last:
+            changes[person.pk].append(f'Started {person.start_date.day} {person.start_date:%b}')
+        if person.end_date and first <= person.end_date <= last:
+            changes[person.pk].append(f'Left {person.end_date.day} {person.end_date:%b}')
+
+    # Hourly or salary changed in the month: compare each version with
+    # the one before it.
+    start = timezone.make_aware(datetime.combine(first, time.min))
+    end = timezone.make_aware(datetime.combine(last + timedelta(days=1), time.min))
+    history = StaffMember.history.model.objects.filter(id__in=ids, history_date__lt=end).order_by('id', 'history_date')
+    labels = dict(StaffMember.PayType.choices)
+    before = {}
+    for version in history.only('id', 'history_date', 'pay_type'):
+        old = before.get(version.id)
+        if old is not None and old != version.pay_type and version.history_date >= start:
+            changes[version.id].append(f'Pay now {labels.get(version.pay_type, "not given").lower()}')
+        before[version.id] = version.pay_type
+
+    # Days changed after the month was sent to payroll.
+    late = {}
+    for model in (WorkDay, DayMark):
+        for staff_id, day in model.history.model.objects.filter(
+            staff_id__in=ids, date__gte=first, date__lte=last,
+        ).exclude(history_change_reason__isnull=True).exclude(history_change_reason='').values_list('staff_id', 'date'):
+            late.setdefault(staff_id, set()).add(day)
+    for staff_id, days in late.items():
+        changes[staff_id].append(f'{len(days)} day{"s" if len(days) != 1 else ""} changed after sending')
+    return changes

@@ -47,9 +47,10 @@
 
     <div id="list-results" class="space-y-4">
 
-    {% comment %}Filters a manager opens the list for: who owes money, who
-    is overdue, whose email is not arriving (owners review, December 2026).
-    The money ones show only to a role that may see invoices.{% endcomment %}
+    {% comment %}Filters a manager opens the list for: who owes the yard
+    money (overdue first), and whose email needs fixing (owners feedback,
+    December 2026). The money one shows only to a role that may see
+    invoices.{% endcomment %}
     <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
         {% for link in owner_filter_links %}
         <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
@@ -89,9 +90,10 @@
                         <span class="list-card-title text-base">{{ owner.name }}</span>
                         <span class="badge-info ml-1.5 align-middle">{{ owner.horse_count }}</span>
                         {% if shows_money and owner.balance %}
-                        <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owes money, some overdue{% else %}Owes money, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
+                        <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owed to you, some overdue{% else %}Owed to you, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
                         {% endif %}
                     </a>
+                    {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                     {% comment %}One line under the name: the number to call,
                     then Email (item C5). Each was a line of its own, with the
                     whole address, and an owner took 130px. No tap-pad on these
@@ -154,6 +156,7 @@
                             <div class="flex items-center gap-3">
                                 {% owner_picture owner 'sm' %}
                                 <a href="{% url 'owner_detail' owner.pk %}" class="link font-medium tap-pad" data-split-link>{{ owner.name }}</a>
+                                {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                             </div>
                         </td>
                         <td class="text-sage split-optional">

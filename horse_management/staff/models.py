@@ -48,6 +48,10 @@ class StaffQuerySet(models.QuerySet):
 class StaffMember(models.Model):
     organisation = organisation_key()
 
+    class PayType(models.TextChoices):
+        HOURLY = 'hourly', 'Hourly'
+        SALARY = 'salary', 'Salary'
+
     name = models.CharField(max_length=120)
     job_title = models.CharField(
         max_length=100, blank=True, help_text='For example: Groom, Yard manager, Rider.',
@@ -74,6 +78,13 @@ class StaffMember(models.Model):
         related_name='staff_members', verbose_name='Login',
     )
     notes = models.TextField(blank=True)
+    # Hourly or salary, for the week sheet and Payroll (owners and staff
+    # feedback, December 2026). No rate, no NI number, no tax code, no
+    # bank details: those stay in Xero (docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md).
+    pay_type = models.CharField(
+        'Pay', max_length=10, choices=PayType.choices, blank=True, default='', db_default='',
+        help_text='The rate, NI number, tax code and bank details stay in Xero.',
+    )
 
     # Hours (phase S2; feature staff_hours). The usual week: hours for
     # Monday to Sunday, as text ("8", "7.5", or "" for no work). The week
@@ -340,6 +351,30 @@ class MonthLock(models.Model):
 
     def __str__(self):
         return f'{self.month:%B %Y}'
+
+
+class MonthNote(models.Model):
+    """The extras of one person in one month, for Payroll: overtime, a
+    bonus, expenses. Free text, typed by the Office: the app does not
+    calculate pay (owners and staff feedback, December 2026)."""
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    staff = models.ForeignKey(StaffMember, on_delete=models.CASCADE, related_name='month_notes')
+    month = models.DateField(help_text='The first day of the month.')
+    extras = models.CharField(max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords(excluded_fields=['updated_at'])
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'month'], name='staff_monthnote_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.staff} {self.month:%B %Y}'
 
 
 class Shift(models.Model):

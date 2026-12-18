@@ -11,13 +11,15 @@ it goes: a line with the subject first, each photo from this site (src),
 and links that go nowhere.
 {% endcomment %}
 
+{% block preheader %}{% if horse_names %}News of {{ horse_names }} from {{ business.business_name }}.{% else %}News from {{ business.business_name }}.{% endif %}{% endblock %}
+
 {% block extra_styles %}
-        .update { margin: 24px 0; padding-bottom: 8px; border-bottom: 1px solid #E5E0D5; }
-        .update h2 { color: #1E4A4C; font-size: 18px; margin: 0 0 8px; }
-        .update h3 { color: #1E4A4C; font-size: 14px; margin: 16px 0 4px; }
+        .update { margin: 20px 0; padding: 18px 20px; background-color: #FAF8F2; border: 1px solid #E5E0D5; border-radius: 10px; }
+        .update h2 { color: #1E4A4C; font-size: 19px; margin: 0 0 8px; font-family: Georgia, 'Times New Roman', serif; font-weight: normal; }
+        .update h3 { color: #1E4A4C; font-size: 13px; margin: 16px 0 4px; text-transform: uppercase; letter-spacing: 0.6px; }
         .update p { margin: 4px 0; }
-        .photos img { width: 180px; height: 180px; border-radius: 6px; margin: 4px 4px 0 0; }
-        .link { display: inline-block; margin-top: 12px; color: #1E4A4C; font-weight: bold; }
+        .photos img { width: 168px; height: 168px; object-fit: cover; border-radius: 8px; margin: 8px 6px 0 0; }
+        .link { display: inline-block; margin-top: 14px; color: #1E4A4C; font-weight: bold; text-decoration: none; border-bottom: 2px solid #1E4A4C; }
         {% if preview %}.preview { background: #F5F3EB; border-radius: 5px; padding: 8px 12px; margin: 0 0 16px; font-size: 13px; color: #555; }{% endif %}
 {% endblock %}
 

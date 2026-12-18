@@ -114,6 +114,9 @@ def xero_callback(request):
             )
             return redirect('app_settings')
         cleared = _clear_links_to_other_organisations(tenant['tenantId'])
+        if conn.xero_tenant_id and conn.xero_tenant_id != tenant['tenantId']:
+            # The pay item for hours is one of the old organisation's.
+            conn.payroll_earnings_rate_id = conn.payroll_earnings_rate_name = ''
         conn.xero_tenant_id = tenant['tenantId']
         conn.xero_tenant_name = tenant.get('tenantName', '')
         conn.connected_at = now
@@ -155,6 +158,11 @@ def _clear_links_to_other_organisations(tenant_id):
 
     other = ~Q(xero_tenant_id=tenant_id) & ~Q(xero_tenant_id='')
     contacts = XeroContactMapping.objects.filter(other).delete()[0]
+    # Xero Payroll: employee links and what was sent belong to the old
+    # organisation too.
+    from .models import XeroEmployeeMapping, XeroTimesheetPush
+    employees = XeroEmployeeMapping.objects.filter(other).delete()[0]
+    XeroTimesheetPush.objects.filter(other).delete()
     invoices = 0
     syncs = XeroInvoiceSync.objects.filter(other).exclude(
         sync_status=XeroInvoiceSync.SyncStatus.NOT_PUSHED,
@@ -176,6 +184,8 @@ def _clear_links_to_other_organisations(tenant_id):
         parts.append(f"{contacts} contact{'s' if contacts != 1 else ''}")
     if invoices:
         parts.append(f"{invoices} invoice{'s' if invoices != 1 else ''}")
+    if employees:
+        parts.append(f"{employees} staff link{'s' if employees != 1 else ''}")
     return ' and '.join(parts)
 
 

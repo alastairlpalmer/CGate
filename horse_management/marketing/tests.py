@@ -1290,15 +1290,16 @@ class HomeQuickVideoTests(TestCase):
         html = self.client.get('/features/').content.decode()  # Not on Home.
         for words in ('Choose who is on each day. Holiday and days off come from the hours.', 'Save the rota',
                       'Rota saved. 1 change.', 'Start from the rota', 'From the rota.', 'Save the week',
-                      'Not entered', 'Hours for payroll. The app records the hours; it does not calculate pay.',
-                      'Mark as sent to payroll', 'Sent to payroll', 'A change now needs a reason.'):
+                      'Not entered', 'The rate, NI number and bank details stay in Xero.',
+                      'to payroll', 'Sent to payroll', 'A change to its hours now needs a reason.'):
             self.shows(html, words)
         # All day is a usual day of 8 hours, and a morning is half of it; Friday's holiday takes 8 off Ella's week.
         rota = demo.rota(timezone.localdate())
         self.assertEqual([(p['total'], p['final']) for p in rota['people']], [(36, 28), (28, 28), (24, 24)])
         self.assertEqual((rota['total'], rota['final']), (88, 80))
         # Only a month that is over can go to payroll: the demo marks the month before.
-        self.assertIn(f'{rota["last_month"]:%B %Y} marked as sent to payroll.', html)
+        self.assertIn(f'{rota["last_month"]:%B %Y} sent to payroll.', html)
+        self.assertIn(f'Send {rota["last_month"]:%B} to payroll', html)
 
     def test_the_door_tags_demo_types_a_line_for_the_tag_only(self):
         html = self.client.get('/features/').content.decode()  # Not on Home.
@@ -1326,8 +1327,9 @@ class HomeQuickVideoTests(TestCase):
             ('billing/forms.py', 'The yard pays (no charge to the owner)'),
             ('staff/rota_views.py', 'Rota saved.'),
             ('templates/staff/hours_week.html', 'Start from the rota'),
-            ('templates/staff/hours_month.html', 'Mark as sent to payroll'),
-            ('staff/hours_views.py', 'marked as sent to payroll. A change now needs a reason.'),
+            ('templates/staff/hours_month.html', 'Send {{ first|date:"F" }} to payroll'),
+            ('templates/staff/hours_month.html', 'The rate, NI number and bank details stay in Xero.'),
+            ('staff/hours_views.py', 'sent to payroll. A change to its hours now needs a reason.'),
             ('templates/racing/_door_tag_line.html', 'Typed for the tag'),
             ('templates/racing/door_tag_form.html', 'Save and open PDF'),
             ('templates/horses/horse_detail.html', 'Door tag'),

@@ -57,13 +57,16 @@ def with_balance(queryset):
 
 
 # The owner list's filters: (key, label, needs money access). A manager
-# opens the list to see who to chase, and whose email is not arriving.
+# opens the list to see who to chase, and whose email needs fixing. Two
+# chips, not four (owners feedback, December 2026): "Owed to you" is every
+# owner with a balance, the overdue ones first; "Need fixing" is every
+# owner whose email is not arriving or who has no email.
 OWNER_FILTERS = (
-    ('owes', 'Owes money', True),
-    ('overdue', 'Overdue', True),
-    ('bounced', 'Email not arriving', False),
-    ('no-email', 'No email', False),
+    ('owed', 'Owed to you', True),
+    ('fix', 'Need fixing', False),
 )
+# The keys of the four chips before, so a saved link still works.
+OWNER_FILTER_ALIASES = {'owes': 'owed', 'overdue': 'owed', 'bounced': 'fix', 'no-email': 'fix'}
 
 # The owner list's sorts (December 2026). A click on a column header sorts
 # by that column; a second click turns the order round. Each column starts
@@ -108,6 +111,7 @@ class OwnerListView(FeatureAccessMixin, ListView):
     @property
     def active_filter(self):
         key = self.request.GET.get('show', '')
+        key = OWNER_FILTER_ALIASES.get(key, key)
         for name, _, needs_money in OWNER_FILTERS:
             if name == key and (self.shows_money or not needs_money):
                 return key
@@ -146,18 +150,20 @@ class OwnerListView(FeatureAccessMixin, ListView):
         if self.shows_money:
             queryset = with_balance(queryset)
         show = self.active_filter
-        if show == 'owes':
+        order = OWNER_SORTS[self.sort][2]
+        if show == 'owed':
             queryset = queryset.filter(balance__gt=0)
-        elif show == 'overdue':
-            queryset = queryset.filter(has_overdue=True)
-        elif show == 'bounced':
-            queryset = queryset.filter(email_bounced_at__isnull=False)
-        elif show == 'no-email':
-            queryset = queryset.filter(email='', invoice_email='', updates_email='')
+            # The overdue ones first: they are the ones to chase. A sort
+            # from a column header still sorts inside each group.
+            order = ('-has_overdue', *order)
+        elif show == 'fix':
+            queryset = queryset.filter(
+                Q(email_bounced_at__isnull=False) | Q(email='', invoice_email='', updates_email='')
+            )
         # The racing colours of each owner, for the picture beside the name
         # (core/owner_pictures.py), in the same query.
         queryset = queryset.select_related('racing_colours')
-        return queryset.order_by(*OWNER_SORTS[self.sort][2])
+        return queryset.order_by(*order)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

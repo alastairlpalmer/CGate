@@ -31,6 +31,10 @@ class XeroConnection(OneRowForEachYard, models.Model):
     # OAuth state parameter for CSRF protection during flow
     oauth_state = models.CharField(max_length=128, blank=True)
 
+    # Payroll (UK): the pay item the hours go to in Xero ("Ordinary hours").
+    payroll_earnings_rate_id = models.CharField(max_length=100, blank=True, default='', db_default='')
+    payroll_earnings_rate_name = models.CharField(max_length=200, blank=True, default='', db_default='')
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -65,6 +69,12 @@ class XeroConnection(OneRowForEachYard, models.Model):
     @property
     def is_connected(self):
         return self.is_active and bool(self.refresh_token) and not self.is_refresh_expired
+
+    @property
+    def has_payroll(self):
+        """True when the connection may send timesheets to Xero Payroll."""
+        from .client import token_scopes
+        return self.is_connected and 'payroll.timesheets' in token_scopes(self.access_token)
 
 
 class XeroContactMapping(models.Model):
@@ -146,3 +156,55 @@ class XeroInvoiceSync(models.Model):
 
     def __str__(self):
         return f'{self.invoice.invoice_number} — {self.get_sync_status_display()}'
+
+
+class XeroEmployeeMapping(models.Model):
+    """A member of staff and their employee in Xero Payroll (UK). Only
+    the id, the name and the pay calendar: the NI number and the rest
+    stay in Xero."""
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    staff = models.OneToOneField(
+        'staff.StaffMember', on_delete=models.CASCADE, related_name='xero_employee',
+    )
+    xero_employee_id = models.CharField(max_length=100)
+    xero_employee_name = models.CharField(max_length=200, blank=True)
+    payroll_calendar_id = models.CharField(max_length=100, blank=True)
+    xero_tenant_id = models.CharField(max_length=100, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.staff} -> {self.xero_employee_name}'
+
+
+class XeroTimesheetPush(models.Model):
+    """One person's month sent to Xero Payroll: what Cgate made there, so
+    a second send can take it away first (staff/xero_payroll.py)."""
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    class Status(models.TextChoices):
+        SENT = 'sent', 'Sent'
+        FAILED = 'failed', 'Failed'
+
+    staff = models.ForeignKey('staff.StaffMember', on_delete=models.CASCADE, related_name='xero_pushes')
+    month = models.DateField(help_text='The first day of the month.')
+    status = models.CharField(max_length=10, choices=Status.choices)
+    error_message = models.CharField(max_length=500, blank=True)
+    # [{"timesheet": id, "created": true|false, "lines": [line ids]}]
+    made = models.JSONField(default=list, blank=True)
+    hours = models.DecimalField(max_digits=7, decimal_places=2, default=0)
+    push_round = models.PositiveIntegerField(default=0)
+    xero_tenant_id = models.CharField(max_length=100, blank=True)
+    pushed_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['staff', 'month'], name='xero_timesheetpush_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.staff} {self.month:%B %Y}: {self.status}'
