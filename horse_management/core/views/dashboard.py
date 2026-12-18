@@ -24,7 +24,7 @@ from django.views.decorators.http import require_POST
 
 from ..dashboard import activity as activity_data
 from .. import sections, setup_checklist, site_choice
-from ..dashboard import attention, board, breeding, dismissals, metrics
+from ..dashboard import attention, board, breeding, dismissals, kept, metrics
 from ..dashboard import calendar as calendar_data
 from ..dashboard import money as money_data
 from ..dashboard import upcoming as upcoming_data
@@ -225,7 +225,7 @@ def _dashboard_inner(request):
     # The headline counts what needs doing, so the list is always read.
     # The calendar shows this month, so the collectors look to its end.
     month = today.replace(day=1)
-    items = attention.collect(
+    items = kept.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
     )
@@ -353,7 +353,7 @@ def dashboard_calendar(request):
     month = calendar_data.parse_month(request.GET.get('month'), today)
     selected = calendar_data.parse_day(request.GET.get('day'), month)
     site = pref.site if pref.site in board.site_names() else ''
-    items = attention.collect(
+    items = kept.collect(
         request.user, site=site, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
     )

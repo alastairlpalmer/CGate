@@ -43,7 +43,7 @@
         </div>
     </div>
     {# The Livery check warning and the count on its button load after the list. #}
-    <div data-lazy-load hx-get="{% url 'livery_check_banner' %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false"></div>
+    <div data-lazy-load hx-get="{% url 'livery_check_banner' %}" hx-trigger="load" hx-swap="outerHTML" hx-target="this" hx-select="unset" hx-push-url="false" hx-headers='{"X-Background": "1"}'></div>
 
     {% comment %}Search stays in view — the app bar's search covers horses,
     owners and locations, not invoices, so this is the only way to find one.
