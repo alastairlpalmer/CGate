@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Cgate",
-    "short_name": "Cgate",
+    "name": "EquiTab",
+    "short_name": "EquiTab",
     "description": "Horse livery management: horses, placements, health records and invoicing.",
     "lang": "en-GB",
     "dir": "ltr",

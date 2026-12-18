@@ -69,13 +69,13 @@ APP_CANCELLED = 'cancelled'
 # One wording for "no user is linked" and "the user is deactivated", so
 # the page does not say which Apple IDs belong to a user here.
 REFUSED = (
-    "No Cgate account uses that Apple ID. Sign in with your email "
+    "No EquiTab account uses that Apple ID. Sign in with your email "
     "and password, or ask your administrator."
 )
 FAILED = "Sign in with Apple did not finish. Please try again."
 CANCELLED = "Sign in with Apple was cancelled."
 BUSY = "Too many Sign in with Apple attempts. Wait a few minutes, then try again."
-LINKED_ELSEWHERE = "That Apple ID is connected to another Cgate user."
+LINKED_ELSEWHERE = "That Apple ID is connected to another EquiTab user."
 
 
 def _require_web():

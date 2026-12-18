@@ -70,7 +70,7 @@ FLOW_MAX_AGE = 10 * 60
 # One wording for "no user is linked" and "the user is deactivated", so
 # the page does not say which Google accounts belong to a user here.
 REFUSED = (
-    "No Cgate account uses that Google account. Sign in with your email "
+    "No EquiTab account uses that Google account. Sign in with your email "
     "and password, or ask your administrator."
 )
 FAILED = "Google sign-in did not finish. Please try again."
@@ -341,7 +341,7 @@ def _finish_invite(request, flow, profile):
         )
         messages.error(
             request,
-            "That Google account is connected to another Cgate user. "
+            "That Google account is connected to another EquiTab user. "
             "Use a different Google account, or choose a password below.",
         )
         return redirect(_exit_url(flow))
@@ -398,7 +398,7 @@ def _finish_connect(request, flow, profile):
             )
     except IntegrityError:
         # The sub is unique: another user has this Google account.
-        messages.error(request, "That Google account is connected to another Cgate user.")
+        messages.error(request, "That Google account is connected to another EquiTab user.")
         return redirect('account_security')
 
     audit.record(

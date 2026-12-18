@@ -3508,8 +3508,8 @@ class AuditEvent(models.Model):
         OWNER_IMPORT_UNDONE = 'owner_import_undone', 'Owner import undone'
         YARDMAN_IMPORTED = 'yardman_imported', 'Yardman files imported'
         YARDMAN_IMPORT_UNDONE = 'yardman_import_undone', 'Yardman import undone'
-        SUPPORT_STARTED = 'support_started', 'Cgate support opened this yard'
-        SUPPORT_ENDED = 'support_ended', 'Cgate support closed this yard'
+        SUPPORT_STARTED = 'support_started', 'EquiTab support opened this yard'
+        SUPPORT_ENDED = 'support_ended', 'EquiTab support closed this yard'
         ACCOUNT_DELETED = 'account_deleted', 'Account deleted by its owner'
 
     created_at = models.DateTimeField(default=timezone.now, db_index=True)

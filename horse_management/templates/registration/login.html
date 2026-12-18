@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign in - Cgate</title>
+    <title>Sign in - EquiTab</title>
     {% include "registration/_auth_head.html" %}
     {# As in base.html: someone can add the app to the Home Screen from this page (item D3). #}
-    <meta name="apple-mobile-web-app-title" content="Cgate">
+    <meta name="apple-mobile-web-app-title" content="EquiTab">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -30,7 +30,7 @@
         <div class="hidden lg:flex lg:w-1/2 bg-forest flex-col justify-center px-12 xl:px-20">
             <!-- Logo -->
             <div class="flex items-center gap-3 mb-8">
-                {% include "marketing/_logo.html" with cls="h-12 w-auto" reverse=True %}<span class="sr-only">Cgate</span>
+                {% include "marketing/_logo.html" with cls="h-12 w-auto" reverse=True %}<span class="sr-only">EquiTab</span>
             </div>
 
             <!-- Tagline -->
@@ -44,13 +44,13 @@
 
                 {% if marketing_site %}
                 <a href="/" class="mb-8 inline-flex items-center gap-1 text-sm font-medium text-sage hover:text-forest hover:underline">
-                    <span aria-hidden="true">&larr;</span> Back to Cgate home
+                    <span aria-hidden="true">&larr;</span> Back to EquiTab home
                 </a>
                 {% endif %}
 
                 <!-- Mobile logo -->
                 <div class="flex items-center gap-2 mb-10 lg:hidden">
-                    {% include "marketing/_logo.html" with cls="h-9 w-auto" %}<span class="sr-only">Cgate</span>
+                    {% include "marketing/_logo.html" with cls="h-9 w-auto" %}<span class="sr-only">EquiTab</span>
                 </div>
 
                 <h1 class="text-2xl font-bold text-charcoal mb-1 font-heading">Sign in to your yard</h1>

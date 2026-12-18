@@ -79,7 +79,7 @@ class QuestionTests(Case):
     def test_where_with_no_horse_and_with_no_access(self):
         self.assertIn('No horse on the yard has "zebra"', self.send('where zebra').text)
         reply = self.send('where bella', self.other('feeder', feed='full'))
-        self.assertEqual(reply.text, 'Your role in Cgate cannot see horses.')
+        self.assertEqual(reply.text, 'Your role in EquiTab cannot see horses.')
 
     def test_due_lists_the_work(self):
         self.assertEqual(self.send('due').text, 'Nothing needs action now.')
@@ -87,7 +87,7 @@ class QuestionTests(Case):
         reply = self.send('Due')
         self.assertIn('Needs action: 1', reply.text)
         self.assertIn('Bella', reply.text)
-        self.assertEqual(reply.buttons, [[('Open in Cgate', 'https://yard.example/?notifications=action')]])
+        self.assertEqual(reply.buttons, [[('Open in EquiTab', 'https://yard.example/?notifications=action')]])
 
     def test_due_shows_only_what_the_role_can_see(self):
         Placement.objects.filter(horse=self.bella).update(expected_departure=self.today)
@@ -207,7 +207,7 @@ class MoveTests(Case):
         # A horse that arrived today cannot move again today.
         Placement.objects.filter(horse=self.bella).update(start_date=self.today)
         reply = self.press(self.send('move bella to top field'), 'Save')
-        self.assertIn('Cgate cannot make this move', reply.text)
+        self.assertIn('EquiTab cannot make this move', reply.text)
         self.assertEqual(Horse.objects.get(pk=self.bella.pk).current_placement.location, self.low)
         self.assertEqual(Capture.objects.get().state, Capture.State.CANCELLED)
 
@@ -236,7 +236,7 @@ class FeedDayTests(Case):
         self.assertEqual(
             reply.text, 'Feed out today: 2\n• Low Field: 2 small bales of haylage\n• Top Field: 1 large bale of hay')
         self.assertEqual(self.send('fed today', self.other('groom', horses='full')).text,
-                         'Your role in Cgate cannot see feed.')
+                         'Your role in EquiTab cannot see feed.')
 
 
 class DocumentTests(Case):
@@ -272,7 +272,7 @@ class DocumentTests(Case):
         capture.new_document(self.link, 'file-9', 'fake.pdf', None, 'd1')
         reply = self.press(capture.new_text(self.link, 'bella', 'd2'), 'Bella',
                            fetch=lambda ref: (b'MZ this is a program', 'x.pdf'))
-        self.assertIn('Cgate cannot use this file', reply.text)
+        self.assertIn('EquiTab cannot use this file', reply.text)
         self.assertFalse(Document.objects.exists())
 
     def test_the_role(self):

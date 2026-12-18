@@ -35,6 +35,8 @@ const JOBS = [
     { full: 0.56, out: ICONS + 'apple-touch-icon.png', width: 180 },
     { full: 0.50, out: ICONS + 'icon-maskable-512.png', width: 512 },
     { full: 0.50, out: ICONS + 'icon-maskable-192.png', width: 192 },
+    // the iPhone app's icon (ios-app/scripts/make_images.py makes it opaque)
+    { full: 0.56, out: BRAND + 'equitab-app-icon-ios-1024.png', width: 1024 },
 ];
 
 function fullIcon(share) {

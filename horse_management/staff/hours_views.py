@@ -283,7 +283,7 @@ def xero_setup(request):
     back = f"{reverse('staff_month')}?month={first:%Y-%m}"
     conn = XeroConnection.get_connection()
     if not conn.has_payroll:
-        messages.info(request, 'Connect Xero again to let Cgate send timesheets to Xero Payroll.')
+        messages.info(request, 'Connect Xero again to let EquiTab send timesheets to Xero Payroll.')
         return redirect(back)
     client = XeroClient()
     try:

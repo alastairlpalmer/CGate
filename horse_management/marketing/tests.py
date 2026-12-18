@@ -23,7 +23,7 @@ class SiteOnTests(TestCase):
 
     def test_the_privacy_page_links_a_visitor_back_to_home(self):
         # The footer of every public page links to it (Privacy, Cookies).
-        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to Cgate home</a>',
+        self.assertIn('<a href="/" class="text-sm font-medium text-forest hover:text-sage underline tap-pad">Back to EquiTab home</a>',
                       self.client.get(reverse('privacy_policy')).content.decode())
 
     def test_a_signed_in_user_at_the_root_gets_the_dashboard(self):
@@ -553,7 +553,7 @@ class SiteOnTests(TestCase):
     def test_the_sign_in_page_links_back_home(self):
         html = self.client.get(reverse('login')).content.decode()
         # The app's sign-in page is not changed by the EquiTab rebrand (17 December 2026).
-        self.assertIn('Back to Cgate home', html)
+        self.assertIn('Back to EquiTab home', html)
 
     def test_the_pages_only_answer_get(self):
         self.assertEqual(self.client.post(reverse('marketing:pricing')).status_code, 405)

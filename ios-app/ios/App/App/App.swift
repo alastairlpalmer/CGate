@@ -8,9 +8,9 @@ struct CapacitorApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                // Behind the status bar: the page colour (#F5F2EA), the same
+                // Behind the status bar: the page colour (#F7F7F7, Paper), the same
                 // as the top bar of the web app.
-                Color(red: 245 / 255, green: 242 / 255, blue: 234 / 255)
+                Color(red: 247 / 255, green: 247 / 255, blue: 247 / 255)
                     .ignoresSafeArea()
                 // The page starts under the status bar, as in the web app on
                 // the Home Screen ("default" status bar). At the bottom it

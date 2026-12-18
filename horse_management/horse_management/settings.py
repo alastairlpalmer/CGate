@@ -1145,7 +1145,7 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Where messages from the public Contact page are emailed (comma-separated).
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
-# Where a yard writes to the platform (Cgate itself): on the page that the
+# Where a yard writes to the platform (EquiTab itself): on the page that the
 # people of a suspended or closed yard see (organisations/middleware.py).
 PLATFORM_SUPPORT_EMAIL = env('PLATFORM_SUPPORT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
@@ -1325,7 +1325,7 @@ MFA_REQUIRED_FOR_ADMINS = env.bool('MFA_REQUIRED_FOR_ADMINS', default=True)
 # then asks for a code.
 MFA_REMEMBER_DAYS = env.int('MFA_REMEMBER_DAYS', default=14)
 # The name authenticator apps show next to the six-digit code.
-OTP_TOTP_ISSUER = env('OTP_TOTP_ISSUER', default='Cgate')
+OTP_TOTP_ISSUER = env('OTP_TOTP_ISSUER', default='EquiTab')
 
 # The main app's service worker (core.views.app_shell): it keeps the
 # styles, scripts, fonts and icons on the phone and shows a "No signal"

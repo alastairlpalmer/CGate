@@ -180,7 +180,7 @@ class XeroOrganisationAccessError(XeroTokenExpiredError):
     """Raised when Xero refuses access to the connected organisation (403).
 
     The token itself still works, but the organisation is no longer in
-    this app's Xero connections (Cgate was removed under Settings ->
+    this app's Xero connections (EquiTab was removed under Settings ->
     Connected apps in Xero, or the organisation was disconnected from
     another device). Only a new connection fixes this, so it is a
     XeroTokenExpiredError: the sweeps stop and the page says "reconnect".
@@ -490,7 +490,7 @@ class XeroClient:
                 'connection inactive (%s)', conn.xero_tenant_id, detail,
             )
             raise XeroOrganisationAccessError(
-                f'Cgate no longer has access to the Xero organisation '
+                f'EquiTab no longer has access to the Xero organisation '
                 f'"{name}". Connect to Xero again in Settings, then push again.',
                 status_code=403,
                 response_body=detail,
@@ -498,7 +498,7 @@ class XeroClient:
 
         raise XeroAPIError(
             f'Xero refused access to "{name}" (403: {detail}). The Xero user '
-            'who connected Cgate may not have the Standard or Adviser role in '
+            'who connected EquiTab may not have the Standard or Adviser role in '
             'this organisation. In Settings, disconnect Xero and connect again '
             'as a user with that role.',
             status_code=403,

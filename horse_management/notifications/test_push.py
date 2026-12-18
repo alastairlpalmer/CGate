@@ -954,7 +954,7 @@ class PushViewTests(PushTestBase):
         answer = self._post('push_test', {'endpoint': ENDPOINT}).json()
         self.assertTrue(answer['sent'])
         [request] = self.sent()
-        self.assertEqual(request['message']['title'], 'Cgate test')
+        self.assertEqual(request['message']['title'], 'EquiTab test')
         self.assertEqual(request['to'], ENDPOINT)
 
     def test_the_test_button_waits_between_sends(self):

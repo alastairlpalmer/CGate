@@ -1,6 +1,6 @@
 {% autoescape off %}Hello{% if user.first_name %} {{ user.first_name }}{% endif %},
 
-{{ invited_by }} has made you a Cgate account.
+{{ invited_by }} has made you a EquiTab account.
 
 To finish setting up your account, open this link.{% if google_sign_in %} You can sign in with Google or choose a password.{% else %} You then choose your password.{% endif %}
 

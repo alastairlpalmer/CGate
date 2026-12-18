@@ -1,4 +1,4 @@
-// The settings of the C-Gate iPhone app (Capacitor).
+// The settings of the EquiTab iPhone app (Capacitor).
 //
 // `npx cap sync ios` reads this file and writes
 // ios/App/App/capacitor.config.json (not in git). Run it again after each
@@ -28,12 +28,12 @@ function appAddress() {
 
 module.exports = {
   appId: 'app.cgate.yard',
-  appName: 'C-Gate',
+  appName: 'EquiTab',
   // The local pages: www/no-signal.html, and www/index.html, which
   // Capacitor needs but the app does not show.
   webDir: 'www',
   // The page colour, so the app is not white while a page loads.
-  backgroundColor: '#F5F2EA',
+  backgroundColor: '#F7F7F7',
   server: {
     // Start where the web app on the Home Screen starts
     // (horse_management/static/manifest.json, start_url).

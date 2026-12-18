@@ -390,7 +390,7 @@ class SignInTests(GoogleFlowMixin, TestCase):
         self.assertIsNone(self.signed_in_as())
         self.assertEqual(User.objects.count(), users)
         self.assertEqual(GoogleIdentity.objects.count(), 0)
-        self.assertContains(self.client.get(reverse('login')), 'No Cgate account uses that Google account')
+        self.assertContains(self.client.get(reverse('login')), 'No EquiTab account uses that Google account')
         event = AuditEvent.objects.get(action=AuditEvent.Action.GOOGLE_SIGN_IN_REFUSED)
         self.assertIn('jo@example.com', event.detail)
 
@@ -406,7 +406,7 @@ class SignInTests(GoogleFlowMixin, TestCase):
         self.user.save(update_fields=['is_active'])
         self.assertRedirects(self.sign_in(), reverse('login'), fetch_redirect_response=False)
         self.assertIsNone(self.signed_in_as())
-        self.assertContains(self.client.get(reverse('login')), 'No Cgate account uses that Google account')
+        self.assertContains(self.client.get(reverse('login')), 'No EquiTab account uses that Google account')
         event = AuditEvent.objects.get(action=AuditEvent.Action.GOOGLE_SIGN_IN_REFUSED)
         self.assertEqual(event.target_user, self.user)
 
@@ -651,7 +651,7 @@ class ConnectTests(GoogleFlowMixin, TestCase):
         self.connect()
         self.assertFalse(GoogleIdentity.objects.filter(user=self.user).exists())
         self.assertContains(
-            self.client.get(reverse('account_security')), 'connected to another Cgate user',
+            self.client.get(reverse('account_security')), 'connected to another EquiTab user',
         )
 
     def test_a_second_google_account_is_refused(self):
@@ -845,7 +845,7 @@ class InviteTests(GoogleFlowMixin, TestCase):
         self.assertIn('/set-password/', response.url)
         self.assertFalse(GoogleIdentity.objects.filter(user=self.invited).exists())
         self.assertIsNone(self.signed_in_as())
-        self.assertContains(self.client.get(response.url), 'connected to another Cgate user')
+        self.assertContains(self.client.get(response.url), 'connected to another EquiTab user')
 
     def test_an_invitation_sent_again_while_at_google_is_refused(self):
         self.open_invitation()

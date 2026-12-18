@@ -156,7 +156,7 @@ class AppSignInTests(GoogleFlowMixin, TestCase):
         self.assertTrue(AuditEvent.objects.filter(action=AuditEvent.Action.GOOGLE_SIGN_IN_REFUSED).exists())
         response = self.finish_in_app(error='refused')
         self.assertRedirects(response, reverse('login'), fetch_redirect_response=False)
-        self.assertContains(self.app.get(reverse('login')), 'No Cgate account uses that Google account')
+        self.assertContains(self.app.get(reverse('login')), 'No EquiTab account uses that Google account')
 
     def test_cancel_at_google_closes_the_sheet(self):
         self.start_in_sheet()

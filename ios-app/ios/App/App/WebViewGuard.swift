@@ -151,7 +151,7 @@ final class WebViewGuard: NSObject, WKNavigationDelegate, WKUIDelegate {
         guard !(top is UIAlertController) else { return }
         let alert = UIAlertController(
             title: "No signal",
-            message: "C-Gate could not send this. Nothing is saved. Your changes are still on the page. Try again when you have a signal.",
+            message: "EquiTab could not send this. Nothing is saved. Your changes are still on the page. Try again when you have a signal.",
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: "OK", style: .default))
