@@ -189,8 +189,10 @@ class PaymentForm(forms.ModelForm):
         if not self.is_bound:
             self.fields['form_token'].initial = str(uuid.uuid4())
         # Credit notes are issued from their own form, which numbers them.
+        # Online payments come only from the provider (payments.webhooks).
         self.fields['method'].choices = [
-            c for c in self.fields['method'].choices if c[0] != Payment.Method.CREDIT_NOTE
+            c for c in self.fields['method'].choices
+            if c[0] not in (Payment.Method.CREDIT_NOTE, Payment.Method.ONLINE)
         ]
 
     def save(self, commit=True):

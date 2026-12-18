@@ -347,6 +347,10 @@
         </div>
     </div>
 
+    <!-- Online payment: the payment link, and who has paid for a shared
+         horse (payments app). Nothing while online payments are off. -->
+    {% load payments_tags %}{% payment_panel invoice %}
+
     <!-- Payments -->
     {% if payments or voided_payments or feature_access.invoices.full and invoice.status != 'cancelled' %}
     <div class="card overflow-hidden">

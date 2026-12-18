@@ -120,6 +120,9 @@ INSTALLED_APPS = [
     'organisations.apps.OrganisationsConfig',
     # Photos and notes from Telegram (docs/MESSAGING_CAPTURE_PLAN.md).
     'messaging.apps.MessagingConfig',
+    # Online payments: a link for each invoice, paid with Stripe Connect
+    # (docs/payments/PAYMENT_PORTAL_PLAN.md).
+    'payments.apps.PaymentsConfig',
 ]
 
 # The yard manager (organisations/managers.py): what a query on yard data
@@ -710,6 +713,25 @@ OWNER_UPDATES_QUIET_END = env.int('OWNER_UPDATES_QUIET_END', default=7)
 OWNER_UPDATES_LINK_DAYS = env.int('OWNER_UPDATES_LINK_DAYS', default=90)
 # Days with no update before a horse is on the dashboard.
 OWNER_UPDATES_STALE_DAYS = env.int('OWNER_UPDATES_STALE_DAYS', default=14)
+
+# Online payments (docs/payments/PAYMENT_PORTAL_PLAN.md, section 7). With
+# PAYMENTS_ENABLED off, no payment link shows and every /payments/ and
+# /pay/ URL answers 404.
+PAYMENTS_ENABLED = env.bool('PAYMENTS_ENABLED', default=False)
+# 'stripe', or 'fake' (no network: tests, a demo).
+PAYMENTS_PROVIDER = env.str('PAYMENTS_PROVIDER', default='stripe')
+# The platform's secret key, and the signing secret of the Connect webhook
+# endpoint (/payments/webhooks/stripe/). Secrets: set them only in the host.
+STRIPE_SECRET_KEY = env.str('STRIPE_SECRET_KEY', default='')
+STRIPE_WEBHOOK_SECRET = env.str('STRIPE_WEBHOOK_SECRET', default='')
+# Empty: the version that the installed stripe library is built for.
+STRIPE_API_VERSION = env.str('STRIPE_API_VERSION', default='')
+# The platform's fee on each payment, as a percent of it, with a cap in
+# pence (0: no cap). The yard sees both before it connects.
+PAYMENTS_PLATFORM_FEE_PERCENT = env.str('PAYMENTS_PLATFORM_FEE_PERCENT', default='0.5')
+PAYMENTS_PLATFORM_FEE_CAP_PENCE = env.int('PAYMENTS_PLATFORM_FEE_CAP_PENCE', default=0)
+# Days before a payment link stops. Sending the invoice again makes it last longer.
+PAYMENTS_LINK_DAYS = env.int('PAYMENTS_LINK_DAYS', default=120)
 
 # Celery Configuration
 CELERY_BROKER_URL = env('CELERY_BROKER_URL', default='redis://localhost:6379/0')
@@ -1433,6 +1455,10 @@ if GOOGLE_SIGN_IN_ENABLED:
 # The same for "Sign in with Apple" on the website.
 if APPLE_SIGN_IN_WEB:
     CSP_POLICY['DIRECTIVES']['form-action'] += ['https://appleid.apple.com']
+# The Pay button and "Connect Stripe" post here, then go on to Stripe's
+# hosted pages (Checkout, and Connect onboarding).
+if PAYMENTS_ENABLED:
+    CSP_POLICY['DIRECTIVES']['form-action'] += ['https://checkout.stripe.com', 'https://connect.stripe.com']
 
 # Set CSP_ENFORCE=True to switch from reporting to blocking. Do that only
 # after the report-only console is quiet.

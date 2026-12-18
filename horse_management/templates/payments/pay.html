@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% comment %}
+    The payer page, from the payment link (payments.views.pay). No sign-in:
+    the key in the address is the pass. It shows what the owner pays for,
+    their share of each shared cost and what they owe, then one Pay button.
+    {% endcomment %}
+    {% load ui_extras %}
+    {% include 'payments/_pay_head.html' %}
+    <title>Invoice {{ invoice.invoice_number }} - {{ business.business_name }}</title>
+</head>
+<body class="min-h-full font-body antialiased bg-parchment text-charcoal">
+    <main class="mx-auto max-w-2xl px-4 py-6 space-y-5">
+        <header class="space-y-1">
+            <p class="text-sm text-sage">{{ business.business_name }}</p>
+            <h1 class="page-title">Invoice {{ invoice.invoice_number }}</h1>
+            <p class="text-sm text-sage">For {{ owner.name }} · {{ invoice.period_start|date:"j M Y" }} to {{ invoice.period_end|date:"j M Y" }}</p>
+        </header>
+
+        <section class="card p-4 space-y-3" data-testid="pay-box">
+            {% if reason == 'paid' %}
+                <p class="text-lg font-semibold text-forest" data-testid="pay-state">This invoice is paid. Thank you.</p>
+            {% elif processing %}
+                <p class="text-lg font-semibold text-forest" data-testid="pay-state">Your bank payment of {{ processing.amount|gbp }} is on its way.</p>
+                <p class="text-sm text-sage">A bank payment can take up to 7 working days. You do not need to do anything more.</p>
+            {% else %}
+                <div class="flex items-baseline justify-between gap-3">
+                    <span class="text-sm text-sage">You owe</span>
+                    <span class="text-3xl font-semibold text-forest tabular-nums" data-testid="pay-amount">{{ balance_due|gbp }}</span>
+                </div>
+                {% if invoice.due_date %}<p class="text-sm {% if invoice.is_overdue %}text-error-red font-medium{% else %}text-sage{% endif %}">{% if invoice.is_overdue %}This was due on{% else %}Due on{% endif %} {{ invoice.due_date|date:"j F Y" }}.</p>{% endif %}
+                {% if cancelled %}<p class="text-sm" data-testid="pay-cancelled">You did not pay. You can try again when you are ready.</p>{% endif %}
+                {% if error == 'provider' %}<p class="text-sm text-error-red" data-testid="pay-error">The payment page did not open. Try again in a minute.</p>{% elif error == 'processing' %}<p class="text-sm" data-testid="pay-error">A bank payment for this invoice is on its way.</p>{% endif %}
+                {% if not reason %}
+                <form method="post" action="{% url 'payments:pay_start' link.key %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-primary w-full justify-center text-base py-3" data-testid="pay-button">Pay {{ balance_due|gbp }}</button>
+                </form>
+                <p class="text-xs text-sage text-center">By card, Apple Pay, Google Pay or from your bank, on Stripe's secure page.</p>
+                {% elif reason == 'not_ready' %}
+                <p class="text-sm" data-testid="pay-state">Online payment is not open for this yard at the moment.{% if business.bank_details %} Pay by bank transfer:{% endif %}</p>
+                {% elif reason == 'too_small' %}
+                <p class="text-sm" data-testid="pay-state">This amount is too small to pay online.{% if business.bank_details %} Pay by bank transfer:{% endif %}</p>
+                {% endif %}
+                {% if reason and business.bank_details %}<p class="text-sm whitespace-pre-line">{{ business.bank_details }}</p>{% endif %}
+            {% endif %}
+        </section>
+
+        {% if shared %}
+        <p class="text-sm" data-testid="pay-shared-note">You share some costs with other owners. Each row shows the full cost, your share and what you pay.</p>
+        {% endif %}
+
+        {% include 'payments/_split.html' %}
+        {% include 'payments/_totals.html' %}
+        {% include 'payments/_pay_footer.html' %}
+    </main>
+</body>
+</html>

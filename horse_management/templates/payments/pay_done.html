@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    {% comment %}
+    Back from Stripe (payments.views.pay_done). It shows what the app knows
+    now. The webhook records the payment, sometimes a few seconds later, so
+    the page reloads itself until it knows.
+    {% endcomment %}
+    {% load ui_extras %}
+    {% include 'payments/_pay_head.html' %}
+    {% if attempt and attempt.state == 'open' %}<meta http-equiv="refresh" content="4">{% endif %}
+    <title>Payment - {{ business.business_name }}</title>
+</head>
+<body class="min-h-full font-body antialiased bg-parchment text-charcoal">
+    <main class="mx-auto max-w-2xl px-4 py-6 space-y-5">
+        <header class="space-y-1">
+            <p class="text-sm text-sage">{{ business.business_name }}</p>
+            <h1 class="page-title">Invoice {{ invoice.invoice_number }}</h1>
+        </header>
+        <section class="card p-4 space-y-2" data-testid="pay-done">
+            {% if attempt.state == 'paid' %}
+                <p class="text-lg font-semibold text-forest" data-testid="pay-state">Thank you. You paid {{ attempt.payment.amount|default:attempt.amount|gbp }}.</p>
+                <p class="text-sm text-sage">{{ business.business_name }} has your payment. {% if balance_due > 0 %}You still owe {{ balance_due|gbp }} on this invoice.{% else %}This invoice is paid.{% endif %}</p>
+            {% elif attempt.state == 'processing' %}
+                <p class="text-lg font-semibold text-forest" data-testid="pay-state">Thank you. Your bank payment of {{ attempt.amount|gbp }} is on its way.</p>
+                <p class="text-sm text-sage">A bank payment can take up to 7 working days. The yard sees it when it arrives.</p>
+            {% elif attempt.state == 'failed' %}
+                <p class="text-lg font-semibold text-error-red" data-testid="pay-state">The payment did not go through.</p>
+                <p class="text-sm"><a class="link" href="{% url 'payments:pay' link.key %}">Try again</a></p>
+            {% else %}
+                <p class="text-lg font-semibold text-forest" data-testid="pay-state">We are checking your payment.</p>
+                <p class="text-sm text-sage">This takes a few seconds. This page updates itself. You can also close it: you get a receipt by email.</p>
+            {% endif %}
+        </section>
+        <p class="text-sm"><a class="link" href="{% url 'payments:pay' link.key %}">See the invoice</a></p>
+        {% include 'payments/_pay_footer.html' %}
+    </main>
+</body>
+</html>

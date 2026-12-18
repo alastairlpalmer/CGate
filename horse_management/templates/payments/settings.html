@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Online payments - Cgate{% endblock %}
+
+{% block content %}
+<div class="space-y-4 max-w-3xl">
+    <a href="{% url 'app_settings' %}#set-integrations" class="inline-flex items-center gap-1.5 text-sm text-sage hover:text-forest transition-colors tap-pad">Settings</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Online payments</h1>
+            <p class="page-subtitle">Your owners pay each invoice from a link, by card, Apple Pay, Google Pay or from their bank. The money goes to your own Stripe account.</p>
+        </div>
+    </div>
+
+    <div class="card p-4 space-y-3" data-testid="payments-account">
+        <div class="flex items-center justify-between gap-3">
+            <h2 class="section-title">Stripe</h2>
+            {% if account.state == 'active' %}<span class="badge-success">{{ account.get_state_display }}</span>
+            {% elif account.state == 'restricted' %}<span class="badge-danger">{{ account.get_state_display }}</span>
+            {% elif account.state == 'onboarding' %}<span class="badge-warning">{{ account.get_state_display }}</span>
+            {% else %}<span class="badge-neutral">{{ account.get_state_display }}</span>{% endif %}
+        </div>
+
+        {% if not provider_ready %}
+            <p class="text-sm">Online payments are not set up on this server yet. The platform owner must add the Stripe keys (docs/payments/PAYMENT_PORTAL_PLAN.md, section 8).</p>
+        {% elif account.state == 'not_started' %}
+            <p class="text-sm">Connect your business to Stripe. Stripe asks for your business details and your bank account, and checks them. This takes about 10 minutes.</p>
+            <form method="post" action="{% url 'payments:connect' %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary" data-testid="payments-connect">Connect Stripe</button>
+            </form>
+        {% elif account.state == 'active' %}
+            <p class="text-sm">You can take payments. Each sent invoice has a payment link, and the invoice email has a "View and pay" button.</p>
+            <form method="post" action="{% url 'payments:dashboard' %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="btn-secondary">Open your Stripe Dashboard</button>
+            </form>
+            <p class="text-xs text-sage">In your Stripe Dashboard you choose the payment methods (cards, Bacs Direct Debit, Pay by Bank), see payouts and give refunds.</p>
+        {% else %}
+            <p class="text-sm">{% if account.state == 'restricted' %}Stripe has stopped payments until you give more details.{% else %}Stripe needs some more details before you can take payments.{% endif %}</p>
+            {% if account.requirements %}
+            <ul class="text-sm list-disc pl-5" data-testid="payments-requirements">
+                {% for item in account.requirements %}<li>{{ item }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            <form method="post" action="{% url 'payments:connect' %}" hx-boost="false">
+                {% csrf_token %}
+                <button type="submit" class="btn-primary" data-testid="payments-continue">Continue with Stripe</button>
+            </form>
+        {% endif %}
+        {% if account.checked_at %}<p class="text-xs text-sage">Checked with Stripe {{ account.checked_at|timesince }} ago.</p>{% endif %}
+    </div>
+
+    <div class="card p-4 space-y-2">
+        <h2 class="section-title">Fees</h2>
+        <p class="text-sm" data-testid="payments-fee">Platform fee: {{ fee }}</p>
+        <p class="text-xs text-sage">UK law does not let you add a card fee to an owner's bill. The fees come off the payment before Stripe pays your bank.</p>
+    </div>
+
+    <form method="post" class="card p-4 space-y-3">
+        {% csrf_token %}
+        <h2 class="section-title">Shared horses</h2>
+        <p class="text-sm">A part owner sees the full cost of each item, their share and what they pay. They also see the shares of the other owners.</p>
+        <label class="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="show_co_owner_names" class="mt-0.5" {% if account.show_co_owner_names %}checked{% endif %}>
+            <span>Show the other owners by name. When this is off, they show as "Co-owner 1", "Co-owner 2". Nobody sees whether another owner has paid.</span>
+        </label>
+        <button type="submit" class="btn-secondary btn-sm">Save</button>
+    </form>
+</div>
+{% endblock %}

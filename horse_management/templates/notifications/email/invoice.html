@@ -46,6 +46,13 @@
         </table>
     </div>
 
+    {% if pay_url %}
+    <p style="margin: 24px 0;">
+        <a href="{{ pay_url }}" style="display: inline-block; background-color: #1E4A4C; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: bold;">View and pay {{ invoice.balance_due|gbp }}</a>
+    </p>
+    <p>The link shows each item, your share of any cost you share with other owners, and what you owe. You can pay by card, Apple Pay, Google Pay or from your bank.</p>
+    {% endif %}
+
     {% if business.bank_details %}
     <h3>Payment Details</h3>
     <p>{{ business.bank_details|linebreaksbr }}</p>

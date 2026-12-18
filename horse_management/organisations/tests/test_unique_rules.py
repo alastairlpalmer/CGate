@@ -34,6 +34,11 @@ INSTALL_WIDE = {
     ('messaging.ChatLink', ('platform', 'user')): 'one person has one account on each platform',
     ('messaging.LinkCode', ('code_hash',)): 'a code is found before the yard is known',
     ('billing.ChargeRequest', ('record_type', 'record_id')): 'the record is one row, in one yard',
+    ('payments.PaymentLink', ('key',)): 'the random key in a payment link, which finds the yard',
+    ('payments.PaymentAccount', ('provider', 'account_id')):
+        "a provider's account is one yard's; a webhook finds the yard from it",
+    ('payments.WebhookEvent', ('provider', 'event_id')):
+        "a provider's event id is unique at the provider; it comes before the yard is known",
 }
 
 
