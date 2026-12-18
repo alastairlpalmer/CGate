@@ -1,0 +1,190 @@
+{% comment %}
+A location's Grazing tab (core.views.locations.LocationDetailView, core.grazing):
+the grass mix that is in the ground and when it is due a re-seed, the
+grazing days of the chosen period, the cattle and sheep groups, and the
+sowing history. Horses are counted from their stays and day turnouts.
+{% endcomment %}
+{% with g=grazing %}
+
+<!-- Grass mix and re-seed date -->
+<div class="card" data-testid="grazing-mix-card">
+    <div class="p-4 flex items-start justify-between flex-wrap gap-3">
+        <div>
+            <h3 class="text-xs font-medium text-sage uppercase tracking-wide">Grass mix</h3>
+            {% if g.sowing %}
+            <p class="mt-1 text-lg font-semibold text-charcoal">{{ g.sowing.grass_mix.name }}</p>
+            <p class="text-sm text-charcoal-light">
+                Sown {{ g.sowing.sown_on|date:"j M Y" }} &middot; {{ g.age_years }} year{{ g.age_years|pluralize }} old
+            </p>
+            <p class="mt-2 text-sm">
+                {% if g.reseed_status == 'overdue' %}
+                <span class="badge-danger">Re-seed overdue</span>
+                {% elif g.reseed_status == 'soon' %}
+                <span class="badge-warning">Re-seed due soon</span>
+                {% else %}
+                <span class="badge-success">Sward in date</span>
+                {% endif %}
+                <span class="text-sage ml-1">Re-seed due {{ g.reseed_due|date:"j M Y" }}</span>
+            </p>
+            {% else %}
+            <p class="mt-1 text-sm text-sage">No grass mix recorded. Record the last sowing to see when it is due a re-seed.</p>
+            {% endif %}
+        </div>
+        {% if feature_access.locations.full and not location.is_archived %}
+        <a href="{% url 'field_sowing_add' location.pk %}" hx-get="{% url 'field_sowing_add' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Record sowing for {{ location.name }}" class="btn-secondary" data-testid="grazing-add-sowing">
+            {% if g.sowing %}Record re-seed{% else %}Record sowing{% endif %}
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Period selector -->
+<div class="card px-4 py-3 space-y-3">
+    <div class="flex items-center justify-between flex-wrap gap-3">
+        <div class="inline-flex rounded-lg shadow-xs">
+            <a href="{% url 'location_detail' location.pk %}?tab=grazing&range=3mo"
+               class="px-4 py-2 text-sm font-medium border rounded-l-lg {% if usage_range == '3mo' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">3 months</a>
+            <a href="{% url 'location_detail' location.pk %}?tab=grazing&range=6mo"
+               class="px-4 py-2 text-sm font-medium border -ml-px {% if usage_range == '6mo' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">6 months</a>
+            <a href="{% url 'location_detail' location.pk %}?tab=grazing&range=year&year={{ usage_year }}"
+               class="px-4 py-2 text-sm font-medium -ml-px border rounded-r-lg {% if usage_range == 'year' %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">Year</a>
+        </div>
+        <a href="{% url 'grazing_report' %}" class="link text-sm tap-pad">Compare all fields and grass mixes</a>
+    </div>
+    {% if usage_range == 'year' %}
+    <div class="inline-flex rounded-lg shadow-xs flex-wrap">
+        {% for y in usage_year_choices %}
+        <a href="{% url 'location_detail' location.pk %}?tab=grazing&range=year&year={{ y }}"
+           class="px-4 py-2 text-sm font-medium border {% if y == usage_year_choices.0 %}rounded-l-lg{% endif %}{% if not forloop.first %} -ml-px{% endif %}{% if forloop.last %} rounded-r-lg{% endif %}
+                  {% if y == usage_year %}chosen relative [--chosen-edge:1px]{% else %}bg-white text-charcoal border-sage/30 hover:bg-hover-tint{% endif %}">
+            {{ y }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Grazing totals -->
+<div class="card" data-testid="grazing-totals">
+    <div class="p-4">
+        <h3 class="text-sm font-semibold text-charcoal mb-4">Grazing in the {{ usage_period_label }}</h3>
+        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+                <dt class="text-xs font-medium text-sage uppercase tracking-wide">Days grazed</dt>
+                <dd class="mt-1 text-3xl font-bold text-charcoal tabular-nums">{{ g.days_grazed }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium text-sage uppercase tracking-wide">Horse-days</dt>
+                <dd class="mt-1 text-3xl font-bold text-charcoal tabular-nums">{{ g.horse_days }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium text-sage uppercase tracking-wide">Cattle-days</dt>
+                <dd class="mt-1 text-3xl font-bold text-charcoal tabular-nums">{{ g.cattle_days }}</dd>
+            </div>
+            <div>
+                <dt class="text-xs font-medium text-sage uppercase tracking-wide">Sheep-days</dt>
+                <dd class="mt-1 text-3xl font-bold text-charcoal tabular-nums">{{ g.sheep_days }}</dd>
+            </div>
+        </dl>
+        <p class="mt-3 text-xs text-sage">
+            Days grazed: days with any animal on this location. An animal-day is one animal for one day.
+            Livestock-unit days: {{ g.lu_days }}{% if g.lu_days_per_ha is not None %} ({{ g.lu_days_per_ha }} for each hectare of {{ g.hectares }} ha){% endif %}.
+        </p>
+    </div>
+</div>
+
+<!-- Cattle and sheep -->
+<div class="card overflow-hidden">
+    <div class="p-4 flex items-center justify-between flex-wrap gap-3">
+        <h3 class="text-sm font-semibold text-charcoal">Cattle and sheep</h3>
+        {% if feature_access.locations.full and not location.is_archived %}
+        <a href="{% url 'livestock_add' location.pk %}" hx-get="{% url 'livestock_add' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Cattle or sheep on {{ location.name }}" class="btn-secondary btn-xs" data-testid="grazing-add-livestock">Add cattle or sheep</a>
+        {% endif %}
+    </div>
+    <div class="overflow-x-auto">
+        <table class="data-table data-table-cards">
+            <thead>
+                <tr>
+                    <th>Animals</th>
+                    <th class="text-right">How many</th>
+                    <th>From</th>
+                    <th>To</th>
+                    <th>Notes</th>
+                    {% if feature_access.locations.full %}<th><span class="sr-only">Actions</span></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for group in livestock_groups %}
+                <tr>
+                    <td class="font-medium text-charcoal" data-label="Animals">{{ group.get_kind_display }}</td>
+                    <td class="text-right tabular-nums" data-label="How many">{{ group.head_count }}</td>
+                    <td class="text-sage tabular-nums" data-label="From">{{ group.start_date|date:"j M Y" }}</td>
+                    <td data-label="To">
+                        {% if group.end_date %}<span class="text-sage tabular-nums">{{ group.end_date|date:"j M Y" }}</span>{% else %}<span class="badge-success">Still here</span>{% endif %}
+                    </td>
+                    <td class="text-sage" data-label="Notes">{{ group.notes|truncatewords:8|default:"—" }}</td>
+                    {% if feature_access.locations.full %}
+                    <td class="text-right whitespace-nowrap" data-label="">
+                        <a href="{% url 'livestock_edit' location.pk group.pk %}" hx-get="{% url 'livestock_edit' location.pk group.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                           data-popup-title="Edit {{ group.get_kind_display|lower }} on {{ location.name }}" class="btn-secondary btn-xs">{% if group.end_date %}Edit{% else %}Edit or end{% endif %}</a>
+                        <form method="post" action="{% url 'livestock_delete' location.pk group.pk %}" class="inline"
+                              hx-confirm="Remove this record of {{ group.head_count }} {{ group.get_kind_display|lower }}?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-secondary btn-xs">Remove</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center text-sage py-6">No cattle or sheep recorded here</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Sowing history -->
+<div class="card overflow-hidden">
+    <div class="p-4"><h3 class="text-sm font-semibold text-charcoal">Sowing history</h3></div>
+    <div class="overflow-x-auto">
+        <table class="data-table data-table-cards">
+            <thead>
+                <tr>
+                    <th>Grass mix</th>
+                    <th>Sown</th>
+                    <th>Re-seed due</th>
+                    <th>Notes</th>
+                    {% if feature_access.locations.full %}<th><span class="sr-only">Actions</span></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for sowing in sowings %}
+                <tr>
+                    <td class="font-medium text-charcoal" data-label="Grass mix">{{ sowing.grass_mix.name }}</td>
+                    <td class="text-sage tabular-nums" data-label="Sown">{{ sowing.sown_on|date:"j M Y" }}</td>
+                    <td class="text-sage tabular-nums" data-label="Re-seed due">{% if forloop.first %}{{ sowing.reseed_due|date:"j M Y" }}{% else %}Re-seeded{% endif %}</td>
+                    <td class="text-sage" data-label="Notes">{{ sowing.notes|truncatewords:8|default:"—" }}</td>
+                    {% if feature_access.locations.full %}
+                    <td class="text-right" data-label="">
+                        <form method="post" action="{% url 'field_sowing_delete' location.pk sowing.pk %}" class="inline"
+                              hx-confirm="Remove the sowing of {{ sowing.grass_mix.name }} on {{ sowing.sown_on|date:'j M Y' }}?">
+                            {% csrf_token %}
+                            <button type="submit" class="btn-secondary btn-xs">Remove</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center text-sage py-6">No sowings recorded yet</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endwith %}

@@ -181,6 +181,10 @@
                class="{% if current_tab == 'usage' %}tab-underline-active{% else %}tab-underline-inactive{% endif %}"{% if current_tab == 'usage' %} aria-current="page"{% endif %}>
                 Usage
             </a>
+            <a href="{% url 'location_detail' location.pk %}?tab=grazing"
+               class="{% if current_tab == 'grazing' %}tab-underline-active{% else %}tab-underline-inactive{% endif %}"{% if current_tab == 'grazing' %} aria-current="page"{% endif %} data-testid="tab-grazing">
+                Grazing
+            </a>
             {% endif %}
         </nav>
     </div>
@@ -317,6 +321,10 @@
             </table>
         </div>
     </div>
+
+    {% elif current_tab == 'grazing' %}
+    <!-- ═══ Grazing Tab ═══ -->
+    {% include 'locations/_grazing_tab.html' %}
 
     {% elif current_tab == 'usage' %}
     <!-- ═══ Usage Analytics Tab ═══ -->

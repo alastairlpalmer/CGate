@@ -13,11 +13,14 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import FileExtensionValidator
 from django.db.models import Q
 
+from organisations.forms import UniqueInYardFormMixin
+
 from .geo import coords_from_link, parse_coords_text
 from .images import heic_to_jpeg
 from .widgets import MoneyInput
 from .models import (
-    BusinessSettings, CalendarEntry, Document, Horse, HorseIdentifier, HorsePhoto, Location,
+    BusinessSettings, CalendarEntry, Document, FieldSowing, GrassMix, Horse, HorseIdentifier, HorsePhoto,
+    LivestockGrazing, Location,
     Owner, OwnershipShare, Placement, RateType, SiteSettings, Stable, validate_coordinate_pair,
 )
 
@@ -2642,4 +2645,131 @@ class CalendarEntryForm(forms.ModelForm):
             cleaned['repeat_until'] = None
         elif start and until and until < start:
             self.add_error('repeat_until', 'The last day must be on or after the first day.')
+        return cleaned
+
+
+# ── Grazing: grass mixes, sowings, and cattle and sheep on a field ──────
+
+_DATE_WIDGET = forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
+
+
+def _not_in_future(day, what="The date"):
+    if day and day > timezone.localdate():
+        raise forms.ValidationError(f"{what} can't be in the future.")
+    return day
+
+
+class GrassMixForm(UniqueInYardFormMixin, forms.ModelForm):
+    """Name a grass mix and say how many years it lasts."""
+
+    class Meta:
+        model = GrassMix
+        fields = ['name', 'reseed_after_years', 'notes']
+        labels = {'reseed_after_years': 'Re-seed after (years)'}
+        widgets = {
+            'name': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Horse paddock long-term ley'}),
+            'reseed_after_years': forms.NumberInput(attrs={'class': 'form-input', 'min': 1, 'max': 30}),
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2,
+                                           'placeholder': 'e.g. Seed merchant, species in the mix'}),
+        }
+
+    def clean_name(self):
+        name = (self.cleaned_data.get('name') or '').strip()
+        if GrassMix.objects.filter(name__iexact=name).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError(f'There is already a grass mix called "{name}".')
+        return name
+
+
+class FieldSowingForm(forms.Form):
+    """Record that a field was sown or re-seeded with a grass mix.
+
+    Pick a mix the yard has, or type the name of a new one: the new mix is
+    made when the form is saved.
+    """
+
+    grass_mix = forms.ModelChoiceField(
+        queryset=GrassMix.objects.none(), required=False, label="Grass mix",
+        empty_label="Choose a mix",
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
+    new_mix_name = forms.CharField(
+        required=False, max_length=100, label="Or add a new mix",
+        widget=forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'Name of the new mix'}),
+    )
+    new_mix_years = forms.IntegerField(
+        required=False, min_value=1, max_value=30, initial=7, label="New mix: re-seed after (years)",
+        widget=forms.NumberInput(attrs={'class': 'form-input', 'min': 1, 'max': 30}),
+    )
+    sown_on = forms.DateField(label="Date sown", input_formats=['%Y-%m-%d'], widget=_DATE_WIDGET)
+    notes = forms.CharField(
+        required=False,
+        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['grass_mix'].queryset = GrassMix.objects.order_by('name')
+        if not self.fields['grass_mix'].queryset.exists():
+            self.fields['new_mix_name'].label = "Grass mix"
+
+    def clean_sown_on(self):
+        return _not_in_future(self.cleaned_data['sown_on'], "The date sown")
+
+    def clean(self):
+        cleaned = super().clean()
+        mix = cleaned.get('grass_mix')
+        name = (cleaned.get('new_mix_name') or '').strip()
+        if mix and name:
+            raise forms.ValidationError("Choose a mix or type a new one, not both.")
+        if not mix and not name:
+            raise forms.ValidationError("Choose the grass mix, or type the name of a new one.")
+        if name:
+            found = GrassMix.objects.filter(name__iexact=name).first()
+            if found:
+                cleaned['grass_mix'] = found
+            cleaned['new_mix_name'] = name
+        return cleaned
+
+    def save(self, location):
+        mix = self.cleaned_data.get('grass_mix')
+        if mix is None:
+            mix = GrassMix.objects.create(
+                name=self.cleaned_data['new_mix_name'],
+                reseed_after_years=self.cleaned_data.get('new_mix_years') or 7,
+            )
+        return FieldSowing.objects.create(
+            location=location, grass_mix=mix,
+            sown_on=self.cleaned_data['sown_on'], notes=self.cleaned_data.get('notes', ''),
+        )
+
+
+class LivestockGrazingForm(forms.ModelForm):
+    """A group of cattle or sheep on a field."""
+
+    class Meta:
+        model = LivestockGrazing
+        fields = ['kind', 'head_count', 'start_date', 'end_date', 'notes']
+        labels = {
+            'kind': 'Animals', 'head_count': 'How many',
+            'start_date': 'First day on the field', 'end_date': 'Last day on the field',
+        }
+        widgets = {
+            'kind': forms.Select(attrs={'class': 'form-select'}),
+            'head_count': forms.NumberInput(attrs={'class': 'form-input', 'min': 1}),
+            'start_date': _DATE_WIDGET,
+            'end_date': _DATE_WIDGET,
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        }
+
+    def clean_start_date(self):
+        return _not_in_future(self.cleaned_data['start_date'], "The first day")
+
+    def clean_end_date(self):
+        return _not_in_future(self.cleaned_data.get('end_date'), "The last day")
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get('start_date'), cleaned.get('end_date')
+        if start and end and end < start:
+            self.add_error('end_date', "The last day can't be before the first day.")
         return cleaned
