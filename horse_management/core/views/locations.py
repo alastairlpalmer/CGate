@@ -827,7 +827,7 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context['current_tab'] = self.request.GET.get('tab', 'current')
         context['today'] = timezone.localdate()
-        if self.object.is_barn and context['current_tab'] == 'usage':
+        if self.object.is_barn and context['current_tab'] in ('usage', 'grazing'):
             # A barn has no land use. An old link to the tab lands on the
             # barn itself rather than on a chart with nothing in it.
             context['current_tab'] = 'current'
@@ -889,6 +889,19 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
             context['feed_outs'] = FeedOut.objects.filter(
                 location=self.object
             ).select_related('yard_cost', 'feed_type').order_by('-date')[:50]
+
+        # Grazing tab: the grass mix, its age, and the animals that grazed it.
+        if context['current_tab'] == 'grazing':
+            from ..grazing import field_grazing
+            window = resolve_usage_window(self.request)
+            context['usage_range'] = window['range']
+            context['usage_year'] = window['year']
+            context['usage_period_label'] = window['label']
+            earliest = self.object.placements.aggregate(first=Min('start_date'))['first']
+            context['usage_year_choices'] = _usage_year_choices(earliest.year if earliest else None)
+            context['grazing'] = field_grazing(self.object, window)
+            context['sowings'] = self.object.sowings.select_related('grass_mix')
+            context['livestock_groups'] = self.object.livestock_grazings.all()[:50]
 
         # Usage analytics tab data
         if context['current_tab'] == 'usage':

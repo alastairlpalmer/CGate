@@ -53,6 +53,10 @@ from .horses import (  # noqa: F401
     new_arrival,
     new_arrival_check,
 )
+from .grazing import (  # noqa: F401
+    field_sowing_add, field_sowing_delete, grass_mix_add, grass_mix_edit, grazing_report_view,
+    livestock_add, livestock_delete, livestock_edit,
+)
 from .locations import (  # noqa: F401
     BarnCreateView,
     group_move_undo,

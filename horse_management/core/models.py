@@ -596,6 +596,18 @@ class Location(models.Model):
                 f"{feed_outs} feed record"
                 f"{'s point' if feed_outs != 1 else ' points'} at this field."
             )
+        grazings = self.livestock_grazings.count()
+        if grazings:
+            blockers.append(
+                f"{grazings} cattle or sheep record"
+                f"{'s point' if grazings != 1 else ' points'} at this field."
+            )
+        sowings = self.sowings.count()
+        if sowings:
+            blockers.append(
+                f"{sowings} sowing record"
+                f"{'s point' if sowings != 1 else ' points'} at this field."
+            )
         return blockers
 
     @cached_property
@@ -845,6 +857,143 @@ class LocationUsagePeriod(models.Model):
         if effective_start > effective_end:
             return 0
         return (effective_end - effective_start).days + 1
+
+class GrassMix(models.Model):
+    """A grass seed mix the yard sows its fields with.
+
+    ``reseed_after_years`` is how long the yard expects a sward of this mix
+    to last. A field's re-seed date is the day it was sown plus that many
+    years (``FieldSowing.reseed_due``).
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    name = models.CharField(max_length=100)
+    reseed_after_years = models.PositiveSmallIntegerField(
+        default=7,
+        validators=[MinValueValidator(1), MaxValueValidator(30)],
+        help_text="How many years a field sown with this mix lasts before it needs re-seeding.",
+    )
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['name']
+        constraints = [unique_in_yard('name', name='grassmix_name_unique_in_yard')]
+
+    def __str__(self):
+        return self.name
+
+
+class FieldSowing(models.Model):
+    """A field sown, or re-seeded, with a grass mix on a date.
+
+    The latest sowing of a field is its sward now. The earlier ones stay,
+    so the grazing a field gave is put against the mix that was in it on
+    each day (core.grazing).
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    location = models.ForeignKey(
+        Location, on_delete=models.CASCADE, related_name='sowings',
+    )
+    grass_mix = models.ForeignKey(
+        GrassMix, on_delete=models.PROTECT, related_name='sowings',
+    )
+    sown_on = models.DateField()
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-sown_on', '-id']
+        indexes = [
+            models.Index(fields=['location', 'sown_on'], name='fieldsowing_loc_sown'),
+        ]
+
+    def __str__(self):
+        return f"{self.location.name}: {self.grass_mix.name} sown {self.sown_on:%d %b %Y}"
+
+    @property
+    def reseed_due(self):
+        """The day the field is due a re-seed."""
+        years = self.grass_mix.reseed_after_years
+        try:
+            return self.sown_on.replace(year=self.sown_on.year + years)
+        except ValueError:  # 29 February into a year that has none
+            return self.sown_on.replace(year=self.sown_on.year + years, day=28)
+
+    def age_years(self, today=None):
+        """The sward's age in whole and part years, to one decimal place."""
+        today = today or timezone.localdate()
+        return round(max((today - self.sown_on).days, 0) / 365.25, 1)
+
+    # A re-seed this close is "due soon" (a season to plan the work in).
+    DUE_SOON_DAYS = 183
+
+    def reseed_status(self, today=None):
+        """'overdue', 'soon' or 'ok'."""
+        today = today or timezone.localdate()
+        due = self.reseed_due
+        if due <= today:
+            return 'overdue'
+        if (due - today).days <= self.DUE_SOON_DAYS:
+            return 'soon'
+        return 'ok'
+
+
+class LivestockGrazing(models.Model):
+    """A group of cattle or sheep that grazed a field for a span of days.
+
+    Horses are not recorded here: their stays (Placement) and day turnouts
+    (Turnout) already say which field they were on. Cattle and sheep are not
+    animals the yard keeps a record of one by one, so a group is a head
+    count, a kind and the dates. An open group (no end date) is on the
+    field now.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    class Kind(models.TextChoices):
+        CATTLE = 'cattle', 'Cattle'
+        SHEEP = 'sheep', 'Sheep'
+
+    location = models.ForeignKey(
+        Location, on_delete=models.CASCADE, related_name='livestock_grazings',
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    head_count = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    start_date = models.DateField()
+    end_date = models.DateField(
+        null=True, blank=True,
+        help_text="The last day they were on the field. Leave empty while they are still on it.",
+    )
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-start_date', '-id']
+        indexes = [
+            models.Index(fields=['location', 'start_date'], name='livestock_loc_start'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_date__isnull=True) | Q(end_date__gte=F('start_date')),
+                name='livestock_end_not_before_start',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.location.name}: {self.head_count} {self.get_kind_display().lower()}"
+
+    def clean(self):
+        super().clean()
+        if self.end_date and self.start_date and self.end_date < self.start_date:
+            raise DjangoValidationError({'end_date': "The last day can't be before the first day."})
+
 
 
 def _open_stay():
