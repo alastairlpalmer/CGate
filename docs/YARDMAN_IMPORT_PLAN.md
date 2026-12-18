@@ -118,3 +118,12 @@ section 5.
 | Start | No import yet, and the yard is new: in its trial, or no horses yet. | Dashboard card "Moving from Yardman?" (Import from Yardman, We do not use Yardman). Horses, Add menu, "Import from Yardman". Owners, button "Import from Yardman". |
 | Finish | An import in the last 60 days. | Dashboard card "Finish the move from Yardman": check the horses Yardman left unclear, add owner emails (Import owners fills them in), send the first invoices, Finish. The same Horses and Owners entries. |
 | Gone | Finish, "We do not use Yardman" or "We have moved: remove it", or 60 days after the import. An established yard that never imported never sees it. | Settings, Data, "Import from Yardman": Open, and Show again. |
+
+## 9. Improvements (added 18 December 2026, PR 627)
+
+1. **Bill livery from a date.** `BusinessSettings.livery_billed_from`: invoices leave out the days before it. The import sets it to the day after Yardman's invoice report period. Undo puts the old value back.
+2. **Run Yardman and Cgate side by side.** A second import compares each horse in the yard with Yardman. A new location, rate or (for a horse with one owner) owner becomes one move (`PlacementService.move_horse`), from the latest date that Yardman gives. A date after today is left out. The check page shows each change, and a checkbox turns updates off. Undo uses `PlacementService.undo_move_group`. Two horses with one name and one owner are told apart by their passport.
+3. **Rates with one name and two prices.** In the real files, "Grass Livery incl hay" has three prices (£4.73, £5.50, £7.00), each paid by horses now. One rate with a price history would change what horses pay, so they stay separate rates. The check page names them, and "Merge into" gives one rate's horses another price.
+4. **Horses that have gone.** Horses in the keep history that are not in the yard can be added as past horses: no stay, their owner (from the invoice report) and their keep history as a note. Off unless the person asks for it.
+5. **Smaller items.** Excel (.xlsx) reports read as CSV (standard library only, no new package). Each correction saves when it changes (htmx). An import of 400 or more horses runs as the task `core.tasks.run_yardman_import`; the page polls and shows when it is done, or why it stopped (nothing is saved then: the import is one transaction).
+6. **Health records.** Waits for sample Yardman reports.
