@@ -13,7 +13,7 @@
 
     {% if importing %}
     <div class="card px-4 py-3 space-y-2 text-sm text-charcoal" data-testid="yardman-import-running"
-         hx-get="{% url 'yardman_import' %}" hx-trigger="every 3s" hx-select="#yardman-page" hx-target="#yardman-page" hx-swap="outerHTML">
+         hx-get="{% url 'yardman_import' %}" hx-trigger="every 3s" hx-select="#yardman-page" hx-target="#yardman-page" hx-swap="outerHTML" hx-push-url="false">
         <p class="font-medium">The import runs now, in the background.</p>
         <p class="text-sage">This page shows when it is done. You can leave the page: the import goes on.</p>
     </div>
@@ -63,7 +63,7 @@
     </div>
 
     <form method="post" action="{% url 'yardman_import_correct' %}" class="card px-4 py-3 space-y-4 text-sm text-charcoal" data-testid="yardman-import-correct"
-          hx-post="{% url 'yardman_import_correct' %}" hx-trigger="change" hx-target="#yardman-check" hx-select="#yardman-check" hx-swap="outerHTML"
+          hx-post="{% url 'yardman_import_correct' %}" hx-trigger="change" hx-target="#yardman-check" hx-select="#yardman-check" hx-swap="outerHTML" hx-push-url="false"
           hx-disabled-elt="[data-testid=yardman-import-save], [data-testid=yardman-import-correct] button">
         {% csrf_token %}
         <h2 class="section-title">Check and correct</h2>
