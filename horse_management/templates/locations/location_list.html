@@ -83,6 +83,8 @@ with a sheet over it on a phone (locations/_phone_map.html).
         <div class="min-w-0">
             <p class="text-sm font-semibold text-charcoal">{{ usage_period_label|capfirst }}</p>
             <p class="mt-0.5 text-[13px] text-sage" data-testid="usage-dates">{{ usage_dates_label }}</p>
+            <a href="{% url 'grazing_report' %}?range={{ usage_range }}{% if usage_range == 'year' %}&amp;year={{ usage_year|unlocalize }}{% endif %}"
+               class="link text-[13px] tap-pad" data-testid="usage-grazing-link">Grazing days and grass mixes</a>
         </div>
         <div class="flex flex-col gap-2 sm:items-end">
             <div class="segmented-scroll">
