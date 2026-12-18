@@ -31,10 +31,10 @@
     {% site_verification %}
     <meta name="theme-color" content="#1C4A4A">
     {# The EquiTab app icon (brand pack: docs/EQUITAB_BRAND.md), on the public pages only. The app keeps its own icons (static/icons). #}
-    <link rel="icon" type="image/svg+xml" href="{% static 'brand/equitab/equitab-app-icon.svg' %}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'brand/equitab/equitab-app-icon-32.png' %}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'brand/equitab/equitab-app-icon-16.png' %}">
-    <link rel="apple-touch-icon" href="{% static 'brand/equitab/equitab-app-icon-180.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static_v 'brand/equitab/equitab-app-icon.svg' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static_v 'brand/equitab/equitab-app-icon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static_v 'brand/equitab/equitab-app-icon-16.png' %}">
+    <link rel="apple-touch-icon" href="{% static_v 'brand/equitab/equitab-app-icon-180.png' %}">
     {# "js" turns on the scroll reveal (input.css .js .); without the script all shows at once. #}
     <script>document.documentElement.classList.add('js');</script>
     <script defer src="{% static_v 'js/marketing.js' %}"></script>

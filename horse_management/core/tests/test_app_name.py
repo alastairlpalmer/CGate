@@ -32,3 +32,19 @@ class AppNameTests(TestCase):
         body = self.client.get(reverse('login')).content.decode()
         self.assertIn('Sign in - EquiTab', body)
         self.assertNotIn('>Yardway<', body)
+
+
+class FaviconCacheTests(TestCase):
+    """The icons have a version in their address, so a browser does not
+    keep an old icon (the files are cached for a year)."""
+
+    def test_the_icon_links_have_a_version(self):
+        self.client.force_login(make_admin())
+        body = self.client.get(reverse('horse_list')).content.decode()
+        self.assertRegex(body, r'rel="icon" type="image/svg\+xml" href="[^"]*favicon\.svg\?v=')
+        self.assertRegex(body, r'rel="apple-touch-icon" href="[^"]*apple-touch-icon\.png\?v=')
+
+    def test_favicon_ico_goes_to_the_icon(self):
+        response = self.client.get('/favicon.ico')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('icons/favicon-32.png?v=', response['Location'])
