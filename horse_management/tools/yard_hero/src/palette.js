@@ -1,17 +1,17 @@
-// C-Gate brand colours (tailwind.config.js and static/css/marketing.input.css in the C-Gate repo).
+// EquiTab brand colours (tailwind.config.js and static/css/marketing.input.css; docs/EQUITAB_BRAND.md).
 // One place for the scene, the screens and the pop-out cards, so the hero matches the site.
 export const CG = {
-  teal: '#1E4A4C',      // Deep Teal (forest): buttons, sidebar, headings
-  teal2: '#28595A',     // Teal
-  sage: '#A9BCB2',      // Sage
-  sageText: '#4F7270',  // sage text
-  sage50: '#F2F5F3', sage100: '#E5EBE8', sage200: '#D4DED8', sage300: '#BFCEC6',
-  gold: '#D9C393',      // gold (on teal only)
-  goldDeep: '#A98E57',
-  sand: '#E8DBBE', sand50: '#F9F6EF', sand100: '#F4EDDF',
-  ivory: '#F5F3EB',     // app body (parchment)
-  chrome: '#EEEAE0',    // app window bar
-  charcoal: '#2A3435', charcoalLight: '#555D5D',
+  teal: '#1C4A4A',      // Teal (forest): buttons, headings
+  teal2: '#245858',     // Teal
+  sage: '#88B4A5',      // Sage
+  sageText: '#4A7468',  // sage text
+  sage50: '#F3F7F5', sage100: '#E4EEEA', sage200: '#D3E4DD', sage300: '#B4D0C5',
+  gold: '#88B4A5',      // Sage accent (on teal only)
+  goldDeep: '#4A7468',
+  sand: '#DCE8E3', sand50: '#F5F9F7', sand100: '#EDF4F1',
+  ivory: '#F7F7F7',     // app body (parchment)
+  chrome: '#ECEFEE',    // app window bar
+  charcoal: '#101A1A', charcoalLight: '#4A5656',
   meadow: '#3F7A4F',    // "add a record" green
   rust: '#A0522D',      // due, overdue, unbilled
   info: '#246A87',
@@ -23,7 +23,7 @@ export const CG = {
 // Feature tile colours (marketing/content.py FEATURE_TILES "tint"): each pop-out card uses the colour of
 // the tile for that part of C-Gate, so the hero and the Features page look the same.
 export const TILE = {
-  horses: '#1E4A4C',
+  horses: '#1C4A4A',
   locations: '#2F6B4F',
   health: '#6E3B2A',
   feed: '#5A6430',

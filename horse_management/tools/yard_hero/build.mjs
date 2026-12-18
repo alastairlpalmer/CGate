@@ -16,7 +16,7 @@ await build({
     minify: true,
     logLevel: 'warning',
     banner: {
-        js: '/* C-Gate home hero: the racing yard in 3D (source: tools/yard_hero). '
+        js: '/* EquiTab home hero: the racing yard in 3D (source: tools/yard_hero). '
             + 'Includes three.js (MIT License, Copyright 2010-2024 three.js authors, threejs.org). */',
     },
 });
