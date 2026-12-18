@@ -893,7 +893,29 @@ document.addEventListener('alpine:init', function() {
                     return f.value;
                 }).length;
             },
-            init: function () { this.countFilters(); }
+            init: function () {
+                this.countFilters();
+                // The computer's Filters button is teleported into a
+                // [data-filter-slot] inside #list-results. A filter change
+                // swaps #list-results, so the slot comes back empty and the
+                // button went with the old one: put it into the new slot.
+                var root = this.$el;
+                this._refillSlot = function () {
+                    root.querySelectorAll('template[data-teleport-template]').forEach(function (tpl) {
+                        var button = tpl._x_teleport;
+                        if (button && !button.isConnected && tpl._x_teleportPutBack) {
+                            // Alpine tore its listeners down when the
+                            // old slot left the page; set them up again.
+                            tpl._x_teleportPutBack();
+                            Alpine.initTree(button);
+                        }
+                    });
+                };
+                document.body.addEventListener('htmx:afterSettle', this._refillSlot);
+            },
+            destroy: function () {
+                document.body.removeEventListener('htmx:afterSettle', this._refillSlot);
+            }
         };
     });
 
