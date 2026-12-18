@@ -594,7 +594,7 @@ def apply_boundary(location, shp: ImportedShape, *, source, now, user=None):
 
 # ── The matching screen's preview ──────────────────────────────────────────
 
-PREVIEW_COLOUR = '#1E4A4C'
+PREVIEW_COLOUR = '#1C4A4A'
 
 
 def preview_payload(site, shapes) -> dict:

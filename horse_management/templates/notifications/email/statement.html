@@ -12,8 +12,8 @@
             padding: 6px 10px;
             text-align: left;
         }
-        .statement-table th { border-bottom: 1px solid #E5E0D5; color: #6B6B6B; font-weight: normal; font-size: 13px; }
-        .balance { color: #1E4A4C; }
+        .statement-table th { border-bottom: 1px solid #E1E7E5; color: #6B6B6B; font-weight: normal; font-size: 13px; }
+        .balance { color: #1C4A4A; }
         .num { text-align: right; }
 {% endblock %}
 
@@ -47,6 +47,6 @@
     <p><strong>Payment details:</strong><br>{{ business.bank_details|linebreaksbr }}</p>
     {% endif %}
     {% if business.card_payment_url %}
-    <p style="margin:20px 0;"><a href="{{ business.card_payment_url }}" class="button" style="display:inline-block;background-color:#1E4A4C;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">Pay by card</a></p>
+    <p style="margin:20px 0;"><a href="{{ business.card_payment_url }}" class="button" style="display:inline-block;background-color:#1C4A4A;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">Pay by card</a></p>
     {% endif %}
 {% endblock %}
