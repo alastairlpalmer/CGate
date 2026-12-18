@@ -133,6 +133,9 @@ def yardman_import_correct(request):
     away = request.POST.get('away')
     if away in (importer.AWAY_STAY, importer.AWAY_LEFT):
         corrections['away'] = away
+    billed_from = importer.parse_date(request.POST.get('billed_from', ''))
+    if billed_from:
+        corrections['billed_from'] = billed_from.isoformat()
     locations = dict(corrections.get('locations', {}))
     for raw in request.POST.getlist('location'):
         site = request.POST.get(f'site:{raw}', '').strip()

@@ -378,3 +378,46 @@ class PageTests(TestCase):
         self.client.force_login(other)
         self.client.post(reverse('yardman_import_save'))
         self.assertEqual(Horse.objects.count(), 0)
+
+
+class BilledFromTests(TestCase):
+    """Cgate does not invoice livery days that Yardman billed."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+
+    def test_the_default_is_the_day_after_yardmans_invoice_report(self):
+        data = y.read_files(ALL)
+        self.assertEqual(data['billed_until'], '2025-12-31')
+        self.assertEqual(y.build(data).billed_from, date(2026, 1, 1))
+
+    def test_with_no_invoice_report_it_is_the_first_of_next_month(self):
+        data = y.read_files(ALL[:3])
+        self.assertEqual(y.default_billed_from(data, today=date(2026, 12, 17)), date(2027, 1, 1))
+
+    def test_import_sets_it_and_undo_puts_it_back(self):
+        data = y.read_files(ALL)
+        batch = YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections={'billed_from': '2026-02-01'})
+        y.save(batch, user=self.admin)
+        from core.models import BusinessSettings
+        self.assertEqual(BusinessSettings.get_settings().livery_billed_from, date(2026, 2, 1))
+        y.undo(batch)
+        self.assertIsNone(BusinessSettings.get_settings().livery_billed_from)
+
+    def test_invoices_leave_out_the_days_before_it(self):
+        from core.models import BusinessSettings
+        from invoicing.services import InvoiceService
+        data = y.read_files(ALL)
+        batch = YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections={'billed_from': '2026-01-15'})
+        y.save(batch, user=self.admin)
+        amy = Owner.objects.get(name='Ms Amy Cole')
+        charges = InvoiceService.calculate_livery_charges(amy, date(2026, 1, 1), date(2026, 1, 31))
+        self.assertTrue(charges)
+        self.assertTrue(all(c['days'] == 17 for c in charges))
+        self.assertEqual(InvoiceService.calculate_livery_charges(amy, date(2025, 12, 1), date(2025, 12, 31)), [])
+        settings = BusinessSettings.get_settings()
+        settings.livery_billed_from = None
+        settings.save()
+        self.assertTrue(InvoiceService.calculate_livery_charges(amy, date(2025, 12, 1), date(2025, 12, 31)))

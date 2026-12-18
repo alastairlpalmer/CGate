@@ -37,7 +37,7 @@
             Nothing is saved yet.</p>
         {% for note in plan.notes %}<p class="text-sage">{{ note }}</p>{% endfor %}
         {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
-        <p class="text-sage">Cgate invoices a stay from its start date. Do not make invoices in Cgate for a month that Yardman has invoiced.</p>
+        <p data-testid="yardman-import-billed-from">Cgate invoices livery from <span class="font-medium">{{ plan.billed_from|date:"j M Y" }}</span>. Days before it were billed in Yardman, so invoices leave them out. You can change this date below, or later in Settings.</p>
         <div class="flex flex-wrap gap-3">
             {% if counts.horses %}
             <form method="post" action="{% url 'yardman_import_save' %}">
@@ -55,6 +55,11 @@
     <form method="post" action="{% url 'yardman_import_correct' %}" class="card px-4 py-3 space-y-4 text-sm text-charcoal" data-testid="yardman-import-correct">
         {% csrf_token %}
         <h2 class="section-title">Check and correct</h2>
+        <div class="space-y-1">
+            <label for="billed-from" class="font-medium block">Bill livery in Cgate from</label>
+            <input id="billed-from" type="date" name="billed_from" value="{{ plan.billed_from|date:'Y-m-d' }}" class="form-input max-w-xs">
+            <p class="text-sage">The first day that Yardman has not invoiced. {% if plan.billed_until %}Yardman's invoice report goes to {{ plan.billed_until|date:"j M Y" }}.{% else %}Add the report "Horses keep history by invoice period" and the tool finds it.{% endif %}</p>
+        </div>
         <fieldset class="space-y-1">
             <legend class="font-medium">Horses with the keep "Away (temp)"</legend>
             <label class="flex items-center gap-2"><input type="radio" name="away" value="{{ away_stay }}" {% if plan.away == away_stay %}checked{% endif %}> They stay at their location, at the rate "Away (temp)", £0.00.</label>

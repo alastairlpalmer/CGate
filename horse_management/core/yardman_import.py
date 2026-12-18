@@ -541,7 +541,13 @@ def read_files(files):
     #    history, "InvoiceHorse: No", and the horses that have gone.
     with_history = {id(h) for h in horses.items if h['history']}
     current = None
+    billed_until = None
     for row in by_kind.get('invoice_period', []):
+        # "01/11/25 : 31/12/26": the period that Yardman's invoices cover.
+        _first, _colon, last_day = row.get('keepratesfrom', '').partition(':')
+        last_day = parse_date(last_day)
+        if last_day and (billed_until is None or last_day > billed_until):
+            billed_until = last_day
         owner = owner_name(row.get('owner', ''))
         if row.get('horse', '').strip():
             current = horses.find(_spaces(row['horse']), owner)
@@ -560,7 +566,18 @@ def read_files(files):
 
     if gone:
         notes.append(f'{len(gone)} horses in the keep history are not in the yard now (they have gone). They are left out.')
-    return {'files': names, 'horses': horses.items, 'notes': notes, 'gone': len(gone)}
+    return {'files': names, 'horses': horses.items, 'notes': notes, 'gone': len(gone),
+            'billed_until': _iso(billed_until)}
+
+
+def default_billed_from(data, today=None):
+    """The first day that Cgate bills: the day after the period of Yardman's
+    invoice report, else the first day of next month."""
+    until = parse_date(data.get('billed_until', ''))
+    if until:
+        return until + timedelta(days=1)
+    today = today or timezone.localdate()
+    return (today.replace(day=1) + timedelta(days=32)).replace(day=1)
 
 
 # ---------------------------------------------------------------------------
@@ -593,6 +610,8 @@ class Plan:
     rates: dict         # (name lower, rate) → {'name', 'rate', 'existing'}
     notes: list
     away: str
+    billed_from: date | None = None
+    billed_until: date | None = None   # the end of Yardman's invoice report
 
     def count(self, status):
         return sum(1 for h in self.horses if h.status == status)
@@ -823,7 +842,9 @@ def build(data, corrections=None):
     used_locations = {h.location for h in plans if h.status == 'new' and h.location}
     locations = {raw: loc for raw, loc in locations.items()
                  if raw or (loc['site'], loc['name']) in used_locations}
-    return Plan(plans, owners, locations, rates, list(data.get('notes', [])), away)
+    billed_from = parse_date(corrections.get('billed_from', '')) or default_billed_from(data)
+    return Plan(plans, owners, locations, rates, list(data.get('notes', [])), away, billed_from,
+                parse_date(data.get('billed_until', '')))
 
 
 # ---------------------------------------------------------------------------
@@ -926,10 +947,18 @@ def save(batch, *, user):
             note = HorseNote.objects.create(horse=horse, text=text, created_by=user)
             made['notes'].append(note.pk)
 
+    # Days before this date were billed in Yardman: invoices leave them out.
+    from .models import BusinessSettings
+    business = BusinessSettings.get_settings()
+    made['billed_from_before'] = business.livery_billed_from.isoformat() if business.livery_billed_from else ''
+    business.livery_billed_from = plan.billed_from
+    business.save(update_fields=['livery_billed_from'])
+    made['billed_from'] = plan.billed_from.isoformat() if plan.billed_from else ''
+
     batch.status = batch.Status.IMPORTED
     batch.imported_at = timezone.now()
     batch.made = made
-    batch.counts = {key: len(ids) for key, ids in made.items() if key != 'to_check'}
+    batch.counts = {key: len(ids) for key, ids in made.items() if key not in ('to_check', 'billed_from', 'billed_from_before')}
     batch.data = {}
     batch.corrections = {}
     batch.save()
@@ -1030,6 +1059,13 @@ def undo(batch):
             continue
         rate.delete()
         deleted['rate_types'] += 1
+    # The billing date goes back to what it was, unless someone changed it since.
+    from .models import BusinessSettings
+    business = BusinessSettings.get_settings()
+    if 'billed_from' in made and (business.livery_billed_from.isoformat()
+                                  if business.livery_billed_from else '') == made['billed_from']:
+        business.livery_billed_from = parse_date(made.get('billed_from_before', ''))
+        business.save(update_fields=['livery_billed_from'])
     batch.status = batch.Status.UNDONE
     batch.undone_at = timezone.now()
     batch.save(update_fields=['status', 'undone_at'])
