@@ -784,16 +784,19 @@ class ShortRecordSheetTests(TestCase):
         from billing.models import ServiceProvider
 
         ServiceProvider.objects.create(name='Abbey Farrier', provider_type='farrier')
+        ServiceProvider.objects.create(name='Abbey Physio', provider_type='physio')
         vet = ServiceProvider.objects.create(name='Zed Vets', provider_type='vet')
         before, inside, footer = self.parts(self.sheet('vet_visit_create', horse=self.horse.pk))
         self.assertIn('name="vet"', before)
         self.assertNotIn('name="vet"', inside)
         self.assertLess(before.index('name="date"'), before.index('name="vet"'))
         self.assertLess(before.index('name="vet"'), before.index('name="reason"'))
-        # The vets are first in the list, then the other providers.
+        # The vets are first in the list, then the other providers. A
+        # farrier is not in it (the yard's feedback, 18 December 2026).
         box = before.split('name="vet"', 1)[1].split('</select>', 1)[0]
         self.assertIn('Select vet...', box)
-        self.assertLess(box.index(f'value="{vet.pk}"'), box.index('Abbey Farrier'))
+        self.assertLess(box.index(f'value="{vet.pk}"'), box.index('Abbey Physio'))
+        self.assertNotIn('Abbey Farrier', box)
         # The closed line names what is left.
         self.assertIn('<span class="popup-more-hint">diagnosis, treatment, follow up date, notes</span>', before + inside)
 

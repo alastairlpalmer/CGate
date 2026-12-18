@@ -1,17 +1,17 @@
 {% comment %}
 The vet's vaccinations at a vet visit (docs/TRAINING_BOARD_REDESIGN_PLAN.md,
 9.11), in the pop-up sheet (below the boxes, PopupFormMixin.popup_extra_template)
-and on the full page. A tick opens the list of the yard's vaccinations.
+and on the full page. A tick opens the doses (annual, 6 month, V1, V2, V3) and, when the yard has more than one vaccine, the vaccines.
 Each one that is ticked becomes a vaccination record in the same save
 (health/visit_vaccinations.py).
 
-Context: form (VetVisitForm; the part is not there when the yard has no
-vaccination type), visit_vaccinations (on Edit: the vaccinations that the
+Context: form (VetVisitForm; "Which vaccines?" is there only when the
+yard has more than one vaccine in its list), visit_vaccinations (on Edit: the vaccinations that the
 visit has).
 {% endcomment %}
 {% if form.vaccinated %}
 {# aria-label, not a hidden legend: a hidden legend is as wide as the part, and made the full page 32 px too wide on a phone. #}
-<fieldset class="injury-part{% if form.vaccination_types.errors %} field-invalid{% endif %}" data-testid="visit-vaccinations" aria-label="Vaccinations"
+<fieldset class="injury-part{% if form.vaccination_types.errors or form.vaccination_dose.errors %} field-invalid{% endif %}" data-testid="visit-vaccinations" aria-label="Vaccinations"
           x-data="{ vaccinated: {{ form.vaccinated.value|yesno:'true,false' }} }">
     {% if visit_vaccinations %}
     <div class="mb-3" data-testid="visit-vaccinations-given">
@@ -31,18 +31,34 @@ visit has).
         {{ form.vaccinated }}
         <span>{% if visit_vaccinations %}The vet gave one more vaccination{% else %}{{ form.vaccinated.label }}{% endif %}</span>
     </label>
-    <div class="mt-2" x-show="vaccinated" x-cloak>
-        <p class="block text-sm font-medium text-charcoal" id="vaccination-types-label">{{ form.vaccination_types.label }}</p>
-        <div class="mt-1 space-y-1" role="group" aria-labelledby="vaccination-types-label">
-            {% for choice in form.vaccination_types %}
-            <label class="flex items-start gap-2 text-sm text-charcoal tap-pad cursor-pointer">
-                {{ choice.tag }}
-                <span>{{ choice.choice_label }}</span>
-            </label>
-            {% endfor %}
+    <div class="mt-2 space-y-3" x-show="vaccinated" x-cloak>
+        <div{% if form.vaccination_dose.errors %} class="field-invalid"{% endif %}>
+            <p class="block text-sm font-medium text-charcoal" id="vaccination-dose-label">{{ form.vaccination_dose.label }}</p>
+            <div class="mt-1 space-y-1" role="radiogroup" aria-labelledby="vaccination-dose-label" data-testid="visit-vaccination-dose">
+                {% for choice in form.vaccination_dose %}
+                <label class="flex items-start gap-2 text-sm text-charcoal tap-pad cursor-pointer">
+                    {{ choice.tag }}
+                    <span>{{ choice.choice_label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if form.vaccination_dose.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.vaccination_dose.errors.0 }}</p>{% endif %}
         </div>
-        {% if form.vaccination_types.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.vaccination_types.errors.0 }}</p>{% endif %}
-        <p class="mt-1 text-xs text-sage">Each one becomes a vaccination record on the date of the visit, with its next due date. It has no cost: the cost of the visit is above. Add a batch number on the vaccination later.</p>
+        {% if form.vaccination_types %}
+        <div{% if form.vaccination_types.errors %} class="field-invalid"{% endif %}>
+            <p class="block text-sm font-medium text-charcoal" id="vaccination-types-label">{{ form.vaccination_types.label }}</p>
+            <div class="mt-1 space-y-1" role="group" aria-labelledby="vaccination-types-label">
+                {% for choice in form.vaccination_types %}
+                <label class="flex items-start gap-2 text-sm text-charcoal tap-pad cursor-pointer">
+                    {{ choice.tag }}
+                    <span>{{ choice.choice_label }}</span>
+                </label>
+                {% endfor %}
+            </div>
+            {% if form.vaccination_types.errors %}<p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.vaccination_types.errors.0 }}</p>{% endif %}
+        </div>
+        {% endif %}
+        <p class="text-xs text-sage">Each vaccine becomes a vaccination record on the date of the visit. The dose sets its next due date. It has no cost: the cost of the visit is above. Add a batch number on the vaccination later.</p>
     </div>
 </fieldset>
 {% endif %}

@@ -3108,6 +3108,8 @@ def _health_flags(user, horses=()):
             'detail': item.detail or line,
             'due_date': item.due_date,
             'action': item.actions[0] if item.actions else None,
+            # A reminder a person can take off the list (a vet follow-up).
+            'clear': next((action for action in item.actions if action.label == 'Clear'), None),
         })
     for flag in flags.values():
         flag['text'] = '; '.join(flag['lines'])
