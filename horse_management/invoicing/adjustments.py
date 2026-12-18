@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from decimal import Decimal
 
+from django.core.cache import cache
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -30,6 +31,11 @@ from .models import Invoice, InvoiceLineItem
 
 # How far back the check looks. Older invoices are settled business.
 LOOKBACK_DAYS = 400
+
+# An invoice found with nothing missing is not worked out again until
+# something that can change the answer changes (see ``_signature``), or
+# for this long at most.
+CHECKED_FOR_SECONDS = 24 * 60 * 60
 
 
 @dataclass
@@ -76,7 +82,62 @@ def _candidate_invoices(horse=None, owner=None, since=None):
     )
     if horse is not None:
         changed = changed.filter(horse=horse)
-    return invoices.filter(models.Exists(changed)).order_by('period_start', 'pk')
+    return invoices.filter(models.Exists(changed)).annotate(
+        # What the answer depends on, besides the rates: the newest change
+        # to a stay, the livery on the invoice and the adjustments made.
+        last_stay_change=models.Subquery(
+            changed.order_by('-updated_at').values('updated_at')[:1]),
+        livery_billed=models.Subquery(
+            InvoiceLineItem.objects.filter(
+                invoice=models.OuterRef('pk'), line_type=InvoiceLineItem.LineType.LIVERY,
+            ).values('invoice').annotate(total=models.Sum('line_total')).values('total')),
+        livery_adjusted=models.Subquery(
+            _adjustments().filter(adjusts_invoice=models.OuterRef('pk'))
+            .values('adjusts_invoice').annotate(total=models.Sum('amount')).values('total')),
+    ).order_by('period_start', 'pk')
+
+
+def _adjustments():
+    from billing.models import ExtraCharge
+
+    return ExtraCharge.objects.all()
+
+
+def _yard_stamp():
+    """What the check of every invoice depends on: the rates and their
+    prices, and who owns and pays for each horse. A change to any of them
+    checks every invoice again."""
+    from core.models import OwnershipShare, PlacementPayer, RatePrice, RateType
+
+    Count, Max, Sum = models.Count, models.Max, models.Sum
+    return (
+        tuple(RateType.objects.aggregate(n=Count('pk'), last=Max('updated_at')).values()),
+        tuple(RatePrice.objects.aggregate(
+            n=Count('pk'), last=Max('created_at'), rates=Sum('daily_rate'), start=Max('effective_from'),
+        ).values()),
+        tuple(OwnershipShare.objects.aggregate(
+            n=Count('pk'), last=Max('updated_at'), shares=Sum('share_percentage'),
+        ).values()),
+        tuple(PlacementPayer.objects.aggregate(
+            n=Count('pk'), last=Max('pk'), shares=Sum('share_percentage'),
+        ).values()),
+    )
+
+
+def _signature(invoice, yard):
+    """What the check of one invoice depends on. A stay moved today ends
+    its old stay, and that is a change to a stay that overlaps every
+    invoice before it, so the invoice stays a candidate for good. Its
+    livery is the same, so the answer is kept: a list of 200 such invoices
+    took 2,000 queries on every load of the invoice list."""
+    return (
+        invoice.created_at, invoice.last_stay_change,
+        invoice.livery_billed, invoice.livery_adjusted, yard,
+    )
+
+
+def _cache_key(invoice):
+    return f'livery-check-ok:{invoice.pk}'
 
 
 def shortfalls(horse=None, owner=None, since=None):
@@ -85,42 +146,60 @@ def shortfalls(horse=None, owner=None, since=None):
     ``horse`` / ``owner`` narrow the check. Returns a list of
     ``LiveryShortfall``, oldest invoice first.
     """
+    found = []
+    # The answer for every horse of an invoice is kept, so a check of one
+    # horse (``find``) always works it out again.
+    keep = horse is None
+    candidates = list(_candidate_invoices(horse=horse, owner=owner, since=since))
+    known, yard = {}, None
+    if keep and candidates:
+        known = cache.get_many([_cache_key(invoice) for invoice in candidates])
+        yard = _yard_stamp()
+    for invoice in candidates:
+        if keep and known.get(_cache_key(invoice)) == _signature(invoice, yard):
+            continue
+        before = len(found)
+        _check(invoice, horse, found)
+        if keep and len(found) == before:
+            cache.set(_cache_key(invoice), _signature(invoice, yard), CHECKED_FOR_SECONDS)
+    return found
+
+
+def _check(invoice, horse, found):
+    """Add to ``found`` each horse of ``invoice`` with livery missing."""
     from billing.models import ExtraCharge
 
     from .services import InvoiceService
 
-    found = []
-    for invoice in _candidate_invoices(horse=horse, owner=owner, since=since):
-        due = {}
-        for charge in InvoiceService.calculate_livery_charges(
-            invoice.owner, invoice.period_start, invoice.period_end,
-        ):
-            charge_horse = charge['horse']
-            if invoice.horse_id and charge_horse.pk != invoice.horse_id:
-                continue
-            if horse is not None and charge_horse.pk != horse.pk:
-                continue
-            entry = due.setdefault(charge_horse.pk, [charge_horse, Decimal('0.00')])
-            entry[1] += charge['amount']
-        if not due:
+    due = {}
+    for charge in InvoiceService.calculate_livery_charges(
+        invoice.owner, invoice.period_start, invoice.period_end,
+    ):
+        charge_horse = charge['horse']
+        if invoice.horse_id and charge_horse.pk != invoice.horse_id:
             continue
-        billed = dict(
-            InvoiceLineItem.objects.filter(
-                invoice=invoice, line_type=InvoiceLineItem.LineType.LIVERY,
-                horse_id__in=list(due),
-            ).values('horse_id').annotate(total=models.Sum('line_total'))
-            .values_list('horse_id', 'total')
-        )
-        adjusted = dict(
-            ExtraCharge.objects.filter(adjusts_invoice=invoice, horse_id__in=list(due))
-            .values('horse_id').annotate(total=models.Sum('amount'))
-            .values_list('horse_id', 'total')
-        )
-        for horse_pk, (charge_horse, amount) in due.items():
-            already = (billed.get(horse_pk) or Decimal('0.00')) + (adjusted.get(horse_pk) or Decimal('0.00'))
-            if amount - already >= Decimal('0.01'):
-                found.append(LiveryShortfall(invoice, charge_horse, already, amount))
-    return found
+        if horse is not None and charge_horse.pk != horse.pk:
+            continue
+        entry = due.setdefault(charge_horse.pk, [charge_horse, Decimal('0.00')])
+        entry[1] += charge['amount']
+    if not due:
+        return
+    billed = dict(
+        InvoiceLineItem.objects.filter(
+            invoice=invoice, line_type=InvoiceLineItem.LineType.LIVERY,
+            horse_id__in=list(due),
+        ).values('horse_id').annotate(total=models.Sum('line_total'))
+        .values_list('horse_id', 'total')
+    )
+    adjusted = dict(
+        ExtraCharge.objects.filter(adjusts_invoice=invoice, horse_id__in=list(due))
+        .values('horse_id').annotate(total=models.Sum('amount'))
+        .values_list('horse_id', 'total')
+    )
+    for horse_pk, (charge_horse, amount) in due.items():
+        already = (billed.get(horse_pk) or Decimal('0.00')) + (adjusted.get(horse_pk) or Decimal('0.00'))
+        if amount - already >= Decimal('0.01'):
+            found.append(LiveryShortfall(invoice, charge_horse, already, amount))
 
 
 def find(invoice_pk, horse_pk):
