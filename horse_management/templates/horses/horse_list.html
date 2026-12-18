@@ -264,8 +264,13 @@
                     :class="selectMode && 'chosen'"
                     x-text="selectMode ? 'Done' : 'Select'">Select</button>
             {% endif %}
-            {# The Filters button lands here on a computer (includes/_filter_toggle.html). #}
+            {% comment %}The Filters button lands here on a computer
+            (includes/_filter_toggle.html), unless the list is the one All
+            card: then it sits in that card's header, next to the count it
+            changes. Only one [data-filter-slot] may be on the page.{% endcomment %}
+            {% if shows_movements or is_searching or status != 'current' or group_kind != 'all' or not grouped_horses %}
             <div data-filter-slot class="hidden lg:flex shrink-0"></div>
+            {% endif %}
         </div>
     </div>
 
@@ -293,9 +298,9 @@
                         <th class="w-10" data-select-cell>
                             <input type="checkbox" data-select-all aria-label="Select all horses" @change="toggleAll($event)" class="form-checkbox rounded">
                         </th>
-                        <th>Horse</th>
-                        <th>Owner</th>
-                        <th class="split-optional">Location</th>
+                        <th>{% include 'horses/_column_head.html' with col=column_sorts.name column='name' label='Horse' %}</th>
+                        <th>{% include 'horses/_column_head.html' with col=column_sorts.owner column='owner' label='Owner' %}</th>
+                        <th class="split-optional">{% include 'horses/_column_head.html' with col=column_sorts.location column='location' label='Location' %}</th>
                         <th class="split-optional">Status</th>
                     </tr>
                 </thead>
@@ -331,7 +336,7 @@
                         <th class="w-10" data-select-cell>
                             <input type="checkbox" data-select-all aria-label="Select all horses" @change="toggleAll($event)" class="form-checkbox rounded">
                         </th>
-                        <th>Horse</th>
+                        <th>{% include 'horses/_column_head.html' with col=column_sorts.name column='name' label='Horse' %}</th>
                         <th>Owner</th>
                         <th class="split-optional">Last Location</th>
                         <th class="split-optional">Departed</th>
@@ -430,6 +435,11 @@
                 {% if group.turnout_count %}<span class="text-xs font-medium text-meadow shrink-0" data-testid="group-turnout">+{{ group.turnout_count }} out by day</span>{% endif %}
                 {% include 'horses/_capacity_ring.html' with count=group.ring_count|default:group.count capacity=group.capacity availability=group.availability %}
                 {% else %}
+                {% if group_kind == 'all' %}
+                {% comment %}The Filters button (see the toolbar). @click.stop:
+                a click on it must not fold the card away.{% endcomment %}
+                <div data-filter-slot class="hidden lg:flex shrink-0 ml-auto mr-3" @click.stop></div>
+                {% endif %}
                 {# The flat list's count says what it is counting; a group's #}
                 {# heading already does, so there the bare number is enough. #}
                 <span class="badge-info shrink-0">{{ group.count }}{% if group_kind == 'all' %} horse{{ group.count|pluralize }}{% endif %}</span>
@@ -464,13 +474,13 @@
                             <th class="w-10" data-select-cell>
                                 <input type="checkbox" data-select-all aria-label="Select all horses" @change="toggleAll($event)" class="form-checkbox rounded" @click.stop>
                             </th>
-                            <th>Horse</th>
+                            <th>{% include 'horses/_column_head.html' with col=column_sorts.name column='name' label='Horse' %}</th>
                             {% if needs_action_only %}<th>Needs</th>{% endif %}
                             {% if group_kind != 'owner' %}
-                            <th>Owner</th>
+                            <th>{% include 'horses/_column_head.html' with col=column_sorts.owner column='owner' label='Owner' %}</th>
                             {% endif %}
                             {% if group_kind != 'location' %}
-                            <th class="split-optional">Location</th>
+                            <th class="split-optional">{% include 'horses/_column_head.html' with col=column_sorts.location column='location' label='Location' %}</th>
                             {% endif %}
                             <th class="w-24 text-right pr-5 split-optional">Actions</th>
                         </tr>
