@@ -243,7 +243,7 @@
        with Sage text and a Sage icon: the brand's accent, on Deep Teal.
        Sage is for the dark sidebar only: 4.8:1 or better on this tile, 2.3:1
        on white. Actions are Teal (.btn-primary). */
-    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 shadow-[inset_3px_0_0_#88B4A5] transition-all duration-100 active:scale-[0.98]; }
+    .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 transition-all duration-100 active:scale-[0.98]; }
     .nav-link-active > svg { @apply text-gold; }
     .nav-group-label { @apply px-3 pt-5 pb-1 text-[11px] font-semibold text-white/70 uppercase tracking-widest; }
 
