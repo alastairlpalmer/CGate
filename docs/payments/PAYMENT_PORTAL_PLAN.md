@@ -187,13 +187,11 @@ shares by name only when the yard turns that on.
 5. Add the payments schedule (the fee, refunds) to the terms for yards
    before you charge a fee.
 
-## 9. Open questions
+## 9. Decisions made (18 December 2026)
 
-1. **The fee.** 0.5% is in the settings now (from `payments-plan.md`).
-   With `fees_collector: stripe`, the yard pays Stripe's fee too, so the
-   yard pays about 2.0% + 20p on a card. A blended rate needs
-   `fees_collector: application` and the platform's own Stripe pricing.
-2. **Co-owner names.** Off by default. Should a racing syndicate yard
-   have them on by default?
-3. **Part payments.** Phase 1 pays the whole balance. Some syndicate
-   members may want to pay in two parts.
+1. **The fee.** 0.5% of each payment, as in the settings now. With
+   `fees_collector: stripe`, the yard also pays Stripe's own fee.
+2. **Co-owner names.** Hidden by default. A yard can show them in
+   Settings → Online payments.
+3. **Part payments.** No. The page shows what the owner owes, and they
+   pay it in full.
