@@ -221,7 +221,7 @@ EQUITAB = {'name': 'EquiTab',
 # (FEATURE_TILES "equitab"), on Deep Teal: teal stays in EquiTab's branding,
 # with its Racing Green, Lime and Mint on it (your request of 17 December
 # 2026).
-EQUITAB_TINT = '#1E4A4C'
+EQUITAB_TINT = '#1C4A4A'
 
 # Feature tiles (your request of 15 December 2026: tiles that fold over each
 # other, as on notion.com; a tile opens a quick demo that starts from the full
@@ -238,7 +238,7 @@ EQUITAB_TINT = '#1E4A4C'
 # of the demo's photo, 720 pixels wide and lighter to load (16 December 2026).
 FEATURE_TILES = {
     'horses': {'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'parts': [('horses', 'Horses')],
-               'photo': 'marketing/tiles/bg/horse.webp', 'tint': '#1E4A4C', 'card': 'marketing/tiles/horses.webp'},
+               'photo': 'marketing/tiles/bg/horse.webp', 'tint': '#1C4A4A', 'card': 'marketing/tiles/horses.webp'},
     'locations': {'title': 'Stables and fields', 'line': 'See where every horse is.',
                   'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/tiles/bg/map-yard.webp',
                   'tint': '#2F6B4F', 'card': 'marketing/tiles/locations.webp'},

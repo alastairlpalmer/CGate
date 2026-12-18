@@ -21,11 +21,11 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
 
     <!-- Logo, and the control that narrows the sidebar to a rail -->
     <div class="sidebar-brand">
-        {% comment %}The C-GATE logo (brand pack): the reverse (Ivory) logo when the sidebar is open, and the mark alone on the narrow rail.{% endcomment %}
+        {% comment %}The EquiTab logo (docs/EQUITAB_BRAND.md): the white horizontal logo when the sidebar is open, and the two-bar mark alone (Sage over white) on the narrow rail.{% endcomment %}
         <span class="sidebar-logo">
-            <svg class="w-6 h-6 text-ivory" aria-hidden="true" focusable="false"><use href="{% static 'brand/c-gate-mark.svg' %}#mark"/></svg>
+            <svg class="w-7 h-7 text-white" viewBox="0 0 226 143" aria-hidden="true" focusable="false"><use href="{% static 'brand/equitab/equitab-mark.svg' %}#mark"/></svg>
         </span>
-        <span class="sidebar-label sidebar-brand-name"><img src="{% static 'brand/c-gate-logo-reverse.svg' %}" alt="Cgate" width="794" height="227" class="h-8 w-auto" decoding="async"></span>
+        <span class="sidebar-label sidebar-brand-name"><img src="{% static 'brand/equitab/equitab-logo-horizontal-reverse.svg' %}" alt="EquiTab" width="1254" height="170" class="h-5 w-auto" decoding="async"></span>
         {# Kept out of #main-content so the choice survives every swap. #}
         <button type="button" class="sidebar-toggle" data-sidebar-toggle
                 aria-controls="app-sidebar-nav" aria-label="Collapse the sidebar"

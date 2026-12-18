@@ -346,7 +346,7 @@ def _usage_strip(totals):
         {
             'value': value,
             'label': labels[value],
-            'color': USAGE_COLORS.get(value, '#6A8984'),
+            'color': USAGE_COLORS.get(value, '#6E9A8B'),
             'days': days,
             'pct': round(days / tracked * 100, 1),
         }

@@ -98,16 +98,16 @@ export const LABEL_PAD = { w: 680, h: 240, x: 20, y: 14 };
 export function labelTexture(title, sub, theme = 'white') {
   const [c, g] = canvas(LABEL_PAD.w, LABEL_PAD.h);
   const X = LABEL_PAD.x, Y = LABEL_PAD.y, r = 34;
-  g.shadowColor = 'rgba(30,74,76,0.25)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
+  g.shadowColor = 'rgba(28,74,74,0.25)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
   g.fillStyle = '#ffffff';
   g.beginPath(); g.roundRect(X, Y, 640, 200, r); g.fill();
   g.shadowColor = 'transparent';
-  g.strokeStyle = theme === 'teal' ? 'rgba(169,188,178,0.95)' : 'rgba(40,89,90,0.35)'; g.lineWidth = 4; g.stroke();
-  g.fillStyle = '#D9C393';
+  g.strokeStyle = theme === 'teal' ? 'rgba(136,180,165,0.95)' : 'rgba(36,88,88,0.35)'; g.lineWidth = 4; g.stroke();
+  g.fillStyle = '#88B4A5';
   g.beginPath(); g.arc(X + 54, Y + 100, 16, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#1E4A4C'; g.font = '700 64px "Inter Tight", Inter, Arial, Helvetica, sans-serif'; g.textBaseline = 'middle';
+  g.fillStyle = '#1C4A4A'; g.font = '600 64px Montserrat, "Montserrat Fallback", Inter, Arial, Helvetica, sans-serif'; g.textBaseline = 'middle';
   g.fillText(title, X + 92, sub ? Y + 74 : Y + 100);
-  if (sub) { g.fillStyle = '#555D5D'; g.font = '500 40px Inter, Arial, Helvetica, sans-serif'; g.fillText(sub, X + 94, Y + 138); }
+  if (sub) { g.fillStyle = '#4A5656'; g.font = '500 40px Inter, Arial, Helvetica, sans-serif'; g.fillText(sub, X + 94, Y + 138); }
   return toTex(c, false, false); // drawn after the output pass: keep raw values
 }
 
@@ -135,8 +135,8 @@ export function blobTexture() {
 // Page themes. bg: centre, middle, edge (sRGB, drawn after tone mapping). rim: glow lines. side: island side walls.
 export const THEMES = {
   // C-Gate colours (palette.js): white page with sage dots, ivory island sides, sage rims, Deep Teal flows
-  white: { bg: ['#ffffff', '#fdfdfb', '#f4f5f1'], dot: [30 / 255, 74 / 255, 76 / 255, 0.06], vig: 0, rim: '#9fb5aa', rimGlow: 1.0, ring: '#28595A', ringOpacity: 0.22, sky: '#eef2ef', fill: '#eae9e2', side: '#f5f3eb', flow: '#28595A', packet: '#1E4A4C', shadow: 0.06 },
-  teal: { bg: ['#336a6b', '#28595A', '#1E4A4C'], dot: [169 / 255, 188 / 255, 178 / 255, 0.12], vig: 0, rim: '#A9BCB2', rimGlow: 1.2, ring: '#A9BCB2', ringOpacity: 0.45, sky: '#dfe7e3', fill: '#e2e6e0', side: '#f5f3eb', flow: '#A9BCB2', packet: '#D9C393', shadow: 0.34 },
+  white: { bg: ['#ffffff', '#fdfdfb', '#f4f5f1'], dot: [30 / 255, 74 / 255, 76 / 255, 0.06], vig: 0, rim: '#9fb5aa', rimGlow: 1.0, ring: '#245858', ringOpacity: 0.22, sky: '#eef2ef', fill: '#eae9e2', side: '#f7f7f7', flow: '#245858', packet: '#1C4A4A', shadow: 0.06 },
+  teal: { bg: ['#336a6b', '#245858', '#1C4A4A'], dot: [169 / 255, 188 / 255, 178 / 255, 0.12], vig: 0, rim: '#88B4A5', rimGlow: 1.2, ring: '#88B4A5', ringOpacity: 0.45, sky: '#dfe7e3', fill: '#e2e6e0', side: '#f7f7f7', flow: '#88B4A5', packet: '#88B4A5', shadow: 0.34 },
 };
 THEMES.light = THEMES.white; // old name
 // page: for a page that is white (the C-Gate home hero): plain white with a faint teal dot grid
@@ -194,9 +194,9 @@ export function oakTexture() {
 export function gridTexture() {
   const [c, g] = canvas(256, 256);
   g.fillStyle = '#eaf4ef'; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(20,128,90,0.16)'; g.lineWidth = 2;
+  g.strokeStyle = 'rgba(74,116,104,0.16)'; g.lineWidth = 2;
   g.beginPath(); g.moveTo(0, 1); g.lineTo(256, 1); g.moveTo(1, 0); g.lineTo(1, 256); g.stroke();
-  g.strokeStyle = 'rgba(20,128,90,0.07)'; g.lineWidth = 1.5;
+  g.strokeStyle = 'rgba(74,116,104,0.07)'; g.lineWidth = 1.5;
   g.beginPath(); for (const v of [64, 128, 192]) { g.moveTo(0, v); g.lineTo(256, v); g.moveTo(v, 0); g.lineTo(v, 256); } g.stroke();
   return toTex(c);
 }

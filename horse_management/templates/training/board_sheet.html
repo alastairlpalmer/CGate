@@ -9,28 +9,28 @@
         /* A sheet with no app around it: the board on paper or on a TV (plan 8.6). */
         @page { size: A4 portrait; margin: 10mm; }
         * { box-sizing: border-box; }
-        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #2A3435; background: #fff; }
-        header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0 6px; border-bottom: 2px solid #1E4A4C; margin-bottom: 8px; }
+        body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #101A1A; background: #fff; }
+        header { display: flex; justify-content: space-between; align-items: baseline; padding: 0 0 6px; border-bottom: 2px solid #1C4A4A; margin-bottom: 8px; }
         h1 { font-size: 16pt; margin: 0; }
-        .meta { font-size: 9pt; color: #4F7270; }
+        .meta { font-size: 9pt; color: #4A7468; }
         .lots { columns: 2; column-gap: 8mm; }
         section { break-inside: avoid; margin: 0 0 6mm; }
         h2 { font-size: 11pt; margin: 0 0 2px; }
-        h2 small { font-weight: normal; color: #4F7270; }
+        h2 small { font-weight: normal; color: #4A7468; }
         table { width: 100%; border-collapse: collapse; font-size: 9pt; }
-        th, td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #E5EBE8; vertical-align: top; }
-        th { font-weight: 600; color: #4F7270; font-size: 8pt; }
-        td.n { width: 1.5em; color: #4F7270; }
-        td.tick { width: 2.5em; border: 1px solid #BFCEC6; }
+        th, td { text-align: left; padding: 2px 4px; border-bottom: 1px solid #E4EEEA; vertical-align: top; }
+        th { font-weight: 600; color: #4A7468; font-size: 8pt; }
+        td.n { width: 1.5em; color: #4A7468; }
+        td.tick { width: 2.5em; border: 1px solid #B4D0C5; }
         .own { font-style: italic; }
         /* Board redesign: the note for the day, and each horse's instruction. */
-        .daynote { margin: 0 0 8px; padding: 4px 8px; border-left: 3px solid #1E4A4C; font-size: 10pt; }
-        .todo { display: block; color: #555D5D; }
+        .daynote { margin: 0 0 8px; padding: 4px 8px; border-left: 3px solid #1C4A4A; font-size: 10pt; }
+        .todo { display: block; color: #4A5656; }
         body.tv .daynote { font-size: 1.8vw; background: #fff; border-radius: 8px; padding: 0.8vw 1vw; }
         .actions { margin-bottom: 8px; }
         @media print { .actions { display: none; } }
         /* TV: large text, readable across the tack room. */
-        body.tv { padding: 2vw; background: #F5F3EB; }
+        body.tv { padding: 2vw; background: #F7F7F7; }
         body.tv h1 { font-size: 3vw; }
         body.tv .meta { font-size: 1.4vw; }
         body.tv .lots { columns: 3; column-gap: 2vw; }

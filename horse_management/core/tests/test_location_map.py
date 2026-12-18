@@ -91,7 +91,7 @@ class MapLocationsTests(TestCase):
         self.assertFalse(rested['holds_horses'])
         self.assertIsNone(rested['capacity'])
         self.assertIsNone(rested['state'])
-        self.assertEqual(rested['colour'], '#6A8984')
+        self.assertEqual(rested['colour'], '#6E9A8B')
 
     def test_polygon_anchor_is_inside_a_concave_shape(self):
         data = board.map_locations('Somerford')
