@@ -67,9 +67,13 @@ export function at(obj, x = 0, y = 0, z = 0) { obj.position.set(x, y, z); return
 export function rot(obj, x = 0, y = 0, z = 0) { obj.rotation.set(x, y, z); return obj; }
 export function scl(obj, x = 1, y = x, z = x) { obj.scale.set(x, y, z); return obj; }
 
-export const SPH = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
-export const CAP = (r, len, cs = 6, rs = 14) => new THREE.CapsuleGeometry(r, len, cs, rs);
-export const CYL = (rt, rb, h, rs = 16) => new THREE.CylinderGeometry(rt, rb, h, rs);
+// Round shapes use fewer segments (DETAIL): in the hero the horses and people are 20 to 40 px high, so
+// more segments cost triangles (and frame time) but do not show.
+export const DETAIL = 0.6;
+const segs = (n, min) => Math.max(min, Math.round(n * DETAIL));
+export const SPH = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, segs(w, 8), segs(h, 6));
+export const CAP = (r, len, cs = 6, rs = 14) => new THREE.CapsuleGeometry(r, len, segs(cs, 2), segs(rs, 8));
+export const CYL = (rt, rb, h, rs = 16) => new THREE.CylinderGeometry(rt, rb, h, segs(rs, 6));
 export function RBOX(w, h, d, r = 0.05, seg = 3) {
   // rounded box via RoundedBoxGeometry-like approach: box with bevelled extrude
   const shape = new THREE.Shape();
