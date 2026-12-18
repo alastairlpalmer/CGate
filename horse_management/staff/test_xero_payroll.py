@@ -228,6 +228,8 @@ class SendMonthTests(TestCase):
         connect(scopes=('accounting.invoices',))
         page = self.client.get(f"{reverse('staff_month')}?month=2026-10")
         self.assertContains(page, 'data-testid="xero-reconnect"')
+        # A full page load: Xero's sign-in cannot open inside the page (htmx).
+        self.assertContains(page, 'hx-boost="false" data-testid="xero-reconnect-link"')
 
     def test_setup_links_people_by_name_and_saves_the_rate(self):
         XeroEmployeeMapping.objects.all().delete()
