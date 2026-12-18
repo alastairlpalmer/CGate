@@ -71,6 +71,33 @@ class LiveryCheckTests(TestCase):
         self.assertEqual(item.due, Decimal('450.00'))
         self.assertEqual(item.amount, Decimal('150.00'))
 
+    def test_another_owners_changed_stay_does_not_check_this_invoice(self):
+        # The invoice list runs this check on every load. A stay of another
+        # owner, edited after Anna's June invoice, used to make that invoice
+        # a candidate, and her livery was worked out again for nothing.
+        other = Owner.objects.create(name='Ben', email='ben@example.com')
+        Placement.objects.create(
+            horse=Horse.objects.create(name='Bolt'), owner=other, location=self.field,
+            rate_type=self.grass, start_date=date(2026, 6, 1),
+        )
+        self.assertNotIn(self.june, list(adjustments._candidate_invoices()))
+
+    def test_a_co_owners_changed_stay_is_still_checked(self):
+        # A co-owned horse's stay is in the other owner's name, but Anna
+        # is billed her share of it, so her invoice is checked.
+        from core.models import OwnershipShare
+
+        other = Owner.objects.create(name='Ben', email='ben@example.com')
+        shared = Horse.objects.create(name='Shared')
+        OwnershipShare.objects.create(horse=shared, owner=other, share_percentage=Decimal('50.00'), is_primary_contact=True)
+        OwnershipShare.objects.create(horse=shared, owner=self.owner, share_percentage=Decimal('50.00'))
+        Placement.objects.create(
+            horse=shared, owner=other, location=self.field, rate_type=self.grass,
+            start_date=date(2026, 6, 21),
+        )
+        [item] = adjustments.shortfalls(owner=self.owner)
+        self.assertEqual((item.invoice, item.horse, item.amount), (self.june, shared, Decimal('50.00')))
+
     def test_a_cancelled_invoice_is_not_checked(self):
         from invoicing.models import Invoice
 

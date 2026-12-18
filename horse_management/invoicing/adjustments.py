@@ -11,9 +11,9 @@ This module finds each live invoice whose livery for a horse is now less
 than the stays say, and makes the difference into a charge
 ("livery adjustment") that goes on the owner's next invoice.
 
-Only stays changed after the invoice was made are checked
-(``Placement.updated_at``), so the check is cheap enough to run on a
-page. Livery billed too high (a stay shortened after the invoice) is not
+Only stays of the invoice's owner changed after the invoice was made
+are checked (``Placement.updated_at``), so the check is cheap enough to
+run on a page. Livery billed too high (a stay shortened after the invoice) is not
 offered here: the yard makes a credit note for that.
 """
 
@@ -63,6 +63,16 @@ def _candidate_invoices(horse=None, owner=None, since=None):
         start_date__lte=models.OuterRef('period_end'),
     ).filter(
         models.Q(end_date__isnull=True) | models.Q(end_date__gte=models.OuterRef('period_start')),
+    ).filter(
+        # Only a stay the invoice's owner can be billed for: their own stay,
+        # a stay of a horse they own a share of, or a stay they pay for
+        # from before a change of owners. Without this, one edited stay made
+        # every invoice of every owner for those days a candidate, and the
+        # livery was worked out again for each of them on every load of the
+        # invoice list.
+        models.Q(owner_id=models.OuterRef('owner_id'))
+        | models.Q(horse__ownership_shares__owner_id=models.OuterRef('owner_id'))
+        | models.Q(payers__owner_id=models.OuterRef('owner_id')),
     )
     if horse is not None:
         changed = changed.filter(horse=horse)
