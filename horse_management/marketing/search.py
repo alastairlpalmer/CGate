@@ -44,6 +44,21 @@ def _robots_allow():
 
 ROBOTS_ALLOW = _robots_allow()
 
+# AI crawlers and AI tools that fetch a page for a person, named in
+# robots.txt with the same rules as "*". A crawler obeys only the most
+# specific group that names it, so these names go in the "*" group.
+# Without a name, some AI tools (Gemini: URL_FETCH_STATUS_GOOGLE_EXTENDED_OPT_OUT)
+# take the site as closed to them (18 December 2026).
+AI_CRAWLERS = (
+    'Google-Extended', 'GoogleOther',  # Gemini
+    'GPTBot', 'ChatGPT-User', 'OAI-SearchBot',  # OpenAI
+    'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'anthropic-ai',  # Anthropic
+    'PerplexityBot', 'Perplexity-User',
+    'Applebot', 'Applebot-Extended',
+    'bingbot', 'DuckAssistBot', 'Amazonbot', 'meta-externalagent',
+    'MistralAI-User', 'cohere-ai', 'CCBot',
+)
+
 
 def main_url():
     """SITE_URL without a trailing slash, or '' when it is not set."""
