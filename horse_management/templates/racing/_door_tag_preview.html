@@ -47,7 +47,7 @@ with no id, so that the copies do not share one.
             {% if tag.qr %}
             {% comment %} The EquiTab code (racing/qr_brand.py): the measures are door_tag_pdf's QR, QR_BOTTOM, CAPTION_LINE and CAPTION. {% endcomment %}
             <div class="absolute right-0" style="bottom: 4.6cqh; width: 17cqh; height: 17cqh;" data-testid="tag-qr">{% qr_svg content.qr_url %}</div>
-            <div class="absolute right-0 flex items-end justify-center font-bold whitespace-nowrap" style="color: #0D3B2E; bottom: 1.1cqh; width: 17cqh; height: 2.6cqh; font-size: 2.4cqh; gap: 0.35em;" data-testid="tag-qr-caption">
+            <div class="absolute right-0 flex items-end justify-center font-bold whitespace-nowrap" style="color: #1C4A4A; bottom: 1.1cqh; width: 17cqh; height: 2.6cqh; font-size: 2.4cqh; gap: 0.35em;" data-testid="tag-qr-caption">
                 <span class="block" style="height: 0.95em;">{% qr_mark_svg %}</span><span>Scan me</span>
             </div>
             {% endif %}

@@ -1,7 +1,7 @@
 """The EquiTab QR code of a door tag (docs/DOOR_TAG_QR_PLAN.md, section 6).
 
-Racing Green squares, with the EquiTab mark on a Cream square in the
-middle, and "Scan me" with the mark under the code. The code uses error
+Teal squares, with the EquiTab mark (a Sage bar over a Teal bar) on a
+white square in the middle, and "Scan me" with the mark under the code. The code uses error
 correction H: a phone reads it with up to 30 % of it covered, and the
 mark covers less than 10 %.
 
@@ -18,14 +18,17 @@ from pathlib import Path
 
 from django.conf import settings
 
-RACING_GREEN = '#0D3B2E'
-CREAM = '#F4F1E6'
+TEAL = '#1C4A4A'   # the squares, the bottom bar and the words
+SAGE = '#88B4A5'   # the top bar of the mark
+HOLE = '#FFFFFF'   # the square in the middle
 
-# The mark's drawing (static/brand/equitab/equitab-mark.svg).
+# The mark's drawing (static/brand/equitab/equitab-mark.svg): two paths,
+# the top bar and the bottom bar.
 MARK_FILE = Path(settings.BASE_DIR) / 'static' / 'brand' / 'equitab' / 'equitab-mark.svg'
-MARK_WIDTH, MARK_HEIGHT = 241.0, 140.0
+MARK_WIDTH, MARK_HEIGHT = 226.0, 143.0
+MARK_COLOURS = (SAGE, TEAL)
 
-# The Cream square in the middle: this part of the code's width, and of
+# The white square in the middle: this part of the code's width, and of
 # its own width for its height.
 HOLE_WIDTH = 0.30
 HOLE_SHAPE = 0.62
@@ -50,7 +53,7 @@ def _centred(n, size):
 
 
 def hole(n):
-    """``(column, row, width, height)`` in squares of the Cream square in
+    """``(column, row, width, height)`` in squares of the white square in
     the middle of a code with ``n`` squares in each line."""
     width = _centred(n, n * HOLE_WIDTH)
     height = _centred(n, width * HOLE_SHAPE)
@@ -81,19 +84,28 @@ def mark_box(hole_box):
 
 
 @lru_cache(maxsize=1)
-def mark_path_data():
-    """The ``d`` of the mark's path: absolute M, L, C and Z only."""
+def mark_paths():
+    """The ``d`` of each of the mark's paths, top bar first: absolute M, L,
+    C and Z only."""
     text = MARK_FILE.read_text()
-    return re.search(r' d="([^"]+)"', text).group(1)
+    return tuple(re.findall(r' d="([^"]+)"', text))
+
+
+def _commands(d):
+    out = []
+    for letter, numbers in re.findall(r'([MLCZ])([^MLCZ]*)', d):
+        out.append((letter, [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', numbers)]))
+    return out
 
 
 @lru_cache(maxsize=1)
 def mark_commands():
-    """The mark's path as ``[(letter, [numbers]), ...]``."""
-    out = []
-    for letter, numbers in re.findall(r'([MLCZ])([^MLCZ]*)', mark_path_data()):
-        out.append((letter, [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', numbers)]))
-    return out
+    """All of the mark's paths as one ``[(letter, [numbers]), ...]``."""
+    return [command for d in mark_paths() for command in _commands(d)]
+
+
+def _mark_svg_paths():
+    return ''.join(f'<path fill="{colour}" d="{d}"/>' for colour, d in zip(MARK_COLOURS, mark_paths()))
 
 
 # --- on screen -------------------------------------------------------------
@@ -107,11 +119,11 @@ def svg(url):
     return (
         f'<svg viewBox="0 0 {n} {n}" width="100%" height="100%" shape-rendering="crispEdges" '
         f'role="img" aria-label="QR code">'
-        f'<path fill="{RACING_GREEN}" d="{path}"/>'
-        f'<rect x="{c0}" y="{r0}" width="{w}" height="{h}" fill="{CREAM}"/>'
+        f'<path fill="{TEAL}" d="{path}"/>'
+        f'<rect x="{c0}" y="{r0}" width="{w}" height="{h}" fill="{HOLE}"/>'
         f'<svg x="{mx:.3f}" y="{my:.3f}" width="{mw:.3f}" height="{mh:.3f}" '
         f'viewBox="0 0 {MARK_WIDTH:g} {MARK_HEIGHT:g}" shape-rendering="geometricPrecision">'
-        f'<path fill="{RACING_GREEN}" d="{mark_path_data()}"/></svg>'
+        f'{_mark_svg_paths()}</svg>'
         f'</svg>'
     )
 
@@ -120,7 +132,7 @@ def mark_svg():
     """The mark alone, for the "Scan me" line under the code."""
     return (
         f'<svg viewBox="0 0 {MARK_WIDTH:g} {MARK_HEIGHT:g}" height="100%" aria-hidden="true">'
-        f'<path fill="{RACING_GREEN}" d="{mark_path_data()}"/></svg>'
+        f'{_mark_svg_paths()}</svg>'
     )
 
 
@@ -142,21 +154,22 @@ def draw_mark(canvas, x, y, width, height):
     def point(px, py):
         return x + px * scale, top - py * scale
 
-    path = canvas.beginPath()
-    for letter, numbers in mark_commands():
-        if letter == 'M':
-            path.moveTo(*point(*numbers[:2]))
-        elif letter == 'L':
-            for i in range(0, len(numbers), 2):
-                path.lineTo(*point(numbers[i], numbers[i + 1]))
-        elif letter == 'C':
-            for i in range(0, len(numbers), 6):
-                path.curveTo(*point(*numbers[i:i + 2]), *point(*numbers[i + 2:i + 4]),
-                             *point(*numbers[i + 4:i + 6]))
-        else:
-            path.close()
-    canvas.setFillColor(_colour(RACING_GREEN))
-    canvas.drawPath(path, stroke=0, fill=1, fillMode=0)
+    for colour, d in zip(MARK_COLOURS, mark_paths()):
+        path = canvas.beginPath()
+        for letter, numbers in _commands(d):
+            if letter == 'M':
+                path.moveTo(*point(*numbers[:2]))
+            elif letter == 'L':
+                for i in range(0, len(numbers), 2):
+                    path.lineTo(*point(numbers[i], numbers[i + 1]))
+            elif letter == 'C':
+                for i in range(0, len(numbers), 6):
+                    path.curveTo(*point(*numbers[i:i + 2]), *point(*numbers[i + 2:i + 4]),
+                                 *point(*numbers[i + 4:i + 6]))
+            else:
+                path.close()
+        canvas.setFillColor(_colour(colour))
+        canvas.drawPath(path, stroke=0, fill=1, fillMode=0)
 
 
 def draw(canvas, url, x, y, size):
@@ -167,11 +180,11 @@ def draw(canvas, url, x, y, size):
     def at(c, r, w=1, h=1):
         return x + c * cell, y + size - (r + h) * cell, w * cell, h * cell
 
-    canvas.setFillColor(_colour(RACING_GREEN))
+    canvas.setFillColor(_colour(TEAL))
     for c, r in cells:
         canvas.rect(*at(c, r), stroke=0, fill=1)
     c0, r0, w, h = box
-    canvas.setFillColor(_colour(CREAM))
+    canvas.setFillColor(_colour(HOLE))
     canvas.rect(*at(c0, r0, w, h), stroke=0, fill=1)
     mx, my, mw, mh = mark_box(box)
     bx, by, bw, bh = at(mx, my, mw, mh)
@@ -193,6 +206,6 @@ def draw_caption(canvas, font, x, y, width, size):
     total = need * size
     left = x + (width - total) / 2
     draw_mark(canvas, left, y - size * 0.08, mark_w * size, 0.95 * size)
-    canvas.setFillColor(_colour(RACING_GREEN))
+    canvas.setFillColor(_colour(TEAL))
     canvas.setFont(font, size)
     canvas.drawString(left + (mark_w + gap) * size, y, CAPTION)

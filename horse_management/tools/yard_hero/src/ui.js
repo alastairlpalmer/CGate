@@ -5,8 +5,8 @@ import { EQUITAB, equitabMark, equitabLogo } from './brand.js';
 // Flat UI pictures drawn on canvases: laptop and phone screens, invoices, notification cards,
 // the accounting-sync tile, the whiteboard. All data here is sample data.
 
-// The C-Gate site's fonts: Jost for headings, Inter for text (self-hosted on c-gate.app)
-export const FONT_H = 'Jost, "Jost Fallback", Arial, Helvetica, sans-serif';
+// The site's fonts: Montserrat for headings, Inter for text (self-hosted on c-gate.app)
+export const FONT_H = 'Montserrat, "Montserrat Fallback", Arial, Helvetica, sans-serif';
 export const FONT_B = 'Inter, "Inter Fallback", system-ui, Arial, Helvetica, sans-serif';
 // C-Gate colours (palette.js). lime is the gold, mint is the sage.
 export const C = { teal: CG.teal, green: CG.teal2, mint: CG.sage, lime: CG.gold, ink: CG.charcoal, mute: CG.charcoalLight, line: '#e4e1d8', bg2: CG.ivory, white: '#ffffff', amber: CG.goldDeep, red: CG.rust };

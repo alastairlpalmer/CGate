@@ -257,7 +257,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 }
 :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-panel { box-shadow: inset 0 0 0 1px rgb(30 74 76 / .14), 0 24px 48px -32px rgb(31 58 64 / .45); }
 /* Each panel's title: centred and large (your request of 17 December 2026). */
-.of-title { margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .75rem; text-align: center; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.75rem; font-weight: 600; line-height: 1.2; color: #2A3435; }
+.of-title { margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem .75rem; text-align: center; font-family: var(--font-heading, "Montserrat", sans-serif); font-size: 1.75rem; font-weight: 600; line-height: 1.2; color: #2A3435; }
 @media (min-width: 1024px) { .of-title { font-size: 2.25rem; } }
 /* The title, and its line right under it, above the panel, centred (17 December 2026). */
 .of-head { margin-bottom: 1.25rem; text-align: center; }
@@ -331,7 +331,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 }
 .of-hub img { height: 8.5cqw; width: 8.5cqw; border-radius: 99px; object-fit: cover; box-shadow: 0 0 0 .6cqw rgb(217 195 147 / .7); }
 .of-hub p { margin: 0; display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
-.of-hub b { font-family: var(--font-heading, "Jost", sans-serif); font-size: max(13px, 3.6cqw); font-weight: 600; }
+.of-hub b { font-family: var(--font-heading, "Montserrat", sans-serif); font-size: max(13px, 3.6cqw); font-weight: 600; }
 .of-hub span { font-size: max(10px, 2.3cqw); color: rgb(255 255 255 / .78); }
 :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-hub { transform: translate(-50%, -50%) scale(1.04); }
 
@@ -366,7 +366,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
     box-shadow: 0 18px 32px -16px rgb(30 74 76 / .7); transform: translate(-50%, -50%);
 }
 .of-books-h { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 2cqw; white-space: nowrap; }
-.of-books-h b { font-family: var(--font-heading, "Jost", sans-serif); font-size: max(12px, 3.2cqw); font-weight: 600; }
+.of-books-h b { font-family: var(--font-heading, "Montserrat", sans-serif); font-size: max(12px, 3.2cqw); font-weight: 600; }
 .of-books-h span { border-radius: 99px; background: rgb(217 195 147 / .2); padding: .3cqw 1.6cqw; font-size: max(9px, 1.9cqw); font-weight: 600; color: #D9C393; }
 .of-bars { margin: 2cqw 0 0; display: flex; height: 7cqw; align-items: flex-end; gap: 1.2cqw; }
 .of-bars i { flex: 1; height: var(--h); border-radius: .6cqw .6cqw 0 0; background: rgb(217 195 147 / .75); transform-origin: bottom; }
@@ -407,7 +407,7 @@ img.l2h-fallback { display: block; height: 100%; width: 100%; object-fit: cover;
 .of-results li::before { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: rgb(42 52 53 / .12); }
 .of-results li::after { content: ''; position: absolute; inset: 0 0 auto; height: 2px; background: #1E4A4C; transform: scaleX(0); transform-origin: left; transition: transform .2s ease; }
 :is(.of-flow:not(.is-scrub):hover, .of-flow:not(.is-scrub):focus-within, .of-flow.is-play) .of-results li::after { transform: none; transition: transform .7s cubic-bezier(.2, .7, .2, 1) var(--of-at); }
-.of-results h3 { display: flex; align-items: baseline; gap: .625rem; font-family: var(--font-heading, "Jost", sans-serif); font-size: 1.125rem; font-weight: 600; color: #2A3435; }
+.of-results h3 { display: flex; align-items: baseline; gap: .625rem; font-family: var(--font-heading, "Montserrat", sans-serif); font-size: 1.125rem; font-weight: 600; color: #2A3435; }
 .of-results h3::before { content: counter(of, decimal-leading-zero); font-family: var(--font-body, "Inter", sans-serif); font-size: .8125rem; font-weight: 600; color: #4F7270; font-variant-numeric: tabular-nums; }
 .of-results p { margin-top: .25rem; line-height: 1.6; color: #555D5D; }
 
