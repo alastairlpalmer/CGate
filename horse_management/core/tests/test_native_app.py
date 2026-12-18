@@ -153,7 +153,7 @@ class XeroTests(AppTestCase):
         self.assertRedirects(response, reverse('app_settings'), fetch_redirect_response=False)
         self.assertEqual(
             [str(m) for m in get_messages(response.wsgi_request)],
-            ['To connect Xero, open Cgate on a computer.'],
+            ['To connect Xero, open EquiTab on a computer.'],
         )
         # No Xero sign-in was started: no row holds a state for its callback.
         with all_organisations():

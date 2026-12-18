@@ -47,7 +47,7 @@ def xero_connect(request):
         # have the app's sign-in, so the callback could not finish
         # (docs/TESTFLIGHT_PLAN.md, N9). The page hides the button; this
         # stops an old page or a bookmark too.
-        messages.info(request, 'To connect Xero, open Cgate on a computer.')
+        messages.info(request, 'To connect Xero, open EquiTab on a computer.')
         return redirect('app_settings')
     state = secrets.token_urlsafe(32)
     conn = XeroConnection.get_connection()
@@ -107,9 +107,9 @@ def xero_callback(request):
         if tenant is None:
             messages.error(
                 request,
-                'More than one Xero organisation is connected to Cgate, and '
+                'More than one Xero organisation is connected to EquiTab, and '
                 'Xero did not say which one you chose. In Xero, open Settings '
-                '→ Connected apps, remove Cgate from the organisations you '
+                '→ Connected apps, remove the app named Cgate (EquiTab) from the organisations you '
                 'do not want, then connect again.',
             )
             return redirect('app_settings')
@@ -192,7 +192,7 @@ def _clear_links_to_other_organisations(tenant_id):
 @feature_required('xero')
 @require_POST
 def xero_disconnect(request):
-    """Disconnect from Xero, and remove Cgate's access in Xero too."""
+    """Disconnect from Xero, and remove EquiTab's access in Xero too."""
     conn = XeroConnection.get_connection()
     # Without the revoke, the organisation stayed in Xero's connections
     # list, and the next connect could pick it again.
@@ -211,8 +211,8 @@ def xero_disconnect(request):
     if not revoked:
         messages.warning(
             request,
-            'Xero did not confirm that Cgate\'s access was removed. In Xero, '
-            'open Settings → Connected apps and remove Cgate there.',
+            'Xero did not confirm that EquiTab\'s access was removed. In Xero, '
+            'open Settings → Connected apps and remove the app named Cgate (EquiTab) there.',
         )
     return redirect('app_settings')
 

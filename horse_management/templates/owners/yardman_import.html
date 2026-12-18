@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Import from Yardman - Cgate{% endblock %}
+{% block title %}Import from Yardman - EquiTab{% endblock %}
 
 {% block content %}
 <div class="max-w-5xl mx-auto space-y-4">
@@ -37,7 +37,7 @@
             Nothing is saved yet.</p>
         {% for note in plan.notes %}<p class="text-sage">{{ note }}</p>{% endfor %}
         {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
-        <p class="text-sage">Cgate invoices a stay from its start date. Do not make invoices in Cgate for a month that Yardman has invoiced.</p>
+        <p class="text-sage">EquiTab invoices a stay from its start date. Do not make invoices in EquiTab for a month that Yardman has invoiced.</p>
         <div class="flex flex-wrap gap-3">
             {% if counts.horses %}
             <form method="post" action="{% url 'yardman_import_save' %}">
@@ -154,7 +154,7 @@
             <button type="submit" class="btn-secondary btn-sm">Show it again</button>
         </form>
         {% else %}
-        <p>When you have moved to Cgate and closed Yardman, remove Import from Yardman from the dashboard, Horses and Owners. It stays in Settings, Data.{% if switch.stage == 'finish' %} It goes away by itself on {{ switch.ends|date:"j M Y" }}.{% endif %}</p>
+        <p>When you have moved to EquiTab and closed Yardman, remove Import from Yardman from the dashboard, Horses and Owners. It stays in Settings, Data.{% if switch.stage == 'finish' %} It goes away by itself on {{ switch.ends|date:"j M Y" }}.{% endif %}</p>
         <form method="post" action="{% url 'yardman_switch_choose' %}">
             {% csrf_token %}
             <input type="hidden" name="choice" value="done">

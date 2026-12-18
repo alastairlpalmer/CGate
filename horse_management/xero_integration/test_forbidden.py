@@ -1,7 +1,7 @@
 """Xero 403 "AuthenticationUnsuccessful" on a push.
 
 The token refreshed without error, so the connection looked fine, but
-Xero refused every call for the organisation: Cgate had been removed from
+Xero refused every call for the organisation: EquiTab had been removed from
 it in Xero. The page showed only "Xero API error: Xero API error: 403
 (AuthenticationUnsuccessful)" and a Retry button that could never work.
 """

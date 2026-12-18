@@ -11,10 +11,10 @@ Salaried people get no timesheet: Xero pays the salary, and hours on a
 pay item for hours would add to it. Holiday, days off and absences are
 not sent: leave is managed in Xero.
 
-The lines Cgate made in Xero are kept (XeroTimesheetPush.made), so a
+The lines EquiTab made in Xero are kept (XeroTimesheetPush.made), so a
 second send of the same month, after it was opened again, takes them away
 first. Only lines are taken away, never a timesheet: a timesheet that
-Cgate made can hold the next month's days too. Only draft timesheets are
+EquiTab made can hold the next month's days too. Only draft timesheets are
 changed: an approved one is the payroll's.
 """
 
@@ -68,7 +68,7 @@ def periods(calendar_type, anchor, first, last):
                 result.append((start, following - timedelta(days=1)))
             start = following
         return result
-    raise ValueError(f'Cgate cannot read the Xero pay calendar "{calendar_type or "unknown"}".')
+    raise ValueError(f'EquiTab cannot read the Xero pay calendar "{calendar_type or "unknown"}".')
 
 
 # ── What is missing before a send ────────────────────────────────────────────

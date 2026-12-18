@@ -1,6 +1,6 @@
 """Send the Payroll month to Xero Payroll (UK) as timesheets
 (staff/xero_payroll.py; docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5).
-Xero is a fake here: these tests check what Cgate asks of it."""
+Xero is a fake here: these tests check what EquiTab asks of it."""
 
 import base64
 import json
@@ -44,7 +44,7 @@ def connect(scopes=('accounting.invoices', 'payroll.timesheets'), rate='rate-1')
 
 
 class FakeXero:
-    """What Xero Payroll holds, and every call Cgate made."""
+    """What Xero Payroll holds, and every call EquiTab made."""
 
     calendars = {'cal-month': {'type': 'Monthly', 'start': '2026-12-01'},
                  'cal-week': {'type': 'Weekly', 'start': '2026-12-14'}}

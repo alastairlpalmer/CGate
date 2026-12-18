@@ -1,6 +1,6 @@
 """The setup checklist of a new yard, on the dashboard (plan, section 5.1).
 
-The steps of a yard that is new to Cgate, each with a done flag. The
+The steps of a yard that is new to EquiTab, each with a done flag. The
 checks are counts of the yard's rows: there is no new model. Only a person
 who can change Settings sees it (an Administrator, and support in support
 login). It shows while the yard is in its trial, and goes away when each

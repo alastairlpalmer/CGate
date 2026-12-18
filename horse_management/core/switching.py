@@ -1,6 +1,6 @@
 """Moving from Yardman: where "Import from Yardman" shows, and when it goes.
 
-A yard that is moving to Cgate sees the import where it looks first: a card
+A yard that is moving to EquiTab sees the import where it looks first: a card
 on the dashboard, an item in the Horses page's Add menu, a button on the
 Owners page. A yard that has moved, or that never used Yardman, does not:
 the page stays in Settings, Data.

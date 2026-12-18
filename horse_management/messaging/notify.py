@@ -6,7 +6,7 @@ hour for the day's summary. A person turns it on, on the Telegram page of
 their account (``ChatLink.notify``). So there is one set of choices, in
 the Notifications tab of the profile, and no second set for Telegram.
 
-A message has a title, a line of text and an "Open in Cgate" button. It
+A message has a title, a line of text and an "Open in EquiTab" button. It
 goes to the private chat of the person only. Telegram can read it (a
 phone push is encrypted to the device; a Telegram bot message is not).
 """
@@ -58,12 +58,12 @@ def send_to_user(user, payload):
     if link is None:
         return False
     try:
-        text = str(payload.get('title') or 'Cgate')[:200]
+        text = str(payload.get('title') or 'EquiTab')[:200]
         body = str(payload.get('body') or '')[:500]
         if body:
             text = f'{text}\n{body}'
         address = absolute_url(str(payload.get('url') or '/')) or ''
-        buttons = [[('Open in Cgate', address)]] if address.startswith('https://') else []
+        buttons = [[('Open in EquiTab', address)]] if address.startswith('https://') else []
         return telegram.send(link.external_id, Reply(text, buttons)) is not None
     except Exception:
         logger.exception('Could not send a notification to Telegram for user %s', user.pk)

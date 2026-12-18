@@ -212,7 +212,7 @@ OWNER_VIEW = {
 # the whole product. It has two parts: the yard app (the software that runs
 # the yard and the office) and Finance (the platform and team for owner
 # bills, payments, Xero, the books, VAT, payroll and tax). Its brand pack:
-# docs/EQUITAB_BRAND.md. The Cgate brand files stay in static/brand, not
+# docs/EQUITAB_BRAND.md. The EquiTab brand files stay in static/brand, not
 # shown for now. "parts" names each part where the site shows the logo over
 # it (templates/marketing/_equitab.html).
 EQUITAB = {'name': 'EquiTab',

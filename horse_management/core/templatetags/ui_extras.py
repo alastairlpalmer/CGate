@@ -253,12 +253,12 @@ def business_name():
     def _load():
         from core.models import BusinessSettings
         name = (BusinessSettings.get_settings().business_name or '').strip()
-        return name or 'Cgate'
+        return name or 'EquiTab'
     try:
         key = business_name_cache_key(yard_or_default_id())
         return cache.get_or_set(key, _load, 300)
     except Exception:  # noqa: BLE001 — a cache or DB hiccup must not take the shell down
-        return 'Cgate'
+        return 'EquiTab'
 
 
 @register.filter

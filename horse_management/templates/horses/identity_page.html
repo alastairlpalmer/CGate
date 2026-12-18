@@ -1,5 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Identity of {{ horse.name }} - Cgate{% endblock %}
+{% block title %}Identity of {{ horse.name }} - EquiTab{% endblock %}
 {% block content %}
 <div class="max-w-2xl mx-auto space-y-4">
     <a href="{% url 'horse_detail' horse.pk %}" class="inline-flex items-center gap-1.5 text-sm text-sage hover:text-forest tap-pad">← {{ horse.name }}</a>

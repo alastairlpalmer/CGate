@@ -1,4 +1,4 @@
-"""Staging: a test copy of C-Gate (docs/STAGING.md).
+"""Staging: a test copy of EquiTab (docs/STAGING.md).
 
 ``STAGING=True`` on a copy of the app makes it safe to test with. The
 copy holds made-up data, or for a rehearsal a copy of the live data. In
@@ -65,7 +65,7 @@ BAND = (
     '{{padding-left:calc(16rem + 8px)}}}}</style>'
     '{text}</div>'
 )
-BAND_TEXT = 'Staging: a test copy of C-Gate. The data is made up. Email goes only to the testers.'
+BAND_TEXT = 'Staging: a test copy of EquiTab. The data is made up. Email goes only to the testers.'
 # The whole <body ...> start tag. A quoted value is taken as one part: the
 # app's <body> has ">" in its values (x-data, hx-on, "() => {...}").
 _BODY = re.compile(rb'<body\b(?:[^>"\']|"[^"]*"|\'[^\']*\')*>', re.IGNORECASE)
