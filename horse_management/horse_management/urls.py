@@ -6,6 +6,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import RedirectView
 
 from core.views import account as account_views
 from core.views import profile as profile_views
@@ -18,6 +19,7 @@ from core.views import google as google_views
 from core.views import database_check as database_check_views
 from core.views import background_tasks as background_tasks_views
 from core.views import well_known as well_known_views
+from core.templatetags.cache_bust import static_v
 from core.views import legal as legal_views
 from core.views import app_shell as app_shell_views
 from core.views import recently_deleted as recently_deleted_views
@@ -47,6 +49,10 @@ handler404 = 'marketing.views.not_found'
 urlpatterns = [
     path('_health/', health_check, name='health_check'),
     path('_health/web/', web_health_check, name='web_health_check'),
+    # A browser asks for /favicon.ico when a page names no icon (a PDF, an
+    # old bookmark). Send it to the EquiTab icon, with the deploy's version
+    # so a copy cached for a year is not used.
+    path('favicon.ico', RedirectView.as_view(url=static_v('icons/favicon-32.png'), permanent=False)),
     path('.well-known/security.txt', well_known_views.security_txt, name='security_txt'),
     path('.well-known/apple-app-site-association', well_known_views.apple_app_site_association,
          name='apple_app_site_association'),
