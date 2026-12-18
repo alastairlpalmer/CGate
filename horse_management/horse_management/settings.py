@@ -188,6 +188,9 @@ MIDDLEWARE = [
     # Makes the request's yard current (organisations.context). After
     # MFAMiddleware: the yard comes from the signed-in person (wave 2).
     'organisations.middleware.CurrentOrganisationMiddleware',
+    # A request that may change data gives the Dashboard's kept list a
+    # new version (core/dashboard/kept.py). After the yard is current.
+    'core.middleware.DashboardChangeMiddleware',
     # Keeps a farrier's login on the farrier page (core.permissions
     # .is_provider_only). After MFAMiddleware: the code page comes first.
     'core.middleware.ProviderPortalMiddleware',
@@ -1257,6 +1260,14 @@ INVITE_TIMEOUT = env.int('INVITE_TIMEOUT', default=3 * 24 * 60 * 60)
 # Redis URL (for example redis://host:6379/1) so rate-limit counters are
 # shared by every web process.
 CACHES = {'default': env.cache('CACHE_URL', default='locmemcache://')}
+# The Dashboard keeps its list of what needs doing for this long, until a
+# change in the yard (core/dashboard/kept.py). Only with a cache that every
+# web process shares: with local memory, a change in one process would not
+# reach the others.
+DASHBOARD_KEEP_SECONDS = env.int(
+    'DASHBOARD_KEEP_SECONDS',
+    default=0 if 'locmem' in CACHES['default']['BACKEND'].lower() else 5 * 60,
+)
 
 # Soft delete (core.softdelete). Deleted charges, yard costs and documents
 # can be restored for this many days, then the nightly purge removes them
