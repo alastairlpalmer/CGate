@@ -293,6 +293,25 @@ FEATURE_TILES = {
                  'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#55534C'},
 }
 
+# Home, between the tiles and "In the yard, on your phone" (your request of
+# 18 December 2026): live numbers from every yard on EquiTab
+# (marketing/stats.live_stats), to show that EquiTab is real and growing,
+# then a short newsletter form (views.newsletter). No yard is named.
+LIVE = {
+    'heading': 'Live across EquiTab',
+    'growing': 'EquiTab is growing quickly.',
+    'source': 'Counted from every site on EquiTab. Updated every hour.',
+    'news_title': 'Get EquiTab news',
+    'news_line': 'New features and updates, by email. You can stop them at any time.',
+    'news_button': 'Subscribe',
+    # The line after a send (views.newsletter: ?news=…).
+    'said': {
+        'thanks': 'Thank you. You are on the list.',
+        'invalid': 'Enter an email address like name@example.com.',
+        'busy': 'Too many tries from this address. Try again in an hour.',
+    },
+}
+
 # "See each part working" on Home (your request of 15 December 2026): the main
 # features only, then "See more", which names the rest and what is coming, and
 # opens the Features page. Owners and Charge tracking each open a demo in parts.
@@ -442,6 +461,15 @@ MOBILE = {
         ('phone', 'An app on your home screen',
          'Install EquiTab on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
          'due today.'),
+        # Your request of 18 December 2026: notes, notifications, splits and receipts.
+        ('chat', 'Add notes to a horse',
+         'Write a note in the horse\'s diary, from the stable door. The whole team can read it.'),
+        ('bell', 'Get notifications in real time',
+         'Your phone tells you when a horse moves, a charge needs approval or an invoice is paid.'),
+        ('percent', 'Split charges, quicker',
+         'Split a bill between co-owners, or across the horses in a field, in a few taps.'),
+        ('receipt', 'Log receipts on the move',
+         'Take a photo of a receipt when you pay. It goes to the office with the cost.'),
     ],
     # The list of horses on the phone: name, about, owner, where, the colour of the round picture.
     'rows': [

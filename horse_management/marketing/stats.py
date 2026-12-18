@@ -1,4 +1,4 @@
-"""Live numbers from our own yard on EquiTab, for the About page.
+"""Live numbers from EquiTab: our own yard for the About page, every yard for Home.
 
 Your request of 11 December 2026: show our real numbers, so the page shows
 that EquiTab is in use and growing. One install serves one yard today
@@ -11,13 +11,15 @@ import logging
 from django.core.cache import cache
 from django.db import DatabaseError
 
-from organisations.context import organisation_context
+from organisations.context import all_organisations, organisation_context
 from organisations.models import DEFAULT_ORGANISATION_ID
 
 logger = logging.getLogger(__name__)
 
 CACHE_KEY = 'marketing:about-stats'
 CACHE_SECONDS = 60 * 60
+# Home: the same numbers for every yard on EquiTab (your request of 18 December 2026).
+LIVE_CACHE_KEY = 'marketing:live-stats'
 
 
 def _count():
@@ -27,7 +29,8 @@ def _count():
 
     # A site is in use when one of its places has a horse on it now: a site with
     # no horses (a name kept for later) is not counted.
-    sites = len({place.site for place in Location.objects.active().with_occupancy()
+    # Two yards can each have a site of the same name: a site is its yard and its name.
+    sites = len({(place.organisation_id, place.site) for place in Location.objects.active().with_occupancy()
                  if place.horse_count and place.site})
     health = sum(model.objects.count() for model in (Vaccination, VetVisit, FarrierVisit, WormingTreatment,
                                                      WormEggCount, Treatment))
@@ -42,21 +45,34 @@ def _count():
     ]
 
 
+def _cached(key, counting, where):
+    """(number, words) for each number above 0, counted once an hour; [] when the database cannot answer."""
+    stats = cache.get(key)
+    if stats is None:
+        try:
+            with counting():
+                counted = _count()
+        except DatabaseError:
+            logger.exception('%s: the live numbers could not be counted.', where)
+            return []
+        stats = [(number, words if number != 1 else one) for number, words, one in counted if number]
+        cache.set(key, stats, CACHE_SECONDS)
+    return stats
+
+
+def live_stats():
+    """The numbers for Home: every yard on EquiTab together, not one yard.
+
+    The counts are totals only: no yard's name or data is shown.
+    """
+    return _cached(LIVE_CACHE_KEY, all_organisations, 'Home')
+
+
 def about_stats():
     """(number, words) for each live number above 0, or [] when the database cannot answer.
 
     A 0 does not show that EquiTab is in use, so a number is shown only when it is above 0.
+    Always our own yard, whoever opens the page: the cache is shared, so the
+    yard of one visitor must not be shown to the next.
     """
-    stats = cache.get(CACHE_KEY)
-    if stats is None:
-        try:
-            # Always our own yard, whoever opens the page: the cache is
-            # shared, so the yard of one visitor must not be shown to the next.
-            with organisation_context(DEFAULT_ORGANISATION_ID):
-                counted = _count()
-        except DatabaseError:
-            logger.exception('About page: the live numbers could not be counted.')
-            return []
-        stats = [(number, words if number != 1 else one) for number, words, one in counted if number]
-        cache.set(CACHE_KEY, stats, CACHE_SECONDS)
-    return stats
+    return _cached(CACHE_KEY, lambda: organisation_context(DEFAULT_ORGANISATION_ID), 'About page')

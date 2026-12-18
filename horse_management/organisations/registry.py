@@ -167,6 +167,7 @@ MODEL_GROUPS = {
     # PLATFORM
     'core.BackupRun': PLATFORM,
     'marketing.ContactMessage': PLATFORM,
+    'marketing.NewsletterSignup': PLATFORM,
     'notifications.PushKey': PLATFORM,
     # TENANCY
     'organisations.Membership': TENANCY,

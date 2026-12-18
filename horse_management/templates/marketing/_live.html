@@ -1,0 +1,49 @@
+{% load humanize %}{% comment %}
+Home, between the tiles and "In the yard, on your phone" (your request of
+18 December 2026): live numbers from every site on EquiTab, to show that
+EquiTab is real and growing, then a short newsletter form. The numbers
+(marketing/stats.live_stats) are totals of every yard together, counted
+once an hour; no yard is named. They count up once when they come into view
+(js/marketing.js). Without numbers (the database cannot answer, or all are
+0) only the newsletter form shows. The form posts to views.newsletter, which
+comes back here (#news) with ?news= and the line to show (content.LIVE).
+No CSRF token: Home sets no cookie (test_cookies.py), so the view is
+csrf_exempt; the hidden field and the rate limit stop bots.
+{% endcomment %}
+<section id="news" class="scroll-mt-16 bg-white" aria-labelledby="{% if live_stats %}live-title{% else %}news-title{% endif %}">
+    <div class="mk-container pb-16 pt-4 sm:pb-24 sm:pt-6">
+        {% if live_stats %}
+        <div class="mx-auto max-w-5xl border-y border-charcoal/10 py-7 sm:py-10" data-reveal>
+            <h2 id="live-title" class="flex items-center justify-center gap-2 text-sm font-semibold text-charcoal-light">
+                <span class="relative flex h-2.5 w-2.5" aria-hidden="true"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-meadow/60 [animation-iteration-count:4] motion-reduce:animate-none"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-meadow"></span></span>
+                {{ live.heading }}
+            </h2>
+            <div class="mt-6 flex flex-wrap justify-center gap-y-6 text-center sm:mt-8">
+                {% for number, words in live_stats %}
+                <p class="w-1/3 px-2 lg:w-1/7"><span class="block font-heading text-3xl font-semibold tabular-nums text-forest sm:text-5xl" data-count="{{ number }}">{{ number|intcomma }}</span><span class="mt-1 block text-xs leading-snug text-charcoal-light sm:text-sm">{{ words }}</span></p>
+                {% endfor %}
+            </div>
+            <p class="mt-6 text-center text-xs text-charcoal-light sm:mt-8">{{ live.source }}</p>
+        </div>
+        {% endif %}
+
+        <div class="mx-auto {% if live_stats %}mt-8 sm:mt-10{% endif %} flex max-w-3xl flex-col gap-5 rounded-2xl bg-parchment p-5 sm:p-7 md:flex-row md:items-center md:gap-8" data-reveal>
+            <div class="md:flex-1">
+                <h2 id="news-title" class="font-heading text-lg font-semibold text-charcoal sm:text-xl">{{ live.news_title }}</h2>
+                <p class="mt-1 leading-relaxed text-charcoal-light"><strong class="font-semibold text-forest">{{ live.growing }}</strong> {{ live.news_line }}</p>
+            </div>
+            <form method="post" action="{% url 'marketing:newsletter' %}" class="md:w-[22rem]" novalidate>
+                <div class="flex gap-2">
+                    <label for="news-email" class="sr-only">Email address</label>
+                    <input id="news-email" name="email" type="email" required autocomplete="email" inputmode="email" maxlength="254" placeholder="Your email"
+                           class="block min-h-11 w-full min-w-0 rounded-lg border {% if news_state == 'invalid' %}border-error-red{% else %}border-sage{% endif %} bg-white px-4 py-2.5 text-base text-charcoal focus:border-forest focus:outline-none focus:ring-2 focus:ring-forest"
+                           {% if news_state == 'invalid' %}aria-invalid="true" {% endif %}aria-describedby="news-said">
+                    {# An input people never see. A bot that fills every input fills this one. #}
+                    <input type="text" name="website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" class="hidden">
+                    <button type="submit" class="mk-btn mk-btn-primary shrink-0">{{ live.news_button }}</button>
+                </div>
+                <p id="news-said" class="mt-2 text-sm {% if news_state == 'thanks' %}font-semibold text-forest{% elif news_state %}text-error-red{% else %}sr-only{% endif %}" role="status">{% for key, said in live.said.items %}{% if key == news_state %}{{ said }}{% endif %}{% endfor %}</p>
+            </form>
+        </div>
+    </div>
+</section>
