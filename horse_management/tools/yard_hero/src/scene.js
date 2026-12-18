@@ -228,6 +228,20 @@ export function createYard(canvas, opts = {}) {
     const dyn = []; world.traverse((o) => { if (o.userData.dynamic) dyn.push(o); });
     dyn.forEach((o) => bakeRigid(o));
   }
+  // Small parts of the horses and people (eyes, buckles, hands, hats) cast no shadow: their shadows are
+  // a pixel or less, but each one costs a draw call in the shadow pass, every frame.
+  world.updateMatrixWorld(true);
+  {
+    const sc = new THREE.Vector3();
+    world.traverse((o) => {
+      if (!o.isMesh || !o.castShadow) return;
+      let d = o; while (d && !d.userData.dynamic) d = d.parent;
+      if (!d) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      o.getWorldScale(sc);
+      if (o.geometry.boundingSphere.radius * Math.max(sc.x, sc.y, sc.z) < 0.09) o.castShadow = false;
+    });
+  }
 
   // ======================================================
   // camera, controls, post
