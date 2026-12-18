@@ -322,13 +322,15 @@ def _email_team(request, message):
 def robots_txt(request):
     """``/robots.txt``: the public pages and the static files they use.
 
-    Search crawlers (Googlebot, Bingbot, OAI-SearchBot, PerplexityBot)
-    follow the ``*`` rules. While the site is off, or on a host that is
-    not the main address, nothing may be crawled.
+    Search crawlers follow the ``*`` rules. AI crawlers and AI tools
+    (search.AI_CRAWLERS) are named in the same group, so each one sees
+    that it may read the public pages. While the site is off, or on a host
+    that is not the main address, nothing may be crawled.
     """
     if site_enabled() and search.on_main_host(request):
         lines = [
             'User-agent: *',
+            *(f'User-agent: {name}' for name in search.AI_CRAWLERS),
             'Allow: /$',  # Home only: "/" alone would allow every path.
             *(f'Allow: {path}' for path in search.ROBOTS_ALLOW),
             'Allow: /sitemap.xml',  # A crawler may skip a sitemap that these rules block.
