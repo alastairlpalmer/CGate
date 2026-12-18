@@ -209,7 +209,10 @@ class BuildTests(TestCase):
         Horse.objects.create(name='Bella')  # two Bellas in the file: it needs the owner
         plan = y.build(y.read_files(ALL))
         statuses = {(h.name, h.owner_labels[0]): h.status for h in plan.horses}
-        self.assertEqual(statuses[('Comet', 'Ms Amy Cole (60.00%)')], 'in_yard')
+        # In the yard, with no stay: Yardman's stay is the change.
+        self.assertEqual(statuses[('Comet', 'Ms Amy Cole (60.00%)')], 'update')
+        comet_plan = next(h for h in plan.horses if h.name == 'Comet')
+        self.assertEqual([c[0] for c in comet_plan.changes], ['Stay'])
         self.assertEqual(statuses[('Bella', 'Mr Ben Hart')], 'new')
         self.assertEqual(plan.owners[y.owner_key('Ms Amy Cole')]['existing'], amy)
 
@@ -421,3 +424,104 @@ class BilledFromTests(TestCase):
         settings.livery_billed_from = None
         settings.save()
         self.assertTrue(InvoiceService.calculate_livery_charges(amy, date(2025, 12, 1), date(2025, 12, 31)))
+
+
+def changed_files():
+    """The same yard some weeks later: Comet moved, Ember has a new rate,
+    Dot a new owner, and Bella (Mrs Cara Lee) moves after today."""
+    by_name = (BY_NAME
+               .replace('Mare at grass and feed daily @£9day since 01/10/2025',
+                        'Mare at grass and feed daily @£10day since 01/12/2025')
+               .replace('"Cole, Ms Amy since 05/10/2024"', 'Mr Ben Hart since 05/12/2025'))
+    by_location = (BY_LOCATION
+                   .replace('23-Sep-25,Hill Farm - Top Field,,Comet', '1-Dec-25,Brook Bottom field,,Comet')
+                   .replace('Dot - no passport," Cole, Ms Amy"', 'Dot - no passport, Mr Ben Hart')
+                   .replace('1-Feb-25,Brook Bottom field,,Bella', f'{date.today().year + 1}-01-01,Hill Farm - Top Field,,Bella'))
+    return [('horses-by-name-simple.csv', by_name.encode('cp1252')),
+            ('horses-by-location.csv', by_location.encode())]
+
+
+class UpdateTests(TestCase):
+    """Run Yardman and Cgate side by side: a second import moves the
+    horses that changed in Yardman."""
+
+    def setUp(self):
+        self.admin = make_admin('admin')
+        y.save(self.batch(y.read_files(ALL)), user=self.admin)
+
+    def batch(self, data, corrections=None):
+        return YardmanImport.objects.create(created_by=self.admin, files=data['files'], data=data,
+                                            corrections=corrections or {})
+
+    def plan_of(self, plan, name, status=None):
+        found = [h for h in plan.horses if h.name == name and (status is None or h.status == status)]
+        self.assertEqual(len(found), 1, [(h.name, h.status, h.note) for h in plan.horses])
+        return found[0]
+
+    def test_the_check_shows_each_change(self):
+        plan = y.build(y.read_files(changed_files()))
+        self.assertEqual(plan.count('new'), 0)
+        comet = self.plan_of(plan, 'Comet')
+        self.assertEqual(comet.status, 'update')
+        self.assertEqual([c[0] for c in comet.changes], ['Location'])
+        self.assertEqual(comet.move['day'], date(2025, 12, 1))
+        ember = self.plan_of(plan, 'Ember, Fern and Flint')
+        self.assertEqual([c[0] for c in ember.changes], ['Rate'])
+        dot = self.plan_of(plan, 'Dot')
+        self.assertEqual([c[0] for c in dot.changes], ['Owner'])
+        self.assertEqual(dot.move['day'], date(2025, 12, 5))
+        bellas = [h for h in plan.horses if h.name == 'Bella']
+        later = [h for h in bellas if 'after today' in h.note]
+        self.assertEqual(len(later), 1)
+        self.assertEqual(later[0].status, 'in_yard')
+        self.assertEqual(plan.counts['updates'], 3)
+        self.assertEqual(plan.counts['horses'], 0)
+
+    def test_updates_can_be_turned_off(self):
+        plan = y.build(y.read_files(changed_files()), {'updates': False})
+        self.assertEqual(plan.counts['updates'], 0)
+        self.assertTrue(plan.has_changes)
+        self.assertIn('left out', self.plan_of(plan, 'Comet').note)
+
+    def test_save_moves_the_horses(self):
+        batch = self.batch(y.read_files(changed_files()))
+        y.save(batch, user=self.admin)
+        comet = Horse.objects.get(name='Comet')
+        stays = list(comet.placements.order_by('start_date'))
+        self.assertEqual(len(stays), 2)
+        self.assertEqual(stays[0].end_date, date(2025, 11, 30))
+        self.assertEqual((stays[1].location.site, stays[1].location.name), ('Brook', 'Bottom field'))
+        self.assertEqual(stays[1].rate_type, stays[0].rate_type)
+        ember = Horse.objects.get(name='Ember, Fern and Flint')
+        self.assertEqual(ember.current_placement.rate_type.daily_rate, Decimal('10.00'))
+        self.assertEqual(ember.current_placement.start_date, date(2025, 12, 1))
+        dot = Horse.objects.get(name='Dot')
+        self.assertEqual(dot.current_placement.owner.name, 'Mr Ben Hart')
+        self.assertEqual([s.owner.name for s in dot.ownership_shares.all()], ['Mr Ben Hart'])
+        batch.refresh_from_db()
+        self.assertEqual(batch.counts['updates'], 3)
+        self.assertEqual(Horse.objects.count(), 6)
+
+    def test_undo_puts_the_horses_back(self):
+        batch = self.batch(y.read_files(changed_files()))
+        y.save(batch, user=self.admin)
+        deleted, kept = y.undo(batch)
+        self.assertEqual(kept, [])
+        self.assertEqual(deleted['moves'], 3)
+        comet = Horse.objects.get(name='Comet')
+        self.assertEqual(comet.placements.count(), 1)
+        self.assertIsNone(comet.current_placement.end_date)
+        self.assertEqual(comet.current_placement.location.name, 'Top Field')
+        self.assertEqual(Horse.objects.get(name='Ember, Fern and Flint').current_placement.rate_type.daily_rate,
+                         Decimal('9.00'))
+        dot = Horse.objects.get(name='Dot')
+        self.assertEqual([s.owner.name for s in dot.ownership_shares.all()], ['Ms Amy Cole'])
+        self.assertFalse(RateType.objects.filter(daily_rate=Decimal('10.00')).exists())
+
+    def test_the_page_shows_the_updates(self):
+        self.client.force_login(self.admin)
+        files = [SimpleUploadedFile(name, content, content_type='text/csv') for name, content in changed_files()]
+        response = self.client.post(reverse('yardman_import'), {'files': files}, follow=True)
+        self.assertContains(response, 'Update 3 horses')
+        self.assertContains(response, 'data-testid="yardman-import-update"', count=3)
+        self.assertContains(response, 'data-testid="yardman-import-updates"')

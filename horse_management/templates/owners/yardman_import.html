@@ -32,6 +32,7 @@
             {{ counts.locations }} new locations, {{ counts.rates }} new rates and {{ counts.stays }} stays.
             {% if counts.left %}{{ counts.left }} horses are added as "left the yard".{% endif %}
             {% if counts.owners_in_yard %}{{ counts.owners_in_yard }} owners are in the yard already: they are used.{% endif %}
+            {% if counts.updates %}{{ counts.updates }} horses in the yard have changes in Yardman (a new owner, location or rate): they are moved. See "What happens" below.{% endif %}
             {% if counts.in_yard %}{{ counts.in_yard }} horses are in the yard already: left out.{% endif %}
             {% if counts.left_out %}{{ counts.left_out }} horses are left out (no name, or gone).{% endif %}
             Nothing is saved yet.</p>
@@ -39,10 +40,10 @@
         {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
         <p data-testid="yardman-import-billed-from">Cgate invoices livery from <span class="font-medium">{{ plan.billed_from|date:"j M Y" }}</span>. Days before it were billed in Yardman, so invoices leave them out. You can change this date below, or later in Settings.</p>
         <div class="flex flex-wrap gap-3">
-            {% if counts.horses %}
+            {% if counts.horses or counts.updates %}
             <form method="post" action="{% url 'yardman_import_save' %}">
                 {% csrf_token %}
-                <button type="submit" class="btn-primary" data-testid="yardman-import-save">Import {{ counts.horses }} horses</button>
+                <button type="submit" class="btn-primary" data-testid="yardman-import-save">{% if counts.horses %}Import {{ counts.horses }} horses{% if counts.updates %} and update {{ counts.updates }}{% endif %}{% else %}Update {{ counts.updates }} horses{% endif %}</button>
             </form>
             {% endif %}
             <form method="post" action="{% url 'yardman_import_cancel' %}">
@@ -60,6 +61,13 @@
             <input id="billed-from" type="date" name="billed_from" value="{{ plan.billed_from|date:'Y-m-d' }}" class="form-input max-w-xs">
             <p class="text-sage">The first day that Yardman has not invoiced. {% if plan.billed_until %}Yardman's invoice report goes to {{ plan.billed_until|date:"j M Y" }}.{% else %}Add the report "Horses keep history by invoice period" and the tool finds it.{% endif %}</p>
         </div>
+        {% if plan.has_changes %}
+        <div class="space-y-1">
+            <input type="hidden" name="updates_shown" value="1">
+            <label class="flex items-center gap-2 font-medium"><input type="checkbox" name="updates" value="1" data-testid="yardman-import-updates" {% if plan.updates_wanted %}checked{% endif %}> Update the horses that are in the yard already</label>
+            <p class="text-sage">Yardman shows some of them with another owner, location or rate. Each horse is moved from the date that Yardman gives. Use this while you run Yardman and Cgate side by side.</p>
+        </div>
+        {% endif %}
         <fieldset class="space-y-1">
             <legend class="font-medium">Horses with the keep "Away (temp)"</legend>
             <label class="flex items-center gap-2"><input type="radio" name="away" value="{{ away_stay }}" {% if plan.away == away_stay %}checked{% endif %}> They stay at their location, at the rate "Away (temp)", £0.00.</label>
@@ -119,7 +127,7 @@
                 <td class="px-3 py-2">{% if horse.rate %}{{ horse.rate.0 }} £{{ horse.rate.1 }}{% endif %}</td>
                 <td class="px-3 py-2">{{ horse.start|date:"j M Y" }}</td>
                 <td class="px-3 py-2">
-                    {% if horse.status == 'new' %}{% if horse.leaves %}Added as left the yard{% else %}Added{% endif %}{% else %}Left out: {{ horse.note }}{% endif %}
+                    {% if horse.status == 'new' %}{% if horse.leaves %}Added as left the yard{% else %}Added{% endif %}{% elif horse.status == 'update' %}<span data-testid="yardman-import-update">{{ horse.note }}</span>{% else %}Left out: {{ horse.note }}{% endif %}
                     {% for problem in horse.problems %}<br><span class="text-error-red">{{ problem }}</span>{% endfor %}
                 </td>
             </tr>
@@ -177,7 +185,7 @@
         <ul class="divide-y divide-light-sage">
             {% for item in batches %}
             <li class="py-2 flex flex-wrap items-center justify-between gap-3">
-                <span>{{ item.imported_at|default:item.created_at|date:"j M Y H:i" }}: {{ item.counts.horses|default:0 }} horses, {{ item.counts.owners|default:0 }} owners{% if item.status == 'undone' %} (undone){% endif %}</span>
+                <span>{{ item.imported_at|default:item.created_at|date:"j M Y H:i" }}: {{ item.counts.horses|default:0 }} horses, {{ item.counts.owners|default:0 }} owners{% if item.counts.updates %}, {{ item.counts.updates }} updated{% endif %}{% if item.status == 'undone' %} (undone){% endif %}</span>
                 {% if item.can_undo %}
                 <form method="post" action="{% url 'yardman_import_undo' item.pk %}">
                     {% csrf_token %}

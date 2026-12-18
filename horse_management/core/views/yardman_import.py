@@ -133,6 +133,8 @@ def yardman_import_correct(request):
     away = request.POST.get('away')
     if away in (importer.AWAY_STAY, importer.AWAY_LEFT):
         corrections['away'] = away
+    if request.POST.get('updates_shown'):
+        corrections['updates'] = bool(request.POST.get('updates'))
     billed_from = importer.parse_date(request.POST.get('billed_from', ''))
     if billed_from:
         corrections['billed_from'] = billed_from.isoformat()
@@ -179,13 +181,15 @@ def yardman_import_save(request):
     audit.record(
         AuditEvent.Action.YARDMAN_IMPORTED, request=request,
         detail=(f'{counts.get("horses", 0)} horses, {counts.get("owners", 0)} owners, '
-                f'{counts.get("placements", 0)} stays from {batch.file_names}')[:500],
+                f'{counts.get("placements", 0)} stays, {counts.get("updates", 0)} horses updated '
+                f'from {batch.file_names}')[:500],
     )
     messages.success(
         request,
         f'Imported: {counts.get("horses", 0)} horses, {counts.get("owners", 0)} new owners, '
         f'{counts.get("locations", 0)} new locations, {counts.get("rate_types", 0)} new rates and '
-        f'{counts.get("placements", 0)} stays.',
+        f'{counts.get("placements", 0)} stays.'
+        + (f' {counts["updates"]} horses in the yard updated.' if counts.get('updates') else ''),
     )
     return redirect('yardman_import')
 
@@ -216,6 +220,8 @@ def yardman_import_undo(request, pk):
                 f'{len(kept)} records kept (they have other records now).')[:500],
     )
     text = f'Import undone: {deleted["horses"]} horses and {deleted["owners"]} owners deleted.'
+    if deleted.get('moves'):
+        text += f' {deleted["moves"]} horses in the yard are back as they were before.'
     if kept:
         text += f' {len(kept)} kept, because they have other records now: {", ".join(kept[:5])}.'
     messages.success(request, text)

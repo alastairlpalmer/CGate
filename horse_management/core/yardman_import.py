@@ -596,6 +596,9 @@ class HorsePlan:
     problems: list = field(default_factory=list)
     note: str = ''
     owner_labels: list = field(default_factory=list)
+    existing: object = None        # the horse in the yard (status in_yard or update)
+    changes: list = field(default_factory=list)  # status update: [(what, was, now)]
+    move: dict = field(default_factory=dict)     # status update: what save() changes
 
     @property
     def name(self):
@@ -612,6 +615,7 @@ class Plan:
     away: str
     billed_from: date | None = None
     billed_until: date | None = None   # the end of Yardman's invoice report
+    updates_wanted: bool = True        # horses in the yard get Yardman's changes
 
     def count(self, status):
         return sum(1 for h in self.horses if h.status == status)
@@ -621,10 +625,22 @@ class Plan:
         return [h for h in self.horses if h.status == 'new']
 
     @property
+    def updates(self):
+        return [h for h in self.horses if h.status == 'update']
+
+    @property
+    def placed(self):
+        """The horses whose stay uses a location and a rate: new, or changed."""
+        return self.new_horses + self.updates
+
+    @property
     def counts(self):
         used_owners = {key for h in self.new_horses for key, _p, _m in h.owners}
+        used_owners |= {h.move['owner'] for h in self.updates if h.move.get('owner')}
         used_locations = {h.location for h in self.new_horses if h.location}
+        used_locations |= {h.move['location'] for h in self.updates if h.move.get('location')}
         used_rates = {h.rate for h in self.new_horses if h.rate}
+        used_rates |= {h.move['rate'] for h in self.updates if h.move.get('rate')}
         return {
             'horses': self.count('new'),
             'in_yard': self.count('in_yard'),
@@ -637,8 +653,14 @@ class Plan:
                          if rate['existing'] is None and (rate['name'], rate['rate']) in used_rates),
             'stays': sum(1 for h in self.new_horses if not h.leaves),
             'left': sum(1 for h in self.new_horses if h.leaves),
+            'updates': self.count('update'),
             'problems': sum(1 for h in self.horses if h.problems),
         }
+
+    @property
+    def has_changes(self):
+        """Horses in the yard that Yardman shows with another owner, location or rate."""
+        return any(h.changes for h in self.horses)
 
     def _locations_by_pair(self):
         return {(loc['site'], loc['name']): loc for loc in self.locations.values()}
@@ -647,7 +669,7 @@ class Plan:
     def location_rows(self):
         """Each location the new horses use, once, for the check page."""
         used = {}
-        for horse in self.new_horses:
+        for horse in self.placed:
             if horse.location:
                 used.setdefault(horse.location, 0)
                 used[horse.location] += 1
@@ -662,7 +684,7 @@ class Plan:
     @property
     def rate_rows(self):
         used = {}
-        for horse in self.new_horses:
+        for horse in self.placed:
             if horse.rate:
                 used[horse.rate] = used.get(horse.rate, 0) + 1
         rows = []
@@ -708,6 +730,60 @@ def _shares(owners):
     return [(name, pct.quantize(Decimal('0.01')), i == top) for i, (name, pct) in enumerate(named)], problems
 
 
+def _changes(plan, horse, owners, today, wanted):
+    """A horse in the yard: what Yardman says now that Cgate does not have.
+
+    Its location, its rate and (for a horse with one owner) its owner. All
+    of them change in one move, from the latest date that Yardman gives
+    for them: a stay can only start after the stay it closes.
+    """
+    existing = plan.existing
+    stays = getattr(existing, 'open_stays', [])
+    stay = stays[0] if stays else None
+    plan.problems = []
+    unknown_location = is_unspecified(horse['location'])
+    changes, move, dates = [], {}, []
+    if stay is None:
+        changes.append(('Stay', 'none (left the yard)', f'{plan.location[0]}, {plan.location[1]}'))
+        move.update(location=plan.location, rate=plan.rate)
+        dates.append(plan.start)
+    else:
+        if not unknown_location and (stay.location.site.lower(), stay.location.name.lower()) != (
+                plan.location[0].lower(), plan.location[1].lower()):
+            changes.append(('Location', f'{stay.location.site}, {stay.location.name}',
+                            f'{plan.location[0]}, {plan.location[1]}'))
+            move['location'] = plan.location
+            dates.append(parse_date(horse.get('location_since')))
+        if (stay.rate_type.name.lower(), str(stay.rate_type.daily_rate)) != (plan.rate[0].lower(), plan.rate[1]):
+            changes.append(('Rate', f'{stay.rate_type.name} £{stay.rate_type.daily_rate}',
+                            f'{plan.rate[0]} £{plan.rate[1]}'))
+            move['rate'] = plan.rate
+            dates.append(parse_date(horse.get('keep_since')))
+        shares = list(existing.ownership_shares.all())
+        primary = next((key for key, _pct, is_primary in plan.owners if is_primary), None)
+        if (primary and len(shares) <= 1 and len(plan.owners) == 1
+                and owners[primary]['name'] != NOT_KNOWN_OWNER
+                and owner_key(stay.owner.name) != primary):
+            changes.append(('Owner', stay.owner.name, owners[primary]['name']))
+            move['owner'] = primary
+            dates.append(parse_date(horse.get('owner_since')))
+    if not changes:
+        return
+    plan.changes = changes
+    if not wanted:
+        plan.note = 'Already in the yard: changes in Yardman are left out.'
+        return
+    dates = [d for d in dates if d]
+    day = max(dates) if dates else today
+    if stay is not None and day <= stay.start_date:
+        day = stay.start_date + timedelta(days=1)
+    if day > today:
+        plan.note = 'Already in the yard. Yardman has changes, but from a date after today: left out.'
+        return
+    plan.status, plan.move = 'update', {**move, 'day': day}
+    plan.note = f'Updated from {day:%d/%m/%Y}: ' + '; '.join(f'{what} {was} → {now}' for what, was, now in changes)
+
+
 def build(data, corrections=None):
     """The plan for the files' data and the person's corrections."""
     from .models import Horse, Location, Owner, RateType
@@ -721,8 +797,14 @@ def build(data, corrections=None):
     for owner in Owner.objects.all():
         owners_by_name.setdefault(owner.name.lower(), owner)
         owners_by_key.setdefault(owner_key(owner.name), []).append(owner)
+    matched = set()  # pks of horses in the yard that a horse in the file is
     horses_in_yard = {}
-    for horse in Horse.objects.prefetch_related('ownership_shares__owner'):
+    from django.db.models import Prefetch
+
+    from .models import Placement
+    open_stays = Prefetch('placements', to_attr='open_stays', queryset=Placement.objects.filter(
+        end_date__isnull=True).select_related('location', 'rate_type', 'owner'))
+    for horse in Horse.objects.prefetch_related('ownership_shares__owner', open_stays):
         horses_in_yard.setdefault(horse.name.lower(), []).append(horse)
     locations_in_yard = {
         (loc.site.lower(), loc.name.lower()): loc
@@ -802,20 +884,32 @@ def build(data, corrections=None):
 
         # In the yard already: the same name, and the same owner when the
         # file or the yard has two horses with that name.
-        same = horses_in_yard.get(horse['name'].lower(), [])
+        # One horse in the yard is the match of one horse in the file only.
+        same = [h for h in horses_in_yard.get(horse['name'].lower(), []) if h.pk not in matched]
         if same:
             file_owner_keys = {key for key, _p, _m in plan.owners}
             by_owner = [h for h in same
                         if {owner_key(s.owner.name) for s in h.ownership_shares.all()} & file_owner_keys]
             if by_owner or (len(same) == 1 and names_in_file[horse['name'].lower()] == 1):
-                plan.status, plan.note = 'in_yard', 'Already in the yard: left out.'
-                continue
+                plan.status, plan.note = 'in_yard', 'Already in the yard: no change.'
+                # Two with the same name and owner ("Luz" and "Luz - no
+                # passport"): the passport tells them apart.
+                candidates = by_owner or same
+                passport = horse.get('has_passport', True)
+                plan.existing = next((h for h in candidates if h.has_passport == passport), candidates[0])
+                matched.add(plan.existing.pk)
+                if keep is None or keep.get('gone'):
+                    plan.problems = []
+                    continue
 
         if keep is None:
             plan.problems.append(f'No keep in Yardman. The stay gets the rate "{NOT_KNOWN_RATE}" at £0.00.')
         elif not keep['away'] and not keep['rate']:
             plan.problems.append(f'No daily rate in "{keep["name"]}". It is £0.00: correct it below.')
         if keep and keep['away'] and away == AWAY_LEFT:
+            if plan.existing is not None:
+                plan.problems = []
+                continue
             plan.leaves = True
             continue
         rate = rate_for(keep)
@@ -838,13 +932,15 @@ def build(data, corrections=None):
         plan.start = start
         if horse.get('not_invoiced'):
             plan.problems.append('Yardman does not invoice this horse ("InvoiceHorse: No"). Check its rate.')
+        if plan.existing is not None:
+            _changes(plan, horse, owners, today, corrections.get('updates', True))
 
-    used_locations = {h.location for h in plans if h.status == 'new' and h.location}
+    used_locations = {h.location for h in plans if h.status in ('new', 'update') and h.location}
     locations = {raw: loc for raw, loc in locations.items()
                  if raw or (loc['site'], loc['name']) in used_locations}
     billed_from = parse_date(corrections.get('billed_from', '')) or default_billed_from(data)
     return Plan(plans, owners, locations, rates, list(data.get('notes', [])), away, billed_from,
-                parse_date(data.get('billed_until', '')))
+                parse_date(data.get('billed_until', '')), corrections.get('updates', True))
 
 
 # ---------------------------------------------------------------------------
@@ -868,7 +964,8 @@ def save(batch, *, user):
 
     plan = build(batch.data, batch.corrections)
     made = {'owners': [], 'horses': [], 'locations': [], 'rate_types': [], 'shares': [],
-            'placements': [], 'notes': [], 'to_check': []}
+            'placements': [], 'notes': [], 'to_check': [],
+            'moves': []}  # [new stay, the stay it closed or None, the share's owner before]
 
     owner_rows, location_rows, rate_rows = {}, {}, {}
 
@@ -947,6 +1044,23 @@ def save(batch, *, user):
             note = HorseNote.objects.create(horse=horse, text=text, created_by=user)
             made['notes'].append(note.pk)
 
+    # Horses in the yard: what changed in Yardman, as one move each.
+    from .services import PlacementService
+    for item in plan.updates:
+        horse = item.existing
+        before = horse.current_placement
+        new_stay = PlacementService.move_horse(
+            horse,
+            new_location=location_for(item.move['location']) if 'location' in item.move else before.location,
+            move_date=item.move['day'],
+            new_owner=owner_for(item.move['owner']) if 'owner' in item.move else None,
+            new_rate_type=rate_for(item.move['rate']) if 'rate' in item.move else None,
+            notes='Changed in Yardman',
+        )
+        share_owner_was = getattr(new_stay, 'share_owner_was', None)
+        made['moves'].append([new_stay.pk, before.pk if before else None,
+                              getattr(share_owner_was, 'pk', share_owner_was)])
+
     # Days before this date were billed in Yardman: invoices leave them out.
     from .models import BusinessSettings
     business = BusinessSettings.get_settings()
@@ -959,6 +1073,7 @@ def save(batch, *, user):
     batch.imported_at = timezone.now()
     batch.made = made
     batch.counts = {key: len(ids) for key, ids in made.items() if key not in ('to_check', 'billed_from', 'billed_from_before')}
+    batch.counts['updates'] = len(made['moves'])
     batch.data = {}
     batch.corrections = {}
     batch.save()
@@ -1026,7 +1141,27 @@ def undo(batch):
     from .models import Horse, HorseNote, Location, Owner, OwnershipShare, Placement, RateType
 
     made, own, kept = batch.made, _own_rows(batch), []
-    deleted = {'horses': 0, 'owners': 0, 'locations': 0, 'rate_types': 0}
+    deleted = {'horses': 0, 'owners': 0, 'locations': 0, 'rate_types': 0, 'moves': 0}
+    # The moves of horses that were in the yard: the stay before comes back,
+    # as the Undo of a move does it (only if nothing changed since).
+    from .services import PlacementService
+    for new_id, before_id, share_owner_was in reversed(made.get('moves', [])):
+        new_stay = Placement.objects.filter(pk=new_id).first()
+        if new_stay is None:
+            continue
+        if before_id is None:
+            # The horse had left the yard: the stay that brought it back goes.
+            if new_stay.end_date is None and not new_stay.invoice_items.exists():
+                new_stay.delete()
+                deleted['moves'] += 1
+            else:
+                kept.append(f'the stay of {new_stay.horse.name}')
+            continue
+        restored, failed, _gone = PlacementService.undo_move_group(
+            [new_id], destination_id=new_stay.location_id, move_date=new_stay.start_date,
+            share_owner_id=share_owner_was)
+        deleted['moves'] += len(restored)
+        kept.extend(f'the move of {horse.name}' for horse, _reason in failed)
     busy = _with_later_records(Horse, made.get('horses', []), own)
     busy_stays = _with_later_records(Placement, made.get('placements', []), own)
     horse_of_stay = dict(Placement.objects.filter(pk__in=busy_stays).values_list('pk', 'horse_id'))
