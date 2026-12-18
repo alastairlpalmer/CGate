@@ -95,14 +95,19 @@ def is_xlsx(raw: bytes) -> bool:
 
 
 def _xlsx_part(book, path):
-    import xml.etree.ElementTree as ET  # noqa: S405 - Python's expat refuses entity expansion attacks
+    import xml.etree.ElementTree as ET  # nosec B405
     try:
         info = book.getinfo(path)
     except KeyError:
         return None
     if info.file_size > _XLSX_MAX_XML:
         raise ImportError_('The Excel file is too large.')
-    return ET.fromstring(book.read(info))  # noqa: S314
+    xml = book.read(info)
+    # An Excel part never has a DOCTYPE. Refusing one refuses every entity
+    # attack (entity expansion, external entities) before the parser runs.
+    if b'<!DOCTYPE' in xml.upper() or b'<!ENTITY' in xml.upper():
+        raise ImportError_('The Excel file cannot be read.')
+    return ET.fromstring(xml)  # nosec B314
 
 
 def _xlsx_date_styles(book):

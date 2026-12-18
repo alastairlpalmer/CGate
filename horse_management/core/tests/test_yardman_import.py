@@ -747,3 +747,15 @@ class BackgroundTests(TestCase):
         response = self.client.get(reverse('yardman_import'))
         self.assertContains(response, 'stopped, nothing was saved: disk full')
         self.assertEqual(run_yardman_import(batch.pk, self.admin.pk), 'nothing')
+
+
+class ExcelSafetyTests(TestCase):
+
+    def test_an_entity_is_refused(self):
+        import io
+        import zipfile
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, 'w') as book:
+            book.writestr('xl/workbook.xml', '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><workbook>&a;</workbook>')
+        with self.assertRaises(y.ImportError_):
+            y.read_file('bomb.xlsx', buffer.getvalue())
