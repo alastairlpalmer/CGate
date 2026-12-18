@@ -137,16 +137,18 @@ USUAL_FIELDS = tuple(f'usual_{day}' for day in range(7))
 
 
 class StaffHoursForm(forms.ModelForm):
-    """The usual week, holiday and the 48-hour opt-out of one person
-    (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2; Full on Staff hours)."""
+    """Hourly or salary, the usual week, holiday and the 48-hour opt-out
+    of one person (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2; Full on
+    Staff hours). No rate, NI number or bank details: they stay in Xero."""
 
     class Meta:
         model = StaffMember
         fields = [
-            'irregular_hours', 'holiday_allowance', 'leave_year_start',
+            'pay_type', 'irregular_hours', 'holiday_allowance', 'leave_year_start',
             'opted_out_48h', 'opt_out_date', 'opt_out_file',
         ]
         widgets = {
+            'pay_type': forms.Select(attrs={'class': 'form-select'}),
             'irregular_hours': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
             'holiday_allowance': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.5', 'inputmode': 'decimal'}),
             'leave_year_start': forms.Select(attrs={'class': 'form-select'}),
@@ -169,7 +171,8 @@ class StaffHoursForm(forms.ModelForm):
                 }),
             )
         usual['usual_0'].help_text = 'Hours on a usual week. Empty: no work that day.'
-        self.fields = {**usual, **self.fields}
+        self.fields['pay_type'].choices = [('', 'Not given'), *StaffMember.PayType.choices]
+        self.fields = {'pay_type': self.fields.pop('pay_type'), **usual, **self.fields}
 
     def clean(self):
         data = super().clean()

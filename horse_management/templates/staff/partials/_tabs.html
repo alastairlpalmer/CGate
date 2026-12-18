@@ -1,19 +1,20 @@
 {% comment %}
-The People | Rota | Hours | Month switch at the top of the Staff pages
-(docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S2 and S3). People and Rota need
-Staff; Hours and Month need Staff hours and pay. Each pair is two tabs,
-so the switch shows for either.
-Usage: {% include 'staff/partials/_tabs.html' with staff_tab='hours' %}
+The This week | Payroll | People switch at the top of the Staff pages
+(owners and staff feedback, December 2026; was People | Rota | Hours |
+Month). This week comes first: it is the page the yard uses each day.
+It opens the hours sheet with Staff hours and pay, else the rota; the two
+are one tab, with a switch on the page (staff/partials/_week_switch.html).
+Payroll needs Staff hours and pay; People needs Staff.
+Usage: {% include 'staff/partials/_tabs.html' with staff_tab='week' %}
 {% endcomment %}
 {% if feature_access.staff.view or feature_access.staff_hours.view %}
 <nav class="finance-tabs" aria-label="Staff pages">
-    {% if feature_access.staff.view %}
-    <a href="{% url 'staff_list' %}" class="{% if staff_tab == 'people' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'people' %} aria-current="page"{% endif %}>People</a>
-    <a href="{% url 'staff_rota' %}" data-testid="rota-tab" class="{% if staff_tab == 'rota' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'rota' %} aria-current="page"{% endif %}>Rota</a>
-    {% endif %}
+    <a href="{% if feature_access.staff_hours.view %}{% url 'staff_hours' %}{% else %}{% url 'staff_rota' %}{% endif %}" data-testid="week-tab" class="{% if staff_tab == 'week' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'week' %} aria-current="page"{% endif %}>This week</a>
     {% if feature_access.staff_hours.view %}
-    <a href="{% url 'staff_hours' %}" data-testid="hours-tab" class="{% if staff_tab == 'hours' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'hours' %} aria-current="page"{% endif %}>Hours</a>
-    <a href="{% url 'staff_month' %}" data-testid="month-tab" class="{% if staff_tab == 'month' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'month' %} aria-current="page"{% endif %}>Month</a>
+    <a href="{% url 'staff_month' %}" data-testid="payroll-tab" class="{% if staff_tab == 'payroll' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'payroll' %} aria-current="page"{% endif %}>Payroll</a>
+    {% endif %}
+    {% if feature_access.staff.view %}
+    <a href="{% url 'staff_list' %}" data-testid="people-tab" class="{% if staff_tab == 'people' %}tab-underline-active{% else %}tab-underline-inactive{% endif %} min-w-[44px] justify-center px-1"{% if staff_tab == 'people' %} aria-current="page"{% endif %}>People</a>
     {% endif %}
 </nav>
 {% endif %}

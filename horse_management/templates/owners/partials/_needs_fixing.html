@@ -1,0 +1,6 @@
+{% comment %}
+Why an owner is in "Need fixing" on the owner list (owners feedback,
+December 2026): their email is not arriving, or they have no email.
+Context: owner.
+{% endcomment %}
+{% if owner.email_bounced_at %}<span class="badge-danger" data-testid="owner-fix-reason">Email not arriving</span>{% elif not owner.email and not owner.invoice_email and not owner.updates_email %}<span class="badge-warning" data-testid="owner-fix-reason">No email</span>{% endif %}

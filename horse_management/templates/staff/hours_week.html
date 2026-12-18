@@ -28,7 +28,7 @@ person at a time (?person=).
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">Hours</h1>
+            <h1 class="page-title">This week</h1>
             <p class="page-subtitle">{% if single %}{{ single.name }}: {% endif %}week of {{ first|date:"j M" }} to {{ last|date:"j M Y" }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -38,7 +38,9 @@ person at a time (?person=).
         </div>
     </div>
 
-    {% include 'staff/partials/_tabs.html' with staff_tab='hours' %}
+    {% include 'staff/partials/_tabs.html' with staff_tab='week' %}
+
+    {% include 'staff/partials/_week_switch.html' with week_view='hours' %}
 
     {% if single %}
     <p class="text-sm"><a href="{{ all_url }}" class="link tap-pad">&larr; Everyone</a></p>
@@ -98,7 +100,7 @@ person at a time (?person=).
             {% for row in rows %}
             <li class="list-card">
                 <div class="flex-1 min-w-0">
-                    <a href="?week={{ first|date:'Y-m-d' }}&person={{ row.person.pk }}" class="list-card-link"><span class="list-card-title">{{ row.person.name }}</span></a>
+                    <a href="?week={{ first|date:'Y-m-d' }}&person={{ row.person.pk }}" class="list-card-link"><span class="list-card-title">{{ row.person.name }}</span>{% if row.person.pay_type %} <span class="text-xs text-sage">({{ row.person.get_pay_type_display|lower }})</span>{% endif %}</a>
                     <div class="list-card-meta">{% if row.entered %}{{ row.total|hours }} hours{% elif can_edit %}Select to enter the week{% endif %}</div>
                     {% for warning in row.warnings %}<p class="mt-1 text-xs text-saddle">{{ warning.text }}</p>{% endfor %}
                 </div>
@@ -127,6 +129,7 @@ person at a time (?person=).
                             <td class="who">
                                 <input type="hidden" name="row-{{ row.person.pk }}" value="1">
                                 <a href="{{ row.url }}" class="link">{{ row.person.name }}</a>
+                                {% if row.person.pay_type %}<span class="block text-xs text-sage" data-testid="week-pay-type">{{ row.person.get_pay_type_display }}</span>{% endif %}
                                 {% for warning in row.warnings %}<p class="text-xs text-saddle week-warning" data-testid="hours-warning">{{ warning.text }}</p>{% endfor %}
                             </td>
                             {% for cell in row.cells %}
@@ -176,6 +179,6 @@ person at a time (?person=).
     </form>
     {% endif %}
 
-    <p class="text-sm"><a href="{{ month_url }}" class="link tap-pad">The month for payroll &rarr;</a></p>
+    <p class="text-sm"><a href="{{ month_url }}" class="link tap-pad">Payroll &rarr;</a></p>
 </div>
 {% endblock %}

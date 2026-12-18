@@ -109,7 +109,7 @@ def week(request):
     locked = list(MonthLock.objects.filter(month__in={hours.month_start(day) for day in days}).order_by('month'))
     return render(request, 'staff/hours_week.html', {
         'nav': 'staff',
-        'staff_tab': 'hours',
+        'staff_tab': 'week',
         'first': first,
         'last': last,
         'days': days,
@@ -138,10 +138,20 @@ def week(request):
 
 @feature_required('staff_hours', LEVEL_VIEW)
 def month(request):
-    """Hours for each person and each day of a month, with totals: the
-    page for payroll."""
+    """Payroll (owners and staff feedback, December 2026): for each
+    person, hourly or salary, the hours, holiday, sick days, the extras
+    the Office typed, and what changed. Full can save the extras and send
+    the month to payroll."""
     today = timezone.localdate()
     first = _month(request.GET.get('month'), hours.month_start(today))
+    can_edit = has_feature_access(request.user, 'staff_hours', LEVEL_FULL)
+    if request.method == 'POST':
+        if not can_edit:
+            return deny(request)
+        last = hours.next_month(first) - timedelta(days=1)
+        changed = hours.save_extras(first, list(hours.people_between(first, last)), request.POST)
+        messages.success(request, f'Extras saved. {changed} changed.' if changed else 'Extras saved. Nothing changed.')
+        return redirect(f"{reverse('staff_month')}?month={first:%Y-%m}")
     days, rows = hours.month_rows(first, today)
     for row in rows:
         row.url = _person_url(request.user, row.person)
@@ -150,12 +160,12 @@ def month(request):
     following = hours.next_month(first)
     return render(request, 'staff/hours_month.html', {
         'nav': 'staff',
-        'staff_tab': 'month',
+        'staff_tab': 'payroll',
         'first': first,
         'days': days,
         'rows': rows,
         'lock': lock,
-        'can_edit': has_feature_access(request.user, 'staff_hours', LEVEL_FULL),
+        'can_edit': can_edit,
         'total_hours': sum((row.hours for row in rows), Decimal('0')),
         'weeks_missing': sum(row.weeks_not_entered for row in rows),
         'people_missing': sum(1 for row in rows if row.weeks_not_entered),
@@ -191,7 +201,7 @@ def month_lock(request):
         messages.success(request, f'{first:%B %Y} is open again. Changes need no reason.')
     else:
         MonthLock.objects.get_or_create(month=first, defaults={'locked_by': request.user})
-        messages.success(request, f'{first:%B %Y} marked as sent to payroll. A change now needs a reason.')
+        messages.success(request, f'{first:%B %Y} sent to payroll. A change to its hours now needs a reason.')
     return redirect(f"{reverse('staff_month')}?month={first:%Y-%m}")
 
 
@@ -271,7 +281,7 @@ class HoursSettingsView(PopupFormMixin, FeatureAccessMixin, UpdateView):
     form_class = StaffHoursForm
     template_name = 'staff/hours_settings_form.html'
     popup_add_another = False
-    popup_main_fields = (*USUAL_FIELDS, 'irregular_hours', 'holiday_allowance')
+    popup_main_fields = ('pay_type', *USUAL_FIELDS, 'irregular_hours', 'holiday_allowance')
 
     def get_success_url(self):
         return _person_url(self.request.user, self.object) + '#hours'

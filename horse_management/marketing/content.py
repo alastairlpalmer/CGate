@@ -955,8 +955,8 @@ SCROLL_DEMOS = [
      'title': 'Staff and the rota',
      'line': 'Choose who is on each day. The hours start from the rota, and the month goes to payroll.',
      'caption': 'The rota: Josh Reed is on all day on Saturday, and the rota is saved. Hours: Start from the rota '
-                'fills the week, and Ella Hughes has a day of holiday on Friday. The week is saved. Month: the month '
-                'before is over, so it is marked as sent to payroll.',
+                'fills the week, and Ella Hughes has a day of holiday on Friday. The week is saved. Payroll: the month '
+                'before is over, so it is sent to payroll.',
      'steps': [
          {'at': .04, 'move': 'cell', 'cam': 'cell'},
          {'at': .09, 'click': True, 'on': ['picked']},

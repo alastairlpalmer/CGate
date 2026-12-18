@@ -4,15 +4,17 @@
 
 {% block content %}
 {% comment %}
-The people who work at the yard (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
-S1). View: names, jobs, phones and certificates. Logins and access are in
-Settings, Users.
+People: the people who work at the yard (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
+S1; the third Staff tab since the December 2026 feedback). View: name, job
+title, when they joined, phone, certificates and whether they have a log
+in; Pay (hourly or salary) only with Staff hours and pay. Select a name for
+the details. Logins and access are in Settings, Users.
 {% endcomment %}
 <div class="space-y-4">
 
     <div class="page-header">
         <div>
-            <h1 class="page-title">Staff</h1>
+            <h1 class="page-title">People</h1>
             <p class="page-subtitle">{% if showing_leavers %}People who left. Their records are kept for 6 years.{% elif certificates_due %}People with a certificate that expired or expires within 30 days.{% else %}The people who work at the yard, with their phone and certificates.{% endif %}</p>
         </div>
         {% if feature_access.staff.full and not showing_leavers %}
@@ -39,7 +41,7 @@ Settings, Users.
                     <a href="{% url 'staff_detail' person.pk %}" class="list-card-link">
                         <span class="list-card-title text-base">{{ person.name }}</span>
                     </a>
-                    <div class="list-card-meta">{{ person.job_title|default:"No job given" }}{% if person.sites %} &middot; {{ person.sites|join:", " }}{% endif %}</div>
+                    <div class="list-card-meta">{{ person.job_title|default:"No job given" }}{% if person.sites %} &middot; {{ person.sites|join:", " }}{% endif %}{% if person.start_date %} &middot; joined {{ person.start_date|date:"M Y" }}{% endif %}{% if feature_access.staff_hours.view and person.pay_type %} &middot; {{ person.get_pay_type_display|lower }}{% endif %}</div>
                     <div class="mt-1">{% include 'staff/partials/_certificate_state.html' %}</div>
                 </div>
                 {% if person.phone %}
@@ -59,11 +61,13 @@ Settings, Users.
                 <thead>
                     <tr>
                         <th>Name</th>
-                        <th>Job</th>
+                        <th>Job title</th>
                         {% if any_sites %}<th>Works at</th>{% endif %}
+                        <th>Joined</th>
                         <th>Phone</th>
+                        {% if feature_access.staff_hours.view %}<th>Pay</th>{% endif %}
                         <th>Certificates</th>
-                        <th>Login</th>
+                        <th>Log in</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -72,7 +76,9 @@ Settings, Users.
                         <td><a href="{% url 'staff_detail' person.pk %}" class="link font-medium tap-pad">{{ person.name }}</a></td>
                         <td class="text-charcoal-light">{{ person.job_title }}</td>
                         {% if any_sites %}<td class="text-charcoal-light">{{ person.sites|join:", " }}</td>{% endif %}
+                        <td class="text-charcoal-light whitespace-nowrap" data-testid="staff-joined">{% if person.start_date %}{{ person.start_date|date:"M Y" }}{% endif %}</td>
                         <td>{% if person.phone %}<a href="tel:{{ person.phone }}" class="hover:text-forest">{{ person.phone }}</a>{% endif %}</td>
+                        {% if feature_access.staff_hours.view %}<td class="text-charcoal-light" data-testid="staff-pay">{{ person.get_pay_type_display }}</td>{% endif %}
                         <td>{% include 'staff/partials/_certificate_state.html' %}</td>
                         <td class="text-charcoal-light">{% if person.user_id %}Yes{% else %}No{% endif %}</td>
                     </tr>

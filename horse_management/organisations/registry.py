@@ -120,6 +120,7 @@ MODEL_GROUPS = {
     'staff.DayMark': YARD_DATA,
     'staff.EnteredWeek': YARD_DATA,
     'staff.MonthLock': YARD_DATA,
+    'staff.MonthNote': YARD_DATA,
     'staff.Shift': YARD_DATA,
     'staff.StaffMember': YARD_DATA,
     'staff.WorkDay': YARD_DATA,

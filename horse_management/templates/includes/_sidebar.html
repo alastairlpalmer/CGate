@@ -204,7 +204,7 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                        class="{% if nav == 'charges' %}nav-link-active{% else %}nav-link{% endif %}" title="Charges"><span class="sidebar-label">Charges</span></a>
                     {% endif %}
                     {% if feature_access.staff.view or feature_access.staff_hours.view %}
-                    <a href="{% if feature_access.staff.view %}{% url 'staff_list' %}{% else %}{% url 'staff_hours' %}{% endif %}" data-nav="staff"
+                    <a href="{% if feature_access.staff_hours.view %}{% url 'staff_hours' %}{% else %}{% url 'staff_rota' %}{% endif %}" data-nav="staff"
                        class="{% if nav == 'staff' %}nav-link-active{% else %}nav-link{% endif %}" title="Staff"><span class="sidebar-label">Staff</span></a>
                     {% endif %}
                 </div>

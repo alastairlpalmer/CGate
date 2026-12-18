@@ -28,6 +28,10 @@ calculate pay.
 
     <dl class="divide-y divide-light-sage text-sm">
         <div class="flex justify-between gap-4 px-4 py-3">
+            <dt class="text-sage">Pay</dt>
+            <dd class="text-right" data-testid="pay-type">{% if person.pay_type %}{{ person.get_pay_type_display }}{% else %}<span class="text-sage">Not given</span>{% endif %} <span class="block text-xs text-sage">The rate, NI number and bank details stay in Xero.</span></dd>
+        </div>
+        <div class="flex justify-between gap-4 px-4 py-3">
             <dt class="text-sage">Usual week</dt>
             <dd class="text-right" data-testid="usual-week">{% if hours_usual %}{{ hours_usual }}{% else %}<span class="text-sage">None. The week sheet starts empty.</span>{% endif %}</dd>
         </div>
