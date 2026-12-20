@@ -2,8 +2,8 @@ import Capacitor
 import UIKit
 import WebKit
 
-/// The app's one screen: Capacitor's web view, with five additions
-/// (docs/TESTFLIGHT_PLAN.md, section 4.3).
+/// The app's one screen: Capacitor's web view, with seven additions
+/// (docs/TESTFLIGHT_PLAN.md, section 4.3; docs/TESTFLIGHT_READINESS_REVIEW.md).
 ///
 /// 1. `CgateApp/<version>` at the end of the user agent, so the web app
 ///    knows that it runs in the app (item N4). It shows or hides parts of
@@ -15,6 +15,11 @@ import WebKit
 /// 4. A swipe from the left edge goes back one page, as in Safari.
 /// 5. A link to the web app that the person taps outside the app, for
 ///    example in an email, opens its page here (item N10, `openLink`).
+/// 6. No link preview on a long press: its "Open in Safari" goes to Safari,
+///    which does not have the app's sign-in (review item R5).
+/// 7. The start picture stays until the first page has loaded
+///    (`LaunchCover` in App.swift, review item R2). `WebViewGuard` takes it
+///    away; this is the limit if no page loads.
 final class CgateBridgeViewController: CAPBridgeViewController {
     /// The web view holds its delegates weakly, so this holds the guard.
     private var guardian: WebViewGuard?
@@ -35,8 +40,13 @@ final class CgateBridgeViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(CgateAuthPlugin())
 
+        DispatchQueue.main.asyncAfter(deadline: .now() + LaunchCover.longest) {
+            LaunchCover.shared.hide()
+        }
+
         guard let webView = webView, let bridge = bridge else { return }
         webView.allowsBackForwardNavigationGestures = true
+        webView.allowsLinkPreview = false
         // Capacitor's one handler is both delegates (CAPBridgeViewController).
         if let capacitor = webView.navigationDelegate as? WebViewDelegationHandler,
            webView.uiDelegate === capacitor {

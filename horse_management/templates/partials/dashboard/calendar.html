@@ -93,13 +93,18 @@ wider screen always shows the month.
                 </li>
                 {% endfor %}
             </ul>
-            {% else %}
+            {% elif upcoming.week|length > 1 %}
             <p class="week-empty">Nothing is due today.</p>
             {% endif %}
         </div>
         {% endfor %}
         {% if upcoming.week|length == 1 %}
-        <p class="week-empty border-t border-light-sage pt-3">Nothing {% if upcoming.week.0.lines %}else {% endif %}is due in the next 7 days.</p>
+        {% if upcoming.week.0.lines %}
+        <p class="week-empty border-t border-light-sage pt-3">Nothing else is due in the next 7 days.</p>
+        {% else %}
+        {# One line, not "Nothing is due today." and then the same for the week. #}
+        <p class="week-empty">Nothing is due today or in the next 7 days.</p>
+        {% endif %}
         {% endif %}
     </section>
 

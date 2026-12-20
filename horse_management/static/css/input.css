@@ -472,6 +472,16 @@
     .show-chip-count { @apply inline-flex items-center justify-center min-w-[20px] px-1.5 h-5 text-[11px] font-semibold tabular-nums rounded-full bg-light-sage text-sage; }
     .show-chip.is-active .show-chip-count { @apply bg-forest/15 text-forest; }
 
+    /* The app's own controls act like an app's, not like a page's: a long
+       press does not select their text or open the link menu (iPhone app
+       review, docs/TESTFLIGHT_READINESS_REVIEW.md, R5). The page's text and
+       links stay as they are. */
+    .tab-bar-item, .sheet-nav-item, .sheet-nav-item-active, .app-bar a, .app-bar button {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
     /* Mobile Bottom Tab Bar — same language as the desktop sidebar: the
        active tab's icon sits in a soft tile (light fill + hairline ring). */
     .tab-bar-item {

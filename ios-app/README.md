@@ -1,12 +1,14 @@
-# C-Gate for iPhone
+# EquiTab for iPhone
 
 This folder is the iPhone app. It is a thin native shell (Capacitor 9)
-that opens the C-Gate web app. The pages come from the server, so a
+that opens the EquiTab web app. The pages come from the server, so a
 change to the web app reaches the app at once. Only a change in this
 folder needs a new build.
 
 The plan and the reasons are in
-[`docs/TESTFLIGHT_PLAN.md`](../docs/TESTFLIGHT_PLAN.md).
+[`docs/TESTFLIGHT_PLAN.md`](../docs/TESTFLIGHT_PLAN.md). The review
+before the first build is in
+[`docs/TESTFLIGHT_READINESS_REVIEW.md`](../docs/TESTFLIGHT_READINESS_REVIEW.md).
 
 ## What the app adds to the web app
 
@@ -18,8 +20,11 @@ The plan and the reasons are in
 | "No signal" page | Shows when a page cannot load because there is no connection. A form that cannot go stays on the page, with a message. | `ios/App/App/WebViewGuard.swift`, `www/no-signal.html` |
 | New-tab links | A new-tab link to a page of the web app (an invoice PDF, a document) opens in the app. A link to another site opens in Safari. | `ios/App/App/WebViewGuard.swift` |
 | Back swipe | A swipe from the left edge goes back one page. | `ios/App/App/CgateBridgeViewController.swift` |
+| Files | A file that the web app sends to be saved (a CSV, a ZIP, a PDF to download) opens the share sheet: Save to Files, Mail, AirDrop. The page stays where it was. | `ios/App/App/WebViewGuard.swift` |
+| Start picture | The start picture stays until the first page has loaded (8 seconds at most), so there is no empty screen between. | `ios/App/App/App.swift` (`LaunchCover`), `ios/App/App/WebViewGuard.swift` |
+| Long press | A long press on a link shows no Safari preview (Safari does not have the app's sign-in). | `ios/App/App/CgateBridgeViewController.swift` |
 | Notifications | Notifications through Apple, in place of the web app's notifications (web push does not work in the app). The person turns them on in **Profile → Notifications**. A tap opens the page of the notification. | `@capacitor/push-notifications`, `ios/App/App/AppDelegate.swift`, `ios/App/App/App.entitlements`; the server: `horse_management/notifications/apns.py` |
-| Email links | A link to C-Gate in an email (an invitation, a password reset, a task) opens the page in the app, not in Safari. Public pages, owners' pages and the Google and Xero sign-in pages stay in Safari. | `ios/App/App/App.entitlements`, `ios/App/App/CgateBridgeViewController.swift`; the server: `/.well-known/apple-app-site-association` (`horse_management/core/views/well_known.py`) |
+| Email links | A link to EquiTab in an email (an invitation, a password reset, a task) opens the page in the app, not in Safari. Public pages, owners' pages and the Google and Xero sign-in pages stay in Safari. | `ios/App/App/App.entitlements`, `ios/App/App/CgateBridgeViewController.swift`; the server: `/.well-known/apple-app-site-association` (`horse_management/core/views/well_known.py`) |
 | Saved passwords | On the sign-in page, iOS offers the passwords saved for `c-gate.app` (Passwords, iCloud Keychain). | `ios/App/App/App.entitlements` and the same file on the server |
 | Permissions | The texts that iOS shows before the camera, the photos, the location and the microphone. | `ios/App/App/Info.plist` |
 | Icon and start picture | The horseshoe icon of the web app. | `scripts/make_images.py` |
@@ -64,7 +69,7 @@ Do this first. It shows that the project opens and runs.
    ```
 
 4. At the top of Xcode, choose an iPhone simulator (for example
-   **iPhone 17**). Press **⌘R**. The simulator starts and C-Gate opens.
+   **iPhone 17**). Press **⌘R**. The simulator starts and EquiTab opens.
 
 ## The first build for TestFlight
 
@@ -73,7 +78,7 @@ Do this first. It shows that the project opens and runs.
 1. On <https://developer.apple.com/account>, open **Certificates, IDs &
    Profiles → Identifiers**. Click **+**. Choose **App IDs**, then
    **App**.
-   - Description: `C-Gate`
+   - Description: `EquiTab`
    - Bundle ID: **Explicit**, `app.cgate.yard`
    - Capabilities: tick **Associated Domains**, **Push
      Notifications** and **Sign in with Apple** (choose **Enable as a
@@ -84,9 +89,9 @@ Do this first. It shows that the project opens and runs.
 2. On <https://appstoreconnect.apple.com>, open **Apps**. Click **+**, then
    **New App**.
    - Platforms: **iOS**
-   - Name: `C-Gate`. If Apple says that the name is used, add a word
-     (for example `C-Gate Yard`). The name under the icon on the phone
-     stays "C-Gate".
+   - Name: `EquiTab`. If Apple says that the name is used, add a word
+     (for example `EquiTab Yard`). The name under the icon on the phone
+     stays "EquiTab".
    - Primary language: **English (U.K.)**
    - Bundle ID: `app.cgate.yard`
    - SKU: `cgate-ios`
@@ -111,7 +116,7 @@ or in a chat (Claude included).
 
 1. On <https://developer.apple.com/account>, open **Certificates, IDs &
    Profiles → Keys**. Click **+**.
-   - Key name: `C-Gate notifications`
+   - Key name: `EquiTab notifications`
    - Tick **Apple Push Notifications service (APNs)**. If Apple asks for
      an environment, choose **Sandbox & Production**.
    - Click **Continue**, then **Register**.
@@ -146,7 +151,7 @@ that the build opens (staging), and take it away after the test.
 
 ### One time: email links
 
-A link to C-Gate in an email opens the app, when the app is on the
+A link to EquiTab in an email opens the app, when the app is on the
 phone. Apple asks the site which app may open its links: the server
 answers with a file that names the app.
 
@@ -166,7 +171,7 @@ answers with a file that names the app.
    Apple can take a day to see it.
 
 To open one link in Safari: touch and hold the link. The menu has a
-choice for Safari and a choice for C-Gate. iOS can remember the choice
+choice for Safari and a choice for EquiTab. iOS can remember the choice
 for the site: to change it, touch and hold a link again.
 
 ### Each build
@@ -214,7 +219,7 @@ for the site: to change it, touch and hold a link again.
    the **Marketing** role. Of the roles that TestFlight accepts for
    internal testers, it gives the least access. They get an email: they
    must accept it.
-2. Open **Apps → C-Gate → TestFlight**. Under **Internal Testing**, click
+2. Open **Apps → EquiTab → TestFlight**. Under **Internal Testing**, click
    **+**, make a group named `Staff`, and add the people.
 3. Each person installs **TestFlight** from the App Store, then opens the
    invitation email on the iPhone.
@@ -232,7 +237,7 @@ Review). The reviewer signs in to the live platform.
 1. Do wave 3 first (`docs/MULTI_YARD_GO_LIVE.md`, part 5).
 2. Make the reviewer login, and put it in App Store Connect
    (`docs/MULTI_YARD_GO_LIVE.md`, part 8).
-3. Open **Apps → C-Gate → TestFlight**. Under **External Testing**,
+3. Open **Apps → EquiTab → TestFlight**. Under **External Testing**,
    click **+**, make a group (for example the farm's name), and add the
    build. Apple reviews it, often in 1 to 2 days.
 4. When Apple says yes: add the testers' emails, or turn on the public
