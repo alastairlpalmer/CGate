@@ -25,13 +25,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>C-Gate uses the camera when you take a photo for a record, for example of a horse or a document.</string>
+	<string>EquiTab uses the camera when you take a photo for a record, for example of a horse or a document.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>C-Gate uses your location to show where you are on the yard map and which places are near you.</string>
+	<string>EquiTab uses your location to show where you are on the yard map and which places are near you.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>C-Gate uses the microphone when you record a voice note in C-vet.</string>
+	<string>EquiTab uses the microphone when you record a voice note in C-vet.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>C-Gate opens your photos when you choose a photo for a record, for example of a horse or a document.</string>
+	<string>EquiTab opens your photos when you choose a photo for a record, for example of a horse or a document.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -41,7 +41,7 @@
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
-		<string>armv7</string>
+		<string>arm64</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

@@ -1,4 +1,5 @@
-<p class="help-lead">You can put EquiTab on your phone or tablet as an app. It opens from an icon, on the full screen. It is the same EquiTab, with the same sign-in.</p>
+{% if native_app %}<p class="help-note" data-testid="in-app-note">You have the EquiTab app for iPhone open now, so you do not need these steps. They are for a phone or a tablet that does not have the app. To get notifications in the app, see <a href="{% url 'help_article' 'notifications' %}#phone">Get notifications on your phone</a>.</p>
+{% endif %}<p class="help-lead">You can put EquiTab on your phone or tablet as an app. It opens from an icon, on the full screen. It is the same EquiTab, with the same sign-in.</p>
 
 <h2 id="iphone">Install on an iPhone or iPad</h2>
 <ol class="help-steps">

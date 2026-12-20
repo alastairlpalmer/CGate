@@ -50,14 +50,14 @@
 <h2 id="phone">Get notifications on your phone</h2>
 <p>Your phone can show a notification when EquiTab is closed. Do these steps one time on each phone or computer that you use.</p>
 <ol class="help-steps">
-    <li>On an iPhone or iPad, first put EquiTab on the Home Screen and open it from its icon: see <a href="{% url 'help_article' 'install-the-app' %}">Install EquiTab on your phone</a>. An iPhone needs iOS 16.4 or later.</li>
+    {% if not native_app %}<li>On an iPhone or iPad, first put EquiTab on the Home Screen and open it from its icon: see <a href="{% url 'help_article' 'install-the-app' %}">Install EquiTab on your phone</a>. An iPhone needs iOS 16.4 or later.</li>{% endif %}
     <li>Open <strong>Your profile</strong> and select <strong>Notifications</strong>.</li>
     <li>Select <strong>Turn on notifications</strong>.</li>
     <li>When the phone asks, select <strong>Allow</strong>.</li>
     <li>Select <strong>Send a test</strong>. A notification comes in a few seconds.</li>
 </ol>
 <p>Your phone gets the topics that you select in the <strong>Phone</strong> column. At the start, that is all of <strong>Work to do</strong> and none of <strong>When something happens</strong>.</p>
-<p>The number on the icon of the app is the number of notifications that you have not read. Some phones do not show a number.</p>
+{% if not native_app %}<p>The number on the icon of the app is the number of notifications that you have not read. Some phones do not show a number.</p>{% endif %}
 <p class="help-note">When you sign out, EquiTab stops the notifications to that phone. After you sign in again, select <strong>Turn on notifications</strong> again. The list below the button shows each device that gets notifications. Select <strong>Remove</strong> to stop one, for example a phone that you lost.</p>
 
 <h2 id="phone-times">Choose when your phone gets them</h2>
@@ -88,7 +88,7 @@
     <dt>The page says that notifications are blocked. What do I do?</dt>
     <dd>You, or the phone, said no to notifications for EquiTab. Open the settings of the phone, find EquiTab (or the browser), and allow notifications. Then open the page again.</dd>
     <dt>I do not see <strong>Turn on notifications</strong> on my iPhone. Why?</dt>
-    <dd>An iPhone gives notifications only to an app on the Home Screen. Put EquiTab on the Home Screen and open it from its icon. The iPhone must have iOS 16.4 or later.</dd>
+    {% if native_app %}<dd>If <strong>Notifications</strong> in your profile says that notifications to the phone do not work in this app yet, EquiTab cannot send them to the app at the moment. Tell your yard's administrator.</dd>{% else %}<dd>An iPhone gives notifications only to an app on the Home Screen. Put EquiTab on the Home Screen and open it from its icon. The iPhone must have iOS 16.4 or later.</dd>{% endif %}
     <dt>The summary did not come this morning. Why?</dt>
     <dd>There is no summary on a day with no work in the topics that you selected. If you selected <strong>only on a day with overdue work</strong>, there is none when nothing is overdue.</dd>
     <dt>Some work does not show in Needs action. Why?</dt>

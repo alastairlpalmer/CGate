@@ -641,8 +641,21 @@ class PhoneDashboardTests(TestCase):
 
     def test_an_empty_week_says_so(self):
         week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
+        # One line, not one for today and one more for the week.
+        self.assertIn('Nothing is due today or in the next 7 days.', week)
+        self.assertNotIn('Nothing is due today.', week)
+
+    def test_a_busy_today_and_an_empty_week(self):
+        self.horse('Ace', due=0)
+        week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Nothing else is due in the next 7 days.', week)
+        self.assertNotIn('Nothing is due today', week)
+
+    def test_an_empty_today_and_a_busy_week(self):
+        self.horse('Ace', due=3)
+        week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
         self.assertIn('Nothing is due today.', week)
-        self.assertIn('Nothing is due in the next 7 days.', week)
+        self.assertNotIn('in the next 7 days', week)
 
     def test_a_card_asked_for_from_the_grid_opens_as_the_grid(self):
         url = reverse('dashboard_calendar')

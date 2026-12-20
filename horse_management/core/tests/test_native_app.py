@@ -7,6 +7,11 @@ the install card (N4) and the Xero sign-in (N9). The person's phone
 choices are kept for their other devices.
 """
 
+import plistlib
+from pathlib import Path
+from unittest import skipUnless
+
+from django.conf import settings
 from django.contrib.messages import get_messages
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -163,3 +168,47 @@ class XeroTests(AppTestCase):
         response = self.get(reverse('xero_connect'), SAFARI)
         self.assertEqual(response.status_code, 302)
         self.assertNotEqual(response['Location'], reverse('app_settings'))
+
+
+class HelpInTheAppTests(AppTestCase):
+    """Review item R6: Help does not tell a person in the app to add
+    EquiTab to the Home Screen (docs/TESTFLIGHT_READINESS_REVIEW.md)."""
+
+    def test_install_says_that_the_app_is_open(self):
+        url = reverse('help_article', args=['install-the-app'])
+        self.assertContains(self.get(url, APP), 'data-testid="in-app-note"')
+        self.assertNotContains(self.get(url, SAFARI), 'data-testid="in-app-note"')
+
+    def test_notifications_have_no_home_screen_step_in_the_app(self):
+        url = reverse('help_article', args=['notifications'])
+        step = 'first put EquiTab on the Home Screen'
+        app = self.get(url, APP)
+        self.assertNotContains(app, step)
+        self.assertNotContains(app, 'An iPhone gives notifications only to an app on the Home Screen')
+        self.assertNotContains(app, 'The number on the icon of the app')
+        self.assertContains(app, 'Tell your yard')
+        self.assertContains(self.get(url, SAFARI), step)
+
+
+IOS_APP = Path(settings.BASE_DIR).parent / 'ios-app'
+
+
+@skipUnless(IOS_APP.is_dir(), 'ios-app/ is not in this checkout')
+class ShellSettingsTests(SimpleTestCase):
+    """Review items R3 and R4: what iOS and Apple read in Info.plist."""
+
+    def setUp(self):
+        with open(IOS_APP / 'ios' / 'App' / 'App' / 'Info.plist', 'rb') as f:
+            self.plist = plistlib.load(f)
+
+    def test_the_permission_texts_use_the_name_of_the_app(self):
+        name = self.plist['CFBundleDisplayName']
+        self.assertEqual(name, 'EquiTab')
+        for key in ('NSCameraUsageDescription', 'NSLocationWhenInUseUsageDescription',
+                    'NSMicrophoneUsageDescription', 'NSPhotoLibraryUsageDescription'):
+            with self.subTest(key=key):
+                self.assertTrue(self.plist[key].startswith(f'{name} '), self.plist[key])
+                self.assertNotIn('C-Gate', self.plist[key])
+
+    def test_every_phone_of_ios_16_is_arm64(self):
+        self.assertEqual(self.plist['UIRequiredDeviceCapabilities'], ['arm64'])
