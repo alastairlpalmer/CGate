@@ -212,7 +212,7 @@ OWNER_VIEW = {
 # the whole product. It has two parts: the yard app (the software that runs
 # the yard and the office) and Finance (the platform and team for owner
 # bills, payments, Xero, the books, VAT, payroll and tax). Its brand pack:
-# docs/EQUITAB_BRAND.md. The Cgate brand files stay in static/brand, not
+# docs/EQUITAB_BRAND.md. The EquiTab brand files stay in static/brand, not
 # shown for now. "parts" names each part where the site shows the logo over
 # it (templates/marketing/_equitab.html).
 EQUITAB = {'name': 'EquiTab',
@@ -221,7 +221,7 @@ EQUITAB = {'name': 'EquiTab',
 # (FEATURE_TILES "equitab"), on Deep Teal: teal stays in EquiTab's branding,
 # with its Racing Green, Lime and Mint on it (your request of 17 December
 # 2026).
-EQUITAB_TINT = '#1E4A4C'
+EQUITAB_TINT = '#1C4A4A'
 
 # Feature tiles (your request of 15 December 2026: tiles that fold over each
 # other, as on notion.com; a tile opens a quick demo that starts from the full
@@ -238,7 +238,7 @@ EQUITAB_TINT = '#1E4A4C'
 # of the demo's photo, 720 pixels wide and lighter to load (16 December 2026).
 FEATURE_TILES = {
     'horses': {'title': 'Horses', 'line': 'Each horse\'s records in one place.', 'parts': [('horses', 'Horses')],
-               'photo': 'marketing/tiles/bg/horse.webp', 'tint': '#1E4A4C', 'card': 'marketing/tiles/horses.webp'},
+               'photo': 'marketing/tiles/bg/horse.webp', 'tint': '#1C4A4A', 'card': 'marketing/tiles/horses.webp'},
     'locations': {'title': 'Stables and fields', 'line': 'See where every horse is.',
                   'parts': [('locations', 'Stables and fields')], 'photo': 'marketing/tiles/bg/map-yard.webp',
                   'tint': '#2F6B4F', 'card': 'marketing/tiles/locations.webp'},
@@ -291,6 +291,25 @@ FEATURE_TILES = {
                  'photo': 'marketing/tiles/bg/horse-tall.webp', 'tint': '#55534C'},
     'breeding': {'title': 'Breeding', 'line': 'Coming soon.', 'soon': True, 'poster': 'marketing/videos/breeding.jpg',
                  'photo': 'marketing/tiles/bg/horse-bay.webp', 'tint': '#55534C'},
+}
+
+# Home, between the tiles and "In the yard, on your phone" (your request of
+# 18 December 2026): live numbers from every yard on EquiTab
+# (marketing/stats.live_stats), to show that EquiTab is real and growing,
+# then a short newsletter form (views.newsletter). No yard is named.
+LIVE = {
+    'heading': 'Live across EquiTab',
+    'growing': 'EquiTab is growing quickly.',
+    'source': 'Counted from every yard on EquiTab. Updated every hour.',
+    'news_title': 'Get EquiTab news',
+    'news_line': 'Updates by email. Stop at any time.',
+    'news_button': 'Subscribe',
+    # The line after a send (views.newsletter: ?news=…).
+    'said': {
+        'thanks': 'Thank you. You are on the list.',
+        'invalid': 'Enter an email address like name@example.com.',
+        'busy': 'Too many tries from this address. Try again in an hour.',
+    },
 }
 
 # "See each part working" on Home (your request of 15 December 2026): the main
@@ -434,14 +453,14 @@ MOBILE = {
     'lead': 'Add a charge or record a job where it happens. The office checks it, and it goes on the owner\'s '
             'next invoice.',
     'points': [
-        ('invoicing', 'Add charges on the move',
-         'Pick a service from your price list and send it. When the office approves it, it is on the owner\'s '
-         'next invoice.'),
-        ('health', 'Record jobs as you do them',
-         'Vaccinations, farrier and vet visits, worming and egg counts, from the horse.'),
-        ('phone', 'An app on your home screen',
-         'Install EquiTab on an iPhone or Android phone. It opens on the full screen, and it can tell you the work '
-         'due today.'),
+        # One short line each (your request of 18 December 2026).
+        ('invoicing', 'Add charges on the move', 'Pick a service and send it to the office.'),
+        ('health', 'Record jobs as you do them', 'Vaccinations, farrier, vet, worming and egg counts.'),
+        ('phone', 'An app on your home screen', 'On iPhone and Android, with the work due today.'),
+        ('chat', 'Add notes to a horse', 'Write it at the stable door. The team sees it.'),
+        ('bell', 'Get notifications in real time', 'Horse moves, charges to approve, invoices paid.'),
+        ('percent', 'Split charges, quicker', 'Between co-owners, or across a field, in a few taps.'),
+        ('receipt', 'Log receipts on the move', 'Take a photo. It goes to the office with the cost.'),
     ],
     # The list of horses on the phone: name, about, owner, where, the colour of the round picture.
     'rows': [

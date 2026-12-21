@@ -1,0 +1,6 @@
+{% comment %}Small lines under the reason of a vet visit: the reason for the
+Coggins test, the dental notes and the bandaging and dressings used.
+Context: v (VetVisit).{% endcomment %}
+{% if v.coggins_reason %}<span class="block text-xs text-sage" data-testid="visit-coggins-reason">Coggins: {{ v.coggins_reason|truncatewords:12 }}</span>{% endif %}
+{% if v.dental_notes %}<span class="block text-xs text-sage" data-testid="visit-dental-notes">Dental: {{ v.dental_notes|truncatewords:12 }}</span>{% endif %}
+{% with lines=v.supply_lines %}{% if lines %}<span class="block text-xs text-sage" data-testid="visit-supplies">Used: {% for name, count in lines %}{{ count }} &times; {{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% endwith %}

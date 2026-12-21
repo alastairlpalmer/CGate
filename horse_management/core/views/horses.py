@@ -175,7 +175,9 @@ HORSE_SORT_LABELS = {
     '-age': 'Age: oldest first',
     'sex': 'Gender',
     'owner': 'Owner A–Z',
+    '-owner': 'Owner Z–A',
     'location': 'Location A–Z',
+    '-location': 'Location Z–A',
     '-arrived': 'Recently arrived',
     '-departed': 'Departed: newest first',
     'departed': 'Departed: earliest first',
@@ -184,15 +186,28 @@ HORSE_SORT_LABELS = {
 # Keyed by sort context: the grouping on the Active tab, or the tab name
 # when that tab shows one flat list.
 HORSE_SORT_OPTIONS = {
-    'all': ('name', '-name', 'age', '-age', 'sex', 'owner', 'location',
-            '-arrived'),
-    'site': ('name', '-name', 'age', '-age', 'sex', 'owner', 'location',
-             '-arrived'),
-    'location': ('name', '-name', 'age', '-age', 'sex', 'owner', '-arrived'),
-    'owner': ('name', '-name', 'age', '-age', 'sex', 'location', '-arrived'),
+    'all': ('name', '-name', 'age', '-age', 'sex', 'owner', '-owner',
+            'location', '-location', '-arrived'),
+    'site': ('name', '-name', 'age', '-age', 'sex', 'owner', '-owner',
+             'location', '-location', '-arrived'),
+    'location': ('name', '-name', 'age', '-age', 'sex', 'owner', '-owner',
+                 '-arrived'),
+    'owner': ('name', '-name', 'age', '-age', 'sex', 'location', '-location',
+              '-arrived'),
     'departed': ('name', '-name', 'age', '-age', 'sex', '-departed',
                  'departed'),
-    'search': ('name', '-name', 'age', '-age', 'sex', 'owner', 'location'),
+    'search': ('name', '-name', 'age', '-age', 'sex', 'owner', '-owner',
+               'location', '-location'),
+}
+
+# The column headers sort the list in one click (December 2026): a click
+# on a header sorts by that column A–Z, and a second click turns it to
+# Z–A. Each header names the pair of sort keys it switches between; a
+# header whose keys the current list does not offer stays plain text.
+COLUMN_SORTS = {
+    'name': ('name', '-name'),
+    'owner': ('owner', '-owner'),
+    'location': ('location', '-location'),
 }
 
 GROUP_SORT_LABELS = {
@@ -346,7 +361,7 @@ def _usage_strip(totals):
         {
             'value': value,
             'label': labels[value],
-            'color': USAGE_COLORS.get(value, '#6A8984'),
+            'color': USAGE_COLORS.get(value, '#6E9A8B'),
             'days': days,
             'pct': round(days / tracked * 100, 1),
         }
@@ -734,6 +749,31 @@ class HorseListView(FeatureAccessMixin, ListView):
             queryset = annotate_turnout(annotate_stable(queryset))
         return queryset.order_by('name')
 
+    def _column_sorts(self):
+        """One entry per sortable column header, keyed by column.
+
+        ``next`` is the sort a click asks for: A–Z, or Z–A when the list
+        is already A–Z on that column. ``direction`` is 'asc' or 'desc'
+        on the column the list is sorted by, and '' on the others.
+        """
+        offered = HORSE_SORT_OPTIONS[self.sort_context]
+        columns = {}
+        for column, (asc, desc) in COLUMN_SORTS.items():
+            if asc not in offered or desc not in offered:
+                continue
+            if self.sort == asc:
+                direction, next_sort = 'asc', desc
+            elif self.sort == desc:
+                direction, next_sort = 'desc', asc
+            else:
+                direction, next_sort = '', asc
+            columns[column] = {
+                'next': next_sort,
+                'direction': direction,
+                'label': HORSE_SORT_LABELS[next_sort],
+            }
+        return columns
+
     def _order_departed(self, queryset):
         """Order the departed tab in the database.
 
@@ -836,6 +876,7 @@ class HorseListView(FeatureAccessMixin, ListView):
                 ('3mo', '3 mo'), ('6mo', '6 mo'), ('year', str(window['year'])),
             )
         context['sort'] = self.sort
+        context['column_sorts'] = self._column_sorts()
         context['group_sort'] = self.group_sort
         context['active_sort_label'] = HORSE_SORT_LABELS[self.sort]
         context['sort_options'] = [
@@ -3108,6 +3149,8 @@ def _health_flags(user, horses=()):
             'detail': item.detail or line,
             'due_date': item.due_date,
             'action': item.actions[0] if item.actions else None,
+            # A reminder a person can take off the list (a vet follow-up).
+            'clear': next((action for action in item.actions if action.label == 'Clear'), None),
         })
     for flag in flags.values():
         flag['text'] = '; '.join(flag['lines'])

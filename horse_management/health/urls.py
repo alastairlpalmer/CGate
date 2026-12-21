@@ -79,6 +79,8 @@ urlpatterns = [
     path('vet-visits/', views.VetVisitListView.as_view(), name='vet_visit_list'),
     path('vet-visits/add/', views.VetVisitCreateView.as_view(), name='vet_visit_create'),
     path('vet-visits/<int:pk>/edit/', views.VetVisitUpdateView.as_view(), name='vet_visit_update'),
+    path('vet-visits/<int:pk>/delete/', views.vet_visit_delete, name='vet_visit_delete'),
+    path('vet-visits/<int:pk>/clear-follow-up/', views.vet_follow_up_clear, name='vet_follow_up_clear'),
 
     # Breeding
     path('breeding/', views.BreedingRecordListView.as_view(), name='breeding_list'),

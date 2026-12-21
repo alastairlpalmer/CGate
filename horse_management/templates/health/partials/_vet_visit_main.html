@@ -1,0 +1,13 @@
+{% comment %}
+The main part of the vet visit form in the pop-up sheet, in the place of
+Reason (PopupFormMixin.popup_main_extra_at): the tick list "What did the
+vet do?", then Reason for anything else, then the injury or condition.
+The full page includes the same parts (health/vet_visit_form.html).
+
+Context: form (VetVisitForm).
+{% endcomment %}
+<div class="space-y-3">
+    {% include 'health/partials/_vet_visit_checks.html' %}
+    {% include "includes/form_field.html" with field=form.reason help=form.reason.help_text %}
+    {% include 'health/partials/_vet_visit_condition.html' %}
+</div>

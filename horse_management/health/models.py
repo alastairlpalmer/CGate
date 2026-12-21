@@ -130,6 +130,9 @@ class Vaccination(AddedBy):
         PRIMARY_2 = 'primary_2', 'Primary course: 2nd (V2)'
         FIRST_BOOSTER = 'first_booster', '1st booster (V3)'
         BOOSTER = 'booster', 'Booster'
+        # A booster every 6 months (some competitions ask for it), not
+        # every interval of the type.
+        BOOSTER_6M = 'booster_6m', '6 month booster'
 
     # What the next dose is called, after a dose at each stage.
     NEXT_DOSE_LABELS = {
@@ -137,6 +140,13 @@ class Vaccination(AddedBy):
         CourseStage.PRIMARY_2.value: 'V3',
         CourseStage.FIRST_BOOSTER.value: 'Booster',
         CourseStage.BOOSTER.value: 'Booster',
+        CourseStage.BOOSTER_6M.value: 'Booster',
+    }
+
+    # Months to the next dose after a booster of this stage, in place of
+    # the interval of the type.
+    BOOSTER_MONTHS = {
+        CourseStage.BOOSTER_6M.value: 6,
     }
 
     # Days after this dose that the next one is due: (earliest, latest).
@@ -241,7 +251,7 @@ class Vaccination(AddedBy):
                 self.date_given + timedelta(days=low),
                 self.date_given + timedelta(days=high),
             )
-        months = self.vaccination_type.interval_months
+        months = self.BOOSTER_MONTHS.get(str(stage)) or self.vaccination_type.interval_months
         return (
             self._add_months(self.date_given, max(months - 1, 0)),
             self._add_months(self.date_given, months),
@@ -907,15 +917,56 @@ class VetVisit(AddedBy):
         MedicalCondition, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='vet_visits', verbose_name='For an injury or condition',
     )
+    # db_default on the new columns: the old code can still add a visit
+    # while a deploy runs.
+    # What the vet did at the visit, ticked on the form (the keys of
+    # ``CHECKS``). A visit can have more than one: a Coggins and an EVA
+    # blood on the same day.
+    checks = models.JSONField(default=list, blank=True, db_default=[])
+    # Why the Coggins (EIA) test was done: for export, a sale, a show.
+    coggins_reason = models.TextField(blank=True, default='', db_default='')
+    dental_notes = models.TextField(blank=True, default='', db_default='')
     diagnosis = models.TextField(blank=True)
     treatment = models.TextField(blank=True)
+    # The bandaging and dressings used: ``{key of SUPPLIES: quantity}``.
+    # No cost yet: the yard's price list comes later.
+    supplies = models.JSONField(default=dict, blank=True, db_default={})
     follow_up_date = models.DateField(null=True, blank=True)
+    # The person cleared the follow-up from the Due list: it is not due
+    # any more. A new follow-up date on the visit makes it due again.
+    follow_up_cleared = models.BooleanField(default=False, db_default=False)
     cost = models.DecimalField(max_digits=8, decimal_places=2, default=Decimal('0.00'))
     extra_charge = models.OneToOneField(
         'billing.ExtraCharge', on_delete=models.SET_NULL,
         null=True, blank=True, related_name='vet_visit'
     )
     notes = models.TextField(blank=True)
+
+    # The tick list "What did the vet do?" on the form, in its order.
+    CHECKS = (
+        ('coggins', 'Coggins (EIA)'),
+        ('eva', 'EVA'),
+        ('strangles_swab', 'Strangles swab'),
+        ('strangles_blood', 'Strangles blood'),
+        ('routine_blood', 'Routine blood sample'),
+        ('dental', 'Dental examination'),
+        ('hemo_15', 'Hemo-15'),
+    )
+    # The bandaging and dressings list on the form, in its order.
+    SUPPLIES = (
+        ('cohesive_bandage', 'Cohesive bandage (Vetwrap)'),
+        ('padding_bandage', 'Padding bandage (Soffban)'),
+        ('gamgee', 'Gamgee'),
+        ('crepe_bandage', 'Crepe bandage'),
+        ('adhesive_bandage', 'Adhesive bandage (Elastoplast)'),
+        ('non_stick_dressing', 'Non-stick dressing (Melolin)'),
+        ('poultice', 'Poultice dressing (Animalintex)'),
+        ('foam_dressing', 'Foam dressing (Allevyn)'),
+        ('hydrogel', 'Hydrogel (Intrasite)'),
+        ('wound_wash', 'Antiseptic wound wash'),
+        ('hoof_poultice', 'Hoof poultice boot'),
+        ('robert_jones', 'Robert Jones bandage'),
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -927,6 +978,18 @@ class VetVisit(AddedBy):
 
     def __str__(self):
         return f"{self.horse.name} - {self.reason} ({self.date})"
+
+    @property
+    def check_labels(self):
+        """The names of the ticked checks, in the order of the list."""
+        ticked = set(self.checks or [])
+        return [label for key, label in self.CHECKS if key in ticked]
+
+    @property
+    def supply_lines(self):
+        """``[(name, quantity)]`` of the bandaging and dressings used."""
+        used = self.supplies or {}
+        return [(label, used[key]) for key, label in self.SUPPLIES if used.get(key)]
 
 
 class VisitPhoto(models.Model):

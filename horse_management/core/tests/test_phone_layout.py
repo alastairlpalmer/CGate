@@ -641,8 +641,21 @@ class PhoneDashboardTests(TestCase):
 
     def test_an_empty_week_says_so(self):
         week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
+        # One line, not one for today and one more for the week.
+        self.assertIn('Nothing is due today or in the next 7 days.', week)
+        self.assertNotIn('Nothing is due today.', week)
+
+    def test_a_busy_today_and_an_empty_week(self):
+        self.horse('Ace', due=0)
+        week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
+        self.assertIn('Nothing else is due in the next 7 days.', week)
+        self.assertNotIn('Nothing is due today', week)
+
+    def test_an_empty_today_and_a_busy_week(self):
+        self.horse('Ace', due=3)
+        week = self.dashboard().split('data-testid="week-list"', 1)[1].split('</section>', 1)[0]
         self.assertIn('Nothing is due today.', week)
-        self.assertIn('Nothing is due in the next 7 days.', week)
+        self.assertNotIn('in the next 7 days', week)
 
     def test_a_card_asked_for_from_the_grid_opens_as_the_grid(self):
         url = reverse('dashboard_calendar')
@@ -784,16 +797,19 @@ class ShortRecordSheetTests(TestCase):
         from billing.models import ServiceProvider
 
         ServiceProvider.objects.create(name='Abbey Farrier', provider_type='farrier')
+        ServiceProvider.objects.create(name='Abbey Physio', provider_type='physio')
         vet = ServiceProvider.objects.create(name='Zed Vets', provider_type='vet')
         before, inside, footer = self.parts(self.sheet('vet_visit_create', horse=self.horse.pk))
         self.assertIn('name="vet"', before)
         self.assertNotIn('name="vet"', inside)
         self.assertLess(before.index('name="date"'), before.index('name="vet"'))
         self.assertLess(before.index('name="vet"'), before.index('name="reason"'))
-        # The vets are first in the list, then the other providers.
+        # The vets are first in the list, then the other providers. A
+        # farrier is not in it (the yard's feedback, 18 December 2026).
         box = before.split('name="vet"', 1)[1].split('</select>', 1)[0]
         self.assertIn('Select vet...', box)
-        self.assertLess(box.index(f'value="{vet.pk}"'), box.index('Abbey Farrier'))
+        self.assertLess(box.index(f'value="{vet.pk}"'), box.index('Abbey Physio'))
+        self.assertNotIn('Abbey Farrier', box)
         # The closed line names what is left.
         self.assertIn('<span class="popup-more-hint">diagnosis, treatment, follow up date, notes</span>', before + inside)
 
@@ -967,7 +983,7 @@ class PhoneTextTests(TestCase):
 
     def test_small_grey_text_is_darker_on_a_phone(self):
         block = self.css.split('/* ── Text on a phone (docs/MOBILE_APP_PLAN.md, C7)', 1)[1]
-        self.assertRegex(block, r'\.text-xs\.text-sage,[^{]*\{\s*color: var\(--color-charcoal-light, #555D5D\);')
+        self.assertRegex(block, r'\.text-xs\.text-sage,[^{]*\{\s*color: var\(--color-charcoal-light, #4A5656\);')
 
 
 class PreviewSheetTests(TestCase):

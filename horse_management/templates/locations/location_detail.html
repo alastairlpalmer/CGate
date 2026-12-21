@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load ui_extras %}
 
-{% block title %}{{ location.name }} - Cgate{% endblock %}
+{% block title %}{{ location.name }} - EquiTab{% endblock %}
 
 {% block content %}
 <div class="space-y-4" x-data="bulkActions"
@@ -529,7 +529,7 @@
             if (!el) return;
             const data = JSON.parse(el.textContent);
             const baseScales = {
-                x: { stacked: true, grid: { color: '#E5EBE8' }, ticks: { font: { size: 11 }, color: '#6A8984' } },
+                x: { stacked: true, grid: { color: '#E4EEEA' }, ticks: { font: { size: 11 }, color: '#6E9A8B' } },
                 y: { stacked: true, grid: { display: false }, ticks: { display: false } },
             };
 
@@ -549,7 +549,7 @@
                         responsive: true, maintainAspectRatio: false, indexAxis: 'y',
                         plugins: {
                             legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { family: "'Inter', sans-serif", size: 11 } } },
-                            tooltip: { backgroundColor: '#2A3435', callbacks: { label: c => c.dataset.label + ': ' + c.parsed.x + ' days' } },
+                            tooltip: { backgroundColor: '#101A1A', callbacks: { label: c => c.dataset.label + ': ' + c.parsed.x + ' days' } },
                         },
                         scales: baseScales,
                     },
@@ -575,7 +575,7 @@
                         plugins: {
                             legend: { display: false },
                             tooltip: {
-                                backgroundColor: '#2A3435',
+                                backgroundColor: '#101A1A',
                                 callbacks: {
                                     title: () => '',
                                     label: c => {
@@ -608,11 +608,11 @@
                         responsive: true, maintainAspectRatio: false,
                         plugins: {
                             legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14, font: { family: "'Inter', sans-serif", size: 11 } } },
-                            tooltip: { backgroundColor: '#2A3435', callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y + ' days' } },
+                            tooltip: { backgroundColor: '#101A1A', callbacks: { label: c => c.dataset.label + ': ' + c.parsed.y + ' days' } },
                         },
                         scales: {
-                            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 }, color: '#6A8984' } },
-                            y: { stacked: true, grid: { color: '#E5EBE8' }, ticks: { font: { size: 11 }, color: '#6A8984' } },
+                            x: { stacked: true, grid: { display: false }, ticks: { font: { size: 11 }, color: '#6E9A8B' } },
+                            y: { stacked: true, grid: { color: '#E4EEEA' }, ticks: { font: { size: 11 }, color: '#6E9A8B' } },
                         },
                     },
                 });

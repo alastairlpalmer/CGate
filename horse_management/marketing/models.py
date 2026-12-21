@@ -51,3 +51,22 @@ class ContactMessage(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.get_topic_display()})'
+
+
+class NewsletterSignup(models.Model):
+    """An email address from the newsletter form on Home (your request of 18 December 2026).
+
+    One row for each address: a second signup with the same address keeps
+    the first row. The team reads them in the admin.
+    """
+
+    email = models.EmailField(unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # Set when the person asks to stop getting the news.
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.email

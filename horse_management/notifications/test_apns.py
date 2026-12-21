@@ -491,7 +491,7 @@ class AppViewTests(AppleTestBase):
         _, body = self.call('push_app_test', {'token': TOKEN})
         self.assertTrue(body['sent'])
         [request] = self.apple.requests
-        self.assertEqual(request['message']['aps']['alert']['title'], 'Cgate test')
+        self.assertEqual(request['message']['aps']['alert']['title'], 'EquiTab test')
         # Not two in a few seconds.
         response, _ = self.call('push_app_test', {'token': TOKEN})
         self.assertEqual(response.status_code, 429)

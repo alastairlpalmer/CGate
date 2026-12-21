@@ -71,6 +71,33 @@ class LiveryCheckTests(TestCase):
         self.assertEqual(item.due, Decimal('450.00'))
         self.assertEqual(item.amount, Decimal('150.00'))
 
+    def test_another_owners_changed_stay_does_not_check_this_invoice(self):
+        # The invoice list runs this check on every load. A stay of another
+        # owner, edited after Anna's June invoice, used to make that invoice
+        # a candidate, and her livery was worked out again for nothing.
+        other = Owner.objects.create(name='Ben', email='ben@example.com')
+        Placement.objects.create(
+            horse=Horse.objects.create(name='Bolt'), owner=other, location=self.field,
+            rate_type=self.grass, start_date=date(2026, 6, 1),
+        )
+        self.assertNotIn(self.june, list(adjustments._candidate_invoices()))
+
+    def test_a_co_owners_changed_stay_is_still_checked(self):
+        # A co-owned horse's stay is in the other owner's name, but Anna
+        # is billed her share of it, so her invoice is checked.
+        from core.models import OwnershipShare
+
+        other = Owner.objects.create(name='Ben', email='ben@example.com')
+        shared = Horse.objects.create(name='Shared')
+        OwnershipShare.objects.create(horse=shared, owner=other, share_percentage=Decimal('50.00'), is_primary_contact=True)
+        OwnershipShare.objects.create(horse=shared, owner=self.owner, share_percentage=Decimal('50.00'))
+        Placement.objects.create(
+            horse=shared, owner=other, location=self.field, rate_type=self.grass,
+            start_date=date(2026, 6, 21),
+        )
+        [item] = adjustments.shortfalls(owner=self.owner)
+        self.assertEqual((item.invoice, item.horse, item.amount), (self.june, shared, Decimal('50.00')))
+
     def test_a_cancelled_invoice_is_not_checked(self):
         from invoicing.models import Invoice
 
@@ -97,8 +124,58 @@ class LiveryCheckTests(TestCase):
         self.assertFalse(ExtraCharge.objects.exists())
 
         self.client.force_login(make_admin())
-        self.assertContains(self.client.get(reverse('invoice_list')), 'changed after its invoice was made')
+        # The warning loads after the list, so the list does not wait for it.
+        listing = self.client.get(reverse('invoice_list'))
+        self.assertNotContains(listing, 'changed after its invoice was made')
+        self.assertContains(listing, reverse('livery_check_banner'))
+        banner = self.client.get(reverse('livery_check_banner'))
+        self.assertContains(banner, 'changed after its invoice was made')
+        self.assertContains(banner, ' (1)</span>')
         response = self.client.post(reverse('livery_check_add', args=[self.june.pk, late.pk]))
         self.assertRedirects(response, reverse('livery_check'), fetch_redirect_response=False)
         self.assertEqual(ExtraCharge.objects.get().amount, Decimal('120.00'))
         self.assertContains(self.client.get(reverse('livery_check')), 'All livery is billed')
+        self.assertNotContains(self.client.get(reverse('livery_check_banner')), 'changed after')
+
+    def test_a_move_after_the_invoice_is_checked_once(self):
+        # A move today ends the June stay, so June stays a candidate. Its
+        # livery is the same, so the answer is kept and not worked out on
+        # every load of the invoice list.
+        from django.core.cache import cache
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        cache.clear()
+        PlacementService.move_horse(self.ghost, new_location=self.barn, move_date=date(2026, 7, 10))
+        self.assertIn(self.june, list(adjustments._candidate_invoices()))
+        self.assertEqual(adjustments.shortfalls(), [])
+        with CaptureQueriesContext(connection) as kept:
+            self.assertEqual(adjustments.shortfalls(), [])
+        with CaptureQueriesContext(connection) as worked_out:
+            self.assertEqual(adjustments.shortfalls(horse=self.ghost), [])
+        self.assertLess(len(kept), len(worked_out))
+
+    def test_a_kept_answer_is_checked_again_after_a_change(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        PlacementService.move_horse(self.ghost, new_location=self.barn, move_date=date(2026, 7, 10))
+        self.assertEqual(adjustments.shortfalls(), [])
+        # A dearer rate for the June stay: a change to a stay.
+        june_stay = Placement.objects.get(horse=self.ghost, end_date__isnull=False)
+        june_stay.rate_type = self.stable
+        june_stay.save()
+        [item] = adjustments.shortfalls()
+        self.assertEqual(item.amount, Decimal('300.00'))
+
+    def test_a_kept_answer_is_checked_again_after_a_price_change(self):
+        from django.core.cache import cache
+
+        from core.models import RatePrice
+
+        cache.clear()
+        PlacementService.move_horse(self.ghost, new_location=self.barn, move_date=date(2026, 7, 10))
+        self.assertEqual(adjustments.shortfalls(), [])
+        RatePrice.objects.create(rate_type=self.grass, daily_rate=Decimal('12.00'), effective_from=date(2026, 6, 1))
+        [item] = adjustments.shortfalls()
+        self.assertEqual(item.amount, Decimal('60.00'))

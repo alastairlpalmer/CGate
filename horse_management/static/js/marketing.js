@@ -659,7 +659,7 @@ document.querySelectorAll('[data-rotate]').forEach(function (word) {
 
 // The back of a tile on the Features page (templates/marketing/_tile.html, its "back"; your request of
 // 16 December 2026): the tab in the corner, "What's in it" (17 December 2026), turns the tile over to show what is in that part of
-// Cgate. A mouse that rests on the corner for a moment turns it, and the tile turns back when the mouse
+// EquiTab. A mouse that rests on the corner for a moment turns it, and the tile turns back when the mouse
 // leaves it (unless the keyboard is in the back). A tap, a click, Enter or Space on the tab turns it too,
 // and puts the focus in the back. The close button or Esc turns it back, and the focus goes back to the
 // corner. "See it working" on the back turns it and opens the tile's demo. A turned-back side is inert, so

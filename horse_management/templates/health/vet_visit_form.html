@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{% if object %}Edit Vet Visit{% else %}Add Vet Visit{% endif %} - Cgate{% endblock %}
+{% block title %}{% if object %}Edit Vet Visit{% else %}Add Vet Visit{% endif %} - EquiTab{% endblock %}
 
 {% block content %}
 <div class="max-w-2xl mx-auto space-y-4">
@@ -65,12 +65,11 @@
                     </div>
 
                     <div class="sm:col-span-2">
-                        <label for="{{ form.reason.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.reason.label }}</label>
-                        {{ form.reason }}
-                        {% if form.reason.errors %}
-                          <p id="{{ form.reason.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.reason.errors.0 }}</p>
-                        {% endif %}
+                        {# What the vet did: a tick for each check, with the Coggins reason and the dental notes. #}
+                        {% include 'health/partials/_vet_visit_checks.html' %}
                     </div>
+
+                    {% include "includes/form_field.html" with field=form.reason span="2" %}
 
                     <div class="sm:col-span-2">
                         {# The injury or condition, which can be a new one (docs/INJURY_CARE_PLAN.md, 2.3). #}
@@ -85,13 +84,8 @@
                         {% endif %}
                     </div>
 
-                    <div class="sm:col-span-2">
-                        <label for="{{ form.treatment.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.treatment.label }}</label>
-                        {{ form.treatment }}
-                        {% if form.treatment.errors %}
-                          <p id="{{ form.treatment.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.treatment.errors.0 }}</p>
-                        {% endif %}
-                    </div>
+                    {# Treatment, with the bandaging and dressings used. #}
+                    {% include 'health/partials/_vet_visit_treatment.html' %}
 
                     <div>
                         <label for="{{ form.follow_up_date.id_for_label }}" class="text-sm font-medium text-charcoal">{{ form.follow_up_date.label }}</label>
@@ -140,6 +134,15 @@
                 </button>
             </footer>
         </form>
+        {% if object %}
+        {# Delete: a form of its own, after the form of the visit. #}
+        <form method="post" action="{% url 'vet_visit_delete' object.pk %}" class="px-4 pb-4 flex items-center justify-between gap-3" data-testid="visit-delete"
+              hx-confirm="Delete this vet visit? An unbilled charge for it goes to Recently Deleted.">
+            {% csrf_token %}
+            <p class="text-xs text-sage">The vaccinations and the photos stay on the horse.</p>
+            <button type="submit" class="btn-secondary btn-sm shrink-0 whitespace-nowrap text-error-red border-error-red/30 hover:bg-error-red-50">Delete visit</button>
+        </form>
+        {% endif %}
     </div>
 
 </div>

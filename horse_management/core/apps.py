@@ -7,6 +7,16 @@ class CoreConfig(AppConfig):
     verbose_name = 'Core'
 
     def ready(self):
+        # A saved or deleted record changes the Dashboard's kept list
+        # (core/dashboard/kept.py).
+        from django.db.models.signals import m2m_changed, post_delete, post_save
+
+        from core.dashboard.kept import bump_for
+
+        post_save.connect(bump_for, dispatch_uid='dashboard-kept-save')
+        post_delete.connect(bump_for, dispatch_uid='dashboard-kept-delete')
+        m2m_changed.connect(bump_for, dispatch_uid='dashboard-kept-m2m')
+
         # Let Pillow decode HEIC/HEIF — the default photo format on iPhones.
         # Without this, ImageField rejects phone uploads as invalid images.
         # Uploads are converted to JPEG for browser display in

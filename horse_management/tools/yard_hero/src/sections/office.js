@@ -18,7 +18,7 @@ export function buildOffice(ctx, pos) {
 
   // ---- walls: back (along x) and right (along z), joined by a curved corner ----
   const wallM = clay('#f6f6f3', { roughness: 0.85 });
-  const capM = clay('#1E4A4C', { roughness: 0.6 });
+  const capM = clay('#1C4A4A', { roughness: 0.6 });
   const H = 2.5, th = 0.2, zb = -D / 2 + 0.75, xr = W / 2 - 0.75, cr = 2.25;
   const path = [[-6.6, zb], [W / 2 - 3, zb]];
   for (let i = 1; i <= 8; i++) { const a = -Math.PI / 2 + (i / 8) * (Math.PI / 2); path.push([W / 2 - 3 + Math.cos(a) * cr, -D / 2 + 3 + Math.sin(a) * cr]); }
@@ -41,26 +41,26 @@ export function buildOffice(ctx, pos) {
   // ---- small meeting table by the window side ----
   {
     const mx = 5.4, mz = 4.2;
-    isl.add(at(mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.012, 48), clay('#e5ebe8', { roughness: 0.95 }), { cast: false }), mx, 0.006, mz));
+    isl.add(at(mesh(new THREE.CylinderGeometry(2.1, 2.1, 0.012, 48), clay('#e4eeea', { roughness: 0.95 }), { cast: false }), mx, 0.006, mz));
     isl.add(at(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.045, 32), clay('#f7f7f4', { roughness: 0.5 })), mx, 0.74, mz));
-    isl.add(at(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 10), clay('#1E4A4C')), mx, 0.37, mz));
-    isl.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 24), clay('#1E4A4C')), mx, 0.015, mz));
-    for (const a of [0.6, 2.4, 4.3]) add(isl, P.officeChair('#4F7270'), mx + Math.sin(a) * 1.0, 0, mz + Math.cos(a) * 1.0, a + Math.PI);
+    isl.add(at(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.72, 10), clay('#1C4A4A')), mx, 0.37, mz));
+    isl.add(at(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.03, 24), clay('#1C4A4A')), mx, 0.015, mz));
+    for (const a of [0.6, 2.4, 4.3]) add(isl, P.officeChair('#4A7468'), mx + Math.sin(a) * 1.0, 0, mz + Math.cos(a) * 1.0, a + Math.PI);
   }
 
   // ---- bench desk with five people typing ----
   const dx = 2.4, dz = 0.9;
   add(isl, P.benchDesk(6.2, 1.6), dx, 0, dz);
   const staff = [
-    { x: -1.6, side: 1, o: { shirt: '#f2f2ee', jacket: '#28595A', pants: '#2f3b4a', hair: '#3a2a20', hairStyle: 'pony', mouth: 'line' } },
+    { x: -1.6, side: 1, o: { shirt: '#f2f2ee', jacket: '#245858', pants: '#2f3b4a', hair: '#3a2a20', hairStyle: 'pony', mouth: 'line' } },
     { x: 0.4, side: 1, o: { shirt: '#dfe9f2', pants: '#2b2f38', hair: '#1d1511', mouth: 'line' } },
-    { x: 2.4, side: 1, o: { shirt: '#f4efe4', vest: '#1E4A4C', vestStripe: false, pants: '#3d4f6e', hair: '#8a5a32', hairStyle: 'bun', mouth: 'line' } },
+    { x: 2.4, side: 1, o: { shirt: '#f4efe4', vest: '#1C4A4A', vestStripe: false, pants: '#3d4f6e', hair: '#8a5a32', hairStyle: 'bun', mouth: 'line' } },
     { x: -0.6, side: -1, o: { shirt: '#ffffff', jacket: '#2c4a63', pants: '#2b2f38', hair: '#6b4a2e', hairStyle: 'long', mouth: 'smile', skin: '#c68c6a' } },
     { x: 1.4, side: -1, o: { shirt: '#eef0ec', pants: '#3a3f47', hair: '#2a1d16', mouth: 'smile', skin: '#8d5a3b', beard: true } },
   ];
   const typists = staff.map((s, i) => {
     const z = dz + s.side * 1.08, yaw = s.side > 0 ? Math.PI : 0;
-    add(isl, P.officeChair(i % 2 ? '#28595A' : '#1E4A4C'), dx + s.x, 0, z + s.side * 0.04, yaw);
+    add(isl, P.officeChair(i % 2 ? '#245858' : '#1C4A4A'), dx + s.x, 0, z + s.side * 0.04, yaw);
     const p = person(s.o, 'type');
     p.position.set(dx + s.x, 0, z); p.rotation.y = yaw; isl.add(p);
     p.userData.dynamic = true;

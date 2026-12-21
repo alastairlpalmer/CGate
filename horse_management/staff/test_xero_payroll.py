@@ -1,6 +1,6 @@
 """Send the Payroll month to Xero Payroll (UK) as timesheets
 (staff/xero_payroll.py; docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5).
-Xero is a fake here: these tests check what Cgate asks of it."""
+Xero is a fake here: these tests check what EquiTab asks of it."""
 
 import base64
 import json
@@ -44,7 +44,7 @@ def connect(scopes=('accounting.invoices', 'payroll.timesheets'), rate='rate-1')
 
 
 class FakeXero:
-    """What Xero Payroll holds, and every call Cgate made."""
+    """What Xero Payroll holds, and every call EquiTab made."""
 
     calendars = {'cal-month': {'type': 'Monthly', 'start': '2026-12-01'},
                  'cal-week': {'type': 'Weekly', 'start': '2026-12-14'}}
@@ -228,6 +228,8 @@ class SendMonthTests(TestCase):
         connect(scopes=('accounting.invoices',))
         page = self.client.get(f"{reverse('staff_month')}?month=2026-10")
         self.assertContains(page, 'data-testid="xero-reconnect"')
+        # A full page load: Xero's sign-in cannot open inside the page (htmx).
+        self.assertContains(page, 'hx-boost="false" data-testid="xero-reconnect-link"')
 
     def test_setup_links_people_by_name_and_saves_the_rate(self):
         XeroEmployeeMapping.objects.all().delete()

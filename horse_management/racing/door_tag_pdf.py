@@ -42,7 +42,7 @@ INK = '#1F2933'
 MUTED = '#5F6B76'
 RULE = '#C9CFD4'
 # The header of a tag with no colours: the app's own dark blue-green.
-PLAIN_HEADER = '#1E4A4C'
+PLAIN_HEADER = '#1C4A4A'
 # A QR code needs this much height to scan from a phone (step 3).
 QR_MIN_HEIGHT_MM = 100
 

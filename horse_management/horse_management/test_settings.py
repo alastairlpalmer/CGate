@@ -83,3 +83,7 @@ import tempfile as _tempfile
 
 MEDIA_ROOT = _tempfile.mkdtemp(prefix='cgate-test-media-')
 _atexit.register(_shutil.rmtree, MEDIA_ROOT, ignore_errors=True)
+
+# The tests run in one process, so the Dashboard's kept list is right with
+# the local-memory cache, and the tests check that a change shows at once.
+DASHBOARD_KEEP_SECONDS = 300

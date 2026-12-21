@@ -1604,13 +1604,20 @@ class VisitPhotosMixin:
     popup_extra_template = 'health/partials/_vet_visit_extras.html'
     # The injury or condition is a part of its own, with the first boxes:
     # "New injury or condition…" opens more boxes (docs/INJURY_CARE_PLAN.md, 2.3).
-    popup_main_extra_template = 'health/partials/_vet_visit_condition.html'
-    # Right after Reason: a visit for an injury can leave Reason empty.
-    popup_main_extra_at = 'condition'
+    # The tick list "What did the vet do?" takes the place of Reason, with
+    # Reason after it and the injury or condition after that: a visit with
+    # a tick, or for an injury, can leave Reason empty.
+    popup_main_extra_template = 'health/partials/_vet_visit_main.html'
+    popup_main_extra_at = 'reason'
     popup_deferred_fields = (
+        'checks', 'coggins_reason', 'dental_notes',
         'condition', 'new_condition_name', 'new_condition_kind', 'new_condition_body_part',
-        'vaccinated', 'vaccination_types', 'images',
+        'vaccinated', 'vaccination_dose', 'vaccination_types', 'images',
+        *(f'supply_{key}' for key, _label in VetVisit.SUPPLIES),
     )
+    # Treatment, with the bandaging and dressings list under it.
+    popup_custom_field = 'treatment'
+    popup_custom_field_template = 'health/partials/_vet_visit_treatment.html'
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1691,7 +1698,7 @@ class VetVisitCreateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
         # vaccination saves no visit.
         with transaction.atomic():
             response = super().form_valid(form)
-            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+            given = give(form.instance, form.vaccines_given(), form.cleaned_data.get('vaccination_dose'))
         self.tell_new_condition(form)
         self.save_photos(form)
         _report_charge_sync(
@@ -1755,9 +1762,10 @@ class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
             # First the vaccinations that the visit had, then the new ones:
             # the new ones are of the horse and the date as they are now.
             told = when_the_visit_changed(form.instance, form.changed_data)
-            given = give(form.instance, form.cleaned_data.get('vaccination_types') or [])
+            given = give(form.instance, form.vaccines_given(), form.cleaned_data.get('vaccination_dose'))
             # The photos go with the visit: to its horse and to its date.
             moved = photos_when_the_visit_changed(form.instance, form.changed_data)
+            remove_visit_photos(self.request, form.instance)
         self.tell_new_condition(form)
         self.save_photos(form)
         for sentence in told:
@@ -1770,6 +1778,63 @@ class VetVisitUpdateView(VisitPhotosMixin, CostNeedsChargesMixin, PopupFormMixin
         )
         messages.success(self.request, "Vet visit updated successfully.")
         return response
+
+
+def remove_visit_photos(request, visit):
+    """The saved photos that the person ticked Remove on, on the edit form.
+    A soft delete, as on the Photos card: the photo is in Recently Deleted."""
+    wanted = {value for value in request.POST.getlist('remove_photos') if value.isdigit()}
+    if not wanted:
+        return 0
+    from core.models import HorsePhoto
+
+    photos = HorsePhoto.objects.filter(pk__in=wanted, visit_link__visit=visit)
+    count = 0
+    for photo in photos:
+        photo.soft_delete(request.user)
+        count += 1
+    if count:
+        messages.success(request, f"{count} photo{'s' if count != 1 else ''} removed from the visit.")
+    return count
+
+
+@feature_required('health')
+@require_POST
+def vet_visit_delete(request, pk):
+    """Delete a vet visit. A charge that is on an invoice stops it: the
+    invoice would have a line with no visit. An unbilled charge goes to
+    Recently Deleted. The vaccinations and the photos stay on the horse,
+    and the injury keeps its other visits."""
+    visit = get_object_or_404(VetVisit.objects.select_related('horse', 'extra_charge'), pk=pk)
+    horse = visit.horse
+    charge = visit.extra_charge
+    if charge is not None and not charge.is_deleted and charge.on_live_invoice:
+        messages.error(request, "This visit is on an invoice, so it cannot be deleted. Cancel the invoice first.")
+    else:
+        with transaction.atomic():
+            if charge is not None and not charge.is_deleted:
+                charge.soft_delete(request.user)
+            visit.delete()
+        messages.success(request, f"Vet visit of {date_format(visit.date, 'j M Y')} for {horse.name} deleted.")
+    if request.headers.get('HX-Request'):
+        return popup_saved_response()
+    return redirect(health_tab_url('vet_visits'))
+
+
+@feature_required('health')
+@require_POST
+def vet_follow_up_clear(request, pk):
+    """Clear a vet follow-up from the Due lists: the person says it is done
+    or not needed. The date stays on the visit."""
+    visit = get_object_or_404(VetVisit.objects.select_related('horse'), pk=pk)
+    VetVisit.objects.filter(pk=visit.pk).update(follow_up_cleared=True)
+    messages.success(request, f"Vet follow-up for {visit.horse.name} cleared.")
+    if request.headers.get('HX-Request'):
+        return popup_saved_response()
+    target = request.POST.get('next', '')
+    if not url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        target = reverse('horse_detail', args=[visit.horse_id])
+    return redirect(target)
 
 
 # ─── Breeding Record Views ───────────────────────────────────────────

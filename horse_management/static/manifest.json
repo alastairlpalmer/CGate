@@ -1,40 +1,40 @@
 {
     "id": "/",
-    "name": "Cgate",
-    "short_name": "Cgate",
+    "name": "EquiTab",
+    "short_name": "EquiTab",
     "description": "Horse livery management: horses, placements, health records and invoicing.",
     "lang": "en-GB",
     "dir": "ltr",
     "start_url": "/?source=app",
     "scope": "/",
     "display": "standalone",
-    "theme_color": "#1E4A4C",
-    "background_color": "#F5F3EB",
+    "theme_color": "#1C4A4A",
+    "background_color": "#F7F7F7",
     "categories": [
         "business",
         "productivity"
     ],
     "icons": [
         {
-            "src": "/static/icons/icon-192.png",
+            "src": "/static/icons/icon-192.png?v=equitab",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/static/icons/icon-512.png",
+            "src": "/static/icons/icon-512.png?v=equitab",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "any"
         },
         {
-            "src": "/static/icons/icon-maskable-192.png",
+            "src": "/static/icons/icon-maskable-192.png?v=equitab",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "/static/icons/icon-maskable-512.png",
+            "src": "/static/icons/icon-maskable-512.png?v=equitab",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
@@ -42,21 +42,21 @@
     ],
     "screenshots": [
         {
-            "src": "/static/screenshots/dashboard.jpg",
+            "src": "/static/screenshots/dashboard.jpg?v=equitab",
             "sizes": "780x1688",
             "type": "image/jpeg",
             "form_factor": "narrow",
             "label": "Today and the next 7 days"
         },
         {
-            "src": "/static/screenshots/horses.jpg",
+            "src": "/static/screenshots/horses.jpg?v=equitab",
             "sizes": "780x1688",
             "type": "image/jpeg",
             "form_factor": "narrow",
             "label": "Every horse, with what is due"
         },
         {
-            "src": "/static/screenshots/horse.jpg",
+            "src": "/static/screenshots/horse.jpg?v=equitab",
             "sizes": "780x1688",
             "type": "image/jpeg",
             "form_factor": "narrow",
@@ -71,7 +71,7 @@
             "url": "/horses/",
             "icons": [
                 {
-                    "src": "/static/icons/icon-192.png",
+                    "src": "/static/icons/icon-192.png?v=equitab",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -84,7 +84,7 @@
             "url": "/horses/new-arrival/",
             "icons": [
                 {
-                    "src": "/static/icons/icon-192.png",
+                    "src": "/static/icons/icon-192.png?v=equitab",
                     "sizes": "192x192",
                     "type": "image/png"
                 }
@@ -97,7 +97,7 @@
             "url": "/health/",
             "icons": [
                 {
-                    "src": "/static/icons/icon-192.png",
+                    "src": "/static/icons/icon-192.png?v=equitab",
                     "sizes": "192x192",
                     "type": "image/png"
                 }

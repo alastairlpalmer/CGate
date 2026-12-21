@@ -180,7 +180,7 @@ class XeroEmployeeMapping(models.Model):
 
 
 class XeroTimesheetPush(models.Model):
-    """One person's month sent to Xero Payroll: what Cgate made there, so
+    """One person's month sent to Xero Payroll: what EquiTab made there, so
     a second send can take it away first (staff/xero_payroll.py)."""
 
     organisation = organisation_key()

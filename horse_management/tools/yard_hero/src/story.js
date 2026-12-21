@@ -42,7 +42,7 @@ const smooth = (k) => k * k * (3 - 2 * k);
 const backOut = (k) => { const c = 1.4; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); };
 const IN = 0.5, OUT = 0.45; // fade times (s)
 
-export function makeStory(camera, { accent = '#28595A', dark = true } = {}) {
+export function makeStory(camera, { accent = '#245858', dark = true } = {}) {
   const scene = new THREE.Scene();
   // the frame: VW x VH css px; the canvas (W x H) shows it from (ox, oy). k: reference units per css px
   let F = { VW: REF, VH: REF * 9 / 16, ox: 0, oy: 0, W: REF, H: REF * 9 / 16, band: false }, k = 1, cs = 1;

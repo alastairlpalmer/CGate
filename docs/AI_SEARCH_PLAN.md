@@ -48,7 +48,7 @@ year.
 
 - Every AI crawler can read every public page. The server sends the full
   text, so a crawler does not need to run JavaScript. No firewall stops a
-  crawler. `robots.txt` lets all of them in (decision D8).
+  crawler. `robots.txt` lets all of them in (decision D8). Since 18 December 2026 it also names each AI crawler (search.AI_CRAWLERS), because Gemini took the site as closed to it.
 - Google has all 9 public pages.
 - Each page has one subject, a title, a description, and questions with
   answers.

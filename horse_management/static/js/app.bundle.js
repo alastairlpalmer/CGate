@@ -5425,7 +5425,7 @@
     // slightly heavier line was lost against the neighbour's: the shape
     // comes to the front with a dark line on a white edge and a fuller
     // wash, and while the pointer is on one, the rest fade.
-    var HILITE_INK = '#2A3435';
+    var HILITE_INK = '#101A1A';
     var HILITE_WEIGHT = 4.5;
     var HILITE_HALO = 4;           // the white edge, each side of the dark line
     var HILITE_FILL_LIFT = 0.24;

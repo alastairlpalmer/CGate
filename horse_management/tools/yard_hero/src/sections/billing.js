@@ -22,7 +22,7 @@ export function buildBilling(ctx, pos) {
   lap.scale.setScalar(23);
   add(isl, lap, -1.7, 0, -4.4, FACE);
   // a soft glow plate under the laptop
-  const plate = at(mesh(RBOX(9.0, 0.06, 6.4, 0.5, 2), clay('#e5ebe8', { roughness: 0.7 }), { cast: false }), -1.7, 0.03, -4.4);
+  const plate = at(mesh(RBOX(9.0, 0.06, 6.4, 0.5, 2), clay('#e4eeea', { roughness: 0.7 }), { cast: false }), -1.7, 0.03, -4.4);
   plate.rotation.y = FACE; isl.add(plate);
 
   // ---- accounting sync tile ----
@@ -41,7 +41,7 @@ export function buildBilling(ctx, pos) {
   lab.position.set(0, 0.06 + 0.1, 0.955); lab.scale.y = 0.9; lab.userData.noAO = true; chart.add(lab);
   const bars = vals.map((v, i) => {
     const h = (v / 50) * 3.4;
-    const b = mesh(RBOX(0.62, 1, 0.62, 0.06, 2), clay(i === 5 ? '#1E4A4C' : '#BFCEC6', { roughness: 0.45 }));
+    const b = mesh(RBOX(0.62, 1, 0.62, 0.06, 2), clay(i === 5 ? '#1C4A4A' : '#B4D0C5', { roughness: 0.45 }));
     b.geometry.translate(0, 0.5, 0);
     b.position.set(-2.6 + i * 1.04, 0.22, 0); b.scale.y = h; chart.add(b);
     b.userData.h = h; b.userData.dynamic = true;
@@ -49,7 +49,7 @@ export function buildBilling(ctx, pos) {
   });
   // trend line over the bars
   const linePts = vals.map((v, i) => new THREE.Vector3(-2.6 + i * 1.04, 0.22 + (v / 50) * 3.4 + 0.45, 0));
-  const lineM = new THREE.MeshBasicMaterial({ color: '#1E4A4C', toneMapped: false });
+  const lineM = new THREE.MeshBasicMaterial({ color: '#1C4A4A', toneMapped: false });
   const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(linePts), 60, 0.045, 6), lineM); line.userData.noAO = true; chart.add(line);
   linePts.forEach((p) => { const d = mesh(new THREE.SphereGeometry(0.1, 12, 8), lineM, { cast: false }); d.position.copy(p); chart.add(d); });
   line.userData.dynamic = true;

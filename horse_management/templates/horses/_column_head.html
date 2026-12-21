@@ -1,0 +1,23 @@
+{% comment %}
+One column header of the horse list. Where the list offers a sort for
+the column (core.views.horses.COLUMN_SORTS), the header is a link: one
+click sorts by it A–Z, a second click turns it Z–A. It looks like the
+owner list's headers (owners/partials/_sort_link.html): the arrow points
+up for A–Z and down for Z–A, and a column not in use shows both, faint.
+Elsewhere the header is plain text.
+
+  col      required — the column's entry in column_sorts, such as
+           column_sorts.owner (missing: the header is plain text)
+  column   required — 'name', 'owner' or 'location', for the test id
+  label    required — the header text
+
+@click.stop: a header sits inside a card header that folds the card on
+a click, and the sort link must not do that as well.
+{% endcomment %}
+{% if col %}<a href="{% querystring sort=col.next page=None %}" class="th-sort tap-pad{% if col.direction %} th-sort-on{% endif %}" title="Sort by {{ col.label }}" data-testid="col-sort-{{ column }}" @click.stop>{{ label }}{% if col.direction %}<span class="sr-only">, sorted {% if col.direction == 'asc' %}A to Z{% else %}Z to A{% endif %}</span>{% endif %}
+    <svg fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true">
+        {% if col.direction == 'asc' %}<path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18"/>
+        {% elif col.direction == 'desc' %}<path stroke-linecap="round" stroke-linejoin="round" d="M19.5 13.5L12 21m0 0l-7.5-7.5M12 21V3"/>
+        {% else %}<path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/>{% endif %}
+    </svg>
+</a>{% else %}{{ label }}{% endif %}

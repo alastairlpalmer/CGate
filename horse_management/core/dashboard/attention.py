@@ -359,6 +359,8 @@ def _vet_follow_ups(ctx):
         horse__is_active=True,
         follow_up_date__isnull=False,
         follow_up_date__lte=ctx.horizon,
+        # Cleared from the Due list by a person: done, or not needed.
+        follow_up_cleared=False,
     ).exclude(Exists(seen_since)).select_related('horse').order_by('follow_up_date')
     full = ctx.can('health', LEVEL_FULL)
     items = []
@@ -370,6 +372,9 @@ def _vet_follow_ups(ctx):
             actions.append(ctx.record_action(
                 'vet_visit_create', visit.horse, 'Record vet visit', 'Record vet visit',
                 primary=due < ctx.today,
+            ))
+            actions.append(Action(
+                label='Clear', url=reverse('vet_follow_up_clear', args=[visit.pk]), method='post',
             ))
         items.append(ctx.horse_item(
             'vet', visit.horse, due=due,

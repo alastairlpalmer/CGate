@@ -1,0 +1,8 @@
+{% comment %}
+The invoice list's Livery check warning, and the count on its button
+(invoicing.views.livery_check_banner). It loads after the list.
+{% endcomment %}{% if livery_shortfalls %}
+<div class="alert-warning" role="status">
+    <p>{{ livery_shortfalls }} stay{{ livery_shortfalls|pluralize }} changed after {{ livery_shortfalls|pluralize:"its,their" }} invoice was made, so some livery is not billed. <a href="{% url 'livery_check' %}" class="link">Open Livery check</a>.</p>
+</div>
+{% endif %}<span id="livery-check-count" hx-swap-oob="true">{% if livery_shortfalls %} ({{ livery_shortfalls }}){% endif %}</span>

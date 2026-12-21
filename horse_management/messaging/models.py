@@ -25,7 +25,7 @@ class Platform(models.TextChoices):
 
 
 class ChatLink(models.Model):
-    """One person's account on a messaging app, linked to their Cgate user.
+    """One person's account on a messaging app, linked to their EquiTab user.
 
     A message is accepted only from an account with a link. What the
     message can do is what the user's role can do.
@@ -48,9 +48,9 @@ class ChatLink(models.Model):
 
     class Meta:
         constraints = [
-            # One account on a messaging app is one Cgate user.
+            # One account on a messaging app is one EquiTab user.
             models.UniqueConstraint(fields=['platform', 'external_id'], name='messaging_link_one_account'),
-            # One Cgate user has one account on each messaging app.
+            # One EquiTab user has one account on each messaging app.
             models.UniqueConstraint(fields=['platform', 'user'], name='messaging_link_one_user'),
         ]
 

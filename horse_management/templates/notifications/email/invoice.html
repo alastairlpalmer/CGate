@@ -12,21 +12,21 @@ Redesigned December 2026: the amount and the pay button first, then the details.
 
     <p>Your invoice for {{ invoice.period_start|date:"j M Y" }} to {{ invoice.period_end|date:"j M Y" }} is attached.</p>
 
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F3EB;border-radius:10px;margin:20px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F7F7F7;border-radius:10px;margin:20px 0;">
         <tr>
             <td style="padding:20px 22px;">
                 <p style="margin:0;font-size:13px;color:#6B6B6B;text-transform:uppercase;letter-spacing:0.6px;">Amount due</p>
                 {# What is still owed: a part-paid invoice sent again showed the full total. #}
-                <p class="amount" style="margin:4px 0 2px;font-size:30px;line-height:1.2;font-weight:bold;color:#1E4A4C;">{{ invoice.balance_due|gbp }}</p>
+                <p class="amount" style="margin:4px 0 2px;font-size:30px;line-height:1.2;font-weight:bold;color:#1C4A4A;">{{ invoice.balance_due|gbp }}</p>
                 <p style="margin:0;font-size:14px;color:#2B2B2B;">by {{ invoice.due_date|date:"j F Y" }}</p>
                 {% if pay_url %}
-                <p style="margin:18px 0 0;"><a href="{{ pay_url }}" class="button" style="display:inline-block;background-color:#1E4A4C;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">View and pay {{ invoice.balance_due|gbp }}</a></p>
+                <p style="margin:18px 0 0;"><a href="{{ pay_url }}" class="button" style="display:inline-block;background-color:#1C4A4A;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">View and pay {{ invoice.balance_due|gbp }}</a></p>
                 {% endif %}
             </td>
         </tr>
     </table>
 
-    <div class="invoice-details" style="background-color:#FFFFFF;border:1px solid #E5E0D5;">
+    <div class="invoice-details" style="background-color:#FFFFFF;border:1px solid #E1E7E5;">
         <table>
             <tr><td style="color:#6B6B6B;">Invoice Number</td><td>{{ invoice.invoice_number }}</td></tr>
             <tr><td style="color:#6B6B6B;">Invoice Date</td><td>{{ invoice.created_at|date:"j M Y" }}</td></tr>
@@ -35,7 +35,7 @@ Redesigned December 2026: the amount and the pay button first, then the details.
             <tr><td style="color:#6B6B6B;">Invoice Total</td><td>{{ invoice.total|gbp }}</td></tr>
             <tr><td style="color:#6B6B6B;">Paid So Far</td><td>{{ invoice.amount_paid|gbp }}</td></tr>
             {% endif %}
-            <tr><td style="border-top:1px solid #E5E0D5;padding-top:10px;"><strong>Amount Due</strong></td><td style="border-top:1px solid #E5E0D5;padding-top:10px;"><strong>{{ invoice.balance_due|gbp }}</strong></td></tr>
+            <tr><td style="border-top:1px solid #E1E7E5;padding-top:10px;"><strong>Amount Due</strong></td><td style="border-top:1px solid #E1E7E5;padding-top:10px;"><strong>{{ invoice.balance_due|gbp }}</strong></td></tr>
         </table>
     </div>
 

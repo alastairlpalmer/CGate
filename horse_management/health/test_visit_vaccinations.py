@@ -49,7 +49,8 @@ class Base(TestCase):
 
     def data(self, horse=None, **more):
         data = {'horse': (horse or self.otis).pk, 'date': self.today.isoformat(), 'reason': 'Annual check',
-                'vet': self.vet.pk, 'cost': '0', 'diagnosis': '', 'treatment': '', 'notes': ''}
+                'vet': self.vet.pk, 'cost': '0', 'diagnosis': '', 'treatment': '', 'notes': '',
+                'vaccination_dose': 'booster'}
         data.update(more)
         return data
 
@@ -80,13 +81,45 @@ class FormTests(Base):
     def test_the_full_page_has_the_part(self):
         self.assertContains(self.client.get(self.add_url), PART)
 
-    def test_a_yard_with_no_vaccination_type_has_no_part(self):
+    def test_a_yard_with_no_vaccination_type_gives_flu(self):
         VaccinationType.objects.update(is_active=False)
         form = VetVisitForm(initial={'horse': self.otis.pk})
-        self.assertNotIn('vaccinated', form.fields)
+        self.assertIn('vaccinated', form.fields)
         self.assertNotIn('vaccination_types', form.fields)
-        self.assertNotContains(self.client.get(self.add_url, **POPUP), PART)
-        self.assertEqual(self.add().status_code, 204)
+        self.assertEqual(self.add(vaccinated='on').status_code, 204)
+        self.assertEqual(Vaccination.objects.get().vaccination_type.name.lower(), 'flu')
+
+    def test_a_yard_with_one_vaccine_gives_it_with_no_question(self):
+        self.tetanus.is_active = False
+        self.tetanus.save()
+        form = VetVisitForm(initial={'horse': self.otis.pk})
+        self.assertNotIn('vaccination_types', form.fields)
+        self.assertEqual(self.add(vaccinated='on').status_code, 204)
+        self.assertEqual(Vaccination.objects.get().vaccination_type, self.flu)
+
+    def test_the_doses_are_the_five_of_the_yard(self):
+        form = VetVisitForm(initial={'horse': self.otis.pk})
+        self.assertEqual([label for _value, label in form.fields['vaccination_dose'].choices], [
+            'Annual booster (12 months)', '6 month booster', 'Primary course 1 (V1)',
+            'V2 (21-60 days after V1)', 'V3 (120-180 days after V2)',
+        ])
+
+    def test_a_dose_is_needed(self):
+        response = self.add(vaccinated='on', vaccination_types=[self.flu.pk], vaccination_dose='')
+        self.assertContains(response, 'Choose which dose the vet gave.')
+        self.assertFalse(VetVisit.objects.exists())
+
+    def test_the_dose_sets_the_next_due_date(self):
+        for dose, due in (
+            ('primary_1', self.today + timedelta(days=60)),
+            ('primary_2', self.today + timedelta(days=180)),
+            ('booster_6m', Vaccination._add_months(self.today, 6)),
+        ):
+            Vaccination.objects.all().delete()
+            VetVisit.objects.all().delete()
+            self.assertEqual(self.add(vaccinated='on', vaccination_types=[self.tetanus.pk], vaccination_dose=dose).status_code, 204)
+            given = Vaccination.objects.get()
+            self.assertEqual((given.course_stage, given.next_due_date), (dose, due))
 
 
 class GiveTests(Base):
@@ -127,7 +160,7 @@ class GiveTests(Base):
     def test_the_tick_with_no_vaccination_is_a_fault_and_saves_nothing(self):
         response = self.add(vaccinated='on')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Tick each vaccination that the vet gave.')
+        self.assertContains(response, 'Tick each vaccine that the vet gave.')
         self.assertFalse(VetVisit.objects.exists())
         # The part stays open, so the person sees the list and the message.
         self.assertContains(response, 'x-data="{ vaccinated: true }"')

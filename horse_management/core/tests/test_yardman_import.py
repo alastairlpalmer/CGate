@@ -384,7 +384,7 @@ class PageTests(TestCase):
 
 
 class BilledFromTests(TestCase):
-    """Cgate does not invoice livery days that Yardman billed."""
+    """EquiTab does not invoice livery days that Yardman billed."""
 
     def setUp(self):
         self.admin = make_admin('admin')
@@ -442,7 +442,7 @@ def changed_files():
 
 
 class UpdateTests(TestCase):
-    """Run Yardman and Cgate side by side: a second import moves the
+    """Run Yardman and EquiTab side by side: a second import moves the
     horses that changed in Yardman."""
 
     def setUp(self):

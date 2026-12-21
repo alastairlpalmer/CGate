@@ -39,8 +39,8 @@ def app_templates():
 class OneHoverTests(SimpleTestCase):
     def test_the_theme_has_the_two_tints(self):
         css = CSS.read_text()
-        self.assertIn('--color-hover-tint: rgb(30 74 76 / 0.06);', css)
-        self.assertIn('--color-chosen-tint: rgb(30 74 76 / 0.1);', css)
+        self.assertIn('--color-hover-tint: rgb(28 74 74 / 0.06);', css)
+        self.assertIn('--color-chosen-tint: rgb(28 74 74 / 0.1);', css)
 
     def test_no_template_has_its_own_hover_colour(self):
         for path in app_templates():

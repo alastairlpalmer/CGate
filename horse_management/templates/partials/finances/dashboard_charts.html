@@ -25,12 +25,12 @@ waits for it.
 
     // Colour palette
     const colors = {
-        forest: '#1E4A4C',
-        sage: '#6A8984',
-        sand: '#E8DBBE',
+        forest: '#1C4A4A',
+        sage: '#6E9A8B',
+        sand: '#DCE8E3',
         red: '#C0392B',
-        parchment: '#F5F3EB',
-        lightSage: '#E5EBE8',
+        parchment: '#F7F7F7',
+        lightSage: '#E4EEEA',
     };
 
     // Destroy existing charts if re-navigating via HTMX
@@ -118,8 +118,8 @@ waits for it.
                 plugins: {
                     legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Inter', sans-serif", size: 12 } } },
                     tooltip: {
-                        backgroundColor: '#2A3435',
-                        titleFont: { family: "'Jost', sans-serif" },
+                        backgroundColor: '#101A1A',
+                        titleFont: { family: "'Montserrat', sans-serif" },
                         bodyFont: { family: "'Inter', sans-serif" },
                         callbacks: {
                             label: function(ctx) {
@@ -130,8 +130,8 @@ waits for it.
                     },
                 },
                 scales: {
-                    x: { grid: { display: false }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6A8984' } },
-                    y: { grid: { color: colors.lightSage }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6A8984', callback: v => '£' + v.toLocaleString() } },
+                    x: { grid: { display: false }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6E9A8B' } },
+                    y: { grid: { color: colors.lightSage }, ticks: { font: { family: "'Inter', sans-serif", size: 11 }, color: '#6E9A8B', callback: v => '£' + v.toLocaleString() } },
                 },
             },
         });
@@ -170,7 +170,7 @@ waits for it.
                     plugins: {
                         legend: { position: 'top', labels: { usePointStyle: true, padding: 20, font: { family: "'Inter', sans-serif", size: 12 } } },
                         tooltip: {
-                            backgroundColor: '#2A3435',
+                            backgroundColor: '#101A1A',
                             callbacks: {
                                 afterBody: function(ctx) {
                                     const i = ctx[0].dataIndex;
@@ -180,8 +180,8 @@ waits for it.
                         },
                     },
                     scales: {
-                        x: { stacked: true, grid: { color: colors.lightSage }, ticks: { font: { size: 11 }, color: '#6A8984', stepSize: 1 } },
-                        y: { stacked: true, grid: { display: false }, ticks: { font: { family: "'Jost', sans-serif", size: 12, weight: '600' }, color: '#2A3435' } },
+                        x: { stacked: true, grid: { color: colors.lightSage }, ticks: { font: { size: 11 }, color: '#6E9A8B', stepSize: 1 } },
+                        y: { stacked: true, grid: { display: false }, ticks: { font: { family: "'Montserrat', sans-serif", size: 12, weight: '600' }, color: '#101A1A' } },
                     },
                 },
             });

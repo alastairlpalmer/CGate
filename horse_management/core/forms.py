@@ -2232,7 +2232,7 @@ class UserCreateForm(UserAccountForm):
         person = clashes.filter(email__iexact=email).first()
         if person is None or clashes.count() > 1 or not person.is_active:
             raise forms.ValidationError(
-                "This email address is used by another Cgate sign-in. Ask Cgate support to help."
+                "This email address is used by another EquiTab sign-in. Ask EquiTab support to help."
             )
         self.existing_user = person
         return email
@@ -2243,7 +2243,7 @@ class UserCreateForm(UserAccountForm):
             if cleaned.get('password1') or cleaned.get('password2'):
                 self.add_error(
                     'password1',
-                    "This person already has a Cgate sign-in. Leave the password blank: they use their own.",
+                    "This person already has a EquiTab sign-in. Leave the password blank: they use their own.",
                 )
             return cleaned
         if cleaned.get('password2') and not cleaned.get('password1'):

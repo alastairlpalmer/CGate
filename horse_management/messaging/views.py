@@ -108,7 +108,7 @@ def telegram_account(request):
             if problem:
                 messages.error(request, problem)
             else:
-                messages.success(request, 'Telegram now sends the messages of the bot to Cgate.')
+                messages.success(request, 'Telegram now sends the messages of the bot to EquiTab.')
             return redirect('telegram_account')
         if action in ('notify_on', 'notify_off'):
             ChatLink.objects.filter(user=request.user, platform=Platform.TELEGRAM).update(

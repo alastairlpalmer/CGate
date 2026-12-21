@@ -165,7 +165,7 @@ def message_bytes(payload: dict) -> bytes:
     the person reads their notifications, so a number would stay wrong.
     """
     alert = {
-        'title': str(payload.get('title') or 'Cgate')[:120],
+        'title': str(payload.get('title') or 'EquiTab')[:120],
         'body': str(payload.get('body') or '')[:300],
     }
     data = {

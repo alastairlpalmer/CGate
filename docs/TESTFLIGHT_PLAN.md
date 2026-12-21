@@ -520,6 +520,18 @@ time that those tests run on a real phone.
     show, and after the sign-in, the page of the link?
 24. On the app's sign-in page, tap the email box. Does iOS offer a
     password saved for `c-gate.app`?
+25. Close the app (swipe it away) and open it. Does the start picture
+    stay until the first page shows, with no empty grey screen between?
+    With flight mode on: does "No signal" show (not the start picture
+    for ever)?
+26. Open Owners and tap **Export all owners (CSV)**. Does the share
+    sheet open with the file? Save it to Files, and open it there.
+    Does the app stay on the Owners page?
+27. Touch and hold a link on a page. Is there no preview with "Open in
+    Safari"? Touch and hold a tab of the tab bar. Is no text selected?
+
+Tests 25 to 27 are from the review before the first build
+([`TESTFLIGHT_READINESS_REVIEW.md`](TESTFLIGHT_READINESS_REVIEW.md)).
 
 ## 8. Costs
 

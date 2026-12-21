@@ -188,6 +188,9 @@ MIDDLEWARE = [
     # Makes the request's yard current (organisations.context). After
     # MFAMiddleware: the yard comes from the signed-in person (wave 2).
     'organisations.middleware.CurrentOrganisationMiddleware',
+    # A request that may change data gives the Dashboard's kept list a
+    # new version (core/dashboard/kept.py). After the yard is current.
+    'core.middleware.DashboardChangeMiddleware',
     # Keeps a farrier's login on the farrier page (core.permissions
     # .is_provider_only). After MFAMiddleware: the code page comes first.
     'core.middleware.ProviderPortalMiddleware',
@@ -1145,7 +1148,7 @@ MARKETING_SITE_ENABLED = env.bool('MARKETING_SITE_ENABLED', default=False)
 # Where messages from the public Contact page are emailed (comma-separated).
 # Every message is also saved, and listed in the admin under Marketing site.
 MARKETING_CONTACT_EMAIL = env('MARKETING_CONTACT_EMAIL', default='')
-# Where a yard writes to the platform (Cgate itself): on the page that the
+# Where a yard writes to the platform (EquiTab itself): on the page that the
 # people of a suspended or closed yard see (organisations/middleware.py).
 PLATFORM_SUPPORT_EMAIL = env('PLATFORM_SUPPORT_EMAIL', default='')
 MARKETING_CONTACT_LIMIT_PER_HOUR = env.int('MARKETING_CONTACT_LIMIT_PER_HOUR', default=5)
@@ -1257,6 +1260,14 @@ INVITE_TIMEOUT = env.int('INVITE_TIMEOUT', default=3 * 24 * 60 * 60)
 # Redis URL (for example redis://host:6379/1) so rate-limit counters are
 # shared by every web process.
 CACHES = {'default': env.cache('CACHE_URL', default='locmemcache://')}
+# The Dashboard keeps its list of what needs doing for this long, until a
+# change in the yard (core/dashboard/kept.py). Only with a cache that every
+# web process shares: with local memory, a change in one process would not
+# reach the others.
+DASHBOARD_KEEP_SECONDS = env.int(
+    'DASHBOARD_KEEP_SECONDS',
+    default=0 if 'locmem' in CACHES['default']['BACKEND'].lower() else 5 * 60,
+)
 
 # Soft delete (core.softdelete). Deleted charges, yard costs and documents
 # can be restored for this many days, then the nightly purge removes them
@@ -1325,7 +1336,7 @@ MFA_REQUIRED_FOR_ADMINS = env.bool('MFA_REQUIRED_FOR_ADMINS', default=True)
 # then asks for a code.
 MFA_REMEMBER_DAYS = env.int('MFA_REMEMBER_DAYS', default=14)
 # The name authenticator apps show next to the six-digit code.
-OTP_TOTP_ISSUER = env('OTP_TOTP_ISSUER', default='Cgate')
+OTP_TOTP_ISSUER = env('OTP_TOTP_ISSUER', default='EquiTab')
 
 # The main app's service worker (core.views.app_shell): it keeps the
 # styles, scripts, fonts and icons on the phone and shows a "No signal"

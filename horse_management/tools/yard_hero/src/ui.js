@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 import { CG, TILE } from './palette.js';
-import { EQUITAB, equitabMark, equitabLogo } from './brand.js';
+import { EQUITAB, equitabLogo, drawMark } from './brand.js';
 
 // Flat UI pictures drawn on canvases: laptop and phone screens, invoices, notification cards,
 // the accounting-sync tile, the whiteboard. All data here is sample data.
 
-// The C-Gate site's fonts: Jost for headings, Inter for text (self-hosted on c-gate.app)
-export const FONT_H = 'Jost, "Jost Fallback", Arial, Helvetica, sans-serif';
+// The site's fonts: Montserrat for headings, Inter for text (self-hosted on c-gate.app)
+export const FONT_H = 'Montserrat, "Montserrat Fallback", Arial, Helvetica, sans-serif';
 export const FONT_B = 'Inter, "Inter Fallback", system-ui, Arial, Helvetica, sans-serif';
-// C-Gate colours (palette.js). lime is the gold, mint is the sage.
+// EquiTab colours (palette.js). lime and mint are the Sage accents.
 export const C = { teal: CG.teal, green: CG.teal2, mint: CG.sage, lime: CG.gold, ink: CG.charcoal, mute: CG.charcoalLight, line: '#e4e1d8', bg2: CG.ivory, white: '#ffffff', amber: CG.goldDeep, red: CG.rust };
 
 function cv(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
@@ -55,16 +55,9 @@ export function dashboardTexture() {
   g.fillStyle = C.bg2; g.fillRect(0, 0, W, H);
   // side bar
   g.fillStyle = C.teal; g.fillRect(0, 0, 250, H);
-  // the EquiTab mark (in white) and name: EquiTab is the name of the whole product
-  if (equitabMark.complete && equitabMark.naturalWidth) {
-    const mh = 30, mw = mh * EQUITAB.markW / EQUITAB.markH;
-    const [mc, mg] = cv(Math.ceil(mw), mh);
-    mg.drawImage(equitabMark, 0, 0, mw, mh);
-    mg.globalCompositeOperation = 'source-in'; mg.fillStyle = '#fff'; mg.fillRect(0, 0, mw, mh);
-    g.drawImage(mc, 28, 43);
-  }
-  txt(g, 'Equi', 94, 69, { size: 30, weight: 700, color: '#fff', font: FONT_H });
-  txt(g, 'Tab', 94 + g.measureText('Equi').width, 69, { size: 30, weight: 400, color: '#fff', font: FONT_H });
+  // the EquiTab mark (Sage over white) and name: EquiTab is the name of the whole product
+  drawMark(g, 28, 44, 28, '#fff');
+  txt(g, 'EQUITAB', 82, 69, { size: 29, weight: 600, color: '#fff', font: FONT_H });
   const nav = ['Dashboard', 'Horses', 'Owners', 'Invoices', 'Reports', 'Settings'];
   nav.forEach((n, i) => {
     const y = 160 + i * 66;
@@ -216,14 +209,14 @@ export function syncTileTexture() {
   return tex(c);
 }
 
-// the EquiTab sign on the billing island: its logo on its cream, and what it does
+// the EquiTab sign on the billing island: its logo on Mist, and what it does
 export function equitabSignTexture() {
   const W = 900, H = 560;
   const [c, g] = cv(W, H);
   g.fillStyle = EQUITAB.cream; rr(g, 0, 0, W, H, 70); g.fill();
-  const lh = 300, lw = lh * EQUITAB.logoW / EQUITAB.logoH;
-  if (equitabLogo.complete && equitabLogo.naturalWidth) g.drawImage(equitabLogo, (W - lw) / 2, 60, lw, lh);
-  txt(g, 'Billing · books · tax', W / 2, 452, { size: 50, weight: 600, color: EQUITAB.green, align: 'center', font: `"Inter Tight", ${FONT_B}` });
+  const lw = 640, lh = lw * EQUITAB.logoH / EQUITAB.logoW;
+  if (equitabLogo.complete && equitabLogo.naturalWidth) g.drawImage(equitabLogo, (W - lw) / 2, 70, lw, lh);
+  txt(g, 'Billing · books · tax', W / 2, 452, { size: 50, weight: 600, color: EQUITAB.green, align: 'center', font: FONT_H });
   return tex(c);
 }
 
@@ -307,7 +300,7 @@ export function statTexture(big, small) {
 export function chipTexture(text, sub, dark = false) {
   const W = 560, H = 150;
   const [c, g] = cv(W, H);
-  g.shadowColor = 'rgba(30,74,76,0.22)'; g.shadowBlur = 16; g.shadowOffsetY = 4;
+  g.shadowColor = 'rgba(28,74,74,0.22)'; g.shadowBlur = 16; g.shadowOffsetY = 4;
   g.fillStyle = dark ? C.teal : '#ffffff'; rr(g, 16, 14, W - 32, H - 40, (H - 40) / 2); g.fill();
   g.shadowColor = 'transparent';
   g.fillStyle = C.lime; g.beginPath(); g.arc(70, 14 + (H - 40) / 2, 13, 0, 7); g.fill();
@@ -356,27 +349,25 @@ function uiPicture(w, h, paint) {
   return o;
 }
 
-// The EquiTab badge: a cream pill with EquiTab's horse mark and its name ("Equi" bold, "Tab" light),
+// The EquiTab badge: a Mist pill with EquiTab's two-bar mark and its name (EQUITAB),
 // for the steps that EquiTab does. Right edge at xr, centre at cy. Returns its width.
 export function equitabBadge(g, xr, cy, { h = 17 } = {}) {
   const fs = h * 0.6, mh = h * 0.62, mw = mh * EQUITAB.markW / EQUITAB.markH;
   g.save();
-  g.font = `800 ${fs}px "Inter Tight", ${FONT_B}`; const w1 = g.measureText('Equi').width;
-  g.font = `400 ${fs}px "Inter Tight", ${FONT_B}`; const w2 = g.measureText('Tab').width;
-  const w = h * 0.42 + mw + h * 0.22 + w1 + w2 + h * 0.5;
+  g.font = `600 ${fs}px ${FONT_H}`; const w1 = g.measureText('EQUITAB').width;
+  const w = h * 0.42 + mw + h * 0.22 + w1 + h * 0.5;
   const x = xr - w;
   g.fillStyle = EQUITAB.cream; rr(g, x, cy - h / 2, w, h, h / 2); g.fill();
-  if (equitabMark.complete && equitabMark.naturalWidth) g.drawImage(equitabMark, x + h * 0.42, cy - mh / 2, mw, mh);
+  drawMark(g, x + h * 0.42, cy - mh / 2, mh);
   const tx = x + h * 0.42 + mw + h * 0.22, ty = cy + fs * 0.36;
-  txt(g, 'Equi', tx, ty, { size: fs, weight: 800, color: EQUITAB.green, font: `"Inter Tight", ${FONT_B}` });
-  txt(g, 'Tab', tx + w1, ty, { size: fs, weight: 400, color: EQUITAB.green, font: `"Inter Tight", ${FONT_B}` });
+  txt(g, 'EQUITAB', tx, ty, { size: fs, weight: 600, color: EQUITAB.green, font: FONT_H });
   g.restore();
   return w;
 }
 // .tl-title and .tl-mock-h ask for "DM Sans"; the site loads no file for it, so a visitor sees the
 // browser's sans-serif. The same font list here gives the same result.
 const F_TILE = '"DM Sans", "DM Sans Fallback", sans-serif';
-const K = { ink: CG.charcoal, mute: CG.charcoalLight, line: 'rgba(42,52,53,0.10)', field: 'rgba(42,52,53,0.16)', row: '#ffffff' };
+const K = { ink: CG.charcoal, mute: CG.charcoalLight, line: 'rgba(16,26,26,0.10)', field: 'rgba(16,26,26,0.16)', row: '#ffffff' };
 const HEADER = 31; // the tile's title strip
 const INSET = 7;   // tile edge round the window
 const CHROME = 13; // the window bar (.tl-chrome)
@@ -388,9 +379,9 @@ function tileCard(w, bodyH, { tint, title, badge, brand }, draw) {
   return uiPicture(w, h, (g, S) => {
   const r = 14, shape = () => rr(g, 0, 0, w, h, r);
   // the site's float shadow (teal tint), then a tight one
-  g.shadowColor = 'rgba(30,74,76,0.30)'; g.shadowBlur = 22 * S; g.shadowOffsetY = 9 * S;
+  g.shadowColor = 'rgba(28,74,74,0.30)'; g.shadowBlur = 22 * S; g.shadowOffsetY = 9 * S;
   g.fillStyle = tint; shape(); g.fill();
-  g.shadowColor = 'rgba(30,74,76,0.14)'; g.shadowBlur = 2 * S; g.shadowOffsetY = 1 * S; shape(); g.fill();
+  g.shadowColor = 'rgba(28,74,74,0.14)'; g.shadowBlur = 2 * S; g.shadowOffsetY = 1 * S; shape(); g.fill();
   g.shadowColor = 'transparent';
   // .tl-shade: a little light from the top left, as the photo gives the tile
   const sh = g.createLinearGradient(0, 0, w * 0.5, h);
@@ -409,8 +400,8 @@ function tileCard(w, bodyH, { tint, title, badge, brand }, draw) {
   g.fillStyle = CG.ivory; rr(g, wx, wy, ww, wh, wr); g.fill(); g.restore();
   g.save(); rr(g, wx, wy, ww, wh, wr); g.clip();
   g.fillStyle = CG.chrome; g.fillRect(wx, wy, ww, CHROME);
-  g.fillStyle = 'rgba(42,52,53,0.10)'; g.fillRect(wx, wy + CHROME - 0.75, ww, 0.75);
-  g.fillStyle = 'rgba(42,52,53,0.20)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(wx + 9 + i * 7.5, wy + CHROME / 2, 2.2, 0, 7); g.fill(); }
+  g.fillStyle = 'rgba(16,26,26,0.10)'; g.fillRect(wx, wy + CHROME - 0.75, ww, 0.75);
+  g.fillStyle = 'rgba(16,26,26,0.20)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(wx + 9 + i * 7.5, wy + CHROME / 2, 2.2, 0, 7); g.fill(); }
   g.restore();
   g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 1; rr(g, wx - 0.5, wy - 0.5, ww + 1, wh + 1, wr + 0.5); g.stroke();
   draw(g, wx + 10, wy + CHROME, ww - 20);
@@ -593,7 +584,7 @@ export function stepTag(n, title, sub, dark = true, brand = null) {
   const bw = brand === 'equitab' ? equitabBadge(m, -1000, -1000, { h: 22 }) + 8 : 0;
   const w = Math.ceil(Math.max(tw + bw, sw) + 76), h = 52;
   return uiPicture(w, h, (g, S) => {
-  g.shadowColor = dark ? 'rgba(30,74,76,0.30)' : 'rgba(10,30,31,0.30)'; g.shadowBlur = 18 * S; g.shadowOffsetY = 7 * S;
+  g.shadowColor = dark ? 'rgba(28,74,74,0.30)' : 'rgba(10,30,31,0.30)'; g.shadowBlur = 18 * S; g.shadowOffsetY = 7 * S;
   g.fillStyle = dark ? CG.teal : CG.ivory; rr(g, 0, 0, w, h, h / 2); g.fill();
   g.shadowColor = 'transparent';
   g.fillStyle = dark ? CG.gold : CG.teal; g.beginPath(); g.arc(26, 26, 14.5, 0, 7); g.fill();

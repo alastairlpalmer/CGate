@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Import from Yardman - Cgate{% endblock %}
+{% block title %}Import from Yardman - EquiTab{% endblock %}
 
 {% block content %}
 <div id="yardman-page" class="max-w-5xl mx-auto space-y-4">
@@ -47,7 +47,7 @@
         {% for note in plan.notes %}<p class="text-sage">{{ note }}</p>{% endfor %}
         {% for name, prices in plan.same_name_rates %}<p data-testid="yardman-import-same-name-rate">The rate "{{ name }}" has {{ prices|length }} prices: {% for price, horses in prices %}£{{ price }} ({{ horses }} horse{{ horses|pluralize }}){% if not forloop.last %}, {% endif %}{% endfor %}. Each horse keeps its own price. To give them one price, use "Merge into" under Rates below.</p>{% endfor %}
         {% if counts.problems %}<p class="text-error-red">{{ counts.problems }} horses have something to check. See "What happens" in the list below.</p>{% endif %}
-        <p data-testid="yardman-import-billed-from">Cgate invoices livery from <span class="font-medium">{{ plan.billed_from|date:"j M Y" }}</span>. Days before it were billed in Yardman, so invoices leave them out. You can change this date below, or later in Settings.</p>
+        <p data-testid="yardman-import-billed-from">EquiTab invoices livery from <span class="font-medium">{{ plan.billed_from|date:"j M Y" }}</span>. Days before it were billed in Yardman, so invoices leave them out. You can change this date below, or later in Settings.</p>
         <div class="flex flex-wrap gap-3">
             {% if counts.added or counts.updates %}
             <form method="post" action="{% url 'yardman_import_save' %}">
@@ -68,7 +68,7 @@
         {% csrf_token %}
         <h2 class="section-title">Check and correct</h2>
         <div class="space-y-1">
-            <label for="billed-from" class="font-medium block">Bill livery in Cgate from</label>
+            <label for="billed-from" class="font-medium block">Bill livery in EquiTab from</label>
             <input id="billed-from" type="date" name="billed_from" value="{{ plan.billed_from|date:'Y-m-d' }}" class="form-input max-w-xs">
             <p class="text-sage">The first day that Yardman has not invoiced. {% if plan.billed_until %}Yardman's invoice report goes to {{ plan.billed_until|date:"j M Y" }}.{% else %}Add the report "Horses keep history by invoice period" and the tool finds it.{% endif %}</p>
         </div>
@@ -83,7 +83,7 @@
         <div class="space-y-1">
             <input type="hidden" name="updates_shown" value="1">
             <label class="flex items-center gap-2 font-medium"><input id="updates" type="checkbox" name="updates" value="1" data-testid="yardman-import-updates" {% if plan.updates_wanted %}checked{% endif %}> Update the horses that are in the yard already</label>
-            <p class="text-sage">Yardman shows some of them with another owner, location or rate. Each horse is moved from the date that Yardman gives. Use this while you run Yardman and Cgate side by side.</p>
+            <p class="text-sage">Yardman shows some of them with another owner, location or rate. Each horse is moved from the date that Yardman gives. Use this while you run Yardman and EquiTab side by side.</p>
         </div>
         {% endif %}
         <fieldset class="space-y-1">
@@ -192,7 +192,7 @@
             <button type="submit" class="btn-secondary btn-sm">Show it again</button>
         </form>
         {% else %}
-        <p>When you have moved to Cgate and closed Yardman, remove Import from Yardman from the dashboard, Horses and Owners. It stays in Settings, Data.{% if switch.stage == 'finish' %} It goes away by itself on {{ switch.ends|date:"j M Y" }}.{% endif %}</p>
+        <p>When you have moved to EquiTab and closed Yardman, remove Import from Yardman from the dashboard, Horses and Owners. It stays in Settings, Data.{% if switch.stage == 'finish' %} It goes away by itself on {{ switch.ends|date:"j M Y" }}.{% endif %}</p>
         <form method="post" action="{% url 'yardman_switch_choose' %}">
             {% csrf_token %}
             <input type="hidden" name="choice" value="done">

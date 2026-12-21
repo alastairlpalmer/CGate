@@ -51,10 +51,10 @@ export function hayBale(color = '#d9b45a') {
 
 export function wheelbarrow(load = 'hay') {
   const g = new THREE.Group();
-  const tub = mesh(new THREE.CylinderGeometry(0.42, 0.28, 0.32, 4, 1, true), clay('#4F7270', { roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }));
+  const tub = mesh(new THREE.CylinderGeometry(0.42, 0.28, 0.32, 4, 1, true), clay('#4A7468', { roughness: 0.45, metalness: 0.2, side: THREE.DoubleSide }));
   tub.rotation.y = Math.PI / 4; tub.scale.set(1, 1, 1.4);
   g.add(at(tub, 0, 0.55, 0));
-  g.add(at(rot(scl(mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.01, 4), clay('#4F7270')), 1, 1, 1.4), 0, Math.PI / 4, 0), 0, 0.395, 0));
+  g.add(at(rot(scl(mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.01, 4), clay('#4A7468')), 1, 1, 1.4), 0, Math.PI / 4, 0), 0, 0.395, 0));
   if (load === 'hay') g.add(at(scl(mesh(SPH(0.36, 14, 10), clay('#d8b65f', { roughness: 1 })), 1, 0.45, 1.25), 0, 0.68, 0));
   else if (load === 'muck') g.add(at(scl(mesh(SPH(0.36, 14, 10), clay('#6b4a2e', { roughness: 1 })), 1, 0.45, 1.25), 0, 0.68, 0));
   const w = mesh(new THREE.TorusGeometry(0.15, 0.055, 8, 18), clay('#222', { roughness: 0.7 }));
@@ -69,7 +69,7 @@ export function wheelbarrow(load = 'hay') {
 
 export function propaneTank() {
   const g = new THREE.Group();
-  const m = clay('#4F7270', { roughness: 0.35, metalness: 0.2 });
+  const m = clay('#4A7468', { roughness: 0.35, metalness: 0.2 });
   g.add(at(rot(mesh(CAP(0.36, 0.9, 10, 20), m), 0, 0, Math.PI / 2), 0, 0.62, 0));
   for (const x of [-0.4, 0.4]) g.add(at(mesh(RBOX(0.12, 0.3, 0.4, 0.02, 1), clay('#555')), x, 0.15, 0));
   g.add(at(mesh(CYL(0.12, 0.14, 0.14, 12), clay('#ccc', { metalness: 0.6, roughness: 0.3 })), 0, 1.02, 0));
@@ -310,7 +310,7 @@ export function horseWalker(r = 4.2, { bays = 4, rail = '#2f4446', floor = '#3d3
   // centre tower
   g.add(at(mesh(CYL(0.22, 0.28, 2.9, 16), clay('#e9e6df', { roughness: 0.5 })), 0, 1.45, 0));
   g.add(at(mesh(CYL(0.55, 0.55, 0.35, 20), railM), 0, 2.95, 0));
-  g.add(at(mesh(new THREE.ConeGeometry(0.85, 0.45, 20), clay('#1E4A4C', { roughness: 0.5 })), 0, 3.35, 0));
+  g.add(at(mesh(new THREE.ConeGeometry(0.85, 0.45, 20), clay('#1C4A4A', { roughness: 0.5 })), 0, 3.35, 0));
   // rotating arms with hanging partitions
   const spin = new THREE.Group(); g.add(spin);
   for (let i = 0; i < bays; i++) {
@@ -342,7 +342,7 @@ export function runningRail(pts, { h = 1.05, spacing = 2.4, color = '#f7f7f2' } 
 }
 
 // furlong marker: tall white post with a round board
-export function furlongPost(color = '#f7f7f2', ring = '#1E4A4C') {
+export function furlongPost(color = '#f7f7f2', ring = '#1C4A4A') {
   const g = new THREE.Group();
   g.add(at(mesh(CYL(0.04, 0.05, 1.7, 8), clay(color, { roughness: 0.4 })), 0, 0.85, 0));
   g.add(at(rot(mesh(CYL(0.2, 0.2, 0.04, 20), clay(color, { roughness: 0.4 })), Math.PI / 2, 0, 0), 0, 1.75, 0));
@@ -351,7 +351,7 @@ export function furlongPost(color = '#f7f7f2', ring = '#1E4A4C') {
 }
 
 // racing horsebox lorry (faces +z, cab at +z end)
-export function horsebox(body = '#1E4A4C', stripe = '#D9C393') {
+export function horsebox(body = '#1C4A4A', stripe = '#88B4A5') {
   const g = new THREE.Group();
   const bm = clay(body, { roughness: 0.45 });
   const white = clay('#c9cec9', { roughness: 0.85 });
@@ -412,7 +412,7 @@ export function washBay(w = 3.2, d = 4.2) {
   g.add(at(mesh(RBOX(w, 0.08, d, 0.03, 1), clay('#cfcac0', { roughness: 0.6 }), { cast: false }), 0, 0.04, 0));
   g.add(at(mesh(RBOX(w - 0.3, 0.012, 0.12, 0.004, 1), clay('#6d6a64', { roughness: 0.5 }), { cast: false }), 0, 0.085, -d / 2 + 0.3));
   g.add(at(mesh(RBOX(0.16, 1.1, 0.16, 0.03, 1), clay('#e9e6df', { roughness: 0.5 })), -w / 2 + 0.2, 0.55, -d / 2 + 0.2));
-  g.add(at(rot(mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20), clay('#4F7270', { roughness: 0.5 })), 0, Math.PI / 2, 0), -w / 2 + 0.3, 0.75, -d / 2 + 0.2));
+  g.add(at(rot(mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 20), clay('#4A7468', { roughness: 0.5 })), 0, Math.PI / 2, 0), -w / 2 + 0.3, 0.75, -d / 2 + 0.2));
   return g;
 }
 
@@ -435,7 +435,7 @@ export function laptop(screenTex, { body = '#cfd3d6', open = 0.28 } = {}) {
 }
 
 // office chair: person sits facing +z, back rest at -z
-export function officeChair(color = '#28595A') {
+export function officeChair(color = '#245858') {
   const g = new THREE.Group();
   const m = clay(color, { roughness: 0.65 }), dark = clay('#2a2f2d', { roughness: 0.4 });
   g.add(at(mesh(RBOX(0.5, 0.08, 0.48, 0.035, 2), m), 0, 0.44, 0));
@@ -450,7 +450,7 @@ export function officeChair(color = '#28595A') {
 }
 
 // bench desk along x with a felt divider down the middle
-export function benchDesk(len = 6.2, depth = 1.6, { top = '#f7f7f4', leg = '#1E4A4C', felt = '#4F7270' } = {}) {
+export function benchDesk(len = 6.2, depth = 1.6, { top = '#f7f7f4', leg = '#1C4A4A', felt = '#4A7468' } = {}) {
   const g = new THREE.Group();
   g.add(at(mesh(RBOX(len, 0.05, depth, 0.02, 1), clay(top, { roughness: 0.5 })), 0, 0.725, 0));
   const lm = clay(leg, { roughness: 0.5 });

@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ horse.name }} - Cgate{% endblock %}
+{% block title %}{{ horse.name }} - EquiTab{% endblock %}
 
 {% load ui_extras %}
 
@@ -265,6 +265,7 @@
                         <span class="{% if need.severity == 'overdue' %}text-error-red font-medium{% else %}text-saddle{% endif %} whitespace-nowrap">{{ need.due_date|due_label }}</span>
                     </span>
                     {% if need.action %}{% include 'partials/dashboard/_action.html' with action=need.action %}{% endif %}
+                    {% if need.clear %}{% include 'partials/dashboard/_action.html' with action=need.clear %}{% endif %}
                 </span>
             </li>
             {% endfor %}

@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load staff_tags %}
 
-{% block title %}Payroll: {{ first|date:"F Y" }} - Staff - Cgate{% endblock %}
+{% block title %}Payroll: {{ first|date:"F Y" }} - Staff - EquiTab{% endblock %}
 
 {% block content %}
 {% comment %}
@@ -69,7 +69,7 @@ tax code and bank details stay in Xero.
     {% if not xero.has_payroll %}
     <div class="alert-info flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-reconnect">
         <p>To send the hours to Xero Payroll, connect Xero again and allow Payroll. Do it once.</p>
-        <a href="{% url 'xero_connect' %}" class="btn-secondary btn-sm">Connect Xero again</a>
+        <a href="{% url 'xero_connect' %}" class="btn-secondary btn-sm" hx-boost="false" data-testid="xero-reconnect-link">Connect Xero again</a>
     </div>
     {% elif not xero.ready %}
     <div class="alert-warning flex flex-wrap items-center justify-between gap-3" role="status" data-testid="xero-not-ready">

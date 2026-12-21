@@ -39,13 +39,13 @@ from ..models import PRIMARY_SHARE_ORDER, Horse, Location, LocationUsagePeriod, 
 
 # Chart/legend colour per usage type — reuses the established design palette.
 USAGE_COLORS = {
-    Location.Usage.HORSES: '#1E4A4C',   # brim (primary)
+    Location.Usage.HORSES: '#1C4A4A',   # brim (primary)
     Location.Usage.MIXED: '#A0522D',    # saddle
-    Location.Usage.RESTED: '#6A8984',   # sage (brim tint)
+    Location.Usage.RESTED: '#6E9A8B',   # sage (brim tint)
     Location.Usage.HAY: '#2E86AB',      # info-blue
     Location.Usage.ARABLE: '#92400E',   # amber-800
     Location.Usage.TURNOUT: '#3F7A4F',  # meadow
-    Location.Usage.OTHER: '#D4DED8',    # sage-200
+    Location.Usage.OTHER: '#D3E4DD',    # sage-200
 }
 
 
@@ -680,7 +680,7 @@ class LocationListView(FeatureAccessMixin, ListView):
             'usage_period_label': window['label'],
             'usage_dates_label': window['dates_label'],
             'usage_meta': [
-                {'value': v, 'label': label, 'color': USAGE_COLORS.get(v, '#6A8984')}
+                {'value': v, 'label': label, 'color': USAGE_COLORS.get(v, '#6E9A8B')}
                 for v, label in Location.Usage.choices
             ],
             'usage_year_choices': _usage_year_choices(
@@ -916,7 +916,7 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
                 {
                     'value': value,
                     'label': usage_labels[value],
-                    'color': USAGE_COLORS.get(value, '#6A8984'),
+                    'color': USAGE_COLORS.get(value, '#6E9A8B'),
                     'days': days,
                     'pct': (
                         round(days / window['days_so_far'] * 100, 1)
@@ -936,7 +936,7 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
                 'days': [row['days'] for row in summary],
                 'colors': [row['color'] for row in summary],
                 'segments': [
-                    {**seg, 'color': USAGE_COLORS.get(seg['usage'], '#6A8984')}
+                    {**seg, 'color': USAGE_COLORS.get(seg['usage'], '#6E9A8B')}
                     for seg in segments
                 ],
             }
@@ -967,7 +967,7 @@ class LocationDetailView(FeatureAccessMixin, DetailView):
                     'datasets': [
                         {
                             'label': label,
-                            'color': USAGE_COLORS.get(value, '#6A8984'),
+                            'color': USAGE_COLORS.get(value, '#6E9A8B'),
                             'days': [year_totals[cy].get(value, 0) for cy in compare_years],
                         }
                         for value, label in Location.Usage.choices

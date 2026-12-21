@@ -1,12 +1,13 @@
 {% load static %}{% comment %}
 The site's logo: EquiTab (your request of 17 December 2026: EquiTab is the
 name of the company and the whole product; docs/EQUITAB_BRAND.md). The
-horizontal logo, a supplied file, never rebuilt. "reverse" gives the Cream
-version, for Deep Teal or Racing Green; without it, Racing Green, for white
-or Ivory. The file's shape is 942 x 175, so the height sets the width: h-6
-(24 px) is 129 px wide. Keep it 14 px high or more, and keep the height of
-the "E" clear on every side. The link round it carries the name, so the
+horizontal logo: the two-bar mark and the EQUITAB word (made by
+tools/equitab_brand/build_brand.py; do not edit the file by hand). "reverse"
+gives the white version, for Teal or Deep Teal; without it, Teal, for white,
+Paper or Mist. The file's shape is 1254 x 170, so the height sets the width:
+h-6 (24 px) is 177 px wide. Keep it 16 px high or more, and keep half the
+mark's height clear on every side. The link round it carries the name, so the
 picture's alt text is empty.
-The Cgate logo files are kept in static/brand (c-gate-logo.svg,
+The EquiTab logo files are kept in static/brand (c-gate-logo.svg,
 c-gate-logo-reverse.svg, c-gate-mark.svg), not shown for now.
-{% endcomment %}<img src="{% if reverse %}{% static 'brand/equitab/equitab-logo-horizontal-reverse.svg' %}{% else %}{% static 'brand/equitab/equitab-logo-horizontal.svg' %}{% endif %}" alt="" width="942" height="175" class="{{ cls|default:'h-6 w-auto' }}" decoding="async">
+{% endcomment %}<img src="{% if reverse %}{% static 'brand/equitab/equitab-logo-horizontal-reverse.svg' %}{% else %}{% static 'brand/equitab/equitab-logo-horizontal.svg' %}{% endif %}" alt="" width="1254" height="170" class="{{ cls|default:'h-6 w-auto' }}" decoding="async">

@@ -11,20 +11,55 @@ class ServerTimingMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
+        from django.db import connection
+
         start = time.monotonic()
-        response = self.get_response(request)
+        # The database's part of the time, and how many queries: a slow
+        # page shows in the browser's Network tab why it is slow.
+        database = {'ms': 0.0, 'queries': 0}
+
+        def timed(execute, sql, params, many, context):
+            began = time.monotonic()
+            try:
+                return execute(sql, params, many, context)
+            finally:
+                database['ms'] += (time.monotonic() - began) * 1000
+                database['queries'] += 1
+
+        with connection.execute_wrapper(timed):
+            response = self.get_response(request)
         total_ms = (time.monotonic() - start) * 1000
 
-        response["Server-Timing"] = f"total;dur={total_ms:.1f}"
+        response["Server-Timing"] = (
+            f"total;dur={total_ms:.1f}, "
+            f'db;dur={database["ms"]:.1f};desc="{database["queries"]} queries"'
+        )
 
         if total_ms > 2000:
             logger.warning(
-                "Slow request: %s %s took %.0fms",
+                "Slow request: %s %s took %.0fms (%d queries, %.0fms in the database)",
                 request.method,
                 request.get_full_path(),
                 total_ms,
+                database['queries'],
+                database['ms'],
             )
 
+        return response
+
+
+class DashboardChangeMiddleware:
+    """After a request that may change data, the Dashboard works out its
+    list again (core/dashboard/kept.py)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        from .dashboard.kept import bump_after_write
+
+        bump_after_write(request)
         return response
 
 

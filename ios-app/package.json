@@ -1,7 +1,7 @@
 {
   "name": "cgate-ios-app",
   "private": true,
-  "description": "C-Gate for iPhone: a Capacitor shell that opens the Cgate web app (docs/TESTFLIGHT_PLAN.md).",
+  "description": "EquiTab for iPhone: a Capacitor shell that opens the EquiTab web app (docs/TESTFLIGHT_PLAN.md).",
   "engines": {
     "node": ">=24"
   },

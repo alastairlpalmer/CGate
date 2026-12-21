@@ -1,7 +1,7 @@
 {% extends 'base.html' %}
 {% load ui_extras cvet_setup %}
 
-{% block title %}Settings - Cgate{% endblock %}
+{% block title %}Settings - EquiTab{% endblock %}
 
 {% block content %}
 {% comment %}A dense page on purpose (static/css/input.css, "Settings page"):
@@ -125,7 +125,7 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         {{ biz_form.default_payment_terms }}
                     </div>
                     <div class="sm:col-span-2" data-testid="settings-livery-billed-from">
-                        <label for="{{ biz_form.livery_billed_from.id_for_label }}" class="settings-label">Bill livery in Cgate from</label>
+                        <label for="{{ biz_form.livery_billed_from.id_for_label }}" class="settings-label">Bill livery in EquiTab from</label>
                         {{ biz_form.livery_billed_from }}
                         {% if biz_form.livery_billed_from.errors %}
                         <p class="mt-1 text-sm text-error-red" role="alert">{{ biz_form.livery_billed_from.errors.0 }}</p>

@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import ContactMessage
+from .models import ContactMessage, NewsletterSignup
 
 # A field's edge needs 3:1 against white: sage is 5.1:1 (sand was 1.3:1).
 # A field with an error has a red edge (error-red, 5.4:1), kept while it
@@ -95,3 +95,25 @@ def _mark_invalid(form):
             if attrs.get('class') == INPUT:
                 attrs['class'] = INPUT_INVALID
 
+
+
+class NewsletterForm(forms.Form):
+    """The newsletter form on Home: one email address (your request of 18 December 2026)."""
+
+    email = forms.EmailField(max_length=254, error_messages={
+        'required': 'Enter your email address.', 'invalid': 'Enter an email address like name@example.com.',
+    }, widget=forms.EmailInput(attrs={'autocomplete': 'email'}))
+    # A field people never see. A bot that fills every field fills this one.
+    website = forms.CharField(required=False)
+
+    def is_bot(self):
+        return bool(self.data.get('website'))
+
+    def save(self):
+        """Keep the address. An address that is already on the list stays as it is, and is subscribed again."""
+        email = self.cleaned_data['email'].strip().lower()
+        signup, created = NewsletterSignup.objects.get_or_create(email=email)
+        if not created and signup.unsubscribed_at:
+            signup.unsubscribed_at = None
+            signup.save(update_fields=['unsubscribed_at'])
+        return signup

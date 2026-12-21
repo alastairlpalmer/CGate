@@ -77,11 +77,11 @@ document.addEventListener('click', (e) => {
   const th = e.target.closest('[data-yard-theme]');
   if (th) { app.setTheme(th.getAttribute('data-yard-theme')); syncButtons(); }
 });
-// labels and screens in the scene are drawn with the page's web fonts (C-Gate: Inter and Jost):
+// labels and screens in the scene are drawn with the page's web fonts (Inter and Montserrat):
 // ask the browser to load them, and wait at most 2.5 s
 let fontsOk = !document.fonts;
 if (document.fonts) {
-  const faces = ['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter', '500 20px Jost', '600 20px Jost', '700 20px Jost'];
+  const faces = ['400 20px Inter', '500 20px Inter', '600 20px Inter', '700 20px Inter', '500 20px Montserrat', '600 20px Montserrat', '700 20px Montserrat'];
   Promise.race([Promise.all(faces.map((f) => document.fonts.load(f).catch(() => null))), new Promise((r) => setTimeout(r, 2500))]).then(() => { fontsOk = true; });
 }
 // the EquiTab mark on some cards is a picture: wait until it is decoded (a few ms; it is in this file)

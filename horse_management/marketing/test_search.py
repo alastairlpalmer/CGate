@@ -12,6 +12,7 @@ from django.urls import reverse
 
 from core.roles_testutils import make_user_with_access
 
+from . import search
 from .middleware import SearchIndexMiddleware
 
 MAIN = 'c-gate.app'
@@ -52,8 +53,13 @@ class RobotsTxtTests(TestCase):
             self.assertIn(rule, lines)
         self.assertIn('Disallow: /', lines)
         self.assertIn('Sitemap: https://c-gate.app/sitemap.xml', lines)
-        # One group for every crawler: no search crawler is named or blocked.
-        self.assertEqual(response.content.decode().count('User-agent:'), 1)
+        # One group for every crawler: the AI crawlers are named in it, and
+        # none is blocked.
+        body = response.content.decode()
+        self.assertEqual(body.count('Disallow:'), 1)
+        self.assertEqual(lines.index('Allow: /$'), 1 + len(search.AI_CRAWLERS))
+        for name in ('Google-Extended', 'GPTBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'PerplexityBot'):
+            self.assertIn(f'User-agent: {name}', lines)
         self.assertNotIn('X-Robots-Tag', response)
 
     def test_every_page_in_the_sitemap_may_be_crawled(self):
