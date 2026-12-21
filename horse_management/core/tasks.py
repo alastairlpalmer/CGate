@@ -202,3 +202,29 @@ def apply_rate_prices():
         1 for rate in RateType.objects.prefetch_related('prices') if rate.apply_current_price()
     )
     return f"Updated {changed} rate price(s)."
+
+
+@shared_task(autoretry_for=())
+def run_yardman_import(batch_id, user_id):
+    """A large Import from Yardman (core/yardman_import.py), in the yard
+    that queued it. The import is one transaction: if it stops, nothing
+    is saved, and the batch says why."""
+    from django.contrib.auth import get_user_model
+
+    from . import audit
+    from . import yardman_import as importer
+    from .models import AuditEvent, YardmanImport
+
+    batch = YardmanImport.objects.filter(pk=batch_id, status=YardmanImport.Status.IMPORTING).first()
+    if batch is None:
+        return 'nothing'
+    user = get_user_model().objects.filter(pk=user_id).first()
+    try:
+        importer.save(batch, user=user)
+    except Exception as error:
+        logger.exception('Import from Yardman %s stopped', batch_id)
+        YardmanImport.objects.filter(pk=batch_id).update(
+            status=YardmanImport.Status.FAILED, data={}, counts={'error': str(error)[:300]})
+        return 'failed'
+    audit.record(AuditEvent.Action.YARDMAN_IMPORTED, actor=user, detail=importer.audit_detail(batch))
+    return 'imported'

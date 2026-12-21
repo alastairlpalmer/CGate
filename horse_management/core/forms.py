@@ -1983,7 +1983,7 @@ class BusinessSettingsForm(forms.ModelForm):
         fields = [
             'business_name', 'address', 'phone', 'email', 'website',
             'vat_registration', 'vat_rate', 'bank_details', 'card_payment_url',
-            'default_payment_terms', 'invoice_prefix', 'auto_generate_invoices',
+            'default_payment_terms', 'invoice_prefix', 'auto_generate_invoices', 'livery_billed_from',
             'overdue_reminder_days', 'overdue_reminder_message',
         ]
         widgets = {
@@ -2000,6 +2000,7 @@ class BusinessSettingsForm(forms.ModelForm):
             # Rendered as a switch on the settings page: the input is visually
             # hidden and the .switch-track next to it draws the control.
             'auto_generate_invoices': forms.CheckboxInput(attrs={'class': 'switch-input'}),
+            'livery_billed_from': forms.DateInput(attrs={'class': 'form-input', 'type': 'date'}, format='%Y-%m-%d'),
             'vat_rate': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal'}),
             'overdue_reminder_days': forms.TextInput(attrs={'class': 'form-input', 'placeholder': '1, 14, 30', 'inputmode': 'numeric'}),
             'overdue_reminder_message': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),

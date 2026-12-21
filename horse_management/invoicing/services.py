@@ -387,6 +387,13 @@ class InvoiceService:
         shares, whoever owns the horse now.
         """
         charges = []
+        # Days before the yard bills in Cgate were billed in its old system
+        # (BusinessSettings.livery_billed_from, set by Import from Yardman).
+        billed_from = BusinessSettings.get_settings().livery_billed_from
+        if billed_from and billed_from > period_start:
+            period_start = billed_from
+            if period_start > period_end:
+                return charges
         co_owned_ids = cls._co_owned_horse_ids()
 
         def overlapping(qs):

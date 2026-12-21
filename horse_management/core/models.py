@@ -2451,6 +2451,13 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     # The setup checklist on the dashboard (core/setup_checklist.py): hidden
     # by an Administrator before each step is done.
     setup_checklist_hidden = models.BooleanField(default=False, db_default=False)
+    # Livery days before this date are not invoiced in Cgate: the yard's old
+    # system (for example Yardman) billed them. Empty: every day of a stay.
+    livery_billed_from = models.DateField(
+        null=True, blank=True, verbose_name='Bill livery in Cgate from',
+        help_text='Days before this date are left off invoices: your old system billed them. '
+                  'Empty: invoices bill every day of a stay.',
+    )
     # "Import from Yardman" in the app (core/switching.py): '' by the rules,
     # 'shown', or 'done' (the yard has moved: hidden but in Settings).
     yardman_switch = models.CharField(max_length=10, blank=True, default='', db_default='')
@@ -3633,8 +3640,10 @@ class YardmanImport(models.Model):
 
     class Status(models.TextChoices):
         CHECKED = 'checked', 'Checked'
+        IMPORTING = 'importing', 'Importing'   # in the background (core.tasks.run_yardman_import)
         IMPORTED = 'imported', 'Imported'
         UNDONE = 'undone', 'Undone'
+        FAILED = 'failed', 'Stopped'           # the background import stopped: nothing was saved
 
     created_at = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(

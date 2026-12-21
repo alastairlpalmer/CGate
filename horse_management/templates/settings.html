@@ -124,6 +124,14 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <label for="{{ biz_form.default_payment_terms.id_for_label }}" class="settings-label">Payment terms (days)</label>
                         {{ biz_form.default_payment_terms }}
                     </div>
+                    <div class="sm:col-span-2" data-testid="settings-livery-billed-from">
+                        <label for="{{ biz_form.livery_billed_from.id_for_label }}" class="settings-label">Bill livery in EquiTab from</label>
+                        {{ biz_form.livery_billed_from }}
+                        {% if biz_form.livery_billed_from.errors %}
+                        <p class="mt-1 text-sm text-error-red" role="alert">{{ biz_form.livery_billed_from.errors.0 }}</p>
+                        {% endif %}
+                        <p class="text-xs text-sage mt-0.5">Days before this date are left off invoices, because your old system billed them. Empty: invoices bill every day of a stay.</p>
+                    </div>
                     <div class="sm:col-span-2">
                         <label for="{{ biz_form.bank_details.id_for_label }}" class="settings-label">Bank details</label>
                         {{ biz_form.bank_details }}
