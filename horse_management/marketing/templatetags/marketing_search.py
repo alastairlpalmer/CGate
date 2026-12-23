@@ -9,6 +9,7 @@ from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
 
 from .. import search
+from ..content import EQUITAB
 
 register = template.Library()
 
@@ -36,6 +37,7 @@ def organization_json_ld(context):
         '@context': 'https://schema.org',
         '@type': 'Organization',
         'name': 'EquiTab',
+        'legalName': EQUITAB['company']['name'],
         'url': search.absolute_url(request, '/'),
         'logo': search.absolute_url(request, static('icons/icon-512.png')),
         'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',

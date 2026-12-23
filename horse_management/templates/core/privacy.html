@@ -38,6 +38,7 @@ PRIVACY_LAST_UPDATED in core/views/legal.py.
             <p>The name and contact details of your yard are on its invoices and emails, and in EquiTab when you sign in.</p>
             {% if support_email %}<p>If you do not know which yard holds your data, email EquiTab at <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>{% endif %}
             {% endif %}
+            <p>EquiTab is run by {{ equitab.company.name }}, registered in {{ equitab.company.registered_in }}, company number {{ equitab.company.number }}. Registered office: {{ equitab.company.office }}.</p>
         </section>
 
         <section>

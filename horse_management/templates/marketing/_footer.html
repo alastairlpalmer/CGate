@@ -41,7 +41,11 @@ under them, so the footer is short.
         </nav>
     </div>
     <div class="border-t border-white/15">
-        <p class="mk-container py-5 text-sm text-white/70">&copy; {{ year }} EquiTab</p>
+        <div class="mk-container py-5 text-sm text-white/70 lg:flex lg:items-baseline lg:justify-between lg:gap-8">
+            <p class="shrink-0">&copy; {{ year }} EquiTab</p>
+            {# The company details that UK law asks for on a company's website (content.EQUITAB "company"). #}
+            <p class="mt-1 text-xs leading-relaxed lg:mt-0">{{ equitab.company.name }}. Registered in {{ equitab.company.registered_in }}, company number {{ equitab.company.number }}. Registered office: {{ equitab.company.office }}.</p>
+        </div>
     </div>
     {% if measure.available %}
     {% comment %}

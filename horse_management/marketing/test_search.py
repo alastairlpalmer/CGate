@@ -295,6 +295,7 @@ class PageHeadTests(TestCase):
             '@context': 'https://schema.org',
             '@type': 'Organization',
             'name': 'EquiTab',
+            'legalName': 'EquiTab Limited',
             'url': 'https://c-gate.app/',
             'logo': 'https://c-gate.app/static/icons/icon-512.png',
             'description': 'Yard management software for UK livery, racing, polo and stud yards, with a link to Xero.',
