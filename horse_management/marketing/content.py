@@ -216,7 +216,11 @@ OWNER_VIEW = {
 # shown for now. "parts" names each part where the site shows the logo over
 # it (templates/marketing/_equitab.html).
 EQUITAB = {'name': 'EquiTab',
-           'parts': {'yard': 'Yard app: yard management software', 'finance': 'Finance: billing, books and tax'}}
+           'parts': {'yard': 'Yard app: yard management software', 'finance': 'Finance: billing, books and tax'},
+           # From the Companies House record (23 December 2026). UK law asks for all four on a company's
+           # website. The footer and the privacy policy show them: change them here if the record changes.
+           'company': {'name': 'EquiTab Limited', 'number': '17651927', 'registered_in': 'England and Wales',
+                       'office': 'Colgate Farm, Ham Road, Cheltenham, England, GL54 4EZ'}}
 # The tiles of the Finance part have the EquiTab chip in place of a badge
 # (FEATURE_TILES "equitab"), on Deep Teal: teal stays in EquiTab's branding,
 # with its Racing Green, Lime and Mint on it (your request of 17 December

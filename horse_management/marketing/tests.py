@@ -394,7 +394,7 @@ class SiteOnTests(TestCase):
         self.assertNotIn('QuickBooks', html)  # Not built: the site must not say it.
 
     def test_the_hero_shows_the_yard_as_a_picture_on_a_phone(self):
-        from .content import OFFERS
+        from .content import EQUITAB, OFFERS
 
         html = self.client.get('/').content.decode()
         hero = html[html.index('id="hero-title"'):html.index('id="offers"')]
@@ -405,12 +405,14 @@ class SiteOnTests(TestCase):
                                r'/static/marketing/yard/yard-phone\.webp\?v=\w+ 1170w"')
         self.assertNotIn('data-l2h', hero)
         # Every word on the page is invented. No name from the yard's own screens: its horses, owners,
-        # farm, roads, villages or the person signed in.
+        # farm, roads, villages or the person signed in. Only the registered office in the footer is real:
+        # UK law asks for it (content.EQUITAB "company").
+        invented = html.replace(EQUITAB['company']['office'], '')
         for real in ('Lightening', 'Punk Rock', 'Ainsley', 'Snoop', 'Melinda', 'Indigo', 'Connor', 'Tamara',
                      'Nick May', 'Osbourne', 'Menard', 'Land Force', 'Holy Roman', 'Colgate', 'Ham Road',
                      'Ham Hill', 'Cheltenham', 'Cotswold', 'Charlton', 'Whittington', 'Dowdeswell', 'Alastair',
                      'Palmer', 'gmail'):
-            self.assertNotIn(real, html, real)
+            self.assertNotIn(real, invented, real)
         # Under the hero, the two things we offer (your requests of 15 and 16 December 2026): the CRM and the
         # Finances & payroll service, each a panel with a diagram, a title and one line, as one flow. The
         # heading says that each helps the other; under it, the visit changes, with a pause button, and a

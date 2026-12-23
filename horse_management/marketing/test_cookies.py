@@ -98,6 +98,14 @@ class VisitorTests(TestCase):
         self.assertIn('Global Privacy Control', html)
         self.assertIn('href="/privacy/#cookies"', html)
 
+    def test_the_footer_has_the_company_details(self):
+        # UK law asks for the name, the number, where it is registered and the registered office.
+        for path in ('/', '/pricing/', '/contact/', '/privacy/'):
+            html = self.get(path).content.decode()
+            for words in ('EquiTab Limited', 'egistered in England and Wales', 'company number 17651927',
+                          'Registered office: Colgate Farm, Ham Road, Cheltenham, England, GL54 4EZ.'):
+                self.assertIn(words, html, path)
+
     def test_do_not_measure_me_leaves_out_the_settings(self):
         self.client.cookies['cgate_no_measure'] = '1'
         html = self.get('/').content.decode()
