@@ -1,6 +1,6 @@
 # Locations page: a compact layout, and a Fields | Barns | All filter that sets what the map shows
 
-Date: 6 December 2026. Status: built (6 December 2026). Changed after review on 7 December 2026: sections 9 and 10.
+Date: 6 December 2026. Status: built (6 December 2026). Changed after review on 7 December 2026: sections 9 and 10. Changed on 24 December 2026: section 11.
 
 This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes and where one control is. It does not change the data or the views.
 
@@ -13,7 +13,7 @@ This plan follows `docs/LOCATIONS_FILTERS_PLAN.md` (PR #403). It changes sizes a
 **What changes:**
 
 1. **A small kind filter.** [Fields | Barns | All] is a small pill: at the top of the rail on a computer, and on the map on a phone (section 9 moved it off the computer's map).
-2. **The map shows the chosen kind only.** Fields shows fields only and Barns shows barns only (section 9). The map does not move when the filter changes; **Fit** frames the chosen kind (section 10).
+2. **The map shows the chosen kind only.** Fields shows fields only and Barns shows barns only (section 9). The map frames the chosen kind when the filter changes (section 11).
 3. **A compact rail.** The head, the search row and each location in the list are smaller. The board fills the window.
 4. **A compact phone.** In **Cards** and **Usage**, the top bar is one row and the tools are one row. In the map's sheet, the rows and buttons are smaller.
 
@@ -60,7 +60,7 @@ When **Fields** or **Barns** is chosen, the other kind is not on the map:
 
 - Its shapes are clear, and a click and a hover go through them (`paintShapes`, `paintKind`). They stay in the map's group, so the open location always shows.
 - It has no badge and no name (`place`).
-- The map does not move when the filter changes (section 10). **Fit** frames the chosen kind (`inFrame`, `siteBounds`), and **All** with **Fit** frames the whole site. A frame of one kind stops at zoom 18, so one small barn does not fill the map.
+- A change of the filter frames the chosen kind at once, as **Fit** does (`inFrame`, `siteBounds`, section 11). **All** frames the whole site. A frame of one kind stops at zoom 18, so one small barn does not fill the map.
 - The map's key shows the colours of grass. With **Barns** the key is hidden. If no barn of the site is on the map, a line takes the key's place: "No barn is on the map. To put a barn on the map, open it and select Edit." (`data-map-none`, the view's `barns_mapped`). A phone does not show this line: its sheet lists the barn under "Not on the map".
 
 ---
@@ -137,7 +137,7 @@ When **Fields** or **Barns** is chosen, the other kind is not on the map:
 
 ---
 
-## 10. The map stays still (7 December 2026)
+## 10. The map stays still (7 December 2026; replaced by section 11)
 
 **The request:** "keep the map still when changing the filter".
 
@@ -145,3 +145,14 @@ When **Fields** or **Barns** is chosen, the other kind is not on the map:
 - **Fit** still frames the chosen kind, so a person who wants the barns in view selects **Barns**, then **Fit**.
 - If nothing of the chosen kind is in view, the map stays where it is. With **Barns** and no barn on the site's map, the line at the bottom of the map says so.
 - `e2e/tests/locations_filters.js` checks that the map's pan and zoom are the same before and after a change, on a computer and on a phone.
+
+---
+
+## 11. The map frames the choice (24 December 2026)
+
+**The request:** "The switch from BARNS to ALL does not pop out all locations onto the map... it instead leaves the view as barns only."
+
+- **Why it happened:** the page opens on the last choice. With **Barns**, that is a close view of the barns. Section 10 then kept that view, so **All** drew the fields outside the frame. A reload or **Fit** brought them back.
+- **Now:** a change of Fields, Barns or All frames the kind shown at once, on a computer and on a phone. This replaces section 10.
+- The board sends the kind again after each load. If the kind is the same, the map keeps the person's view.
+- **Horses win over the land use.** A location can say "Rested" or "Hay" with horses on it: a move dated on or before the day that land use began does not change it. The map then showed no horses for that location, and hid its badge on a busy site, but **Cards** showed them. The map, the list and the detail now show the horses and the capacity (`sites_overview`, `location_preview`).

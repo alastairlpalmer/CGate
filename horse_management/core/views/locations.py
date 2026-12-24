@@ -1315,11 +1315,12 @@ def location_preview(request, pk):
     out_here = [] if location.is_barn else turnout_horses(location)
     residents = len(placements)
     count = residents + len(out_here)
-    holds_horses = location.usage in Location.HORSE_USAGES
+    # Horses win over the land use, as on the map (board.sites_overview).
+    holds_horses = count > 0 or location.usage in Location.HORSE_USAGES
     capacity = location.capacity if holds_horses else None
     period = location.usage_periods.filter(end_date__isnull=True).first()
     rest_days = None
-    if location.usage == Location.Usage.RESTED and period is not None:
+    if location.usage == Location.Usage.RESTED and period is not None and not count:
         rest_days = max(0, (timezone.localdate() - period.start_date).days)
 
     state = board.rest_state(

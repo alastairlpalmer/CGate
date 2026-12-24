@@ -7,11 +7,13 @@ widget, and the pin.
 """
 
 import json
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 from shapely.geometry import Point, shape
 
 from core.boundary_import import clear_geometry_caches
@@ -19,6 +21,7 @@ from core.dashboard import board
 from core.dashboard_widgets import WIDGETS_BY_KEY, widget_available
 from core.models import DashboardPreference, Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
+from core.services import LocationUsageService
 
 FIXTURES = Path(__file__).resolve().parent / 'fixtures' / 'geo'
 
@@ -92,6 +95,40 @@ class MapLocationsTests(TestCase):
         self.assertIsNone(rested['capacity'])
         self.assertIsNone(rested['state'])
         self.assertEqual(rested['colour'], '#6E9A8B')
+
+    def test_horses_show_when_the_land_use_still_says_rested(self):
+        """A move dated before the day the rest began leaves the land use
+        at "Rested". The map must show the horses all the same."""
+        today = timezone.localdate()
+        Location.objects.filter(pk=self.rested.pk).update(usage='horses')
+        self.rested.refresh_from_db()
+        LocationUsageService.set_usage(self.rested, usage='rested', change_date=today)
+        owner = Owner.objects.get(name='Owner')
+        rate = RateType.objects.get(name='Grass')
+        for i in range(3):
+            Placement.objects.create(
+                horse=Horse.objects.create(name=f'Moved {i}'), owner=owner, rate_type=rate,
+                location=self.rested, start_date=today - timedelta(days=1),
+            )
+        self.rested.refresh_from_db()
+        self.assertEqual(self.rested.usage, 'rested')
+
+        band = next(b for b in board.sites_overview() if b['name'] == 'Somerford')
+        self.assertEqual(band['resting'], 0)
+        loc = next(x for x in board.map_locations('Somerford')['locations'] if x['pk'] == self.rested.pk)
+        self.assertEqual((loc['count'], loc['capacity'], loc['holds_horses']), (3, 6, True))
+        self.assertIsNone(loc['rest_days'])
+        self.assertEqual(loc['rest_state'], 'grazing')
+
+        self.client.force_login(make_admin())
+        page = self.client.get(reverse('location_list'), {'view': 'map', 'site': 'Somerford'})
+        self.assertContains(page, 'aria-label="Rest field: 3 horses of 6. Open the location."')
+        detail = self.client.get(
+            reverse('location_preview', args=[self.rested.pk]),
+            headers={'HX-Request': 'true', 'HX-Target': 'loc-rail-detail'},
+        )
+        self.assertEqual((detail.context['capacity'], detail.context['rest_days']), (6, None))
+        self.assertContains(detail, 'Moved 0')
 
     def test_polygon_anchor_is_inside_a_concave_shape(self):
         data = board.map_locations('Somerford')
