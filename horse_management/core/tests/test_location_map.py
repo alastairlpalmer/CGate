@@ -96,6 +96,7 @@ class MapLocationsTests(TestCase):
         self.assertIsNone(rested['state'])
         self.assertEqual(rested['colour'], '#6E9A8B')
 
+    @override_settings(LOCATION_MAPS_ENABLED=True)
     def test_horses_show_when_the_land_use_still_says_rested(self):
         """A move dated before the day the rest began leaves the land use
         at "Rested". The map must show the horses all the same."""
