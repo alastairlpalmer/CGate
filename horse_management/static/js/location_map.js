@@ -180,16 +180,17 @@
                     window.addEventListener('yardway:map-select', this._onSelect);
                     this._onKind = function (e) {
                         if (!e.detail || e.detail.site !== self.$el.dataset.site) return;
-                        self.kind = e.detail.kind || 'all';
-                        self.paintShapes();
-                        self.paintKind();
-                        // The other kind's badges leave the layout, so
-                        // the badges that stay have more room.
-                        self._decided = null;
-                        self.place();
-                        // The map stays where it is: a change of kind does
-                        // not move it (docs/LOCATIONS_COMPACT_PLAN.md 3).
-                        // Fit frames the kind shown (inFrame).
+                        var kind = e.detail.kind || 'all';
+                        // The board also sends the kind when nothing
+                        // changed (after a mount): keep the person's view.
+                        if (kind === self.kind) return;
+                        self.kind = kind;
+                        // Frame the kind shown, at once, as Fit does: from
+                        // a close view of the barns, All must bring back
+                        // every location (docs/LOCATIONS_COMPACT_PLAN.md
+                        // 11). Before the mount this does nothing, and
+                        // mount() then fits to the kind.
+                        self.focus(self.highlight);
                     };
                     window.addEventListener('yardway:map-kind', this._onKind);
                     this._onResize = function () { self.sizeChanged(); };

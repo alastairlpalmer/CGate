@@ -5,7 +5,7 @@
 //   python e2e/run.py locations_filters
 // e2e/seed.py gives it two sites with a map, Brook Farm and Hilltop, and a
 // barn on Hilltop. It changes no record.
-const { BASE, OUT, open, check, summary } = require('../lib.js');
+const { BASE, OUT, open, check, summary, db } = require('../lib.js');
 
 // A map tile of one clear pixel, so that the test does not need the
 // internet and no failed tile is an error in the console.
@@ -25,12 +25,18 @@ const badgeKinds = (page, scope) => page.evaluate((sel) => {
 // The shapes on a map that a person can see: the other kind's are clear.
 const shapesSeen = (page, scope) => page.evaluate((sel) => [...document.querySelectorAll(`${sel} .leaflet-overlay-pane path`)]
   .filter((x) => Number(x.getAttribute('stroke-opacity') || 1) > 0 || Number(x.getAttribute('fill-opacity') || 0) > 0).length, scope);
-// Where the map looks: its pan and its zoom. A change of kind keeps both.
-const mapView = (page, scope) => page.evaluate((sel) => {
-  const pane = document.querySelector(`${sel} .leaflet-map-pane`);
-  const zoom = document.querySelector(`${sel} .leaflet-proxy`);
-  return `${pane ? pane.style.transform : ''}|${zoom ? zoom.style.transform : ''}`;
+// The names of the badges that are inside the map's frame.
+const inFrame = (page, scope) => page.evaluate((sel) => {
+  const map = document.querySelector(`${sel} .location-map`).getBoundingClientRect();
+  return [...document.querySelectorAll(`${sel} .location-map-badge`)].filter((b) => {
+    if (b.hidden) return false;
+    const r = b.getBoundingClientRect();
+    return r.width && r.left >= map.left && r.right <= map.right && r.top >= map.top && r.bottom <= map.bottom;
+  }).map((b) => b.getAttribute('aria-label').split(':')[0]).sort().join(', ');
 }, scope);
+// How far in the map is, as Leaflet writes it: a larger number is closer.
+const mapScale = (page, scope) => page.evaluate((sel) => Number(
+  /scale\(([\d.]+)\)/.exec(document.querySelector(`${sel} .leaflet-proxy`).style.transform)[1]), scope);
 // The kinds of the cards that the filter keeps. With `open`, only the cards
 // a person can see: a closed fold keeps a layout box in Chromium, so
 // offsetParent does not tell.
@@ -77,11 +83,8 @@ async function run(kind) {
     check(t('the map has no filter'), (await page.locator('.loc-board .loc-board-map [data-kind-filter]').count()) === 0);
     check(t('All: the map has badges of fields'), (await badgeKinds(page, '.loc-board')).includes('field'));
     check(t('All: the map shows shapes'), (await shapesSeen(page, '.loc-board')) > 0);
-    const before = await mapView(page, '.loc-board');
     await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
     await page.waitForTimeout(1200);
-    const after = await mapView(page, '.loc-board');
-    check(t('Barns: the map does not move'), before === after, `${before} -> ${after}`);
     let shown = await kindsShown(page.locator('.loc-board [data-loc-row]'));
     check(t('Barns: the list shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '.loc-board');
@@ -160,11 +163,8 @@ async function run(kind) {
     check(t('the sheet has no filter of its own'), (await page.locator('[data-loc-sheet] [data-kind-filter]').count()) === 0);
     const kindBar = '[data-phone-map] .loc-phone-map .loc-map-kind';
     check(t('the filter is on the map'), await page.locator(kindBar).isVisible());
-    const before = await mapView(page, '[data-phone-map]');
     await page.locator(`${kindBar} [data-loc-kind="barn"]`).click();
     await page.waitForTimeout(1200);
-    const after = await mapView(page, '[data-phone-map]');
-    check(t('Barns: the map does not move'), before === after, `${before} -> ${after}`);
     const shown = await kindsShown(page.locator('[data-phone-map] [data-loc-row]'));
     check(t('Barns: the sheet shows barns only'), shown.length > 0 && shown.every((k) => k === 'barn'), shown.join(','));
     const badges = await badgeKinds(page, '[data-phone-map]');
@@ -174,6 +174,41 @@ async function run(kind) {
     await shot('2-barns');
     const sheet = await page.evaluate(() => { const s = document.querySelector('[data-loc-sheet]'); return s.scrollWidth - s.clientWidth; });
     check(t('the sheet is not wider than the phone'), sheet <= 0, sheet);
+  }
+
+  // Last. With a barn on the map, the map frames the kind that is chosen,
+  // both ways and with no reload (docs/LOCATIONS_COMPACT_PLAN.md 11).
+  const barn = "from core.models import Location; Location.objects.filter(site='Hilltop', name='Hilltop Barn')";
+  db(`${barn}.update(latitude='51.5535', longitude='-2.1960')`);
+  try {
+    const scope = kind === 'desktop' ? '.loc-board' : '[data-phone-map]';
+    const pick = async (value) => {
+      await page.locator(`${scope} [data-kind-filter]:visible [data-loc-kind="${value}"]`).click();
+      await page.waitForTimeout(500);
+    };
+    await page.goto(`${BASE}/locations/?view=map&site=Hilltop&save=0`);
+    await page.waitForLoadState('networkidle');
+    await pick('all');
+    const every = 'Hilltop Barn, Ridge Field, Spring Field';
+    check(t('All: every location is in the frame'), (await inFrame(page, scope)) === every, await inFrame(page, scope));
+    const wide = await mapScale(page, scope);
+    await pick('barn');
+    check(t('Barns: the map moves in to the barn'), (await inFrame(page, scope)) === 'Hilltop Barn' && (await mapScale(page, scope)) > wide, await inFrame(page, scope));
+    await shot('5-barns-framed');
+    // The page opens on the last choice: a close view of the barn.
+    await page.reload();
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(500);
+    check(t('Barns after a reload: only the barn'), (await inFrame(page, scope)) === 'Hilltop Barn', await inFrame(page, scope));
+    await pick('all');
+    check(t('Barns to All: every location comes back'), (await inFrame(page, scope)) === every && (await mapScale(page, scope)) === wide, await inFrame(page, scope));
+    await shot('6-all-again');
+    await pick('barn');
+    await pick('field');
+    check(t('Barns to Fields: every field, and no barn'), (await inFrame(page, scope)) === 'Ridge Field, Spring Field', await inFrame(page, scope));
+    await pick('all');
+  } finally {
+    db(`${barn}.update(latitude=None, longitude=None)`);
   }
 
   check(t('no error in the browser or from the server'), errors.length === 0, errors.join(' | '));

@@ -48,16 +48,20 @@ def sites_overview(*, site='', today=None, flagged=frozenset()):
     sites = {}
     for loc in locations:
         period = open_periods.get(loc.pk)
-        rest_days = None
-        if loc.usage == Location.Usage.RESTED and period is not None:
-            rest_days = max(0, (today - period.start_date).days)
-        holds_horses = loc.usage in Location.HORSE_USAGES
-        capacity = loc.capacity if holds_horses else None
         # What stands on it: the horses that live here, and the stabled
         # horses that go out here by day. The tile and its ring show both;
         # the site's total (below) counts residents only, because a
         # turnout horse is already counted in its barn.
         using = loc.horse_count + loc.turnout_count
+        # Horses win over the land use. A location can say "Rested" or
+        # "Hay" with horses on it: a move dated on or before the day that
+        # land use began does not change it (LocationUsageService). It
+        # then had no ring here, and a busy map hid its badge.
+        holds_horses = using > 0 or loc.usage in Location.HORSE_USAGES
+        rest_days = None
+        if loc.usage == Location.Usage.RESTED and period is not None and not using:
+            rest_days = max(0, (today - period.start_date).days)
+        capacity = loc.capacity if holds_horses else None
         availability = (capacity - using) if capacity is not None else None
         pct = 0
         if capacity:
@@ -100,7 +104,7 @@ def sites_overview(*, site='', today=None, flagged=frozenset()):
         if capacity is not None and loc.usage in Location.RESIDENT_USAGES:
             band['capacity'] += capacity
             band['has_capacity'] = True
-        if loc.usage == Location.Usage.RESTED:
+        if loc.usage == Location.Usage.RESTED and not using:
             band['resting'] += 1
         if tile['flagged']:
             band['flagged'] += 1
