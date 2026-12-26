@@ -28,7 +28,7 @@ class AppBarTests(TestCase):
         sidebar = html[html.index('<aside class="app-sidebar'):html.index('</aside>')]
         self.assertIn('class="side-add-btn"', sidebar)
         self.assertIn(reverse('horse_new_arrival'), sidebar)
-        self.assertIn(reverse('owner_create'), sidebar)
+        self.assertIn(reverse('vet_visit_create'), sidebar)
 
     def test_no_add_button_without_full_access(self):
         self.client.force_login(make_user_with_access('looker', horses='view'))

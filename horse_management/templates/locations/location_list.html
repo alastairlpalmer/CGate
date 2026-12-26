@@ -24,7 +24,10 @@ with a sheet over it on a phone (locations/_phone_map.html).
             <h1 class="page-title page-title-list">Locations</h1>
             {% include 'locations/_site_menu.html' with menu_id='loc-site-dd' %}
         </div>
-        {% include 'locations/_view_switch.html' %}
+        <div class="flex items-center justify-between gap-2 sm:gap-3 max-sm:w-full">
+            {% include 'locations/_view_switch.html' %}
+            {% include 'locations/_page_add.html' %}
+        </div>
     </div>
 
     {% if location_view == 'cards' or location_view == 'map' and not board_payload %}{% if grouped_locations %}

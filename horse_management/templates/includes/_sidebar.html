@@ -39,7 +39,7 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
     <!-- Search, and Add (the + menu). On a phone both are in the app bar. -->
     <div class="sidebar-tools">
         {% include 'includes/_app_search.html' with search_place='side' %}
-        {% if feature_access.horses.full or feature_access.locations.full or feature_access.owners.full or training_enabled and feature_access.training.full %}
+        {% if feature_access.horses.full or feature_access.health.full or feature_access.charges.full or feature_access.charge_requests.full or training_enabled and feature_access.training.full %}
         <div class="side-add" x-data="{ addOpen: false }" @click.outside="addOpen = false"
              @keydown.escape.window="addOpen = false">
             <button type="button" @click="addOpen = !addOpen" class="side-add-btn"
