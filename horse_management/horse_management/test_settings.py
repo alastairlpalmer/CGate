@@ -36,6 +36,10 @@ DATABASES = {
 # Analytics must never fire from a test run, whatever is in the environment.
 POSTHOG_API_KEY = ''
 
+# The passport scan must never call the API from a test run. Its tests set a
+# made-up key and replace the call (core/tests/test_passport_scan.py).
+ANTHROPIC_API_KEY = ''
+
 # django-axes off by default in tests.
 #
 # ``Client.login()`` calls ``authenticate()`` with no request object, and

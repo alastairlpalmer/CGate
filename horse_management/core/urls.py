@@ -39,6 +39,7 @@ urlpatterns = [
     path('horses/', views.HorseListView.as_view(), name='horse_list'),
     path('horses/export.csv', export_views.horses_csv, name='horses_csv'),
     path('horses/add/', views.HorseCreateView.as_view(), name='horse_create'),
+    path('horses/add/scan-passport/', views.horse_passport_scan, name='horse_passport_scan'),
     path('horses/new-arrival/', views.new_arrival, name='horse_new_arrival'),
     path('horses/new-arrival/check/', views.new_arrival_check, name='horse_new_arrival_check'),
     path('horses/identity-check/', views.horse_identity_check, name='horse_identity_check'),

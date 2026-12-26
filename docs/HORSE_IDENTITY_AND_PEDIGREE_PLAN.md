@@ -24,7 +24,9 @@ Possible duplicates and Merge, Download as CSV). Phase 1d is built
 changes, Apply; and the back-fill from breeding notes and yard names).
 In 1d the file must be CSV: Excel files are not read (no spreadsheet
 library in the app), so the page asks for "CSV UTF-8". Phase 2 (read
-passports with AI, with the side-by-side passport view first) is on the
+passports with AI) is built in part: **Add horse** reads a photo of the
+passport ([`PASSPORT_SCAN.md`](PASSPORT_SCAN.md)). The rest (a scan for a
+horse that is on record, PDFs, catalogue pages, the pedigree tree) is on the
 roadmap (Notion, CGate → Dev board, "Read passports with AI") and is not
 scheduled. From phase 3, "Returning horses" is built: New Arrival asks
 for the chip first; a chip on a horse that left offers "Bring it back"

@@ -25,6 +25,7 @@ from .notes import horse_note_add, horse_note_delete  # noqa: F401
 from .photos import horse_photo_add, horse_photo_delete, horse_photo_restore, horse_photo_set_profile  # noqa: F401
 from .horses import (  # noqa: F401
     HorseCreateView,
+    horse_passport_scan,
     HorseDetailView,
     HorseListView,
     HorseUpdateView,

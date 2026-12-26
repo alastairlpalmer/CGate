@@ -153,6 +153,18 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                             <span class="switch-track" aria-hidden="true"></span>
                         </span>
                     </label>
+                    {% if biz_form.read_passports %}
+                    <label class="settings-row cursor-pointer" id="read-passports" data-testid="settings-read-passports">
+                        <span class="settings-row-main">
+                            <span class="settings-row-title">{{ biz_form.read_passports.label }}</span>
+                            <span class="settings-row-meta">{{ biz_form.read_passports.help_text }} <a href="{% url 'privacy_policy' %}" class="link">Privacy policy</a></span>
+                        </span>
+                        <span class="inline-flex items-center shrink-0 ml-auto">
+                            {{ biz_form.read_passports }}
+                            <span class="switch-track" aria-hidden="true"></span>
+                        </span>
+                    </label>
+                    {% endif %}
                 </div>
 
                 <div class="settings-subhead">

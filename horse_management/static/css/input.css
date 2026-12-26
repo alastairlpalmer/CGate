@@ -1292,6 +1292,10 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     @apply border-error-red focus:border-error-red focus:ring-error-red/20;
 }
 
+/* Passport scan on Add horse: a box that it filled, and one to look at */
+.from-passport { @apply bg-sand-50 border-forest/50; }
+.needs-check { @apply bg-saddle-50 border-saddle; }
+
 /* Form error shake animation */
 @keyframes shake {
     0%, 100% { transform: translateX(0); }
