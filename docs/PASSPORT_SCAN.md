@@ -28,7 +28,7 @@ Nothing is saved before step 6.
 |---|---|
 | Name, "COPPER RIDGE (GB)" | Registered name, and Horse name (the yard can change it) |
 | Country of birth, or the suffix of the name | Country (suffix) |
-| Sire, dam | Sire name, Dam, with their suffix |
+| Sire, dam | Sire name, Dam, with their suffix. The save also puts them in the pedigree. A name that is on file already needs a person: a message says so, and the pedigree form starts from it |
 | Sex, with a stamp or a written change | Sex: the changed one. **Check** says what was printed |
 | Date of birth, or a year only | Foaling date, or the year box |
 | Colour | Colour. **Check** when the words differ, for example "Dark Bay" |

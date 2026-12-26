@@ -77,6 +77,14 @@ class PedigreeForm(_ChoiceMixin, forms.Form):
                 }),
             )
             self.fields[f'{code}_choice'] = forms.CharField(required=False, widget=forms.HiddenInput)
+        # A name that is on the horse but not in the pedigree yet (a passport
+        # scan, an import) starts in its box, and is written with the save.
+        self.waiting = set()
+        for code, letter in (('S', 'sire'), ('D', 'dam')):
+            text = (getattr(horse, f'{letter}_name') or '').strip()
+            if text and not self.fields[code].initial:
+                self.initial[code] = text
+                self.waiting.add(code)
         self.choices = {}
         self.wrong_sex = {}
         self.resolutions = {}
@@ -103,7 +111,7 @@ class PedigreeForm(_ChoiceMixin, forms.Form):
         cleaned = super().clean()
         for code, _label in POSITIONS:
             text = (cleaned.get(code) or '').strip()
-            if text == (self.fields[code].initial or '').strip():
+            if text == (self.fields[code].initial or '').strip() and code not in self.waiting:
                 continue  # unchanged: not written
             res = resolve(text, POSITION_SEX[code], chosen=cleaned.get(f'{code}_choice') or None,
                           current=self.current[code])

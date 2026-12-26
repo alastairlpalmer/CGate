@@ -1799,6 +1799,7 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
             )
         _warn_if_incomplete_ownership(self.request, ownership_formset)
         messages.success(self.request, f"Horse '{self.object.name}' created successfully.")
+        _link_parents(self.request, self.object)
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
 
@@ -1853,8 +1854,17 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
     def form_valid(self, form):
         self.object = form.save()
         messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
+        _link_parents(self.request, self.object)
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
+
+
+def _link_parents(request, horse):
+    """The sire and dam of the form go in the pedigree too, after the save."""
+    from pedigree.services import link_typed_parents
+
+    for note in link_typed_parents(horse):
+        messages.warning(request, note)
 
 
 def _warn_identity(request, horse):
@@ -2105,6 +2115,7 @@ def horse_quick_edit(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, f"Horse '{horse.name}' updated successfully.")
+            _link_parents(request, horse)
             _warn_identity(request, horse)
             return popup_saved_response()
     else:
@@ -2623,6 +2634,7 @@ def new_arrival(request):
                     reverse('horse_photo_add', args=[horse.pk]),
                 ))
                 _warn_wrong_rate(request, horse, placement)
+                _link_parents(request, horse)
                 _warn_identity(request, horse)
                 return redirect('horse_detail', pk=horse.pk)
     else:

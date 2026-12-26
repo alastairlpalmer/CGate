@@ -28,6 +28,79 @@ def rec(name, sex='', country='', year=None, **kw):
     return r
 
 
+class TypedParentsTests(TestCase):
+    """A sire and dam from the horse forms (typed, or read from a passport)."""
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def add(self, **data):
+        base = {'name': 'Copper Rose', 'is_active': 'on', 'sire_name': 'Copper Ridge (GB)',
+                'dam_name': 'Starlit Rose (IRE)',
+                'ownership_shares-TOTAL_FORMS': '0', 'ownership_shares-INITIAL_FORMS': '0'}
+        response = self.client.post(reverse('horse_create'), {**base, **data}, follow=True)
+        return Horse.objects.get(name=data.get('name', 'Copper Rose')), response
+
+    def parents(self, horse):
+        record = PedigreeHorse.objects.get(horse=horse)
+        return (record.sire.short_label if record.sire else None,
+                record.dam.short_label if record.dam else None)
+
+    def test_add_horse_puts_them_in_the_pedigree(self):
+        horse, page = self.add()
+        self.assertEqual(self.parents(horse), ('Copper Ridge (GB)', 'Starlit Rose (IRE)'))
+        # The card shows both. Only the dam's sire is still to enter.
+        missing = [box.relation for box in page.context['pedigree']['tree'].missing]
+        self.assertNotIn('Sire', missing)
+        self.assertNotIn('Dam', missing)
+        # The next foal of the same parents shares their records.
+        other, _page = self.add(name='Copper Bay')
+        self.assertEqual(other.pedigree.sire, horse.pedigree.sire)
+        self.assertEqual(PedigreeHorse.objects.count(), 4)
+
+    def test_a_name_that_needs_a_choice_is_kept_and_asked_for(self):
+        ridge = rec('Copper Ridge', 'M', 'GB', 2014)
+        horse, page = self.add()
+        self.assertEqual(self.parents(horse), (None, 'Starlit Rose (IRE)'))
+        self.assertEqual(horse.sire_name, 'Copper Ridge (GB)')
+        self.assertContains(page, 'The sire Copper Ridge (GB) matches a record already on file')
+        url = reverse('pedigree_edit', args=[horse.pk])
+        self.assertContains(self.client.get(url, **POPUP), 'value="Copper Ridge (GB)"')
+        self.client.post(url, {'S': 'Copper Ridge (GB)', 'S_choice': ridge.pk,
+                               'D': 'Starlit Rose (IRE)'}, **POPUP)
+        self.assertEqual(self.parents(horse), ('Copper Ridge (GB)', 'Starlit Rose (IRE)'))
+
+    def test_the_pedigree_form_starts_from_names_saved_before(self):
+        horse = Horse.objects.create(name='Willow', sire_name='Copper Ridge (GB)', dam_name='Daisy')
+        url = reverse('pedigree_edit', args=[horse.pk])
+        self.assertContains(self.client.get(url, **POPUP), 'value="Copper Ridge (GB)"')
+        self.client.post(url, {'S': 'Copper Ridge (GB)', 'D': ''}, **POPUP)  # the dam was wrong
+        self.assertEqual(self.parents(horse), ('Copper Ridge (GB)', None))
+        horse.refresh_from_db()
+        self.assertEqual((horse.sire_name, horse.dam_name), ('Copper Ridge (GB)', ''))
+
+    def test_setting_one_parent_keeps_the_name_of_the_other(self):
+        horse = Horse.objects.create(name='Willow', dam_name='Daisy')
+        services.set_parents(horse, {'S': services.resolve('Copper Ridge (GB)', 'M')})
+        horse.refresh_from_db()
+        self.assertEqual((horse.sire_name, horse.dam_name), ('Copper Ridge (GB)', 'Daisy'))
+
+    def test_the_edit_forms_change_and_clear_them(self):
+        horse, _page = self.add()
+        data = {'name': 'Copper Rose', 'is_active': 'on', 'sire_name': 'Highland Star (GB)',
+                'dam_name': 'Starlit Rose (IRE)'}
+        self.client.post(reverse('horse_update', args=[horse.pk]), data)
+        self.assertEqual(self.parents(horse), ('Highland Star (GB)', 'Starlit Rose (IRE)'))
+        self.client.post(reverse('horse_quick_edit', args=[horse.pk]), {**data, 'dam_name': ''}, **POPUP)
+        self.assertEqual(self.parents(horse), ('Highland Star (GB)', None))
+
+    def test_a_name_that_cannot_be_the_parent_does_not_stop_the_save(self):
+        mare = rec('Starlit Rose', 'F', 'IRE', 2015)
+        horse, page = self.add(sire_name=mare.label, dam_name='')
+        self.assertEqual(self.parents(horse), (None, None))
+        self.assertContains(page, 'is not in the pedigree yet')
+
+
 class EditFormTests(TestCase):
 
     def setUp(self):
