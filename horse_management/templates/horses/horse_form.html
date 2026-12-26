@@ -30,6 +30,12 @@
             </div>
             {% endif %}
 
+            {% if passport_scan %}
+            {% include "horses/partials/_passport_scan.html" %}
+            {% elif passport_scan_offer %}
+            <p class="mx-4 mt-3 text-sm text-sage" data-testid="passport-scan-offer">You can fill this form from a photo of the passport. <a href="{% url 'app_settings' %}#read-passports" hx-boost="false" class="link">Switch it on in Settings</a></p>
+            {% endif %}
+
             <!-- Basic Info -->
             <fieldset class="px-4 py-3 space-y-3">
                 <legend class="text-sm font-semibold text-charcoal mb-2">Basic Info</legend>

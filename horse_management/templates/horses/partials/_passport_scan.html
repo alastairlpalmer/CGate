@@ -1,0 +1,58 @@
+{% load cache_bust %}
+{% comment %}
+Scan the passport: at the top of the Add horse form (js/passport_scan.js,
+core/passport_scan.py). Inside the <form>, so the photos are sent with it.
+The script loads only here (data-page-script), so the part waits for it.
+{% endcomment %}
+<div data-page-script="{% static_v 'js/passport_scan.js' %}"
+     x-data="{ ready: !!window.passportScanReady }" @passport-scan:ready.window="ready = true">
+<template x-if="ready">
+<div class="m-4 mb-1 p-4 space-y-3 rounded-card border border-light-sage bg-sand-50" data-testid="passport-scan"
+     x-data="passportScan('{% url 'horse_passport_scan' %}', {{ form.is_bound|yesno:'true,false' }})">
+    <div class="flex items-start gap-3">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-forest text-white"><svg class="w-5 h-5" aria-hidden="true"><use href="#i-camera"/></svg></span>
+        <div class="min-w-0 flex-1">
+            <h2 class="text-sm font-semibold text-charcoal">Scan the passport</h2>
+            <p class="text-sm text-sage" x-show="state === 'idle'">Take a photo of the page with the name and the microchip. The form fills itself.</p>
+            <p class="text-sm text-charcoal" x-show="state === 'reading'" x-cloak role="status">Reading the passport. This can take up to a minute.</p>
+            <p class="text-sm text-charcoal" x-show="state === 'done'" x-cloak role="status" data-testid="passport-scan-message">
+                <strong x-text="message"></strong> Compare the form with the picture before you save.
+            </p>
+        </div>
+    </div>
+
+    <div class="h-1.5 rounded-full bg-forest animate-pulse" x-show="state === 'reading'" x-cloak aria-hidden="true"></div>
+
+    <div class="alert-error" x-show="error" x-cloak role="alert" x-text="error" data-testid="passport-scan-error"></div>
+
+    <div x-show="pages.length" x-cloak class="flex flex-wrap gap-3">
+        <template x-for="page in pages" :key="page.key">
+            <div class="relative" :class="large ? 'w-full' : 'w-24'">
+                <button type="button" class="block w-full" @click="large = !large" :aria-expanded="large.toString()"
+                        :aria-label="large ? 'Make the passport picture smaller' : 'Make the passport picture larger'">
+                    <img :src="page.src" alt="The passport page" class="w-full rounded-card ring-1 ring-light-sage bg-white"
+                         :class="large ? 'max-h-[70vh] object-contain' : 'h-20 object-cover'">
+                </button>
+                <button type="button" class="absolute -top-2 -right-2 w-8 h-8 rounded-full bg-charcoal text-white flex items-center justify-center shadow-sm" x-show="state !== 'reading'" @click="remove(page.key)" aria-label="Remove this picture">
+                    <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </template>
+    </div>
+    <p class="text-xs text-sage" x-show="state === 'done'" x-cloak>Tap the picture to make it larger. It is saved in the horse's Documents.</p>
+
+    <div class="flex flex-wrap gap-2" x-show="state !== 'reading' && pages.length < 4">
+        <button type="button" class="btn-primary btn-sm" x-show="hasChecks && state === 'done'" x-cloak @click="next()">Go to the first check</button>
+        <button type="button" :class="state === 'done' ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'" @click="$refs.camera.click()"
+                x-text="state === 'done' ? 'Scan another page' : 'Take photo'">Take photo</button>
+        <button type="button" class="btn-secondary btn-sm" @click="$refs.gallery.click()">Choose picture</button>
+    </div>
+    <p class="text-xs text-sage" x-show="state === 'idle'">Do not scan the page with the owner's name and address. Anthropic reads the photo for EquiTab. <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener" class="link">Privacy policy</a></p>
+    <input type="file" accept="image/*" capture="environment" class="hidden" x-ref="camera"
+           aria-label="Take a photo of the passport" @change="pick($event.target)">
+    <input type="file" accept="image/*" class="hidden" x-ref="gallery"
+           aria-label="Choose a picture of the passport" @change="pick($event.target)">
+    <input type="file" name="passport_pages" multiple accept="image/*" class="hidden" x-ref="pages" tabindex="-1" aria-hidden="true">
+</div>
+</template>
+</div>

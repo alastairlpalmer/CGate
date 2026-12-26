@@ -2517,6 +2517,13 @@ class BusinessSettings(OneRowForEachYard, models.Model):
         'Reminder message', blank=True, max_length=1000,
         help_text='Added to every overdue reminder email, for example who to call.',
     )
+    # The passport scan on Add horse (core/passport_scan.py). Off until an
+    # Administrator switches it on: the photo goes to another company.
+    read_passports = models.BooleanField(
+        'Read passports from a photo', default=False, db_default=False,
+        help_text='On Add horse, take a photo of the passport and the form fills itself. '
+                  'The photo goes to Anthropic, the company that reads it.',
+    )
     # The secret part of the address in the farrier QR code
     # (health.farrier.qr_token). Blank until the QR page is first opened.
     # "Regenerate" on that page makes a new one, so an old printed or

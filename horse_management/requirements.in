@@ -106,3 +106,7 @@ shapely~=2.1
 # Product analytics (server-side sign in / sign out events).
 # The browser half loads posthog-js from the PostHog CDN.
 posthog~=8.16
+
+# Reading a horse passport from a photo (core/passport_scan.py). Not used
+# until ANTHROPIC_API_KEY is set.
+anthropic~=2.25

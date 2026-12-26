@@ -129,6 +129,11 @@ at any time (docs/FARRIER_PAGE_PLAN.md, section 9).
 
 ## What this does not reach
 
+- **Anthropic** (the passport scan, `docs/PASSPORT_SCAN.md`), in yards that
+  switched it on. It can keep each scanned photo and its answer for up to 30
+  days: the model we use (Claude Opus 5.6) needs that. It does not train on
+  them. EquiTab keeps the photo as a document of the horse, and no copy of
+  the answer.
 - **Xero.** A separate system with its own retention. Handle it by hand.
 - **Emails already sent**, in the yard's mailbox and in the email provider's logs.
   This includes the copy of each Contact page message in the mailbox of
