@@ -4,8 +4,10 @@
 
 **Status:** built (December 2026). It is off until two things are done:
 
-1. Set `ANTHROPIC_API_KEY` on the Railway **Web** service. The key comes from
-   the Claude Console (platform.claude.com). Set a monthly spend limit there.
+1. Set `GROQ_API_KEY` on the Railway **Web** service. The key comes from
+   console.groq.com. Switch on **Zero Data Retention** there first (Settings,
+   Data Controls). To use Claude, set `ANTHROPIC_API_KEY` instead (see "Groq or
+   Claude").
 2. In each yard: **Settings → Business → Read passports from a photo**.
 
 ## What the person does
@@ -44,7 +46,7 @@ Nothing is saved before step 6.
 - **A person's typing wins.** The scan fills empty boxes only. A different
   value shows below the box with **Use it**.
 - **Check lines** come for: a changed sex, a colt or filly of 5 years or more,
-  a chip that is not 15 digits, a UELN that is not 15 characters, a date that
+  a chip that is not 15 digits (with Groq: every chip), a UELN that is not 15 characters, a date that
   cannot be right, and each value that the model was not sure of.
 - **The form's own checks stay.** A chip or UELN that is on another horse shows
   under its box, as when it is typed.
@@ -56,7 +58,7 @@ Nothing is saved before step 6.
 - `core.views.horses.horse_passport_scan` checks the file, the yard's switch and
   the daily limit. It needs full access to Horses.
 - `core/passport_scan.py` turns the photo upright, removes its place (GPS) and
-  sends it to the Claude API with a fixed answer format. `form_values()` turns
+  sends it to Groq or Claude with a fixed answer format. `form_values()` turns
   the answer into form values.
 - The app logs the number of tokens for each scan. It does not log the details.
 
@@ -64,18 +66,34 @@ Nothing is saved before step 6.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | empty | Empty: no yard sees the scan |
-| `PASSPORT_SCAN_MODEL` | `claude-opus-5-6` | The model |
-| `PASSPORT_SCAN_TIMEOUT` | 45 | Seconds for one try (2 tries at most) |
+| `GROQ_API_KEY` | empty | Groq reads the photos |
+| `ANTHROPIC_API_KEY` | empty | Claude reads the photos, when there is no Groq key |
+| `PASSPORT_SCAN_MODEL` | empty | Empty: `qwen/qwen3.8-27b` with Groq, `claude-opus-5-6` with Claude |
+| `PASSPORT_SCAN_TIMEOUT` | 45 | Seconds for one try (Groq 1 try, Claude 2 at most) |
 | `PASSPORT_SCAN_DAILY_LIMIT` | 200 | Photos for one yard in 24 hours |
 
-## Cost and data
+With both keys empty, no yard sees the scan.
 
-- Each photo costs a few pence (an estimate: up to about 5,000 tokens in for
-  the photo at $4 a million, and 1,000 to 2,500 out at $20 a million). The log
-  gives the real number.
-- The photo goes to Anthropic, which can keep it for up to 30 days and does not
-  train on it. The privacy policy and `DATA_RETENTION.md` say so.
+## Groq or Claude
+
+The key decides. The scan card, Settings and the privacy policy show the name
+of the company in use, so a change of key needs no change of text.
+
+| | Groq (owner's choice, 26 December 2026) | Claude |
+|---|---|---|
+| Cost | Free plan | A few pence for each photo (estimate) |
+| Limit | For all yards together: 100 photos a day, 10 requests and 8,000 tokens a minute. In practice about 1 photo a minute | The spend limit that you set |
+| Model | `qwen/qwen3.8-27b`, a **preview** model: Groq says not to use these in production, and can remove one at short notice | `claude-opus-5-6` |
+| Data | In the USA. Not used for training. Up to 30 days in some cases, or none with Zero Data Retention | In the USA. Not used for training. Up to 30 days |
+
+- Groq's agreement leaves "preview" services out of its data processing
+  addendum. It does not say if that includes preview models. Ask Groq before
+  customers use the scan.
+- If Groq removes the model, the scan says that it is not set up, and the log
+  has the reason. Set `PASSPORT_SCAN_MODEL` to a new one that reads pictures
+  and has strict structured outputs, or change to Claude.
+- Limits and terms were read on 26 December 2026: console.groq.com/docs
+  (`vision`, `rate-limits`, `models`, `your-data`, `legal/services-agreement`).
 
 ## Before you tell customers about it
 

@@ -1763,6 +1763,7 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
         # The passport scan (core/passport_scan.py), or for a person who can
         # switch it on, a line that says where.
         context['passport_scan'] = passport_scan.enabled()
+        context['passport_reader'] = passport_scan.company()
         context['passport_scan_offer'] = (
             passport_scan.configured() and not context['passport_scan']
             and has_feature_access(self.request.user, 'settings', LEVEL_FULL))

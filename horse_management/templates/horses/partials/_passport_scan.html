@@ -47,7 +47,7 @@ The script loads only here (data-page-script), so the part waits for it.
                 x-text="state === 'done' ? 'Scan another page' : 'Take photo'">Take photo</button>
         <button type="button" class="btn-secondary btn-sm" @click="$refs.gallery.click()">Choose picture</button>
     </div>
-    <p class="text-xs text-sage" x-show="state === 'idle'">Do not scan the page with the owner's name and address. Anthropic reads the photo for EquiTab. <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener" class="link">Privacy policy</a></p>
+    <p class="text-xs text-sage" x-show="state === 'idle'">Do not scan the page with the owner's name and address. {{ passport_reader }} reads the photo for EquiTab with AI. <a href="{% url 'privacy_policy' %}" target="_blank" rel="noopener" class="link">Privacy policy</a></p>
     <input type="file" accept="image/*" capture="environment" class="hidden" x-ref="camera"
            aria-label="Take a photo of the passport" @change="pick($event.target)">
     <input type="file" accept="image/*" class="hidden" x-ref="gallery"

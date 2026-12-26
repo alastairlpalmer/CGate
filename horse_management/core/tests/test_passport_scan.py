@@ -11,6 +11,7 @@ from unittest import mock
 
 import anthropic
 import httpx2
+import requests
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
@@ -23,6 +24,7 @@ from core.roles_testutils import make_superuser, make_user_with_access
 
 TODAY = date(2026, 12, 26)
 KEY = override_settings(ANTHROPIC_API_KEY='test-key')
+GROQ = override_settings(GROQ_API_KEY='groq-key')
 
 
 def answer(**changes):
@@ -178,6 +180,76 @@ class AskTests(SimpleTestCase):
         self.assertFalse(sent.getexif())
 
 
+@GROQ
+class AskGroqTests(SimpleTestCase):
+    """The request to Groq, and each way it can fail."""
+
+    def ask(self, reply=None, reason='stop', status=200, body=None, headers=None, error=None):
+        if body is None:
+            body = {'choices': [{'message': {'content': json.dumps(answer()) if reply is None else reply},
+                                 'finish_reason': reason}],
+                    'usage': {'prompt_tokens': 10, 'completion_tokens': 10}}
+        response = requests.Response()
+        response.status_code = status
+        response._content = body if isinstance(body, bytes) else json.dumps(body).encode()
+        response.headers.update(headers or {})
+        with mock.patch.object(passport_scan.requests, 'post', return_value=response, side_effect=error) as self.post:
+            return passport_scan.ask(b'jpeg')
+
+    def test_it_sends_the_photo_and_the_schema_to_groq(self):
+        with override_settings(ANTHROPIC_API_KEY='test-key'):  # Groq comes first
+            self.assertEqual(self.ask()['microchip'], '985 101 045 000 001')
+        self.assertEqual(self.post.call_args.args, ('https://api.groq.com/openai/v1/chat/completions',))
+        sent = self.post.call_args.kwargs
+        self.assertEqual(sent['headers'], {'Authorization': 'Bearer groq-key'})
+        self.assertEqual(sent['json']['model'], 'qwen/qwen3.8-27b')
+        self.assertEqual(sent['json']['messages'][1]['content'][1]['image_url']['url'],
+                         'data:image/jpeg;base64,anBlZw==')
+        self.assertEqual(sent['json']['response_format']['json_schema']['schema'], passport_scan.SCHEMA)
+        self.assertTrue(sent['json']['response_format']['json_schema']['strict'])
+
+    def test_a_scan_stays_below_the_tokens_of_one_minute(self):
+        # 8,000 a minute on the free plan. A photo is 2,048, and about 3
+        # characters make a token at worst.
+        self.ask()
+        sent = self.post.call_args.kwargs['json']
+        text = len(passport_scan.INSTRUCTIONS) + len(json.dumps(passport_scan.SCHEMA))
+        self.assertLess(2048 + text / 3 + sent['max_completion_tokens'], 8000)
+
+    def test_each_failure_is_a_message_for_the_person(self):
+        for case in (
+            {'status': 401}, {'status': 400, 'body': {'error': 'x'}}, {'status': 404}, {'status': 413},
+            {'status': 429}, {'status': 503, 'body': b'<html>'}, {'status': 302},
+            {'error': requests.ConnectionError('x')}, {'error': requests.Timeout('x')},
+            {'body': {}}, {'body': []}, {'body': {'choices': []}},
+            {'reason': 'length'}, {'reply': '{"cut'}, {'reply': '[]'}, {'reply': ''},
+        ):
+            with self.subTest(case), self.assertLogs('core.passport_scan'), \
+                    self.assertRaises(passport_scan.ScanError):
+                self.ask(**case)
+
+    def test_the_log_has_the_reason_but_not_the_horse(self):
+        body = {'error': {'message': 'Bad schema', 'code': 'json_validate_failed',
+                          'failed_generation': 'COPPER RIDGE'}}
+        with self.assertLogs('core.passport_scan') as logs, self.assertRaises(passport_scan.ScanError):
+            self.ask(status=400, body=body)
+        self.assertIn('Bad schema', logs.output[0])
+        self.assertNotIn('COPPER', ' '.join(logs.output))
+
+    def test_a_reached_limit_says_how_long_to_wait(self):
+        for wait, text in (('7.4', 'in 7 seconds'), ('60', 'in 60 seconds'), ('90', 'in a minute'),
+                           ('30000', 'limit for now'), ('soon', 'in a minute')):
+            with self.subTest(wait), self.assertLogs('core.passport_scan'), \
+                    self.assertRaisesMessage(passport_scan.ScanError, text):
+                self.ask(status=429, headers={'retry-after': wait})
+
+    def test_a_person_always_compares_the_chip(self):
+        with mock.patch.object(passport_scan, 'ask', return_value=answer()):
+            self.assertIn('each digit', passport_scan.read(photo())['checks']['microchip'])
+            with override_settings(GROQ_API_KEY='', ANTHROPIC_API_KEY='test-key'):
+                self.assertNotIn('microchip', passport_scan.read(photo())['checks'])
+
+
 @KEY
 class ScanViewTests(TestCase):
 
@@ -262,6 +334,19 @@ class ScanViewTests(TestCase):
         self.assertContains(page, 'data-testid="passport-scan-offer"')
         self.client.force_login(make_user_with_access('groom', horses='full'))
         self.assertNotContains(self.client.get(reverse('horse_create')), 'passport-scan')
+
+    def test_the_pages_name_the_company_that_reads_the_photo(self):
+        pages = [reverse('horse_create'), reverse('app_settings'), reverse('privacy_policy')]
+        for url in pages:
+            self.assertContains(self.client.get(url), 'Anthropic')
+        with GROQ:
+            for url in pages:
+                page = self.client.get(url)
+                self.assertContains(page, 'Groq')
+                self.assertNotContains(page, 'Anthropic')
+        with override_settings(ANTHROPIC_API_KEY=''):
+            page = self.client.get(reverse('privacy_policy'))
+            self.assertNotContains(page, 'Read passports from a photo')
 
     def test_the_edit_page_has_no_scan(self):
         horse = Horse.objects.create(name='Rosie')

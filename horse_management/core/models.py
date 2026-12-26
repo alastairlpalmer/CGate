@@ -2522,7 +2522,7 @@ class BusinessSettings(OneRowForEachYard, models.Model):
     read_passports = models.BooleanField(
         'Read passports from a photo', default=False, db_default=False,
         help_text='On Add horse, take a photo of the passport and the form fills itself. '
-                  'The photo goes to Anthropic, the company that reads it.',
+                  'The photo goes to another company, which reads it with AI.',
     )
     # The secret part of the address in the farrier QR code
     # (health.farrier.qr_token). Blank until the QR page is first opened.

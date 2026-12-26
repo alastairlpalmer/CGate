@@ -39,6 +39,7 @@ POSTHOG_API_KEY = ''
 # The passport scan must never call the API from a test run. Its tests set a
 # made-up key and replace the call (core/tests/test_passport_scan.py).
 ANTHROPIC_API_KEY = ''
+GROQ_API_KEY = ''
 
 # django-axes off by default in tests.
 #
