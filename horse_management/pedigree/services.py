@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 
@@ -190,15 +191,21 @@ def apply(resolution: Resolution, sex: str, source=PedigreeHorse.Source.TYPED):
 # Writing parents
 # ---------------------------------------------------------------------------
 
-def sync_horse_copies(horse, record: PedigreeHorse | None = None) -> None:
+def sync_horse_copies(horse, record: PedigreeHorse | None = None, *, keep=('sire', 'dam')) -> None:
     """Keep Horse.sire_name, dam_name and dam in step with the record.
 
     The foaling flow, the Foals table, C-vet and CSV export read these.
+    ``keep``: a parent that the record does not have keeps the name on the
+    horse. It can be a name from an import, or one that waits for a person
+    to choose the horse (``link_typed_parents``).
     """
     record = record or pedigree_for(horse)
     sire, dam = record.sire, record.dam
-    horse.sire_name = sire.short_label if sire else ''
-    horse.dam_name = dam.short_label if dam else ''
+    for letter, parent in (('sire', sire), ('dam', dam)):
+        if parent is not None:
+            setattr(horse, f'{letter}_name', parent.short_label)
+        elif letter not in keep or getattr(record, f'{letter}_unknown'):
+            setattr(horse, f'{letter}_name', '')
     horse.dam = dam.horse if dam is not None and dam.horse_id else None
     horse.save(update_fields=['sire_name', 'dam_name', 'dam', 'updated_at'])
 
@@ -241,8 +248,42 @@ def set_parents(horse, boxes: dict, *, source=PedigreeHorse.Source.TYPED) -> Ped
         parent.full_clean(exclude=['name_key'])
         parent.save(update_fields=PARENT_FIELDS)
 
-    sync_horse_copies(horse, record)
+    sync_horse_copies(horse, record, keep=[
+        letter for code, letter in (('S', 'sire'), ('D', 'dam')) if code not in boxes])
     return record
+
+
+def link_typed_parents(horse) -> list[str]:
+    """Put the sire and dam typed on a horse form (or read from a passport)
+    in the pedigree. Returns a line for each name that a person must see to.
+
+    Those forms save plain text on the horse. The pedigree card reads the
+    records, so without this the names do not show. A name that needs a
+    choice (the matching rule above) is not linked: it stays on the horse,
+    and the pedigree form starts from it.
+    """
+    record = PedigreeHorse.objects.select_related('sire', 'dam').get(pk=pedigree_for(horse).pk)
+    boxes, notes = {}, []
+    for code, letter in (('S', 'sire'), ('D', 'dam')):
+        text = (getattr(horse, f'{letter}_name') or '').strip()
+        parent = getattr(record, letter)
+        if text == (parent.short_label if parent else ''):
+            continue
+        found = resolve(text, POSITION_SEX[code], current=parent)
+        if found.needs_choice:
+            notes.append(f'The {letter} {text} matches a record already on file, so it is not in the '
+                         'pedigree yet. Select Edit on the Pedigree card to choose the horse.')
+        else:
+            boxes[code] = found
+    try:
+        if boxes:
+            set_parents(horse, boxes)
+        elif notes:
+            sync_horse_copies(horse, record)
+    except ValidationError as error:
+        notes.extend(error.messages)
+        sync_horse_copies(horse, PedigreeHorse.objects.get(pk=record.pk))
+    return notes
 
 
 def set_record_parents(record: PedigreeHorse, boxes: dict, *,

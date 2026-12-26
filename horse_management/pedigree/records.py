@@ -273,7 +273,7 @@ def undo(snap: dict):
             break
     record = PedigreeHorse.objects.filter(horse=horse).first()
     if record is not None:
-        sync_horse_copies(horse, record)
+        sync_horse_copies(horse, record, keep=())
     return horse
 
 
