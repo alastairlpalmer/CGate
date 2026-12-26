@@ -213,6 +213,20 @@ class TurnoutService:
         if placement.end_date is not None:
             if was_open and turnout is not None:
                 _end_or_drop(turnout, placement.end_date, with_placement=True)
+            elif not was_open and old_end and old_end != placement.end_date:
+                # The end of a past stay was corrected: the turnout that
+                # ended with it ends on the corrected day too. A land use set
+                # by hand since then stays: only an automatic rest moves.
+                for ended in Turnout.objects.filter(
+                    horse_id=horse_id, end_date=old_end, closed_with_placement=True,
+                ).select_related('location'):
+                    if placement.end_date < ended.start_date:
+                        ended.delete()
+                    else:
+                        ended.end_date = placement.end_date
+                        ended.save(update_fields=['end_date'])
+                    if placement.end_date < old_end:
+                        _usage().emptied_earlier(ended.location)
             return
 
         in_barn = placement.location.is_barn

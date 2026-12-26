@@ -2159,6 +2159,9 @@ class Placement(AddedBy):
         elif was_open and self.end_date is not None:
             # Closed: rest the field if this was its last occupant.
             LocationUsageService.rest_if_empty(self.location, self.end_date)
+        elif old_end is not None and self.end_date < old_end:
+            # The horse left earlier than recorded.
+            LocationUsageService.emptied_earlier(self.location)
 
         # The same choke point for the horse's stable: it must follow the
         # placement whichever path wrote it (core.stables.StableService).

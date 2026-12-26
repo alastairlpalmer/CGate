@@ -598,6 +598,8 @@ class StableService:
                                                   placement starts
         open, and its start moved later           starts no earlier than
                                                   the horse was in the barn
+        closed before, and its end corrected      that ended with it ends on
+                                                  the corrected day too
         ========================================  ==========================
         """
         horse_id = placement.horse_id
@@ -610,6 +612,12 @@ class StableService:
         if not is_open:
             if was_open and stay is not None:
                 _end_or_drop(stay, placement.end_date, with_placement=True)
+            elif not was_open and old_end and old_end != placement.end_date:
+                for ended in StableStay.objects.filter(
+                    horse_id=horse_id, end_date=old_end, closed_with_placement=True,
+                    stable__location_id=placement.location_id,
+                ):
+                    _end_or_drop(ended, placement.end_date, with_placement=True)
             return
 
         if stay is not None:

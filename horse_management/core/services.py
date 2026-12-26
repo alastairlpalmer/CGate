@@ -9,6 +9,7 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Max
 from django.utils import timezone
 
 from .models import Horse, Location, LocationUsagePeriod, OwnershipShare, Placement
@@ -839,6 +840,12 @@ class PlacementService:
             # Re-opening reactivates the horse and undoes the departure's
             # auto-rest via Placement.save's lifecycle hook.
             placement.end_date = None
+            if not placement.expected_departure:
+                # The horse did not leave, so it has no reason for leaving.
+                # Without this the next departure, with no reason given,
+                # took the old one. A departure that is still planned
+                # keeps the reason given with the plan.
+                placement.departure_reason = placement.departed_to = ''
             placement.save()
             return placement
         return None
@@ -1140,6 +1147,23 @@ class LocationUsageService:
             previous.save()
         current.start_date = empty_from
         current.save()
+
+    @staticmethod
+    def emptied_earlier(location):
+        """The end of a past stay or turnout here was corrected to an
+        earlier day: an automatic rest starts the day after the last horse
+        left, whichever horse that was."""
+        from .models import Turnout
+
+        if not LocationUsageService._is_empty(location):
+            return
+        ends = [
+            rows.filter(location=location).aggregate(last=Max('end_date'))['last']
+            for rows in (Placement.objects, Turnout.objects)
+        ]
+        last = max((day for day in ends if day), default=None)
+        if last is not None:
+            LocationUsageService.align_auto_rest_start(location, last + timedelta(days=1))
 
     @staticmethod
     @transaction.atomic

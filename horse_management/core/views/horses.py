@@ -2999,6 +2999,8 @@ def expected_departure_stays(request, pk):
     placement = get_object_or_404(Placement.objects.select_related('horse'), pk=pk)
     if placement.end_date is None and placement.expected_departure:
         placement.expected_departure = None
+        # The reason and destination belong to the departure that is off.
+        placement.departure_reason = placement.departed_to = ''
         placement.save()
         messages.success(request, f"{placement.horse.name} is still here. The expected departure date is cleared.")
     return _departure_answer(request)

@@ -280,6 +280,24 @@ class FollowsThePlacementTests(StayTestCase):
         self.assertIsNone(stay.end_date)
         self.assertFalse(stay.closed_with_placement)
 
+    def test_a_corrected_departure_date_corrects_the_stay(self):
+        PlacementService.depart_horse(self.horse, self.day(1))
+        placement = self.horse.placements.get()
+        for days_ago in (4, 2):
+            placement.end_date = self.day(days_ago)
+            placement.save()
+            self.assertEqual(self.reload().end_date, self.day(days_ago))
+
+    def test_a_return_dated_before_the_departure_gives_the_stable_back(self):
+        """The return shortens the stay before it. The stable stay kept its
+        old end, so the horse was in the stable twice on those days, and
+        came back with no stable."""
+        PlacementService.depart_horse(self.horse, self.day(1))
+        PlacementService.arrive_horse(
+            self.horse, owner=self.owner, location=self.barn, rate_type=self.box, arrival_date=self.day(3))
+        self.assertIsNone(self.reload().end_date)
+        self.assertEqual(StableStay.objects.filter(horse=self.horse).count(), 1)
+
     def test_undoing_a_departure_does_not_evict_whoever_moved_in(self):
         PlacementService.depart_horse(self.horse, self.day(1))
         other = self.horse_in(self.barn, 'Sixpence')
