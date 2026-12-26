@@ -79,7 +79,8 @@ class HorsePhotoModelTests(TestCase):
         self.assertTrue(photo.thumb)
         with photo.thumb.open('rb') as fh:
             image = Image.open(fh)
-            self.assertEqual(image.size, (480, 480))
+            # The whole photo, not a square cut from it.
+            self.assertEqual(image.size, (640, 480))
 
     def test_corrupt_image_still_saves_without_thumb(self):
         corrupt = SimpleUploadedFile(

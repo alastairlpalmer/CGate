@@ -49,6 +49,11 @@
     <div class="panel horse-hero" data-testid="horse-hero">
         <div class="horse-hero-photo">
             {% include 'horses/_horse_avatar.html' with horse=horse size='xl' %}
+            {% if horse.photo and feature_access.horses.full %}
+            <a href="{% url 'horse_photo_frame' horse.pk %}" class="flex items-center min-h-[44px] text-xs font-medium text-sage hover:text-forest" data-testid="photo-adjust"
+               hx-get="{% url 'horse_photo_frame' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Adjust the small picture of {{ horse.name }}">Adjust small picture</a>
+            {% endif %}
         </div>
         <div class="horse-hero-head">
             <div class="horse-hero-name min-w-0">

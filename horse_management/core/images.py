@@ -122,15 +122,71 @@ def normalise_photo(upload):
 # the largest avatar (96px) at 3x retina density with margin.
 THUMB_SIZE = 320
 
-# Photo-grid tiles are roughly half a phone viewport wide; 480px covers that
-# at 2–3x retina density.
-GRID_THUMB_SIZE = 480
+# The small copy of a photo in the photo log: the whole photo, so a list can
+# show all of it. Photo-grid tiles are roughly half a phone viewport wide; a
+# 640px long side gives them about 480px on the short side.
+GRID_THUMB_MAX_SIDE = 640
 
 
-def make_avatar_thumbnail(photo_file, size=THUMB_SIZE):
+# The whole photo, not cropped, for the horse page: 1280px is sharp at the
+# largest size on a screen with two or three pixels to the dot.
+DISPLAY_MAX_SIDE = 1280
+
+# How far a person can zoom the small picture (a percentage).
+FRAME_MIN_ZOOM = 100
+FRAME_MAX_ZOOM = 400
+
+
+def frame_box(width, height, x=50, y=50, zoom=100):
+    """The square to cut from a ``width`` by ``height`` photo.
+
+    ``x`` and ``y`` are the centre of the square, as a percentage of the
+    photo. ``zoom`` 100 is the largest square that fits. The square stays
+    inside the photo. static/js/photo_frame.js has the same sum, so the
+    person sees the square that is saved.
+    """
+    side = min(width, height) * 100 / min(max(zoom, FRAME_MIN_ZOOM), FRAME_MAX_ZOOM)
+    left = min(max(width * x / 100 - side / 2, 0), width - side)
+    top = min(max(height * y / 100 - side / 2, 0), height - side)
+    return left, top, left + side, top + side
+
+
+def make_whole_photo(photo_file, max_side=DISPLAY_MAX_SIDE):
+    """A smaller JPEG of the whole photo, upright and not cropped.
+
+    Returns ``(ContentFile, width, height)``, or ``None`` when the source
+    cannot be read, as make_avatar_thumbnail does.
+    """
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageOps
+
+    try:
+        photo_file.open('rb')
+        image = Image.open(photo_file)
+        if image.format == 'JPEG':
+            # Decode at a reduced size: less memory for a large photo.
+            image.draft('RGB', (max_side, max_side))
+        image = ImageOps.exif_transpose(image)
+        if image.mode not in ('RGB', 'L'):
+            image = image.convert('RGB')
+        image.thumbnail((max_side, max_side), Image.LANCZOS)
+        buffer = io.BytesIO()
+        image.save(buffer, format='JPEG', quality=82)
+        return ContentFile(buffer.getvalue()), image.width, image.height
+    except Exception:
+        logger.exception("Photo rendition failed for %r", getattr(photo_file, 'name', photo_file))
+        return None
+    finally:
+        try:
+            photo_file.seek(0)
+        except Exception:
+            pass
+
+
+def make_avatar_thumbnail(photo_file, size=THUMB_SIZE, frame=(50, 50, 100)):
     """Build a square JPEG thumbnail from a model ImageField file.
 
-    Returns a ``ContentFile`` ready to assign to an ImageField, or ``None``
+    ``frame`` is the part of the photo to show: see ``frame_box``. Returns a ``ContentFile`` ready to assign to an ImageField, or ``None``
     when the source can't be read (missing file, corrupt image) — callers
     treat that as "no thumbnail" rather than an error, so a bad photo never
     blocks saving the record.
@@ -144,8 +200,8 @@ def make_avatar_thumbnail(photo_file, size=THUMB_SIZE):
         image = ImageOps.exif_transpose(image)
         if image.mode not in ('RGB', 'L'):
             image = image.convert('RGB')
-        # Cover-crop to square, then resize down.
-        image = ImageOps.fit(image, (size, size), Image.LANCZOS)
+        # Crop to the square of the frame, then resize down.
+        image = image.resize((size, size), Image.LANCZOS, box=frame_box(*image.size, *frame))
         buffer = io.BytesIO()
         image.save(buffer, format='JPEG', quality=80)
         return ContentFile(buffer.getvalue())

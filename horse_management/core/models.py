@@ -1129,6 +1129,18 @@ class Horse(models.Model):
     photo_thumb = models.ImageField(
         upload_to=YardPath('horses/thumbs/'), blank=True, null=True, editable=False,
     )
+    # The whole photo, not cropped, at a size for the horse page. Its size
+    # is stored so that a page need not open the file to keep its place.
+    photo_display = models.ImageField(
+        upload_to=YardPath('horses/display/'), blank=True, null=True, editable=False,
+    )
+    photo_display_width = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    photo_display_height = models.PositiveIntegerField(null=True, blank=True, editable=False)
+    # The part of the photo in the small picture (core.images.frame_box):
+    # the centre of the square as a percentage of the photo, and the zoom.
+    photo_frame_x = models.FloatField(default=50, db_default=50, editable=False)
+    photo_frame_y = models.FloatField(default=50, db_default=50, editable=False)
+    photo_frame_zoom = models.PositiveSmallIntegerField(default=100, db_default=100, editable=False)
     notes = models.TextField(blank=True, help_text="Special notes (e.g., first winter, lame, needs rug)")
     passport_number = models.CharField(max_length=100, blank=True)
     has_passport = models.BooleanField(default=True)
@@ -1162,7 +1174,16 @@ class Horse(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     # Who changed a chip number, and when (core/audit.py).
-    history = HistoricalRecords(excluded_fields=['photo_thumb', 'updated_at'])
+    history = HistoricalRecords(excluded_fields=[
+        'photo_thumb', 'photo_display', 'photo_display_width', 'photo_display_height',
+        'photo_frame_x', 'photo_frame_y', 'photo_frame_zoom', 'updated_at',
+    ])
+
+    # What save() makes from the photo.
+    PHOTO_COPY_FIELDS = (
+        'photo_thumb', 'photo_display', 'photo_display_width', 'photo_display_height',
+        'photo_frame_x', 'photo_frame_y', 'photo_frame_zoom',
+    )
 
     # The numbers whose change makes the identity check out of date.
     IDENTITY_NUMBER_FIELDS = ('microchip', 'ueln', 'passport_number')
@@ -1200,8 +1221,8 @@ class Horse(models.Model):
         update_fields = kwargs.get('update_fields')
         changed = []
         if update_fields is None or 'photo' in update_fields:
-            if self._sync_photo_thumb():
-                changed.append('photo_thumb')
+            if self._sync_photo_copies():
+                changed.extend(self.PHOTO_COPY_FIELDS)
         changed += self._age_to_foaling_date()
         changed += self._number_means_a_passport(update_fields)
         changed += self._clear_stale_identity_check(update_fields)
@@ -1287,28 +1308,16 @@ class Horse(models.Model):
             except Exception:
                 logger.warning('Could not delete replaced photo %s', name, exc_info=True)
 
-    def _sync_photo_thumb(self):
-        """Keep photo_thumb in step with photo.
+    def _sync_photo_copies(self):
+        """Keep photo_thumb and photo_display in step with photo.
 
-        Regenerates when the photo is new/changed (or a thumb is missing),
-        clears it when the photo is removed. Generation failures degrade to
-        "no thumbnail" — the avatar partial falls back to the original photo,
-        so a bad image never blocks saving the horse. Returns True when
-        photo_thumb was modified.
+        Makes them when the photo is new/changed (or one is missing) and
+        clears them when the photo is removed. A new photo starts with the
+        middle of the photo in the small picture. Generation failures
+        degrade to "no copy": the templates fall back to the original
+        photo, so a bad image never blocks saving the horse. Returns True
+        when a field was modified.
         """
-        from .images import make_avatar_thumbnail
-
-        if not self.photo:
-            if self.pk:
-                old_photo_name = Horse.objects.filter(pk=self.pk).values_list('photo', flat=True).first()
-                if old_photo_name:
-                    self._delete_unused_photo(old_photo_name)
-            if self.photo_thumb:
-                self.photo_thumb.delete(save=False)
-                self.photo_thumb = None
-                return True
-            return False
-
         old_photo_name = None
         if self.pk:
             old_photo_name = (
@@ -1316,18 +1325,75 @@ class Horse(models.Model):
                 .values_list('photo', flat=True)
                 .first()
             )
-        if self.photo.name == old_photo_name and self.photo_thumb:
-            return False  # unchanged photo, thumb present
-        if old_photo_name and old_photo_name != self.photo.name:
-            self._delete_unused_photo(old_photo_name)
 
-        thumb = make_avatar_thumbnail(self.photo)
+        if not self.photo:
+            if old_photo_name:
+                self._delete_unused_photo(old_photo_name)
+            had_copies = bool(self.photo_thumb or self.photo_display)
+            self._clear_photo_copies()
+            return had_copies
+
+        changed_photo = self.photo.name != old_photo_name
+        if not changed_photo and self.photo_thumb and self.photo_display:
+            return False  # unchanged photo, copies present
+        if changed_photo:
+            if old_photo_name:
+                self._delete_unused_photo(old_photo_name)
+            self._clear_photo_copies()
+        made_thumb = not self.photo_thumb and self._make_photo_thumb()
+        made_display = not self.photo_display and self._make_photo_display()
+        return changed_photo or made_thumb or made_display
+
+    def _clear_photo_copies(self):
+        for name in ('photo_thumb', 'photo_display'):
+            if getattr(self, name):
+                getattr(self, name).delete(save=False)
+                setattr(self, name, None)
+        self.photo_display_width = self.photo_display_height = None
+        self.photo_frame_x = self.photo_frame_y = 50
+        self.photo_frame_zoom = 100
+
+    def _photo_copy_name(self, kind):
+        # A new name each time: a browser keeps a picture by its address,
+        # and would show the old crop after a change of the frame.
+        base = Path(self.photo.name).stem if self.photo.name else 'horse'
+        return f'{base[:40]}-{kind}-{uuid.uuid4().hex[:8]}.jpg'
+
+    def _make_photo_thumb(self):
+        from .images import make_avatar_thumbnail
+
+        thumb = make_avatar_thumbnail(
+            self.photo, frame=(self.photo_frame_x, self.photo_frame_y, self.photo_frame_zoom))
         if thumb is None:
             return False
-        if self.photo_thumb:
-            self.photo_thumb.delete(save=False)
-        base = Path(self.photo.name).stem if self.photo.name else 'horse'
-        self.photo_thumb.save(f"{base}-thumb.jpg", thumb, save=False)
+        self.photo_thumb.save(self._photo_copy_name('thumb'), thumb, save=False)
+        return True
+
+    def _make_photo_display(self):
+        from .images import make_whole_photo
+
+        made = make_whole_photo(self.photo)
+        if made is None:
+            return False
+        content, self.photo_display_width, self.photo_display_height = made
+        self.photo_display.save(self._photo_copy_name('whole'), content, save=False)
+        return True
+
+    def set_photo_frame(self, x, y, zoom):
+        """Choose the part of the photo that the small picture shows.
+        Returns False, and changes nothing, when the photo cannot be read."""
+        old_frame = (self.photo_frame_x, self.photo_frame_y, self.photo_frame_zoom)
+        old_thumb = self.photo_thumb.name if self.photo_thumb else ''
+        self.photo_frame_x, self.photo_frame_y, self.photo_frame_zoom = x, y, zoom
+        if not self._make_photo_thumb():
+            self.photo_frame_x, self.photo_frame_y, self.photo_frame_zoom = old_frame
+            return False
+        self.save(update_fields=[
+            'photo_thumb', 'photo_frame_x', 'photo_frame_y', 'photo_frame_zoom', 'updated_at'])
+        if old_thumb:
+            # Only when the new row is saved: a rollback keeps the old file.
+            storage = self.photo_thumb.storage
+            transaction.on_commit(lambda: storage.delete(old_thumb))
         return True
 
     @property
@@ -3105,7 +3171,9 @@ class HorsePhoto(SoftDeleteModel):
             validate_file_size,
         ],
     )
-    # Square rendition generated from image on save — the grid renders this
+    # A small copy of the whole photo, made on save: the lists show this.
+    # Its name ends in WHOLE_THUMB. A thumb without that ending is an old
+    # square one (refresh_photo_copies in core/tasks.py makes it again).
     thumb = models.ImageField(
         upload_to=YardPath('horse_photos/thumbs/%Y/%m/'),
         null=True,
@@ -3134,6 +3202,8 @@ class HorsePhoto(SoftDeleteModel):
     def __str__(self):
         return f"{self.get_category_display()} photo of {self.horse}"
 
+    WHOLE_THUMB = '-whole'
+
     @property
     def taken_on(self):
         """The date of the photo: when it was taken, if that is recorded,
@@ -3146,12 +3216,20 @@ class HorsePhoto(SoftDeleteModel):
         # Generation failures degrade to "no thumbnail" — the grid falls
         # back to the original image.
         if self.image and not self.thumb:
-            from .images import GRID_THUMB_SIZE, make_avatar_thumbnail
-            thumb = make_avatar_thumbnail(self.image, size=GRID_THUMB_SIZE)
-            if thumb is not None:
-                base = Path(self.image.name).stem if self.image.name else 'photo'
-                self.thumb.save(f"{base}-thumb.jpg", thumb, save=False)
+            self.make_thumb()
         super().save(*args, **kwargs)
+
+    def make_thumb(self):
+        """Make the small copy of the whole photo. False when the photo
+        cannot be read. Does not save the row."""
+        from .images import GRID_THUMB_MAX_SIDE, make_whole_photo
+
+        made = make_whole_photo(self.image, max_side=GRID_THUMB_MAX_SIDE)
+        if made is None:
+            return False
+        base = Path(self.image.name).stem if self.image.name else 'photo'
+        self.thumb.save(f'{base[:40]}{self.WHOLE_THUMB}.jpg', made[0], save=False)
+        return True
 
     def purge(self):
         """Delete for good, with the files (the purge job calls this)."""

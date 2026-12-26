@@ -900,6 +900,11 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'core.tasks.purge_soft_deleted',
         'schedule': crontab(hour=BACKUP_HOUR, minute=30),
     },
+    # Uncropped copies of photos that came before them (core/tasks.py).
+    'refresh-photo-copies': {
+        'task': 'core.tasks.refresh_photo_copies',
+        'schedule': crontab(hour=BACKUP_HOUR, minute=40),
+    },
     # Anonymise owners past OWNER_RETENTION_YEARS and drop old account
     # events (core/gdpr.py). Weekly is plenty for a rule counted in years.
     'data-retention': {

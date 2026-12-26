@@ -29,7 +29,7 @@ owner, line, can_send, address, saved (_horse_block.html).
     {% if photos or u.voice_note %}
     <div class="flex flex-wrap items-center gap-2" data-testid="update-view-photos">
         {% for photo in photos %}
-        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="w-16 h-16 rounded-md object-cover" loading="lazy">
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="h-16 w-auto max-w-full object-cover rounded-md" loading="lazy">
         {% endfor %}
         {% if u.voice_note %}<span class="badge-neutral">Voice note</span>{% endif %}
     </div>

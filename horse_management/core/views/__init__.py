@@ -22,7 +22,7 @@ from .boundary_import import boundary_import_match, boundary_import_upload  # no
 from .documents import document_create, document_delete, document_open, document_restore  # noqa: F401
 from .finances import dashboard_charts, finances  # noqa: F401
 from .notes import horse_note_add, horse_note_delete  # noqa: F401
-from .photos import horse_photo_add, horse_photo_delete, horse_photo_restore, horse_photo_set_profile  # noqa: F401
+from .photos import horse_photo_add, horse_photo_delete, horse_photo_frame, horse_photo_restore, horse_photo_set_profile  # noqa: F401
 from .horses import (  # noqa: F401
     HorseCreateView,
     horse_passport_scan,

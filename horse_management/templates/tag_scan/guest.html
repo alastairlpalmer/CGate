@@ -28,7 +28,7 @@ left): the yard's name and phone only.
 <div class="space-y-3 px-4 py-5">
     {% if full %}
     {% if photo %}
-    <img src="{% url 'horse_scan_photo' key %}" alt="{{ name }}" class="aspect-[4/3] w-full rounded-2xl object-cover shadow-sm" data-testid="tag-guest-photo">
+    <img src="{% url 'horse_scan_photo' key %}" alt="{{ name }}" class="mx-auto block h-auto max-h-[70vh] w-auto max-w-full rounded-2xl shadow-sm" data-testid="tag-guest-photo">
     {% endif %}
 
     {% if silks or facts %}

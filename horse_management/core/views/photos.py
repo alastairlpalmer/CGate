@@ -11,11 +11,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
+from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 
 from core.permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required
 
-from ..forms import QUICK_PHOTO_PASSPORT, QuickPhotoForm
+from ..forms import QUICK_PHOTO_PASSPORT, PhotoFrameForm, QuickPhotoForm
 from ..models import Document, Horse, HorsePhoto
 from ..photos import check_upload
 from ._popup import is_popup_request, popup_saved_response
@@ -46,6 +47,15 @@ def _use_as_profile(horse, photo):
     finally:
         photo.image.close()
     horse.save(update_fields=['photo'])
+
+
+def _with_frame_link(text, horse):
+    """``text``, then a link to move the new photo in the small picture:
+    the middle of a photo often leaves out the head."""
+    return format_html(
+        '{} <a href="{}" class="underline font-semibold">Adjust small picture</a>',
+        text, reverse('horse_photo_frame', args=[horse.pk]),
+    )
 
 
 @feature_required('horses')
@@ -114,7 +124,7 @@ def horse_photo_add(request, pk):
                 msg = f"{saved} {noun} saved to {horse.name}."
                 if set_profile and first_photo is not None:
                     _use_as_profile(horse, first_photo)
-                    msg += " Profile picture updated."
+                    msg = _with_frame_link(f"{msg} Profile picture updated.", horse)
                 if passport_marked:
                     msg += f" {horse.name} now shows as having a passport."
                 messages.success(request, msg)
@@ -183,6 +193,28 @@ def horse_photo_set_profile(request, pk):
             messages.error(request, "A photo of an injury cannot be the profile picture.")
             return redirect(target)
         _use_as_profile(horse, photo)
-        messages.success(request, f"{horse.name}'s profile picture updated.")
+        messages.success(request, _with_frame_link(f"{horse.name}'s profile picture updated.", horse))
         return redirect(target)
     return redirect('horse_detail', pk=horse.pk)
+
+
+@feature_required('horses')
+def horse_photo_frame(request, pk):
+    """Move and zoom the photo in the horse's small round picture. In the
+    pop-up sheet, or a full page. The photo itself does not change."""
+    horse = get_object_or_404(Horse, pk=pk)
+    if not horse.photo:
+        return redirect('horse_detail', pk=horse.pk)
+    in_popup = is_popup_request(request)
+    error = ''
+    if request.method == 'POST':
+        form = PhotoFrameForm(request.POST)
+        if not form.is_valid():
+            error = 'The position of the photo is not correct. Try again.'
+        elif not horse.set_photo_frame(**form.cleaned_data):
+            error = 'We cannot read this photo. Add the photo again.'
+        else:
+            messages.success(request, f"Small picture of {horse.name} saved.")
+            return popup_saved_response() if in_popup else redirect('horse_detail', pk=horse.pk)
+    template = 'horses/partials/photo_frame_form.html' if in_popup else 'horses/photo_frame.html'
+    return render(request, template, {'horse': horse, 'in_popup': in_popup, 'error': error})

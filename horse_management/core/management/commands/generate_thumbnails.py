@@ -1,6 +1,8 @@
-"""Backfill avatar thumbnails for horse photos uploaded before photo_thumb
-existed. Safe to re-run; use --force to regenerate everything (e.g. after
-changing THUMB_SIZE).
+"""Make the copies of each horse's photo that are missing: the small square
+picture (photo_thumb) and the whole photo for the horse page
+(photo_display). Safe to re-run; use --force to make all of them again (e.g.
+after changing THUMB_SIZE). core.tasks.refresh_photo_copies does the same
+each night for photos that were in the app before photo_display.
 
     python manage.py generate_thumbnails [--force]
 """
@@ -12,7 +14,7 @@ from organisations.commands import YardCommandMixin
 
 
 class Command(YardCommandMixin, BaseCommand):
-    help = "Generate square avatar thumbnails for horse photos that lack one."
+    help = "Make the small copies of horse photos that lack one."
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -25,18 +27,22 @@ class Command(YardCommandMixin, BaseCommand):
         horses = Horse.objects.exclude(photo='').exclude(photo__isnull=True)
         if not options['force']:
             from django.db.models import Q
-            horses = horses.filter(Q(photo_thumb='') | Q(photo_thumb__isnull=True))
+            horses = horses.filter(
+                Q(photo_thumb='') | Q(photo_thumb__isnull=True)
+                | Q(photo_display='') | Q(photo_display__isnull=True))
 
         done = failed = 0
         for horse in horses:
-            if options['force'] and horse.photo_thumb:
-                horse.photo_thumb.delete(save=False)
-                horse.photo_thumb = None
-            # save() runs _sync_photo_thumb; a generation failure leaves the
+            if options['force']:
+                for name in ('photo_thumb', 'photo_display'):
+                    if getattr(horse, name):
+                        getattr(horse, name).delete(save=False)
+                        setattr(horse, name, None)
+            # save() runs _sync_photo_copies; a generation failure leaves the
             # thumb empty and the avatar falls back to the original photo.
             horse.save(update_fields=None)
             horse.refresh_from_db()
-            if horse.photo_thumb:
+            if horse.photo_thumb and horse.photo_display:
                 done += 1
             else:
                 failed += 1
