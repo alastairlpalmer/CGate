@@ -9,6 +9,9 @@ figure lists rows.
 
     {'key', 'label', 'value', 'meta', 'url', 'tone'}
 
+Every figure covers the whole yard, all its sites together. The site chosen
+on the dashboard narrows the calendar, the map and the Timeline, not these.
+
 ``meta`` is one short line under the figure (a per-site split, what is
 overdue). ``tone`` is '' or 'alert', for a figure that needs a look.
 """
@@ -29,12 +32,13 @@ from core.templatetags.ui_extras import gbp
 ZERO = Decimal('0')
 
 
-def build(user, *, site='', today=None, needs_action=0, in_foal=None, items=None):
+def build(user, *, today=None, needs_action=0, overdue=0, in_foal=None, items=None):
     """The tiles this user may see, in reading order.
 
     ``needs_action`` is the headline count the dashboard has already
-    worked out; ``in_foal`` is the In foal list when the dashboard has
-    loaded it (None: count it here); ``items`` are the attention items the
+    worked out, and ``overdue`` how many of those are late; ``in_foal`` is
+    the In foal list when the dashboard has loaded it (None: count it
+    here); ``items`` are the attention items the
     dashboard has read, which Staff certificates counts without a query.
 
     The figures of the old Yard and Office pages that show only when
@@ -49,25 +53,25 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, items=None
 
     tiles = []
     if can('horses') or can('owners'):
-        stays = _open_stays(site)
+        stays = _open_stays()
         if can('horses'):
-            tiles.append(_horses(site, stays))
+            tiles.append(_horses(stays))
         if can('owners'):
             tiles.append(_owners(stays))
     if can('locations'):
-        tiles.append(_ground(site))
+        tiles.append(_ground())
     if can('staff'):
-        tile = _on_today(today, site)
+        tile = _on_today(today)
         if tile:
             tiles.append(tile)
-    tiles.append(_notifications(needs_action))
+    tiles.append(_needs_action(needs_action, overdue))
     if can('breeding'):
-        tile = _in_foal(user, site, today, in_foal)
+        tile = _in_foal(user, today, in_foal)
         # Like the In foal zone, the figure shows only in the season.
         if tile['value']:
             tiles.append(tile)
     if can('invoices'):
-        tiles.append(_outstanding(today))
+        tiles.append(_owed(today, by_owner=can('owners')))
     if has_feature_access(user, 'charges', LEVEL_FULL):
         tile = _to_approve(today)
         if tile['value']:
@@ -83,29 +87,34 @@ def build(user, *, site='', today=None, needs_action=0, in_foal=None, items=None
     return tiles
 
 
-def _notifications(needs_action):
+def _count(number, word):
+    return f"{number} {word}{'' if number == 1 else 's'}"
+
+
+def _needs_action(needs_action, overdue):
+    """The jobs that wait. The name is the name of the tab it opens."""
+    if overdue:
+        meta = f'{overdue} overdue'
+    else:
+        meta = 'Jobs to do now' if needs_action else 'Nothing to do now'
     return {
-        'key': 'action',
-        'label': 'Notifications',
-        'value': needs_action,
-        'meta': 'Need action' if needs_action else 'All clear',
-        'url': '',
-        'tone': 'alert' if needs_action else '',
+        'key': 'action', 'label': 'Needs action', 'value': needs_action, 'meta': meta,
+        'url': '', 'tone': 'alert' if needs_action else '',
     }
 
 
-def _on_today(today, site):
-    """The staff on the rota today, at the chosen site
+def _on_today(today):
+    """The staff on the rota today
     (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, S3). One query; None when the
     rota is not in use this week."""
     from staff.rota import figure
 
-    value = figure(today, site)
+    value = figure(today)
     if value is None:
         return None
     return {
         'key': 'on_today', 'label': 'On today', 'value': value,
-        'meta': f'On the rota at {site}' if site else 'On the rota',
+        'meta': 'On the rota',
         'url': reverse('staff_rota') + f'?day={today.isoformat()}', 'tone': '',
     }
 
@@ -182,106 +191,118 @@ def _to_approve(today):
     }
 
 
-def _open_stays(site):
+def _open_stays():
     """``(horse, owner, site)`` for every open stay of an active horse: one
     query that both the Horses and the Owners figures read."""
     from ..models import Placement
 
     stays = Placement.objects.filter(end_date__isnull=True, horse__is_active=True)
-    if site:
-        stays = stays.filter(location__site=site)
     return list(stays.values_list('horse_id', 'owner_id', 'location__site'))
 
 
-def _horses(site, stays):
-    """Horses on the yard, and how they split across sites."""
-    horses = {horse for horse, _, _ in stays}
+# The sites that the Horses line names; the rest are one number.
+SITES_NAMED = 3
+
+
+def _horses(stays):
+    """Horses on the yard, and the sites with the most of them."""
     by_site = {}
     for horse, _, name in stays:
-        by_site.setdefault(name or '', set()).add(horse)
-    meta = ''
-    if len(by_site) > 1:
-        meta = ' · '.join(
-            f'{name or "No site"} {len(ids)}'
-            for name, ids in sorted(by_site.items(), key=lambda kv: kv[0] or '~')
-        )
-    elif site:
-        meta = site
+        by_site.setdefault(name or 'No site', set()).add(horse)
+    order = sorted(by_site.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    meta = 'On the yard'
+    if len(order) > 1:
+        # One site more than the limit is named: "1 more site" is no shorter.
+        named = order if len(order) <= SITES_NAMED + 1 else order[:SITES_NAMED]
+        parts = [f'{name} {len(ids)}' for name, ids in named]
+        rest = order[len(named):]
+        if rest:
+            parts.append(f'{len(rest)} more sites {len(set().union(*(ids for _, ids in rest)))}')
+        meta = ' · '.join(parts)
     return {
-        'key': 'horses', 'label': 'Horses', 'value': len(horses), 'meta': meta,
+        'key': 'horses', 'label': 'Horses', 'value': len({horse for horse, _, _ in stays}), 'meta': meta,
         'url': reverse('horse_list'), 'tone': '',
     }
 
 
 def _owners(stays):
-    """Owners with a horse on the yard, out of the owners on the books."""
+    """Owners with a horse here, and how many owners the yard has."""
     from ..models import Owner
 
     with_horses = len({owner for _, owner, _ in stays if owner})
     total = Owner.objects.active().count()
+    meta = 'With a horse here'
+    if total != with_horses:
+        meta += f' · {total} in total'
     return {
-        'key': 'owners', 'label': 'Owners', 'value': with_horses,
-        'meta': f'{total} on the books' if total != with_horses else 'All have horses here',
+        'key': 'owners', 'label': 'Owners', 'value': with_horses, 'meta': meta,
         'url': reverse('owner_list'), 'tone': '',
     }
 
 
-def _ground(site):
-    """Capacity: the places horses live in, and how many are taken.
+def _ground():
+    """Free spaces: how many more horses the yard has room for.
 
-    With barns on (``BARNS_ENABLED``) the line under the figure splits the
-    fields from the stables, because they fill and empty differently.
-    Otherwise it names the ground that needs a look: over capacity, and
-    resting.
+    A location counts when horses live on it or may live on it. Horses win
+    over the land use, as on the Locations board: a field that says
+    "Rested" with horses on it counts. A location over its limit has no
+    free space, and does not take one from another location.
+
+    Without a limit a location has no number of spaces, so the line names
+    it: its horses are not in the figure. With barns on
+    (``BARNS_ENABLED``) the line splits the fields from the stables.
     """
     from django.conf import settings
     from ..models import Location
 
     locations = Location.objects.active().with_occupancy()
-    if site:
-        locations = locations.filter(site=site)
-    fields = [0, 0]   # used, capacity
+    fields = [0, 0]   # free, capacity
     stables = [0, 0]
-    over = resting = 0
+    over = 0
+    no_limit = []
     for loc in locations:
-        if loc.usage == Location.Usage.RESTED:
-            resting += 1
-        if loc.usage not in Location.HORSE_USAGES or not loc.capacity:
+        using = loc.horse_count + loc.turnout_count
+        if not loc.capacity:
+            if loc.horse_count:
+                no_limit.append(loc.name)
             continue
-        if loc.horse_count + loc.turnout_count > loc.capacity:
+        if using > loc.capacity:
             over += 1
-        if loc.usage not in Location.RESIDENT_USAGES:
+        # Ground for day turnout only: its horses have a place in the barn.
+        if loc.usage not in Location.RESIDENT_USAGES and not loc.horse_count:
             continue
         bucket = stables if loc.is_barn else fields
-        bucket[0] += loc.horse_count
+        bucket[0] += max(loc.capacity - using, 0)
         bucket[1] += loc.capacity
-    used = fields[0] + stables[0]
+    free = fields[0] + stables[0]
     capacity = fields[1] + stables[1]
 
+    parts = []
     if settings.BARNS_ENABLED and stables[1]:
-        parts = [f'Fields {fields[0]}/{fields[1]}', f'Stables {stables[0]}/{stables[1]}']
-        if over:
-            parts.append(f'{over} over')
-    else:
-        parts = []
-        if over:
-            parts.append(f'{over} over capacity')
-        if resting:
-            parts.append(f'{resting} resting')
+        parts.append(f'Fields {fields[0]} of {fields[1]}')
+        parts.append(f'Stables {stables[0]} of {stables[1]}')
+    elif capacity:
+        parts.append(f"Of {_count(capacity, 'space')}")
+    if over:
+        parts.append(f"{_count(over, 'location')} over the limit")
+    if len(no_limit) == 1:
+        parts.append(f'{no_limit[0]} has no limit set')
+    elif no_limit:
+        parts.append(f'{len(no_limit)} locations have no limit set')
     return {
         'key': 'ground',
-        'label': 'Capacity',
-        'value': f'{used}/{capacity}' if capacity else used,
-        'meta': ' · '.join(parts) or 'Nothing over capacity',
+        'label': 'Free spaces',
+        'value': free if capacity else '–',
+        'meta': ' · '.join(parts) or 'No limits set',
         'url': reverse('location_list'),
         'tone': 'alert' if over else '',
     }
 
 
-def _in_foal(user, site, today, entries):
+def _in_foal(user, today, entries):
     if entries is None:
         from . import breeding
-        entries = breeding.in_foal(user, site=site, today=today)
+        entries = breeding.in_foal(user, today=today)
     meta = 'None in foal'
     upcoming = [e['due'] for e in entries if e.get('due') and e['due'] >= today]
     if upcoming:
@@ -294,8 +315,10 @@ def _in_foal(user, site, today, entries):
     }
 
 
-def _outstanding(today):
-    """What owners owe on sent invoices, and how much of it is late."""
+def _owed(today, by_owner):
+    """What owners owe on sent invoices, and how much of it is late.
+    ``by_owner``: open the owners who owe, for a
+    role that can see the owners."""
     from invoicing.models import LIVE_PAYMENTS, Invoice
 
     rows = Invoice.objects.filter(
@@ -307,16 +330,23 @@ def _outstanding(today):
         ),
     ).values('due_date', 'balance')
     owed = ZERO
-    late = 0
+    unpaid = 0
+    late = ZERO
     for row in rows:
         balance = row['balance'] or ZERO
         if balance <= 0:
             continue
         owed += balance
+        unpaid += 1
         if row['due_date'] and row['due_date'] < today:
-            late += 1
+            late += balance
+    parts = []
+    if late:
+        parts.append(f'{gbp(late)} overdue')
+    parts.append(_count(unpaid, 'unpaid invoice') if unpaid else 'No unpaid invoices')
     return {
-        'key': 'outstanding', 'label': 'Outstanding', 'value': gbp(owed),
-        'meta': f'{late} overdue' if late else 'Nothing overdue',
-        'url': reverse('invoice_list'), 'tone': 'alert' if late else '',
+        'key': 'outstanding', 'label': 'Owed to you', 'value': gbp(owed),
+        'meta': ' · '.join(parts),
+        'url': reverse('owner_list') + '?show=owed' if by_owner else reverse('invoice_list'),
+        'tone': 'alert' if late else '',
     }

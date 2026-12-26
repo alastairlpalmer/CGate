@@ -27,10 +27,11 @@ it does not (partials/dashboard/site_tools.html).{% endcomment %}
             Needs action tab.{% endcomment %}
             {% comment %}With the figures on, their Needs action figure is the
             count and the way in, so the line under the greeting carries
-            only the date and the site; without them it keeps the count.{% endcomment %}
+            only the date, and the parts that the chosen site narrows (the
+            figures cover the whole yard); without them it keeps the count.{% endcomment %}
             <p class="page-subtitle" data-testid="headline">
                 {% if 'metrics' in visible and metrics %}
-                {% now "l j F Y" %}{% if site %} &middot; {{ site }}{% endif %}
+                {% now "l j F Y" %}{% if site %} &middot; Calendar and Timeline: {{ site }}{% endif %}
                 {% else %}
                 {% if summary.things %}
                 <button type="button" class="font-medium text-saddle underline decoration-saddle/30 underline-offset-2 hover:decoration-saddle"

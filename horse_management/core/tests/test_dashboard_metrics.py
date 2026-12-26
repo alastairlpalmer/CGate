@@ -54,20 +54,23 @@ class MetricsTests(YardTestCase):
             subtotal=Decimal('120'), total=Decimal('120'),
             status=Invoice.Status.SENT, due_date=self.today - timedelta(days=1),
         )
-        tiles = self.tiles(self.admin, needs_action=3)
+        tiles = self.tiles(self.admin, needs_action=3, overdue=1)
         self.assertEqual(list(tiles), ['horses', 'owners', 'ground', 'action', 'outstanding'])
         self.assertEqual(tiles['horses']['value'], 4)
         self.assertEqual(tiles['horses']['meta'], 'Colgate 3 · Somerford 1')
         self.assertEqual(tiles['owners']['value'], 2)
-        self.assertEqual(tiles['owners']['meta'], '3 on the books')
-        self.assertEqual(tiles['ground']['label'], 'Capacity')
-        self.assertEqual(tiles['ground']['value'], '4/6')
-        self.assertEqual(tiles['ground']['meta'], '1 over capacity · 1 resting')
+        self.assertEqual(tiles['owners']['meta'], 'With a horse here · 3 in total')
+        self.assertEqual(tiles['ground']['label'], 'Free spaces')
+        self.assertEqual(tiles['ground']['value'], 3)
+        self.assertEqual(tiles['ground']['meta'], 'Of 6 spaces · 1 location over the limit')
         self.assertEqual(tiles['ground']['tone'], 'alert')
-        self.assertEqual(tiles['action']['label'], 'Notifications')
+        self.assertEqual(tiles['action']['label'], 'Needs action')
+        self.assertEqual(tiles['action']['meta'], '1 overdue')
         self.assertEqual(tiles['action']['value'], 3)
         self.assertEqual(tiles['outstanding']['value'], '£120.00')
-        self.assertEqual(tiles['outstanding']['meta'], '1 overdue')
+        self.assertEqual(tiles['outstanding']['label'], 'Owed to you')
+        self.assertEqual(tiles['outstanding']['meta'], '£120.00 overdue · 1 unpaid invoice')
+        self.assertEqual(tiles['outstanding']['url'], reverse('owner_list') + '?show=owed')
 
     def test_a_role_sees_only_its_areas(self):
         groom = make_user_with_access(username='groom', dashboard='full', horses='view', health='full')
@@ -75,11 +78,48 @@ class MetricsTests(YardTestCase):
         office = make_user_with_access(username='office', dashboard='full', owners='view', invoices='view')
         self.assertEqual(list(self.tiles(office)), ['owners', 'action', 'outstanding'])
 
-    def test_a_chosen_site_narrows_the_figures(self):
-        tiles = self.tiles(self.admin, site='Somerford')
-        self.assertEqual(tiles['horses']['value'], 1)
-        self.assertEqual(tiles['horses']['meta'], 'Somerford')
-        self.assertEqual(tiles['ground']['value'], '1/4')
+    def test_a_chosen_site_does_not_narrow_the_figures(self):
+        def figures(url):
+            return {t['key']: (t['value'], t['meta']) for t in self.client.get(url).context['metrics']}
+
+        self.client.force_login(self.admin)
+        whole = figures(reverse('dashboard'))
+        self.assertEqual(whole['horses'], (4, 'Colgate 3 · Somerford 1'))
+        # The job is at Colgate: Top has 3 horses and room for 2.
+        self.assertEqual(whole['action'][0], 1)
+        response = self.client.get(reverse('dashboard') + '?site=Somerford')
+        self.assertEqual(response.context['summary']['things'], 0)
+        self.assertEqual(figures(reverse('dashboard')), whole)
+        self.assertContains(response, 'Calendar and Timeline: Somerford')
+
+    def test_the_horses_line_names_the_largest_sites(self):
+        for number in range(3):
+            self.place(f'N{number}', Location.objects.create(name='F', site=f'Site {number}'), self.jo)
+        self.assertEqual(
+            self.tiles(self.admin)['horses']['meta'],
+            'Colgate 3 · Site 0 1 · Site 1 1 · 2 more sites 2')
+
+    def test_horses_in_a_location_with_no_limit_are_named(self):
+        # It read "0/3" with three horses on the site: they stood in a
+        # field with no capacity, beside an empty one with room for 3.
+        Location.objects.create(name='Caravan Field', site="Alicky's", capacity=3)
+        field = Location.objects.create(name='The Caravan Field', site="Alicky's")
+        self.place('E', field, self.jo)
+        tile = self.tiles(self.admin)['ground']
+        self.assertEqual(tile['value'], 6)
+        self.assertEqual(tile['meta'], 'Of 9 spaces · 1 location over the limit · The Caravan Field has no limit set')
+
+    def test_horses_on_rested_ground_take_its_spaces(self):
+        field = Location.objects.create(
+            name='Long', site='North', capacity=3, usage=Location.Usage.RESTED)
+        self.assertEqual(self.tiles(self.admin)['ground']['value'], 3)
+        self.place('E', field, self.jo)
+        self.assertEqual(self.tiles(self.admin)['ground']['value'], 5)
+
+    def test_a_yard_with_no_limits_has_no_number(self):
+        Location.objects.update(capacity=None)
+        tile = self.tiles(self.admin)['ground']
+        self.assertEqual((tile['value'], tile['meta']), ('–', '2 locations have no limit set'))
 
     def test_the_strip_is_on_the_dashboard_across_the_top(self):
         self.client.force_login(self.admin)
@@ -97,13 +137,13 @@ class CapacitySplitTests(YardTestCase):
         self.place('E', barn, self.jo)
         with self.settings(BARNS_ENABLED=True):
             tile = {t['key']: t for t in metrics.build(self.admin, today=self.today)}['ground']
-        self.assertEqual(tile['value'], '5/12')
-        self.assertEqual(tile['meta'], 'Fields 4/6 · Stables 1/6 · 1 over')
+        self.assertEqual(tile['value'], 8)
+        self.assertEqual(tile['meta'], 'Fields 3 of 6 · Stables 5 of 6 · 1 location over the limit')
 
-    def test_without_barns_the_line_names_the_ground_to_look_at(self):
+    def test_without_barns_the_line_gives_all_the_spaces(self):
         with self.settings(BARNS_ENABLED=False):
             tile = {t['key']: t for t in metrics.build(self.admin, today=self.today)}['ground']
-        self.assertEqual(tile['meta'], '1 over capacity · 1 resting')
+        self.assertEqual(tile['meta'], 'Of 6 spaces · 1 location over the limit')
 
 
 class TimelineTests(YardTestCase):
