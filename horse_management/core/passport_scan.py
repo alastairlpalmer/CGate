@@ -1,11 +1,12 @@
 """Read a horse passport from a photo, for the Add horse form.
 
-docs/PASSPORT_SCAN.md. The photo goes to the Claude API, which answers
-with the details printed on the page. This module then checks them with
+docs/PASSPORT_SCAN.md. The photo goes to Groq or to the Claude API (the
+one that the server has a key for), which answers with the details printed
+on the page. This module then checks them with
 the rules of core/identity.py and turns them into values for HorseForm.
 Nothing is saved here: a person checks the form and saves it.
 
-Off unless the server has ANTHROPIC_API_KEY and the yard has switched on
+Off unless the server has GROQ_API_KEY or ANTHROPIC_API_KEY, and the yard has switched on
 "Read passports from a photo" in Settings.
 """
 
@@ -18,6 +19,7 @@ import logging
 import re
 from datetime import date
 
+import requests
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils import timezone
@@ -29,6 +31,10 @@ logger = logging.getLogger(__name__)
 
 # The longest side that the model reads at full detail, in pixels.
 MAX_SIDE = 2560
+
+GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
+GROQ_MODEL = 'qwen/qwen3.8-27b'
+CLAUDE_MODEL = 'claude-opus-5-6'
 
 # From this age a horse is no longer called a colt or a filly.
 ADULT_AGE = 5
@@ -42,9 +48,19 @@ class ScanError(Exception):
         self.status = status
 
 
+def company() -> str:
+    """Who reads the photos, as the pages name them. '' when no key is set.
+
+    Groq comes first when the server has both keys.
+    """
+    if settings.GROQ_API_KEY:
+        return 'Groq'
+    return 'Anthropic' if settings.ANTHROPIC_API_KEY else ''
+
+
 def configured() -> bool:
     """The server can read passports: it has a key."""
-    return bool(settings.ANTHROPIC_API_KEY)
+    return bool(company())
 
 
 def enabled() -> bool:
@@ -164,6 +180,12 @@ who checks it. Leave it empty when everything is clear.
 # The call
 # ---------------------------------------------------------------------------
 
+BUSY = 'The passport reader is busy. Try again in a minute.'
+NO_ANSWER = 'The passport reader did not answer. Try again, or type the details.'
+NOT_SET_UP = 'The passport reader is not set up correctly. Type the details for now.'
+NOT_READ = 'The passport could not be read. Take the photo again in good light.'
+QUESTION = 'Read this page of the horse passport.'
+
 def _jpeg(upload) -> bytes:
     """The photo upright, at most MAX_SIDE, with no EXIF (no GPS place)."""
     from PIL import Image, ImageOps
@@ -196,11 +218,99 @@ def _client():
 
 def ask(photo: bytes) -> dict:
     """The model's answer for one photo, as SCHEMA describes it."""
+    text = _ask_groq(photo) if company() == 'Groq' else _ask_claude(photo)
+    try:
+        answer = json.loads(text)
+    except ValueError:
+        answer = None
+    if not isinstance(answer, dict):
+        logger.warning('Passport scan: the answer was not a JSON object')
+        raise ScanError(NOT_READ)
+    return answer
+
+
+def _groq_busy(response) -> str:
+    """What to say when Groq's limit is reached. The free plan has a limit
+    for each minute and one for each day, for all yards together."""
+    try:
+        seconds = float(response.headers.get('retry-after', ''))
+    except ValueError:
+        return BUSY
+    if seconds > 10 * 60:
+        return 'The passport reader has reached its limit for now. Type the details, or try again later.'
+    return BUSY if seconds > 60 else f'The passport reader is busy. Try again in {max(1, round(seconds))} seconds.'
+
+
+def _ask_groq(photo: bytes) -> str:
+    """The answer of Groq (console.groq.com/docs/vision), as text."""
+    model = settings.PASSPORT_SCAN_MODEL or GROQ_MODEL
+    data = base64.standard_b64encode(photo).decode('ascii')
+    try:
+        response = requests.post(
+            GROQ_URL, timeout=settings.PASSPORT_SCAN_TIMEOUT, allow_redirects=False,
+            headers={'Authorization': f'Bearer {settings.GROQ_API_KEY}'},
+            json={
+                'model': model,
+                'messages': [
+                    {'role': 'system', 'content': INSTRUCTIONS},
+                    {'role': 'user', 'content': [
+                        {'type': 'text', 'text': QUESTION},
+                        {'type': 'image_url', 'image_url': {'url': f'data:image/jpeg;base64,{data}'}},
+                    ]},
+                ],
+                'response_format': {'type': 'json_schema', 'json_schema': {
+                    'name': 'horse_passport', 'strict': True, 'schema': SCHEMA,
+                }},
+                # The free plan allows 8,000 tokens a minute, so a scan must
+                # stay well below that: a photo is 2,048, and the model
+                # copies the page without a long reasoning text first.
+                'max_completion_tokens': 2500,
+                'reasoning_effort': 'none',
+                'temperature': 0,
+            },
+        )
+    except requests.RequestException as error:
+        # Includes a timeout.
+        logger.warning('Passport scan: no answer from Groq (%s)', type(error).__name__)
+        raise ScanError(NO_ANSWER, 504) from error
+
+    if response.status_code == 429:
+        logger.warning('Passport scan: Groq limit reached')
+        raise ScanError(_groq_busy(response), 503)
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    if response.status_code != 200:
+        error = body.get('error') if isinstance(body, dict) else None
+        error = error if isinstance(error, dict) else {}
+        # Not the whole body: "failed_generation" can hold the horse's details.
+        logger.error('Passport scan: Groq error %s, %s, %s', response.status_code,
+                     error.get('code') or error.get('type'), str(error.get('message', ''))[:200])
+        raise ScanError(NOT_SET_UP if response.status_code in (401, 403, 404) else NO_ANSWER)
+    try:
+        choice = body['choices'][0]
+        text, reason = choice['message']['content'], choice['finish_reason']
+    except (KeyError, IndexError, TypeError) as error:
+        logger.error('Passport scan: Groq answered in a form that the app does not know')
+        raise ScanError(NO_ANSWER) from error
+    # Counts only: the answer has the horse's details in it.
+    usage = body.get('usage') or {}
+    logger.info('Passport scan: %s, %s tokens in, %s out', model,
+                usage.get('prompt_tokens'), usage.get('completion_tokens'))
+    if reason != 'stop' or not text:
+        logger.warning('Passport scan: no usable answer (%s)', reason)
+        raise ScanError(NOT_READ)
+    return text
+
+
+def _ask_claude(photo: bytes) -> str:
+    """The answer of the Claude API, as text."""
     import anthropic
 
     try:
         response = _client().beta.messages.create(
-            model=settings.PASSPORT_SCAN_MODEL,
+            model=settings.PASSPORT_SCAN_MODEL or CLAUDE_MODEL,
             max_tokens=8000,
             system=INSTRUCTIONS,
             messages=[{'role': 'user', 'content': [
@@ -208,7 +318,7 @@ def ask(photo: bytes) -> dict:
                     'type': 'base64', 'media_type': 'image/jpeg',
                     'data': base64.standard_b64encode(photo).decode('ascii'),
                 }},
-                {'type': 'text', 'text': 'Read this page of the horse passport.'},
+                {'type': 'text', 'text': QUESTION},
             ]}],
             output_config={
                 'effort': 'medium',
@@ -221,17 +331,17 @@ def ask(photo: bytes) -> dict:
         )
     except anthropic.RateLimitError as error:
         logger.warning('Passport scan: rate limited')
-        raise ScanError('The passport reader is busy. Try again in a minute.', 503) from error
+        raise ScanError(BUSY, 503) from error
     except (anthropic.AuthenticationError, anthropic.PermissionDeniedError) as error:
         logger.error('Passport scan: the API key was refused (%s)', error.status_code)
-        raise ScanError('The passport reader is not set up correctly. Type the details for now.') from error
+        raise ScanError(NOT_SET_UP) from error
     except anthropic.APIStatusError as error:
         logger.error('Passport scan: API error %s, request %s', error.status_code, error.request_id)
-        raise ScanError('The passport reader did not answer. Try again, or type the details.') from error
+        raise ScanError(NO_ANSWER) from error
     except anthropic.APIConnectionError as error:
         # Includes a timeout.
         logger.warning('Passport scan: no answer (%s)', type(error).__name__)
-        raise ScanError('The passport reader did not answer. Try again, or type the details.', 504) from error
+        raise ScanError(NO_ANSWER, 504) from error
 
     # Counts only: the answer has the horse's details in it.
     logger.info('Passport scan: %s, %s tokens in, %s out', response.model,
@@ -239,12 +349,8 @@ def ask(photo: bytes) -> dict:
     text = next((b.text for b in reversed(response.content) if b.type == 'text'), '')
     if response.stop_reason != 'end_turn' or not text:
         logger.warning('Passport scan: no usable answer (%s)', response.stop_reason)
-        raise ScanError('The passport could not be read. Take the photo again in good light.')
-    try:
-        return json.loads(text)
-    except ValueError as error:
-        logger.warning('Passport scan: the answer was not JSON')
-        raise ScanError('The passport could not be read. Take the photo again in good light.') from error
+        raise ScanError(NOT_READ)
+    return text
 
 
 # ---------------------------------------------------------------------------
@@ -384,4 +490,8 @@ def read(upload) -> dict:
     if not result['values']:
         raise ScanError('No details could be read. Take the photo again in good light, '
                         'with the page flat.', 422)
+    if company() == 'Groq' and result['values'].get('microchip'):
+        # A smaller model, so a person always compares the number that
+        # matters most.
+        result['checks'].setdefault('microchip', 'Compare each digit with the passport.')
     return result

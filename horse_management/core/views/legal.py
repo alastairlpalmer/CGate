@@ -5,10 +5,11 @@ from django.conf import settings
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from core import passport_scan
 from core.models import BusinessSettings
 
 # Change this date each time the policy text changes.
-PRIVACY_LAST_UPDATED = '23 December 2026'
+PRIVACY_LAST_UPDATED = '26 December 2026'
 
 
 @require_GET
@@ -24,6 +25,8 @@ def privacy_policy(request):
 
     business = BusinessSettings.get_settings() if current_organisation_id() else None
     return render(request, 'core/privacy.html', {
+        # Who reads passport photos: named only when the server can send them.
+        'passport_reader': passport_scan.company(),
         'business': business,
         'support_email': settings.PLATFORM_SUPPORT_EMAIL,
         'last_updated': PRIVACY_LAST_UPDATED,

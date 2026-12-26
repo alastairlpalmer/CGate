@@ -129,10 +129,12 @@ at any time (docs/FARRIER_PAGE_PLAN.md, section 9).
 
 ## What this does not reach
 
-- **Anthropic** (the passport scan, `docs/PASSPORT_SCAN.md`), in yards that
-  switched it on. It can keep each scanned photo and its answer for up to 30
-  days: the model we use (Claude Opus 5.6) needs that. It does not train on
-  them. EquiTab keeps the photo as a document of the horse, and no copy of
+- **The company that reads passports** (the passport scan,
+  `docs/PASSPORT_SCAN.md`), in yards that switched it on. It is Groq when the
+  server has `GROQ_API_KEY`, or else Anthropic. Groq normally keeps nothing,
+  but can keep a photo and its answer for up to 30 days to look into a fault
+  or misuse; **Zero Data Retention** in the Groq console stops that. Anthropic
+  can keep them for up to 30 days. Neither trains on them. EquiTab keeps the photo as a document of the horse, and no copy of
   the answer.
 - **Xero.** A separate system with its own retention. Handle it by hand.
 - **Emails already sent**, in the yard's mailbox and in the email provider's logs.

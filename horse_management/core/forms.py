@@ -2009,10 +2009,14 @@ class BusinessSettingsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        from .passport_scan import configured
-        if not configured():
+        from .passport_scan import company
+        reader = company()
+        if not reader:
             # Not on the page, so a save must not switch it off.
             del self.fields['read_passports']
+        else:
+            field = self.fields['read_passports']
+            field.help_text = field.help_text.replace('another company, which', f'{reader}, a company that')
 
     def save(self, commit=True):
         """Write only this form's fields.
