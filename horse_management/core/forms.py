@@ -1984,7 +1984,7 @@ class BusinessSettingsForm(forms.ModelForm):
             'business_name', 'address', 'phone', 'email', 'website',
             'vat_registration', 'vat_rate', 'bank_details', 'card_payment_url',
             'default_payment_terms', 'invoice_prefix', 'auto_generate_invoices', 'livery_billed_from',
-            'overdue_reminder_days', 'overdue_reminder_message',
+            'overdue_reminder_days', 'overdue_reminder_message', 'read_passports',
         ]
         widgets = {
             'business_name': forms.TextInput(attrs={'class': 'form-input'}),
@@ -2000,11 +2000,19 @@ class BusinessSettingsForm(forms.ModelForm):
             # Rendered as a switch on the settings page: the input is visually
             # hidden and the .switch-track next to it draws the control.
             'auto_generate_invoices': forms.CheckboxInput(attrs={'class': 'switch-input'}),
+            'read_passports': forms.CheckboxInput(attrs={'class': 'switch-input'}),
             'livery_billed_from': forms.DateInput(attrs={'class': 'form-input', 'type': 'date'}, format='%Y-%m-%d'),
             'vat_rate': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal'}),
             'overdue_reminder_days': forms.TextInput(attrs={'class': 'form-input', 'placeholder': '1, 14, 30', 'inputmode': 'numeric'}),
             'overdue_reminder_message': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .passport_scan import configured
+        if not configured():
+            # Not on the page, so a save must not switch it off.
+            del self.fields['read_passports']
 
     def save(self, commit=True):
         """Write only this form's fields.
@@ -2069,6 +2077,32 @@ class MultipleFileField(forms.FileField):
         if isinstance(data, (list, tuple)):
             return [single_clean(item, initial) for item in data]
         return [single_clean(data, initial)]
+
+
+class PassportPagesForm(forms.Form):
+    """The photos of the passport on Add horse: read by the scan
+    (core/passport_scan.py), then kept as the new horse's documents."""
+
+    MAX_PAGES = 4
+    passport_pages = MultipleFileField(required=False)
+
+    def clean_passport_pages(self):
+        from .images import normalise_photo
+        from .models import validate_file_size
+        from .uploads import IMAGE_EXTENSIONS, validate_file_content
+
+        pages = [page for page in self.cleaned_data['passport_pages'] if page]
+        if len(pages) > self.MAX_PAGES:
+            raise forms.ValidationError(f'Add {self.MAX_PAGES} passport photos at most.')
+        ready = []
+        for page in pages:
+            FileExtensionValidator(allowed_extensions=sorted(IMAGE_EXTENSIONS))(page)
+            # The pixel count comes first: normalise_photo decodes the photo.
+            validate_file_content(page)
+            page = normalise_photo(page)
+            validate_file_size(page)
+            ready.append(page)
+        return ready
 
 
 # Quick-add offers passport alongside the HorsePhoto categories; the view

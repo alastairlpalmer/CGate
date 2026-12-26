@@ -27,7 +27,7 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import ExtractYear
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.formats import date_format
@@ -49,15 +49,17 @@ from health.models import (
     current_worming_treatments,
 )
 from health.visit_photos import with_photos
+from organisations.fields import yard_or_default_id
 from training import horse as training_horse
 
-from core import horse_record, photo_details
+from core import horse_record, passport_scan, photo_details, ratelimit
 from ..forms import (
     ArrivalForm,
     HorseForm,
     QuickHorseForm,
     MoveHorseForm,
     OwnershipShareFormSet,
+    PassportPagesForm,
     SingleArrivalForm,
     can_add_owners,
     save_new_owners,
@@ -72,7 +74,7 @@ from ..permissions import (
     feature_required,
     has_feature_access,
 )
-from ..models import Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement, owner_from
+from ..models import Document, Horse, HorseIdentifier, HorsePhoto, Location, Owner, OwnershipShare, Placement, owner_from
 from .placements import movement_history
 from .locations import (
     USAGE_COLORS,
@@ -1758,10 +1760,20 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
                 context['ownership_formset'] = _ownership_formset(self.request, self.request.POST)
             else:
                 context['ownership_formset'] = _ownership_formset(self.request)
+        # The passport scan (core/passport_scan.py), or for a person who can
+        # switch it on, a line that says where.
+        context['passport_scan'] = passport_scan.enabled()
+        context['passport_scan_offer'] = (
+            passport_scan.configured() and not context['passport_scan']
+            and has_feature_access(self.request.user, 'settings', LEVEL_FULL))
         return context
 
     def form_valid(self, form):
         ownership_formset = _ownership_formset(self.request, self.request.POST)
+        pages = PassportPagesForm(self.request.POST, self.request.FILES)
+        if not pages.is_valid():
+            form.add_error(None, pages.errors['passport_pages'][0])
+            return self.form_invalid(form)
         if not ownership_formset.is_valid():
             return self.render_to_response(
                 self.get_context_data(form=form, ownership_formset=ownership_formset)
@@ -1771,6 +1783,10 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
                 self.object = form.save()
                 ownership_formset.instance = self.object
                 ownership_formset.save()
+                for page in pages.cleaned_data['passport_pages']:
+                    Document.objects.create(
+                        horse=self.object, doc_type=Document.DocType.PASSPORT, file=page,
+                        uploaded_by=self.request.user)
                 # The open stay is billed to the Ownership card's primary owner,
                 # as on the ownership screen (manage_ownership_shares).
                 from ..services import PlacementService
@@ -1784,6 +1800,33 @@ class HorseCreateView(FeatureAccessMixin, CreateView):
         messages.success(self.request, f"Horse '{self.object.name}' created successfully.")
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
+
+
+@feature_required('horses')
+@require_POST
+def horse_passport_scan(request):
+    """Read one photo of a passport for the Add horse form (js/passport_scan.js).
+
+    Answers JSON: ``values`` for the boxes and ``checks`` for the ones to
+    look at, or ``error``. Saves nothing: the photo comes again with the
+    form, and is kept with the horse then.
+    """
+    if not passport_scan.enabled():
+        return JsonResponse({'error': 'The passport scan is switched off.'}, status=404)
+    form = PassportPagesForm(request.POST, request.FILES)
+    if not form.is_valid():
+        return JsonResponse({'error': form.errors['passport_pages'][0]}, status=400)
+    pages = form.cleaned_data['passport_pages']
+    if len(pages) != 1:
+        return JsonResponse({'error': 'Send one photo.'}, status=400)
+    if not ratelimit.allow('passport-scan', str(yard_or_default_id()),
+                           settings.PASSPORT_SCAN_DAILY_LIMIT, 24 * 60 * 60):
+        return JsonResponse({'error': 'The yard has used all its passport scans for today. '
+                                      'Type the details, or scan again tomorrow.'}, status=429)
+    try:
+        return JsonResponse(passport_scan.read(pages[0]))
+    except passport_scan.ScanError as error:
+        return JsonResponse({'error': str(error)}, status=error.status)
 
 
 class HorseUpdateView(FeatureAccessMixin, UpdateView):

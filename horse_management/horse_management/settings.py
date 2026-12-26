@@ -674,6 +674,16 @@ CVET_TEST_MODE = env.bool('CVET_TEST_MODE', default=True)
 CVET_SESSION_IDLE_AGE = env.int('CVET_SESSION_IDLE_AGE', default=90 * 24 * 60 * 60)
 CVET_SESSION_ABSOLUTE_AGE = env.int('CVET_SESSION_ABSOLUTE_AGE', default=90 * 24 * 60 * 60)
 
+# Passport scan on Add horse (docs/PASSPORT_SCAN.md, core/passport_scan.py).
+# Off until the server has a key from the Claude Console
+# (platform.claude.com) and the yard has switched it on in Settings.
+ANTHROPIC_API_KEY = env('ANTHROPIC_API_KEY', default='').strip()
+PASSPORT_SCAN_MODEL = env('PASSPORT_SCAN_MODEL', default='claude-opus-5-6')
+# Seconds to wait for one try. There can be two, and a person is waiting.
+PASSPORT_SCAN_TIMEOUT = env.float('PASSPORT_SCAN_TIMEOUT', default=45)
+# Photos that one yard can have read in 24 hours. Each one costs money.
+PASSPORT_SCAN_DAILY_LIMIT = env.int('PASSPORT_SCAN_DAILY_LIMIT', default=200)
+
 # Location mapping (coordinates, the nearest-location chip, the map tab
 # and the Near you dashboard card). Off by default in every environment;
 # the edit form's coordinate picker and the backfill command work
