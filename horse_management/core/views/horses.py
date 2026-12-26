@@ -1854,16 +1854,17 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
     def form_valid(self, form):
         self.object = form.save()
         messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
-        _link_parents(self.request, self.object)
+        _link_parents(self.request, self.object, form.changed_data)
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
 
 
-def _link_parents(request, horse):
-    """The sire and dam of the form go in the pedigree too, after the save."""
+def _link_parents(request, horse, changed=None):
+    """The sire and dam of the form go in the pedigree too, after the save.
+    ``changed``: the changed fields of an edit form."""
     from pedigree.services import link_typed_parents
 
-    for note in link_typed_parents(horse):
+    for note in link_typed_parents(horse, changed):
         messages.warning(request, note)
 
 
@@ -2115,7 +2116,7 @@ def horse_quick_edit(request, pk):
         if form.is_valid():
             form.save()
             messages.success(request, f"Horse '{horse.name}' updated successfully.")
-            _link_parents(request, horse)
+            _link_parents(request, horse, form.changed_data)
             _warn_identity(request, horse)
             return popup_saved_response()
     else:

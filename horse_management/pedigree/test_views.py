@@ -110,6 +110,39 @@ class TypedParentsTests(TestCase):
         self.client.post(reverse('horse_quick_edit', args=[horse.pk]), {**data, 'dam_name': ''}, **POPUP)
         self.assertEqual(self.parents(horse), ('Highland Star (GB)', None))
 
+    def test_an_edit_keeps_a_dam_that_got_her_registered_name_later(self):
+        """The foal has the old name of its dam as text. An edit of another
+        box made a second record with that name, and the link to the mare
+        was lost."""
+        for view, extra in (('horse_update', {}), ('horse_quick_edit', POPUP)):
+            with self.subTest(view=view):
+                mare = Horse.objects.create(name=f'Rosie {view}', sex='mare')
+                foal = Horse.objects.create(name=f'Bean {view}', dam_name=mare.name)
+                services.link_foal(foal, mare, '')
+                mare.registered_name = f'Starlit Rose {view}'
+                mare.save()
+                foal.refresh_from_db()
+                self.assertEqual(foal.dam_name, mare.name)  # the old copy
+                records = PedigreeHorse.objects.count()
+
+                self.client.post(reverse(view, args=[foal.pk]), {
+                    'name': foal.name, 'is_active': 'on', 'sire_name': 'Copper Ridge (GB)',
+                    'dam_name': foal.dam_name, 'notes': 'Eats well'}, **extra)
+                foal = Horse.objects.get(pk=foal.pk)
+                self.assertEqual(foal.notes, 'Eats well')
+                self.assertEqual(foal.dam, mare)
+                self.assertEqual(foal.pedigree.dam, mare.pedigree)
+                self.assertEqual(foal.dam_name, mare.registered_name)
+                # The sire is the only new record, one for the two foals.
+                self.assertEqual(PedigreeHorse.objects.filter(name=mare.name).count(), 0)
+                self.assertLessEqual(PedigreeHorse.objects.count(), records + 1)
+
+                # A name that the person did change is still written.
+                self.client.post(reverse(view, args=[foal.pk]), {
+                    'name': foal.name, 'is_active': 'on', 'sire_name': '',
+                    'dam_name': f'Highland Star {view}'}, **extra)
+                self.assertEqual(self.parents(foal), (None, f'Highland Star {view}'))
+
     def test_a_name_that_cannot_be_the_parent_does_not_stop_the_save(self):
         mare = rec('Starlit Rose', 'F', 'IRE', 2015)
         horse, page = self.add(sire_name=mare.label, dam_name='')
