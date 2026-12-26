@@ -19,6 +19,8 @@ from dataclasses import dataclass, field
 from .models import PedigreeHorse
 
 KNOWN, UNKNOWN, MISSING = 'known', 'unknown', 'missing'
+# The name is on the horse as text, with no pedigree record yet.
+TYPED = 'typed'
 MAX_GENERATIONS = 3
 
 
@@ -52,6 +54,7 @@ class Box:
     state: str
     record: PedigreeHorse | None = None
     twin: str = ''
+    text: str = ''  # the name of a TYPED box
 
     @property
     def generation(self):
@@ -102,6 +105,11 @@ class Tree:
         return [b for b in self.boxes if b.state == MISSING]
 
     @property
+    def has_named_parent(self):
+        """The sire or the dam has a name: a record, or text on the horse."""
+        return any(b.state in (KNOWN, TYPED) for b in self.boxes if b.generation == 1)
+
+    @property
     def inbreeding(self):
         """[(record, '2×3')] for each record that appears more than once."""
         seen = {}
@@ -133,11 +141,24 @@ def _family_order(code: str):
     return code.replace('S', '1').replace('D', '2').ljust(MAX_GENERATIONS + 1, '0')
 
 
+def typed_parents(root: PedigreeHorse) -> dict:
+    """{'S': name, 'D': name} for the parents that the horse has only as text.
+
+    A horse saved before 26 December 2026, an import, or a name that waits
+    for a person to choose the horse (services.link_typed_parents).
+    """
+    if not root.horse_id:
+        return {}
+    names = {'S': root.horse.sire_name, 'D': root.horse.dam_name}
+    return {code: name.strip() for code, name in names.items() if (name or '').strip()}
+
+
 def build(root: PedigreeHorse, generations: int = 2) -> Tree:
     """The tree of ``root``: one query for each generation."""
     generations = max(1, min(int(generations), MAX_GENERATIONS))
     tree = Tree(root=root, generations=generations)
     level = {'': root}
+    typed = typed_parents(root)
     for k in range(1, generations + 1):
         ids = {pid for rec in level.values() for pid in (rec.sire_id, rec.dam_id) if pid}
         fetched = {r.pk: r for r in PedigreeHorse.objects.filter(pk__in=ids).select_related('horse')}
@@ -151,6 +172,8 @@ def build(root: PedigreeHorse, generations: int = 2) -> Tree:
                     next_level[child] = fetched[parent_id]
                 elif unknown:
                     tree.boxes.append(Box(child, UNKNOWN))
+                elif child in typed:
+                    tree.boxes.append(Box(child, TYPED, text=typed[child]))
                 else:
                     tree.boxes.append(Box(child, MISSING))
                 # The parents of an Unknown or not-entered box are not drawn.

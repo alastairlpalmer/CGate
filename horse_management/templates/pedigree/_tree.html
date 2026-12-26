@@ -53,15 +53,15 @@ Without page_horse (Fill in records) the boxes are not buttons.
             <a href="{% url 'pedigree_edit' page_horse.pk %}" class="ped-node ped-k{{ box.generation }} is-dashed is-add" data-code="{{ box.code }}"
                style="grid-column: {{ box.column }}; grid-row: {{ p.row }} / span {{ p.span }}"
                hx-get="{% url 'pedigree_edit' page_horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-               data-popup-title="Pedigree for {{ page_horse.name }}" aria-label="Add {{ box.relation|lower }}">
+               data-popup-title="Pedigree for {{ page_horse.name }}" aria-label="{% if box.text %}{{ box.relation }}: {{ box.text }}. Edit{% else %}Add {{ box.relation|lower }}{% endif %}">
                 <span class="ped-rel">{{ box.relation }}</span>
-                <span class="ped-name">+ Add</span>
+                <span class="ped-name">{{ box.text|default:"+ Add" }}</span>
             </a>
             {% else %}
             <div class="ped-node ped-k{{ box.generation }} is-dashed" data-code="{{ box.code }}"
                  style="grid-column: {{ box.column }}; grid-row: {{ p.row }} / span {{ p.span }}">
                 <span class="ped-rel">{{ box.relation }}</span>
-                <span class="ped-name">Not entered</span>
+                <span class="ped-name">{{ box.text|default:"Not entered" }}</span>
             </div>
             {% endif %}
             {% endwith %}{% endfor %}

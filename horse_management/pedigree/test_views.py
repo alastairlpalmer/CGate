@@ -79,6 +79,22 @@ class TypedParentsTests(TestCase):
         horse.refresh_from_db()
         self.assertEqual((horse.sire_name, horse.dam_name), ('Copper Ridge (GB)', ''))
 
+    def test_the_card_shows_names_saved_before_at_once(self):
+        horse = Horse.objects.create(name='Willow', sire_name='Copper Ridge (GB)', dam_name='Daisy')
+        page = self.client.get(reverse('horse_detail', args=[horse.pk]))
+        self.assertContains(page, '<span class="ped-name">Copper Ridge (GB)</span>')
+        self.assertContains(page, '<span class="ped-name">Daisy</span>')
+        self.assertContains(page, 'aria-label="Sire: Copper Ridge (GB). Edit"')
+        self.assertEqual(page.context['pedigree']['tree'].missing, [])
+        # On a phone the card is folded to one line.
+        self.assertNotContains(page, 'data-testid="pedigree-empty"')
+        self.assertContains(page, 'by <span class="font-medium text-charcoal">Copper Ridge (GB)</span> '
+                                  'out of <span class="font-medium text-charcoal">Daisy</span>')
+        # A person who can only look sees them too.
+        self.client.force_login(make_viewer())
+        page = self.client.get(reverse('horse_detail', args=[horse.pk]))
+        self.assertContains(page, '<span class="ped-name">Copper Ridge (GB)</span>')
+
     def test_setting_one_parent_keeps_the_name_of_the_other(self):
         horse = Horse.objects.create(name='Willow', dam_name='Daisy')
         services.set_parents(horse, {'S': services.resolve('Copper Ridge (GB)', 'M')})
