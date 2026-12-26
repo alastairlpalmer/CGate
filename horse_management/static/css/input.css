@@ -3701,9 +3701,6 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .hero-facts dt { @apply text-xs font-medium text-sage pt-px; }
     .hero-facts dd { @apply min-w-0; }
     .horse-hero-img { width: 7rem; height: 7rem; }
-    /* A photo keeps its own shape, so no part of the horse is cut off. It
-       is as large as fits in a square that grows with the window. */
-    .horse-hero-pic { --s: clamp(8.5rem, 22vw, 18rem); width: auto; height: auto; max-width: var(--s); max-height: var(--s); }
     .hero-section-title { @apply flex items-center gap-2 text-sm font-semibold text-forest font-heading; }
     .hero-label { @apply block text-xs font-medium text-sage; }
     /* The banner is cream, like a tree box: white boxes stand out on it. */
