@@ -253,7 +253,7 @@ def set_parents(horse, boxes: dict, *, source=PedigreeHorse.Source.TYPED) -> Ped
     return record
 
 
-def link_typed_parents(horse) -> list[str]:
+def link_typed_parents(horse, changed=None) -> list[str]:
     """Put the sire and dam typed on a horse form (or read from a passport)
     in the pedigree. Returns a line for each name that a person must see to.
 
@@ -261,13 +261,21 @@ def link_typed_parents(horse) -> list[str]:
     records, so without this the names do not show. A name that needs a
     choice (the matching rule above) is not linked: it stays on the horse,
     and the pedigree form starts from it.
+
+    ``changed``: the fields that the person changed on an edit form (None:
+    a new horse, all of them). A name that nobody changed never replaces a
+    parent that is on file: it can be an old copy, from before the parent
+    got its registered name. That copy is brought up to date.
     """
     record = PedigreeHorse.objects.select_related('sire', 'dam').get(pk=pedigree_for(horse).pk)
-    boxes, notes = {}, []
+    boxes, notes, old_copy = {}, [], False
     for code, letter in (('S', 'sire'), ('D', 'dam')):
         text = (getattr(horse, f'{letter}_name') or '').strip()
         parent = getattr(record, letter)
         if text == (parent.short_label if parent else ''):
+            continue
+        if parent is not None and changed is not None and f'{letter}_name' not in changed:
+            old_copy = True
             continue
         found = resolve(text, POSITION_SEX[code], current=parent)
         if found.needs_choice:
@@ -278,7 +286,7 @@ def link_typed_parents(horse) -> list[str]:
     try:
         if boxes:
             set_parents(horse, boxes)
-        elif notes:
+        elif notes or old_copy:
             sync_horse_copies(horse, record)
     except ValidationError as error:
         notes.extend(error.messages)
