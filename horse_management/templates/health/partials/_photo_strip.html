@@ -18,7 +18,7 @@ reader: "Cut front leg"), day (optional: "Day 2").
        data-lightbox-caption="{{ photo.viewer_caption }}" {% if photo.viewer_details %}data-lightbox-details="{{ photo.viewer_details }}"{% endif %} {% photo_viewer_actions photo as viewer_actions %}{% if viewer_actions %}data-lightbox-actions="{{ viewer_actions }}"{% endif %} data-lightbox-group="{{ group }}-{{ key }}">
         <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}"
              alt="Photo {{ forloop.counter }} of {{ of }}{% if day %}, {{ day|lower }}{% endif %}"
-             class="photo-strip-img rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
+             class="h-12 w-auto max-w-full object-cover rounded-card ring-1 ring-light-sage" loading="lazy" decoding="async">
     </a>
     {% endfor %}
 </div>

@@ -37,7 +37,7 @@ One draft on Ready to send, and in an owner's panel. Context: card
     {% if photos or u.voice_note %}
     <div class="flex flex-wrap items-center gap-2">
         {% for photo in photos %}
-        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="photo-strip-img is-large rounded-md" loading="lazy">
+        <img src="{% if photo.thumb %}{{ photo.thumb.url }}{% else %}{{ photo.image.url }}{% endif %}" alt="{{ photo.caption|default:'Photo' }}" class="h-16 w-auto max-w-full object-cover rounded-md" loading="lazy">
         {% endfor %}
         {% if u.voice_note %}<span class="badge-neutral">Voice note</span>{% endif %}
     </div>
