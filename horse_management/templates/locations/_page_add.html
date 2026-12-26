@@ -1,0 +1,35 @@
+{% comment %}
+The Locations page's own + button (December 2026). The Add menu of the app
+has the jobs of a usual day, so a new location or barn starts here. With
+barns turned off there is one thing to add, and the button opens its form.
+On the phone map the same two are in the site menu (_phone_map.html).
+{% endcomment %}
+{% if feature_access.locations.full %}
+{% if barns_enabled %}
+<div class="relative shrink-0" x-data="{ open: false }" @click.outside="open = false"
+     @keydown.escape="open = false" data-testid="location-add">
+    <button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="true"
+            aria-label="Add a location or barn" title="Add a location or barn" class="btn-primary page-add-btn">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+    </button>
+    <div x-show="open" x-cloak x-transition.opacity.duration.100ms class="row-menu" role="menu" aria-label="Add a location or barn"
+         @click="if ($event.target.closest('a')) open = false">
+        <a href="{% url 'location_create' %}" hx-get="{% url 'location_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add location" role="menuitem" class="row-menu-item">
+            Add location <span class="block text-xs text-sage">A place where horses stay</span>
+        </a>
+        <a href="{% url 'barn_create' %}" hx-get="{% url 'barn_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add barn" role="menuitem" class="row-menu-item">
+            Add barn <span class="block text-xs text-sage">A building with stables</span>
+        </a>
+    </div>
+</div>
+{% else %}
+<a href="{% url 'location_create' %}" hx-get="{% url 'location_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add location" 
+   class="btn-primary page-add-btn shrink-0" data-testid="location-add" aria-label="Add location" title="Add location">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+        </svg>
+</a>
+{% endif %}
+{% endif %}

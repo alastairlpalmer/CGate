@@ -8,7 +8,7 @@ import re
 
 from datetime import timedelta
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -77,39 +77,56 @@ class AddMenuTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
-    def test_offers_the_four_creates(self):
+    def _menu(self):
+        """The Add menu of the sidebar: [(address, label)], in its order."""
         body = self.client.get(reverse('dashboard')).content.decode()
-        for name, label in (
-            ('horse_new_arrival', 'Log arrival'),
-            ('horse_create', 'Add horse'),
-            ('location_create', 'Add location'),
-            ('owner_create', 'Add owner'),
-        ):
+        if 'class="side-add-menu"' not in body:
+            return []
+        menu = body[body.index('class="side-add-menu"'):]
+        menu = menu[:menu.index('</div>')]
+        self.assertEqual(menu.count('app-bar-add-hint'), menu.count('role="menuitem"'))
+        return re.findall(r'<a href="([^"]+)".*?<span class="block">([^<]+)</span>', menu, re.S)
+
+    def test_the_six_items_in_their_order(self):
+        """The yard owner's own list (December 2026)."""
+        self.assertEqual(self._menu(), [
+            (reverse('horse_create'), 'Add horse'),
+            (reverse('horse_new_arrival'), 'Add arrival'),
+            (reverse('vet_visit_create'), 'Log vet visit'),
+            (reverse('condition_create'), 'Note condition'),
+            (reverse('charge_create'), 'Add charge'),
+            (reverse('training_activity_create'), 'Add training activity'),
+        ])
+
+    def test_each_item_opens_its_form_in_the_sheet(self):
+        for url, label in self._menu():
             with self.subTest(label=label):
-                self.assertIn(reverse(name), body)
-                self.assertIn(label, body)
+                response = self.client.get(url, headers={'HX-Request': 'true', 'HX-Target': 'popup-body'})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, '<form')
 
     def test_each_entry_needs_full_access_to_its_area(self):
-        user = make_user_with_access(
-            'partial', dashboard='full', horses='full', owners='view',
-            locations='view',
-        )
-        self.client.force_login(user)
-        body = self.client.get(reverse('dashboard')).content.decode()
-        self.assertIn('Log arrival', body)
-        self.assertNotIn('Add location', body)
-        self.assertNotIn('Add owner', body)
+        for area, labels in (
+            ('horses', ['Add horse', 'Add arrival']),
+            ('health', ['Log vet visit', 'Note condition']),
+            ('charges', ['Add charge']),
+            ('charge_requests', ['Request charge']),
+            ('training', ['Add training activity']),
+        ):
+            with self.subTest(area=area):
+                self.client.force_login(make_user_with_access(f'only_{area}', dashboard='full', **{area: 'full'}))
+                self.assertEqual([label for _, label in self._menu()], labels)
 
     def test_no_add_button_without_any_create_rights(self):
-        user = make_user_with_access('readonly', dashboard='full', horses='view')
+        user = make_user_with_access('readonly', dashboard='full', horses='view', owners='full', locations='full')
         self.client.force_login(user)
         body = self.client.get(reverse('dashboard')).content.decode()
-        self.assertNotIn('Log arrival', body)
+        self.assertEqual(self._menu(), [])
         self.assertNotIn('aria-label="Add"', body)
 
     def test_horses_and_owners_pages_have_their_own_add_button(self):
         """A person who wants a new horse or owner looks on that page
-        first (December 2026). Locations keeps the Add menu only."""
+        first (December 2026)."""
         body = self.client.get(reverse('horse_list')).content.decode()
         block = body[body.index('data-testid="horse-add"'):]
         block = block[:block.index('</div>\n    </div>')]
@@ -119,7 +136,6 @@ class AddMenuTests(TestCase):
         body = self.client.get(reverse('owner_list')).content.decode()
         tag = re.search(r'<a [^>]*data-testid="owner-add"', body, re.S).group(0)
         self.assertIn(f'hx-get="{reverse("owner_create")}"', tag)
-        self.assertNotIn('Add Location', self.client.get(reverse('location_list')).content.decode())
 
     def test_page_add_buttons_need_full_access(self):
         user = make_user_with_access('looker2', horses='view', owners='view')
@@ -127,13 +143,26 @@ class AddMenuTests(TestCase):
         self.assertNotIn('data-testid="horse-add"', self.client.get(reverse('horse_list')).content.decode())
         self.assertNotIn('data-testid="owner-add"', self.client.get(reverse('owner_list')).content.decode())
 
-    def test_menu_sequence_is_arrival_horse_owner(self):
-        body = self.client.get(reverse('dashboard')).content.decode()
-        menu = body[body.index('class="side-add-menu"'):]
-        menu = menu[:menu.index('</div>')]
-        places = [menu.index(reverse(n)) for n in ('horse_new_arrival', 'horse_create', 'owner_create', 'location_create')]
-        self.assertEqual(places, sorted(places))
-        self.assertEqual(menu.count('app-bar-add-hint'), menu.count('role="menuitem"'))
+    def test_locations_page_adds_a_location_and_a_barn(self):
+        """They are not in the Add menu, so each view of the page has them."""
+        for view in ('map', 'cards', 'usage'):
+            with self.subTest(view=view):
+                body = self.client.get(reverse('location_list'), {'view': view}).content.decode()
+                block = body[body.index('data-testid="location-add"'):]
+                block = block[:block.index('</div>')]
+                self.assertIn(f'hx-get="{reverse("location_create")}"', block)
+                self.assertIn(f'hx-get="{reverse("barn_create")}"', block)
+
+    @override_settings(BARNS_ENABLED=False)
+    def test_locations_page_has_no_barn_when_barns_are_off(self):
+        body = self.client.get(reverse('location_list')).content.decode()
+        tag = re.search(r'<a [^>]*data-testid="location-add"', body, re.S).group(0)
+        self.assertIn(f'hx-get="{reverse("location_create")}"', tag)
+        self.assertNotIn(reverse('barn_create'), body)
+
+    def test_locations_add_button_needs_full_access(self):
+        self.client.force_login(make_user_with_access('looker3', locations='view'))
+        self.assertNotIn('data-testid="location-add"', self.client.get(reverse('location_list')).content.decode())
 
 
 class AppBarSearchTests(TestCase):

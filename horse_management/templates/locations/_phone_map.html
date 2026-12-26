@@ -90,6 +90,12 @@ nothing.
                    hx-get="{% url 'location_create' %}" hx-target="#popup-body"
                    hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                    data-popup-title="Add location" class="loc-site-add">+ Add a location</a>
+                {% if barns_enabled %}
+                <a href="{% url 'barn_create' %}"
+                   hx-get="{% url 'barn_create' %}" hx-target="#popup-body"
+                   hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="Add barn" class="loc-site-add">+ Add a barn</a>
+                {% endif %}
                 {% endif %}
             </div>
         </div>

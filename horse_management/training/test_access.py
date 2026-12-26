@@ -135,7 +135,7 @@ class TrainerUseTests(TestCase):
         self.assertContains(response, 'Training for Ballybrook')
         self.assertContains(response, 'Vaccination for Ballybrook')
         self.assertNotContains(response, 'Other charge for Ballybrook')
-        self.assertContains(response, 'Training activity')
+        self.assertContains(response, 'Add training activity')
         response = self.client.get(reverse('horse_list'))
         self.assertContains(response, '<option value="training">Record Training</option>', html=True)
         self.assertNotContains(response, '<option value="charge">', html=False)

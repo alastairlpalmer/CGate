@@ -282,10 +282,9 @@ class RecordEditAndCreateSheetTests(Phase5TestCase):
         self.assertEqual(response.status_code, 204, response.content[:300])
         self.assertTrue(Location.objects.filter(name='New Field').exists())
 
-    def test_app_bar_add_menu_offers_the_sheets(self):
-        response = self.client.get(reverse('dashboard'))
-        self.assertContains(response, 'data-popup-title="Add owner"')
-        self.assertContains(response, 'data-popup-title="Add location"')
+    def test_owners_and_locations_pages_offer_the_sheets(self):
+        self.assertContains(self.client.get(reverse('owner_list')), 'data-popup-title="Add owner"')
+        self.assertContains(self.client.get(reverse('location_list')), 'data-popup-title="Add location"')
 
     def test_viewer_is_refused(self):
         self.client.force_login(make_viewer())

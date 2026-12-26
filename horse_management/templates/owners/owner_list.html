@@ -24,9 +24,9 @@
     {% endif %}
     {% endif %}
     {% if feature_access.owners.full %}
-    {# Always here from `sm`, not only on an empty list (December 2026). A phone has the + in the app bar on the same screen; two plus buttons there read as a mistake. #}
+    {# Always here, on a phone also: the + in the app bar does not add an owner (December 2026). #}
     <a href="{% url 'owner_create' %}" hx-get="{% url 'owner_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add owner"
-       class="btn-primary page-add-btn shrink-0 max-sm:hidden" data-testid="owner-add" aria-label="Add owner" title="Add owner">
+       class="btn-primary page-add-btn shrink-0" data-testid="owner-add" aria-label="Add owner" title="Add owner">
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
         </svg>
