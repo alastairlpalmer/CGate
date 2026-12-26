@@ -165,7 +165,7 @@ def guest_context(request, link):
             'strip': _strip(content.silks),
             'facts': [(title, text) for title, text in facts if text],
             'notes': content.notes,
-            'photo': bool(defaults.guest_photo and (horse.photo_thumb or horse.photo)),
+            'photo': bool(defaults.guest_photo and horse.photo),
         })
     return context
 
@@ -196,7 +196,7 @@ def horse_scan_photo(request, key):
     use_yard_of(request, link)
     defaults = DoorTagSettings.load()
     horse = link.horse
-    field = horse.photo_thumb or horse.photo
+    field = horse.photo_display or horse.photo_thumb or horse.photo
     if not (defaults.guest_page and defaults.guest_photo and horse.is_active and field):
         raise Http404
     response = FileResponse(field.open('rb'))

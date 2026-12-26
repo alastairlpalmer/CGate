@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+
+{% block title %}Adjust the picture of {{ horse.name }} - EquiTab{% endblock %}
+
+{% block content %}
+<div class="max-w-lg mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Adjust small picture</h1>
+            <p class="page-subtitle">{{ horse.name }}</p>
+        </div>
+    </div>
+    <div class="card">
+        {% include 'horses/partials/photo_frame_form.html' %}
+    </div>
+</div>
+{% endblock %}

@@ -74,6 +74,7 @@ urlpatterns = [
     path('horses/<int:pk>/notes/add/', views.horse_note_add, name='horse_note_add'),
     path('horses/notes/<int:pk>/delete/', views.horse_note_delete, name='horse_note_delete'),
     path('horses/<int:pk>/photos/add/', views.horse_photo_add, name='horse_photo_add'),
+    path('horses/<int:pk>/photo/frame/', views.horse_photo_frame, name='horse_photo_frame'),
     path('horses/photos/<int:pk>/delete/', views.horse_photo_delete, name='horse_photo_delete'),
     path('horses/photos/<int:pk>/restore/', views.horse_photo_restore, name='horse_photo_restore'),
     path('horses/photos/<int:pk>/use-as-profile/', views.horse_photo_set_profile, name='horse_photo_set_profile'),

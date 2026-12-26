@@ -189,6 +189,57 @@ def apply_data_retention():
     return gdpr.apply_retention()
 
 
+# How many copies one yard makes in one night, of each kind.
+PHOTO_COPIES_A_NIGHT = 300
+
+
+@shared_task
+def refresh_photo_copies():
+    """Make the uncropped copies for photos that came before them.
+
+    A horse's ``photo_display``, and the ``thumb`` of a photo in the log
+    that is still a square cut from the middle. New photos get theirs on
+    save, so after the first nights this finds nothing. Each row is
+    updated only if its photo is still the same one. A photo whose file is
+    gone is passed over.
+    """
+    from django.db.models import Q
+
+    from core.models import Horse, HorsePhoto
+
+    made = {'horses': 0, 'photos': 0}
+
+    horses = Horse.objects.exclude(Q(photo='') | Q(photo__isnull=True)).filter(
+        Q(photo_display='') | Q(photo_display__isnull=True))
+    for horse in horses.iterator():
+        if made['horses'] >= PHOTO_COPIES_A_NIGHT:
+            break
+        if not horse.photo.storage.exists(horse.photo.name) or not horse._make_photo_display():
+            continue
+        saved = Horse.objects.filter(pk=horse.pk, photo=horse.photo.name).update(
+            photo_display=horse.photo_display.name,
+            photo_display_width=horse.photo_display_width,
+            photo_display_height=horse.photo_display_height,
+        )
+        if saved:
+            made['horses'] += 1
+        else:
+            horse.photo_display.storage.delete(horse.photo_display.name)
+
+    photos = HorsePhoto.objects.exclude(thumb__contains=HorsePhoto.WHOLE_THUMB)
+    for photo in photos.iterator():
+        if made['photos'] >= PHOTO_COPIES_A_NIGHT:
+            break
+        old = photo.thumb.name if photo.thumb else ''
+        if not photo.image.storage.exists(photo.image.name) or not photo.make_thumb():
+            continue
+        HorsePhoto.objects.filter(pk=photo.pk).update(thumb=photo.thumb.name)
+        if old:
+            photo.thumb.storage.delete(old)
+        made['photos'] += 1
+    return f"Made {made['horses']} horse and {made['photos']} log photo copies."
+
+
 @shared_task
 def apply_rate_prices():
     """Bring each rate type's shown price up to today's (RatePrice).

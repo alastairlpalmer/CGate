@@ -33,6 +33,8 @@ js/date_quick.js
 # settings_nav.js registers the settings page's section menu on alpine:init
 js/settings_nav.js
 js/photo_quick_add.js
+# The small round picture of a horse: move and zoom the photo in it.
+js/photo_frame.js
 # Services directory picker: fills price and details on the record forms.
 js/service_picker.js
 # The owner drop-downs: type part of a name; "Add new owner" where allowed.

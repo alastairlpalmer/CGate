@@ -16,7 +16,7 @@ from django.db.models import Q
 from organisations.forms import UniqueInYardFormMixin
 
 from .geo import coords_from_link, parse_coords_text
-from .images import heic_to_jpeg
+from .images import FRAME_MAX_ZOOM, FRAME_MIN_ZOOM, heic_to_jpeg
 from .widgets import MoneyInput
 from .models import (
     BusinessSettings, CalendarEntry, Document, FieldSowing, GrassMix, Horse, HorseIdentifier, HorsePhoto,
@@ -156,6 +156,14 @@ class OwnerPictureForm(forms.Form):
         if not cleaned.get('picture') and not cleaned.get('remove') and not self.errors:
             raise forms.ValidationError('Select a picture or a logo.')
         return cleaned
+
+
+class PhotoFrameForm(forms.Form):
+    """The part of a horse's photo in its small picture (core.images.frame_box)."""
+
+    x = forms.FloatField(min_value=0, max_value=100)
+    y = forms.FloatField(min_value=0, max_value=100)
+    zoom = forms.IntegerField(min_value=FRAME_MIN_ZOOM, max_value=FRAME_MAX_ZOOM)
 
 
 def owners_for_picker(current_pk=None):

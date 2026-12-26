@@ -1,0 +1,40 @@
+{% load l10n %}
+{% comment %}
+Move and zoom the photo in a horse's small round picture
+(core.views.photos.horse_photo_frame). Shared by the pop-up sheet and the
+full page (horses/photo_frame.html). Behaviour: static/js/photo_frame.js.
+The photo itself does not change.
+Context: horse, in_popup, error.
+{% endcomment %}
+<form method="post" action="{% url 'horse_photo_frame' horse.pk %}"
+      {% if in_popup %}hx-post="{% url 'horse_photo_frame' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
+      {% localize off %}x-data="photoFrame({{ horse.photo_frame_x }}, {{ horse.photo_frame_y }}, {{ horse.photo_frame_zoom }})"{% endlocalize %} data-testid="photo-frame-form">
+    {% csrf_token %}
+    <input type="hidden" name="x" :value="x">
+    <input type="hidden" name="y" :value="y">
+    <div class="px-4 py-4 space-y-4">
+        {% if error %}
+        <div class="rounded-lg border border-error-red/30 bg-error-red-50 p-3" role="alert"><p class="text-sm text-error-red">{{ error }}</p></div>
+        {% endif %}
+        <p class="text-sm text-charcoal-light">Drag the photo to move it. This changes the small picture beside {{ horse.name }}'s name. The full photo stays the same.</p>
+        <div class="photo-frame-stage" x-ref="stage" tabindex="0" role="group"
+             aria-label="The small picture. Use the arrow keys to move the photo."
+             @pointerdown.prevent="down($event); $el.focus()" @pointermove="drag($event)" @pointerup="up($event)" @pointercancel="up($event)"
+             @wheel.prevent="zoomTo(+zoom - $event.deltaY / 4)" @keydown="key($event)" data-testid="photo-frame-stage">
+            <img src="{% if horse.photo_display %}{{ horse.photo_display.url }}{% else %}{{ horse.photo.url }}{% endif %}" alt="" draggable="false" x-ref="photo" @load="loaded()" :style="photoStyle">
+        </div>
+        <div>
+            <label for="id_zoom" class="block text-sm font-medium text-charcoal">Zoom</label>
+            <input type="range" id="id_zoom" name="zoom" min="100" max="400" step="1" value="{{ horse.photo_frame_zoom }}" x-model.number="zoom" class="w-full min-h-[44px] accent-forest">
+        </div>
+    </div>
+    <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
+        <button type="button" class="btn-ghost mr-auto" @click="reset()">Reset</button>
+        {% if in_popup %}
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        {% else %}
+        <a href="{% url 'horse_detail' horse.pk %}" class="btn-secondary">Cancel</a>
+        {% endif %}
+        <button type="submit" class="btn-primary">Save</button>
+    </div>
+</form>
