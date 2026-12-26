@@ -569,7 +569,8 @@ class DashboardPageTests(TestCase):
         self.assertEqual(resp.context['site'], 'Colgate')
         self.assertEqual(resp.context['rows'], [])
         self.assertEqual(resp.context['headline'], 'All clear at Colgate')
-        self.assertEqual(self._action_figure(resp.content.decode()), '0')
+        # The figures cover the whole yard, so the Somerford job stays.
+        self.assertEqual(self._action_figure(resp.content.decode()), '1')
         self.assertEqual(DashboardPreference.get_for(user).site, 'Colgate')
 
         # Remembered on the next visit; an unknown site falls back to all.

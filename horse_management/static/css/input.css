@@ -1644,7 +1644,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .metric { @apply rounded-card border border-light-sage bg-white flex min-w-0 flex-col items-start px-4 py-3 text-left no-underline transition-colors hover:border-sage; }
     .metric-label { @apply text-xs text-charcoal-light; }
     .metric-value { @apply mt-1 font-heading text-2xl font-semibold leading-none tracking-[-0.01em] text-forest tabular-nums; }
-    .metric-meta { @apply mt-1.5 block w-full truncate text-xs text-sage; }
+    .metric-meta { @apply mt-1.5 w-full text-xs text-sage line-clamp-3; }
     .metric.is-alert { @apply border-saddle/40 bg-saddle-50; }
     /* A phone's first screen is for what needs a look: the other figures
        are a line of links lower down (C3). One figure takes the width. */

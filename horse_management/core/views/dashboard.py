@@ -225,10 +225,8 @@ def _dashboard_inner(request):
     # The headline counts what needs doing, so the list is always read.
     # The calendar shows this month, so the collectors look to its end.
     month = today.replace(day=1)
-    items = kept.collect(
-        request.user, site=site, today=today,
-        horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
-    )
+    horizon_days = max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today))
+    items = kept.collect(request.user, site=site, today=today, horizon_days=horizon_days)
     # What an Administrator dismissed leaves the dashboard, for everyone.
     items, dismissed_count = dismissals.without_dismissed(items)
     inbox_items, upcoming_items = attention.split(items, today)
@@ -248,9 +246,18 @@ def _dashboard_inner(request):
 
     yard_metrics = []
     if 'metrics' in visible:
+        # The figures cover the whole yard, whatever site is chosen.
+        yard_items, yard_summary = items, summary
+        if site:
+            yard_items, _ = dismissals.without_dismissed(kept.collect(
+                request.user, site='', today=today, horizon_days=horizon_days))
+            yard_inbox, yard_upcoming = attention.split(yard_items, today)
+            yard_summary = attention.summary(
+                attention.rows(yard_inbox, request.user), yard_upcoming, today)
         yard_metrics = metrics.build(
-            request.user, site=site, today=today, needs_action=summary['things'],
-            in_foal=in_foal if 'in_foal' in visible else None, items=items,
+            request.user, today=today,
+            needs_action=yard_summary['things'], overdue=yard_summary['overdue'],
+            in_foal=in_foal if 'in_foal' in visible and not site else None, items=yard_items,
         )
 
     departure_ids = [
