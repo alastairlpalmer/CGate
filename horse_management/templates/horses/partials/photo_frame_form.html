@@ -17,7 +17,9 @@ Context: horse, in_popup, error.
 <template x-if="ready">
 <form method="post" action="{% url 'horse_photo_frame' horse.pk %}"
       {% if in_popup %}hx-post="{% url 'horse_photo_frame' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %}
-      {% localize off %}x-data="photoFrame({{ horse.photo_frame_x }}, {{ horse.photo_frame_y }}, {{ horse.photo_frame_zoom }})"{% endlocalize %} data-testid="photo-frame-form">
+      {% localize off %}x-data="photoFrame({{ horse.photo_frame_x }}, {{ horse.photo_frame_y }}, {{ horse.photo_frame_zoom }})"{% endlocalize %} data-testid="photo-frame-form"
+      {# Alpine puts the form in the page after htmx looked at it, so htmx must look again. #}
+      x-init="window.htmx && htmx.process($el)">
     {% csrf_token %}
     <input type="hidden" name="x" :value="x">
     <input type="hidden" name="y" :value="y">
