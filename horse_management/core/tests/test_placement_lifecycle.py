@@ -270,6 +270,48 @@ class DepartureConfirmTests(LifecycleTestCase):
             ).exists()
         )
 
+    def test_corrected_departure_date_corrects_the_rest_days(self):
+        def day(days_ago):
+            return self.today - timedelta(days=days_ago)
+
+        def rest_start():
+            return self.location.usage_periods.get(end_date__isnull=True, usage='rested').start_date
+
+        other = Horse.objects.create(name='Sixpence')
+        for horse in (self.horse, other):
+            PlacementService.arrive_horse(
+                horse, owner=self.owner, location=self.location,
+                rate_type=self.rate, arrival_date=day(30))
+        PlacementService.depart_horse(other, day(6))
+        PlacementService.depart_horse(self.horse, day(1))
+        self.assertEqual(rest_start(), day(0))
+        placement = self.horse.placements.get()
+        placement.end_date = day(4)
+        placement.save()
+        self.assertEqual(rest_start(), day(3))
+        # Now the other horse was the last one there.
+        placement.end_date = day(9)
+        placement.save()
+        self.assertEqual(rest_start(), day(5))
+
+    def test_cancelled_departure_leaves_no_reason_behind(self):
+        placement = PlacementService.arrive_horse(
+            self.horse, owner=self.owner, location=self.location,
+            rate_type=self.rate, arrival_date=self.today - timedelta(days=9))
+        PlacementService.depart_horse(self.horse, self.today, reason='died', departed_to='Vet')
+        PlacementService.cancel_departure(Horse.objects.get(pk=self.horse.pk))
+        PlacementService.depart_horse(Horse.objects.get(pk=self.horse.pk), self.today)
+        placement.refresh_from_db()
+        self.assertEqual((placement.departure_reason, placement.departed_to), ('', ''))
+
+    def test_cancelled_departure_keeps_the_reason_of_a_plan(self):
+        PlacementService.arrive_horse(
+            self.horse, owner=self.owner, location=self.location, rate_type=self.rate,
+            arrival_date=self.today - timedelta(days=9), expected_departure=self.today)
+        PlacementService.depart_horse(self.horse, self.today, reason='sold', departed_to='Kent')
+        back = PlacementService.cancel_departure(Horse.objects.get(pk=self.horse.pk))
+        self.assertEqual((back.departure_reason, back.departed_to), ('sold', 'Kent'))
+
     def test_cancel_departure_reactivates_horse(self):
         placement = Placement.objects.create(
             horse=self.horse, owner=self.owner, location=self.location,

@@ -217,6 +217,25 @@ class FollowsThePlacementTests(TurnoutTestCase):
         self.assertTrue(turnout.closed_with_placement)
         self.assertEqual(self.usage(self.paddock), USAGE.RESTED)
 
+    def test_a_corrected_departure_date_corrects_it_and_the_rest_days(self):
+        PlacementService.depart_horse(self.horse, self.day(1))
+        placement = self.horse.placements.get()
+        placement.end_date = self.day(5)
+        placement.save()
+        self.assertEqual(self.reload().end_date, self.day(5))
+        rest = self.paddock.usage_periods.get(end_date__isnull=True)
+        self.assertEqual((rest.usage, rest.start_date), (USAGE.RESTED, self.day(4)))
+
+    def test_a_corrected_departure_date_keeps_a_land_use_set_by_hand(self):
+        PlacementService.depart_horse(self.horse, self.day(9))
+        LocationUsageService.set_usage(self.paddock, usage=USAGE.HAY, change_date=self.day(7))
+        placement = self.horse.placements.get()
+        for days_ago in (5, 25):
+            placement.end_date = self.day(days_ago)
+            placement.save()
+            self.assertEqual(self.usage(self.paddock), USAGE.HAY)
+        self.assertFalse(Turnout.objects.exists())  # it began after the horse left
+
     def test_undoing_a_departure_gives_it_back_and_un_rests_the_field(self):
         PlacementService.depart_horse(self.horse, self.day(1))
         PlacementService.cancel_departure(self.fresh(self.horse))
