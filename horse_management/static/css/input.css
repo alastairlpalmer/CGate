@@ -2166,26 +2166,14 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    sit under it; the one on show has the same forest outline as other
    selected things. */
 .preview-hero {
-    @apply relative block w-full aspect-[3/2] overflow-hidden rounded-card bg-parchment
+    @apply relative block w-full aspect-[4/3] overflow-hidden rounded-card bg-parchment
            ring-1 ring-light-sage shadow-xs cursor-zoom-in;
 }
 /* The whole photo: a cut to the shape of the box took off heads and legs. */
 .preview-hero img { @apply w-full h-full object-contain; }
-@media (min-width: 1024px) {
-    /* The shape of a phone photo. The box is a list pane here, not a sheet. */
-    .preview-hero:not(.is-empty) { @apply aspect-[4/3]; }
-}
 /* A row of small photos: one height, and each photo in its own shape. */
-.photo-strip-img { @apply block h-12 w-auto object-cover ring-1 ring-light-sage; min-width: 2.25rem; max-width: 6rem; }
-.photo-strip-img.is-large { @apply h-16 ring-0; min-width: 3rem; max-width: 8rem; }
-/* The round window of "Adjust small picture" (js/photo_frame.js). */
-.photo-frame-stage {
-    @apply relative mx-auto aspect-square overflow-hidden rounded-full bg-parchment ring-1 ring-light-sage
-           cursor-grab active:cursor-grabbing select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest;
-    width: min(18rem, 70vw);
-    touch-action: none;
-}
-.photo-frame-stage img { @apply absolute max-w-none pointer-events-none; }
+.photo-strip-img { height: 3rem; width: auto; min-width: 2.25rem; max-width: 7rem; object-fit: cover; }
+.photo-strip-img.is-large { height: 4rem; }
 .preview-hero:hover { @apply ring-2 ring-forest; }
 .preview-hero.is-empty {
     @apply flex flex-col items-center justify-center gap-3 cursor-default ring-black/10;
@@ -3715,12 +3703,10 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .hero-facts { @apply grid gap-x-3 gap-y-1.5 text-sm text-charcoal; grid-template-columns: 4.25rem minmax(0, 1fr); }
     .hero-facts dt { @apply text-xs font-medium text-sage pt-px; }
     .hero-facts dd { @apply min-w-0; }
-    .horse-hero-img:not(.is-photo) { width: 7rem; height: 7rem; }
+    .horse-hero-img { width: 7rem; height: 7rem; }
     /* A photo keeps its own shape, so no part of the horse is cut off. It
-       is as large as fits in a square of --hero-photo. */
-    .horse-hero { --hero-photo: 8.5rem; }
-    .horse-hero-img.is-photo { width: auto; height: auto; min-height: 0; max-width: var(--hero-photo); max-height: var(--hero-photo); }
-    .hero-photo-adjust { @apply flex items-center min-h-[44px] sm:min-h-0 sm:mt-2 text-xs font-medium text-sage hover:text-forest; }
+       is as large as fits in a square that grows with the window. */
+    .horse-hero-pic { --s: clamp(8.5rem, 22vw, 18rem); width: auto; height: auto; max-width: var(--s); max-height: var(--s); }
     .hero-section-title { @apply flex items-center gap-2 text-sm font-semibold text-forest font-heading; }
     .hero-label { @apply block text-xs font-medium text-sage; }
     /* The banner is cream, like a tree box: white boxes stand out on it. */
@@ -3751,8 +3737,7 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
         grid-template-rows: auto 1fr auto;
         grid-template-areas: "photo head side" "photo place side" "ped ped ped";
     }
-    .horse-hero { --hero-photo: 14rem; }
-    .horse-hero-img:not(.is-photo) { width: 11rem; height: 11rem; }
+    .horse-hero-img { width: 11rem; height: 11rem; }
     .hero-ped-line { display: none; }
 }
 @media (min-width: 80rem) {
@@ -3764,12 +3749,8 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
         grid-template-areas: "photo head ped side" "photo place ped side";
     }
     .horse-hero-photo { align-self: stretch; }
-    .horse-hero { --hero-photo: 17rem; }
-    .horse-hero-img:not(.is-photo) { width: 14rem; height: 100%; min-height: 14rem; }
+    .horse-hero-img { width: 14rem; height: 100%; min-height: 14rem; }
     .horse-hero-ped { @apply border-t-0 pt-0 border-l pl-6; align-self: stretch; }
-}
-@media (min-width: 96rem) {
-    .horse-hero { --hero-photo: 20rem; }
 }
 @media (min-width: 40rem) {
     .horse-hero-side { grid-area: side; display: flex; flex-direction: column; gap: 1rem; min-width: 15rem; }

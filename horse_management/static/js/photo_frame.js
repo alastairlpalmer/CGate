@@ -4,6 +4,9 @@
  * The person drags the photo behind a round window. The form sends the
  * centre of the window as a percentage of the photo, and the zoom. The
  * server cuts the same square (core/images.py, frame_box).
+ *
+ * Only this form loads the file (data-page-script, templates/base.html),
+ * so the form waits for photo-frame:ready.
  */
 (function (root) {
     'use strict';
@@ -42,8 +45,8 @@
     }
     if (!root.document) { return; }
 
-    root.document.addEventListener('alpine:init', function () {
-        Alpine.data('photoFrame', function (x, y, zoom) {
+    function register() {
+        root.Alpine.data('photoFrame', function (x, y, zoom) {
             return {
                 x: x, y: y, zoom: zoom,
                 width: 0, height: 0,   // of the photo; 0 until it has loaded
@@ -116,5 +119,8 @@
                 reset: function () { this.x = 50; this.y = 50; this.zoom = 100; }
             };
         });
-    });
+        root.photoFrameReady = true;
+        root.dispatchEvent(new Event('photo-frame:ready'));
+    }
+    if (root.Alpine) { register(); } else { root.document.addEventListener('alpine:init', register); }
 })(typeof window !== 'undefined' ? window : globalThis);
