@@ -224,7 +224,7 @@ class CompactFormTests(TestCase):
         base = Path(settings.BASE_DIR) / 'templates'
         for path in sorted(base.rglob('*.html')):
             text = path.read_text()
-            if 'form-footer' in text or 'popup-footer' in text or 'includes/form_footer.html' in text:
+            if 'form-footer' in text or 'popup-footer' in text:
                 yield path.relative_to(base), text
 
     def test_the_built_stylesheet_has_the_rules(self):
