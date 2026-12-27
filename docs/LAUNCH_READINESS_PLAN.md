@@ -16,7 +16,7 @@ are not changed. These lines are now out of date:
 | The one decision, 1, 2 | One deployment for one yard | One deployment serves many yards, since December 2026. See [`MULTI_YARD_GO_LIVE.md`](MULTI_YARD_GO_LIVE.md) and "Separation of yards" in [`SECURITY.md`](../SECURITY.md). |
 | 1, 12 | No support login | Built, with an audit record: `MULTI_YARD_GO_LIVE.md`, part 4. |
 | 2 | Backups are off until set up | The nightly backup runs and shows **Success** each night. |
-| 2 | The restore log is empty | A restore test passed on 9 September 2026 (`BACKUP_RESTORE.md`, test log). Repeat it each quarter. |
+| 2 | The restore log is empty | A restore test passed on 9 September 2026 (`BACKUP_RESTORE.md`, test log). Repeat it every six months. |
 | 3 | Secret scanning to turn on | Secret scanning and push protection are on. |
 | 5 | The app runs on Vercel and Railway | Railway serves the live site. |
 | 5 | The domain is not set up | `c-gate.app` is live, with HTTPS. |

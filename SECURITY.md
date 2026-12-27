@@ -275,7 +275,7 @@ Listed on purpose. A reviewer should not have to discover these.
 | **Uploads on a local volume are a single point of failure** where `MEDIA_S3_BUCKET` is not set. Worse, a volume attaches to one service, so the backup job on the worker cannot read files written by the web service and archives nothing while still reporting success. | Medium (availability) | Set the `MEDIA_S3_*` settings so uploads go to a private bucket. |
 | **The app signs in to the database as `postgres`** until Go-live step 6.1 is done. A query the app is tricked into running can do anything. | Medium | Run the SQL in `docs/GO_LIVE_CHECKLIST.md` step 6.1. |
 | **No virus scan on uploads.** Content is checked against the extension, but a real PDF can still carry malware. | Low (staff upload their own files) | ClamAV in the worker, or the storage provider's scanner, before SaaS. |
-| **The restore test is done by hand.** The last one passed on 9 September 2026 (the log is in `docs/BACKUP_RESTORE.md`). Nothing makes sure that the next one is done. | Medium (availability) | Repeat the five-point restore test each quarter, and after a change to the backups or the keys. Record the date. |
+| **The restore test is done by hand.** The last one passed on 9 September 2026 (the log is in `docs/BACKUP_RESTORE.md`). Nothing makes sure that the next one is done. | Medium (availability) | Repeat the five-point restore test every six months, and after a change to the backups or the keys. Record the date. |
 
 ## Running the security checks locally
 

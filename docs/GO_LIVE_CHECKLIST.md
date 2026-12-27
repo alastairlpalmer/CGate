@@ -280,7 +280,7 @@ exactly like one that is working.
 
 **Last test: 9 September 2026, passed.** The result is in the test log at
 the bottom of [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md). Do the test again
-each quarter, and after a change to the backups, the keys or the database.
+every six months, and after a change to the backups, the keys or the database.
 Clear the ticks below before you start the next one.
 
 **This is the most valuable hour on this list.** A backup nobody has
