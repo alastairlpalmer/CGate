@@ -13,8 +13,9 @@ the work, after the database commit, and never let a failure of their own
 undo or break that work: an error here is logged and swallowed.
 
 Needs-action notifications are a copy of the dashboard's attention list,
-kept in step by ``sync_actions`` (hourly for everyone, and at most every
-few minutes for a person who is using the app).
+kept in step by ``sync_actions`` (hourly for everyone, at most every few
+minutes for a person who is using the app, and each time a person opens the
+notification centre).
 """
 
 from __future__ import annotations

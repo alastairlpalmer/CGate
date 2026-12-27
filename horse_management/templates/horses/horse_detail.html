@@ -186,8 +186,11 @@
                     </div>
                 </div>
                 {% if current_placement %}
-                <form x-show="showDate" x-cloak x-transition method="post" action="{% url 'horse_depart' horse.pk %}"
-                          class="flex flex-wrap items-center gap-1.5 bg-error-red-50 border border-error-red/20 rounded-btn p-1 pl-2.5">
+                {% comment %}w-0 with min-w-full: the form fills the column of the
+                buttons and never makes it wider. Its three boxes in one line
+                pushed the name, the stay and the pedigree over each other.{% endcomment %}
+                <form x-show="showDate" x-cloak x-transition method="post" action="{% url 'horse_depart' horse.pk %}" data-testid="hero-depart"
+                          class="sm:w-0 sm:min-w-full flex flex-wrap items-center gap-1.5 bg-error-red-50 border border-error-red/20 rounded-btn p-1 pl-2.5">
                         {% csrf_token %}
                         <label for="filter-departure_date" class="text-xs font-medium text-error-red">Depart on</label>
                         <input id="filter-departure_date" type="date" name="departure_date" class="form-input !mt-0 text-sm py-1 px-2 w-auto" value="{{ today|date:'Y-m-d' }}" required>
