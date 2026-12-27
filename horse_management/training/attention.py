@@ -90,14 +90,13 @@ def no_work(ctx):
     if not rows:
         return []
     threshold = TrainingSettings.load().no_work_days
-    by_horse = load.rows_for([r.horse_id for r in rows], today)
+    latest = load.latest_for([r.horse_id for r in rows], today)
     items = []
     for row in rows:
-        horse_rows = by_horse.get(row.horse_id, [])
-        last = load.last_work_date(horse_rows, today)
+        last, waiting = latest.get(row.horse_id, (None, False))
         start = load.idle_start(last, row.status_since)
         idle = (today - start).days
-        if idle < threshold or load.unconfirmed_days(horse_rows, today):
+        if idle < threshold or waiting:
             continue   # a gap with Planned work is the "not confirmed" item
         location, site = ctx.placements.get(row.horse_id, ('', ''))
         items.append(AttentionItem(

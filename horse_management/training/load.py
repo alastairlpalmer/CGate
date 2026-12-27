@@ -8,6 +8,8 @@ claim no risk (5.9).
 
 from datetime import timedelta
 
+from django.db.models import Max, Q
+
 from .models import Activity, WorkType
 
 WINDOW_DAYS = 60          # how far back the rows are read
@@ -45,6 +47,34 @@ def rows_for(horse_ids, day, *, window=WINDOW_DAYS):
         cache.set_cached_value(row, work_types[row.work_type_id])
         by_horse.setdefault(row.horse_id, []).append(row)
     return by_horse
+
+
+def latest_for(horse_ids, day, *, window=WINDOW_DAYS):
+    """``{horse_id: (last work date, waiting)}`` for the window up to ``day``,
+    in one grouped query. ``waiting``: Planned work before ``day`` has no
+    later work before ``day``.
+
+    The same answers as ``last_work_date`` and ``unconfirmed_days`` give from
+    ``rows_for``, for a caller that needs only these two. A horse with no
+    record in the window is not in the answer.
+    """
+    done = Q(status=Activity.Status.DONE) & ~Q(work_type__kind=WorkType.Kind.REST)
+    past = Q(date__lt=day)
+    rows = (
+        Activity.objects.filter(horse_id__in=horse_ids, date__lte=day, date__gt=day - timedelta(days=window))
+        .order_by().values('horse_id').annotate(
+            last=Max('date', filter=done),
+            last_before=Max('date', filter=done & past),
+            planned=Max('date', filter=Q(status=Activity.Status.PLANNED) & past),
+        )
+    )
+    return {
+        row['horse_id']: (
+            row['last'],
+            row['planned'] is not None and (row['last_before'] is None or row['planned'] > row['last_before']),
+        )
+        for row in rows
+    }
 
 
 # ─── The facts ───────────────────────────────────────────────────────

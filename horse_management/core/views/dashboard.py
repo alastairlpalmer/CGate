@@ -226,9 +226,13 @@ def _dashboard_inner(request):
     # The calendar shows this month, so the collectors look to its end.
     month = today.replace(day=1)
     horizon_days = max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today))
-    items = kept.collect(request.user, site=site, today=today, horizon_days=horizon_days)
+    # Read once for the whole yard, which the figures cover; the rest of the
+    # page shows the chosen site's part of it.
+    all_items = kept.collect(request.user, today=today, horizon_days=horizon_days)
     # What an Administrator dismissed leaves the dashboard, for everyone.
-    items, dismissed_count = dismissals.without_dismissed(items)
+    yard_items, _ = dismissals.without_dismissed(all_items)
+    items = attention.at_site(yard_items, site)
+    dismissed_count = len(attention.at_site(all_items, site)) - len(items)
     inbox_items, upcoming_items = attention.split(items, today)
 
     rows = attention.rows(inbox_items, request.user)
@@ -247,10 +251,8 @@ def _dashboard_inner(request):
     yard_metrics = []
     if 'metrics' in visible:
         # The figures cover the whole yard, whatever site is chosen.
-        yard_items, yard_summary = items, summary
+        yard_summary = summary
         if site:
-            yard_items, _ = dismissals.without_dismissed(kept.collect(
-                request.user, site='', today=today, horizon_days=horizon_days))
             yard_inbox, yard_upcoming = attention.split(yard_items, today)
             yard_summary = attention.summary(
                 attention.rows(yard_inbox, request.user), yard_upcoming, today)
@@ -361,10 +363,10 @@ def dashboard_calendar(request):
     selected = calendar_data.parse_day(request.GET.get('day'), month)
     site = pref.site if pref.site in board.site_names() else ''
     items = kept.collect(
-        request.user, site=site, today=today,
+        request.user, today=today,
         horizon_days=max(attention.HORIZON_DAYS, calendar_data.horizon_days(month, today)),
     )
-    items, _ = dismissals.without_dismissed(items)
+    items, _ = dismissals.without_dismissed(attention.at_site(items, site))
     return render(request, 'partials/dashboard/calendar.html', {
         'calendar': calendar_data.build(items, today, month, selected),
         'upcoming': upcoming_data.build(items, request.user, today),

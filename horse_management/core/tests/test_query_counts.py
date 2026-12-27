@@ -9,13 +9,13 @@ from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
-from health.models import FarrierVisit, Vaccination, VaccinationType
+from health.models import BreedingRecord, FarrierVisit, Vaccination, VaccinationType
 from health.views import health_tab_url
 
 User = get_user_model()
@@ -135,6 +135,40 @@ class QueryCountTestCase(TestCase):
         # +1 for an Administrator: the "Moving from Yardman" card
         # (core/switching.py), one query for the usual case.
         self.assertMaxQueries(reverse('dashboard'), 41)
+
+    def _dashboard_queries(self, query=''):
+        # Not kept in the cache: each open reads the list.
+        with override_settings(DASHBOARD_KEEP_SECONDS=0), CaptureQueriesContext(connection) as ctx:
+            response = self.client.get(reverse('dashboard') + query)
+        self.assertEqual(response.status_code, 200)
+        return len(ctx.captured_queries)
+
+    def test_dashboard_with_a_site_chosen_reads_the_list_once(self):
+        # The figures cover the whole yard and the rest of the page one
+        # site. Both use one read of what needs doing: a second read for the
+        # site cost about 35 queries. One site may ask a few more than all
+        # sites (where the mares in foal stand).
+        self._dashboard_queries()  # makes the person's settings
+        self._dashboard_queries('?site=')
+        all_sites = self._dashboard_queries()
+        self._dashboard_queries('?site=Main')
+        self.assertLessEqual(self._dashboard_queries(), all_sites + 3)
+
+    def test_dashboard_queries_do_not_grow_with_the_mares_in_foal(self):
+        # Each mare is in the window of her month-5 EHV dose.
+        covered = timezone.localdate() - timedelta(days=150)
+        mares = list(Horse.objects.order_by('pk'))
+
+        def in_foal(rows):
+            for mare in rows:
+                BreedingRecord.objects.create(
+                    mare=mare, stallion_name='Stud', date_covered=covered, status=BreedingRecord.Status.CONFIRMED)
+
+        in_foal(mares[:1])
+        self._dashboard_queries()  # makes the person's settings
+        one_mare = self._dashboard_queries()
+        in_foal(mares[1:])
+        self.assertEqual(self._dashboard_queries(), one_mare)
 
     def test_finances_query_count(self):
         # Measured 9 (revenue, costs union, placements, capacity, two

@@ -66,6 +66,33 @@ class LoadFunctionTests(TestCase):
         self.assertEqual(load.unconfirmed_days(rows, FRIDAY), 4)
         self.assertEqual(load.chips(rows, FRIDAY, threshold=3), [{'text': '4 days not confirmed', 'tone': 'warn'}])
 
+    def test_the_latest_days_agree_with_the_facts_from_the_rows(self):
+        """``latest_for`` asks the database what the row functions work out."""
+        def check(waiting, last_days_ago):
+            rows = self.rows()
+            last = None if last_days_ago is None else FRIDAY - timedelta(days=last_days_ago)
+            self.assertEqual(load.last_work_date(rows, FRIDAY), last)
+            self.assertEqual(bool(load.unconfirmed_days(rows, FRIDAY)), waiting)
+            self.assertEqual(
+                load.latest_for([self.horse.pk], FRIDAY).get(self.horse.pk, (None, False)), (last, waiting))
+
+        check(False, None)                           # no records
+        self.row(70, self.canter)                    # before the window
+        check(False, None)
+        self.row(9, self.canter, status='planned')   # a plan with no work after it
+        check(True, None)
+        self.row(8, self.canter)
+        check(False, 8)
+        self.row(6, self.rest)                       # a rest is not work
+        self.row(5, self.canter, status='not_done')  # nor is Did not work
+        self.row(0, self.canter, status='planned')   # today's plan does not wait yet
+        self.row(-1, self.canter)                    # after the day
+        check(False, 8)
+        self.row(3, self.canter, status='planned')
+        check(True, 8)
+        self.row(0, self.canter)                     # work today does not confirm an earlier day
+        check(True, 0)
+
     def test_fast_work_counts(self):
         self.row(2, self.fast, minutes=20)
         self.row(1, self.fast, minutes=20)
