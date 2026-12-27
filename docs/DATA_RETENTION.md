@@ -1,6 +1,6 @@
 # Data retention
 
-What Yardway keeps, for how long, and how it is removed. Give this to the
+What EquiTab keeps, for how long, and how it is removed. Give this to the
 solicitor writing the privacy policy: the policy must say the same thing.
 
 The code that applies these rules is `horse_management/core/gdpr.py`,
@@ -71,7 +71,7 @@ are settings, so a deployment can change them without a code change.
      the retention period ends, then go automatically. Tell the person this:
      UK GDPR article 17(3)(b) allows it.
    - Without invoices: everything goes now.
-4. **Outside Yardway, by hand:** delete or archive their contact in Xero,
+4. **Outside EquiTab, by hand:** delete or archive their contact in Xero,
    and delete emails to and from them in the yard's mailbox.
 
 ## A person deletes their own sign-in

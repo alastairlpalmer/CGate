@@ -9,9 +9,10 @@ Related: [`SECURITY.md`](../SECURITY.md) (controls and known gaps),
 
 ## What the application does
 
-Yardway manages a horse livery yard. Horses, their owners, which field each
+EquiTab manages a horse livery yard. Horses, their owners, which field each
 horse is in, what that costs, monthly invoicing, health records, and
-automated email reminders. One deployment serves one business.
+automated email reminders. One deployment serves many yards, and each
+yard's data is kept apart (`SECURITY.md`, "Separation of yards").
 
 ## Architecture
 
@@ -23,8 +24,8 @@ automated email reminders. One deployment serves one business.
                         └──┬────────┬─────────┬───────┘
                            │        │         │
               ┌────────────▼──┐  ┌──▼─────┐  ┌▼──────────────┐
-              │ PostgreSQL    │  │ Redis  │  │ Volume /data  │
-              │ (Supabase)    │  │(broker)│  │ uploaded media│
+              │ PostgreSQL    │  │ Redis  │  │ Private bucket│
+              │ (Supabase)    │  │(broker)│  │ (R2): media   │
               └───────────────┘  └──┬─────┘  └───────────────┘
                                     │
                      ┌──────────────┴──────────────┐
@@ -43,10 +44,10 @@ automated email reminders. One deployment serves one business.
    └─────────┘  └──────────┘  └───────────┘
 ```
 
-**Note on hosting.** The app currently runs on **both** Vercel and Railway.
-That is a migration in progress, not a design. Vercel has no worker
-process, so reminders and invoice automation do not run there. Reducing to
-Railway alone is the top open item — see `CUTOVER.md`.
+**Note on hosting.** Railway serves the live site. The app ran on Vercel
+before that, and the last deployment there was on 9 September 2026. Some
+code for Vercel is still in `settings.py`. `CUTOVER.md` is the record of
+the move.
 
 ## Where to look first
 
@@ -67,10 +68,10 @@ The highest-value files for a security review, in order:
 
 | Data | Where | Retention today |
 |---|---|---|
-| Owner name, email, address, phone | PostgreSQL `core_owner` | Indefinite |
-| Invoices and payments | PostgreSQL `invoicing_*` | Indefinite (UK: keep 6 years) |
-| Horse passports, insurance documents | Volume `/data/media/documents/` | Indefinite |
-| Horse photos, receipts | Volume `/data/media/` | Indefinite |
+| Owner name, email, address, phone | PostgreSQL `core_owner` | See `DATA_RETENTION.md` |
+| Invoices and payments | PostgreSQL `invoicing_*` | See `DATA_RETENTION.md` (UK: keep 6 years) |
+| Horse passports, insurance documents | Private bucket, `documents/` | See `DATA_RETENTION.md` |
+| Horse photos, receipts | Private bucket | See `DATA_RETENTION.md` |
 | Staff accounts and password hashes | PostgreSQL `auth_user` | Until deleted |
 | Failed sign-in attempts | PostgreSQL `axes_accessattempt` | Cleared after the cool-off |
 | Product analytics events | PostHog EU cloud | PostHog default |
@@ -82,8 +83,8 @@ and horse names into `?q=`. Usernames are not sent to person profiles by
 default (`POSTHOG_SEND_USERNAMES=False`). This is worth checking — see
 `templates/includes/posthog.html` and `core/analytics.py`.
 
-**No retention policy exists yet.** Nothing is deleted on a schedule. That
-is a UK GDPR gap, not just an operational one.
+**Retention.** [`DATA_RETENTION.md`](DATA_RETENTION.md) gives each period
+and the job that removes the data.
 
 ## Threat list
 
@@ -98,7 +99,8 @@ think each one is.
 2. **Credential stuffing against a staff account.** Owner email addresses
    are printed on invoices, so the username half is not secret.
    *Control*: lockout after 5 failures (django-axes).
-   *Gap*: no MFA.
+   Two-step sign-in is required for Administrators.
+   *Gap*: it is optional for the other roles.
 
 3. **An owner seeing another owner's data.** There is no owner-facing
    login today, so this is limited to staff with a restricted role.
@@ -112,9 +114,10 @@ think each one is.
    *Control*: encrypted at rest; masked in the admin.
    *Gap*: an attacker with the running app's environment has the key.
 
-5. **Loss of the media volume.** Not an attack, but the highest-impact
-   failure. Every passport and photo is on one unreplicated disk.
-   *Gap*: see `BACKUP_RESTORE.md`.
+5. **Loss of the uploaded files.** Not an attack, but a high-impact
+   failure. Passports and photos are in one private bucket.
+   *Control*: the nightly backup copies them to a second bucket. See
+   `BACKUP_RESTORE.md`.
 
 6. **Invoice fraud through a bug, not a breach.** A rate-splitting or
    partial-period error silently bills the wrong amount. There is history
@@ -144,7 +147,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Tests (1199 of them, about 90 seconds in parallel):
+Tests (about 7,000):
 
 ```bash
 DJANGO_SETTINGS_MODULE=horse_management.test_settings \

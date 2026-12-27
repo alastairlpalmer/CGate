@@ -1,11 +1,11 @@
-# Staging: a test copy of C-Gate
+# Staging: a test copy of EquiTab
 
 **Status (15 December 2026):** the code is built. You make the copy on
 Railway and on a second database (part 3). Time: about 1 to 2 hours.
 
 ## 1. In short
 
-- Staging is a second copy of C-Gate. It has its own database and
+- Staging is a second copy of EquiTab. It has its own database and
   made-up data.
 - It cannot reach the real people of a yard. Email and phone
   notifications go only to the testers that you name.
@@ -31,7 +31,7 @@ One variable, `STAGING=True`, turns on all of these guards
 | Telegram | Off. `STAGING_TELEGRAM=True` turns it on: use a **second bot**. With the live bot's token, one "connect" on staging moves the live bot's messages to staging. |
 | Uploads bucket | Must have `staging` in its name. If not, the app does not start. Or set no bucket. |
 | Search engines | Kept out on each page (`noindex`, and `robots.txt` says `Disallow: /`). No email-link file for the iPhone app. |
-| Each page | Shows a brown band at the top: "Staging: a test copy of C-Gate. The data is made up. Email goes only to the testers." |
+| Each page | Shows a brown band at the top: "Staging: a test copy of EquiTab. The data is made up. Email goes only to the testers." |
 | `setup_staging` | Works only here. It refuses a database with horses in another yard (part 3, step 6). |
 
 The guards also work with a copy of the live data in staging (a
@@ -63,7 +63,7 @@ environment. It is quicker to make, but it is not the same as production.
 
 ### Step 3: make the Railway environment (10 minutes)
 
-1. Open the C-Gate project on Railway.
+1. Open the app's project on Railway.
 2. Open the environment menu (at the top). Select **New environment**.
 3. Select **Duplicate** `production`. Name it `staging`.
 

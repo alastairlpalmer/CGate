@@ -6,6 +6,11 @@ to do it in, and why that order.
 Tick each box as you go. You can stop after any phase and come back — each
 one leaves the app in a working state.
 
+**Last checked: 27 December 2026.** A tick from that check means that the
+step was seen to be done: on the public site, in GitHub, in the backup
+records or in the settings. A box with no tick means "not confirmed". It
+does not mean "not done".
+
 For more than one yard, do this checklist first, then
 [MULTI_YARD_GO_LIVE.md](MULTI_YARD_GO_LIVE.md).
 
@@ -27,19 +32,24 @@ restored *before* you touch hosting, not after.
 
 ### 1.1 Turn on GitHub secret scanning
 
-- [ ] Go to the repository → **Settings** → **Code security**
-- [ ] Turn on **Secret scanning**
-- [ ] Turn on **Push protection** (this blocks a secret before it is committed)
+- [x] Go to the repository → **Settings** → **Code security**
+- [x] Turn on **Secret scanning**
+- [x] Turn on **Push protection** (this blocks a secret before it is committed)
+
+**Done:** GitHub reports both as on (27 December 2026).
 
 Two toggles. Free on public repos and on GitHub Advanced Security plans.
 
 ### 1.2 Set the encryption key
 
-Right now the key that encrypts your Xero tokens is derived from
-`SECRET_KEY`. That works, but it means rotating `SECRET_KEY` in phase 4
+**Set on the web service (seen in December 2026).** Tick the other boxes
+when you have confirmed them.
+
+Without this setting, the key that encrypts your Xero tokens is derived
+from `SECRET_KEY`. That works, but it means rotating `SECRET_KEY` in phase 4
 would make the stored token unreadable. Set a dedicated key first.
 
-- [ ] Generate a key:
+- [x] Generate a key:
 
   ```bash
   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
@@ -62,9 +72,9 @@ would make the stored token unreadable. Set a dedicated key first.
 
 ### 1.3 Turn on Sentry
 
-- [ ] Create a free account at sentry.io
-- [ ] Create a project, platform **Django**
-- [ ] Copy the DSN (looks like `https://abc123@o12345.ingest.sentry.io/678`)
+- [x] Create a free account at sentry.io
+- [x] Create a project, platform **Django**
+- [x] Copy the DSN (looks like `https://abc123@o12345.ingest.sentry.io/678`)
 - [ ] Set `SENTRY_DSN` on **web and worker** (the worker is where the
       invoicing and reminders run — that is the half nobody watches)
 - [ ] Leave `SENTRY_TRACES_SAMPLE_RATE` unset. The default `0.0` is right;
@@ -113,17 +123,22 @@ when there are any.
 
 ## Phase 2 — Turn backups on (1 hour)
 
+**Done:** the nightly backup runs on the worker, and each night from 11 to
+26 December 2026 shows **Success** with a size for the database and for the
+media. `/_health/` can still show the backup as `disabled`: that page reads
+the setting of the **web** service, and `BACKUP_ENABLED` is on the worker.
+
 ### 2.1 Create the bucket
 
 Use **Cloudflare R2**. Free tier is 10 GB, which is far more than a yard
 needs, and it is a different company from Supabase — that is the point.
 
-- [ ] Sign in to Cloudflare → **R2** → **Create bucket**
-- [ ] Name it `yardway-backups`
-- [ ] Note your **Account ID** (shown on the R2 overview page)
-- [ ] **Manage R2 API Tokens** → **Create API token**
+- [x] Sign in to Cloudflare → **R2** → **Create bucket**
+- [x] Name it `yardway-backups`
+- [x] Note your **Account ID** (shown on the R2 overview page)
+- [x] **Manage R2 API Tokens** → **Create API token**
 - [ ] Permission: **Object Read & Write**, scoped to that one bucket
-- [ ] Copy the **Access Key ID** and **Secret Access Key** — the secret is
+- [x] Copy the **Access Key ID** and **Secret Access Key** — the secret is
       shown once only
 
 ### 2.2 Set the variables
@@ -138,15 +153,15 @@ BACKUP_S3_ACCESS_KEY=<access key id>
 BACKUP_S3_SECRET_KEY=<secret access key>
 ```
 
-- [ ] Set those five
-- [ ] **Encrypt the backups.** Run `python manage.py backup --new-key` once
+- [x] Set those five
+- [x] **Encrypt the backups.** Run `python manage.py backup --new-key` once
       (locally, or in the Railway shell). It prints a key. Set it as
       `BACKUP_ENCRYPTION_KEY` on the worker.
 - [ ] **Save the same key in your password manager now.** The provider
       never sees this key. If the server is lost and the key with it, no
       backup can be read. Never change the key without moving the old one
       into `BACKUP_DECRYPTION_KEYS`, or the older backups become unreadable.
-- [ ] **If your `DATABASE_URL` contains `pooler.supabase.com`**, also set
+- [x] **If your `DATABASE_URL` contains `pooler.supabase.com`**, also set
       `BACKUP_DATABASE_URL`.
 
   The safe way to build it: **copy `DATABASE_URL` and change the port from
@@ -178,7 +193,7 @@ Do not wait until 02:00 to find out whether it works.
   python manage.py backup
   ```
 
-- [ ] It should print the sizes and the object keys it wrote
+- [x] It should print the sizes and the object keys it wrote
 - [ ] Check the bucket in Cloudflare — two files, under
       `backups/database/` and `backups/media/`
 
@@ -214,7 +229,7 @@ A host volume attaches to **one service**. Uploads written by `web` sit on
 directory, archives nothing, and still records **Success**. A restore from
 that backup gives you every record with no documents attached.
 
-- [ ] Cloudflare R2 → **Create bucket** → name it `yardway-media`
+- [x] Cloudflare R2 → **Create bucket** → name it `yardway-media`
 - [ ] Leave it **private**. No public development URL, no custom domain —
       it holds passports and insurance documents
 - [ ] **Manage R2 API Tokens** → **Create API token** → **Object Read &
@@ -243,7 +258,7 @@ that backup gives you every record with no documents attached.
 
 - [ ] Redeploy all three
 - [ ] Open a horse with a photo and a document. Both must still load.
-- [ ] Run the backup again. **Core → Backup runs** must now show a size
+- [x] Run the backup again. **Core → Backup runs** must now show a size
       under Media, not a dash.
 - [ ] Once that passes, detach the volume
 
@@ -252,9 +267,9 @@ which makes phase 4 considerably easier.
 
 ### 2.5 Set a reminder to check it
 
-- [ ] Django admin → **Core → Backup runs**
-- [ ] Confirm there is a row with status **Success**
-- [ ] Put a monthly reminder in your calendar: *"Check Yardway backup runs"*
+- [x] Django admin → **Core → Backup runs**
+- [x] Confirm there is a row with status **Success**
+- [ ] Put a monthly reminder in your calendar: *"Check EquiTab backup runs"*
 
 That table exists because a backup job that stopped three weeks ago looks
 exactly like one that is working.
@@ -262,6 +277,11 @@ exactly like one that is working.
 ---
 
 ## Phase 3 — Prove the restore works (1 hour)
+
+**Last test: 9 September 2026, passed.** The result is in the test log at
+the bottom of [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md). Do the test again
+every six months, and after a change to the backups, the keys or the database.
+Clear the ticks below before you start the next one.
 
 **This is the most valuable hour on this list.** A backup nobody has
 restored is not a backup, and it is the first thing your security reviewer
@@ -271,14 +291,14 @@ Full procedure with commands: [`BACKUP_RESTORE.md`](BACKUP_RESTORE.md).
 
 The short version:
 
-- [ ] Download the newest `.dump` from the R2 bucket
-- [ ] Create a scratch database (**not** production):
+- [x] Download the newest `.dump` from the R2 bucket
+- [x] Create a scratch database (**not** production):
 
   ```bash
   createdb yardway_restore_test
   ```
 
-- [ ] Restore into it:
+- [x] Restore into it:
 
   ```bash
   pg_restore --no-owner --no-privileges \
@@ -289,12 +309,12 @@ The short version:
 - [ ] Run the app locally against it, with your **production**
       `SECRET_KEY` and `FIELD_ENCRYPTION_KEYS`
 - [ ] Check all five:
-  - [ ] Sign in with a real account
-  - [ ] Horse list count matches production
-  - [ ] Open an invoice and export the PDF
-  - [ ] A horse photo loads (needs the media archive restored too)
+  - [x] Sign in with a real account
+  - [x] Horse list count matches production
+  - [x] Open an invoice and export the PDF
+  - [x] A horse photo loads (needs the media archive restored too)
   - [ ] Settings → Integrations shows Xero as connected
-- [ ] Write the date and how long it took in the log table at the bottom of
+- [x] Write the date and how long it took in the log table at the bottom of
       `BACKUP_RESTORE.md`, and commit that
 - [ ] Drop the scratch database
 
@@ -306,13 +326,15 @@ emergency.
 
 ## Phase 4 — Get down to one host (1–2 hours)
 
-You currently run the same app on Vercel and Railway. Vercel has no worker
-process, so reminders and invoice automation do not run there.
+**Railway is live.** `c-gate.app` is served by Railway, and the last
+deployment on Vercel was on 9 September 2026. Go to 4B, then 4C.
 
-**First answer this:** is Railway already serving your real traffic, or is
-Vercel still the live site?
+The app ran on Vercel and Railway at the same time before that. Vercel has
+no worker process, so reminders and invoice automation did not run there.
 
 ### 4A — If Railway is not live yet
+
+Not needed now. It stays here as a record.
 
 Follow [`CUTOVER.md`](CUTOVER.md). It is a complete runbook: services,
 variables, volume, smoke tests, DNS swap and rollback. Do not improvise
@@ -328,7 +350,7 @@ Come back here for 4C when that week is up.
 
 - [ ] Confirm Railway is genuinely serving: check that a reminder email
       actually went out this week
-- [ ] Confirm `worker` and `beat` are both running
+- [x] Confirm `worker` and `beat` are both running
 - [ ] Confirm the `worker` and `beat` start commands begin with
       `python manage.py wait_for_migrations && `. The files in
       `horse_management/railway/` have it; a start command typed in the
@@ -384,9 +406,9 @@ around security settings is exactly what a reviewer flags.
 
 ### 5.1 The domain
 
-- [ ] Buy the domain
-- [ ] Add it to Railway: `web` → **Settings → Networking → Custom Domain**
-- [ ] Point the DNS record at the CNAME target Railway gives you
+- [x] Buy the domain
+- [x] Add it to Railway: `web` → **Settings → Networking → Custom Domain**
+- [x] Point the DNS record at the CNAME target Railway gives you
 - [ ] Set `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` to that domain only —
       no wildcards
 - [ ] Update `XERO_REDIRECT_URI` on Railway **and** in the Xero developer
@@ -520,10 +542,10 @@ nofollow`. The sign-in page, password reset and the app pages send
 
 ### 8.1 Turn the site on
 
-- [ ] Set `SITE_URL=https://c-gate.app` on the **web** service
-- [ ] Set `MARKETING_SITE_ENABLED=True` on the **web** service
+- [x] Set `SITE_URL=https://c-gate.app` on the **web** service
+- [x] Set `MARKETING_SITE_ENABLED=True` on the **web** service
 - [ ] Set the same `SITE_URL` on the **worker**. Links in emails use it.
-- [ ] When the feature page videos are in their storage folder
+- [x] When the feature page videos are in their storage folder
       (`horse_management/tools/demo_videos/README.md`), set
       `MARKETING_VIDEO_URL` to that folder on the **web** service. Until
       then, the feature pages show a picture of each video.
@@ -531,21 +553,23 @@ nofollow`. The sign-in page, password reset and the app pages send
 
 ### 8.2 Check the site
 
-- [ ] Open `https://c-gate.app/` in a private window. You see the Home
+- [x] Open `https://c-gate.app/` in a private window. You see the Home
       page, not the sign-in page.
-- [ ] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
-      `/features/`, `/pricing/`, `/contact/` and `/privacy/`. Its last line is
+- [x] Open `https://c-gate.app/robots.txt`. It has `Allow` lines for
+      the public pages, for example `/features/`, `/pricing/`,
+      `/help-centre/`, `/contact/` and `/privacy/`. Its last line is
       `Sitemap: https://c-gate.app/sitemap.xml`.
-- [ ] Open `https://c-gate.app/sitemap.xml`. It names 9 pages. Each address
-      starts with `https://c-gate.app/`.
-- [ ] Look at the header of the sign-in page:
+- [x] Open `https://c-gate.app/sitemap.xml`. It names each public page
+      (31 on 27 December 2026). Each address starts with
+      `https://c-gate.app/`.
+- [x] Look at the header of the sign-in page:
 
   ```bash
   curl -s -D - -o /dev/null https://c-gate.app/accounts/login/ | grep -i x-robots-tag
   ```
 
   It shows `X-Robots-Tag: noindex`.
-- [ ] Do the same for `https://c-gate.app/pricing/`. It shows nothing.
+- [x] Do the same for `https://c-gate.app/pricing/`. It shows nothing.
 - [ ] Send the link `https://c-gate.app/` to yourself in a message app. The
       link preview shows the share picture.
 
@@ -560,9 +584,9 @@ is submitted. Keep `GOOGLE_SITE_VERIFICATION` on the Railway Web service:
 if the tag goes, Google takes the proof back. "Request indexing" and the
 weekly look at the Pages report are still yours.
 
-- [ ] Go to `search.google.com/search-console`. Sign in with the business
+- [x] Go to `search.google.com/search-console`. Sign in with the business
       Google account.
-- [ ] Prove that the site is yours. Do **A** or **B**.
+- [x] Prove that the site is yours. Do **A** or **B**.
 
   **A. By DNS (covers every address of c-gate.app):**
   - Select **Add property**, then **Domain**. Type `c-gate.app`.
@@ -578,21 +602,22 @@ weekly look at the Pages report are still yours.
     or give it to Claude to set. Wait for the deploy.
   - Select **Verify**. Keep the setting: if the tag goes, Google takes the
     proof back.
-- [ ] Go to **Sitemaps**. Type `https://c-gate.app/sitemap.xml`. Select
+- [x] Go to **Sitemaps**. Type `https://c-gate.app/sitemap.xml`. Select
       **Submit**.
 - [ ] Go to **URL inspection**. Type `https://c-gate.app/`. Select
       **Request indexing**.
 - [ ] Do the same for `https://c-gate.app/pricing/`, for the Features
       page (`/features/`; the old pages `/features/yard/`, `/features/manage/`
       and `/features/office/` send you there since 15 December 2026)
-      and for each search page (`/xero-for-livery-yards/`,
-      `/livery-yard-invoicing/`).
+      and for each search page in the sitemap (for example
+      `/xero-for-livery-yards/`, `/livery-yard-invoicing/` and
+      `/racing-yard-software/`).
 - [ ] Look at the **Pages** report each week for 4 weeks. Put the 4 dates
       in your calendar now.
 
-In the **Pages** report, Home, the 3 feature pages, the 2 search pages,
-Pricing, Contact and Privacy must move to **Indexed**. App pages can show as "Blocked by robots.txt" or "Excluded by
-'noindex' tag". That is correct.
+In the **Pages** report, each page in the sitemap must move to **Indexed**.
+App pages can show as "Blocked by robots.txt" or "Excluded by 'noindex'
+tag". That is correct.
 
 ### 8.4 Bing Webmaster Tools
 
@@ -617,8 +642,8 @@ read with 9 pages.
 - [ ] In Better Stack (or UptimeRobot), add an HTTP check on
       `https://c-gate.app/` every 5 minutes. Put it next to the `/_health/`
       check from 1.4.
-- [ ] Set the check to look for the words `Your yard, in one place` in the
-      page, not only for status 200. A broken page can still answer 200.
+- [ ] Set the check to look for the words `The horse CRM for your yard`
+      in the page, not only for status 200. A broken page can still answer 200.
       If you change the hero's heading, change these words too.
 
 ## When you are done
