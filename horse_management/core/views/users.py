@@ -121,6 +121,17 @@ def _in_another_yard(user):
     )
 
 
+def _is_platform_account(user, by):
+    """True if ``user`` is platform staff and ``by``, who edits them, is not.
+
+    A superuser reaches every yard (support login, the Django admin), so
+    an Administrator of one yard sets neither their password nor their
+    email address, which receives the password reset. Their role in the
+    yard, a lockout and a lost phone are still the yard's to help with.
+    """
+    return user.is_superuser and not by.is_superuser
+
+
 def _other_role_managers(user):
     return _managers_excluding([user.pk])
 
@@ -240,7 +251,17 @@ def user_update(request, pk):
         )
         return redirect('user_update', pk=target.pk)
 
-    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, account_locked=shared, initial={
+    platform_account = _is_platform_account(target, request.user)
+    if request.method == 'POST' and platform_account and 'set_password' in request.POST:
+        messages.error(
+            request,
+            "This person is EquiTab staff, so only they set their password. "
+            "They can use the password reset on the sign-in page.",
+        )
+        return redirect('user_update', pk=target.pk)
+    locked = shared or platform_account
+
+    form = UserUpdateForm(instance=target, can_grant_admin=is_admin, account_locked=locked, initial={
         'first_name': target.first_name,
         'last_name': target.last_name,
         'email': target.email,
@@ -269,7 +290,7 @@ def user_update(request, pk):
                 return redirect('app_settings')
 
         elif 'save_details' in request.POST:
-            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin, account_locked=shared)
+            form = UserUpdateForm(request.POST, instance=target, can_grant_admin=is_admin, account_locked=locked)
             if form.is_valid():
                 new_role = form.cleaned_data['role']
                 demoting = (
@@ -515,4 +536,5 @@ def user_update(request, pk):
         'can_reset_mfa': mfa.is_administrator(request.user) and not is_self,
         'history_entries': _user_history(target),
         'shared_account': shared,
+        'platform_account': platform_account,
     })

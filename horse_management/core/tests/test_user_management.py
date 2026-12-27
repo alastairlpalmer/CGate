@@ -297,3 +297,59 @@ class UserManagerLimitsTests(TestCase):
         self.client.login(username=self.admin.email, password=PW)
         self._details(self.viewer, administrator_role())
         self.assertEqual(UserRole.objects.get(user=self.viewer).role, administrator_role())
+
+
+class PlatformAccountTests(TestCase):
+    """Platform staff (a superuser) keep their own password and email."""
+
+    def setUp(self):
+        self.admin = make_admin()
+        self.root = assign_role(
+            User.objects.create_superuser("root@example.com", "root@example.com", PW), administrator_role())
+        self.url = reverse("user_update", args=[self.root.pk])
+        self.client.login(username=self.admin.email, password=PW)
+
+    def details(self, role):
+        return self.client.post(self.url, {
+            "save_details": "1", "first_name": "New", "last_name": "Name",
+            "email": "other@example.com", "role": role.pk,
+        })
+
+    def set_password(self, url):
+        return self.client.post(url, {
+            "set_password": "1", "password1": "new-password-77", "password2": "new-password-77"})
+
+    def test_an_administrator_cannot_set_their_password(self):
+        self.assertRedirects(self.set_password(self.url), self.url)
+        self.root.refresh_from_db()
+        self.assertTrue(self.root.check_password(PW))
+
+    def test_an_administrator_changes_their_role_but_not_their_email(self):
+        self.assertRedirects(self.details(viewer_role()), reverse("app_settings"))
+        self.root.refresh_from_db()
+        self.assertEqual((self.root.username, self.root.email, self.root.first_name),
+                         ("root@example.com", "root@example.com", ""))
+        self.assertEqual(UserRole.objects.get(user=self.root).role, viewer_role())
+
+    def test_the_page_says_why(self):
+        response = self.client.get(self.url)
+        self.assertContains(response, "This person is EquiTab staff")
+        self.assertNotContains(response, 'name="set_password"')
+        # Help with a lost phone or a lockout stays.
+        self.assertContains(response, "Sign Out Everywhere")
+
+    def test_other_accounts_are_as_before(self):
+        viewer = make_viewer()
+        url = reverse("user_update", args=[viewer.pk])
+        self.assertContains(self.client.get(url), 'name="set_password"')
+        self.set_password(url)
+        viewer.refresh_from_db()
+        self.assertTrue(viewer.check_password("new-password-77"))
+
+    def test_platform_staff_can_change_platform_staff(self):
+        self.client.force_login(self.root)
+        self.assertContains(self.client.get(self.url), 'name="set_password"')
+        second = assign_role(User.objects.create_superuser("second", "second@example.com", PW), viewer_role())
+        self.set_password(reverse("user_update", args=[second.pk]))
+        second.refresh_from_db()
+        self.assertTrue(second.check_password("new-password-77"))

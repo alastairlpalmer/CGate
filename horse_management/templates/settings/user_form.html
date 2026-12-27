@@ -83,6 +83,15 @@
         </div>
     </div>
     {% else %}
+    {% if platform_account %}
+    <!-- ── EquiTab staff: their password and email are theirs ── -->
+    <div class="card" data-testid="platform-account">
+        <div class="px-4 py-3">
+            <p class="text-sm font-medium text-charcoal">This person is EquiTab staff</p>
+            <p class="text-xs text-sage">Only they can change their name, email and password. For a new password, they use the password reset on the sign-in page.</p>
+        </div>
+    </div>
+    {% else %}
     <!-- ── Reset Password ── -->
     <div class="card">
         <div class="section-header">
@@ -111,6 +120,7 @@
         </form>
     </div>
 
+    {% endif %}
     <!-- ── Sign-in Security ── -->
     <div class="card">
         <div class="section-header">
