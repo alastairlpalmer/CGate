@@ -22,7 +22,7 @@ reproduction is worth more than a scanner report.
 
 ## What this application holds
 
-Yardway runs one livery business per deployment. It holds:
+One deployment serves many yards. It holds:
 
 | Data | Sensitivity |
 |---|---|
@@ -32,10 +32,25 @@ Yardway runs one livery business per deployment. It holds:
 | Vaccination and veterinary records | Operational |
 | Staff sign-in credentials | Account security |
 
-There is no multi-tenancy. One deployment serves one business, so there is
-no cross-customer isolation boundary to get wrong.
+Each yard's data is kept apart from every other yard's. That boundary is
+the most important one in the app (see "Separation of yards").
 
 ## Controls in place
+
+**Separation of yards**
+- Each yard row has the key of its yard. The yard comes from the signed-in
+  person's membership, never from what a browser sends
+  (`organisations/middleware.py`).
+- Each query on a yard model is for the current yard
+  (`organisations/managers.py`), and a save that links two yards is refused
+  (`organisations/guards.py`).
+- PostgreSQL can check the yard of each row again with row-level security
+  (`organisations/rls.py`), when `ORGANISATION_RLS` is on. The PostgreSQL
+  tests run with it on.
+- A person of two yards keeps one sign-in. A yard can change only their
+  role in that yard, not their password, name or email address.
+- A C-vet practice is for one yard. Only that yard sets it up, and it opens
+  only there (`cvet/access.py`, `practices_of_yard`).
 
 **Authentication and authorisation**
 - Sign-in accepts an email address or a username, case-insensitively

@@ -11,11 +11,14 @@ cannot get them wrong:
   URL or a form, so one practice can never reach another's notes.
 * **The link.** The practice sees the yard's horses only while its link
   to the yard is open (``horses_for``).
+* **The yard.** A practice is for one yard: the yard of its link, open or
+  closed. Another yard cannot set it up, join it or open it
+  (``practices_of_yard``, ``is_for_another_yard``).
 
 A yard login, an administrator included, is not a member of a practice.
 It passes none of these, by any route.
 
-A Vet login asks to join when the database has one practice: the first
+A Vet login asks to join when its yard has one practice: the first
 time it opens C-vet, it becomes a waiting member (``join_the_only_practice``).
 It reads nothing until a member of the practice approves it, on the
 People page (``approve``). The first member of a practice with no
@@ -32,13 +35,50 @@ from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
 from core.permissions import LEVEL_FULL, LEVEL_HIDDEN, access_map, feature_required, has_feature_access
+from organisations.context import all_organisations, current_organisation_id
+from organisations.fields import yard_or_default_id
+from organisations.models import DEFAULT_ORGANISATION_ID
 from organisations.people import members
 
 from .models import (
-    Bill, ClinicalFile, ClinicalNote, Client, ClientHorse, NoteLine, Practice, PracticeMember, PriceItem, Visit,
+    Bill, ClinicalFile, ClinicalNote, Client, ClientHorse, NoteLine, Practice, PracticeMember,
+    PracticeYardLink, PriceItem, Visit,
 )
 
 FEATURE = 'cvet'
+
+
+def practices_of_yard():
+    """The practices of the current yard, closed ones too.
+
+    ``Practice`` has no yard key, so the yard manager does not filter it:
+    code for a yard (the set-up page, Settings, a Vet login that joins)
+    starts here, never from ``Practice.objects``. The link gives the yard,
+    also after it is closed. A practice with no link is from before there
+    was more than one yard, so it is organisation 1's, as every row is.
+    """
+    yard = yard_or_default_id()
+    # Every yard's links: a practice of another yard must not look as if
+    # it had no link.
+    with all_organisations():
+        links = dict(PracticeYardLink.objects.values_list('practice_id', 'organisation_id'))
+    if yard == DEFAULT_ORGANISATION_ID:
+        return Practice.objects.exclude(pk__in=[pk for pk, of in links.items() if of != yard])
+    return Practice.objects.filter(pk__in=[pk for pk, of in links.items() if of == yard])
+
+
+def is_for_another_yard(practice):
+    """True if the practice's link, open or closed, is to a yard that is
+    not the current one."""
+    current = current_organisation_id()
+    if current is None:
+        return False
+    with all_organisations():
+        yard = (
+            PracticeYardLink.objects.filter(practice_id=practice.pk)
+            .values_list('organisation_id', flat=True).first()
+        )
+    return yard is not None and yard != current
 
 
 def membership_for(user):
@@ -115,14 +155,17 @@ def practice_for(user):
 
     Both halves are needed: the role (Full on ``cvet``) and the
     membership. A role alone names no practice; a membership alone can be
-    left behind when a role is taken away.
+    left behind when a role is taken away. The role is the one in the
+    current yard, so the practice must be that yard's too.
     """
     if not getattr(user, 'is_authenticated', False):
         return None
     if not has_feature_access(user, FEATURE, LEVEL_FULL):
         return None
     membership = membership_for(user)
-    return membership.practice if membership else None
+    if membership is None or is_for_another_yard(membership.practice):
+        return None
+    return membership.practice
 
 
 def is_vet_only(user):
@@ -161,8 +204,8 @@ def vet_logins():
 
 
 def only_practice():
-    """The practice, when the database has exactly one active practice."""
-    practices = list(Practice.objects.filter(is_active=True)[:2])
+    """The practice, when the yard has exactly one active practice."""
+    practices = list(practices_of_yard().filter(is_active=True)[:2])
     return practices[0] if len(practices) == 1 else None
 
 
@@ -170,7 +213,7 @@ def join_the_only_practice(user):
     """Put a Vet login in the practice as a waiting member, when there is
     no doubt which one.
 
-    With one practice in the database, the role names it, so the vet need
+    With one practice in the yard, the role names it, so the vet need
     not wait for the yard. But the yard's administrator gives the role,
     so the vet reads nothing until a member of the practice approves them
     (``approve``). Only the practice's first member is let in at once.
@@ -204,9 +247,14 @@ def join_the_only_practice(user):
 
 
 def open_link(practice):
-    """The practice's open link to the yard, or None."""
+    """The practice's open link to the current yard, or None."""
     link = getattr(practice, 'yard_link', None) if practice is not None else None
-    return link if link is not None and link.is_open else None
+    if link is None or not link.is_open:
+        return None
+    # The link is read from the practice, so the yard manager did not
+    # check it.
+    current = current_organisation_id()
+    return link if current is None or link.organisation_id == current else None
 
 
 def clients_for(practice):
