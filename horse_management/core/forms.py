@@ -2197,8 +2197,9 @@ class UserAccountForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.account_locked = account_locked
         if account_locked:
-            # A person of another yard too: their name and email are theirs
-            # (core/views/users.py, _in_another_yard). A disabled field keeps
+            # A person of another yard too, or platform staff: their name and
+            # email are theirs (core/views/users.py, _in_another_yard and
+            # _is_platform_account). A disabled field keeps
             # its first value, whatever the browser sends. It is not
             # required: a person with no first name still gets a new role.
             for name in ('first_name', 'last_name', 'email'):
@@ -2334,7 +2335,7 @@ class UserUpdateForm(UserAccountForm):
         data = self.cleaned_data
         user = self.instance
         if self.account_locked:
-            # A person of another yard too: this yard sets only their role.
+            # Their account is their own: this yard sets only their role.
             set_role(user, data['role'])
             return user
         # Keep the sign-in identifier in step when the username is the email
