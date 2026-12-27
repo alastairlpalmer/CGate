@@ -37,7 +37,7 @@ class BoardError(Exception):
 def board_days(day):
     return list(
         LotDay.objects.filter(date=day)
-        .select_related('lot', 'work_type', 'confirmed_by')
+        .select_related('lot', 'work_type', 'venue', 'confirmed_by')
         .order_by('lot__position', 'lot__name')
     )
 
@@ -162,14 +162,23 @@ def _row(lot_day, horse_id, position, user, defaults=None, **values):
     )
 
 
-def _rows_from_members(lot_day, on_board, taken, user):
+def _rows_from_members(lot_days, on_board, taken, user):
+    """A row for each standing member of the lots who can go on the board and
+    is not in ``taken``, which gets them. Two queries for all the lots."""
+    horses = {lot_day.lot_id: [] for lot_day in lot_days}
+    for lot_id, horse_id in (
+        LotMember.objects.filter(lot_id__in=horses).order_by('position', 'pk').values_list('lot_id', 'horse_id')
+    ):
+        horses[lot_id].append(horse_id)
+    defaults = horse_defaults([horse_id for ids in horses.values() for horse_id in ids])
     rows = []
-    members = list(LotMember.objects.filter(lot_id=lot_day.lot_id).order_by('position', 'pk'))
-    defaults = horse_defaults([m.horse_id for m in members])
-    for member in members:
-        if member.horse_id in on_board and member.horse_id not in taken:
-            rows.append(_row(lot_day, member.horse_id, len(rows), user, defaults))
-            taken.add(member.horse_id)
+    for lot_day in lot_days:
+        position = 0
+        for horse_id in horses[lot_day.lot_id]:
+            if horse_id in on_board and horse_id not in taken:
+                rows.append(_row(lot_day, horse_id, position, user, defaults))
+                taken.add(horse_id)
+                position += 1
     return rows
 
 
@@ -181,7 +190,7 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
     by_lot = {ld.lot_id: ld for ld in lot_days}
     rows, taken, copied_lots, skipped = [], set(), set(), set()
     sources = (
-        LotDay.objects.filter(date=copy_from).select_related('work_type')
+        LotDay.objects.filter(date=copy_from).select_related('work_type', 'venue')
         .prefetch_related(Prefetch('activities', queryset=Activity.objects.select_related('work_type')))
     )
     for source in sources:
@@ -194,7 +203,7 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
         # started with (its usual work), so no new row uses it or its price.
         if source.work_type.is_active:
             target.work_type = source.work_type
-        target.venue_id = source.venue_id
+        target.venue = source.venue
         target.start_time = source.start_time
         target.notes = source.notes
         if save:
@@ -220,15 +229,14 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
             position += 1
     # A lot made since the last board starts from its standing members.
     placed = {horse_id for _, horse_id in taken}
-    for lot_day in lot_days:
-        if lot_day.lot_id not in copied_lots:
-            rows += _rows_from_members(lot_day, on_board, placed, user)
+    new_lots = [lot_day for lot_day in lot_days if lot_day.lot_id not in copied_lots]
+    if new_lots:
+        rows += _rows_from_members(new_lots, on_board, placed, user)
     # A horse that was in a lot that is not copied (a one-day lot, or one
     # archived since) goes into its standing lot.
     if skipped - placed:
-        for lot_day in lot_days:
-            if lot_day.lot_id in copied_lots:
-                rows += _rows_from_members(lot_day, set(on_board) & (skipped - placed), placed, user)
+        copied = [lot_day for lot_day in lot_days if lot_day.lot_id in copied_lots]
+        rows += _rows_from_members(copied, set(on_board) & (skipped - placed), placed, user)
     return rows
 
 
@@ -292,10 +300,7 @@ def _start_rows(lot_days, plan, user, *, on_board=None, save=True):
         # a date with only such rows has no lot day, and can still be started.
         on_board = set(on_board) - horses_on_board(lot_days[0].date)
     if plan.source in ('lots', 'week_plan'):
-        rows, taken = [], set()
-        for lot_day in lot_days:
-            rows += _rows_from_members(lot_day, on_board, taken, user)
-        return rows
+        return _rows_from_members(lot_days, on_board, set(), user)
     if plan.source == 'copy':
         return _rows_from_copy(lot_days, plan.copy_from, on_board, user, save=save)
     return []
@@ -397,7 +402,7 @@ def add_lot_to_board(lot, day, *, user):
         },
     )
     if created:
-        rows = _rows_from_members(lot_day, on_board_horse_ids(), horses_on_board(day), user)
+        rows = _rows_from_members([lot_day], on_board_horse_ids(), horses_on_board(day), user)
         if rows:
             bulk_create_with_history(rows, Activity, default_user=user)
     return lot_day
