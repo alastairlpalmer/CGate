@@ -2,7 +2,7 @@
 // Keep what was typed when the sign-in ends during a save (js/drafts.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { collect, keepable, decide, INTERRUPT_MS, OFFER_MS } = require('../drafts.js');
+const { collect, keepable, isPost, decide, INTERRUPT_MS, OFFER_MS } = require('../drafts.js');
 
 const field = (name, value, type = 'text', extra = {}) => ({ name, value, type, tagName: 'INPUT', ...extra });
 
@@ -42,4 +42,11 @@ test('decide: after sign-in an interrupted copy is offered, for two hours', () =
 test('decide: a copy that was not interrupted means the save went through', () => {
     assert.equal(decide({ time: 1, interrupted: false }, 2, false), 'drop');
     assert.equal(decide(null, 2, false), 'drop');
+});
+
+test('isPost: a box with the name "method" does not hide the method of the form', () => {
+    const form = (method, box) => ({ method: box, getAttribute: (name) => (name === 'method' ? method : null) });
+    assert.equal(isPost(form('post', { tagName: 'SELECT', name: 'method' })), true);
+    assert.equal(isPost(form('POST', 'post')), true);
+    assert.equal(isPost(form(null, 'get')), false);
 });
