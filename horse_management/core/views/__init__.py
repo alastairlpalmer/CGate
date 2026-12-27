@@ -108,7 +108,6 @@ from .owners import (  # noqa: F401
 from .owner_picture import owner_picture  # noqa: F401
 from .placements import (  # noqa: F401
     PlacementCreateView,
-    PlacementListView,
     PlacementUpdateView,
     placement_delete,
 )

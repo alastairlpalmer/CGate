@@ -5,13 +5,13 @@ Placement views — CRUD and list.
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.views.generic import CreateView, ListView, UpdateView
+from django.views.generic import CreateView, UpdateView
 
 from ..forms import PlacementForm
 from ._next import safe_next
 from ._popup import PopupFormMixin
-from ..permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required
-from ..models import Location, Owner, Placement
+from ..permissions import FeatureAccessMixin, feature_required
+from ..models import Placement
 from ..services import PlacementService
 
 
@@ -49,47 +49,6 @@ def movement_history(request, default_status='active'):
         placements = placements.filter(owner_id=owner)
 
     return placements.order_by('-start_date')[:50], status
-
-
-class PlacementListView(FeatureAccessMixin, ListView):
-    feature = 'locations'
-    access_level = LEVEL_VIEW
-    model = Placement
-    template_name = 'placements/placement_list.html'
-    context_object_name = 'placements'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = Placement.objects.select_related(
-            'horse', 'owner', 'location', 'rate_type'
-        )
-
-        # Status filter
-        status = self.request.GET.get('status', 'active')
-        if status == 'active':
-            queryset = queryset.filter(end_date__isnull=True)
-        elif status == 'ended':
-            queryset = queryset.filter(end_date__isnull=False)
-        # 'all' = no end_date filter
-
-        # Location filter
-        location = self.request.GET.get('location')
-        if location and location.isdigit():
-            queryset = queryset.filter(location_id=location)
-
-        # Owner filter
-        owner = self.request.GET.get('owner')
-        if owner and owner.isdigit():
-            queryset = queryset.filter(owner_id=owner)
-
-        return queryset.order_by('-start_date')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['current_status'] = self.request.GET.get('status', 'active')
-        context['locations'] = Location.objects.active().order_by('site', 'name')
-        context['owners'] = Owner.objects.all()
-        return context
 
 
 class _PlacementFormViewMixin:

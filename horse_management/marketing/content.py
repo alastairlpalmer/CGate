@@ -682,7 +682,7 @@ VIDEOS = [
              'on the owner\'s bill.',
      'shows': ['horses', 'invoicing']},
     # "soon": the features are not out, so the pages show a still under a
-    # sand tint with "Coming very soon", not the film (_soon_still.html).
+    # sand tint with "Coming very soon", not the film.
     {'key': 'training', 'area': 'manage', 'title': 'Training and Breeding', 'soon': True,
      'line': 'Plan each horse\'s work, lot by lot, and see the week at a glance. Keep every mare, covering and foal '
              'in one place.',
