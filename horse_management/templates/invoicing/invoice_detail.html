@@ -404,7 +404,7 @@
                     <p class="text-sm text-sage"><span class="line-through">{{ payment.amount|gbp }} &middot; {{ payment.get_method_display }} &middot; {{ payment.date|date:"j M Y" }}</span> <span class="badge-neutral">Voided</span></p>
                     <p class="text-xs text-sage mt-0.5">{{ payment.void_reason }} &middot; {{ payment.voided_by.email|default:payment.voided_by.username|default:"System" }}, {{ payment.voided_at|date:"j M Y, H:i" }}</p>
                 </div>
-                {% if feature_access.invoices.full %}
+                {% if feature_access.invoices.full and invoice.status != 'cancelled' %}
                 <form method="post" action="{% url 'payment_unvoid' payment.pk %}" class="shrink-0">
                     {% csrf_token %}
                     <button type="submit" class="btn-ghost btn-xs">Restore</button>

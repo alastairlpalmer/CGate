@@ -213,6 +213,20 @@ class PaymentViewTests(TestCase):
         self.client.post(reverse("payment_unvoid", args=[voided.pk]))
         self.assertTrue(Payment.all_objects.get(pk=voided.pk).is_voided)
 
+    def test_unvoid_refuses_a_cancelled_invoice(self):
+        """A payment cannot be recorded on a cancelled invoice, so a voided
+        one cannot come back to it: the statement would not show the money."""
+        payment = Payment.objects.create(
+            invoice=self.invoice, date=date(2026, 7, 1), amount=Decimal("50.00")
+        )
+        payment.void(self.staff, "Mistake")
+        Invoice.objects.filter(pk=self.invoice.pk).update(status=Invoice.Status.CANCELLED)
+        self.client.force_login(self.staff)
+        restore = reverse("payment_unvoid", args=[payment.pk])
+        self.assertNotContains(self.client.get(reverse("invoice_detail", args=[self.invoice.pk])), restore)
+        self.client.post(restore)
+        self.assertTrue(Payment.all_objects.get(pk=payment.pk).is_voided)
+
     def test_voided_payments_leave_list_balances_alone(self):
         payment = Payment.objects.create(
             invoice=self.invoice, date=date(2026, 7, 1), amount=Decimal("150.00")

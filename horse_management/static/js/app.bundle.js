@@ -1258,6 +1258,12 @@
         } catch (err) { return ''; }
     }
 
+    // Read the attribute: a box with the name "method" (Record payment) hides
+    // the form's own property.
+    function isPost(form) {
+        return (form.getAttribute('method') || '').toLowerCase() === 'post';
+    }
+
     function collect(elements) {
         var fields = [];
         for (var i = 0; i < elements.length; i++) {
@@ -1296,7 +1302,7 @@
         return 'drop';
     }
 
-    var api = { collect: collect, keepable: keepable, decide: decide, pathOf: pathOf,
+    var api = { collect: collect, keepable: keepable, decide: decide, pathOf: pathOf, isPost: isPost,
                 INTERRUPT_MS: INTERRUPT_MS, OFFER_MS: OFFER_MS };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
     if (!root.document) { return; }
@@ -1315,7 +1321,7 @@
 
     doc.addEventListener('submit', function (e) {
         var form = e.target;
-        if (!form || !form.elements || (form.method || '').toLowerCase() !== 'post') { return; }
+        if (!form || !form.elements || !isPost(form)) { return; }
         if (form.hasAttribute('data-no-draft')) { return; }
         var action = pathOf(form.getAttribute('hx-post') || form.getAttribute('action') || root.location.href, root.location.href);
         if (!keepable(form.elements, action)) { return; }

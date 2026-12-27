@@ -925,6 +925,9 @@ def payment_unvoid(request, pk):
         Payment.all_objects.select_related('invoice').filter(voided_at__isnull=False), pk=pk,
     )
     invoice = payment.invoice
+    if invoice.status == Invoice.Status.CANCELLED:
+        messages.error(request, "Payments cannot be recorded against a cancelled invoice.")
+        return redirect('invoice_detail', pk=invoice.pk)
     if payment.amount > invoice.balance_due:
         messages.error(
             request,
