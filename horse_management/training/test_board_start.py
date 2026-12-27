@@ -8,7 +8,9 @@ compared with the board that Start then makes for it.
 
 from datetime import time, timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -125,12 +127,54 @@ class PreviewIsWhatStartMakesTests(Base):
         self.assertFalse(board.start_board(self.today, user=self.user, source='week_plan').created)
 
     def test_the_queries_do_not_grow_with_the_horses(self):
-        # 10: one is the horses already on the board in no lot (planner phase 3).
-        with self.assertNumQueries(10):
+        # 8: one is the horses already on the board in no lot (planner phase 3).
+        with self.assertNumQueries(8):
             board.preview_board(self.today, 'lots')
         services.add_to_lot(self.second, [Horse.objects.create(name=f'Horse {i}') for i in range(25)])
-        with self.assertNumQueries(10):
+        with self.assertNumQueries(8):
             board.preview_board(self.today, 'lots')
+
+    def add_lots(self, count):
+        for number in range(count):
+            lot = Lot.objects.create(name=f'Extra {number}', usual_work_type=self.canter, position=5 + number)
+            services.add_to_lot(lot, [Horse.objects.create(name=f'Extra {number}.{i}') for i in range(2)])
+
+    def test_the_queries_do_not_grow_with_the_lots(self):
+        self.add_lots(8)
+        with self.assertNumQueries(8):
+            preview = board.preview_board(self.today, 'lots')
+        self.assertEqual([len(lot_day.rows) for lot_day in preview.lot_days], [2, 1] + [2] * 8)
+
+    def test_new_lots_on_a_copied_board_do_not_add_queries(self):
+        board.start_board(self.today - timedelta(days=1), user=self.user, source='lots')
+        self.add_lots(1)
+        with CaptureQueriesContext(connection) as one:
+            board.preview_board(self.today, 'copy')
+        Lot.objects.filter(name__startswith='Extra').update(name='First extra')
+        self.add_lots(8)
+        with self.assertNumQueries(len(one)):
+            board.preview_board(self.today, 'copy')
+
+    def test_the_page_of_a_copied_board_does_not_read_each_venue(self):
+        yesterday = self.today - timedelta(days=1)
+        board.start_board(yesterday, user=self.user, source='lots')
+        self.page(self.today, source='copy')
+        with CaptureQueriesContext(connection) as none:
+            self.page(self.today, source='copy')
+        LotDay.objects.filter(date=yesterday).update(venue=self.gallop)
+        with self.assertNumQueries(len(none)):
+            response = self.page(self.today, source='copy')
+        self.assertContains(response, 'Woodchip gallop')
+
+    def test_the_page_of_a_started_board_does_not_read_each_venue(self):
+        board.start_board(self.today, user=self.user, source='lots')
+        self.page()
+        with CaptureQueriesContext(connection) as none:
+            self.page()
+        LotDay.objects.filter(date=self.today).update(venue=self.gallop)
+        with self.assertNumQueries(len(none)):
+            response = self.page()
+        self.assertContains(response, 'Woodchip gallop')
 
 
 class StartCardTests(Base):
