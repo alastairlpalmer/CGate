@@ -17,6 +17,7 @@ that one test does not change what another test counts:
 | 14, 15 | visit_vaccinations |
 | 16, 17 | worming_egg_count |
 | 18 to 21 | visit_photos |
+| 30, 31 | departure (it sets their expected departure to today, then they leave) |
 | the first mare | record_tiles (it reads the tiles and records nothing) |
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 | none | push_settings (it changes only the notification choices and devices of the administrator) |

@@ -58,6 +58,7 @@ the app gave no answer of 500.
 | `locations_filters` | The Locations page: the top bar, All sites (the map moves to the site of a row), the Fields, Barns, All filter in the list, in Cards and on the phone, the site menu and Usage. Map tiles are a stand-in. | 24 |
 | `horse_popup` | A horse's record in the pop-up over the Locations page: the title, the foot, the address does not change, the arrows and the → key through three horses, Close, an action in the same sheet, Back on a phone. It puts three horses in a field of its own on the map. | 45 |
 | `invoice_livery_banner` | The invoice list's Livery check warning and the count on its button, which load after the list. | 4 |
+| `departure` | A departure from the page of a horse: the form does not cover the name, the stay or the pedigree, and the horse goes off the Needs action list at once. | 20 |
 
 Each test runs its steps one time at phone size and one time at computer
 size.

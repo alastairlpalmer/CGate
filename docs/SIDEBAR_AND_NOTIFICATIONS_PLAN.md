@@ -91,7 +91,7 @@ There are 5 packages. Each one is a separate pull request, so each one is small 
 
 | Category | Source | When |
 |---|---|---|
-| Needs action | `core/dashboard/attention.py` (the same list as today). | A scheduled task runs each hour. Also, when a user opens the panel, a sync runs if the last one is older than 5 minutes. When an item is done, its notification closes by itself. |
+| Needs action | `core/dashboard/attention.py` (the same list as today). | A scheduled task runs each hour. Also, a sync runs each time a user opens the panel (before 27 December 2026: only if the last one was older than 5 minutes, so a job that was done stayed on the list). When an item is done, its notification closes by itself. |
 | Horse movements | `PlacementService.move_horse`, new arrival, `confirm_departure`. | At the time of the change. |
 | Money | `Invoice.mark_as_paid`, the overdue-invoice task, Xero sync failure. | At the time of the change. |
 
