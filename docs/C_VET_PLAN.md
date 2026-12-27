@@ -239,6 +239,8 @@ The ownership seam. It has no new screen. It is the set of rules that every late
 
 Tests: `cvet/tests_ownership.py`, 30 pass.
 
+- **One yard for each practice.** The practice's link, open or closed, says which yard it is for. The set-up page, Settings, and a Vet login that joins use only the practices of their own yard (`cvet.access.practices_of_yard`), and a practice opens only in that yard. A yard cannot take a working member of another yard's practice. A practice with no link is the first yard's. Tests: `cvet/tests_yards.py`.
+
 ### What the rule does not reach
 
 - **The database and the backups.** A person with access to the server reads every table. The off-site backups hold the clinical notes. This is the same as for every hosted practice system: the host can read the data. It must be in the agreement between the yard and the practice.

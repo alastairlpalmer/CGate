@@ -13,7 +13,8 @@ to pay). With these, an administrator needs the Django admin for nothing
 before the first visit.
 
 The page holds set-up records only: the practice's details, its link, its
-logins. It reads no clinical note, price or bill, so the rule of
+logins. They are those of the administrator's own yard
+(``access.practices_of_yard``). It reads no clinical note, price or bill, so the rule of
 docs/C_VET_PLAN.md, section 3 stays whole: the administrator decides
 who works for the practice and does not read what they write.
 """
@@ -29,8 +30,10 @@ from django.utils import timezone
 
 from core.permissions import feature_required
 
-from .access import cvet_enabled, new_member, vet_logins
+from .access import cvet_enabled, new_member, practices_of_yard, vet_logins
 from billing.models import ServiceProvider
+from organisations.fields import yard_or_default_id
+from organisations.models import DEFAULT_ORGANISATION_ID
 
 from .models import Practice, PracticeMember, PracticeYardLink
 from .starter_prices import add_starter_prices
@@ -135,6 +138,20 @@ class SetupForm(forms.Form):
             raise forms.ValidationError('There is a practice with this name already. Use a different name.')
         return name
 
+    def clean_logins(self):
+        logins = self.cleaned_data['logins']
+        # One login, one practice. A yard must not take a working member
+        # out of the practice of another yard.
+        elsewhere = (
+            PracticeMember.objects.filter(user__in=logins, is_active=True)
+            .exclude(practice__in=practices_of_yard()).select_related('user')
+        )
+        names = ', '.join(login_label(member.user) for member in elsewhere)
+        if names:
+            raise forms.ValidationError(
+                f'{names} works for another practice. Untick this login, or use a different one.')
+        return logins
+
 
 def members_by_user(logins):
     return {
@@ -146,19 +163,19 @@ def members_by_user(logins):
 def can_open(user, member, practices):
     """True if this Vet login gets into C-vet: the test the gate makes.
 
-    ``practices`` is the active practices (two at most are needed). A
-    login with no membership row joins the practice when there is one.
+    ``practices`` is the active practices of the yard. A login with no
+    membership row joins the practice when there is one.
     """
     if member is None:
         return len(practices) == 1
-    return member.is_active and member.practice.is_active and member.is_approved
+    return member.is_active and member.practice in practices and member.is_approved
 
 
 def status():
     """What the yard's Settings page shows about C-vet. None when it is off."""
     if not settings.CVET_ENABLED:
         return None
-    practices = list(Practice.objects.filter(is_active=True)[:2])
+    practices = list(practices_of_yard().filter(is_active=True))
     logins = list(vet_logins())
     members = members_by_user(logins)
     practice = practices[0] if len(practices) == 1 else None
@@ -185,7 +202,7 @@ def login_gap(user):
         return False
     if not vet_logins().filter(pk=user.pk).exists():
         return False
-    practices = list(Practice.objects.filter(is_active=True)[:2])
+    practices = list(practices_of_yard().filter(is_active=True))
     return not can_open(user, members_by_user([user]).get(user.pk), practices)
 
 
@@ -234,9 +251,13 @@ def save(form, practice):
     agreement = {name: data[name] for name in SetupForm.LINK_FIELDS}
     link = PracticeYardLink.objects.filter(practice=practice).first()
     if link is None:
-        # No link and none asked for: there is no agreement to keep yet.
         if data['link_open']:
             PracticeYardLink.objects.create(practice=practice, **agreement)
+        elif yard_or_default_id() != DEFAULT_ORGANISATION_ID:
+            # A closed link: it says which yard the practice is for.
+            PracticeYardLink.objects.create(practice=practice, ended_on=today, **agreement)
+        # Else no link and none asked for: there is no agreement to keep
+        # yet, and a practice with no link is organisation 1's.
     else:
         changed = [name for name, value in agreement.items() if getattr(link, name) != value]
         for name in changed:
@@ -285,7 +306,7 @@ def save(form, practice):
 @feature_required('users')
 def setup(request):
     """The set-up page. For a login with Full on Users & Roles."""
-    practices = list(Practice.objects.filter(is_active=True)[:2])
+    practices = list(practices_of_yard().filter(is_active=True)[:2])
     context = {'test_mode': settings.CVET_TEST_MODE, 'address': f'{request.get_host()}/c-vet/'}
     if len(practices) > 1:
         # More than one practice: a login must be put in the right one by
