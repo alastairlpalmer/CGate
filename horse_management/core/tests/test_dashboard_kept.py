@@ -10,7 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Horse, Location, Owner, Placement, RateType
+from core.models import AttentionDismissal, Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin
 from health.models import Vaccination, VaccinationType
 
@@ -78,6 +78,36 @@ class DashboardKeptTests(TestCase):
         Vaccination.objects.filter(pk=vaccination.pk).update(next_due_date=self.today + timedelta(days=300))
         self.client.post(reverse('setup_checklist_hide'))
         self.assertEqual(self.needs(self.load()[0]), [])
+
+    def test_one_site_shows_its_own_part_of_the_list(self):
+        self.vaccination(-3)
+        other = Horse.objects.create(name='Other Horse')
+        Placement.objects.create(
+            horse=other, owner=Owner.objects.get(), rate_type=RateType.objects.get(),
+            location=Location.objects.create(name='Long', site='Colgate', capacity=8),
+            start_date=self.today - timedelta(days=100),
+        )
+        late = Vaccination.objects.create(
+            horse=other, vaccination_type=self.flu,
+            date_given=self.today - timedelta(days=300), next_due_date=self.today - timedelta(days=9),
+        )
+        self.load()
+        for site, titles, dismissed in (
+            ('Somerford', ['Kept Horse'], 0), ('Colgate', ['Other Horse'], 0), ('', ['Other Horse', 'Kept Horse'], 0),
+        ):
+            response = self.client.get(reverse('dashboard'), {'site': site})
+            self.assertEqual((self.needs(response), response.context['dismissed_count']), (titles, dismissed))
+            action = next(tile for tile in response.context['metrics'] if tile['key'] == 'action')
+            self.assertEqual(action['value'], 2)
+
+        # A dismissed job is counted on its own site only.
+        item = next(row for row in response.context['rows'] if row.title == 'Other Horse').items[0]
+        AttentionDismissal.objects.create(key=item.key, due=late.next_due_date.isoformat())
+        for site, titles, dismissed in (
+            ('Somerford', ['Kept Horse'], 0), ('Colgate', [], 1), ('', ['Kept Horse'], 1),
+        ):
+            response = self.client.get(reverse('dashboard'), {'site': site})
+            self.assertEqual((self.needs(response), response.context['dismissed_count']), (titles, dismissed))
 
     @override_settings(DASHBOARD_KEEP_SECONDS=0)
     def test_not_kept_without_a_shared_cache(self):

@@ -3,8 +3,9 @@
 ``attention.collect`` asks about 30 queries of the database: every kind of
 record that can need doing. The Dashboard asks for it on each open, and
 going back to the Dashboard from another page opens it again. So the list
-is kept in the cache, for a person, a site and a day, and used again until
-something in the yard changes.
+is kept in the cache, for a person and a day, and used again until
+something in the yard changes. It is the list of the whole yard:
+``attention.at_site`` takes one site from it.
 
 "Something changes" is the yard's *version*, a value in the cache that a
 change gives a new value:
@@ -56,22 +57,23 @@ def _versions(organisation_id):
     return found.get(_version_key(organisation_id), ''), found.get(_version_key(None), '')
 
 
-def collect(user, *, site, today, horizon_days):
-    """``attention.collect`` for the Dashboard, kept while nothing changes."""
+def collect(user, *, today, horizon_days):
+    """``attention.collect`` of the whole yard for the Dashboard, kept while
+    nothing changes."""
     from organisations.context import current_organisation_id
 
     from . import attention
 
     seconds = keep_seconds()
     if not seconds:
-        return attention.collect(user, site=site, today=today, horizon_days=horizon_days)
+        return attention.collect(user, today=today, horizon_days=horizon_days)
     organisation_id = current_organisation_id()
-    key = 'dashboard-attention:{}:{}:{}:{}:{}:{}:{}'.format(
-        organisation_id, *_versions(organisation_id), user.pk, site, today.isoformat(), horizon_days,
+    key = 'dashboard-attention:{}:{}:{}:{}:{}:{}'.format(
+        organisation_id, *_versions(organisation_id), user.pk, today.isoformat(), horizon_days,
     )
     items = cache.get(key)
     if items is None:
-        items = attention.collect(user, site=site, today=today, horizon_days=horizon_days)
+        items = attention.collect(user, today=today, horizon_days=horizon_days)
         cache.set(key, items, seconds)
     return items
 

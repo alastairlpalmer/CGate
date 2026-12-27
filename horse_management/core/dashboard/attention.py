@@ -490,12 +490,13 @@ def _breeding(ctx):
     """
     from health.models import BreedingRecord
 
-    records = BreedingRecord.objects.filter(
+    records = list(BreedingRecord.objects.filter(
         status__in=BreedingRecord.ACTIVE_STATUSES, mare__is_active=True,
-    ).select_related('mare')
+    ).select_related('mare'))
     health_full = ctx.can('health', LEVEL_FULL)
     breeding_full = ctx.can('breeding', LEVEL_FULL)
     include_ehv = ctx.can('health')
+    ehv_given = None  # read once for every mare, when the first dose is due
     items = []
     for record in records:
         mare = record.mare
@@ -528,7 +529,9 @@ def _breeding(ctx):
             for month, due in sorted(record.ehv_vaccination_dates.items()):
                 if due - timedelta(days=14) <= ctx.today <= due + timedelta(days=7):
                     if done is None:
-                        done = record.ehv_months_done()
+                        if ehv_given is None:
+                            ehv_given = BreedingRecord.ehv_dates_given(records)
+                        done = record.ehv_months_done(ehv_given.get(record.mare_id, ()))
                     if month in done:
                         continue
                     actions = []
@@ -1187,9 +1190,17 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
             continue
         items.extend(collector(ctx))
     if site:
-        items = [item for item in items if not item.site or item.site == site]
+        items = at_site(items, site)
     items.sort(key=lambda item: item.sort_key)
     return items
+
+
+def at_site(items, site):
+    """The items of one site, in the same order: those standing on that
+    site plus those with no site. ``site=""`` is all sites: every item."""
+    if not site:
+        return items
+    return [item for item in items if not item.site or item.site == site]
 
 
 def is_inbox(item, today):

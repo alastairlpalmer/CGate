@@ -1263,24 +1263,38 @@ class BreedingRecord(AddedBy):
     EHV_EARLY_DAYS = 21
     EHV_LATE_DAYS = 7
 
-    def ehv_months_done(self):
+    @classmethod
+    def ehv_dates_given(cls, records):
+        """``{mare_id: [date, ...]}``: the EHV doses recorded on the mares of
+        ``records`` that can count for their months. One query."""
+        windows = [dates for dates in (record.ehv_vaccination_dates for record in records) if dates]
+        if not windows:
+            return {}
+        given = {}
+        for mare_id, day in Vaccination.objects.filter(
+            horse_id__in={record.mare_id for record in records},
+            vaccination_type__name__icontains='EHV',
+            date_given__gte=min(min(dates.values()) for dates in windows) - timedelta(days=cls.EHV_EARLY_DAYS),
+            date_given__lte=max(max(dates.values()) for dates in windows) + timedelta(days=cls.EHV_LATE_DAYS),
+        ).order_by().values_list('horse_id', 'date_given'):
+            given.setdefault(mare_id, []).append(day)
+        return given
+
+    def ehv_months_done(self, given=None):
         """Months (5, 7, 9) whose EHV dose is already recorded on the mare.
 
         A Vaccination whose type name contains "EHV", given in that month's
         window. Without this, the dashboard row (and the owner email) for a
         dose stayed until 7 days after its due date, even once recorded.
+
+        ``given``: this mare's dates from ``ehv_dates_given``, for a caller
+        with many mares. Without it, one query.
         """
         dates = self.ehv_vaccination_dates
         if not dates:
             return set()
-        given = list(
-            Vaccination.objects.filter(
-                horse_id=self.mare_id,
-                vaccination_type__name__icontains='EHV',
-                date_given__gte=min(dates.values()) - timedelta(days=self.EHV_EARLY_DAYS),
-                date_given__lte=max(dates.values()) + timedelta(days=self.EHV_LATE_DAYS),
-            ).values_list('date_given', flat=True)
-        )
+        if given is None:
+            given = self.ehv_dates_given([self]).get(self.mare_id, ())
         return {
             month for month, due in dates.items()
             if any(
