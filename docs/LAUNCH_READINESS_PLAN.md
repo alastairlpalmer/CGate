@@ -1,10 +1,30 @@
 # Launch readiness: check and plan
 
-This document compares Yardway with a launch requirements list of about 150 items (169 checks after splitting some items).
+This document compares EquiTab with a launch requirements list of about 150 items (169 checks after splitting some items).
 It gives each item a status, the evidence in the code, and the next action.
 Then it puts the actions in order as an implementation plan.
 
 Date of check: 19 October 2026. Branch checked: `main` at `4b179b5`.
+
+## Update: 27 December 2026
+
+The check below is a record of 19 October 2026. Its counts and its tables
+are not changed. These lines are now out of date:
+
+| Section | Then | Now |
+|---|---|---|
+| The one decision, 1, 2 | One deployment for one yard | One deployment serves many yards, since December 2026. See [`MULTI_YARD_GO_LIVE.md`](MULTI_YARD_GO_LIVE.md) and "Separation of yards" in [`SECURITY.md`](../SECURITY.md). |
+| 1, 12 | No support login | Built, with an audit record: `MULTI_YARD_GO_LIVE.md`, part 4. |
+| 2 | Backups are off until set up | The nightly backup runs and shows **Success** each night. |
+| 2 | The restore log is empty | A restore test passed on 9 September 2026 (`BACKUP_RESTORE.md`, test log). Repeat it each quarter. |
+| 3 | Secret scanning to turn on | Secret scanning and push protection are on. |
+| 5 | The app runs on Vercel and Railway | Railway serves the live site. |
+| 5 | The domain is not set up | `c-gate.app` is live, with HTTPS. |
+| 4, 9, 10 | No card payments | Owners can pay an invoice by card through Stripe Checkout, when the yard connects Stripe. Card numbers never touch EquiTab. Billing of the yards themselves is not built. |
+| 8 | About 1,490 tests | About 7,000 Python tests, on SQLite and on PostgreSQL. |
+| 8 | 11 browser tests | 21 browser test files (`horse_management/e2e/tests/`). |
+| 8 | No skip link | Built (`templates/base.html`). |
+| 11 | No AI features | The passport scan on Add horse sends a photo to an AI service. It is off until a yard switches it on. See [`PASSPORT_SCAN.md`](PASSPORT_SCAN.md). The points in section 11 now apply to it. |
 
 ## How to read this document
 
@@ -14,7 +34,7 @@ Date of check: 19 October 2026. Branch checked: `main` at `4b179b5`.
 | 🟡 Partial | Some of it is done. The gap is given. |
 | ❌ Missing | The code does not do this. |
 | ⚙️ Dashboard | No code is needed. A person must set it up in a provider dashboard. Most of these are in [`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md). |
-| ➖ N/A | The item does not apply to Yardway now. The reason is given. |
+| ➖ N/A | The item does not apply to EquiTab now. The reason is given. |
 
 The **Phase** column tells you when to do the work. See [Implementation plan](#implementation-plan).
 
@@ -22,7 +42,7 @@ The **Phase** column tells you when to do the work. See [Implementation plan](#i
 |---|---|
 | **P0** | This week. Small fixes and one bug. |
 | **P1** | Before the first paying yard. |
-| **P2** | Before Yardway is sold to more than one yard (SaaS). |
+| **P2** | Before EquiTab is sold to more than one yard (SaaS). |
 | **P3** | Only when an enterprise buyer asks for it. |
 
 All code paths are relative to `horse_management/`.
@@ -31,7 +51,7 @@ All code paths are relative to `horse_management/`.
 
 ## The one decision that changes this plan
 
-Today Yardway is **single-tenant**: one deployment serves one yard
+Today EquiTab is **single-tenant**: one deployment serves one yard
 (`SECURITY.md`, "There is no multi-tenancy"). The business plan
 (`docs/market/uk-market-sizing.md`) is to sell it as **SaaS to many yards**.
 
@@ -184,7 +204,7 @@ These are small. Do them before anything else.
 | SOC 2 | ❌ | None | Not needed for UK livery yards. Revisit only for an enterprise buyer. | P3 |
 | HIPAA | ➖ | Horse health records only; no human patient data | None. | — |
 | BAA with every vendor | ➖ | HIPAA only | None. | — |
-| PCI scope, card numbers kept out of the database | ➖ | No card handling today. A static "pay by card" link only. | When Stripe is added, use Stripe Checkout so card data never touches Yardway (SAQ A). | P2 |
+| PCI scope, card numbers kept out of the database | ➖ | No card handling today. A static "pay by card" link only. | When Stripe is added, use Stripe Checkout so card data never touches EquiTab (SAQ A). | P2 |
 | AI provider BAA | ➖ | No AI in the app | None. | — |
 
 ### 5. Infrastructure and deploys
@@ -283,7 +303,7 @@ These are small. Do them before anything else.
 
 ### 11. AI features
 
-Yardway has no AI or LLM features. A search for `anthropic`, `openai`,
+EquiTab has no AI or LLM features. A search for `anthropic`, `openai`,
 `langchain` and `gemini` found nothing. These items are ➖ N/A:
 prompt injection, data kept out of prompts, model spend cap, evals,
 fallback provider, model deprecation plan, prompt logs, and human approval
@@ -415,7 +435,7 @@ translations, public API with keys and versioning.
 
 ## People
 
-The list ends with the roles a launched app needs. For Yardway today:
+The list ends with the roles a launched app needs. For EquiTab today:
 
 | Need | Now | Minimum for launch |
 |---|---|---|

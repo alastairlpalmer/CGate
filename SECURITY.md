@@ -1,6 +1,6 @@
 # Security
 
-How to report a problem with Yardway, what the app protects, and what it
+How to report a problem with EquiTab, what the app protects, and what it
 does not protect yet.
 
 ## Reporting a vulnerability
@@ -246,7 +246,7 @@ the most important one in the app (see "Separation of yards").
 
 **Supply chain and CI**
 - `.github/workflows/ci.yml` — lint, missing migrations, Django checks,
-  about 4,200 Python tests on SQLite and again on PostgreSQL (with every
+  about 7,000 Python tests on SQLite and again on PostgreSQL (with every
   migration from an empty database), JavaScript unit tests.
 - `.github/workflows/security.yml` — `manage.py check --deploy` at
   production settings, `pip-audit`, `npm audit`, bandit, gitleaks. Also on
@@ -275,7 +275,7 @@ Listed on purpose. A reviewer should not have to discover these.
 | **Uploads on a local volume are a single point of failure** where `MEDIA_S3_BUCKET` is not set. Worse, a volume attaches to one service, so the backup job on the worker cannot read files written by the web service and archives nothing while still reporting success. | Medium (availability) | Set the `MEDIA_S3_*` settings so uploads go to a private bucket. |
 | **The app signs in to the database as `postgres`** until Go-live step 6.1 is done. A query the app is tricked into running can do anything. | Medium | Run the SQL in `docs/GO_LIVE_CHECKLIST.md` step 6.1. |
 | **No virus scan on uploads.** Content is checked against the extension, but a real PDF can still carry malware. | Low (staff upload their own files) | ClamAV in the worker, or the storage provider's scanner, before SaaS. |
-| **The restore has never been tested.** Backups now run, but a backup nobody has restored is not proven. | High (availability) | Work through the five-point restore test in `docs/BACKUP_RESTORE.md` and record the date. |
+| **The restore test is done by hand.** The last one passed on 9 September 2026 (the log is in `docs/BACKUP_RESTORE.md`). Nothing makes sure that the next one is done. | Medium (availability) | Repeat the five-point restore test each quarter, and after a change to the backups or the keys. Record the date. |
 
 ## Running the security checks locally
 

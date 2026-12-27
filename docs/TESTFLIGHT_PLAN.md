@@ -13,7 +13,7 @@ sections below are updated to match.
 
 | Decision | Answer |
 |---|---|
-| App name | **C-Gate** |
+| App name | **C-Gate** (now **EquiTab**: see [`ios-app/README.md`](../ios-app/README.md)) |
 | Bundle ID | **`app.cgate.yard`**. It is also the app's own address scheme (`app.cgate.yard://`). |
 | Address of the platform | **`app.c-gate.app`** |
 | Testers | Our own staff first (internal testers) |

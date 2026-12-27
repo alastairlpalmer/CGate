@@ -1,6 +1,6 @@
 # Multi-yard go-live guide
 
-This guide is for the platform owner. It tells you how to start using Cgate
+This guide is for the platform owner. It tells you how to start using EquiTab
 with more than one yard, and how to add the last database guard.
 
 For the single-yard launch steps (backups, domain, email, hosting), use
@@ -132,7 +132,7 @@ menu. They choose the yard to work in.
 - **Suspended**: the yard stops. Its data is kept. Its people see a
   "paused" page (part 7).
 - **Closed**: the yard left. The same as suspended, and the page says that
-  the data is kept until the yard asks Cgate to delete it. Nothing is
+  the data is kept until the yard asks EquiTab to delete it. Nothing is
   deleted automatically. When the yard asks, make a backup, then delete it.
 
 To change the status, see part 7, "Pause or start a yard".
@@ -167,7 +167,7 @@ it.
 
 1. Go to **Horses → Fill in records → Import a file**.
 2. Add an **Owner** column to the file. Write the owner's name exactly as
-   it is in Cgate. Import the owners first.
+   it is in EquiTab. Import the owners first.
 3. A horse with an owner, and with no placement, gets that owner as its
    owner.
 
@@ -262,12 +262,17 @@ tables. The tables stay with `postgres`.
 
 `pg_dump` (the nightly backup) must read every row of every yard.
 
+Use the **Session pooler** (Supabase → **Connect** → **Session pooler**,
+port `5432`). Do not use **Direct connection**: Railway has no route to it
+([`GO_LIVE_CHECKLIST.md`](GO_LIVE_CHECKLIST.md), step 2.2). The pooler needs
+the project in the user name: `postgres.<project-ref>`.
+
 - If `rolbypassrls` was **true** in step 5.3: set **`BACKUP_DATABASE_URL`**
-  to the **direct** connection of the `postgres` user (Supabase →
-  **Connect** → **Direct connection**). If it is already set, do not
-  change it.
+  to the session pooler address of the `postgres` user. If it is already
+  set, do not change it.
 - If it was **false**: make a backup user in the SQL editor, and set
-  `BACKUP_DATABASE_URL` to its direct connection.
+  `BACKUP_DATABASE_URL` to the session pooler address with the user
+  `cgate_backup.<project-ref>`.
 
   ```sql
   create role cgate_backup login password 'ANOTHER-LONG-RANDOM-PASSWORD' bypassrls;
@@ -368,9 +373,9 @@ Each row is one yard. The columns:
 
 - A trial yard with **Last sign-in: Never**. The Administrator did not
   start. Send the invitation again (below), or phone them.
-- A yard with **Signed in, 30 days: 0**. The yard stopped using Cgate.
+- A yard with **Signed in, 30 days: 0**. The yard stopped using EquiTab.
 - A yard with horses but **Invoices, 30 days: 0**. It does not invoice in
-  Cgate yet. Offer help.
+  EquiTab yet. Offer help.
 
 ### The page of a yard
 
@@ -545,7 +550,7 @@ The app shows "Sign in with Google", so Apple wants "Sign in with Apple"
 next to it (guideline 4.8). Without the variables, the app has no Apple
 button.
 
-1. Open App Store Connect, then **Apps → C-Gate → TestFlight**.
+1. Open App Store Connect, then **Apps → EquiTab → TestFlight**.
 2. Open **Test Information** (in the menu on the left). Find **Beta App
    Review Information**. (Apple can change the names on this page.)
 3. Fill in:
@@ -558,7 +563,7 @@ button.
 
 Text for the review notes:
 
-> C-Gate is the management app for a horse yard. This login opens a
+> EquiTab is the management app for a horse yard. This login opens a
 > sample yard: every horse, owner and record in it is made up. Sign in
 > with the email and password above (not with Google or Apple). Try Horses,
 > Health and Locations. The login is a yard manager: it cannot add
@@ -626,11 +631,10 @@ sends to them (a developer's machine does this, with `DEBUG`).
 | Item | Why it is not built |
 |---|---|
 | Move one yard to another platform (export and import) | Your yard is already yard 1 on this platform. No yard needs to move. |
-| An import preset for Yardman files | It needs a sample export file. |
 | Placements in the horse import (one for each row) | Not needed for the first yards. Add placements in the app. |
 | Import of health history | Not needed for the first yards. |
 | Opening balances for owners | Enter them as charges. |
-| Sign-up by the yard itself, and Stripe payments | You add each yard (part 3). |
+| Sign-up by the yard itself, and Stripe billing of the yards | You add each yard (part 3). Owners can pay a yard's invoices through Stripe. |
 | An email when a person is added to another yard | Tell the person yourself. |
 | Automatic suspend when a payment fails | It needs Stripe. Suspend the yard yourself (part 7). |
 | Automatic delete of the data of a closed yard | The data is kept until the yard asks. Then delete it yourself, after a backup. |
