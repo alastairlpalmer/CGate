@@ -47,17 +47,18 @@ def draft_weekly(today=None, user=None, horses=None):
     chosen = horses_with_owners()
     if horses is not None:
         chosen = chosen.filter(pk__in=horses.values('pk'))
+    chosen = [horse for horse in chosen if horse.pk not in have]
+    news_of = week_news(chosen, start, end)
     for horse in chosen:
-        if horse.pk in have:
-            continue
-        news = week_news(horse, start, end)
+        news = news_of[horse.pk]
         try:
             with transaction.atomic():
                 update = OwnerUpdate.objects.create(
                     horse=horse, kind=OwnerUpdate.Kind.WEEKLY, period_start=start, period_end=end,
                     summary=news.text, held_for=news.held_for, created_by=user,
                 )
-                update.photos.set(news.photos)
+                if news.photos:
+                    update.photos.set(news.photos)
         except IntegrityError:
             continue    # made by another run a moment ago
         made += 1
