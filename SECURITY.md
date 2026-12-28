@@ -98,6 +98,10 @@ the most important one in the app (see "Separation of yards").
 - Every feature area is gated by a role (`core/permissions.py`). Templates
   hide what a role cannot use, and every view re-checks — hiding is not
   enforcement.
+- A person with Users & Roles who is not an Administrator gives only access
+  that they have themselves: in a role, to a user, and when a role is
+  deleted and its members move. They do not set the password or the email
+  address of a person with more access (`core/views/users.py`).
 - Sessions expire after 7 days without a request (`SESSION_COOKIE_AGE`).
   Expiry rolls forward, so weekly users are not signed out. A session also
   ends 30 days after sign-in, however busy (`SESSION_ABSOLUTE_AGE`).
