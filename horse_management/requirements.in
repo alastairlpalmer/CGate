@@ -26,7 +26,7 @@ brotli~=1.2
 sentry-sdk[django]~=3.1
 
 # Off-site backups: upload to any S3-compatible store (core/backup/).
-boto3~=1.44
+boto3~=1.45
 
 # Uploads held in an S3-compatible bucket rather than a local disk, so
 # every service can read them (settings.STORAGES / MEDIA_S3_*).
@@ -56,7 +56,7 @@ gunicorn~=27.0
 psycopg2-binary~=2.9.11
 
 # PDF Generation
-reportlab~=5.1.3
+reportlab~=5.2.0
 
 # Task queue
 celery~=5.7.0
@@ -92,7 +92,7 @@ crispy-tailwind~=1.0.3
 requests~=2.34.2
 
 # Online payments: Stripe Connect (docs/payments/PAYMENT_PORTAL_PLAN.md)
-stripe~=17.1.0
+stripe~=17.2.0
 
 # Notifications to the iPhone app (notifications/apns.py). Apple's push
 # service speaks HTTP/2 only, and requests does not: httpx with its http2
