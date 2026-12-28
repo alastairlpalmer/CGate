@@ -95,7 +95,7 @@ What you like on notion.com: the centred heading, and the demo of the app in a w
 5. **The section below the hero** (as Notion's second section): a centred heading, the invoice animation that was in the hero (a farrier visit to a paid invoice in Xero) in the middle, with a few small icons round it, and three short columns under it.
 6. **The header** is white on every page: there is no dark hero for it to sit on now.
 
-Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home.
+Status: built on 10 December 2026. Files: `templates/marketing/_location_to_horse.html`, `static/marketing/l2h/` (backdrop, map and horse pictures), `content.L2H_FIELDS`, `content.L2H_HORSES`, `content.INVOICE_POINTS`, and the "Location to Horse View" part of `js/marketing.js`. A test checks that no name from the yard's own screens is on Home. The racing yard took its place on 17 December 2026 (the 3D scene, and a picture on a phone), and the demo's code was removed on 28 December 2026. The app's frame (`.l2h-*`), the map of the yard and the small horse pictures stay: the feature tiles use them.
 
 ### About, in the style of notion.com (your request of 11 December 2026)
 

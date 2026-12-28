@@ -2,6 +2,10 @@
 smaller copies of pictures that tools/make_image_sizes.py makes."""
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from PIL import Image
 
 from django.contrib.staticfiles import finders
 from django.template import Context, Template
@@ -48,12 +52,16 @@ class SrcsetTagTests(SimpleTestCase):
         self.assertEqual(render("{% srcset 'marketing/tiles/bg/horse.webp' '336px' %}"), '')
         self.assertEqual(render("{% srcset 'marketing/no-such-picture.webp' '336px' %}"), '')
         # A copy of another picture whose name starts the same is not a copy of this one.
-        paths = [path for path, _ in candidates('marketing/l2h/horse.webp')[0]]
-        self.assertFalse([path for path in paths if 'horse-tall' in path], paths)
+        with TemporaryDirectory() as folder:
+            for name, width in (('horse', 40), ('horse-20w', 20), ('horse-tall', 40), ('horse-tall-10w', 10)):
+                Image.new('RGB', (width, 20)).save(Path(folder) / f'{name}.webp')
+            with patch.object(finders, 'find', return_value=str(Path(folder) / 'horse.webp')):
+                found, _ = candidates.__wrapped__('l2h/horse.webp')
+        self.assertEqual(found, [('l2h/horse-20w.webp', 20), ('l2h/horse.webp', 40)])
 
     def test_every_copy_is_smaller_than_its_picture(self):
         for path in ('marketing/tiles/horses.webp', 'marketing/videos/training.jpg',
-                     'marketing/yard/yard-still.webp', 'marketing/l2h/horse.webp'):
+                     'marketing/yard/yard-still.webp', 'marketing/about/farm.webp'):
             found, _ = candidates(path)
             self.assertGreaterEqual(len(found), 3, path)
             self.assertEqual(found[-1][0], path)
