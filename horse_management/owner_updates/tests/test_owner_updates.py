@@ -10,19 +10,23 @@ from unittest import mock
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
+from billing.models import ExtraCharge
 from core.models import Horse, HorsePhoto, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
-from health.models import VetVisit
+from health.models import FarrierVisit, MedicalCondition, VetVisit, WormingTreatment
 
 from owner_updates import sending
 from owner_updates.attention import stale_horses
 from owner_updates.drafting import draft_for_race, draft_weekly, week_to
 from owner_updates.models import OwnerLink, OwnerUpdate, RaceEntry
+from owner_updates.news import week_news
 from owner_updates.privacy import export_rows, forget
 
 ON = dict(
@@ -128,6 +132,64 @@ class DraftingTests(Yard):
         draft_weekly(TODAY)
         update = OwnerUpdate.objects.get(horse=self.comet)
         self.assertEqual([p.category for p in update.photos.all()], [HorsePhoto.Category.CONDITION])
+
+    def test_each_horse_gets_its_own_news(self):
+        rate = RateType.objects.get()
+        paddock = Location.objects.create(name='Paddock', site='Home')
+        Placement.objects.filter(horse=self.dash).update(end_date=START)
+        Placement.objects.create(horse=self.dash, owner=self.cat, location=paddock, rate_type=rate,
+                                 start_date=START + timedelta(days=1))
+        FarrierVisit.objects.create(horse=self.comet, date=START)
+        FarrierVisit.objects.create(horse=self.comet, date=START - timedelta(days=1))   # the week before
+        WormingTreatment.objects.create(horse=self.dash, date=END, product_name='Wormer')
+        WormingTreatment.objects.create(horse=self.dash, date=END + timedelta(days=1), product_name='Wormer')
+        MedicalCondition.objects.create(horse=self.dash, name='Cough', diagnosed_date=END)
+        MedicalCondition.objects.create(horse=self.comet, name='Old splint', diagnosed_date=START - timedelta(days=9))
+        written_down = MedicalCondition.objects.create(horse=self.comet, name='Scar')
+        MedicalCondition.objects.filter(pk=written_down.pk).update(created_at=local(END.year, END.month, END.day, 23))
+        ExtraCharge.objects.create(horse=self.comet, owner=self.ann, date=END, description='Scan',
+                                   amount=Decimal('5000.00'))
+        draft_weekly(TODAY)
+        comet, dash = (OwnerUpdate.objects.get(horse=horse) for horse in (self.comet, self.dash))
+        self.assertEqual(comet.summary.count('farrier'), 1)
+        self.assertIn('New condition: Scar', comet.summary)
+        self.assertEqual(len(comet.summary.splitlines()), 2)
+        self.assertEqual(comet.held_for, ['A new condition: Scar', 'A cost of £5,000.00 (Scan)'])
+        self.assertEqual([line.split(' on ')[0] for line in dash.summary.splitlines()][:2],
+                         ['- Moved to Paddock', '- Wormed'])
+        self.assertIn('New condition: Cough', dash.summary)
+        self.assertEqual(len(dash.summary.splitlines()), 3)
+        self.assertEqual(dash.held_for, ['A new condition: Cough'])
+
+    def test_the_newest_six_photos_of_each_horse(self):
+        for horse in (self.comet, self.dash):
+            for n in range(8):
+                photo = HorsePhoto.objects.create(horse=horse, image='horse_photos/a.jpg', thumb='horse_photos/b.jpg',
+                                                  category=HorsePhoto.Category.CONDITION, caption=str(n))
+                HorsePhoto.objects.filter(pk=photo.pk).update(
+                    uploaded_at=local(END.year, END.month, END.day, 8 + n))
+        draft_weekly(TODAY)
+        for horse in (self.comet, self.dash):
+            photos = OwnerUpdate.objects.get(horse=horse).photos.all()
+            self.assertEqual({p.horse_id for p in photos}, {horse.pk})
+            self.assertEqual(sorted(p.caption for p in photos), ['2', '3', '4', '5', '6', '7'])
+
+    def test_reading_the_news_takes_the_same_queries_for_more_horses(self):
+        def reads(horses):
+            with CaptureQueriesContext(connection) as queries:
+                self.assertEqual(len(week_news(horses, START, END)), len(horses))
+            return len(queries)
+
+        reads([self.comet])    # the yard's modules are kept after the first read
+        one = reads([self.comet])
+        self.assertLessEqual(one, 9)    # one for each kind of record
+        more = [Horse.objects.create(name=f'Horse {n}') for n in range(8)]
+        for horse in more:
+            FarrierVisit.objects.create(horse=horse, date=START)
+            VetVisit.objects.create(horse=horse, date=START, reason='Check')
+        self.assertEqual(reads([self.comet, self.dash, *more]), one)
+        with self.assertNumQueries(0):
+            self.assertEqual(week_news([], START, END), {})
 
     def test_draft_now_button(self):
         response = self.client.post(reverse('owner_updates:draft_now'))
