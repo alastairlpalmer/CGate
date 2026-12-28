@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Horse, Location, Owner, Placement, RateType
-from core.roles_testutils import make_admin
+from core.roles_testutils import make_admin, make_user_with_access
 from health.models import Vaccination, VaccinationType
 
 POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
@@ -71,6 +71,24 @@ class SaveAndAddAnotherTests(Phase6TestCase):
         }, **POPUP)
         self.assertEqual(response.status_code, 204)
         self.assertEqual(response['HX-Trigger'], 'popup:saved')
+
+    def test_the_second_form_has_the_boxes_of_the_first(self):
+        """The view sets up the first form for the person (the cost box).
+        The clean form after a save gets the same setup."""
+        url = reverse('vaccination_create')
+        for name, levels in (('groom', {}), ('head-groom', {'charge_requests': 'full'}), ('office', {'charges': 'full'})):
+            with self.subTest(name):
+                self.client.force_login(make_user_with_access(name, health='full', **levels))
+                first = self.client.get(url, **POPUP).context['form']
+                second = self.client.post(url, {
+                    'horse': self.horse.pk, 'vaccination_type': self.vax_type.pk,
+                    'date_given': self.today.isoformat(), 'save_and_add': '1',
+                }, **POPUP).context['form']
+                self.assertFalse(second.is_bound)
+                self.assertEqual(
+                    {n: (type(f.widget), f.help_text) for n, f in second.fields.items()},
+                    {n: (type(f.widget), f.help_text) for n, f in first.fields.items()},
+                )
 
     def test_invalid_save_and_add_re_renders_with_errors_and_saves_nothing(self):
         url = reverse('vaccination_create') + f'?horse={self.horse.pk}'
