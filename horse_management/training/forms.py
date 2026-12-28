@@ -419,8 +419,12 @@ class RiderForm(UniqueInYardFormMixin, forms.ModelForm):
         taken = Rider.objects.exclude(user__isnull=True)
         if self.instance.pk:
             taken = taken.exclude(pk=self.instance.pk)
+        # A saved rider keeps their login, also when it is switched off.
+        logins = Q(is_active=True)
+        if self.instance.pk:
+            logins |= Q(pk=self.instance.user_id)
         self.fields['user'].queryset = members(
-            get_user_model().objects.filter(is_active=True).exclude(pk__in=taken.values('user_id'))
+            get_user_model().objects.filter(logins).exclude(pk__in=taken.values('user_id'))
         ).order_by('first_name', 'username')
         self.fields['user'].empty_label = 'No login'
         self.fields['user'].required = False

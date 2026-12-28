@@ -415,6 +415,29 @@ class InjuryPopOutTests(Base):
         self.assertNotContains(response, 'data-testid="injury-add-treatment"')
 
 
+class ConditionMovesTests(Base):
+    def test_a_condition_that_goes_to_another_horse(self):
+        """It was recorded for the wrong horse. The treatments stay with
+        the horse that got them, and leave the condition. The photos of the
+        condition are of the correct horse, so they go with it."""
+        cut = self.injury()
+        treatment = self.treatment(condition=cut)
+        treatment_photo = treatments.attach_photos(treatment, [_photo()], user=self.user)[0][0]
+        shown, deleted = injury_photos.attach_photos(cut, [_photo('1.jpg'), _photo('2.jpg')], user=self.user)[0]
+        deleted.soft_delete(self.user)
+
+        response = self.client.post(reverse('condition_update', args=[cut.pk]), {
+            'horse': self.wren.pk, 'name': cut.name, 'kind': 'injury', 'status': 'active',
+            'diagnosed_date': cut.diagnosed_date.isoformat(),
+        })
+
+        self.assertEqual(response.status_code, 302)
+        treatment.refresh_from_db()
+        self.assertEqual((treatment.horse, treatment.condition), (self.otis, None))
+        horse_of = dict(HorsePhoto.all_objects.values_list('pk', 'horse__name'))
+        self.assertEqual(horse_of, {treatment_photo.pk: 'Otis', shown.pk: 'Wren', deleted.pk: 'Wren'})
+
+
 class AccessTests(Base):
     def test_view_on_health_cannot_add_edit_or_delete(self):
         treatment = self.treatment()
