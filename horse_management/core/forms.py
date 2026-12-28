@@ -2673,10 +2673,17 @@ class CalendarEntryForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['location'].queryset = Location.objects.active().order_by('site', 'name')
+        # A saved item keeps its location and its horse, also when the location
+        # is archived or the horse has left. Without them, an edit of anything
+        # else took them off the item.
+        locations, horses = Q(is_archived=False), Q(is_active=True)
+        if self.instance.pk:
+            locations |= Q(pk=self.instance.location_id)
+            horses |= Q(pk=self.instance.horse_id)
+        self.fields['location'].queryset = Location.objects.filter(locations).order_by('site', 'name')
         self.fields['location'].label_from_instance = (
             lambda loc: f'{loc.name} · {loc.site}' if loc.site else loc.name)
-        self.fields['horse'].queryset = Horse.objects.filter(is_active=True).order_by('name')
+        self.fields['horse'].queryset = Horse.objects.filter(horses).order_by('name')
         self.fields['location'].empty_label = 'Anywhere'
         self.fields['horse'].empty_label = 'No horse'
 
