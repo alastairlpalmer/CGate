@@ -131,18 +131,9 @@
     .mk-btn { @apply inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-6 font-semibold transition-colors; }
     .mk-btn-primary { @apply bg-forest text-ivory hover:bg-forest-light; }
     .mk-btn-secondary { @apply border border-charcoal/20 bg-white text-charcoal hover:border-charcoal/40; }
-    .mk-btn-light { @apply border border-white/40 text-white hover:border-white hover:bg-white/10; }
     .mk-tag { @apply inline-flex items-center rounded-md bg-sand px-1.5 py-0.5 font-body text-xs font-semibold text-charcoal; }
     .mk-link { @apply font-semibold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
 }
-
-/* A row of tabs that scrolls sideways on a phone. Its line is a shadow,
-   not a border, so the tabs need no negative margin and the row has no
-   vertical scroll bar (a classic scroll bar showed one on Windows). */
-/* position: relative keeps a tab's hidden words (sr-only, absolute) inside
-   the row: without it they sat past the row's end and made Home wider than
-   a phone (9 December 2026). */
-.mk-tabline { position: relative; box-shadow: inset 0 -1px 0 rgb(16 26 26 / 0.1); overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 
 /* EquiTab (templates/marketing/_equitab.html; docs/EQUITAB_BRAND.md).
    .eq-logo: the horizontal logo; its height sets its width (1254 x 170).

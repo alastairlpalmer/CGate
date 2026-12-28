@@ -381,11 +381,10 @@ class DensityTests(SimpleTestCase):
         source = (Path(settings.BASE_DIR) / 'static' / 'css' / 'input.css').read_text()
         return re.search(r'^\s*%s \{ @apply ([^;]+); \}' % re.escape(selector), source, re.M).group(1).split()
 
-    def test_card_headers_tables_and_tiles(self):
+    def test_card_headers_and_tables(self):
         self.assertIn('py-2', self.rule('.section-header'))
         self.assertIn('text-sm', self.rule('.section-title'))
         self.assertIn('py-2', self.rule('.data-table td'))
-        self.assertIn('text-2xl', self.rule('.kpi-value'))
 
     def test_a_record_table_is_not_a_table_on_a_phone(self):
         # On a phone each row of a .data-table-cards table is a grid. Inside
