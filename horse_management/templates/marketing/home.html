@@ -16,7 +16,7 @@
 {% block og_description %}Yard management software and horse CRM for UK livery, racing, polo and stud yards: horses, owners, invoices, costs and Xero. From {{ from_price }} a month.{% endblock %}
 {% block structured_data %}{% organization_json_ld %}{% endblock %}
 {% block content %}
-{# ── Hero (decision of 10 December 2026, as notion.com): the words in the centre, then "Location to Horse View": the app in a browser window on a painted backdrop (_location_to_horse.html). On a big screen (your request of 16 December 2026): the racing yard in 3D in its place, and the words, the yard and its cards all in the first screen of a laptop (hm-hero, home.input.css; js/home_yard.js). ── #}
+{# ── Hero (decision of 10 December 2026, as notion.com): the words in the centre, then the racing yard as a picture. On a big screen (your request of 16 December 2026): the racing yard in 3D in its place, and the words, the yard and its cards all in the first screen of a laptop (hm-hero, home.input.css; js/home_yard.js). ── #}
 <section class="hm-hero bg-white" aria-labelledby="hero-title">
     <div class="hm-hero-words mk-container pb-10 pt-24 text-center sm:pb-14 sm:pt-32 lg:pt-36">
         {# The kind of yard changes every 2 seconds, round and round (js/marketing.js). The button pauses it (WCAG 2.2.2). A screen reader hears the whole sentence once. #}
@@ -57,7 +57,7 @@
             <svg data-icon="play" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
         </button>
     </div>
-    {# Phones, tablets and screens without WebGL (your request of 17 December 2026): the same racing yard as a picture, with the feed bill card, in place of "Location to Horse View". A picture, not the 3D scene: no 230 KB script and no GPU work on a phone. #}
+    {# Phones, tablets and screens without WebGL (your request of 17 December 2026): the same racing yard as a picture, with the feed bill card. A picture, not the 3D scene: no 230 KB script and no GPU work on a phone. #}
     <div class="hm-yard-phone" role="img" aria-label="A racing yard, its office and the billing desk. A feed bill from the supplier comes into the office, ready to share across the horses.">
         <img src="{% static_v 'marketing/yard/yard-phone.webp' %}"{% srcset 'marketing/yard/yard-phone.webp' '(min-width: 640px) 640px, 100vw' bust=True %} alt="" width="1170" height="600" fetchpriority="high">
     </div>

@@ -137,10 +137,10 @@
 @layer components {
     /* Cards */
     /* Three surfaces: `card` is flat (lists, tables, forms); `card-raised`
-       carries a Brim-tinted shadow and lifts on hover (KPIs, whole-card
+       carries a Brim-tinted shadow and lifts on hover (whole-card
        links); `panel` is a Crown-cream fill with no border (hero, summaries). */
-    .card, .card-raised, .kpi-card, .empty-state { @apply bg-white rounded-card border border-light-sage; }
-    .card-raised, .kpi-card { @apply shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-float hover:border-sage/40; }
+    .card, .card-raised, .empty-state { @apply bg-white rounded-card border border-light-sage; }
+    .card-raised { @apply shadow-card transition-[transform,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:shadow-float hover:border-sage/40; }
     .panel { @apply bg-sand-50 rounded-card p-4; }
 
     /* Buttons */
@@ -245,7 +245,6 @@
        on white. Actions are Teal (.btn-primary). */
     .nav-link-active { @apply flex items-center gap-3 px-3 py-2 text-sm font-semibold rounded-btn text-gold bg-gold/10 ring-1 ring-inset ring-gold/25 transition-all duration-100 active:scale-[0.98]; }
     .nav-link-active > svg { @apply text-gold; }
-    .nav-group-label { @apply px-3 pt-5 pb-1 text-[11px] font-semibold text-white/70 uppercase tracking-widest; }
 
     /* Page Headers — plain title, no decorative bar underneath. */
     /* The page title is 20px on every screen. It was 24px, and 30px on a
@@ -272,19 +271,6 @@
        15px title, which made each card start with a band of empty space. */
     .section-header { @apply flex items-center justify-between gap-3 px-4 py-2 min-h-[44px] bg-sand-50 border-b border-sand-200 rounded-t-card; }
     .section-title { @apply text-sm font-semibold text-forest font-heading; }
-
-    /* Dashboard KPI cards — whole card is the link; numbers in mono with
-       tabular figures so columns of digits align. Each card carries a 3px
-       top accent (brand teal by default; templates override with
-       border-t-saddle / border-t-info-blue / border-t-sage to colour-code
-       the metric) so the KPI row reads with more colour confidence. */
-    .kpi-card { @apply block px-4 py-3 no-underline; }
-    .kpi-label { @apply text-[13px] font-medium text-charcoal-light; }
-    /* Figures (money, counts) use the text fonts with tabular digits; the
-       mono face is for codes and the small date labels (UX plan C3). */
-    .kpi-value { @apply font-heading tabular-nums text-2xl font-semibold tracking-[-0.01em] text-forest mt-1 leading-tight; }
-    /* min-h keeps all four cards equal height when only some have a meta line */
-    .kpi-meta { @apply text-xs text-sage mt-1 min-h-[1rem]; }
 
     /* App bar search — the box that reaches horses, owners and locations
        from every page. It fills its row, so it is taller and rounder than
@@ -883,7 +869,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 .skeleton,
 .skeleton-text,
 .skeleton-text-sm,
-.skeleton-circle,
 .skeleton-card {
     background: linear-gradient(90deg, #E4EEEA 25%, #DCE8E3 37%, #E4EEEA 63%);
     background-size: 200% 100%;
@@ -892,7 +877,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 }
 .skeleton-text    { @apply h-4; }
 .skeleton-text-sm { @apply h-3; }
-.skeleton-circle  { @apply rounded-full; }
 .skeleton-card    { @apply h-24; }
 
 /* Health tab skeleton: hidden until HTMX flags a request (hx-indicator),
@@ -992,7 +976,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 /* A heading of a part of the form is plain text in the sheet: on a page
    some have a tinted band and some do not. */
 .popup-page .section-header { @apply bg-transparent border-0 rounded-none pt-3 pb-0; }
-.popup-page .page-title, .popup-page .page-subtitle, .popup-page .breadcrumbs, .popup-page .settings-back { display: none; }
+.popup-page .page-title, .popup-page .page-subtitle, .popup-page .settings-back { display: none; }
 .popup-page .page-header:not(:has(a, button, form)) { display: none; }
 .popup-page .page-header { @apply px-4 pt-2 mb-0; }
 .popup-page .card { @apply border-0 shadow-none rounded-none bg-transparent; overflow: visible; }
@@ -1261,7 +1245,7 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
 /* Underline tabs (location detail, etc.) — 44px-tall tap boxes on phones,
    text stays bottom-aligned so the active underline still hugs the label. */
 @layer components {
-    .tab-underline, .tab-underline-active, .tab-underline-inactive { @apply inline-flex items-end pb-3 text-sm font-medium border-b-2 transition-colors duration-100 min-h-[44px] sm:min-h-0 whitespace-nowrap; }
+    .tab-underline-active, .tab-underline-inactive { @apply inline-flex items-end pb-3 text-sm font-medium border-b-2 transition-colors duration-100 min-h-[44px] sm:min-h-0 whitespace-nowrap; }
     .tab-underline-active { @apply border-forest text-forest; }
     .tab-underline-inactive { @apply border-transparent text-sage hover:text-charcoal hover:border-sage/50; }
 }
@@ -1359,9 +1343,8 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
        and the row lays itself out by the width it has (rules below the
        layer): narrow, the badge and buttons take a second line; from 40rem
        the row is one line. The icon and a light tint say how urgent. */
-    .card.is-hot, .card-raised.is-hot, .kpi-card.is-hot, .empty-state.is-hot { @apply border-saddle/40 shadow-card; }
-    .card.is-hot > .section-header, .card-raised.is-hot > .section-header,
-    .kpi-card.is-hot > .section-header, .empty-state.is-hot > .section-header { @apply bg-saddle-50 border-saddle/20; }
+    .card.is-hot, .card-raised.is-hot, .empty-state.is-hot { @apply border-saddle/40 shadow-card; }
+    .card.is-hot > .section-header, .card-raised.is-hot > .section-header, .empty-state.is-hot > .section-header { @apply bg-saddle-50 border-saddle/20; }
     .attn-list { container-type: inline-size; }
     .attn-row { @apply px-4 py-2.5 lg:px-5; }
     .attn-row + .attn-row { @apply border-t border-t-light-sage; }
@@ -1380,7 +1363,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .attn-detail { @apply block text-charcoal-light; }
     .attn-foot { @apply col-start-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5; }
     .attn-when { @apply flex items-center gap-2; }
-    .attn-date { @apply font-mono text-xs text-sage tabular-nums; }
     .attn-actions { @apply ml-auto flex shrink-0 flex-wrap items-center justify-end gap-1; }
 
     /* Coat-colour dot: the 6px cue the UI audit asked for in compact lists */
@@ -1709,11 +1691,9 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .attn-text > .attn-sub::before { content: '·'; margin: 0 .45em; color: #6E9A8B; }
     .attn-foot { display: contents; }
     .attn-when { justify-content: flex-end; }
-    .attn-date { display: none; }
 }
 @container (min-width: 48rem) {
     .attn-sub { display: inline; }
-    .attn-date { display: inline; }
 }
 /* The 14-day strip: one row from 30rem of card, two rows of seven below. */
 @container (min-width: 30rem) {
@@ -2626,7 +2606,6 @@ a.pane-item-title:hover { @apply text-forest; }
 .sidebar-collapsed .app-sidebar { width: 4rem; }
 .sidebar-collapsed .app-shell { padding-left: 4rem; }
 .sidebar-collapsed .sidebar-label,
-.sidebar-collapsed .nav-group-label,
 .sidebar-collapsed .sidebar-user-name,
 .sidebar-collapsed .sidebar-user-dots,
 .sidebar-collapsed .side-search-kbd { display: none; }

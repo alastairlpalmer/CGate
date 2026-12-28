@@ -179,7 +179,8 @@ def records_export(request):
               'Sire', 'Dam', "Dam's sire", 'Microchip', 'UELN', 'Passport number',
               'Passport issuer', 'Markings', 'Height']
     out = []
-    for row in rules.horse_rows(filters):
+    # The parents' names too: without them, two queries for each horse.
+    for row in rules.horse_rows(filters, 'pedigree__sire', 'pedigree__dam__sire'):
         horse, record = row['horse'], row['record']
         dam = record.dam if record else None
         out.append([

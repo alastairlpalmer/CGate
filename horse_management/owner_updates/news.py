@@ -6,11 +6,12 @@ condition or injury, a large cost. Routine care (farrier, vaccination,
 worming), work and moves can go as they are.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from decimal import Decimal
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 from core.templatetags.ui_extras import gbp
@@ -40,64 +41,82 @@ def _plural(n, word):
     return f'{n} {word}' + ('' if n == 1 else 's')
 
 
-def week_news(horse, start, end):
-    """The news of ``horse`` from ``start`` to ``end`` (both included)."""
+def week_news(horses, start, end):
+    """The news of each of ``horses`` from ``start`` to ``end`` (both
+    included): ``{horse id: News}``.
+
+    One query for each kind of record, for all the horses together: the
+    weekly drafts of a whole yard asked nine queries for each horse.
+    """
     from billing.models import ExtraCharge
     from core.models import HorsePhoto, Placement
     from health.models import FarrierVisit, MedicalCondition, Vaccination, VetVisit, WormingTreatment
-
-    news = News()
-    span = {'horse': horse, 'date__gte': start, 'date__lte': end}
-
     from training.access import training_on
 
-    if training_on(horse.organisation_id):
+    horses = list(horses)
+    found = {horse.pk: News() for horse in horses}
+    if not found:
+        return found
+    span = {'horse__in': list(found), 'date__gte': start, 'date__lte': end}
+
+    training = {yard: training_on(yard) for yard in {horse.organisation_id for horse in horses}}
+    in_training = [horse.pk for horse in horses if training[horse.organisation_id]]
+    if in_training:
         from training.models import Activity
-        done = list(
-            Activity.objects.filter(status=Activity.Status.DONE, **span)
-            .select_related('work_type').order_by('date')
-        )
-        if done:
-            kinds = Counter(a.work_type.name.lower() for a in done if a.work_type_id)
-            detail = ', '.join(f'{n} {name}' for name, n in kinds.most_common())
-            news.lines.append(f'Worked {_plural(len(done), "time")}' + (f': {detail}' if detail else '') + '.')
+        work = defaultdict(list)
+        for horse_id, name in (
+            Activity.objects.filter(status=Activity.Status.DONE, **{**span, 'horse__in': in_training})
+            .order_by('date', 'pk').values_list('horse_id', 'work_type__name')
+        ):
+            work[horse_id].append(name.lower())
+        for horse_id, names in work.items():
+            detail = ', '.join(f'{n} {name}' for name, n in Counter(names).most_common())
+            found[horse_id].lines.append(f'Worked {_plural(len(names), "time")}: {detail}.')
 
-    for stay in Placement.objects.filter(horse=horse, start_date__gte=start, start_date__lte=end) \
-            .select_related('location').order_by('start_date'):
-        news.lines.append(f'Moved to {stay.location.name} on {_day(stay.start_date)}.')
+    for stay in Placement.objects.filter(horse__in=list(found), start_date__gte=start, start_date__lte=end) \
+            .select_related('location').order_by('start_date', 'pk'):
+        found[stay.horse_id].lines.append(f'Moved to {stay.location.name} on {_day(stay.start_date)}.')
 
-    for visit in FarrierVisit.objects.filter(**span).order_by('date'):
-        work = f' ({visit.work_done.lower()})' if visit.work_done else ''
-        news.lines.append(f'Saw the farrier on {_day(visit.date)}{work}.')
+    for visit in FarrierVisit.objects.filter(**span).order_by('date', 'pk'):
+        work_done = f' ({visit.work_done.lower()})' if visit.work_done else ''
+        found[visit.horse_id].lines.append(f'Saw the farrier on {_day(visit.date)}{work_done}.')
 
-    for jab in Vaccination.objects.filter(horse=horse, date_given__gte=start, date_given__lte=end) \
-            .select_related('vaccination_type').order_by('date_given'):
-        news.lines.append(f'Vaccinated ({jab.vaccination_type.name}) on {_day(jab.date_given)}.')
+    for jab in Vaccination.objects.filter(horse__in=list(found), date_given__gte=start, date_given__lte=end) \
+            .select_related('vaccination_type').order_by('date_given', 'pk'):
+        found[jab.horse_id].lines.append(f'Vaccinated ({jab.vaccination_type.name}) on {_day(jab.date_given)}.')
 
-    for dose in WormingTreatment.objects.filter(**span).order_by('date'):
-        news.lines.append(f'Wormed on {_day(dose.date)}.')
+    for dose in WormingTreatment.objects.filter(**span).order_by('date', 'pk'):
+        found[dose.horse_id].lines.append(f'Wormed on {_day(dose.date)}.')
 
-    for visit in VetVisit.objects.filter(**span).order_by('date'):
+    for visit in VetVisit.objects.filter(**span).order_by('date', 'pk'):
         reason = f': {visit.reason}' if visit.reason else ''
+        news = found[visit.horse_id]
         news.lines.append(f'Seen by the vet on {_day(visit.date)}{reason}.')
         news.held_for.append(f'A vet visit on {_day(visit.date)}')
 
-    tz = timezone.get_current_timezone()
-    for condition in MedicalCondition.objects.filter(horse=horse).order_by('created_at'):
-        day = condition.diagnosed_date or timezone.localtime(condition.created_at, tz).date()
-        if start <= day <= end:
-            news.lines.append(f'New condition: {condition.name} ({_day(day)}).')
-            news.held_for.append(f'A new condition: {condition.name}')
+    # The day of a condition: when it was diagnosed, else when it was written down.
+    for condition in MedicalCondition.objects.filter(horse__in=list(found)).filter(
+        Q(diagnosed_date__gte=start, diagnosed_date__lte=end)
+        | Q(diagnosed_date__isnull=True, created_at__date__gte=start, created_at__date__lte=end)
+    ).order_by('created_at', 'pk'):
+        day = condition.diagnosed_date or timezone.localtime(condition.created_at).date()
+        news = found[condition.horse_id]
+        news.lines.append(f'New condition: {condition.name} ({_day(day)}).')
+        news.held_for.append(f'A new condition: {condition.name}')
 
     limit = Decimal(settings.OWNER_UPDATES_LARGE_COST)
-    for charge in ExtraCharge.objects.filter(amount__gte=limit, **span).order_by('date'):
+    for charge in ExtraCharge.objects.filter(amount__gte=limit, **span).order_by('date', 'pk'):
         what = charge.description or charge.get_charge_type_display()
-        news.held_for.append(f'A cost of {gbp(charge.amount)} ({what})')
+        found[charge.horse_id].held_for.append(f'A cost of {gbp(charge.amount)} ({what})')
 
-    news.photos = list(
-        HorsePhoto.objects.filter(horse=horse, uploaded_at__date__gte=start, uploaded_at__date__lte=end)
-        .exclude(category__in=PRIVATE_PHOTO_KINDS).order_by('-uploaded_at')[:MAX_AUTO_PHOTOS]
-    )
-    if not news.lines and not news.photos:
-        news.held_for.append('Nothing was recorded this week')
-    return news
+    for photo in HorsePhoto.objects.filter(
+        horse__in=list(found), uploaded_at__date__gte=start, uploaded_at__date__lte=end,
+    ).exclude(category__in=PRIVATE_PHOTO_KINDS).order_by('-uploaded_at', '-pk'):
+        photos = found[photo.horse_id].photos
+        if len(photos) < MAX_AUTO_PHOTOS:
+            photos.append(photo)
+
+    for news in found.values():
+        if not news.lines and not news.photos:
+            news.held_for.append('Nothing was recorded this week')
+    return found

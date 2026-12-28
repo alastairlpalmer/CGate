@@ -29,8 +29,6 @@ PICTURES = [
     'marketing/tiles/*.webp',            # the tiles' pictures (_tile.html)
     'marketing/see_it/still-*.webp',     # a demo's first screen, in its tile
     'marketing/videos/*.jpg',            # a film's poster, in its tile
-    'marketing/l2h/horse.webp',          # Location to Horse View (phones)
-    'marketing/l2h/horse-tall.webp',
     'marketing/yard/yard-still.webp',    # the 3D hero's still (big screens)
     'marketing/about/*.webp',            # the About page's three photos
 ]

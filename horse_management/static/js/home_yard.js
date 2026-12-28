@@ -4,7 +4,7 @@
 // The small script in the page's head decides first (wants3d, the same test):
 // on a screen at least 1024 x 600 px with WebGL, and with no request to save
 // data, it puts "yard-3d" on <html>. The hero then shows the still picture of
-// the yard in place of "Location to Horse View" (home.input.css), so nothing
+// the yard in place of the picture for phones (home.input.css), so nothing
 // moves when the scene comes. This file loads the scene
 // (static/marketing/yard/yard.js, about 230 KB compressed) as soon as the page
 // is parsed; the page head preloads it on a big screen, so it starts at once. When the scene is ready it
