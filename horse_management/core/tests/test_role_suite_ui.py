@@ -305,6 +305,82 @@ class UserManagerCannotGiveHigherRolesTests(TestCase):
         self.assertFalse(User.objects.filter(email="new@example.com").exists())
 
 
+class UserManagerAndHigherAccountsTests(TestCase):
+    """A user manager who is not an Administrator, and the people and the
+    roles that have more access than they have."""
+
+    def setUp(self):
+        self.manager = make_user_with_access(username="manager", dashboard="full", users="full", horses="view")
+        self.office = make_user_with_access(username="office", dashboard="full", invoices="full")
+        self.groom = make_user_with_access(username="groom", dashboard="full", horses="view")
+        for user in (self.office, self.groom):
+            user.email = f"{user.username}@example.com"
+            user.save()
+        self.client.force_login(self.manager)
+
+    def _set_password(self, user):
+        self.client.post(reverse("user_update", args=[user.pk]), {
+            "set_password": "1", "password1": "a-new-secret-77", "password2": "a-new-secret-77",
+        })
+        user.refresh_from_db()
+        return user.check_password("a-new-secret-77")
+
+    def _save(self, user, role, email):
+        self.client.post(reverse("user_update", args=[user.pk]), {
+            "save_details": "1", "first_name": "New", "last_name": "Name", "email": email, "role": role.pk,
+        })
+        user.refresh_from_db()
+
+    def test_password_of_a_person_with_more_access(self):
+        self.assertFalse(self._set_password(self.office))
+        self.assertTrue(self.office.check_password("pw"))
+
+    def test_email_of_a_person_with_more_access(self):
+        role = self.office.role_assignment.role
+        self._save(self.office, role, "other@example.com")
+        self.assertEqual(self.office.email, "office@example.com")
+        self.assertEqual(UserRole.objects.get(user=self.office).role, role)
+
+    def test_the_page_says_so_and_has_no_password_form(self):
+        page = self.client.get(reverse("user_update", args=[self.office.pk]))
+        self.assertContains(page, 'data-testid="higher-account"')
+        self.assertNotContains(page, 'name="set_password"')
+
+    def test_a_person_with_the_same_or_less_access_is_still_theirs_to_help(self):
+        self._save(self.groom, self.groom.role_assignment.role, "new@example.com")
+        self.assertEqual(self.groom.email, "new@example.com")
+        self.assertTrue(self._set_password(self.groom))
+        page = self.client.get(reverse("user_update", args=[self.groom.pk]))
+        self.assertNotContains(page, 'data-testid="higher-account"')
+        self.assertContains(page, 'name="set_password"')
+
+    def test_their_own_password(self):
+        self.assertTrue(self._set_password(self.manager))
+
+    def test_an_administrator_helps_everyone(self):
+        self.client.force_login(make_admin("boss"))
+        self._save(self.office, self.office.role_assignment.role, "other@example.com")
+        self.assertEqual(self.office.email, "other@example.com")
+        self.assertTrue(self._set_password(self.office))
+
+    def test_delete_does_not_move_members_to_a_higher_role(self):
+        role, office = self.groom.role_assignment.role, self.office.role_assignment.role
+        page = self.client.get(reverse("role_update", args=[role.pk]))
+        self.assertNotIn(office, page.context["reassign_targets"])
+        self.client.post(reverse("role_delete", args=[role.pk]), {"reassign_to": office.pk})
+        self.assertTrue(Role.objects.filter(pk=role.pk).exists())
+        self.assertEqual(UserRole.objects.get(user=self.groom).role, role)
+
+    def test_delete_moves_members_to_a_role_within_their_own(self):
+        role = self.groom.role_assignment.role
+        looker = Role.objects.create(name="Looker", access={"horses": "view"})
+        page = self.client.get(reverse("role_update", args=[role.pk]))
+        self.assertIn(looker, page.context["reassign_targets"])
+        self.client.post(reverse("role_delete", args=[role.pk]), {"reassign_to": looker.pk})
+        self.assertFalse(Role.objects.filter(pk=role.pk).exists())
+        self.assertEqual(UserRole.objects.get(user=self.groom).role, looker)
+
+
 class DeactivateEndsSessionsTests(TestCase):
     """Pre-launch review: a deactivated user kept their stored sessions,
     which worked again if the account was turned back on."""
