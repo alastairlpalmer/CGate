@@ -363,7 +363,7 @@
         {% if payments %}
         <ul class="divide-y divide-light-sage">
             {% for payment in payments %}
-            <li class="flex items-center justify-between gap-3 px-4 py-3">
+            <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                 <div class="min-w-0">
                     <p class="text-sm font-medium text-charcoal">
                         {{ payment.amount|gbp }}
@@ -376,11 +376,12 @@
                     {% if payment.notes %}<p class="text-xs text-sage mt-0.5">{{ payment.notes }}</p>{% endif %}
                 </div>
                 {% if feature_access.invoices.full %}
-                <details class="shrink-0 relative">
+                {# The form opens in the row, not over it: the card cuts off what goes past its edge. #}
+                <details class="ml-auto text-right">
                     <summary class="btn-ghost btn-xs text-error-red hover:text-error-red hover:bg-error-red-50 cursor-pointer list-none"
                              aria-label="Void payment of {{ payment.amount|gbp }}">Void</summary>
                     <form method="post" action="{% url 'payment_void' payment.pk %}"
-                          class="absolute right-0 z-10 mt-1 w-64 card p-3 space-y-2 shadow-lg">
+                          class="mt-2 w-64 space-y-2 text-left">
                         {% csrf_token %}
                         <label for="void-reason-{{ payment.pk }}" class="text-xs font-medium text-charcoal">Why are you voiding this payment?</label>
                         <input type="text" name="reason" id="void-reason-{{ payment.pk }}" required maxlength="255"

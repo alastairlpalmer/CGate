@@ -26,6 +26,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.dates import MONTHS
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import DetailView, ListView, UpdateView
@@ -528,7 +529,11 @@ def invoice_send(request, pk):
         return redirect(back)
 
     if not invoice.owner.billing_email:
-        messages.error(request, "Owner doesn't have an email address.")
+        messages.error(
+            request,
+            f"Not sent. {invoice.owner.name} has no email address. "
+            "Add one on the owner's page, then send the invoice.",
+        )
         return redirect(back)
 
     from notifications.mail import EMAIL_NOT_SET_UP, email_is_set_up
@@ -1149,11 +1154,22 @@ def invoice_generate_monthly(request):
 
             invoices, skipped = InvoiceService.generate_monthly_invoices(year, month)
 
-            msg = f"Generated {len(invoices)} invoice{'s' if len(invoices) != 1 else ''}."
-            if skipped:
-                names = ', '.join(o.name for o in skipped)
-                msg += f" Skipped {len(skipped)} (already invoiced): {names}."
-            messages.success(request, msg)
+            month_name = f"{MONTHS[month]} {year}"
+            already = f" Already invoiced: {', '.join(o.name for o in skipped)}." if skipped else ''
+            if invoices:
+                count = len(invoices)
+                messages.success(
+                    request,
+                    f"Made {count} draft invoice{'s' if count != 1 else ''} for {month_name}. "
+                    f"Check {'them' if count != 1 else 'it'}, then send.{already}",
+                )
+            elif skipped:
+                messages.info(request, f"No new invoices for {month_name}.{already}")
+            else:
+                messages.info(
+                    request,
+                    f"No invoices for {month_name}. No owner has livery or charges to bill in that month.",
+                )
             # Charge requests are not charges until someone approves them,
             # so these invoices do not have them
             # (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md, C2).

@@ -1,7 +1,7 @@
 // Run with: node --test 'static/js/tests/*.test.js'   (from horse_management/)
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { sectionPath, DIM_AFTER_MS } = require('../tap_feedback.js');
+const { sectionPath, bringsPage, DIM_AFTER_MS } = require('../tap_feedback.js');
 
 const HERE = 'https://yard.example/horses/?location=3';
 const link = (attrs) => ({ getAttribute: (name) => (name in attrs ? attrs[name] : null) });
@@ -28,6 +28,14 @@ test('sectionPath: no link, or a link to nowhere, gives nothing', () => {
     assert.equal(sectionPath(null, HERE), '');
     assert.equal(sectionPath(link({}), HERE), '');
     assert.equal(sectionPath(link({ href: '#' }), HERE), '');
+});
+
+// A save in the sheet answers with no content: nothing took the dim off,
+// and the page stayed dimmed for GIVE_UP_MS (25 s).
+test('bringsPage: a link or a form of a page dims it, a form in the pop-up sheet does not', () => {
+    assert.equal(bringsPage({ boosted: true, target: { id: 'main-content' } }), true);
+    assert.equal(bringsPage({ boosted: true, target: { id: 'popup-body' } }), false);
+    assert.equal(bringsPage({ boosted: false, target: { id: 'main-content' } }), false);
 });
 
 test('a quick answer shows no dim: the wait is longer than a blink, shorter than a doubt', () => {

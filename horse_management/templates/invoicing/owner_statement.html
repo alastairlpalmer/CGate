@@ -35,19 +35,19 @@
         </div>
     </div>
 
-    <!-- Summary KPIs -->
-    <div class="grid grid-cols-1 min-[360px]:grid-cols-3 gap-4">
-        <div class="card p-4">
+    <!-- Summary KPIs. One under the other on a phone: three beside each other cut off an amount of £1,000 or more. -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-4">
+        <div class="card p-4 flex flex-wrap items-baseline justify-between gap-x-3">
             <p class="dt-label">Invoiced</p>
-            <p class="mt-1 text-2xl font-bold text-charcoal tabular-nums">{{ statement.totals.invoiced|gbp }}</p>
+            <p class="text-2xl font-bold text-charcoal tabular-nums">{{ statement.totals.invoiced|gbp }}</p>
         </div>
-        <div class="card p-4">
+        <div class="card p-4 flex flex-wrap items-baseline justify-between gap-x-3">
             <p class="dt-label">Paid</p>
-            <p class="mt-1 text-2xl font-bold text-forest tabular-nums">{{ statement.totals.paid|gbp }}</p>
+            <p class="text-2xl font-bold text-forest tabular-nums">{{ statement.totals.paid|gbp }}</p>
         </div>
-        <div class="card p-4">
+        <div class="card p-4 flex flex-wrap items-baseline justify-between gap-x-3">
             <p class="dt-label">Balance</p>
-            <p class="mt-1 text-2xl font-bold {% if statement.totals.balance > 0 %}text-error-red{% else %}text-charcoal{% endif %} tabular-nums">{{ statement.totals.balance|gbp }}</p>
+            <p class="text-2xl font-bold {% if statement.totals.balance > 0 %}text-error-red{% else %}text-charcoal{% endif %} tabular-nums">{{ statement.totals.balance|gbp }}</p>
         </div>
     </div>
 

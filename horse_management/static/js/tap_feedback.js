@@ -40,8 +40,13 @@
         }
     }
 
+    // A boosted form in the pop-up sheet brings no page: do not dim.
+    function bringsPage(detail) {
+        return !!detail.boosted && (detail.target || {}).id !== 'popup-body';
+    }
+
     if (typeof module !== 'undefined' && module.exports) {
-        module.exports = { sectionPath: sectionPath, DIM_AFTER_MS: DIM_AFTER_MS };
+        module.exports = { sectionPath: sectionPath, bringsPage: bringsPage, DIM_AFTER_MS: DIM_AFTER_MS };
     }
     if (!root.document) { return; }
 
@@ -63,7 +68,7 @@
 
     doc.addEventListener('htmx:beforeRequest', function (e) {
         var detail = e.detail || {};
-        if (!detail.boosted) { return; }
+        if (!bringsPage(detail)) { return; }
         var link = detail.elt && detail.elt.closest ? detail.elt.closest(NAV_LINKS) : null;
         var path = sectionPath(link, root.location.href);
         if (path && root.Yardway && root.Yardway.syncNav) {

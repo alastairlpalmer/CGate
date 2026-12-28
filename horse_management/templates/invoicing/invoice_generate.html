@@ -19,6 +19,13 @@
             {% csrf_token %}
 
             <div class="px-4 py-3 space-y-3">
+                {% if form.errors %}
+                <div class="alert-error" role="alert">
+                    {% for error in form.non_field_errors %}<p class="text-sm">{{ error }}</p>{% endfor %}
+                    {% for error in form.year.errors %}<p class="text-sm">Year: {{ error }}</p>{% endfor %}
+                    {% for error in form.month.errors %}<p class="text-sm">Month: {{ error }}</p>{% endfor %}
+                </div>
+                {% endif %}
                 <div class="grid grid-cols-1 min-[360px]:grid-cols-2 gap-x-4 gap-y-3">
                     <div>
                         <label for="id_year" class="block text-sm font-medium text-charcoal">Year</label>
@@ -37,8 +44,9 @@
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
                         </svg>
                         <p class="text-sm text-forest">
-                            This will create invoices for all owners with horses during the selected month.
-                            Each invoice will include livery charges and any unbilled extra charges.
+                            This makes a draft invoice for each owner with horses in the selected month,
+                            with their livery and any unbilled extra charges.
+                            No email goes to an owner until you send the invoice.
                         </p>
                     </div>
                 </div>
