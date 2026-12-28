@@ -56,7 +56,7 @@ are settings, so a deployment can change them without a code change.
 
 1. Open **Office → Staff**, then the person.
 2. Select **Download all data about …** at the bottom of the page (Full
-   on Staff). The ZIP holds their details, the earlier versions, their
+   on Staff, and View on Staff hours and pay). The ZIP holds their details, the earlier versions, their
    certificates with the copies, the photo, their hours, holiday and
    absences, their hours settings and the signed 48-hour opt-out, the
    days they were on the rota, and the payments linked to them.

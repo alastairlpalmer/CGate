@@ -366,6 +366,16 @@ class PersonalDataTests(StaffBase):
         self.assertIn('Sam Groom', person_csv)
         self.assertIn('FA-9', archive.read('certificates.csv').decode('utf-8-sig'))
 
+    def test_export_needs_staff_hours_and_pay(self):
+        url = reverse('staff_export', args=[self.person.pk])
+        detail = reverse('staff_detail', args=[self.person.pk])
+        self.client.force_login(make_user_with_access('people', staff='full'))
+        self.assertRedirects(self.client.get(url), detail)
+        self.assertNotContains(self.client.get(detail), 'data-testid="staff-export"')
+        self.client.force_login(make_user_with_access('payroll', staff='full', staff_hours='view'))
+        self.assertEqual(self.client.get(url)['Content-Type'], 'application/zip')
+        self.assertContains(self.client.get(detail), 'data-testid="staff-export"')
+
     def test_delete_removes_the_person_certificates_and_history(self):
         self._certificate(10)
         pk = self.person.pk
