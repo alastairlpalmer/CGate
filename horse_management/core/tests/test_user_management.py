@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
+from core import mfa
 from core.models import UserRole
 from core.roles_testutils import administrator_role, assign_role, viewer_role
 
@@ -337,6 +338,21 @@ class PlatformAccountTests(TestCase):
         self.assertNotContains(response, 'name="set_password"')
         # Help with a lost phone or a lockout stays.
         self.assertContains(response, "Sign Out Everywhere")
+
+    def test_only_platform_staff_excuse_them_from_two_step(self):
+        self.assertNotContains(self.client.get(self.url), 'name="mfa_exempt"')
+        self.client.post(self.url, {"mfa_exempt": "1"})
+        self.assertFalse(mfa.is_exempt(self.root))
+        # To end an exemption makes the account safer: that stays.
+        mfa.set_exempt(self.root, True)
+        self.assertContains(self.client.get(self.url), 'name="mfa_exempt" value="0"')
+        self.client.post(self.url, {"mfa_exempt": "0"})
+        self.assertFalse(mfa.is_exempt(self.root))
+        second = assign_role(
+            User.objects.create_superuser("second", "second@example.com", PW), administrator_role())
+        self.client.force_login(second)
+        self.client.post(self.url, {"mfa_exempt": "1"})
+        self.assertTrue(mfa.is_exempt(self.root))
 
     def test_other_accounts_are_as_before(self):
         viewer = make_viewer()
