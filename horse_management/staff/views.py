@@ -172,8 +172,20 @@ def staff_delete(request, pk):
 
 @feature_required('staff', LEVEL_FULL)
 def staff_export(request, pk):
-    """Everything held about one person, as a ZIP (a subject access request)."""
+    """Everything held about one person, as a ZIP (a subject access request).
+
+    The ZIP holds their hours, days off and payments. It must be complete,
+    so a user who may not see those gets no ZIP rather than one with parts
+    left out (the same rule as ``owner_data_export``).
+    """
     person = get_object_or_404(StaffMember, pk=pk)
+    if not has_feature_access(request.user, 'staff_hours', LEVEL_VIEW):
+        messages.error(
+            request,
+            "The data download includes hours, days off and payments, so it needs "
+            "access to Staff hours and pay. Ask an Administrator to download it.",
+        )
+        return redirect('staff_detail', pk=person.pk)
     response = HttpResponse(gdpr.export_staff_member(person), content_type='application/zip')
     response['Content-Disposition'] = f'attachment; filename="staff-{person.pk}.zip"'
     response['Cache-Control'] = 'no-store'
