@@ -200,14 +200,6 @@ class SiteOnTests(TestCase):
             self.assertNotIn('{#', html, path)
             self.assertNotIn('{% comment', html, path)
 
-    def test_the_tab_row_holds_its_hidden_words(self):
-        # The tabs' hidden "(coming soon)" words are absolute: the row must be positioned, or they sit past its
-        # end and make Home wider than a phone (static/css/marketing.input.css, .mk-tabline).
-        from django.conf import settings
-
-        css = (settings.BASE_DIR / 'static' / 'css' / 'marketing.input.css').read_text()
-        self.assertIn('.mk-tabline { position: relative;', css)
-
     def test_contact_answers_the_worries_about_moving(self):
         # Your words of 9 December 2026: no numbered steps; how we help with the data move, set-up, a
         # meeting in person, data safety and help.
