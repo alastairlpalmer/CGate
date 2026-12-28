@@ -114,12 +114,16 @@ def horse_queryset(filters: dict):
             .order_by(Lower('name'), 'pk'))
 
 
-def horse_rows(filters: dict) -> list[dict]:
-    """One dict per horse in the list: horse, record, count, missing."""
+def horse_rows(filters: dict, *related: str) -> list[dict]:
+    """One dict per horse in the list: horse, record, count, missing.
+    ``related``: more records to read in the same query (select_related)."""
     out = []
     missing_key = filters.get('missing', '')
     gaps_only = filters.get('show') != 'all'
-    for horse in horse_queryset(filters):
+    horses = horse_queryset(filters)
+    if related:
+        horses = horses.select_related(*related)
+    for horse in horses:
         record = record_of(horse)
         if missing_key in MISSING_FILTERS and not matches_missing(horse, record, missing_key):
             continue

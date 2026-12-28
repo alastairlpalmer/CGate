@@ -7,7 +7,9 @@ import csv
 import io
 from datetime import date, timedelta
 
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -464,6 +466,31 @@ class ExportTests(TestCase):
         self.assertEqual(avicii[10], '826098100000001')
         self.assertEqual(avicii[15], '16.2')
         self.assertTrue(any(r[0].startswith("'=") for r in rows))
+
+    def test_the_queries_do_not_grow_with_the_horses(self):
+        yard = Yard()
+        self.client.force_login(make_viewer())
+
+        def add(first, last):
+            for i in range(first, last):
+                record = own(yard.horse(f'Horse {i}'))
+                record.sire = rec(f'Sire {i}', 'M')
+                record.dam = rec(f'Dam {i}', 'F')
+                record.dam.sire = rec(f'Dam sire {i}', 'M')
+                record.dam.save()
+                record.save()
+
+        def download():
+            with CaptureQueriesContext(connection) as queries:
+                response = self.client.get(reverse('records_export'), {'show': 'all'})
+            self.assertContains(response, 'Dam sire 0')
+            return len(queries)
+
+        add(0, 2)
+        download()    # the first request of a sign-in writes the session's start
+        few = download()
+        add(2, 10)
+        self.assertEqual(download(), few)
 
 
 # ---------------------------------------------------------------------------
