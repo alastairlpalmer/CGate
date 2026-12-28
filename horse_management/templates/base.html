@@ -901,6 +901,10 @@ document.addEventListener('alpine:init', function() {
                 // button went with the old one: put it into the new slot.
                 var root = this.$el;
                 this._refillSlot = function () {
+                    // A save in the pop-up sheet swaps #main-content by hand
+                    // (popup.js refreshMain). The old list then put its own
+                    // button into the app bar beside the new one.
+                    if (!root.isConnected) return;
                     root.querySelectorAll('template[data-teleport-template]').forEach(function (tpl) {
                         var button = tpl._x_teleport;
                         if (button && !button.isConnected && tpl._x_teleportPutBack) {
