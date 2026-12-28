@@ -34,13 +34,13 @@ billiard==4.3.2 \
     --hash=sha256:37735a7b4117aafa73532b3b493db4c02fb85c0e69d5f3447f113fd30ff27872 \
     --hash=sha256:9eb83c99b1cf7acb1fed86c1dfd477157000a1a2c0108005c1e5837b55d2acba
     # via celery
-boto3==1.44.23 \
-    --hash=sha256:9f0b1f57a34c8d134fd2ad8913c143c9e9ba472cbe32259ae0a19b0fe67b003e \
-    --hash=sha256:f26832f5e8cc798122c6933390256bf08c741e3b28ec58054dad1947b0d2364f
+boto3==1.45.5 \
+    --hash=sha256:2c409a88c1da3402fbd6d0db87dc4bd77d0815b4ae95f9dc8a79cd7164900b82 \
+    --hash=sha256:f1f254d8a83fcc177244188361172ebfc33a6de4b033523b9a233f8f73a722b8
     # via -r requirements.in
-botocore==1.44.23 \
-    --hash=sha256:839b05f77d46b7c2fda003c7274ae55bc3751516ad6213b707abf1687c3a6f4b \
-    --hash=sha256:881ae605df66fd9e45da8c8147ca20807a553bdf253da7432321db5c51b4bac8
+botocore==1.45.5 \
+    --hash=sha256:61c8dfd2c779b772305c3abb41f070424215eec602fb6ef2449ae5843982c3e4 \
+    --hash=sha256:7f9ce313e76d13cd78b6f32ad4de12e8e4e9d025f31c29df97dfd12ee688bda9
     # via
     #   boto3
     #   s3transfer
@@ -1307,9 +1307,9 @@ requests==2.34.2 \
     #   -r requirements.in
     #   posthog
     #   stripe
-s3transfer==0.19.3 \
-    --hash=sha256:24eb7535804306355e31c952a90022bf5b2f9d760f9a11062c7493a217c08553 \
-    --hash=sha256:8326acc3d056d7f7b8a37110c7d2aea41f67e83f6ae79cd3b5fbcca34c726406
+s3transfer==0.19.4 \
+    --hash=sha256:5a95b3b2406d40a141aaecc970015a4121fa7a34f6645284066cae069d1fa0e3 \
+    --hash=sha256:9c2dbe1969cf080cbe1da01a99e96875c790dd4c98cfcc87b6f78a88b7b1d34b
     # via boto3
 sentry-sdk==3.1.0 \
     --hash=sha256:9fb72ef170a4f59c82e7f4ff01232beefc0160c1cd0eca713c4dac4e0d2a0687 \
