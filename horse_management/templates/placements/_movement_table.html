@@ -26,16 +26,18 @@ Context: placements.
                 </div>
             </div>
             <div class="list-card-actions self-center">
-                {% if not placement.end_date %}
+                {% if not placement.end_date and feature_access.horses.full %}
                 <a href="{% url 'horse_move' placement.horse.pk %}" hx-get="{% url 'horse_move' placement.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                    data-popup-title="Move {{ placement.horse.name }}"
                    class="btn-icon" title="Move" aria-label="Move {{ placement.horse.name }}">
                     <svg class="w-4 h-4" aria-hidden="true"><use href="#i-arrows-lr"/></svg>
                 </a>
                 {% endif %}
+                {% if feature_access.locations.full %}
                 <a href="{% url 'placement_update' placement.pk %}" hx-get="{% url 'placement_update' placement.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit placement" class="btn-icon" title="Edit" aria-label="Edit placement">
                     <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
                 </a>
+                {% endif %}
             </div>
         </li>
         {% empty %}
@@ -54,7 +56,7 @@ Context: placements.
                     <th>Rate</th>
                     <th>Arrived</th>
                     <th>Departed</th>
-                    <th>Actions</th>
+                    {% if feature_access.horses.full or feature_access.locations.full %}<th>Actions</th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -64,7 +66,7 @@ Context: placements.
                         <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=placement.horse %}<a href="{% url 'horse_detail' placement.horse.pk %}" class="link tap-pad">{{ placement.horse.name }}</a></span>
                     </td>
                     <td>
-                        <a href="{% url 'owner_detail' placement.owner.pk %}" class="link tap-pad">{{ placement.owner.name }}</a>
+                        {% if feature_access.owners.view %}<a href="{% url 'owner_detail' placement.owner.pk %}" class="link tap-pad">{{ placement.owner.name }}</a>{% else %}{{ placement.owner.name }}{% endif %}
                     </td>
                     <td>
                         <a href="{% url 'location_detail' placement.location.pk %}" class="link tap-pad">{{ placement.location.name }}</a>
@@ -80,9 +82,10 @@ Context: placements.
                             <span class="badge-success">Current</span>
                         {% endif %}
                     </td>
+                    {% if feature_access.horses.full or feature_access.locations.full %}
                     <td>
                         <div class="flex items-center gap-1">
-                            {% if not placement.end_date %}
+                            {% if not placement.end_date and feature_access.horses.full %}
                             <a href="{% url 'horse_move' placement.horse.pk %}" hx-get="{% url 'horse_move' placement.horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                                data-popup-title="Move {{ placement.horse.name }}"
                                class="btn-ghost btn-xs">
@@ -90,12 +93,15 @@ Context: placements.
                                 Move
                             </a>
                             {% endif %}
+                            {% if feature_access.locations.full %}
                             <a href="{% url 'placement_update' placement.pk %}" hx-get="{% url 'placement_update' placement.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit placement" class="btn-ghost btn-xs">
                                 <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#i-pencil"/></svg>
                                 Edit
                             </a>
+                            {% endif %}
                         </div>
                     </td>
+                    {% endif %}
                 </tr>
                 {% empty %}
                 <tr>

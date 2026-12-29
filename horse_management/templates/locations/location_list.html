@@ -357,12 +357,16 @@ with a sheet over it on a phone (locations/_phone_map.html).
                         <div class="flex items-center gap-4">
                             {# Browsing who is where is the horse list's job now. #}
                             <a href="{% url 'horse_list' %}?group_by=location&amp;location={{ location.pk }}" class="link text-sm tap-pad">View horses &rarr;</a>
+                            {% if feature_access.feed.full %}
                             <a href="{% url 'feed_out_create' location_pk=location.pk %}" hx-get="{% url 'feed_out_create' location_pk=location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Feed out at {{ location.name }}" class="text-sm text-sage hover:text-forest transition-colors duration-100 tap-pad">Feed Out</a>
+                            {% endif %}
                             {% if location.has_coordinates %}
                             <a href="{{ location.maps_url }}" target="_blank" rel="noopener" hx-boost="false" class="text-sm text-sage hover:text-forest transition-colors duration-100 tap-pad hidden sm:inline" title="Open in Google Maps">Maps</a>
                             {% endif %}
                         </div>
+                        {% if feature_access.locations.full %}
                         <a href="{% url 'location_update' location.pk %}" hx-get="{% url 'location_update' location.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ location.name }}" class="text-sm text-sage hover:text-charcoal-light transition-colors duration-100 tap-pad">Edit</a>
+                        {% endif %}
                     </div>
                 </div>
                 {% endfor %}

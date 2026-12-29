@@ -42,7 +42,7 @@ as it was on the card list this replaced.
         {% if horse.resolved_owner %}{{ horse.resolved_owner.name }}{% else %}<span class="hidden md:inline">—</span>{% endif %}
         {% else %}
         <div class="flex items-center gap-2 min-w-0">
-            {% if horse.resolved_owner %}<a href="{% url 'owner_detail' horse.resolved_owner.pk %}" class="link tap-pad truncate">{{ horse.resolved_owner.name }}</a>{% else %}<span class="hidden md:inline text-sage">—</span>{% endif %}
+            {% if horse.resolved_owner %}{% if feature_access.owners.view %}<a href="{% url 'owner_detail' horse.resolved_owner.pk %}" class="link tap-pad truncate">{{ horse.resolved_owner.name }}</a>{% else %}<span class="truncate">{{ horse.resolved_owner.name }}</span>{% endif %}{% else %}<span class="hidden md:inline text-sage">—</span>{% endif %}
             {% if not horse.has_passport %}<span class="badge-warning shrink-0 ml-auto">No passport</span>{% endif %}
         </div>
         {% endif %}
