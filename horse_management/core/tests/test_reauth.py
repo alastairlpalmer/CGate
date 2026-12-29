@@ -3,11 +3,13 @@ could replace the authenticator, change the email address or link a Google
 account with no password."""
 
 import time
+from urllib.parse import urlencode
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from core import mfa
 from core.middleware import SESSION_STARTED_KEY
 from core.roles_testutils import make_user_with_access
 from core.tests.test_account_security import PW, enrol
@@ -64,6 +66,20 @@ class ReauthTests(TestCase):
         response = self.client.post(reverse('reauth'), {'code': codes[0], 'next': reverse('mfa_setup')})
         self.assertRedirects(response, reverse('mfa_setup'), fetch_redirect_response=False)
         self.assertContains(self.client.get(reverse('mfa_setup')), '<svg')
+
+    def test_new_recovery_codes_need_a_confirmation(self):
+        _, codes = enrol(self.user)
+        self.client.post(reverse('mfa_verify'), {'code': codes[0]})
+        self.age_the_sign_in()
+        response = self.client.post(reverse('mfa_new_recovery_codes'))
+        self.assertRedirects(
+            response, f"{reverse('reauth')}?{urlencode({'next': reverse('account_security')})}",
+            fetch_redirect_response=False)
+        self.assertEqual(mfa.recovery_codes_left(self.user), len(codes) - 1)  # the old codes stay
+        response = self.client.post(reverse('reauth'), {'password': PW, 'next': reverse('account_security')})
+        self.assertRedirects(response, reverse('account_security'), fetch_redirect_response=False)
+        response = self.client.post(reverse('mfa_new_recovery_codes'))
+        self.assertEqual(len(response.context['codes']), mfa.RECOVERY_CODE_COUNT)
 
     def test_a_wrong_password_does_not_confirm(self):
         self.age_the_sign_in()

@@ -221,7 +221,7 @@
                 </div>
                 {% endif %}
             </div>
-            {% if can_reset_mfa %}
+            {% if can_reset_mfa %}{% if mfa.exempt or not platform_account %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">Excused from two-step sign-in {% if mfa.exempt %}yes{% else %}no{% endif %}</p>
@@ -236,7 +236,7 @@
                     </form>
                 </div>
             </div>
-            {% endif %}
+            {% endif %}{% endif %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">Signed-in devices</p>

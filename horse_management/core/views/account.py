@@ -352,10 +352,19 @@ def mfa_setup(request):
 @login_required
 @require_POST
 def mfa_new_recovery_codes(request):
+    """Replace the recovery codes, and show the new ones.
+
+    Needs a recent "Confirm it is you" (core.reauth), as a new
+    authenticator does.
+    """
     from .. import mfa
+    from .. import reauth as reauth_rules
 
     if not mfa.has_mfa(request.user):
         return redirect('account_security')
+    if not reauth_rules.recently_confirmed(request):
+        messages.info(request, 'Confirm it is you, then select "New Recovery Codes" again.')
+        return redirect(reauth_rules.confirm_url(reverse('account_security')))
     codes = mfa.new_recovery_codes(request.user)
     audit.record(AuditEvent.Action.MFA_RECOVERY_CODES_RENEWED, request=request, target=request.user)
     return render(request, 'account/mfa_recovery_codes.html', {

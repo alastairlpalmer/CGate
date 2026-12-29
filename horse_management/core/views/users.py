@@ -138,8 +138,9 @@ def _is_platform_account(user, by):
 
     A superuser reaches every yard (support login, the Django admin), so
     an Administrator of one yard sets neither their password nor their
-    email address, which receives the password reset. Their role in the
-    yard, a lockout and a lost phone are still the yard's to help with.
+    email address, which receives the password reset, and does not excuse
+    them from two-step sign-in. Their role in the yard, a lockout and a
+    lost phone are still the yard's to help with.
     """
     return user.is_superuser and not by.is_superuser
 
@@ -503,6 +504,8 @@ def user_update(request, pk):
                 messages.error(request, "You can't change your own two-step sign-in exemption. Ask another Administrator.")
             elif not mfa.is_administrator(request.user):
                 messages.error(request, "Only an Administrator can change who must use two-step sign-in.")
+            elif exempt and platform_account:
+                messages.error(request, "This person is EquiTab staff, so only EquiTab staff can excuse them from two-step sign-in.")
             elif mfa.set_exempt(target, exempt, granted_by=request.user):
                 audit.record(
                     AuditEvent.Action.MFA_EXEMPTED if exempt else AuditEvent.Action.MFA_EXEMPTION_REMOVED,
