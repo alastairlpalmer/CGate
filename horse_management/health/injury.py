@@ -28,12 +28,12 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 
 from billing.models import ServiceProvider
 from core.forms import MultipleFileField
 from core.models import Horse
 from core.permissions import LEVEL_FULL, feature_required, has_feature_access
+from core.views._next import safe_next
 from core.views._popup import is_popup_request, popup_saved_response
 
 from .forms import quick_dates
@@ -227,15 +227,6 @@ def _apply_to_training(horse, data, condition, result, user):
         result.removed = effect.removed
 
 
-def _safe_next(request, fallback):
-    candidate = request.POST.get('next') or request.GET.get('next') or ''
-    if candidate and url_has_allowed_host_and_scheme(
-        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
-    ):
-        return candidate
-    return fallback
-
-
 def _summary(horse, result):
     parts = [f"Injury recorded for {horse.name}: {result.condition.name}."]
     if result.joined:
@@ -256,7 +247,7 @@ def injury_create(request, horse_pk):
     """The injury form for one horse, in the pop-up sheet or as a page."""
     horse = get_object_or_404(Horse, pk=horse_pk)
     with_training = can_use_training(request.user)
-    back = _safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk}))
+    back = safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk}))
     in_popup = is_popup_request(request)
     form = InjuryForm(request.POST or None, request.FILES or None, horse=horse, with_training=with_training)
     if request.method == 'POST' and form.is_valid():

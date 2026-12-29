@@ -27,6 +27,7 @@ from ..forms import HorseStableForm, SwapStableForm
 from ..models import Horse, Location, Placement, Stable, StableStay
 from ..permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_feature_access
 from ..stables import StableOccupied, StableService, open_stay, picker_options
+from ..turnout import lives_in_a_barn
 from ._next import safe_next
 from ._popup import is_popup_request, popup_saved_response
 from ._undo import undo_tag
@@ -45,17 +46,6 @@ def _require_barns():
 def horse_moves(view):
     """A stable change: ``horses`` to make it, ``locations`` to see where."""
     return feature_required('horses')(feature_required('locations', LEVEL_VIEW)(view))
-
-
-def _barn_of(horse):
-    """The barn the horse lives in, or None."""
-    placement = (
-        Placement.objects.filter(horse=horse, end_date__isnull=True)
-        .select_related('location').first()
-    )
-    if placement is None or not placement.location.is_barn:
-        return None
-    return placement.location
 
 
 def _back(request, fallback):
@@ -197,7 +187,7 @@ def horse_stable(request, pk):
     """Choose a stable for a horse that is in a barn (or change the one it has)."""
     _require_barns()
     horse = get_object_or_404(Horse, pk=pk)
-    barn = _barn_of(horse)
+    barn = lives_in_a_barn(horse)
     back = _back(request, reverse('horse_detail', args=[horse.pk]))
     if barn is None:
         messages.error(request, f"{horse.name} is not in a barn, so it has no stable to choose.")
