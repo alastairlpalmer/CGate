@@ -132,33 +132,6 @@ def parse_color(description):
     return ''
 
 
-def parse_rate_info(rate_str):
-    """Parse rate type and daily rate from string like 'Grass Livery incl hay £5 per day since 09/09/2025'."""
-    if not rate_str:
-        return None, None, None
-
-    # Extract the rate amount
-    rate_match = re.search(r'[£€](\d+(?:\.\d+)?)', rate_str)
-    rate = Decimal(rate_match.group(1)) if rate_match else None
-
-    # Extract date
-    date_match = re.search(r'since\s+(\d{2}/\d{2}/\d{4})', rate_str)
-    date = parse_date(date_match.group(1)) if date_match else None
-
-    # Determine rate type
-    rate_str_lower = rate_str.lower()
-    if 'mare and foal' in rate_str_lower:
-        rate_type = 'Mare and Foal'
-    elif 'stable' in rate_str_lower:
-        rate_type = 'Stabled'
-    elif 'horse grazing' in rate_str_lower:
-        rate_type = 'Horse Grazing'
-    else:
-        rate_type = 'Grass Livery'
-
-    return rate_type, rate, date
-
-
 def parse_owner_name(owner_str):
     """Clean up owner name."""
     if not owner_str:

@@ -166,10 +166,6 @@ class Row:
     total: Decimal = Decimal('0')
     warnings: list = field(default_factory=list)
 
-    @property
-    def has_error(self):
-        return any(cell.error for cell in self.cells)
-
 
 def _differs(value, usual, person):
     if not person.has_usual_week:

@@ -195,11 +195,6 @@ DEFAULT_LEVELS = {f["key"]: LEVEL_HIDDEN for f in FEATURES}
 ALL_FULL = {f["key"]: LEVEL_FULL for f in FEATURES}
 
 
-def features_in_group(group):
-    """Return the registry entries for a single group, in registry order."""
-    return [f for f in FEATURES if f["group"] == group]
-
-
 def clamp_level(feature_key, level):
     """Coerce a stored level to one this feature legally supports."""
     if level not in LEVEL_ORDER:

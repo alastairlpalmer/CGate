@@ -92,10 +92,6 @@ class RotaRow:
     person: StaffMember
     cells: list
 
-    @property
-    def shift_count(self):
-        return sum(1 for cell in self.cells if cell.value)
-
 
 def week_rows(first, people, sites, *, fill=None, data=None, errors=None, show_worked=False):
     """The rota of the week that starts on Monday ``first``.
