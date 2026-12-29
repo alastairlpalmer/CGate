@@ -11,7 +11,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, ListView, UpdateView
 
@@ -19,6 +18,7 @@ from core.models import Horse
 from core.permissions import (
     LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access,
 )
+from core.views._next import safe_next
 from core.views._popup import PopupFormMixin, is_popup_request, popup_saved_response
 
 from . import board, charges, load, overview, plan, planner, profile, services, share
@@ -38,16 +38,6 @@ STATUS_FILTERS = [
     ('not_confirmed', 'Not confirmed'),
     ('not_done', 'Did not work'),
 ]
-
-
-def _safe_next(request, fallback):
-    """``next`` from the form or the query string, if it stays on this site."""
-    candidate = request.POST.get('next') or request.GET.get('next') or ''
-    if candidate and url_has_allowed_host_and_scheme(
-        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
-    ):
-        return candidate
-    return fallback
 
 
 def _date_label(day):
@@ -203,7 +193,7 @@ def log_mark(request):
     """Mark the ticked rows of the Log Done or Did not work."""
     ids = [i for i in request.POST.getlist('ids') if i.isdigit()]
     action = request.POST.get('action', '')
-    back = _safe_next(request, reverse('training_log'))
+    back = safe_next(request, reverse('training_log'))
     if not ids:
         messages.info(request, "Tick at least one row first.")
         return redirect(back)
@@ -255,7 +245,7 @@ class ActivityFormViewMixin:
             fallback = reverse('horse_detail', kwargs={'pk': self.object.horse_id})
         else:
             fallback = reverse('training_log')
-        return _safe_next(self.request, fallback)
+        return safe_next(self.request, fallback)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -357,7 +347,7 @@ class ActivityUpdateView(TrainingEnabledMixin, ActivityFormViewMixin, PopupFormM
 def activity_delete(request, pk):
     """Ask, then delete one record. Deleting is for mistakes; history keeps it."""
     activity = get_object_or_404(Activity.objects.select_related('horse', 'work_type'), pk=pk)
-    back = _safe_next(request, reverse('horse_detail', kwargs={'pk': activity.horse_id}))
+    back = safe_next(request, reverse('horse_detail', kwargs={'pk': activity.horse_id}))
     if request.method == 'POST':
         name = activity.horse.name
         billed = charges.refuse_if_billed([activity])
@@ -383,7 +373,7 @@ def activity_delete(request, pk):
 def activity_mark(request, pk):
     """Mark done or Did not work on one row (the horse page's Training card)."""
     activity = get_object_or_404(Activity, pk=pk)
-    back = _safe_next(request, reverse('horse_detail', kwargs={'pk': activity.horse_id}))
+    back = safe_next(request, reverse('horse_detail', kwargs={'pk': activity.horse_id}))
     action = request.POST.get('action', '')
     if action == 'done':
         _report(request, services.mark_done([activity.pk], user=request.user), 'done')
@@ -621,7 +611,7 @@ def lot_member_action(request, pk):
             messages.success(request, f"{horse.name} moved to {target.name}.")
     else:
         return HttpResponseBadRequest('Unknown action')
-    return redirect(_safe_next(request, reverse('training_lots')))
+    return redirect(safe_next(request, reverse('training_lots')))
 
 
 @training_enabled
@@ -912,7 +902,7 @@ def board_new_lot(request, day):
     day only or for every day. A one-day lot of the same name is used again."""
     from .forms import NewLotForm
     day = _parse_day(day)
-    back = _safe_next(request, _board_url(day))
+    back = safe_next(request, _board_url(day))
     form = NewLotForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         data = form.cleaned_data
@@ -948,7 +938,7 @@ def lot_keep(request, pk):
     lot.one_day = False
     lot.save(update_fields=['one_day'])
     messages.success(request, f"{lot.name} is a lot now. Its horses and usual work are on the Lots tab.")
-    return redirect(_safe_next(request, reverse('training_lots')))
+    return redirect(safe_next(request, reverse('training_lots')))
 
 
 def _place_answer(request, wants_json, back, *, text='', error='', undo=None):
@@ -984,7 +974,7 @@ def board_place(request, day):
     else:
         return HttpResponseBadRequest('Choose a horse')
     lot_days = [ld for ld in board.board_days(day) if ld.is_open or (activity and ld.pk == activity.lot_day_id)]
-    back = _safe_next(request, _board_url(day))
+    back = safe_next(request, _board_url(day))
     if request.method == 'POST':
         # The script (drag, tap then tap, Undo) asks for JSON; the sheet for a page.
         wants_json = 'application/json' in request.headers.get('Accept', '')
@@ -1056,7 +1046,7 @@ def board_start(request, day):
     if result.created:
         count = Activity.objects.filter(lot_day__in=result.lot_days).count()
         messages.success(request, f"Board started: {len(result.lot_days)} lots, {count} horses.")
-    return redirect(_safe_next(request, _board_url(day)))
+    return redirect(safe_next(request, _board_url(day)))
 
 
 @training_enabled
@@ -1172,7 +1162,7 @@ def activity_move(request, pk):
         messages.success(request, f"{activity.horse.name} moved to {target.lot.name} for the day.")
     except board.BoardError as error:
         messages.error(request, str(error))
-    return redirect(_safe_next(request, _board_url(target.date, f'lot-day-{target.pk}')))
+    return redirect(safe_next(request, _board_url(target.date, f'lot-day-{target.pk}')))
 
 
 # ─── Phase 3: venues, riders, the week plan ──────────────────────────
@@ -1316,9 +1306,9 @@ def day_note(request, day):
         )
         if is_popup_request(request):
             return popup_saved_response()
-        return redirect(_safe_next(request, _board_url(day)))
+        return redirect(safe_next(request, _board_url(day)))
     template = 'training/partials/day_note_form.html' if is_popup_request(request) else 'training/day_note_form.html'
-    return render(request, template, {'day': day, 'form': form, 'next': _safe_next(request, _board_url(day))})
+    return render(request, template, {'day': day, 'form': form, 'next': safe_next(request, _board_url(day))})
 
 
 @training_enabled
@@ -1357,7 +1347,7 @@ class TrainingNoteViewMixin:
     popup_intro = 'A note about how the horse is going. A note about one piece of work goes on that record.'
 
     def get_success_url(self):
-        return _safe_next(self.request, reverse('training_horse_profile', args=[self.horse.pk]))
+        return safe_next(self.request, reverse('training_horse_profile', args=[self.horse.pk]))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1401,7 +1391,7 @@ class TrainingNoteUpdateView(TrainingEnabledMixin, TrainingNoteViewMixin, PopupF
 def training_note_delete(request, pk):
     """Ask, then delete one note. History keeps it."""
     note = get_object_or_404(TrainingNote.objects.select_related('horse'), pk=pk)
-    back = _safe_next(request, reverse('training_horse_profile', args=[note.horse_id]))
+    back = safe_next(request, reverse('training_horse_profile', args=[note.horse_id]))
     if request.method == 'POST':
         name = note.horse.name
         note.delete()

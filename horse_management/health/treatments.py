@@ -31,7 +31,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from core import photo_details
@@ -39,6 +38,7 @@ from core.forms import MultipleFileField
 from core.models import Horse, HorsePhoto
 from core.permissions import feature_required
 from core.photos import check_upload, photo_time
+from core.views._next import safe_next
 from core.views._popup import is_popup_request, popup_saved_response
 
 from .injury_visits import condition_label, conditions_of
@@ -256,15 +256,6 @@ def _back_to_injury(request, injury, note):
     return HttpResponse(html, headers={'HX-Trigger': CHANGED_TRIGGER})
 
 
-def _safe_next(request, fallback):
-    candidate = request.POST.get('next') or request.GET.get('next') or ''
-    if candidate and url_has_allowed_host_and_scheme(
-        candidate, allowed_hosts={request.get_host()}, require_https=request.is_secure(),
-    ):
-        return candidate
-    return fallback
-
-
 def _saved(request, horse, injury, note):
     """The answer to a save: the injury pop-out when it asked, else the
     sheet closes (a pop-up) or the page goes back."""
@@ -273,7 +264,7 @@ def _saved(request, horse, injury, note):
     messages.success(request, note)
     if is_popup_request(request):
         return popup_saved_response()
-    return redirect(_safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk})))
+    return redirect(safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk})))
 
 
 def _render_form(request, form, *, horse, treatment=None, injury=None):
@@ -286,7 +277,7 @@ def _render_form(request, form, *, horse, treatment=None, injury=None):
         'injury': injury,
         'in_popup': in_popup,
         'quick_what': QUICK_WHAT,
-        'next': _safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk})),
+        'next': safe_next(request, reverse('horse_detail', kwargs={'pk': horse.pk})),
         'saved_photos': photos_of(treatment) if treatment is not None else [],
         # A browser cannot put files back in a form that comes back with a fault.
         'photos_lost': request.method == 'POST' and bool(request.FILES.getlist('images')),
