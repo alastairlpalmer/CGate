@@ -1,7 +1,8 @@
 # The scripts every page loads, in this order, joined into js/app.bundle.js
 # by `npm run build:js` (tools/build_js.mjs). One request instead of one
-# each; the same code runs in the same order (they were all `defer`).
-# Edit this list, then run `npm run build:js` and commit both files.
+# each; the scripts run in the same order (they were all `defer`).
+# Edit this list, then run `npm ci` and `npm run build:js`, and commit both files.
+# The build makes each script smaller (esbuild): the comments stay here only.
 # core/tests/test_phone_speed.py fails when the bundle is out of date.
 
 # The phone's Back button closes a sheet or a drawer. The scripts below call it.
