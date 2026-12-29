@@ -20,7 +20,7 @@ Context: horse, ownership_shares, identity_duplicates, feature_access.
         <dt>Owners</dt>
         <dd data-testid="facts-owners">
             {% for share in ownership_shares %}
-            <span class="block truncate"><a href="{% url 'owner_detail' share.owner.pk %}" class="link tap-pad">{{ share.owner.name }}</a> <span class="text-sage tabular-nums">{{ share.share_percentage|floatformat:0 }}%</span>{% if share.is_primary_contact %} <span class="sr-only">(primary contact)</span>{% endif %}</span>
+            <span class="block truncate">{% if feature_access.owners.view %}<a href="{% url 'owner_detail' share.owner.pk %}" class="link tap-pad">{{ share.owner.name }}</a>{% else %}{{ share.owner.name }}{% endif %} <span class="text-sage tabular-nums">{{ share.share_percentage|floatformat:0 }}%</span>{% if share.is_primary_contact %} <span class="sr-only">(primary contact)</span>{% endif %}</span>
             {% empty %}
             <span class="text-sage">Not set.</span>
             {% endfor %}

@@ -119,7 +119,7 @@ to know which shell it is being shown in.
            class="loc-action">Mark rested</a>
         {% endif %}
 
-        {% if in_rail %}
+        {% if in_rail and feature_access.locations.full %}
         <a href="{% url 'location_update' location.pk %}"
            hx-get="{% url 'location_update' location.pk %}" hx-target="#popup-body"
            hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
