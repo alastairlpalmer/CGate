@@ -5,6 +5,7 @@ the size of one tap in a browser; these tests hold the server's part.
 """
 
 import gzip
+import hashlib
 import re
 from pathlib import Path
 
@@ -125,9 +126,9 @@ class SizeBudgetTests(SimpleTestCase):
     # Raised from 45,000 on 7 December 2026 (owner's decision): the app CSS
     # was 44,869 bytes and every new screen had to remove CSS first.
     STYLES_LIMIT = 48_000   # styles.css is about 45 KB today
-    # Raised from 120,000 on 8 December 2026 (owner's decision): the
-    # pop-up panel (#455) and the owner picker together were 120,504.
-    SCRIPTS_LIMIT = 122_000  # the scripts in <head> are 120.5 KB today
+    # Lowered from 122,000 on 29 December 2026: the bundle is minified
+    # (tools/build_js.mjs), and the scripts went from 122.0 KB to 70.3 KB.
+    SCRIPTS_LIMIT = 74_000  # the scripts in <head> are 70.3 KB today
     # The iPhone app loads one more script (js/native_push.js, about 3.4
     # KB): its notifications through Apple. A browser does not load it.
     APP_SCRIPTS_EXTRA = 4_000
@@ -182,17 +183,40 @@ class ScriptBundleTests(SimpleTestCase):
 
     base = Path(settings.BASE_DIR)
 
+    HEADER = '/* Built by tools/build_js.mjs from static/js/bundle.txt. Do not edit. */\n'
+    OUT_OF_DATE = 'js/app.bundle.js is out of date: run `npm ci && npm run build:js` and commit it.'
+
+    @staticmethod
+    def sha256(text):
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    def listed(self):
+        lines = (self.base / 'static' / 'js' / 'bundle.txt').read_text().splitlines()
+        return [line.strip() for line in lines if line.strip() and not line.strip().startswith('#')]
+
+    def bundle(self):
+        """The hash of the scripts, the hash of the code, and the code."""
+        text = (self.base / 'static' / 'js' / 'app.bundle.js').read_text()
+        match = re.match(
+            re.escape(self.HEADER) + r'/\* sources ([0-9a-f]{64}) code ([0-9a-f]{64}) \*/\n', text,
+        )
+        self.assertIsNotNone(match, self.OUT_OF_DATE)
+        return match.group(1), match.group(2), text[match.end():]
+
     def test_the_bundle_is_up_to_date(self):
+        # The bundle is minified, so it is not the scripts' own text. Its
+        # header has the hash of the scripts that it was made from: a change
+        # to a script, or to the list or its order, gives a different hash.
         static = self.base / 'static'
-        lines = (static / 'js' / 'bundle.txt').read_text().splitlines()
-        paths = [line.strip() for line in lines if line.strip() and not line.strip().startswith('#')]
-        expected = '/* Built by tools/build_js.mjs from static/js/bundle.txt. Do not edit. */\n' + ''.join(
-            f'/* ── {path} ── */\n{(static / path).read_text()}\n;\n' for path in paths
-        )
-        self.assertEqual(
-            (static / 'js' / 'app.bundle.js').read_text(), expected,
-            'js/app.bundle.js is out of date: run `npm run build:js` and commit it.',
-        )
+        sources = ''.join(f'{path}\n{(static / path).read_text()}\n' for path in self.listed())
+        self.assertEqual(self.bundle()[0], self.sha256(sources), self.OUT_OF_DATE)
+
+    def test_nobody_changed_the_bundle_by_hand(self):
+        _, code_hash, code = self.bundle()
+        self.assertEqual(code_hash, self.sha256(code), self.OUT_OF_DATE)
+
+    def test_the_bundle_has_each_script_in_the_order_of_the_list(self):
+        self.assertEqual(re.findall(r'^/\* ── (js/\S+) ── \*/$', self.bundle()[2], re.M), self.listed())
 
     def test_no_page_script_is_loaded_twice(self):
         head = (self.base / 'templates' / 'base.html').read_text().split('</head>')[0]
