@@ -1758,17 +1758,6 @@ class NewArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
-class DepartureForm(forms.Form):
-    """Form for logging horse departures."""
-    departure_date = forms.DateField(
-        widget=forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
-    )
-    notes = forms.CharField(
-        required=False,
-        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2})
-    )
-
-
 class CoOwnerForm(NewOwnerMixin, forms.Form):
     """One other owner on the new arrival page: who, and their share."""
     owner = OwnerChoiceField(required=False)

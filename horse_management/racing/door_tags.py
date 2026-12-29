@@ -39,10 +39,6 @@ class Line:
     def value(self) -> str:
         return self.record if self.typed is None else self.typed
 
-    @property
-    def is_typed(self) -> bool:
-        return self.typed is not None
-
 
 # --- the record ---------------------------------------------------------------
 

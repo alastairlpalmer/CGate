@@ -292,20 +292,12 @@ class Owner(models.Model):
         ).distinct()
 
     @cached_property
-    def active_horse_count(self):
-        return self.active_horses.count()
-
-    @cached_property
     def active_horses_via_shares(self):
         """Get horses this owner has ownership shares in (active horses only)."""
         return Horse.objects.filter(
             ownership_shares__owner=self,
             is_active=True
         ).distinct()
-
-    @cached_property
-    def owned_horse_count(self):
-        return self.active_horses_via_shares.count()
 
 
 class LocationQuerySet(models.QuerySet):
@@ -687,10 +679,6 @@ class Stable(models.Model):
             raise DjangoValidationError(
                 {'in_use': 'A gap is not a stable, so it cannot be out of use.'}
             )
-
-    @property
-    def counts_towards_capacity(self):
-        return self.in_use and not self.is_gap
 
     # The barn's capacity is its number of stables in use
     # (core.stables.sync_barn_capacity). It follows every save and delete of
@@ -1612,11 +1600,6 @@ class Horse(models.Model):
         return []
 
     @cached_property
-    def has_fractional_ownership(self):
-        """Check if this horse has explicit ownership share records."""
-        return self.ownership_shares.exists()
-
-    @cached_property
     def primary_owner(self):
         """The owner of the primary share (``primary_share``), or None.
 
@@ -1634,10 +1617,6 @@ class Horse(models.Model):
         return Owner.objects.filter(
             ownership_shares__horse=self
         ).distinct()
-
-    @cached_property
-    def has_multiple_owners(self):
-        return self.ownership_shares.count() > 1
 
 
 
@@ -2319,50 +2298,6 @@ class HorseOwnership(models.Model):
         if self.effective_to and self.effective_to < today:
             return False
         return True
-
-    @classmethod
-    def get_ownership_shares(cls, horse, as_of_date=None):
-        """Get all active ownership shares for a horse on a given date.
-
-        Returns a list of (owner, share_percentage) tuples.
-        If no ownership records exist, returns empty list.
-        """
-        if as_of_date is None:
-            as_of_date = timezone.localdate()
-
-        ownerships = cls.objects.filter(
-            horse=horse,
-            effective_from__lte=as_of_date,
-        ).filter(
-            models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=as_of_date)
-        ).select_related('owner')
-
-        return [(o.owner, o.share_percentage) for o in ownerships]
-
-    @classmethod
-    def get_ownership_for_period(cls, horse, period_start, period_end):
-        """Get ownership shares that overlap with a billing period.
-
-        Returns a list of dicts with owner, percentage, and effective dates.
-        """
-        ownerships = cls.objects.filter(
-            horse=horse,
-            effective_from__lte=period_end,
-        ).filter(
-            models.Q(effective_to__isnull=True) | models.Q(effective_to__gte=period_start)
-        ).select_related('owner')
-
-        result = []
-        for ownership in ownerships:
-            eff_start = max(ownership.effective_from, period_start)
-            eff_end = min(ownership.effective_to or period_end, period_end)
-            result.append({
-                'owner': ownership.owner,
-                'percentage': ownership.share_percentage,
-                'effective_start': eff_start,
-                'effective_end': eff_end,
-            })
-        return result
 
 
 class OwnershipShareQuerySet(models.QuerySet):
