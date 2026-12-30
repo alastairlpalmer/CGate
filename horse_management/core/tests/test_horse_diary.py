@@ -64,6 +64,27 @@ class DiaryTests(TestCase):
         self.client.post(reverse('horse_note_delete', args=[note.pk]))
         self.assertEqual(list(HorseNote.objects.values_list('text', flat=True)), ['A note to read.'])
 
+    def test_yard_staff_add_a_note_and_delete_only_their_own(self):
+        theirs = HorseNote.objects.create(horse=self.horse, text='A note of Sam.', created_by=self.user)
+        no_name = HorseNote.objects.create(horse=self.horse, text='A note with no person.')
+        groom = make_user_with_access('groom', horses='view', horse_notes='full', dashboard='full')
+        self.client.force_login(groom)
+        self.assertContains(self.client.get(self.page), 'data-testid="diary-add"')
+        self.client.post(reverse('horse_note_add', args=[self.horse.pk]), {'text': 'Lost a shoe.'})
+        mine = HorseNote.objects.get(created_by=groom)
+        response = self.client.get(self.page)
+        self.assertContains(response, reverse('horse_note_delete', args=[mine.pk]))
+        for note in (theirs, no_name):
+            self.assertNotContains(response, reverse('horse_note_delete', args=[note.pk]))
+            self.assertEqual(self.client.post(reverse('horse_note_delete', args=[note.pk])).status_code, 403)
+        self.client.post(reverse('horse_note_delete', args=[mine.pk]))
+        self.assertEqual(set(HorseNote.objects.all()), {theirs, no_name})
+
+    def test_add_notes_needs_view_on_horses(self):
+        self.client.force_login(make_user_with_access('odd', horse_notes='full', dashboard='full'))
+        self.assertEqual(self.client.post(reverse('horse_note_add', args=[self.horse.pk]), {'text': 'No.'}).status_code, 403)
+        self.assertFalse(HorseNote.objects.exists())
+
     def test_no_card_for_view_only_with_no_notes(self):
         self.client.force_login(make_user_with_access('viewer', horses='view', dashboard='full'))
         self.assertNotContains(self.client.get(self.page), 'data-testid="diary-card"')

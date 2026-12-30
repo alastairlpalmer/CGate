@@ -72,8 +72,9 @@ class ServiceWorkerTests(TestCase):
         config = worker_config(self.worker().content.decode())
         wanted = config['wanted']
         # Every page's scripts are one file now (js/app.bundle.js): alpine,
-        # connection and app_install are inside it.
-        for name in ('htmx.min.js', 'app.bundle.js'):
+        # connection and app_install are inside it. drafts_offer is asked
+        # for when a save fails, and that is when there is no signal.
+        for name in ('htmx.min.js', 'app.bundle.js', 'drafts_offer.js'):
             with self.subTest(script=name):
                 self.assertTrue(any(f'/js/{name}?v=' in url for url in wanted), wanted)
         # A file is in one list, not both.

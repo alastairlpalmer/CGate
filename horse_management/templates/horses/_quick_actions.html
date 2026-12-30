@@ -83,7 +83,7 @@ bandage, walking in hand (docs/INJURY_CARE_PLAN.md, 2.2).{% endcomment %}
     <span class="qa-tile-label">Training</span>
 </a>
 {% endif %}
-{% if feature_access.horses.full %}
+{% if feature_access.add_to_horse %}
 <a href="{% url 'horse_photo_add' horse.pk %}" hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add photos for {{ horse.name }}" class="{{ tile }}">
     <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>
     <span class="qa-tile-label">Photo</span>
