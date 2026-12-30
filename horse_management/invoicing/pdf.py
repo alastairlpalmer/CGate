@@ -129,6 +129,7 @@ def generate_invoice_pdf(invoice):
 def generate_invoice_pdf_reportlab(invoice):
     """Generate a PDF using ReportLab as fallback."""
     from reportlab.lib import colors
+    from reportlab.lib.enums import TA_RIGHT
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
@@ -328,36 +329,54 @@ def generate_invoice_pdf_reportlab(invoice):
 
     # Totals \u2014 when part-paid, show the running balance so the PDF asks for
     # what's actually owed rather than the full face value.
-    amount_paid = invoice.amount_paid
+    # Each payment has its own line, with its date and reference.
+    breakdown = invoice.payments_breakdown
+    payment_style = ParagraphStyle(
+        'PaymentLine', parent=normal_style, fontSize=9, leading=11,
+        alignment=TA_RIGHT, textColor=colors.Color(0.35, 0.35, 0.35),
+    )
     vat_label = 'VAT:' if invoice.vat_rate == 0 else f"VAT ({_pct(invoice.vat_rate)}%):"
     totals_data = [
         ['Net Total:', f"\u00a3{invoice.subtotal:.2f}"],
         [vat_label, f"\u00a3{invoice.vat_amount:.2f}"],
     ]
-    if amount_paid > 0:
-        credited = invoice.amount_credited
+    if breakdown['payments'] or breakdown['credits']:
         totals_data.append(['Invoice Total:', f"\u00a3{invoice.total:.2f}"])
-        if amount_paid - credited > 0:
-            totals_data.append(['Paid to Date:', f"-\u00a3{amount_paid - credited:.2f}"])
-        if credited > 0:
-            totals_data.append(['Credit Notes:', f"-\u00a3{credited:.2f}"])
+        for payment in breakdown['payments']:
+            label = f"Paid {payment.date.strftime('%d/%m/%Y')}"
+            if payment.owner_label:
+                label += f" \u00b7 {_esc(payment.owner_label)}"
+            totals_data.append([
+                Paragraph(label, payment_style),
+                Paragraph(f"-\u00a3{payment.amount:.2f}", payment_style),
+            ])
+        if len(breakdown['payments']) > 1:
+            totals_data.append(['Total Paid:', f"-\u00a3{breakdown['received']:.2f}"])
+        for credit in breakdown['credits']:
+            totals_data.append([
+                Paragraph(
+                    f"Credit note {_esc(credit.credit_note_number)} \u00b7 {credit.date.strftime('%d/%m/%Y')}",
+                    payment_style,
+                ),
+                Paragraph(f"-\u00a3{credit.amount:.2f}", payment_style),
+            ])
         totals_data.append(['Balance Due:', f"\u00a3{invoice.balance_due:.2f}"])
     else:
         totals_data.append(['Amount Due:', f"\u00a3{invoice.total:.2f}"])
-    totals_table = Table(totals_data, colWidths=[30*mm, 30*mm])
+    # Not inside a wrapper table: a cell cannot break across pages, so an
+    # invoice with very many payments would not print at all.
+    totals_table = Table(totals_data, colWidths=[110*mm, 30*mm], hAlign='RIGHT')
     totals_table.setStyle(TableStyle([
         ('ALIGN', (0, 0), (0, -1), 'RIGHT'),
         ('ALIGN', (1, 0), (1, -1), 'RIGHT'),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('FONTNAME', (0, 0), (-1, -1), FONT),
         ('FONTNAME', (0, -1), (-1, -1), FONT_BOLD),
         ('FONTSIZE', (0, -1), (-1, -1), 12),
         ('LINEABOVE', (0, -1), (-1, -1), 1.5, colors.black),
         ('TOPPADDING', (0, -1), (-1, -1), 6),
     ]))
-    # Right-align totals table
-    wrapper = Table([[totals_table]], colWidths=[170*mm])
-    wrapper.setStyle(TableStyle([('ALIGN', (0, 0), (0, 0), 'RIGHT')]))
-    elements.append(wrapper)
+    elements.append(totals_table)
 
     elements.append(Spacer(1, 10*mm))
 

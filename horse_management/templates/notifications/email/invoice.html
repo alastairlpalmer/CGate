@@ -31,10 +31,18 @@ Redesigned December 2026: the amount and the pay button first, then the details.
             <tr><td style="color:#6B6B6B;">Invoice Number</td><td>{{ invoice.invoice_number }}</td></tr>
             <tr><td style="color:#6B6B6B;">Invoice Date</td><td>{{ invoice.created_at|date:"j M Y" }}</td></tr>
             <tr><td style="color:#6B6B6B;">Due Date</td><td>{{ invoice.due_date|date:"j M Y" }}</td></tr>
-            {% if invoice.amount_paid %}
+            {% with paid=invoice.payments_breakdown %}{% if paid.payments or paid.credits %}
             <tr><td style="color:#6B6B6B;">Invoice Total</td><td>{{ invoice.total|gbp }}</td></tr>
-            <tr><td style="color:#6B6B6B;">Paid So Far</td><td>{{ invoice.amount_paid|gbp }}</td></tr>
+            {% for payment in paid.payments %}
+            <tr><td style="color:#6B6B6B;">Paid {{ payment.date|date:"j M Y" }}{% if payment.owner_label %} &middot; {{ payment.owner_label }}{% endif %}</td><td>&minus;{{ payment.amount|gbp }}</td></tr>
+            {% endfor %}
+            {% if paid.payments|length > 1 %}
+            <tr><td style="color:#6B6B6B;">Total Paid</td><td>&minus;{{ paid.received|gbp }}</td></tr>
             {% endif %}
+            {% for credit in paid.credits %}
+            <tr><td style="color:#6B6B6B;">Credit note {{ credit.credit_note_number }} &middot; {{ credit.date|date:"j M Y" }}</td><td>&minus;{{ credit.amount|gbp }}</td></tr>
+            {% endfor %}
+            {% endif %}{% endwith %}
             <tr><td style="border-top:1px solid #E1E7E5;padding-top:10px;"><strong>Amount Due</strong></td><td style="border-top:1px solid #E1E7E5;padding-top:10px;"><strong>{{ invoice.balance_due|gbp }}</strong></td></tr>
         </table>
     </div>
