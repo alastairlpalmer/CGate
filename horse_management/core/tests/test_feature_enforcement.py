@@ -3,7 +3,7 @@
 from django.test import TestCase
 from django.urls import reverse
 
-from core.models import Horse, Location, Owner, RateType
+from core.models import Horse, Location, Owner
 from core.roles_testutils import make_user_with_access
 
 # One representative read URL and write URL per three-state feature.

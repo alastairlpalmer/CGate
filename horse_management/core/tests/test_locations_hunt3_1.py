@@ -1,16 +1,15 @@
 """Locations, imports and horse photos: third bug hunt (each test failed before the fix)."""
 import json, os, shutil, tempfile
 from datetime import date, timedelta
-from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from core.models import Horse, Location, LocationUsagePeriod, Owner, Placement, RateType, HorsePhoto
+from core.models import Horse, Location, LocationUsagePeriod, Owner, RateType
 from core.roles_testutils import make_admin, make_user_with_access
-from core.services import PlacementService, LocationUsageService
+from core.services import PlacementService
 
 SQ = [[-1.0, 51.0], [-0.999, 51.0], [-0.999, 51.001], [-1.0, 51.001], [-1.0, 51.0]]
 

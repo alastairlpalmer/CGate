@@ -57,7 +57,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 
 - **New file `core/nav.py`.** One table: each nav link has a **key**, a **section** (`yard`, `manage`, `office` or none) and its **address prefixes**.
 - **One rule:** the longest prefix that the address starts with wins. The Dashboard (`/`) is active only on `/` itself.
-- **Python** reads the table: the filters `nav_active` (new), `nav_section` and `health_area` (kept, so their callers do not change).
+- **Python** reads the table: the filters `nav_active` (new) and `nav_section` (kept, so its callers do not change).
 - **Templates** read the table: every nav link gets `data-nav="<key>"`. The sidebar, the tab bar and the More sheet compare the key. No more `in request.path` checks.
 - **The browser** reads the same table: `base.html` puts it in the page once (`json_script`). `syncNav` finds the active key with the same rule, and marks each link whose `data-nav` is that key. `data-nav-match` and `data-nav-skip` are no longer needed.
 - **The server marks the links from the same table on the first load,** so a direct link to a help page marks Support only.

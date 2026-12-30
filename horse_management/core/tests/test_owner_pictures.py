@@ -5,10 +5,8 @@ import io
 import os
 import re
 import zipfile
-from pathlib import Path
 from unittest.mock import patch
 
-from django.conf import settings
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection

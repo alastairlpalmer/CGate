@@ -11,7 +11,6 @@ from django.test import TestCase
 from django.urls import reverse
 
 from core.roles_testutils import make_admin
-from core.templatetags.ui_extras import health_area
 from health.views import health_tab_url
 
 VET = reverse('vet_hub')
@@ -143,26 +142,3 @@ class HealthBranchTests(TestCase):
                 branch = self.branch(reverse(name))
                 link = branch.split(f'href="{CONDITIONS}"', 1)[1].split('>', 1)[0]
                 self.assertIn('class="nav-link-active"', link)
-
-
-class HealthAreaFilterTests(TestCase):
-
-    def test_each_path_has_its_area(self):
-        cases = {
-            '/health/': 'health',
-            '/health/breeding/': 'breeding',
-            '/health/farrier/': 'farrier',
-            '/billing/feed/': 'feed',
-            '/health/vet/': 'vet',
-            '/health/vet-visits/3/': 'vet',
-            '/health/vaccinations/': 'vet',
-            '/health/vaccination-types/': 'vet',
-            '/health/conditions-and-worming/': 'conditions',
-            '/health/conditions/new/': 'conditions',
-            '/health/worming/': 'conditions',
-            '/health/egg-counts/': 'conditions',
-            '/horses/': '',
-        }
-        for path, area in cases.items():
-            with self.subTest(path=path):
-                self.assertEqual(health_area(path), area)

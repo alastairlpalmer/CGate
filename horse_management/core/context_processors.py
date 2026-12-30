@@ -7,7 +7,7 @@ from .native_app import is_native_app
 
 
 def location_maps(request):
-    """``location_maps_enabled`` + the chip's radius, for every template.
+    """``location_maps_enabled``, for every template.
 
     The flag gates everything user-visible about maps (the chip, the Map
     tab, the Near you card). The coordinate picker on the edit form is not
@@ -15,7 +15,6 @@ def location_maps(request):
     """
     return {
         'location_maps_enabled': settings.LOCATION_MAPS_ENABLED,
-        'location_near_radius_m': settings.LOCATION_NEAR_RADIUS_M,
     }
 
 

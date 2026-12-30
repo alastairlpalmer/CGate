@@ -5,7 +5,7 @@ the total so reintroducing per-row queries or redundant aggregate round trips
 fails the suite. Thresholds are set with headroom above the measured count.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import connection
