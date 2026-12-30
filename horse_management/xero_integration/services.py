@@ -253,6 +253,7 @@ def push_invoice_to_xero(invoice, client=None):
         sync.xero_invoice_id = xero_invoice['InvoiceID']
         sync.xero_invoice_number = xero_invoice.get('InvoiceNumber', '')
         sync.sync_status = XeroInvoiceSync.SyncStatus.PUSHED
+        sync.xero_status = xero_invoice.get('Status') or 'DRAFT'  # pushed as a draft
         sync.last_pushed_at = now
         sync.error_message = ''
         sync.xero_tenant_id = conn.xero_tenant_id
@@ -404,6 +405,7 @@ def check_xero_invoice_status(sync, client=None):
     xero_status = xero_invoice.get('Status', '')
     now = timezone.now()
     sync.last_status_check_at = now
+    sync.xero_status = xero_status[:20]
 
     if xero_status == 'PAID':
         sync.sync_status = XeroInvoiceSync.SyncStatus.PAID_IN_XERO

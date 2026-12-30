@@ -371,12 +371,14 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                 url=reverse('invoice_detail', args=[payment.invoice_id]),
                 amount=payment.amount, sort_ts=_ts(payment.created_at),
             ))
-        for invoice in Invoice.objects.filter(sent_at__isnull=False).select_related('owner').only(
+        for invoice in Invoice.objects.filter(sent_at__isnull=False).exclude(
+            sent_how=Invoice.SentHow.PAYMENT,  # opened by a payment, not sent
+        ).select_related('owner').only(
             'invoice_number', 'total', 'sent_at', 'owner__name',
         ).order_by('-sent_at')[:limit]:
             events.append(Event(
                 date=timezone.localtime(invoice.sent_at).date(), kind='invoice',
-                what=f'{invoice.invoice_number} sent',
+                what=f'{invoice.invoice_number} sent to owner',
                 names=[Name(invoice.owner.name, reverse('owner_detail', args=[invoice.owner_id]))],
                 url=reverse('invoice_detail', args=[invoice.pk]),
                 amount=invoice.total, sort_ts=_ts(invoice.sent_at),

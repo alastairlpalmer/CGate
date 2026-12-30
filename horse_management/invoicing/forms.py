@@ -183,6 +183,11 @@ class InvoiceUpdateForm(forms.ModelForm):
                 )
         return new_status
 
+    def save(self, commit=True):
+        if 'status' in self.changed_data and self.instance.status == Invoice.Status.SENT:
+            self.instance.sent_how = Invoice.SentHow.HAND
+        return super().save(commit)
+
 
 class PaymentForm(forms.ModelForm):
     """Form for recording a payment against an invoice."""
