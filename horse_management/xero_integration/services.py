@@ -169,7 +169,7 @@ def build_xero_invoice_payload(invoice, xero_contact_id):
         # London date, not UTC — an invoice created 00:30 BST on the 1st must
         # not land in the previous month's VAT period in Xero.
         'Date': timezone.localtime(invoice.created_at).strftime('%Y-%m-%d'),
-        'DueDate': invoice.due_date.strftime('%Y-%m-%d'),
+        'DueDate': invoice.due_date_if_sent_today().strftime('%Y-%m-%d'),
         'LineItems': line_items,
         'CurrencyCode': 'GBP',
         'Status': 'DRAFT',

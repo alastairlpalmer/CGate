@@ -234,7 +234,7 @@ def generate_invoice_pdf_reportlab(invoice):
     invoice_info_lines.append(
         f"Period: {invoice.period_start.strftime('%d/%m/%Y')} - {invoice.period_end.strftime('%d/%m/%Y')}"
     )
-    invoice_info_lines.append(f"Due Date: {invoice.due_date.strftime('%d/%m/%Y')}")
+    invoice_info_lines.append(f"Due Date: {invoice.due_date_if_sent_today().strftime('%d/%m/%Y')}")
     invoice_info_text = '<br/>'.join(invoice_info_lines)
 
     meta_table = Table(

@@ -55,7 +55,7 @@ and the pane another.
                 {% endif %}
             </div>
             {% if invoice.draft_due_passed %}
-            <p class="mt-1.5 text-xs font-medium text-saddle">Not sent · due date passed</p>
+            <p class="mt-1.5 text-xs font-medium text-saddle">Not sent · late</p>
             {% endif %}
             {% if invoice.send_error and invoice.status == 'draft' and not invoice.is_send_queued %}
             <p class="mt-1.5 text-xs text-error-red">{{ invoice.send_error }}</p>
@@ -111,7 +111,7 @@ and the pane another.
             <dl class="pane-list">
                 <div class="pane-row">
                     <dt class="pane-row-label">Due date</dt>
-                    <dd class="pane-row-value{% if invoice.is_overdue and invoice.status != 'paid' %} is-alert{% endif %}">{{ invoice.due_date|date:"j M Y" }}</dd>
+                    <dd class="pane-row-value{% if invoice.is_overdue and invoice.status != 'paid' %} is-alert{% endif %}">{{ invoice.due_label }}</dd>
                 </div>
                 <div class="pane-row">
                     <dt class="pane-row-label">Created</dt>

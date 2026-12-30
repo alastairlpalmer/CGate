@@ -130,6 +130,26 @@ class InvoiceUpdateForm(forms.ModelForm):
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # An empty date on a draft: the days to pay start when it is sent.
+        self.due_from_sending = self.instance.due_from_sending
+        if self.due_from_sending:
+            self.initial['due_date'] = None
+
+    def clean(self):
+        cleaned = super().clean()
+        # Set to Sent by hand (printed, or given to the owner): that is the
+        # day it went out.
+        if (
+            self.due_from_sending
+            and cleaned.get('status') == Invoice.Status.SENT
+            and 'due_date' in cleaned and not cleaned['due_date']
+            and cleaned.get('payment_terms_days') is not None
+        ):
+            cleaned['due_date'] = timezone.localdate() + timedelta(days=cleaned['payment_terms_days'])
+        return cleaned
+
     def clean_status(self):
         new_status = self.cleaned_data['status']
         if self.instance and self.instance.pk:
