@@ -336,11 +336,16 @@ def user_update(request, pk):
                         'Email': target.email, 'Role': str(current_role or '—'),
                     }
                     form.save()
+                    old_mobile, new_mobile = form.initial.get('mobile') or '', form.cleaned_data.get('mobile') or ''
                     after = {
                         'First name': target.first_name, 'Last name': target.last_name,
                         'Email': target.email, 'Role': str(new_role),
                     }
                     changed = [f"{k}: {before[k] or '—'} → {after[k] or '—'}" for k in before if before[k] != after[k]]
+                    if 'mobile' in request.POST and old_mobile != new_mobile:
+                        # Not the number itself: the log outlives the account.
+                        changed.append('Mobile number to sign in with: ' + (
+                            'removed' if not new_mobile else 'changed' if old_mobile else 'added'))
                     if changed:
                         audit.record(
                             AuditEvent.Action.USER_UPDATED, request=request, target=target,

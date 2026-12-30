@@ -43,6 +43,14 @@
                     {% if form.email.errors %}<p id="{{ form.email.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.email.errors.0 }}</p>{% endif %}
                     <p class="text-xs text-sage mt-0.5">Used to sign in.</p>
                 </div>
+                {% if not form.account_locked %}
+                <div>
+                    <label for="{{ form.mobile.id_for_label }}" class="text-sm font-medium text-charcoal">Mobile number (optional)</label>
+                    {{ form.mobile }}
+                    {% if form.mobile.errors %}<p id="{{ form.mobile.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.mobile.errors.0 }}</p>{% endif %}
+                    <p class="text-xs text-sage mt-0.5">They can sign in with this number or their email address. The password is the same.</p>
+                </div>
+                {% endif %}
                 <div>
                     <label for="{{ form.role.id_for_label }}" class="text-sm font-medium text-charcoal">Role</label>
                     {{ form.role }}

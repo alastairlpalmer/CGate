@@ -1,15 +1,17 @@
 """
-Authentication backends: email address or username with a password, and
-Google sign-in.
+Authentication backends: email address, username or mobile number with a
+password, and Google sign-in.
 """
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import BaseBackend, ModelBackend
-from django.db.models import Q
+
+from .sign_in_name import accounts_named
 
 
 class EmailOrUsernameBackend(ModelBackend):
-    """Sign in with either email address or username (case-insensitive).
+    """Sign in with an email address, a username (both case-insensitive)
+    or a mobile number, and the password (core/sign_in_name.py).
 
     Accounts created through Settings → Users store the email as the
     username, while older accounts (e.g. from ``createsuperuser``) keep
@@ -23,17 +25,7 @@ class EmailOrUsernameBackend(ModelBackend):
         if not username or not password:
             return None
 
-        # No LIMIT here: with three or more matches an unordered LIMIT 2
-        # could omit the username owner, and the login was refused or not
-        # depending on row order.
-        users = list(UserModel._default_manager.filter(
-            Q(username__iexact=username) | Q(email__iexact=username)
-        ))
-        if len(users) > 1:
-            # The identifier matched one account's username and another's
-            # email — the username owner wins. Two accounts sharing an email
-            # (legacy data) stay ambiguous and are refused.
-            users = [u for u in users if u.username.lower() == username.lower()]
+        users = accounts_named(username)
         if len(users) != 1:
             # Hash anyway so response timing doesn't reveal whether the
             # account exists (mirrors ModelBackend).

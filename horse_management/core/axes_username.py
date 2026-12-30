@@ -1,6 +1,6 @@
 """Username normalisation for django-axes.
 
-Sign-in accepts an email address or a username, case-insensitively (see
+Sign-in accepts an email address, a username or a mobile number (see
 ``core.auth_backends.EmailOrUsernameBackend``). django-axes counts failed
 attempts against the string the form was posted with, so without this every
 capitalisation would get its own allowance: five guesses at ``jo@yard.co``,
@@ -38,16 +38,10 @@ def _account_key(typed):
     backend. A name that matches no account (or more than one) is counted
     as typed.
     """
-    from django.contrib.auth import get_user_model
-    from django.db.models import Q
+    from .sign_in_name import accounts_named, mobile_number
 
-    users = list(
-        get_user_model()._default_manager
-        .filter(Q(username__iexact=typed) | Q(email__iexact=typed))
-        .values_list('username', flat=True)[:3]
-    )
-    if len(users) > 1:
-        users = [name for name in users if name.lower() == typed]
+    users = accounts_named(typed)
     if len(users) == 1:
-        return users[0].lower()
-    return typed
+        return users[0].username.lower()
+    # A number that is nobody's: one count however it is written.
+    return mobile_number(typed) or typed

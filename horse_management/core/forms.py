@@ -2152,6 +2152,21 @@ class QuickPhotoForm(forms.Form):
 # ──────────────────────────────────────────────────────────────────────────
 
 
+def _clean_sign_in_number(typed, user=None):
+    """``typed`` as the number that signs in ``user``, or an error to show."""
+    from .sign_in_name import mobile_number, number_is_taken
+
+    number = mobile_number(typed)
+    if not number:
+        raise forms.ValidationError(
+            'Enter a mobile number, for example 07700 900123. '
+            'For a number that is not from the UK, start with + and the country code.'
+        )
+    if number_is_taken(number, user):
+        raise forms.ValidationError('Another person already signs in with this number.')
+    return number
+
+
 class UserAccountForm(forms.Form):
     """Shared fields for creating/editing a login account.
 
@@ -2171,6 +2186,10 @@ class UserAccountForm(forms.Form):
     )
     email = forms.EmailField(
         widget=forms.EmailInput(attrs={'class': 'form-input', 'autocomplete': 'email'}),
+    )
+    mobile = forms.CharField(
+        max_length=50, required=False,
+        widget=forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'inputmode': 'tel', 'autocomplete': 'off'}),
     )
     role = forms.ModelChoiceField(
         queryset=None,
@@ -2192,11 +2211,19 @@ class UserAccountForm(forms.Form):
             # _is_platform_account and _reaches_above). A disabled field keeps
             # its first value, whatever the browser sends. It is not
             # required: a person with no first name still gets a new role.
+            self.fields['mobile'].disabled = True
             for name in ('first_name', 'last_name', 'email'):
                 self.fields[name].disabled = True
                 self.fields[name].required = False
                 if instance is not None:
                     self.initial[name] = getattr(instance, name)
+        if instance is not None and not account_locked:
+            # A locked account's number is not shown either: it can belong to
+            # a person of another yard.
+            from .models import UserProfile
+            self.initial['mobile'] = (
+                UserProfile.objects.filter(user=instance).values_list('sign_in_phone', flat=True).first() or ''
+            )
         roles = Role.objects.order_by('-is_system', 'name')
         if not can_grant_admin:
             # The Administrator role (is_system) passes every check that is
@@ -2217,6 +2244,26 @@ class UserAccountForm(forms.Form):
         if clashes.exists():
             raise forms.ValidationError("A user with this email address already exists.")
         return email
+
+    def clean_mobile(self):
+        typed = self.cleaned_data.get('mobile', '').strip()
+        if self.account_locked or not typed:
+            return typed
+        return _clean_sign_in_number(typed, self.instance)
+
+    def _save_mobile(self, user):
+        """The number that signs ``user`` in. A form sent without the field
+        (a page that was open before it existed) changes nothing."""
+        from .models import UserProfile
+
+        number = self.cleaned_data.get('mobile') or None
+        if 'mobile' not in self.data or number == (self.initial.get('mobile') or None):
+            return
+        profile = UserProfile.get_for(user)
+        profile.sign_in_phone = number
+        if number and not profile.phone:
+            profile.phone = number
+        profile.save(update_fields=['sign_in_phone', 'phone', 'updated_at'])
 
 
 def _clean_password_pair(form, cleaned, user):
@@ -2314,6 +2361,7 @@ class UserCreateForm(UserAccountForm):
             first_name=data['first_name'],
             last_name=data['last_name'],
         )
+        self._save_mobile(user)
         set_role(user, data['role'])
         return user
 
@@ -2339,6 +2387,7 @@ class UserUpdateForm(UserAccountForm):
         user.last_name = data['last_name']
         user.email = data['email']
         user.save()
+        self._save_mobile(user)
         set_role(user, data['role'])
         return user
 
@@ -2534,6 +2583,11 @@ class ProfileDetailsForm(forms.Form):
         max_length=50, required=False, label='Mobile phone',
         widget=forms.TextInput(attrs={'type': 'tel', 'autocomplete': 'tel', 'inputmode': 'tel'}),
     )
+    phone_signs_in = forms.BooleanField(
+        required=False, label='Use this number to sign in',
+        help_text='You can then sign in with this number or your email address. The password is the same.',
+        widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
+    )
     photo = forms.FileField(
         required=False, label='Photo',
         widget=forms.ClearableFileInput(attrs={'accept': 'image/*'}),
@@ -2566,11 +2620,19 @@ class ProfileDetailsForm(forms.Form):
         self.user = user
         self.recently_confirmed = recently_confirmed
         super().__init__(*args, **kwargs)
+        if user is not None and not user.has_usable_password():
+            # The number works only with a password (a Google or Apple login has none).
+            del self.fields['phone_signs_in']
 
     def clean(self):
         from . import reauth
 
         cleaned = super().clean()
+        if cleaned.get('phone_signs_in'):
+            try:
+                cleaned['sign_in_phone'] = _clean_sign_in_number(cleaned.get('phone'), self.user)
+            except forms.ValidationError as error:
+                self.add_error('phone', error)
         email = cleaned.get('email')
         if email is None or self.user is None or email.lower() == (self.user.email or '').lower():
             return cleaned
