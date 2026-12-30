@@ -551,6 +551,8 @@ def _sync_locked_record_charge(record, details):
         return None
     if charge is None:
         if not record.cost or record.cost <= 0:
+            # A request can wait for the cost of this record.
+            charge_requests.follow_horse(record)
             return None
         owner = record.horse.current_owner
         if not owner:

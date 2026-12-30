@@ -300,6 +300,28 @@ def close_for_record(record, charge):
     )
 
 
+def follow_horse(record):
+    """The record went to another horse: its waiting request goes with it.
+
+    The request keeps who would pay. With the owner of the first horse on
+    it, an approval named that owner on a charge for a horse that is not
+    theirs. A horse with no current owner names nobody: the request waits.
+    Called by ``sync_record_charge``.
+    """
+    if record is None or record.pk is None:
+        return
+    with transaction.atomic():
+        req = ChargeRequest.objects.select_for_update().filter(
+            record_type=ContentType.objects.get_for_model(record),
+            record_id=record.pk,
+            status=ChargeRequest.Status.WAITING,
+        ).exclude(horse_id=record.horse_id).first()
+        if req is not None:
+            req.horse = record.horse
+            req.owner = record.horse.current_owner
+            req.save(update_fields=['horse', 'owner'])
+
+
 def _decide(req, user, status, charge=None):
     req.status = status
     req.decided_by = user
