@@ -94,7 +94,7 @@
                         <td data-slot="action">
                             <div class="flex items-center gap-1">
                                 <a href="{% url 'vaccination_update' vax.pk %}" hx-get="{% url 'vaccination_update' vax.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit vaccination" class="btn-ghost btn-xs">Edit</a>
-                                <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination" class="btn-ghost btn-xs" aria-label="Record vaccination for {{ vax.horse.name }}"><span class="sm:hidden">Record</span><span class="hidden sm:inline">Record vaccination</span></a>
+                                <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination" class="btn-ghost btn-xs" aria-label="Record vaccination for {{ vax.horse.name }}"><span class="sm:hidden">Record</span><span class="hidden sm:inline">Record vaccination</span></a>
                             </div>
                         </td>
                     </tr>

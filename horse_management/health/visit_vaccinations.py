@@ -32,7 +32,7 @@ class Given:
         """One sentence for each thing that happened, for the person."""
         said = []
         if self.made:
-            names = ', '.join(_with_due(vaccination) for vaccination in self.made)
+            names = ', '.join(name_with_due(vaccination) for vaccination in self.made)
             said.append(f"Vaccination{'s' if len(self.made) != 1 else ''} recorded: {names}.")
         if self.joined:
             names = ', '.join(vaccination.vaccination_type.name for vaccination in self.joined)
@@ -43,7 +43,8 @@ class Given:
         return said
 
 
-def _with_due(vaccination):
+def name_with_due(vaccination):
+    """The name for the message after a save: "Tetanus (next due 30 Dec 2028)"."""
     due = vaccination.next_due_date
     return f"{vaccination.vaccination_type.name} (next due {due.day} {due:%b %Y})" if due else vaccination.vaccination_type.name
 

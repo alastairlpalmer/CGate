@@ -13,7 +13,7 @@ Context: form (VetVisitForm).
     <p class="block text-sm font-medium text-charcoal" id="visit-checks-label">{{ form.checks.label }} <span class="font-normal text-sage">tick all that apply</span></p>
     <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
         {% for choice in form.checks %}
-        <label class="flex items-start gap-2 text-sm text-charcoal tap-pad cursor-pointer">
+        <label class="flex items-start gap-2 text-sm text-charcoal tap-row cursor-pointer">
             <input type="checkbox" name="{{ form.checks.html_name }}" value="{{ choice.data.value }}" id="{{ choice.id_for_label }}" class="form-checkbox"
                    {% if choice.data.value in ticked %}checked{% endif %}
                    {% if choice.data.value == 'coggins' %}x-model="coggins"{% elif choice.data.value == 'dental' %}x-model="dental"{% endif %}

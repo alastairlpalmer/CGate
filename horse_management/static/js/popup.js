@@ -371,7 +371,14 @@
         // error, at every width, so they hear and see what to fix (on
         // phones focus used to drop to the page body).
         var invalid = e.detail.target.querySelector('[aria-invalid="true"]');
-        if (invalid) { invalid.focus(); return; }
+        if (invalid) {
+            // To the middle of the sheet: focus() alone stops as soon as the
+            // edge of the box shows, and on a phone the box and its message
+            // stayed below the foot of the sheet.
+            invalid.focus({ preventScroll: true });
+            invalid.scrollIntoView({ block: 'center' });
+            return;
+        }
         if (!window.matchMedia('(min-width: 640px)').matches) {
             var panel = document.getElementById('popup-panel');
             if (panel) { panel.focus({ preventScroll: true }); }

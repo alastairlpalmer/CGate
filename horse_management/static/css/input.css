@@ -1235,6 +1235,10 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
        move surrounding layout but does extend its hit box. No display
        override — flex/inline-flex links keep their own layout. */
     .tap-pad { padding-top: 0.875rem; padding-bottom: 0.875rem; margin-top: -0.875rem; margin-bottom: -0.875rem; position: relative; z-index: 1; }
+    /* A tick in a list, one under the other. .tap-pad there puts the hit box
+       of each row over the text of the row above it, so a tap on "EVA"
+       ticked "Strangles swab". Here the row itself is 44px. */
+    .tap-row { padding-block: 0.75rem; }
     /* A chip is the tap target on a phone, so it is given a thumb's size.
        It can afford to: the chips are laid out in a wrapping row with a
        gap, so growing them moves its neighbours rather than covering
