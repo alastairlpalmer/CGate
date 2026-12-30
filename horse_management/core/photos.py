@@ -6,12 +6,13 @@ file does not stop the others.
 """
 
 from datetime import datetime, time
+from pathlib import Path
 
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
-from .images import normalise_photo
+from .images import normalise_photo, open_photo
 from .models import validate_file_size
 
 _image_extension_validator = FileExtensionValidator(
@@ -19,8 +20,18 @@ _image_extension_validator = FileExtensionValidator(
 )
 
 
+# The extensions of each type of photo that is stored. The first is the one
+# a file gets when its name says another type.
+_EXTENSIONS = {
+    'JPEG': ('jpg', 'jpeg'), 'MPO': ('jpg', 'jpeg'), 'PNG': ('png',), 'WEBP': ('webp',),
+    'HEIF': ('heic', 'heif'),
+}
+
+
 def _validate_decodes_as_image(upload):
-    """Reject files that only look like images by extension.
+    """The type of the photo, as Pillow names it.
+
+    Rejects files that only look like images by extension.
 
     objects.create() skips field validation entirely, so the ImageField's
     Pillow check never ran on this path — a renamed non-image was stored
@@ -29,7 +40,8 @@ def _validate_decodes_as_image(upload):
     from PIL import Image, UnidentifiedImageError
     try:
         upload.seek(0)
-        with Image.open(upload) as img:
+        with open_photo(upload) as img:
+            found = img.format
             img.verify()
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         # DecompressionBombError: a tiny file that opens to a huge image
@@ -37,6 +49,9 @@ def _validate_decodes_as_image(upload):
         raise ValidationError("File is not a valid image, or is too large to open.")
     finally:
         upload.seek(0)
+    if found not in _EXTENSIONS:
+        raise ValidationError("Use a JPEG, PNG, WebP or HEIC photo.")
+    return found
 
 
 def check_upload(upload):
@@ -44,15 +59,20 @@ def check_upload(upload):
 
     Returns ``(file, reason)``. ``reason`` is empty for a file to save,
     and says why for a file to skip. ``file`` is the file after the
-    change, so its name is the name to show.
+    change, so its name is the name to show. The extension of a file to save
+    is the type that its content has: phones and chat apps often send a
+    JPEG that is called .png.
     """
-    upload = normalise_photo(upload)
     try:
+        upload = normalise_photo(upload)
         _image_extension_validator(upload)
         validate_file_size(upload)
-        _validate_decodes_as_image(upload)
+        found = _validate_decodes_as_image(upload)
     except ValidationError as e:
         return upload, '; '.join(e.messages)
+    name = Path(upload.name)
+    if name.suffix.lower().lstrip('.') not in _EXTENSIONS[found]:
+        upload.name = f'{name.stem}.{_EXTENSIONS[found][0]}'
     return upload, ''
 
 

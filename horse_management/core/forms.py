@@ -134,7 +134,7 @@ class OwnerPictureForm(forms.Form):
             return None
         from PIL import Image, UnidentifiedImageError
 
-        from .images import normalise_photo
+        from .images import normalise_photo, open_photo
         from .models import validate_file_size
 
         upload = normalise_photo(upload)
@@ -144,7 +144,7 @@ class OwnerPictureForm(forms.Form):
         validate_file_size(upload)
         try:
             upload.seek(0)
-            with Image.open(upload) as img:
+            with open_photo(upload) as img:
                 img.verify()
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
             raise forms.ValidationError('This file is not a picture we can read. Use a JPEG, PNG or HEIC file.')
@@ -2612,7 +2612,7 @@ class ProfileDetailsForm(forms.Form):
             return None
         from PIL import Image, UnidentifiedImageError
 
-        from .images import normalise_photo
+        from .images import normalise_photo, open_photo
         from .models import validate_file_size
 
         upload = normalise_photo(upload)
@@ -2622,7 +2622,7 @@ class ProfileDetailsForm(forms.Form):
         validate_file_size(upload)
         try:
             upload.seek(0)
-            with Image.open(upload) as img:
+            with open_photo(upload) as img:
                 img.verify()
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
             raise forms.ValidationError('This file is not a photo we can read. Use a JPEG, PNG or HEIC photo.')

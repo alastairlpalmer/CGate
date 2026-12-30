@@ -188,11 +188,13 @@ QUESTION = 'Read this page of the horse passport.'
 
 def _jpeg(upload) -> bytes:
     """The photo upright, at most MAX_SIDE, with no EXIF (no GPS place)."""
-    from PIL import Image, ImageOps
+    from PIL import ImageOps
+
+    from .images import open_photo
 
     try:
         upload.seek(0)
-        image = Image.open(upload)
+        image = open_photo(upload)
         image.draft('RGB', (MAX_SIDE, MAX_SIDE))
         image = ImageOps.exif_transpose(image).convert('RGB')
         image.thumbnail((MAX_SIDE, MAX_SIDE))

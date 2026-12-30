@@ -16,8 +16,10 @@ Validation, in order, failing fast with a specific message:
 5. winding order normalised (right-hand rule);
 6. self-intersection reported with shapely's explanation, the shape
    flagged so the matching screen only lets it be skipped;
-7. polygons over ``MAX_VERTICES`` vertices simplified at about a metre;
-8. an empty result explained.
+7. more than ``MAX_SHAPES`` shapes, or a shape of more than
+   ``MAX_SHAPE_VERTICES`` vertices, refused before the geometry work;
+8. polygons over ``MAX_VERTICES`` vertices simplified at about a metre;
+9. an empty result explained.
 
 Area: shapely works in the units it is given, so ``.area`` on degrees is
 meaningless. ``area_m2`` uses the equal-area approximation — longitude
@@ -41,6 +43,13 @@ from .bng import bng_position_to_lnglat, looks_like_bng
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_VERTICES = 1000
+# The work for one file. The matching form has two boxes for each shape, and
+# Django refuses a form of more than 1,000 boxes, so a larger file could be
+# uploaded but never saved. A field drawn by hand or by the RPA has some
+# hundreds of vertices.
+MAX_SHAPES = 499
+MAX_SHAPE_VERTICES = 20_000
+MAX_NAME = 200   # Location.name
 SIMPLIFY_TOLERANCE_DEG = 0.00001   # about one metre
 METRES_PER_DEGREE = 111_320.0
 M2_PER_HECTARE = 10_000.0
@@ -180,11 +189,25 @@ def parse_geojson(data) -> ImportReport:
             'drawn field boundaries, then export it again.'
         )
 
+    if len(geometries) > MAX_SHAPES:
+        raise BoundaryImportError(
+            f'The file has {len(geometries)} field boundaries. The most for one import is '
+            f'{MAX_SHAPES}. Export the plan in smaller parts from Land App.'
+        )
+
     # Coordinate system. GeoJSON must be WGS84; the RPA/Land App parcel
     # export declares EPSG:27700 (British National Grid) and is converted.
     declared_bng = _declares_bng(doc)
     try:
-        positions = [p for _, g in geometries for p in _positions(g['coordinates'])]
+        positions = []
+        for _, geometry in geometries:
+            of_shape = list(_positions(geometry['coordinates']))
+            if len(of_shape) > MAX_SHAPE_VERTICES:
+                raise BoundaryImportError(
+                    f'One field boundary in the file has {len(of_shape)} points. The most is '
+                    f'{MAX_SHAPE_VERTICES}. Simplify the boundary in Land App, then export it again.'
+                )
+            positions += of_shape
     except RecursionError:
         raise BoundaryImportError("That file's shapes are nested too deeply to read.")
     if positions:
@@ -367,7 +390,7 @@ def _first_text(properties: dict, keys) -> str:
     for key in keys:
         value = properties.get(key)
         if isinstance(value, (str, int, float)) and str(value).strip():
-            return str(value).strip()
+            return str(value).strip()[:MAX_NAME]
     return ''
 
 
@@ -514,7 +537,11 @@ def name_similarity(a: str, b: str) -> float:
     overlap = len(set(ta) & set(tb)) / min(len(set(ta)), len(set(tb)))
     if overlap:
         return overlap
-    ratio = SequenceMatcher(None, ' '.join(ta), ' '.join(tb)).ratio()
+    matcher = SequenceMatcher(None, ' '.join(ta), ' '.join(tb))
+    # The two quick ratios are never lower than the ratio, and cost much less.
+    if matcher.real_quick_ratio() < NAME_RATIO_FLOOR or matcher.quick_ratio() < NAME_RATIO_FLOOR:
+        return 0.0
+    ratio = matcher.ratio()
     return ratio if ratio >= NAME_RATIO_FLOOR else 0.0
 
 
