@@ -1,9 +1,9 @@
 """Locations, imports and horse photos: third bug hunt (each test failed before the fix)."""
-from datetime import date, timedelta
-from django.test import TestCase, override_settings
+from datetime import timedelta
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
-from core.models import Horse, Location, LocationUsagePeriod, Owner, Placement, RateType
+from core.models import Horse, Location, LocationUsagePeriod, Owner, RateType
 from core.roles_testutils import make_admin
 from core.services import PlacementService
 
@@ -21,7 +21,6 @@ class MisclickDelete(TestCase):
         b.refresh_from_db()
         list(b.usage_periods.order_by('start_date').values_list('usage', 'start_date', 'end_date', 'source'))
         self.client.get(reverse('location_list'))
-        from core.dashboard import board
         cur = b.usage_periods.get(end_date__isnull=True)
         self.assertEqual(cur.start_date, today - timedelta(days=60))
 

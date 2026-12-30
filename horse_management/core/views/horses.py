@@ -37,13 +37,6 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
 from health.models import (
-    BreedingRecord,
-    FarrierVisit,
-    MedicalCondition,
-    Vaccination,
-    VetVisit,
-    WormEggCount,
-    WormingTreatment,
     current_farrier_visits,
     current_vaccinations,
     current_worming_treatments,
@@ -54,7 +47,6 @@ from training import horse as training_horse
 
 from core import horse_record, passport_scan, photo_details, ratelimit
 from ..forms import (
-    ArrivalForm,
     HorseForm,
     QuickHorseForm,
     MoveHorseForm,
@@ -115,14 +107,12 @@ def _warn_if_incomplete_ownership(request, formset):
 # owner — and hang horses off them, rather than bucketing the horse list.
 # Grouping horses cannot show an empty location, and an empty location is
 # exactly what you look for when you move a horse.
-GROUP_BY_CHOICES = ('all', 'location', 'owner')
 GROUPED_AXES = ('location', 'owner')
 
 # What one group on the page *is*. The Location axis prints either a card
 # per location or one table per site, so its group kind is 'location' or
 # 'site'; the other axes print groups of their own kind. Everything keyed
 # by kind (sorts, empty groups, land use) reads the kind, not the axis.
-GROUP_KINDS = ('all', 'site', 'location', 'owner')
 
 # How a grouped axis lays its groups out. The first option is the default.
 #   location: a card per location under a site heading, or one table per
@@ -251,9 +241,6 @@ USAGE_ORDER = {
 # first inside a site is where the horses are — which drops empty ground
 # to the bottom of each site by itself.
 GROUP_SORT_DEFAULT = {'location': '-count'}
-
-# Group headers that carry a capacity ring and a usage badge.
-AXES_WITH_CAPACITY = ('location',)
 
 # Axes whose groups are land, so a land-use strip says something.
 # It would say nothing under Owner or All.
@@ -864,10 +851,6 @@ class HorseListView(FeatureAccessMixin, ListView):
         context['groups_collapsed'] = self.groups_collapsed
         context['available_axes'] = self.available_axes
         context['show_empty'] = self.show_empty
-        context['show_empty_default'] = SHOW_EMPTY_DEFAULT.get(
-            self.group_kind, False
-        )
-        context['axis_has_capacity'] = self.group_kind in AXES_WITH_CAPACITY
         context['shows_usage'] = self.shows_usage
         if self.shows_usage:
             window = self.usage_window

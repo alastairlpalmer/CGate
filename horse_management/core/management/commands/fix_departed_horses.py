@@ -20,7 +20,7 @@ Usage:
 """
 
 from django.core.management.base import BaseCommand
-from core.models import Horse, Placement
+from core.models import Horse
 from organisations.commands import YardCommandMixin
 
 

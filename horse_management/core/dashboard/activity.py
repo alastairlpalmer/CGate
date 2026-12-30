@@ -94,6 +94,11 @@ def _horse(horse):
     return Name(horse.name, reverse('horse_detail', args=[horse.pk]), horse.color or '')
 
 
+# What ``_horse`` reads. A horse has over 40 columns, and each source below
+# reads up to 30 horses.
+HORSE = ('horse__name', 'horse__color')
+
+
 def _placement_events(limit, site=''):
     """Arrivals, moves and departures from the placement log.
 
@@ -105,12 +110,15 @@ def _placement_events(limit, site=''):
     placements = Placement.objects.all()
     if site:
         placements = placements.filter(location__site=site)
-    starts = list(placements.select_related('horse', 'location', 'rate_type').order_by(
+    # A location's boundary can be a long list of points: not read here.
+    placements = placements.select_related('horse', 'location', 'rate_type').only(
+        'start_date', 'end_date', 'created_at', 'updated_at', *HORSE,
+        'location__name', 'location__site', 'rate_type__name',
+    )
+    starts = list(placements.order_by(
         '-start_date', '-pk',
     )[:limit])
-    ends = list(placements.filter(end_date__isnull=False).select_related(
-        'horse', 'location', 'rate_type',
-    ).order_by('-end_date', '-pk')[:limit])
+    ends = list(placements.filter(end_date__isnull=False).order_by('-end_date', '-pk')[:limit])
 
     starts_by_horse_day = {(p.horse_id, p.start_date): p for p in starts}
     merged_starts = set()
@@ -175,7 +183,9 @@ def _stable_events(limit, site=''):
         return []
     from ..models import StableStay
 
-    stays = StableStay.objects.select_related('horse', 'stable', 'stable__location')
+    stays = StableStay.objects.select_related('horse', 'stable', 'stable__location').only(
+        'start_date', 'created_at', *HORSE, 'stable__label', 'stable__location__name', 'stable__location__site',
+    )
     if site:
         stays = stays.filter(stable__location__site=site)
     stays = list(stays.order_by('-start_date', '-pk')[:limit])
@@ -248,7 +258,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
         events.extend(_stable_events(limit, site))
 
         from ..models import Document
-        for doc in on_site(Document.objects).select_related('horse', 'owner').order_by('-uploaded_at')[:limit]:
+        for doc in on_site(Document.objects).select_related('horse', 'owner').only(
+            'doc_type', 'title', 'uploaded_at', *HORSE, 'owner__name',
+        ).order_by('-uploaded_at')[:limit]:
             if doc.horse_id:
                 names = [_horse(doc.horse)]
             elif doc.owner_id:
@@ -266,7 +278,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
             FarrierVisit, Vaccination, VetVisit, WormEggCount, WormingTreatment,
         )
         if want('vaccination'):
-            for vax in on_site(Vaccination.objects).select_related('horse', 'vaccination_type').order_by(
+            for vax in on_site(Vaccination.objects).select_related('horse', 'vaccination_type').only(
+                'date_given', 'cost', 'created_at', *HORSE, 'vaccination_type__name',
+            ).order_by(
                 '-date_given', '-pk',
             )[:limit]:
                 events.append(Event(
@@ -276,7 +290,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                     site=where.get(vax.horse_id, ''), sort_ts=_ts(vax.created_at),
                 ))
         if want('farrier'):
-            for visit in on_site(FarrierVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+            for visit in on_site(FarrierVisit.objects).select_related('horse').only(
+                'date', 'work_done', 'cost', 'created_at', *HORSE,
+            ).order_by('-date', '-pk')[:limit]:
                 events.append(Event(
                     date=visit.date, kind='farrier',
                     what=f'Farrier · {visit.get_work_done_display()}',
@@ -284,7 +300,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                     site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
                 ))
         if want('vet'):
-            for visit in on_site(VetVisit.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+            for visit in on_site(VetVisit.objects).select_related('horse').only(
+                'date', 'reason', 'cost', 'created_at', *HORSE,
+            ).order_by('-date', '-pk')[:limit]:
                 reason = (visit.reason or '').strip()
                 events.append(Event(
                     date=visit.date, kind='vet',
@@ -293,7 +311,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                     site=where.get(visit.horse_id, ''), sort_ts=_ts(visit.created_at),
                 ))
         if want('worming'):
-            for treatment in on_site(WormingTreatment.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+            for treatment in on_site(WormingTreatment.objects).select_related('horse').only(
+                'date', 'product_name', 'cost', 'created_at', *HORSE,
+            ).order_by('-date', '-pk')[:limit]:
                 events.append(Event(
                     date=treatment.date, kind='worming',
                     what='Wormed' + (f' · {treatment.product_name}' if treatment.product_name else ''),
@@ -301,7 +321,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                     site=where.get(treatment.horse_id, ''), sort_ts=_ts(treatment.created_at),
                 ))
         if want('egg_count'):
-            for count in on_site(WormEggCount.objects).select_related('horse').order_by('-date', '-pk')[:limit]:
+            for count in on_site(WormEggCount.objects).select_related('horse').only(
+                'date', 'count', 'cost', 'created_at', *HORSE,
+            ).order_by('-date', '-pk')[:limit]:
                 events.append(Event(
                     date=count.date, kind='egg_count',
                     what=f'Egg count · {count.count} EPG',
@@ -310,15 +332,22 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                 ))
 
     if can('charges'):
+        from django.db.models import Exists, OuterRef
+
         from billing.models import ExtraCharge
+        from health.models import FarrierVisit, Vaccination, VetVisit, WormEggCount, WormingTreatment
         # Charges created by a health record are part of that record's row,
-        # so only stand-alone charges are listed here.
-        standalone = ExtraCharge.objects.filter(
-            vaccination__isnull=True, farrier_visit__isnull=True,
-            worming_treatment__isnull=True, vet_visit__isnull=True,
-            worm_egg_count__isnull=True,
-        )
-        for charge in on_site(standalone).select_related('horse').order_by('-date', '-pk')[:limit]:
+        # so only stand-alone charges are listed here. NOT EXISTS, not
+        # ``vaccination__isnull=True``: with that, PostgreSQL expects almost
+        # no row to be left and looks up each charge the yard ever made in
+        # the five tables, one by one.
+        standalone = ExtraCharge.objects.filter(*(
+            ~Exists(record.objects.filter(extra_charge=OuterRef('pk')))
+            for record in (Vaccination, FarrierVisit, WormingTreatment, VetVisit, WormEggCount)
+        ))
+        for charge in on_site(standalone).select_related('horse').only(
+            'date', 'charge_type', 'amount', 'created_at', *HORSE,
+        ).order_by('-date', '-pk')[:limit]:
             events.append(Event(
                 date=charge.date, kind='charge',
                 what=f'{charge.get_charge_type_display()} charge',
@@ -329,7 +358,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
 
     if can('invoices'):
         from invoicing.models import Invoice, Payment
-        for payment in Payment.objects.select_related('invoice', 'invoice__owner').order_by('-date', '-pk')[:limit]:
+        for payment in Payment.objects.select_related('invoice', 'invoice__owner').only(
+            'date', 'amount', 'method', 'created_at', 'invoice__invoice_number', 'invoice__owner__name',
+        ).order_by('-date', '-pk')[:limit]:
             owner = payment.invoice.owner
             # A credit note is a Payment row but not money received.
             received = 'Credit note' if payment.method == Payment.Method.CREDIT_NOTE else 'Payment received'
@@ -340,7 +371,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
                 url=reverse('invoice_detail', args=[payment.invoice_id]),
                 amount=payment.amount, sort_ts=_ts(payment.created_at),
             ))
-        for invoice in Invoice.objects.filter(sent_at__isnull=False).select_related('owner').order_by('-sent_at')[:limit]:
+        for invoice in Invoice.objects.filter(sent_at__isnull=False).select_related('owner').only(
+            'invoice_number', 'total', 'sent_at', 'owner__name',
+        ).order_by('-sent_at')[:limit]:
             events.append(Event(
                 date=timezone.localtime(invoice.sent_at).date(), kind='invoice',
                 what=f'{invoice.invoice_number} sent',
@@ -351,7 +384,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
 
     if can('feed'):
         from billing.models import FeedOut
-        for feed in (FeedOut.objects.filter(location__site=site) if site else FeedOut.objects).select_related('location', 'feed_type').order_by('-date', '-pk')[:limit]:
+        for feed in (FeedOut.objects.filter(location__site=site) if site else FeedOut.objects).select_related('location', 'feed_type').only(
+            'date', 'created_at', 'location__name', 'location__site', 'feed_type__name',
+        ).order_by('-date', '-pk')[:limit]:
             events.append(Event(
                 date=feed.date, kind='feed',
                 what=f'{feed.feed_type.name} fed out',

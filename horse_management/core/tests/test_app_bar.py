@@ -8,7 +8,7 @@ import re
 
 from datetime import timedelta
 
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 

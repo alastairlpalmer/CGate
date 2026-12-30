@@ -82,6 +82,14 @@ class HorseFormPhotoTests(TestCase):
         self.assertNotIn('photo', form.errors)
         self.assertTrue(form.cleaned_data['photo'].name.endswith('.jpg'))
 
+    def test_form_refuses_too_many_pixels(self):
+        from unittest import mock
+
+        upload = SimpleUploadedFile('large.png', _make_image_bytes('PNG', size=(200, 100)))
+        with mock.patch('core.uploads.MAX_IMAGE_PIXELS', 10_000):
+            form = HorseForm(data={'name': 'Star'}, files={'photo': upload})
+            self.assertIn('too large', ' '.join(form.errors['photo']))
+
     def test_heic_photo_saves_end_to_end(self):
         with override_settings(MEDIA_ROOT=self._media_root):
             form = HorseForm(data={'name': 'Ali'}, files={'photo': _heic_upload()})

@@ -10,6 +10,7 @@ from django.urls import reverse
 
 from core.images import normalise_photo
 from core.models import Document, Horse, HorsePhoto
+from core.photos import check_upload
 from core.roles_testutils import make_admin, make_viewer
 
 TEMP_MEDIA = tempfile.mkdtemp(prefix='cgate-photo-tests-')
@@ -59,6 +60,63 @@ class NormalisePhotoTests(TestCase):
 
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class CheckUploadTests(TestCase):
+    """The checks of one photo (core.photos.check_upload)."""
+
+    def upload(self, name, fmt, size=(32, 32), **options):
+        from PIL import Image
+
+        buffer = io.BytesIO()
+        Image.new('RGB', size, 'red').save(buffer, fmt, **options)
+        return SimpleUploadedFile(name, buffer.getvalue())
+
+    def test_only_the_photo_types_are_opened(self):
+        for fmt in ('TIFF', 'GIF', 'BMP', 'PPM'):
+            with self.subTest(fmt):
+                _upload, reason = check_upload(self.upload('photo.jpg', fmt))
+                self.assertIn('not a valid image', reason)
+
+    def test_each_photo_type_is_kept(self):
+        for name, fmt, saved in (
+            ('a.jpg', 'JPEG', 'a.jpg'), ('b.JPEG', 'JPEG', 'b.JPEG'), ('c.png', 'PNG', 'c.png'),
+            ('d.webp', 'WEBP', 'd.webp'), ('e.heic', 'HEIF', 'e.jpg'), ('f.jpg', 'HEIF', 'f.jpg'),
+        ):
+            with self.subTest(name):
+                upload, reason = check_upload(self.upload(name, fmt))
+                self.assertEqual((upload.name, reason), (saved, ''))
+
+    def test_a_photo_with_two_pictures_in_it_is_kept(self):
+        from PIL import Image
+
+        photo = self.upload('phone.jpg', 'MPO', save_all=True, append_images=[Image.new('RGB', (32, 32))])
+        upload, reason = check_upload(photo)
+        self.assertEqual((upload.name, reason), ('phone.jpg', ''))
+
+    def test_the_name_gets_the_extension_of_the_content(self):
+        upload, reason = check_upload(self.upload('from-chat.png', 'JPEG'))
+        self.assertEqual((upload.name, reason), ('from-chat.jpg', ''))
+
+    def test_too_many_pixels_is_refused_before_the_photo_is_decoded(self):
+        from unittest import mock
+
+        from PIL import ImageFile
+
+        photo = self.upload('large.png', 'PNG', size=(200, 100))
+        with mock.patch('core.uploads.MAX_IMAGE_PIXELS', 10_000), \
+                mock.patch.object(ImageFile.ImageFile, 'load', side_effect=AssertionError('decoded')):
+            _upload, reason = check_upload(photo)
+        self.assertIn('too large', reason)
+
+    def test_a_large_jpeg_is_made_smaller(self):
+        from unittest import mock
+
+        with mock.patch('core.images._MAX_PIXELS', 10_000), mock.patch('core.uploads.MAX_IMAGE_PIXELS', 10_000), \
+                mock.patch('core.images._MAX_DIMENSION', 64):
+            upload, reason = check_upload(self.upload('large.jpg', 'JPEG', size=(200, 100)))
+        self.assertEqual(reason, '')
+        self.assertLess(upload.size, 5000)
+
+
 class HorsePhotoModelTests(TestCase):
 
     @classmethod

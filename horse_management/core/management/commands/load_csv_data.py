@@ -400,21 +400,6 @@ def parse_location_field(raw: str):
     return raw, raw
 
 
-def parse_date_csv2(raw: str):
-    """
-    Parse dates in D-Mon-YY format from CSV 2 (e.g. ``1-Oct-25``).
-
-    Returns datetime.date or None.
-    """
-    raw = raw.strip()
-    if not raw:
-        return None
-    try:
-        return datetime.strptime(raw, '%d-%b-%y').date()
-    except ValueError:
-        return None
-
-
 def normalise_horse_name_for_matching(name: str) -> str:
     """
     Produce a canonical form of a horse name for matching between CSV 1 and CSV 2.
