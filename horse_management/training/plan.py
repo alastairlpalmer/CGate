@@ -94,8 +94,9 @@ def build(day, *, today):
             lot_day = by_key.get((lot.pk, d))
             if lot_day is not None:
                 cells.append(_lot_day_cell(lot, lot_day, counts.get(lot_day.pk, {}), today))
-            elif day_lot_days or not lot.is_active:
-                # The board started without this lot, or the lot is archived.
+            elif day_lot_days or not lot.is_active or lot.one_day:
+                # The board started without this lot, the lot is archived, or
+                # it was made for another day only (a new board has no such lot).
                 cells.append({'lot': lot, 'off': True, 'work': 'Not on this board', 'venue': ''})
             else:
                 cells.append(_usual_cell(lot, plans.get((lot.pk, d.weekday())), use_week_plan))

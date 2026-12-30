@@ -54,6 +54,16 @@ async function settle(page) {
   await page.waitForTimeout(600);
 }
 
+// By rider, a horse can have three tags (Done, "leads", its lot): the name
+// must show. A long name can end with "…", but not after one or two letters.
+async function namesShow(page) {
+  const cut = await page.locator('[data-item] .planner-chip-name').evaluateAll((els) => els
+    .filter((el) => el.clientWidth < Math.min(60, el.scrollWidth))
+    .map((el) => `${el.textContent.trim()}: ${el.clientWidth} px`));
+  const count = await page.locator('[data-item] .planner-chip-name').count();
+  return { ok: count >= 4 && cut.length === 0, detail: `${count} names; ${cut.join(', ')}` };
+}
+
 async function run(kind) {
   const t = (name) => `[${kind}] ${name}`;
   const d = make(kind);
@@ -86,7 +96,16 @@ async function run(kind) {
     await settle(page);
     check(t('Undo puts it back in its lot'), row(h0, d.day).split(' ')[0] === d.lotA, row(h0, d.day));
 
-    // 2. By rider: tap the grip, then Put here on the other rider.
+    // 2. By rider: the names show, also when lot B is Done.
+    db(`from training.models import Activity; Activity.objects.filter(lot_day_id=${d.lotB}).update(status='done')`);
+    await board('rider');
+    await settle(page);
+    const names = await namesShow(page);
+    await shot('2-names');
+    db(`from training.models import Activity; Activity.objects.filter(lot_day_id=${d.lotB}).update(status='planned')`);
+    check(t('By rider shows the name of each horse'), names.ok, names.detail);
+
+    // Tap the grip, then Put here on the other rider.
     await board('rider');
     await settle(page);
     const item = page.locator(`[data-item][data-row]`, { has: page.locator(`text=Planner D1`) }).first();
@@ -163,6 +182,8 @@ async function run(kind) {
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       check(t(`${view} view: the page does not scroll sideways`), wide <= 0, wide);
     }
+    const names = await namesShow(page);
+    check(t('By rider shows the name of each horse'), names.ok, names.detail);
     check(t('the phone does not offer Riders × lots'), !(await page.locator('.segmented-item', { hasText: 'Riders × lots' }).isVisible()));
   }
 
