@@ -1,0 +1,97 @@
+{% comment %}Client credit: what the client has paid that no invoice has used
+yet, and payments in Xero that staff must match (invoicing/credit_views.card).{% endcomment %}
+{% load ui_extras %}
+{% with can_edit=feature_access.invoices.full %}
+<div class="card overflow-hidden scroll-mt-20" id="owner-credit" data-testid="owner-credit">
+    <div class="section-header flex-wrap gap-2">
+        <h2 class="section-title">Client credit</h2>
+        {% if can_edit %}
+        <div class="flex items-center gap-2">
+            {% if credit_card.xero %}
+            <form method="post" action="{% url 'credit_refresh' owner.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-ghost btn-xs">Update from Xero</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'credit_add' owner.pk %}" hx-get="{% url 'credit_add' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add credit for {{ owner.name }}" class="btn-ghost btn-xs">+ Add credit</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if credit_card.reconnect %}
+    <p class="px-4 py-3 text-sm text-charcoal-light border-b border-light-sage">Overpayments and prepayments in Xero do not show yet. {% if feature_access.xero.full %}<a href="{% url 'xero_connect' %}" class="link" hx-boost="false">Connect Xero again</a> to give EquiTab permission.{% else %}Ask an administrator to connect Xero again in Settings.{% endif %}</p>
+    {% endif %}
+
+    {% for credit in credit_card.to_check %}
+    <form method="post" action="{% url 'credit_settle' credit.pk %}" class="px-4 py-3 space-y-3 border-b border-light-sage bg-saddle/5" data-testid="credit-to-check">
+        {% csrf_token %}
+        <div>
+            <p class="text-sm font-semibold text-charcoal">{{ credit.remaining|gbp }} paid in Xero on {{ credit.date|date:"j M Y" }} <span class="badge-warning">To check</span></p>
+            <p class="text-xs text-sage mt-0.5">Xero invoice {{ credit.reference }}{% if credit.notes %} &middot; {{ credit.notes }}{% endif %}</p>
+        </div>
+        {% if can_edit %}
+        {% if credit_card.unpaid %}
+        <fieldset class="space-y-1">
+            <legend class="text-sm text-charcoal mb-1">Which invoice is this payment for?</legend>
+            {% for invoice in credit_card.unpaid %}
+            <label class="flex items-center gap-2 text-sm text-charcoal py-1">
+                <input type="checkbox" name="invoices" value="{{ invoice.pk }}" class="form-checkbox rounded"{% if invoice.pk in credit.suggested %} checked{% endif %}>
+                <span>{{ invoice.invoice_number }} &middot; {{ invoice.period_start|date:"j M" }} – {{ invoice.period_end|date:"j M Y" }} &middot; <span class="tabular-nums">{{ invoice.balance_due|gbp }}</span> to pay{% if invoice.status == 'draft' %} (draft){% endif %}</span>
+            </label>
+            {% endfor %}
+        </fieldset>
+        {% endif %}
+        <div class="flex flex-wrap gap-2">
+            {% if credit_card.unpaid %}<button type="submit" name="action" value="match" class="btn-primary btn-sm">Match to invoice</button>{% endif %}
+            <button type="submit" name="action" value="credit" class="btn-secondary btn-sm">Keep as credit</button>
+            <button type="submit" name="action" value="aside" class="btn-ghost btn-sm">Not for EquiTab</button>
+        </div>
+        {% endif %}
+    </form>
+    {% endfor %}
+
+    {% if credit_card.credits %}
+    <p class="px-4 pt-3 text-sm text-charcoal">{% if credit_card.total %}<span class="font-semibold tabular-nums">{{ credit_card.total|gbp }}</span> in credit. It comes off the next invoice.{% else %}No credit left. Invoices have used all of it.{% endif %}</p>
+    <ul class="divide-y divide-light-sage">
+        {% for credit in credit_card.credits %}
+        <li class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+            <div class="min-w-0">
+                <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ credit.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ credit.date|date:"j M Y" }} &middot; {{ credit.get_source_display }}{% if credit.reference %} &middot; {{ credit.reference }}{% endif %}</span></p>
+                {% if credit.notes %}<p class="text-xs text-sage mt-0.5">{{ credit.notes }}</p>{% endif %}
+                {% for use in credit.used_on %}
+                <p class="text-xs text-sage mt-0.5">{{ use.amount|gbp }} on <a href="{% url 'invoice_detail' use.invoice_id %}" class="link">{{ use.invoice.invoice_number }}</a></p>
+                {% endfor %}
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+                <span class="text-sm tabular-nums {% if credit.left %}font-semibold text-forest{% else %}text-sage{% endif %}">{{ credit.left|gbp }} left</span>
+                {% if can_edit and not credit.xero_id %}
+                <form method="post" action="{% url 'credit_remove' credit.pk %}" hx-confirm="Remove this {{ credit.amount|gbp }} credit?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-ghost btn-xs">Remove</button>
+                </form>
+                {% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% elif not credit_card.to_check %}
+    <p class="px-4 py-3 text-sm text-sage">No credit. Money that {{ owner.name }} pays before an invoice shows here.</p>
+    {% endif %}
+
+    {% if credit_card.set_aside %}
+    <ul class="border-t border-light-sage bg-parchment/50" aria-label="Payments set aside">
+        {% for credit in credit_card.set_aside %}
+        <li class="flex items-center justify-between gap-3 px-4 py-2 text-xs text-sage">
+            <span>{{ credit.amount|gbp }} on Xero invoice {{ credit.reference }}: not for EquiTab</span>
+            {% if can_edit %}
+            <form method="post" action="{% url 'credit_bring_back' credit.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-ghost btn-xs">Check again</button>
+            </form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</div>
+{% endwith %}

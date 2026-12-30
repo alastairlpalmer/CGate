@@ -131,6 +131,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `health` | `Covering` |  |
 | `health` | `FoalNote` |  |
 | `health` | `PregnancyScan` |  |
+| `invoicing` | `ClientCredit` | One Xero credit once in each yard. |
 | `invoicing` | `Invoice` | Invoice numbers become unique for each yard (section 2.2, part 10). |
 | `invoicing` | `InvoiceLineItem` |  |
 | `invoicing` | `Payment` |  |

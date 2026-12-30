@@ -4,7 +4,7 @@ URL configuration for invoicing app.
 
 from django.urls import path
 
-from . import views
+from . import credit_views, views
 
 urlpatterns = [
     path('', views.InvoiceListView.as_view(), name='invoice_list'),
@@ -27,6 +27,12 @@ urlpatterns = [
     path('<int:pk>/credit-notes/add/', views.credit_note_create, name='credit_note_create'),
     path('credit-notes/<int:pk>/pdf/', views.credit_note_pdf, name='credit_note_pdf'),
     path('payments/<int:pk>/unvoid/', views.payment_unvoid, name='payment_unvoid'),
+    path('<int:pk>/use-credit/', credit_views.invoice_use_credit, name='invoice_use_credit'),
+    path('credit/owner/<int:owner_pk>/add/', credit_views.credit_add, name='credit_add'),
+    path('credit/owner/<int:owner_pk>/refresh/', credit_views.credit_refresh, name='credit_refresh'),
+    path('credit/<int:pk>/remove/', credit_views.credit_remove, name='credit_remove'),
+    path('credit/<int:pk>/settle/', credit_views.credit_settle, name='credit_settle'),
+    path('credit/<int:pk>/check-again/', credit_views.credit_bring_back, name='credit_bring_back'),
     path('debtors/', views.aged_debtors, name='aged_debtors'),
     path('livery-check/', views.livery_check, name='livery_check'),
     path('livery-check/banner/', views.livery_check_banner, name='livery_check_banner'),

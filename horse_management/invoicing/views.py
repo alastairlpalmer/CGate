@@ -34,7 +34,8 @@ from django.views.generic import DetailView, ListView, UpdateView
 from core import audit
 from core.views._undo import undo_tag
 from core.models import Owner
-from invoicing.models import LIVE_PAYMENTS, Invoice, InvoiceLineItem, Payment
+from invoicing import credit as client_credit
+from invoicing.models import LIVE_PAYMENTS, ClientCredit, Invoice, InvoiceLineItem, Payment
 
 from .forms import InvoiceCreateForm, InvoiceUpdateForm, MonthlyInvoiceForm, PaymentForm
 from .pdf import generate_invoice_pdf, generate_owner_statement_pdf
@@ -167,6 +168,15 @@ class InvoiceDetailView(FeatureAccessMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context.update(_invoice_parts(self.object))
+        if self.object.status in client_credit.OPEN and self.object.balance_due > 0:
+            context['client_credit'] = min(client_credit.balance(self.object.owner), self.object.balance_due)
+            context['to_check'] = self.object.owner.client_credits.filter(to_check=True, voided_at__isnull=True)
+        # Used here, but Xero does not know: the bookkeeper must do it there.
+        context['credit_to_allocate'] = [
+            p for p in context['payments']
+            if p.method == Payment.Method.CREDIT and p.credit and p.credit.xero_id
+            and p.credit.source != ClientCredit.Source.INVOICE and p.credit_confirmed < p.amount
+        ]
         context['voided_payments'] = Payment.all_objects.filter(
             invoice=self.object, voided_at__isnull=False,
         ).select_related('voided_by')
@@ -187,7 +197,7 @@ def _invoice_parts(invoice):
     return {
         'line_items': line_items,
         'horse_groups': group_line_items_by_horse(line_items),
-        'payments': invoice.payments.all(),
+        'payments': invoice.payments.select_related('credit'),
         'amount_paid': invoice.amount_paid,
         'balance_due': invoice.balance_due,
         'can_remind': _can_remind(invoice),
@@ -270,6 +280,9 @@ class InvoiceUpdateView(FeatureAccessMixin, UpdateView):
         # no way back. Route it through mark_as_paid like the button does.
         if self.object.status == Invoice.Status.PAID and not was_paid:
             self.object.mark_as_paid(reference='Set to Paid on invoice edit')
+        if self.object.status == Invoice.Status.SENT and self.object.balance_due <= 0:
+            # Client credit covers all of it.
+            self.object.refresh_payment_status()
         # Cancelling must free the invoice's extra charges, or they stay
         # invoiced=True against a dead invoice and drop out of any
         # replacement invoice.
@@ -729,6 +742,9 @@ def livery_check_add(request, invoice_pk, horse_pk):
 def aged_debtors(request):
     """Aged debtors: who owes what, bucketed by how overdue it is."""
     rows, totals = StatementService.aged_debtors()
+    credits = client_credit.balances()
+    for row in rows:
+        row['credit'] = credits.get(row['owner'].pk)
     return render(request, 'invoicing/aged_debtors.html', {
         'rows': rows,
         'totals': totals,
@@ -918,6 +934,10 @@ def payment_void(request, pk):
         messages.error(request, "Say why you are voiding this payment, for example \"entered twice\".")
         return redirect('invoice_detail', pk=invoice.pk)
 
+    if payment.credit_confirmed > 0:
+        messages.error(request, "Xero has put this credit on the invoice. Take it off in Xero, and it goes here too.")
+        return redirect('invoice_detail', pk=invoice.pk)
+
     payment.void(request.user, reason)
     invoice.refresh_from_db()
     messages.success(
@@ -937,6 +957,10 @@ def payment_unvoid(request, pk):
     invoice = payment.invoice
     if invoice.status == Invoice.Status.CANCELLED:
         messages.error(request, "Payments cannot be recorded against a cancelled invoice.")
+        return redirect('invoice_detail', pk=invoice.pk)
+    if payment.method == Payment.Method.CREDIT:
+        # The credit can be on another invoice by now.
+        messages.error(request, "Select Use credit on the invoice to use the client's credit again.")
         return redirect('invoice_detail', pk=invoice.pk)
     if payment.amount > invoice.balance_due:
         messages.error(

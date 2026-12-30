@@ -42,6 +42,7 @@
     </div>
 
     <p>Balance outstanding: <span class="balance">{{ statement.totals.balance|gbp }}</span></p>
+    {% if statement.totals.credit %}<p>You also have {{ statement.totals.credit|gbp }} in credit. After it, {{ statement.totals.to_pay|gbp }} is left to pay.</p>{% endif %}
 
     {% if business.bank_details %}
     <p><strong>Payment details:</strong><br>{{ business.bank_details|linebreaksbr }}</p>

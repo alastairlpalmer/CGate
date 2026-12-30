@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.models import Owner
 from core.widgets import MoneyInput
-from invoicing.models import Invoice, Payment
+from invoicing.models import ClientCredit, Invoice, Payment
 from core.templatetags.ui_extras import gbp
 
 # Refresh the live preview panel whenever the owner or period changes — the
@@ -175,7 +175,7 @@ class InvoiceUpdateForm(forms.ModelForm):
             if (
                 new_status == Invoice.Status.CANCELLED
                 and current_status != Invoice.Status.CANCELLED
-                and self.instance.payments.exists()
+                and self.instance.payments.exclude(method=Payment.Method.CREDIT).exists()
             ):
                 raise forms.ValidationError(
                     "This invoice has payments or credit notes. Void them first, "
@@ -217,7 +217,7 @@ class PaymentForm(forms.ModelForm):
         # Online payments come only from the provider (payments.webhooks).
         self.fields['method'].choices = [
             c for c in self.fields['method'].choices
-            if c[0] not in (Payment.Method.CREDIT_NOTE, Payment.Method.ONLINE)
+            if c[0] not in (Payment.Method.CREDIT_NOTE, Payment.Method.ONLINE, Payment.Method.CREDIT)
         ]
 
     def save(self, commit=True):
@@ -233,9 +233,25 @@ class PaymentForm(forms.ModelForm):
             raise forms.ValidationError(
                 f"Amount exceeds the outstanding balance "
                 f"({gbp(self.invoice.balance_due)}). Overpayments are not "
-                "supported — record up to the balance, or issue a credit note."
+                "supported — record up to the balance, then add the rest as "
+                "credit on the client's page."
             )
         return amount
+
+
+class ClientCreditForm(forms.ModelForm):
+    """Money from a client that is not for one invoice (invoicing.credit)."""
+
+    class Meta:
+        model = ClientCredit
+        fields = ['date', 'amount', 'reference', 'notes']
+        labels = {'date': 'Date paid'}
+        widgets = {
+            'date': forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'}),
+            'amount': MoneyInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal'}),
+            'reference': forms.TextInput(attrs={'class': 'form-input'}),
+            'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+        }
 
 
 class CreditNoteForm(forms.Form):

@@ -149,6 +149,13 @@
             {% endif %}
         </a>
         {% endif %}
+        {% if credit_card.total or credit_card.to_check %}
+        <a href="#owner-credit" class="summary-tile" hx-boost="false">
+            <span class="summary-tile-label">Client credit</span>
+            <span class="summary-tile-value">{{ credit_card.total|gbp }}</span>
+            <span class="summary-tile-meta">{% if credit_card.to_check %}{{ credit_card.to_check|length }} payment{{ credit_card.to_check|length|pluralize }} in Xero to check{% else %}Comes off the next invoice{% endif %}</span>
+        </a>
+        {% endif %}
         <a href="#owner-horses" class="summary-tile" hx-boost="false">
             <span class="summary-tile-label">Horses</span>
             <span class="summary-tile-value">{{ horses|length }}</span>
@@ -411,6 +418,8 @@
         </div>
     </div>
     {% endif %}
+
+    {% if credit_card %}{% include "owners/partials/_credit_card.html" %}{% endif %}
 
     <!-- Recent Invoices — Finance data: only for roles with invoices access -->
     {% if feature_access.invoices.view %}

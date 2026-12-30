@@ -51,6 +51,10 @@
         </div>
     </div>
 
+    {% if statement.totals.credit %}
+    <p class="card px-4 py-3 text-sm text-charcoal" data-testid="statement-credit"><span class="font-semibold">{{ statement.totals.credit|gbp }}</span> in credit, not on an invoice yet. Left to pay after the credit: <span class="font-semibold">{{ statement.totals.to_pay|gbp }}</span>.</p>
+    {% endif %}
+
     {% if statement.rows %}
     <div class="card overflow-hidden">
         <div class="overflow-x-auto">

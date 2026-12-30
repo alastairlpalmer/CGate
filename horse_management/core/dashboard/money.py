@@ -49,6 +49,7 @@ def snapshot(user, *, today=None):
     data = {'invoices': None, 'unbilled': None, 'xero': None, 'any': False}
 
     if has_feature_access(user, 'invoices', LEVEL_VIEW):
+        from invoicing.credit import NOT_RECEIVED, money_received
         from invoicing.models import LIVE_PAYMENTS, Invoice, Payment
 
         drafts = Invoice.objects.filter(status=Invoice.Status.DRAFT).aggregate(
@@ -82,7 +83,11 @@ def snapshot(user, *, today=None):
         # The last 30 days including today (days=30 counted 31).
         received = Payment.objects.filter(
             date__gte=today - timedelta(days=29),
-        ).exclude(method=Payment.Method.CREDIT_NOTE).aggregate(total=Coalesce(Sum('amount'), Value(ZERO)), count=Count('id'))
+        ).exclude(method__in=NOT_RECEIVED).aggregate(total=Coalesce(Sum('amount'), Value(ZERO)), count=Count('id'))
+        # Client credit: received on the day it was paid.
+        credit = money_received().filter(date__gte=today - timedelta(days=29)).aggregate(
+            total=Coalesce(Sum('amount'), Value(ZERO)), count=Count('id'))
+        received = {key: received[key] + credit[key] for key in received}
 
         send_errors = Invoice.objects.exclude(send_error='').count()
 

@@ -33,6 +33,7 @@
                     <tr>
                         <td data-label="Owner">
                             <a href="{% url 'owner_detail' row.owner.pk %}" class="link tap-pad">{{ row.owner.name }}</a>
+                            {% if row.credit %}<span class="block text-xs text-forest">{{ row.credit|gbp }} credit not used</span>{% endif %}
                         </td>
                         <td class="text-right tabular-nums {% if row.current == 0 %}text-sage{% endif %}" data-label="Current">{{ row.current|gbp }}</td>
                         <td class="text-right tabular-nums {% if row.b1_30 == 0 %}text-sage{% endif %}" data-label="1–30 days">{{ row.b1_30|gbp }}</td>

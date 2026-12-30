@@ -555,6 +555,46 @@ class XeroClient:
             raise XeroAPIError(f'Invoice {xero_invoice_id} not found in Xero')
         return invoices[0]
 
+    # ── Client credit (xero_integration/credits.py) ──
+
+    def open_credits(self, endpoint, contact_id=''):
+        """Every overpayment, prepayment or credit note with credit left.
+
+        ``endpoint``: Overpayments, Prepayments or CreditNotes. A page
+        number makes Xero send each one with its Allocations.
+        """
+        where = 'Status=="AUTHORISED"'
+        if contact_id:
+            where += f' AND Contact.ContactID==guid("{contact_id}")'
+        page = 1
+        while True:
+            data = self._api_request('GET', endpoint, params={'where': where, 'page': page})
+            batch = data.get(endpoint) or []
+            yield from batch
+            if len(batch) < 100:
+                return
+            page += 1
+
+    def sales_invoices(self, since, contact_id=''):
+        """Every approved or paid sales invoice from ``since`` on."""
+        params = {
+            'where': f'Type=="ACCREC" AND Date>=DateTime({since.year},{since.month},{since.day})',
+            'Statuses': 'AUTHORISED,PAID',
+        }
+        if contact_id:
+            params['ContactIDs'] = contact_id
+        page = 1
+        while True:
+            batch = self._api_request('GET', 'Invoices', params={**params, 'page': page}).get('Invoices') or []
+            yield from batch
+            if len(batch) < 100:
+                return
+            page += 1
+
+    def get_credit(self, endpoint, xero_id):
+        rows = self._api_request('GET', f'{endpoint}/{xero_id}').get(endpoint) or []
+        return rows[0] if rows else None
+
     # ── Payroll (UK) ──
     # docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5. Only what the timesheets
     # need is kept from each answer: an employee's NI number, address and

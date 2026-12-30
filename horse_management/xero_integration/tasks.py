@@ -41,7 +41,8 @@ def sync_xero_invoice_statuses():
     from celery.exceptions import SoftTimeLimitExceeded
     from invoicing.models import Invoice
 
-    from .client import XeroAPIError, XeroTokenExpiredError
+    from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
+    from .credits import sync_client_credits
     from .models import XeroConnection, XeroInvoiceSync
     from .services import check_xero_invoice_status
 
@@ -68,6 +69,19 @@ def sync_xero_invoice_statuses():
     checked = paid = errors = 0
     rate_limit_retries = 0
     try:
+        # Client credit first, so an invoice paid with credit shows it.
+        try:
+            with paced_calls(SWEEP_CALL_INTERVAL_SECONDS):
+                sync_client_credits(client)
+        except XeroTokenExpiredError:
+            logger.warning('Xero token expired during the client credit check; reconnect required.')
+            _tell_problem('the connection has expired',
+                          'Reconnect Xero in Settings, so payments made in Xero show here.')
+            return 'token_expired after 0 checked'
+        except XeroAPIError as exc:
+            logger.warning('Xero client credit check failed: %s', exc)
+            _tell_problem('client credit could not be checked',
+                          'The next check, tomorrow, tries again. Invoices were checked as usual.')
         for sync in syncs:
             while True:
                 try:

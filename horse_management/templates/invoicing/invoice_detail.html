@@ -272,6 +272,24 @@
         </div>
     </div>
 
+    {% if to_check %}
+    <div class="rounded-lg border border-saddle/30 bg-saddle/5 px-4 py-3 text-sm text-charcoal" role="status" data-testid="invoice-to-check">
+        {% for credit in to_check %}<p><span class="font-semibold">{{ credit.remaining|gbp }}</span> was paid in Xero on {{ credit.date|date:"j M Y" }} ({{ credit.reference }}).</p>{% endfor %}
+        <p>It can be for this invoice. <a href="{% url 'owner_detail' invoice.owner.pk %}#owner-credit" class="link">Check it on {{ invoice.owner.name }}'s page</a></p>
+    </div>
+    {% endif %}
+    {% if client_credit %}
+    <div class="rounded-lg border border-sage/20 bg-sage-50 px-4 py-3 text-sm text-forest flex flex-wrap items-center justify-between gap-3" role="status" data-testid="invoice-credit">
+        <p>{{ invoice.owner.name }} has credit. {{ client_credit|gbp }} of it can come off this invoice.</p>
+        {% if feature_access.invoices.full %}
+        <form method="post" action="{% url 'invoice_use_credit' invoice.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-secondary btn-sm">Use credit</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
     <!-- Line Items -->
     <div class="card overflow-hidden">
         <div class="section-header">
@@ -396,7 +414,7 @@
                 <div class="min-w-0">
                     <p class="text-sm font-medium text-charcoal">
                         {{ payment.amount|gbp }}
-                        <span class="font-normal text-sage">&middot; {{ payment.get_method_display }}{% if payment.credit_note_number %} {{ payment.credit_note_number }}{% endif %}</span>
+                        <span class="font-normal text-sage">&middot; {% if payment.credit.source == 'xero_invoice' %}Paid in Xero{% else %}{{ payment.get_method_display }}{% endif %}{% if payment.credit_note_number %} {{ payment.credit_note_number }}{% endif %}</span>
                         {% if payment.credit_note_number %}<a href="{% url 'credit_note_pdf' payment.pk %}" hx-boost="false" class="ml-1 text-xs font-medium text-forest hover:text-sage">PDF</a>{% endif %}
                     </p>
                     <p class="text-xs text-sage mt-0.5">
@@ -426,6 +444,9 @@
         {% else %}
         <div class="p-4 text-sm text-sage">No payments recorded yet.</div>
         {% endif %}
+        {% if credit_to_allocate %}
+        <p class="px-4 py-3 text-xs text-charcoal-light border-t border-light-sage">In Xero, put the client's credit on this invoice too ({% for p in credit_to_allocate %}{{ p.amount|gbp }}{% if p.credit.reference %} from {{ p.credit.reference }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}). Then the two agree.</p>
+        {% endif %}
         {% if voided_payments %}
         <ul class="divide-y divide-light-sage border-t border-light-sage bg-parchment/50" aria-label="Voided payments">
             {% for payment in voided_payments %}
@@ -434,7 +455,7 @@
                     <p class="text-sm text-sage"><span class="line-through">{{ payment.amount|gbp }} &middot; {{ payment.get_method_display }} &middot; {{ payment.date|date:"j M Y" }}</span> <span class="badge-neutral">Voided</span></p>
                     <p class="text-xs text-sage mt-0.5">{{ payment.void_reason }} &middot; {{ payment.voided_by.email|default:payment.voided_by.username|default:"System" }}, {{ payment.voided_at|date:"j M Y, H:i" }}</p>
                 </div>
-                {% if feature_access.invoices.full and invoice.status != 'cancelled' %}
+                {% if feature_access.invoices.full and invoice.status != 'cancelled' and payment.method != 'credit' %}
                 <form method="post" action="{% url 'payment_unvoid' payment.pk %}" class="shrink-0">
                     {% csrf_token %}
                     <button type="submit" class="btn-ghost btn-xs">Restore</button>

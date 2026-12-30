@@ -683,11 +683,15 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                         <span class="settings-row-title">Xero</span>
                         {% if xero_connection.is_connected %}
                             <span class="settings-row-meta truncate">Connected to {{ xero_connection.xero_tenant_name }}</span>
+                            {% if xero_reconnect %}<span class="settings-row-meta">To see overpayments and prepayments, connect again once.</span>{% endif %}
                         {% else %}
                             <span class="settings-row-meta">Push invoices directly to Xero as drafts</span>
                         {% endif %}
                     </div>
                     <div class="settings-actions">
+                        {% if xero_reconnect and not native_app %}
+                            <a href="{% url 'xero_connect' %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect again</a>
+                        {% endif %}
                         {% if xero_connection.is_connected %}
                             <form method="post" action="{% url 'xero_disconnect' %}" class="inline"
                                   hx-confirm="Are you sure you want to disconnect from Xero?">
