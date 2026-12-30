@@ -33,6 +33,7 @@ owner now wants one full record, so they are on the Timeline again.
 | Training work (done, did not work) | The day of the work | Roles with Training | Training |
 | Breeding record | The covering date | Roles with Breeding | Breeding |
 | Weight and condition | The date measured | Roles with Health | Weights |
+| Vaccination, farrier visit and note, worming, egg count, vet visit, condition, treatment | The date of the record | Roles with Health | One for each kind |
 | Document | The day it was added | All roles with Horses | Documents |
 | Departure | The last day of the stay | All roles with Horses | Placements |
 
