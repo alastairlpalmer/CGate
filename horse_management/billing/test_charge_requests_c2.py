@@ -263,6 +263,48 @@ class OfficeTypesTheCostTests(C2Base):
         self.assertEqual(ExtraCharge.objects.get().amount, Decimal('70.00'))
 
 
+class RecordMovesTests(C2Base):
+    """The Office corrects the horse of a record that a request waits for."""
+
+    def _move(self, visit, horse):
+        self.client.force_login(self.office)
+        response = self.client.post(reverse('vet_visit_update', args=[visit.pk]), {
+            'horse': horse.pk, 'date': self.today.isoformat(), 'reason': 'Lame', 'cost': '0',
+        })
+        self.assertEqual(response.status_code, 302)
+
+    def test_the_owner_of_the_correct_horse_pays(self):
+        bracken = Horse.objects.create(name='Bracken')
+        OwnershipShare.objects.create(
+            horse=bracken, owner=self.other_owner, share_percentage=100, is_primary_contact=True,
+        )
+        visit, req = self._record_request()
+
+        self._move(visit, bracken)
+
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.horse, req.owner), ('waiting', bracken, self.other_owner))
+        self.assertEqual(charge_requests.approve(req.pk, self.office)[0], 'approved')
+        charge = ExtraCharge.objects.get()
+        self.assertEqual((charge.horse, charge.owner, charge.amount), (bracken, self.other_owner, Decimal('80.00')))
+        self.assertTrue(charge.split_by_ownership)
+
+    def test_a_horse_with_no_owner_names_nobody(self):
+        visit, req = self._record_request()
+        self._move(visit, Horse.objects.create(name='Stray'))
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.horse.name, req.owner), ('waiting', 'Stray', None))
+        self.assertEqual(charge_requests.approve(req.pk, self.office)[0], 'no_owner')
+        self.assertFalse(ExtraCharge.objects.exists())
+
+    def test_a_decided_request_does_not_change(self):
+        visit, req = self._record_request()
+        charge_requests.refuse(req.pk, self.office, 'Not ours')
+        self._move(visit, Horse.objects.create(name='Stray'))
+        req.refresh_from_db()
+        self.assertEqual((req.status, req.horse, req.owner), ('refused', self.horse, self.owner))
+
+
 class RefuseTests(C2Base):
     def test_refusing_keeps_the_reason_and_bills_nothing(self):
         visit, req = self._record_request()
