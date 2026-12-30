@@ -13,8 +13,9 @@ not sent: leave is managed in Xero.
 
 The lines EquiTab made in Xero are kept (XeroTimesheetPush.made), so a
 second send of the same month, after it was opened again, takes them away
-first. Only lines are taken away, never a timesheet: a timesheet that
-EquiTab made can hold the next month's days too. Only draft timesheets are
+first. So are the lines that Xero did not answer for: it can have them.
+Only lines are taken away, never a timesheet: a timesheet that EquiTab
+made can hold the next month's days too. Only draft timesheets are
 changed: an approved one is the payroll's.
 """
 
@@ -136,12 +137,59 @@ def _undo(client, push):
     from xero_integration.client import XeroAPIError
 
     for item in push.made or []:
-        for line_id in item.get('lines') or []:
+        for line_id in [*(item.get('lines') or []), *_lines_with_no_answer(client, item)]:
             try:
                 client.delete_timesheet_line(item['timesheet'], line_id)
             except XeroAPIError as error:
                 if error.status_code != 404:
                     raise
+
+
+def _lines_with_no_answer(client, item):
+    """The ids of the lines that an earlier send asked Xero for, with no
+    answer (``item['asked']``): Xero can have them. Without this, the next
+    send added the same hours again."""
+    asked = item.get('asked')
+    if not asked:
+        return []
+    if not item['timesheet']:
+        found = client.payroll_timesheets(
+            item['employee'], date.fromisoformat(item['start']), date.fromisoformat(item['end']))
+        if not found:
+            return []
+        item['timesheet'] = found[0]['timesheetID']
+
+    def same(line):
+        return (line['date'][:10], line['earningsRateID'], Decimal(str(line['numberOfUnits'])))
+
+    left = [line for line in client.payroll_timesheet_lines(item['timesheet'])
+            if line['timesheetLineID'] not in (item.get('lines') or [])]
+    ids = []
+    for line in asked:
+        match = next((other for other in left if same(other) == same(line)), None)
+        if match is not None:
+            left.remove(match)
+            ids.append(match['timesheetLineID'])
+    return ids
+
+
+def _ask(push, item, lines, call, *args, **kwargs):
+    """Make ``call``, which gives ``lines`` to Xero. ``item['asked']`` holds
+    them until Xero answers."""
+    from xero_integration.client import XeroAPIError
+
+    item['asked'] = lines
+    push.save(update_fields=['made'])
+    try:
+        answer = call(*args, **kwargs)
+    except XeroAPIError as error:
+        if error.status_code is not None and error.status_code < 500:
+            # Xero refused, so it made nothing.
+            del item['asked']
+            push.save(update_fields=['made'])
+        raise
+    del item['asked']
+    return answer
 
 
 def _send_person(client, person, mapping, first, last, rate_id, push, calendars):
@@ -177,23 +225,26 @@ def _send_person(client, person, mapping, first, last, rate_id, push, calendars)
             item = {'timesheet': sheet['timesheetID'], 'created': False, 'lines': []}
             push.made = [*push.made, item]
             for n, line in enumerate(lines):
-                made = client.add_timesheet_line(sheet['timesheetID'], line, idempotency_key=f'{key}-{n}')
+                made = _ask(push, item, [line], client.add_timesheet_line,
+                            sheet['timesheetID'], line, idempotency_key=f'{key}-{n}')
                 if made.get('timesheetLineID'):
                     item['lines'].append(made['timesheetLineID'])
-                    push.save(update_fields=['made'])
+                push.save(update_fields=['made'])
         else:
-            sheet = client.create_timesheet({
+            item = {'timesheet': '', 'created': True, 'lines': [], 'employee': mapping.xero_employee_id,
+                    'start': start.isoformat(), 'end': end.isoformat()}
+            push.made = [*push.made, item]
+            body = {
                 'payrollCalendarID': mapping.payroll_calendar_id,
                 'employeeID': mapping.xero_employee_id,
                 'startDate': start.isoformat(),
                 'endDate': end.isoformat(),
                 'timesheetLines': lines,
-            }, idempotency_key=key)
-            push.made = [*push.made, {
-                'timesheet': sheet['timesheetID'], 'created': True,
-                'lines': [line['timesheetLineID'] for line in sheet.get('timesheetLines') or []
-                          if isinstance(line, dict) and line.get('timesheetLineID')],
-            }]
+            }
+            sheet = _ask(push, item, lines, client.create_timesheet, body, idempotency_key=key)
+            item['timesheet'] = sheet['timesheetID']
+            item['lines'] = [line['timesheetLineID'] for line in sheet.get('timesheetLines') or []
+                             if isinstance(line, dict) and line.get('timesheetLineID')]
             push.save(update_fields=['made'])
         total += sum((day.hours for day in days if start <= day.date <= end), Decimal('0'))
     return total

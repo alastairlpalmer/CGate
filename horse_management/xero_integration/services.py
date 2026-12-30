@@ -395,6 +395,7 @@ def check_xero_invoice_status(sync, client=None):
     from django.db import transaction
 
     from invoicing.models import Invoice
+    from notifications import centre
 
     # The nightly sweep passes one client for every invoice.
     client = client or XeroClient()
@@ -437,18 +438,35 @@ def check_xero_invoice_status(sync, client=None):
         sync.push_round += 1
         # Mirror the void locally — a SENT/OVERDUE local copy of a voided
         # Xero invoice keeps emailing the owner overdue reminders forever.
-        invoice = sync.invoice
-        if invoice.status in (
-            Invoice.Status.DRAFT, Invoice.Status.SENT, Invoice.Status.OVERDUE,
-        ):
-            invoice.status = Invoice.Status.CANCELLED
-            invoice.save(update_fields=['status'])
-            released = invoice.release_extra_charges()
-            sync.error_message = (
-                'Invoice voided in Xero — local invoice cancelled to match'
-                + (f'; {released} charge(s) released for re-billing'
-                   if released else '')
-            )
+        # Locked and re-read, as for PAID above: the nightly sweep loads
+        # every invoice first, so one paid here since then came as unpaid.
+        with transaction.atomic():
+            invoice = Invoice.objects.select_for_update().get(pk=sync.invoice_id)
+            if invoice.payments.exists():
+                # The same rule as the edit form: an invoice with money on it
+                # is not cancelled. The payment would drop off the statement,
+                # and the charges would be billed again.
+                sync.error_message = (
+                    'Invoice voided in Xero. It has payments or credit notes '
+                    'here, so it is not cancelled'
+                )
+                centre.after_commit(
+                    centre.xero_problem, f'{invoice.invoice_number} was voided',
+                    f'{invoice.invoice_number} has payments or credit notes in EquiTab, so it is not '
+                    'cancelled here. To cancel it, void them first.',
+                )
+            elif invoice.status in (
+                Invoice.Status.DRAFT, Invoice.Status.SENT, Invoice.Status.OVERDUE,
+            ):
+                invoice.status = Invoice.Status.CANCELLED
+                invoice.save(update_fields=['status'])
+                released = invoice.release_extra_charges()
+                sync.error_message = (
+                    'Invoice voided in Xero — local invoice cancelled to match'
+                    + (f'; {released} charge(s) released for re-billing'
+                       if released else '')
+                )
+        sync.invoice = invoice
     elif xero_status == 'DELETED':
         # A deleted Xero draft: the push no longer exists on their side.
         # Without this branch the badge said "Pushed to Xero" forever and
