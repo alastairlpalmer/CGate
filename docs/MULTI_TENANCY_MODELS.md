@@ -206,7 +206,7 @@ No key. It follows the person to every yard.
 
 | App | Model | Note |
 |---|---|---|
-| `core` | `MFAExemption` | The person's two-step sign-in. Check in wave 1 that only an Administrator of one of the person's yards can grant it. |
+| `core` | `MFAExemption` | Replaced on 30 Dec 2026 by `Membership.two_step_excused`: each yard decides for itself. No code reads this table. |
 | `core` | `GoogleIdentity` | The person's Google link. The same at every yard. |
 | `core` | `UserProfile` | The person: text size, and so on. The same at every yard. |
 | `notifications` | `NotificationPreference` | Old table, no longer written. |

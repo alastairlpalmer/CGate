@@ -203,6 +203,13 @@ class Membership(models.Model):
         on_delete=models.PROTECT,
         related_name='memberships',
     )
+    # An Administrator of this yard excused the person from the two-step
+    # sign-in that their role here needs (core.mfa.mfa_required). It is for
+    # this yard only: each yard decides for itself. ``db_default``: an insert
+    # from the code of before this field (during a deploy) still works.
+    two_step_excused = models.BooleanField(
+        'excused from two-step sign-in', default=False, db_default=False,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     # Who was given access to which yard, with which role, and when.

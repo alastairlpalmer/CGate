@@ -3234,11 +3234,10 @@ class UserRole(models.Model):
 
 
 class MFAExemption(models.Model):
-    """A user who may use the app without two-step sign-in, even when
-    their role needs it (``core.mfa.mfa_required``).
-
-    Only an Administrator can add or remove one, never for themselves, and
-    each change goes in the audit trail. The row existing is the exemption.
+    """Replaced by ``organisations.Membership.two_step_excused``, which is for
+    one yard. This row was for the person, in every yard. No code reads it:
+    organisations 0008 copied the rows. The table stays, so the code of
+    before still works if a deploy goes back.
     """
 
     user = models.OneToOneField(

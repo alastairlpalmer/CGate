@@ -71,8 +71,10 @@ the most important one in the app (see "Separation of yards").
   wait. Setting it up signs out every other session. Only an Administrator
   can turn it off for another user, and that signs the user out
   everywhere. From a shell: `python manage.py mfa_reset <email>`.
-- An Administrator can excuse a user from two-step sign-in. Only platform
-  staff can excuse platform staff.
+- An Administrator can excuse a user from two-step sign-in, for their own
+  yard only (`Membership.two_step_excused`). An Administrator of two yards
+  needs it unless both yards excuse them. Only platform staff can excuse
+  platform staff.
 - "Confirm it is you" (`core/reauth.py`): the password or a two-step code,
   at most 10 minutes ago (a sign-in counts). It is needed to replace the
   authenticator, to make new recovery codes, to change your own email
