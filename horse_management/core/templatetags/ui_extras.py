@@ -1,6 +1,5 @@
 """Custom template filters for UI improvements."""
 
-from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from django import template
@@ -18,16 +17,6 @@ def height_hh(inches):
         return format_height(int(inches)) if inches not in (None, '') else ''
     except (TypeError, ValueError):
         return ''
-
-
-@register.filter
-def days_until(value):
-    """Return days until a date. Negative = overdue."""
-    if not value:
-        return None
-    if isinstance(value, date):
-        return (value - timezone.localdate()).days
-    return None
 
 
 @register.filter
@@ -354,16 +343,6 @@ def nav_section(path):
     """'/health/farrier/' -> 'yard': the sidebar group that holds a page."""
     from core import nav
     return nav.section_of(path)
-
-
-@register.filter
-def health_area(path):
-    """'/health/worming/' -> 'conditions': which Health page a path is on,
-    or '' for a page outside Health, Farrier, Vet, Conditions, Feed and
-    Breeding."""
-    from core import nav
-    key = nav.active_key(path)
-    return key if key in nav.HEALTH_KEYS else ''
 
 
 @register.simple_tag(takes_context=True)

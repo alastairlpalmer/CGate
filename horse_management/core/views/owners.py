@@ -171,7 +171,6 @@ class OwnerListView(FeatureAccessMixin, ListView):
         context['archived_count'] = Owner.objects.archived().count()
         context['shows_money'] = self.shows_money
         context['active_filter'] = self.active_filter
-        context['owner_sort'] = self.sort
         context.update(self._filter_links())
         # The page's [Owners | Updates] switch (owners/_owners_switch.html).
         context['owners_view'] = 'owners'

@@ -934,7 +934,6 @@ class ModelChokePointTests(LifecycleTestCase):
         self.assertIn('is_active', ctx.exception.message_dict)
 
     def test_placement_update_view_reopen_reactivates_horse(self):
-        from django.contrib.auth import get_user_model
         self.client.force_login(make_admin(username='choke-admin'))
         horse = self._departed_horse()
         placement = horse.placements.get()

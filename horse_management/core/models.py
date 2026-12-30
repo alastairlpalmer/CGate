@@ -2697,13 +2697,6 @@ class CalendarEntry(models.Model):
             n += 1
         return days
 
-    @property
-    def repeat_label(self):
-        if not self.repeat:
-            return ''
-        label = self.get_repeat_display()
-        return f'{label} until {self.repeat_until:%-d %b %Y}' if self.repeat_until else label
-
 
 class DashboardPreference(models.Model):
     """Per-user home dashboard layout (widget visibility + order)."""

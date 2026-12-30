@@ -14,7 +14,7 @@ from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 
-from core.permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required
+from core.permissions import feature_required
 
 from ..forms import QUICK_PHOTO_PASSPORT, PhotoFrameForm, QuickPhotoForm
 from ..models import Document, Horse, HorsePhoto

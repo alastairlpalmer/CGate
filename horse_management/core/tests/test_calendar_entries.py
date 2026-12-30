@@ -161,7 +161,7 @@ class RepeatTests(TestCase):
                          [date(2026, 3, 15), date(2026, 4, 15)])
 
     def test_each_day_is_its_own_item_and_today_is_a_notification(self):
-        entry = self.make(self.today - timedelta(days=7), 'weekly')
+        self.make(self.today - timedelta(days=7), 'weekly')
         items = [i for i in attention.collect(self.admin, today=self.today) if i.kind == 'calendar']
         days = [i.due_date for i in items]
         self.assertIn(self.today, days)
@@ -171,7 +171,6 @@ class RepeatTests(TestCase):
         self.assertTrue(attention.is_inbox(today, self.today))
         self.assertIn('Every week', today.detail)
         self.assertIn(f'?on={self.today:%Y-%m-%d}', today.url)
-        self.assertEqual(entry.repeat_label, 'Every week')
 
     def test_the_form_saves_a_repeat_and_checks_the_end(self):
         response = self.client.post(reverse('calendar_entry_add'), {

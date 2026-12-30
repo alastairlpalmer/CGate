@@ -95,24 +95,6 @@ class ImportedShape:
     def importable(self) -> bool:
         return self.invalid is None
 
-    def as_dict(self) -> dict:
-        """JSON-safe, for the session between upload and commit."""
-        return {
-            'index': self.index, 'name': self.name, 'subtitle': self.subtitle,
-            'geometry': self.geometry, 'area_m2': self.area_m2,
-            'anchor': list(self.anchor), 'vertex_count': self.vertex_count,
-            'simplified': self.simplified, 'invalid': self.invalid,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict) -> 'ImportedShape':
-        return cls(
-            index=data['index'], name=data['name'], subtitle=data.get('subtitle', ''),
-            geometry=data['geometry'], area_m2=data['area_m2'],
-            anchor=tuple(data['anchor']), vertex_count=data['vertex_count'],
-            simplified=data.get('simplified', False), invalid=data.get('invalid'),
-        )
-
 
 @dataclass
 class ImportReport:

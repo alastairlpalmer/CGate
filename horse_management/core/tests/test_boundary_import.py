@@ -18,7 +18,7 @@ from shapely.geometry import Point, shape
 
 from core import bng
 from core.boundary_import import (
-    BoundaryImportError, ImportedShape, anchor_for, apply_boundary, name_similarity,
+    BoundaryImportError, anchor_for, apply_boundary, name_similarity,
     normalise_name, parse_geojson, shape_name, suggest_matches,
 )
 from core.models import BoundarySource, Location, LocationBoundaryHistory
@@ -217,11 +217,6 @@ class ParseGeojsonTests(TestCase):
         # …where the centroid would not.
         self.assertFalse(geom.contains(geom.centroid))
         self.assertEqual(anchor_for(shp.geometry), shp.anchor)
-
-    def test_shape_round_trips_through_a_dict(self):
-        shp = parse_geojson(fixture('concave_l.geojson')).shapes[0]
-        again = ImportedShape.from_dict(json.loads(json.dumps(shp.as_dict())))
-        self.assertEqual(again, shp)
 
     def test_duplicate_names_are_told_apart(self):
         doc = json.loads(fixture('mixed_types.geojson'))

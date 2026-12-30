@@ -45,12 +45,6 @@ NAV_LINKS = (
 )
 
 SECTION_OF = {key: section for key, section, _prefixes in NAV_LINKS}
-PREFIXES_OF = {key: prefixes for key, _section, prefixes in NAV_LINKS}
-
-# The pages that the Health hubs and their links know about
-# (health.views.HEALTH_HUBS). Breeding and Feed are counted, so that
-# ``health_area`` keeps the answers it gave before this table.
-HEALTH_KEYS = frozenset({'health', 'farrier', 'vet', 'conditions', 'feed', 'breeding'})
 
 
 def active_key(path):
