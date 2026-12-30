@@ -54,7 +54,7 @@
                 </div>
 
                 <h1 class="text-2xl font-bold text-charcoal mb-1 font-heading">Sign in to your yard</h1>
-                <p class="text-sm text-sage mb-8">Use your email address and password.</p>
+                <p class="text-sm text-sage mb-8">Use your email address or mobile number, and your password.</p>
 
                 <!-- Error message -->
                 {% if form.errors %}
@@ -62,7 +62,7 @@
                     <svg class="h-5 w-5 text-error-red mt-0.5 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
                         <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.28 7.22a.75.75 0 00-1.06 1.06L8.94 10l-1.72 1.72a.75.75 0 101.06 1.06L10 11.06l1.72 1.72a.75.75 0 101.06-1.06L11.06 10l1.72-1.72a.75.75 0 00-1.06-1.06L10 8.94 8.28 7.22z" clip-rule="evenodd" />
                     </svg>
-                    <p class="text-sm font-medium">Invalid email or password. Please try again.</p>
+                    <p class="text-sm font-medium">The email, mobile number or password is not correct. Please try again.</p>
                 </div>
                 {% endif %}
 
@@ -114,7 +114,7 @@
                     {% csrf_token %}
 
                     <div>
-                        <label for="id_username" class="block text-sm font-medium text-charcoal mb-1.5">Email</label>
+                        <label for="id_username" class="block text-sm font-medium text-charcoal mb-1.5">Email or mobile number</label>
                         <input
                             type="text"
                             name="username"
@@ -125,7 +125,7 @@
                             required
                             autofocus
                             class="block w-full rounded-lg border-sage/30 focus:border-sage focus:ring-sage text-base px-3 py-2.5 border shadow-xs placeholder-sage/60 min-h-[44px]"
-                            placeholder="you@example.com"
+                            placeholder="you@example.com or 07700 900123"
                         >
                     </div>
 

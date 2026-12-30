@@ -3570,6 +3570,10 @@ class UserProfile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile',
     )
     phone = models.CharField(max_length=50, blank=True)
+    # The mobile number that signs this person in, with their password, as
+    # +447700900123 (core/sign_in_name.py). Null: they do not use one. Apart
+    # from ``phone``, which two people can share (a yard's phone).
+    sign_in_phone = models.CharField(max_length=20, null=True, blank=True, unique=True)
     photo = models.ImageField(upload_to='people/', blank=True, null=True)
 
     class DisplaySize(models.TextChoices):
