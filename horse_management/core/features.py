@@ -47,6 +47,14 @@ FEATURES = [
         "description": "Horse records, photos, documents, ownership and arrivals/departures.",
     },
     {
+        "key": "horse_notes",
+        "label": "Add horse notes and photos",
+        "group": "Manage",
+        "supports_view": False,
+        "description": "Add Diary notes and photos to a horse, and delete their own. For a role with "
+                       "View only on Horses. Not needed with full access to Horses.",
+    },
+    {
         "key": "owners",
         "label": "Owners",
         "group": "Manage",

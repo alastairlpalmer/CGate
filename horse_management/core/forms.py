@@ -2146,6 +2146,14 @@ class QuickPhotoForm(forms.Form):
         widget=forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
     )
 
+    def __init__(self, *args, can_edit_horse=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not can_edit_horse:
+            self.fields['category'].choices = [
+                choice for choice in QUICK_PHOTO_CATEGORY_CHOICES if choice[0] != QUICK_PHOTO_PASSPORT
+            ]
+            del self.fields['set_profile']
+
 
 # ──────────────────────────────────────────────────────────────────────────
 # User management (Settings → Users & Roles)

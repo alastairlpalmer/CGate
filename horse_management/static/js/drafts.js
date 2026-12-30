@@ -1,4 +1,4 @@
-// Keeps typed fields when the sign-in ends during a save. See js/drafts_offer.js.
+// Keeps typed fields when the sign-in ends during a save, or when a save fails. See js/drafts_offer.js.
 (function (root) {
     'use strict';
 
@@ -42,6 +42,14 @@
         return fields;
     }
 
+    /** Did the person choose a file? A file cannot be kept. */
+    function hasFiles(elements) {
+        for (var i = 0; i < elements.length; i++) {
+            if (elements[i].files && elements[i].files.length) { return true; }
+        }
+        return false;
+    }
+
     function keepable(elements, action) {
         if (/\/accounts\/(login|logout|password|reset|two-step|confirm)/.test(action || '')) { return false; }
         for (var i = 0; i < elements.length; i++) {
@@ -58,7 +66,7 @@
         return 'drop';
     }
 
-    var api = { collect: collect, keepable: keepable, decide: decide, pathOf: pathOf, isPost: isPost,
+    var api = { collect: collect, keepable: keepable, decide: decide, pathOf: pathOf, isPost: isPost, hasFiles: hasFiles,
                 INTERRUPT_MS: INTERRUPT_MS, OFFER_MS: OFFER_MS };
     if (typeof module !== 'undefined' && module.exports) { module.exports = api; }
     if (!root.document) { return; }
@@ -75,23 +83,44 @@
         } catch (err) { /* private mode: nothing kept */ }
     }
 
-    doc.addEventListener('submit', function (e) {
-        var form = e.target;
-        if (!form || !form.elements || !isPost(form)) { return; }
-        if (form.hasAttribute('data-no-draft')) { return; }
+    /** The copy of a form that posts, or null when it must not be kept. */
+    function copyOf(form) {
+        if (!form || !form.elements || !isPost(form)) { return null; }
+        if (form.hasAttribute('data-no-draft')) { return null; }
         var action = pathOf(form.getAttribute('hx-post') || form.getAttribute('action') || root.location.href, root.location.href);
-        if (!keepable(form.elements, action)) { return; }
+        if (!keepable(form.elements, action)) { return null; }
         var store = root.Alpine && root.Alpine.store && root.Alpine.store('popup');
         var inSheet = !!form.closest('#popup-body');
-        write({
+        return {
             page: root.location.pathname + root.location.search,
             action: action,
             title: inSheet && store ? store.title : '',
             fields: collect(form.elements),
+            files: hasFiles(form.elements),
             time: Date.now(),
             interrupted: false
-        });
+        };
+    }
+
+    doc.addEventListener('submit', function (e) {
+        var draft = copyOf(e.target);
+        if (draft) { write(draft); }
     }, true);
+
+    // A save in the pop-up sheet failed, and the person closes the sheet
+    // (js/popup.js). Keep the entries, and offer them on the page.
+    // `notSent`: there was no signal, so the save did not arrive.
+    var Yardway = root.Yardway = root.Yardway || {};
+    Yardway.canKeepEntries = function (form) { return !!copyOf(form); };
+    Yardway.keepEntries = function (form, notSent) {
+        var draft = copyOf(form);
+        if (!draft) { return false; }
+        draft.interrupted = true;
+        draft.failed = notSent ? 'not-sent' : 'unknown';
+        write(draft);
+        offer(draft);
+        return true;
+    };
 
     doc.addEventListener('htmx:afterRequest', function (e) {
         var d = e.detail || {};
@@ -108,6 +137,15 @@
         if (!src) { return; }
         var tag = doc.createElement('script');
         tag.src = src;
+        // No signal, and the phone has no copy of the script: say it, and
+        // try again later.
+        tag.onerror = function () {
+            tag.remove();
+            if (Yardway.notice) {
+                Yardway.notice('warning', 'Your entries are kept on this device. You can restore them here when the signal is back.');
+            }
+            root.addEventListener('online', function () { offer(draft); }, { once: true });
+        };
         doc.head.appendChild(tag);
     }
 

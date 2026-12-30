@@ -471,6 +471,10 @@ relative to `horse_management/`.
 - **Change.** Keep the form. Show the message above it. Leave Save
   active, so the person can tap it again when the signal is back. Use
   the "didn't load" text only when the form itself did not load.
+- **30 December 2026.** With no signal, the message says "Not saved".
+  When the signal stops during the save, it says that we do not know.
+  To close the sheet after a failed save keeps the entries on the
+  device (`static/js/drafts.js`), and the page has a Restore button.
 - **Files.** `static/js/popup.js` (`showLoadError`).
 
 #### A4. The app does not refresh by itself — priority 2, S

@@ -26,6 +26,8 @@ the list to go back to.
             <svg aria-hidden="true"><use href="#i-pencil"/></svg>
             Edit
         </a>
+        {% endif %}
+        {% if feature_access.add_to_horse %}
         <a href="#" data-row-href="{% url 'horse_photo_add' 0 %}" data-row-get="{% url 'horse_photo_add' 0 %}" data-row-title="Add photos for {name}"
            hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
            data-popup-title="" role="menuitem" class="more-menu-item">

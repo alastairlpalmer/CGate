@@ -14,7 +14,14 @@ from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.views.decorators.http import require_POST
 
-from core.permissions import feature_required
+from core.permissions import (
+    LEVEL_FULL,
+    add_to_horse_required,
+    can_delete_from_horse,
+    deny,
+    feature_required,
+    has_feature_access,
+)
 
 from ..forms import QUICK_PHOTO_PASSPORT, PhotoFrameForm, QuickPhotoForm
 from ..models import Document, Horse, HorsePhoto
@@ -58,7 +65,7 @@ def _with_frame_link(text, horse):
     )
 
 
-@feature_required('horses')
+@add_to_horse_required
 def horse_photo_add(request, pk):
     """Quick-add one or more photos to a horse (?category= preselects).
 
@@ -74,16 +81,19 @@ def horse_photo_add(request, pk):
     """
     horse = get_object_or_404(Horse, pk=pk)
     in_popup = is_popup_request(request)
+    # The profile picture and the passport change the record of the horse,
+    # so they need Full on Horses.
+    can_edit = has_feature_access(request.user, 'horses', LEVEL_FULL)
     skipped = []
 
     if request.method == 'POST':
-        form = QuickPhotoForm(request.POST, request.FILES)
+        form = QuickPhotoForm(request.POST, request.FILES, can_edit_horse=can_edit)
         if form.is_valid():
             category = form.cleaned_data['category']
             caption = form.cleaned_data['caption']
             uploads = form.cleaned_data['images']
             set_profile = (
-                form.cleaned_data['set_profile'] and category != QUICK_PHOTO_PASSPORT
+                form.cleaned_data.get('set_profile') and category != QUICK_PHOTO_PASSPORT
             )
 
             saved = 0
@@ -139,7 +149,7 @@ def horse_photo_add(request, pk):
         valid_categories = {c for c, _ in QuickPhotoForm.base_fields['category'].choices}
         if category in valid_categories:
             initial['category'] = category
-        form = QuickPhotoForm(initial=initial)
+        form = QuickPhotoForm(initial=initial, can_edit_horse=can_edit)
 
     template = 'horses/partials/photo_form.html' if in_popup else 'horses/photo_quick_add.html'
     return render(request, template, {
@@ -150,11 +160,13 @@ def horse_photo_add(request, pk):
     })
 
 
-@feature_required('horses')
+@add_to_horse_required
 def horse_photo_delete(request, pk):
     """Delete a horse photo (POST only). A soft delete with Undo, and no
     confirm step (UX review B4): the files stay until the nightly purge."""
     photo = get_object_or_404(HorsePhoto, pk=pk)
+    if not can_delete_from_horse(request.user, photo.uploaded_by_id):
+        return deny(request)
     horse = photo.horse
 
     if request.method != 'POST':
@@ -169,11 +181,13 @@ def horse_photo_delete(request, pk):
     return redirect(safe_next(request, reverse('horse_detail', args=[horse.pk])))
 
 
-@feature_required('horses')
+@add_to_horse_required
 @require_POST
 def horse_photo_restore(request, pk):
     """Undo a photo delete (the toast's Undo, or Recently Deleted)."""
     photo = get_object_or_404(HorsePhoto.all_objects.deleted(), pk=pk)
+    if not can_delete_from_horse(request.user, photo.uploaded_by_id):
+        return deny(request)
     photo.restore()
     messages.success(request, f"Photo of {photo.horse.name} restored.")
     return redirect(safe_next(request, reverse('horse_detail', args=[photo.horse_id])))

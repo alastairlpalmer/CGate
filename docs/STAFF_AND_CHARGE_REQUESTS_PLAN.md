@@ -336,7 +336,7 @@ New yards get these as examples. A yard can change them, or delete them. Existin
 
 | Role | Opens on | Can open |
 |---|---|---|
-| **Yard staff** | The Yard page (one section, Phase 4) | Horses (View), Locations (View), Health (Full), Feed (Full), Request charges |
+| **Yard staff** | The Yard page (one section, Phase 4) | Horses (View), Locations (View), Health (Full), Feed (Full), Request charges, Add horse notes and photos (30 December 2026: they delete only their own) |
 | **Yard manager** | The main dashboard (Yard, Manage and Office) | All of Yard (Full), Training and Breeding (Full), Staff (View), Owners (View), Request charges |
 | **Office** | The Office page (one section) | Owners, Invoices, Charges, Costs, Finances overview, Xero, Staff, Staff hours and pay (all Full) |
 | **Administrator** | The main dashboard | Everything (today) |

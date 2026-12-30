@@ -18,6 +18,8 @@ from core.models import Role, UserRole
 starter = import_module('staff.migrations.0002_starter_roles')
 # S2: Staff hours and pay in the starter roles.
 with_hours = import_module('staff.migrations.0004_starter_roles_staff_hours')
+# Yard staff add notes and photos to a horse.
+with_notes = import_module('staff.migrations.0013_staff_add_horse_notes')
 # The section pages went (docs/SECTION_DASHBOARDS_PLAN.md 11, C9).
 role_text = import_module('staff.migrations.0009_starter_role_text')
 
@@ -32,6 +34,7 @@ class StarterRoleTests(TestCase):
     def setUp(self):
         starter.add_starter_roles(apps, None)
         with_hours.add_staff_hours(apps, None)
+        with_notes.add_horse_notes(apps, None)
 
     def test_the_three_roles_are_added(self):
         names = set(Role.objects.values_list('name', flat=True))
@@ -58,6 +61,7 @@ class StarterRoleTests(TestCase):
         self.assertEqual(levels['horses'], 'view')
         self.assertEqual(levels['charge_requests'], 'full')
         self.assertEqual(levels['charges'], 'hidden')
+        self.assertEqual(levels['horse_notes'], 'full')
 
     @override_settings(TRAINING_ENABLED=True)
     def test_yard_manager_opens_on_the_dashboard(self):
@@ -125,7 +129,31 @@ class StarterRoleTests(TestCase):
         self.assertNotIn('staff_hours', changed.access)
         self.assertEqual(Role.objects.get(name='Yard manager').access['staff_hours'], 'hidden')
 
+    def test_horse_notes_for_the_staff_roles_that_see_horses(self):
+        def role(name, **access):
+            Role.objects.filter(name=name).delete()
+            return Role.objects.create(name=name, access=access)
+
+        own = role('Stable Staff ', horses='view')
+        chosen = role('Yard staff', horses='view', horse_notes='hidden')
+        manager = role('Yard manager', horses='view')
+        other = role('Riders', horses='view')
+        with_notes.add_horse_notes(apps, None)
+        levels = {}
+        for each in (own, chosen, manager, other):
+            each.refresh_from_db()
+            levels[each.name.strip()] = each.access.get('horse_notes')
+        self.assertEqual(levels, {'Stable Staff': 'full', 'Yard staff': 'hidden', 'Yard manager': None, 'Riders': None})
+        no_horses = role('yard staff', health='full')
+        with_notes.add_horse_notes(apps, None)
+        no_horses.refresh_from_db()
+        self.assertNotIn('horse_notes', no_horses.access)
+        with_notes.remove_horse_notes(apps, None)
+        own.refresh_from_db()
+        self.assertEqual(own.access, {'horses': 'view'})
+
     def test_reverse_removes_only_unused_unchanged_roles(self):
+        with_notes.remove_horse_notes(apps, None)
         with_hours.remove_staff_hours(apps, None)
         self.assertNotIn('staff_hours', Role.objects.get(name='Office').access)
         _user_with(Role.objects.get(name='Office'), 'office')
