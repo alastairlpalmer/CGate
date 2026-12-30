@@ -53,11 +53,18 @@ class FakeXero:
         self.sheets = {}
         self.calls = []
         self.fail_for = set()
+        # The next call of this name works in Xero, but its answer is lost.
+        self.lose_reply_of = ''
         self.next_id = 0
 
     def _id(self, kind):
         self.next_id += 1
         return f'{kind}-{self.next_id}'
+
+    def _lose_reply(self, name):
+        if self.lose_reply_of == name:
+            self.lose_reply_of = ''
+            raise XeroAPIError('Network error talking to Xero: timed out')
 
     def __call__(self):
         return self
@@ -83,12 +90,17 @@ class FakeXero:
         sheet = {**body, 'timesheetID': self._id('ts'), 'status': 'Draft',
                  'timesheetLines': [{**line, 'timesheetLineID': self._id('line')} for line in body['timesheetLines']]}
         self.sheets[sheet['timesheetID']] = sheet
+        self._lose_reply('create')
         return sheet
+
+    def payroll_timesheet_lines(self, timesheet_id):
+        return list(self.sheets[timesheet_id]['timesheetLines'])
 
     def add_timesheet_line(self, timesheet_id, line, idempotency_key=None):
         self.calls.append(('add', timesheet_id, line['date']))
         made = {**line, 'timesheetLineID': self._id('line')}
         self.sheets[timesheet_id]['timesheetLines'].append(made)
+        self._lose_reply('add')
         return made
 
     def delete_timesheet_line(self, timesheet_id, line_id):
@@ -188,6 +200,43 @@ class SendMonthTests(TestCase):
         ella_sheet = next(s for s in self.xero.sheets.values() if s['employeeID'] == 'emp-ella')
         self.assertEqual(len(ella_sheet['timesheetLines']), 2)
         self.assertEqual(XeroTimesheetPush.objects.get(staff=self.ella).push_round, 2)
+
+    def hours_in_xero(self, employee):
+        return sorted((line['date'], line['numberOfUnits']) for sheet in self.xero.sheets.values()
+                      if sheet['employeeID'] == employee for line in sheet['timesheetLines'])
+
+    OCTOBER = [('2026-10-01', 7.5), ('2026-10-02', 7.5), ('2026-10-30', 7.5)]
+
+    def test_a_lost_answer_to_a_new_timesheet_does_not_double_the_hours(self):
+        self.xero.lose_reply_of = 'create'
+        self.assertContains(self.send(), 'Ella Hughes: not sent.')
+        self.send()
+        self.assertEqual(self.hours_in_xero('emp-ella'), self.OCTOBER)
+        self.assertTrue(MonthLock.objects.filter(month=FIRST).exists())
+
+    def test_a_lost_answer_to_an_added_line_does_not_double_the_hours(self):
+        self.xero.sheets['ts-old'] = {'timesheetID': 'ts-old', 'employeeID': 'emp-sam', 'startDate': '2026-09-28',
+                                      'status': 'Draft', 'timesheetLines': []}
+        self.xero.lose_reply_of = 'add'
+        self.assertContains(self.send(), 'Sam Patel: not sent.')
+        self.send()
+        self.assertEqual(self.hours_in_xero('emp-sam'), self.OCTOBER)
+
+    def test_no_answer_and_nothing_made_in_xero_sends_the_hours_once(self):
+        with patch.object(self.xero, 'create_timesheet', side_effect=XeroAPIError('Network error talking to Xero')):
+            self.assertContains(self.send(), 'Ella Hughes: not sent.')
+        self.send()
+        self.assertEqual(self.hours_in_xero('emp-ella'), self.OCTOBER)
+        self.assertEqual(self.hours_in_xero('emp-sam'), self.OCTOBER)
+
+    def test_a_lost_answer_keeps_a_line_that_the_yard_typed_in_xero(self):
+        self.xero.lose_reply_of = 'create'
+        self.send()
+        sheet = next(s for s in self.xero.sheets.values() if s['employeeID'] == 'emp-ella')
+        sheet['timesheetLines'].append({'timesheetLineID': 'typed', 'date': '2026-10-01T00:00:00',
+                                        'earningsRateID': 'rate-overtime', 'numberOfUnits': 2})
+        self.send()
+        self.assertEqual(self.hours_in_xero('emp-ella'), sorted([*self.OCTOBER, ('2026-10-01T00:00:00', 2)]))
 
     def test_with_a_worker_it_goes_in_the_background(self):
         with override_settings(INVOICE_SEND_ASYNC=True):
