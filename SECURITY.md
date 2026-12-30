@@ -53,8 +53,11 @@ the most important one in the app (see "Separation of yards").
   only there (`cvet/access.py`, `practices_of_yard`).
 
 **Authentication and authorisation**
-- Sign-in accepts an email address or a username, case-insensitively
-  (`core/auth_backends.py`).
+- Sign-in accepts an email address, a username or a mobile number, with
+  the password (`core/auth_backends.py`, `core/sign_in_name.py`). One
+  number signs in one person. The number is not checked with a text
+  message, so it never replaces the password and never resets it. Failed
+  attempts count against the account, whichever name was typed.
 - Django's password validators are on: length, common passwords, numeric
   only, and similarity to the user's own details.
 - Sign-in locks after 5 failed attempts for 30 minutes (django-axes,

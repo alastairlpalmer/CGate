@@ -36,7 +36,8 @@ def _initial_details(user, profile):
         'first_name': user.first_name,
         'last_name': user.last_name,
         'email': user.email,
-        'phone': profile.phone,
+        'phone': profile.phone or profile.sign_in_phone or '',
+        'phone_signs_in': bool(profile.sign_in_phone),
         'display_size': profile.display_size,
         'phone_text_size': profile.phone_text_size,
     }
@@ -52,6 +53,9 @@ def _save_details(request, form, profile):
     user.save(update_fields=['first_name', 'last_name', 'email'])
 
     profile.phone = data['phone']
+    old_number = profile.sign_in_phone
+    if 'phone_signs_in' in form.fields:
+        profile.sign_in_phone = data.get('sign_in_phone')
     profile.display_size = data['display_size']
     profile.phone_text_size = data.get('phone_text_size') or profile.phone_text_size
     upload = data.get('photo')
@@ -70,6 +74,15 @@ def _save_details(request, form, profile):
         audit.record(
             AuditEvent.Action.USER_UPDATED, request=request, target=user,
             detail='Changed their own email address',
+        )
+    if old_number != profile.sign_in_phone:
+        audit.record(
+            AuditEvent.Action.USER_UPDATED, request=request, target=user,
+            detail=(
+                'Changed the mobile number they sign in with' if old_number and profile.sign_in_phone
+                else 'Added a mobile number to sign in with' if profile.sign_in_phone
+                else 'Stopped using a mobile number to sign in'
+            ),
         )
 
 
