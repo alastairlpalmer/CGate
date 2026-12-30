@@ -29,6 +29,26 @@ _MAX_DIMENSION = 2560
 _MAX_PIXELS = 50_000_000
 
 
+# The only file types that Pillow opens for an uploaded photo. Pillow knows
+# about 40 types; without this list the content of the file selects the
+# reader, whatever the file name says. A phone's JPEG with more than one
+# picture in it opens as MPO, from the JPEG reader.
+PHOTO_FORMATS = ('JPEG', 'PNG', 'WEBP', 'HEIF', 'AVIF')
+_JPEG_FORMATS = {'JPEG', 'MPO'}
+
+
+def open_photo(file):
+    """``Image.open`` for an uploaded photo: the types of PHOTO_FORMATS only.
+
+    Any other type raises ``UnidentifiedImageError``, as a file that is not
+    an image does.
+    """
+    from PIL import Image
+
+    Image.init()  # the readers register themselves here, one time
+    return Image.open(file, formats=[f for f in PHOTO_FORMATS if f in Image.OPEN])
+
+
 def _normalise_upload(upload, downscale_oversized):
     """Re-encode ``upload`` to JPEG when it needs it, else return it as-is.
 
@@ -44,16 +64,30 @@ def _normalise_upload(upload, downscale_oversized):
     stale database path whose file no longer exists can't break the save.
 
     Conversion failures fall back to the original upload rather than
-    raising: it has already passed field validation at that point.
+    raising: the caller's own checks then refuse it. One check is here,
+    because it must come before the photo is decoded: a photo with more
+    than ``_MAX_PIXELS`` raises ``ValidationError``. A JPEG is the
+    exception, because it can be decoded at a smaller size.
     """
-    from PIL import Image, ImageOps
+    from PIL import ImageOps
+
+    from .uploads import check_pixels
 
     if not isinstance(upload, UploadedFile):
         return upload
 
     try:
         upload.seek(0)
-        image = Image.open(upload)
+        image = open_photo(upload)
+    except Exception:
+        logger.warning('Photo not opened: %r is not a photo of a known type.', upload.name)
+        upload.seek(0)
+        return upload
+    is_jpeg = image.format in _JPEG_FORMATS
+    if not is_jpeg:
+        check_pixels(*image.size)
+
+    try:
         needs_convert = (image.format or '').upper() in _HEIF_FORMATS
         # A phone photo can hold where it was taken (EXIF GPS). Re-encoding
         # drops all EXIF, after the rotation is applied (pre-launch review:
@@ -74,7 +108,7 @@ def _normalise_upload(upload, downscale_oversized):
 
         # JPEG can decode straight to a reduced size (DCT scaling), which
         # keeps the peak memory of a huge upload far below a full decode.
-        if needs_downscale and image.format == 'JPEG':
+        if needs_downscale and is_jpeg:
             image.draft('RGB', (_MAX_DIMENSION, _MAX_DIMENSION))
         # Apply the EXIF rotation before it is lost in conversion, then
         # flatten to RGB (JPEG has no alpha channel).
@@ -162,8 +196,8 @@ def make_whole_photo(photo_file, max_side=DISPLAY_MAX_SIDE):
 
     try:
         photo_file.open('rb')
-        image = Image.open(photo_file)
-        if image.format == 'JPEG':
+        image = open_photo(photo_file)
+        if image.format in _JPEG_FORMATS:
             # Decode at a reduced size: less memory for a large photo.
             image.draft('RGB', (max_side, max_side))
         image = ImageOps.exif_transpose(image)
@@ -196,7 +230,7 @@ def make_avatar_thumbnail(photo_file, size=THUMB_SIZE, frame=(50, 50, 100)):
 
     try:
         photo_file.open('rb')
-        image = Image.open(photo_file)
+        image = open_photo(photo_file)
         image = ImageOps.exif_transpose(image)
         if image.mode not in ('RGB', 'L'):
             image = image.convert('RGB')
@@ -243,11 +277,11 @@ def make_owner_picture(upload, size=OWNER_PICTURE_SIZE):
 
     try:
         upload.seek(0)
-        image = Image.open(upload)
+        image = open_photo(upload)
         if image.size[0] * image.size[1] > _MAX_PIXELS:
             # Too many pixels to decode safely (see _MAX_PIXELS).
             return None
-        if image.format == 'JPEG':
+        if image.format in _JPEG_FORMATS:
             # Decode at a reduced size: the result is small.
             image.draft('RGB', (2 * size, 2 * size))
         image = ImageOps.exif_transpose(image)
