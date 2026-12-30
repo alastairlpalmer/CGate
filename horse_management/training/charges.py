@@ -132,6 +132,8 @@ def _sync_one(row):
     if 'horse' in changed:
         charge.owner = owner
         changed.append('owner')
+        # Payers kept at a change of owners are the first horse's owners.
+        charge.payers.all().delete()
     if changed:
         charge.save(update_fields=changed + ['updated_at'])
         return 'updated'

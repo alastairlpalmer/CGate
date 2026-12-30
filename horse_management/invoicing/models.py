@@ -334,9 +334,18 @@ class Invoice(models.Model):
         a co-owner's invoice. Re-billing co-owners already billed on live
         invoices is prevented in ``InvoiceService.get_unbilled_charges``.
 
+        A livery adjustment for this invoice that is not yet billed goes to
+        Recently Deleted: the replacement bills those days itself, so the
+        adjustment would bill them a second time.
+
         Returns the number of charges released.
         """
         from billing.models import ExtraCharge
+        from core.audit import request_user
+
+        for adjustment in ExtraCharge.objects.filter(adjusts_invoice=self):
+            if not adjustment.on_live_invoice:
+                adjustment.soft_delete(request_user())
 
         charge_ids = set(
             self.line_items.exclude(charge=None).values_list('charge_id', flat=True)

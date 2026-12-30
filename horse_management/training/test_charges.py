@@ -7,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from billing.models import ExtraCharge
+from billing.models import ChargePayer, ExtraCharge
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_user_with_access
 from invoicing.models import InvoiceLineItem
@@ -60,6 +60,18 @@ class Base(TestCase):
 
 
 class RuleTests(Base):
+    def test_a_session_moved_to_another_horse_leaves_the_first_horses_payers(self):
+        """The payers that a charge keeps at a change of owners are the
+        owners of the horse it was for (billing.ChargePayer)."""
+        activity = self.done(self.horse('Bramble'))
+        ChargePayer.objects.create(charge=activity.extra_charge, owner=self.ali, share_percentage=100)
+        activity.horse = self.horse('Clover')
+        activity.save()
+        charges.sync([activity])
+        self.assertEqual(InvoiceService.get_unbilled_charges(self.ali, self.end), [])
+        [line] = InvoiceService.get_unbilled_charges(self.jo, self.end)
+        self.assertEqual(line['charge'], activity.extra_charge)
+
     def test_done_priced_session_makes_one_charge(self):
         activity = self.done(self.horse('Bramble'))
         charge = activity.extra_charge
