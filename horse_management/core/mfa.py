@@ -141,42 +141,53 @@ def mfa_required(user) -> bool:
     """True when this user may not use the app without two-step sign-in.
 
     Administrators reach every table, every user account and the Django
-    admin, so a guessed or reused password is the most damaging there.
+    admin, so a guessed or reused password is the most damaging there. An
+    Administrator of more than one yard needs it unless each of those yards
+    has excused them.
     """
     if not getattr(settings, 'MFA_REQUIRED_FOR_ADMINS', True):
         return False
-    # A superuser reaches the Django admin, with or without a role. An
-    # Administrator of any of their yards: the check runs before the yard
-    # is chosen (MFAMiddleware), and the person can switch to that yard.
-    return (user.is_superuser or is_administrator_anywhere(user)) and not is_exempt(user)
-
-
-def is_administrator_anywhere(user) -> bool:
-    """True if ``user`` has the Administrator role in any of their yards."""
     if not getattr(user, 'is_authenticated', False):
         return False
-    if is_administrator(user):
-        return True  # the current yard: kept on the user, no query
+    from organisations.context import all_organisations
     from organisations.models import Membership
-    return Membership.objects.filter(user_id=user.pk, role__is_system=True).exists()
+
+    # Every yard of the person: the check runs before the yard is chosen
+    # (MFAMiddleware), and the person can switch to each of their yards.
+    # all_organisations: a yard's roles are found with no current yard.
+    with all_organisations():
+        yards = list(
+            Membership.objects.filter(user_id=user.pk).values_list('role__is_system', 'two_step_excused')
+        )
+    if any(administrator and not excused for administrator, excused in yards):
+        return True
+    # A superuser reaches the Django admin, with or without a role.
+    return user.is_superuser and not any(excused for _, excused in yards)
 
 
 def is_exempt(user) -> bool:
-    """True when an Administrator has excused this user (``MFAExemption``)."""
-    from .models import MFAExemption
-    if not getattr(user, 'pk', None):
+    """True when an Administrator of the current yard has excused this user
+    from two-step sign-in (``Membership.two_step_excused``)."""
+    membership = _membership(user)
+    return membership is not None and membership.two_step_excused
+
+
+def set_exempt(user, exempt: bool) -> bool:
+    """Excuse this user in the current yard, or end it. True when something
+    changed. Another yard's excuse, or need, for the same person stays."""
+    membership = _membership(user)
+    if membership is None or membership.two_step_excused == exempt:
         return False
-    return MFAExemption.objects.filter(user=user).exists()
+    membership.two_step_excused = exempt
+    membership.save(update_fields=['two_step_excused'])
+    return True
 
 
-def set_exempt(user, exempt: bool, granted_by=None) -> bool:
-    """Add or remove the exemption. True when something changed."""
-    from .models import MFAExemption
-    if exempt:
-        _, created = MFAExemption.objects.get_or_create(user=user, defaults={'granted_by': granted_by})
-        return created
-    deleted, _ = MFAExemption.objects.filter(user=user).delete()
-    return bool(deleted)
+def _membership(user):
+    from organisations.fields import yard_or_default_id
+    from organisations.models import Membership
+
+    return Membership.objects.filter(user_id=user.pk, organisation_id=yard_or_default_id()).first()
 
 
 def recovery_codes_left(user) -> int:

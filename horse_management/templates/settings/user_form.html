@@ -87,8 +87,9 @@
     <div class="card" data-testid="shared-account">
         <div class="px-4 py-3">
             <p class="text-sm font-medium text-charcoal">This person also works at another yard</p>
-            <p class="text-xs text-sage">Their sign-in is their own, not this yard's. Here you can change their role in this yard, or remove them from this yard. Their name, email, password and two-step sign-in stay as they are.</p>
+            <p class="text-xs text-sage">Their sign-in is their own, not this yard's. Here you can change their role in this yard{% if can_reset_mfa %}, excuse them from two-step sign-in for this yard{% endif %}, or remove them from this yard. Their name, email and password stay as they are.</p>
         </div>
+        {% include "settings/_two_step_excuse.html" %}
     </div>
     {% else %}
     {% if platform_account %}
@@ -229,22 +230,7 @@
                 </div>
                 {% endif %}
             </div>
-            {% if can_reset_mfa %}{% if mfa.exempt or not platform_account %}
-            <div class="settings-row">
-                <div class="min-w-0">
-                    <p class="settings-row-title">Excused from two-step sign-in {% if mfa.exempt %}yes{% else %}no{% endif %}</p>
-                    <p class="settings-row-meta">{% if mfa.exempt %}They can use the app without a code from their phone, even if their role needs one.{% else %}Excuse this user when they cannot use an authenticator app. Their account is then protected only by their password.{% endif %}</p>
-                </div>
-                <div class="settings-actions">
-                    <form method="post"
-                          {% if not mfa.exempt %}hx-confirm="Excuse {{ object.email|default:object.username }} from two-step sign-in? Their account will be protected only by their password."{% endif %}>
-                        {% csrf_token %}
-                        <input type="hidden" name="mfa_exempt" value="{% if mfa.exempt %}0{% else %}1{% endif %}">
-                        <button type="submit" class="btn-secondary btn-sm">{% if mfa.exempt %}Remove Exemption{% else %}Excuse{% endif %}</button>
-                    </form>
-                </div>
-            </div>
-            {% endif %}{% endif %}
+            {% include "settings/_two_step_excuse.html" %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">Signed-in devices</p>

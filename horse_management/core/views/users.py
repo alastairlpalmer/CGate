@@ -255,12 +255,13 @@ def user_update(request, pk):
 
     shared = _in_another_yard(target)
     if request.method == 'POST' and shared and not (
-        {'save_details', 'remove_from_yard'} & set(request.POST)
+        {'save_details', 'remove_from_yard', 'mfa_exempt'} & set(request.POST)
     ):
         messages.error(
             request,
             "This person also works at another yard, so their sign-in is their own. "
-            "Here you can change their role in this yard, or remove them from this yard.",
+            "Here you can change their role in this yard, excuse them from two-step sign-in "
+            "for this yard, or remove them from this yard.",
         )
         return redirect('user_update', pk=target.pk)
 
@@ -511,14 +512,18 @@ def user_update(request, pk):
                 messages.error(request, "Only an Administrator can change who must use two-step sign-in.")
             elif exempt and platform_account:
                 messages.error(request, "This person is EquiTab staff, so only EquiTab staff can excuse them from two-step sign-in.")
-            elif mfa.set_exempt(target, exempt, granted_by=request.user):
+            elif mfa.set_exempt(target, exempt):
                 audit.record(
                     AuditEvent.Action.MFA_EXEMPTED if exempt else AuditEvent.Action.MFA_EXEMPTION_REMOVED,
                     request=request, target=target,
                 )
                 who = target.email or target.username
                 if exempt:
-                    messages.success(request, f"{who} no longer needs two-step sign-in.")
+                    messages.success(
+                        request,
+                        f"{who} no longer needs two-step sign-in for this yard."
+                        + (" Their other yard decides for itself." if shared else ""),
+                    )
                 else:
                     messages.success(
                         request,

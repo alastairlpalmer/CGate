@@ -29,7 +29,7 @@ PLATFORM_WITH_YARD = 'platform_with_yard'
 PRACTICE = 'practice'
 # The person: the same at every yard they belong to.
 PERSON = 'person'
-# Replaced by Membership in wave 2. No key.
+# Replaced by Membership. No key.
 REPLACED = 'replaced'
 # One for the whole platform. No key.
 PLATFORM = 'platform'
@@ -155,7 +155,6 @@ MODEL_GROUPS = {
     # PERSON
     'core.GoogleIdentity': PERSON,
     'core.AppleIdentity': PERSON,
-    'core.MFAExemption': PERSON,
     'core.UserProfile': PERSON,
     'notifications.NotificationPreference': PERSON,
     'notifications.NotificationTopicPreference': PERSON,
@@ -164,6 +163,7 @@ MODEL_GROUPS = {
     'notifications.AppPushDevice': PERSON,
     # REPLACED
     'core.UserRole': REPLACED,
+    'core.MFAExemption': REPLACED,
     # PLATFORM
     'core.BackupRun': PLATFORM,
     'marketing.ContactMessage': PLATFORM,

@@ -1,0 +1,17 @@
+{# The excuse from two-step sign-in, for this yard only (core/mfa.py, set_exempt). #}
+{% if can_reset_mfa %}{% if mfa.exempt or not platform_account %}
+<div class="settings-row">
+    <div class="min-w-0">
+        <p class="settings-row-title">Excused from two-step sign-in {% if mfa.exempt %}yes{% else %}no{% endif %}</p>
+        <p class="settings-row-meta">{% if mfa.exempt %}They can use this yard without a code from their phone, even if their role needs one.{% else %}Excuse this user when they cannot use an authenticator app. It is for this yard only. Their account is then protected only by their password.{% endif %}</p>
+    </div>
+    <div class="settings-actions">
+        <form method="post"
+              {% if not mfa.exempt %}hx-confirm="Excuse {{ object.email|default:object.username }} from two-step sign-in? Their account will be protected only by their password."{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="mfa_exempt" value="{% if mfa.exempt %}0{% else %}1{% endif %}">
+            <button type="submit" class="btn-secondary btn-sm">{% if mfa.exempt %}Remove Exemption{% else %}Excuse{% endif %}</button>
+        </form>
+    </div>
+</div>
+{% endif %}{% endif %}
