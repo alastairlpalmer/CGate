@@ -134,13 +134,15 @@ class StartResult:
 
 
 def horse_defaults(horse_ids):
-    """Each horse's default rider and gear (R5): {horse_id: {...}}."""
+    """Each horse's default rider and gear (R5): {horse_id: {...}}.
+    An archived rider is not given: new work has no rider yet."""
     rows = HorseTraining.objects.filter(horse_id__in=horse_ids).values(
-        'horse_id', 'default_rider_id', 'default_rider_is_owner', 'default_gear',
+        'horse_id', 'default_rider_id', 'default_rider__is_active', 'default_rider_is_owner', 'default_gear',
     )
     return {
         r['horse_id']: {
-            'rider_id': r['default_rider_id'], 'rider_is_owner': r['default_rider_is_owner'] and not r['default_rider_id'],
+            'rider_id': r['default_rider_id'] if r['default_rider__is_active'] else None,
+            'rider_is_owner': r['default_rider_is_owner'] and not r['default_rider_id'],
             'gear': r['default_gear'],
         }
         for r in rows
@@ -191,7 +193,7 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
     rows, taken, copied_lots, skipped = [], set(), set(), set()
     sources = (
         LotDay.objects.filter(date=copy_from).select_related('work_type', 'venue')
-        .prefetch_related(Prefetch('activities', queryset=Activity.objects.select_related('work_type')))
+        .prefetch_related(Prefetch('activities', queryset=Activity.objects.select_related('work_type', 'rider')))
     )
     for source in sources:
         target = by_lot.get(source.lot_id)
@@ -223,7 +225,8 @@ def _rows_from_copy(lot_days, copy_from, on_board, user, *, save=True):
                 minutes=old.minutes if own else None,
                 effort=old.effort if own else None,
                 # The day's rider and gear: copy means "the same as last time".
-                rider_id=old.rider_id, rider_is_owner=old.rider_is_owner, gear=old.gear,
+                # A rider archived since is not copied.
+                rider_id=old.rider_id if old.rider_id and old.rider.is_active else None, rider_is_owner=old.rider_is_owner, gear=old.gear,
             ))
             taken.add((target.lot_id, old.horse_id))
             position += 1
@@ -541,6 +544,7 @@ class AddResult:
     added: list = field(default_factory=list)     # horse names
     already: list = field(default_factory=list)   # horse names on this lot day
     left: list = field(default_factory=list)      # horse names not on the yard
+    no_owner: int = 0       # Done with a price, and no current owner to charge
 
 
 def _next_position(lot_day):
@@ -588,7 +592,7 @@ def add_horses(lot_day, horses, *, user, today=None):
         present.add(horse.pk)
         result.added.append(horse.name)
         if done:
-            charges.sync([row])     # phase 5: Done with a done lot
+            result.no_owner += charges.sync([row])['no_owner']     # phase 5: Done with a done lot
     return result
 
 

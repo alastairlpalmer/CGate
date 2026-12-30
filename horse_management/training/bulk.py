@@ -105,7 +105,7 @@ def bulk_apply(request):
             activity.save()
             made.append(activity)
         from . import charges
-        charges.sync(made)      # phase 5: a Done priced session makes a charge
+        counts = charges.sync(made)     # phase 5: a Done priced session makes a charge
 
     if active:
         count = len(active)
@@ -115,6 +115,7 @@ def bulk_apply(request):
             f" on {data['date']:%a} {data['date'].day} {data['date']:%b}"
             f" ({Activity.Status(data['status']).label.lower()}).",
         )
+    charges.warn_no_owner(request, counts['no_owner'])
     if skipped:
         messages.warning(request, f"Not recorded, as they have left the yard: {', '.join(skipped)}.")
     return popup_saved_response()

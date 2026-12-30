@@ -92,6 +92,17 @@ def sync(activities):
     return counts
 
 
+def warn_no_owner(request, count):
+    """After work became Done: say how many priced sessions made no charge.
+    Only for a person who can see charges (D11)."""
+    from django.contrib import messages
+
+    from core.permissions import LEVEL_VIEW, has_feature_access
+    if count and has_feature_access(request.user, 'charges', LEVEL_VIEW):
+        messages.warning(request, f"No training charge made for {count} horse{'s' if count != 1 else ''}: "
+                                  "no current owner to bill.")
+
+
 def _sync_one(row):
     charge = row.extra_charge
     done = row.status == Activity.Status.DONE
