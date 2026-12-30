@@ -8,6 +8,7 @@ message. Each test sends the form as a browser does: what the page shows.
 """
 
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.forms import FileField
@@ -16,7 +17,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from billing.models import ServiceProvider
+from billing.models import ServiceItem, ServiceProvider
 from core.models import CalendarEntry, Horse, Location
 from core.roles_testutils import make_admin, make_user_with_access
 from health.models import BreedingRecord, Vaccination, VaccinationType
@@ -91,6 +92,18 @@ class EditKeepsChoicesTests(TestCase):
 
         entry.refresh_from_db()
         self.assertEqual((entry.title, entry.horse, entry.location), ('Vetting', self.horse, field))
+
+    def test_a_service_keeps_its_vaccination_type(self):
+        tetanus = VaccinationType.objects.create(name='Tetanus', is_active=False)
+        item = ServiceItem.objects.create(
+            name='Tetanus jab', category='vaccination', price=Decimal('40'), vaccination_type=tetanus)
+
+        self.edit(reverse('service_item_update', args=[item.pk]), price='45')
+
+        item.refresh_from_db()
+        self.assertEqual((item.price, item.vaccination_type), (Decimal('45'), tetanus))
+        new = self.client.get(reverse('service_item_create')).context['form']
+        self.assertNotIn(tetanus, new.fields['vaccination_type'].queryset)
 
     def test_staff_and_riders_keep_a_login_that_is_switched_off(self):
         user = make_user_with_access('jo', horses='view')

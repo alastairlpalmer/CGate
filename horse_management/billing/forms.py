@@ -200,7 +200,11 @@ class ServiceItemForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         from health.models import VaccinationType
-        self.fields['vaccination_type'].queryset = VaccinationType.objects.filter(is_active=True)
+        # A saved service keeps its type, also when the type is not active now.
+        types = Q(is_active=True)
+        if self.instance.pk and self.instance.vaccination_type_id:
+            types |= Q(pk=self.instance.vaccination_type_id)
+        self.fields['vaccination_type'].queryset = VaccinationType.objects.filter(types)
         self.fields['vaccination_type'].required = False
         self.fields['vaccination_type'].empty_label = '— Not needed (Flu, every 12 months) —'
         self.fields['vaccination_type'].help_text = (
