@@ -609,6 +609,12 @@ class XeroClient:
         return [row for row in data.get('timesheets') or [] if isinstance(row, dict)
                 and (row.get('startDate') or '')[:10] == start.isoformat()]
 
+    def payroll_timesheet_lines(self, timesheet_id):
+        """The lines of a timesheet. The list of timesheets does not have them."""
+        data = self._payroll('GET', f'Timesheets/{timesheet_id}')
+        lines = (data.get('timesheet') or {}).get('timesheetLines') or []
+        return [line for line in lines if isinstance(line, dict) and line.get('timesheetLineID')]
+
     def create_timesheet(self, body, idempotency_key=None):
         data = self._payroll('POST', 'Timesheets', json_data=body, idempotency_key=idempotency_key)
         sheet = data.get('timesheet')
