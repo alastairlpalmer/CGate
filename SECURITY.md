@@ -262,9 +262,10 @@ the most important one in the app (see "Separation of yards").
   local variables, database query values and task arguments. Headers are
   an allow-list (no `X-Forwarded-For`, `Cookie` or `Referer`).
   `max_request_body_size='never'` is set too. `core/monitoring.py` also
-  scrubs this app's own secrets and strips query strings before an event
-  is sent. The app holds personal data; the default Sentry configuration
-  would send more of it than is acceptable.
+  scrubs this app's own secrets, masks the key in the address of a private
+  link, and strips query strings before an event is sent. Log lines are
+  not copied to Sentry. The app holds personal data; the default Sentry
+  configuration would send more of it than is acceptable.
   `core/tests/test_monitoring.py` sends a request error through the real
   SDK and checks that none of this leaves.
 

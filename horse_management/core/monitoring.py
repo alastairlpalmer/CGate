@@ -26,9 +26,12 @@ going. So:
   because a traceback frame can hold settings values as local variables.
 * Query strings are stripped. The search box puts owner and horse names
   into ``?q=``, the same reason the PostHog integration strips them.
+* The key in the address of a private link (``PRIVATE_LINK``) is masked.
+  The key is the only pass to such a page, so it is a secret.
 """
 
 import logging
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +60,18 @@ SENSITIVE_KEYS = frozenset({
 })
 
 MASK = '[Filtered]'
+
+# The addresses that have a secret in the path: a payment link, an owner's
+# page, a door tag, the farrier QR code, the links and events of emails, a
+# password reset and an invitation. core/tests/test_monitoring.py fails when
+# a new address with a ``<str:key>`` or ``<token>`` part is not here.
+# "<" and "{" are left alone: they start a URL pattern, not a key.
+PRIVATE_LINK = re.compile(
+    r'(/(?:(?:pay|o|t)/(?=[\w-]{16})'
+    r'|farrier/who/|email/unsubscribe/|email/events/postmark/'
+    r'|accounts/(?:reset|invite)/[^/\s<{]+/))'
+    r'[^/\s?#"\'<{]+'
+)
 
 # What sentry-sdk 3 may collect by itself (its ``data_collection`` option).
 # A kind that is not named here is collected: the SDK defaults are on.
@@ -127,6 +142,8 @@ def _scrub(value, depth=0):
         return [_scrub(item, depth + 1) for item in value]
     if isinstance(value, tuple):
         return tuple(_scrub(item, depth + 1) for item in value)
+    if isinstance(value, str):
+        return PRIVATE_LINK.sub(rf'\g<1>{MASK}', value)
     return value
 
 
@@ -157,6 +174,17 @@ def before_send(event, hint):
         return None
 
 
+def before_send_span(span, hint):
+    """The same rule for the timing of a request, when
+    ``traces_sample_rate`` is on. Sentry cannot drop a span here, and sends
+    it unchanged after an error, so an error gives an empty one."""
+    try:
+        return _scrub(span)
+    except Exception:
+        logger.exception('Sentry before_send_span failed; emptying the span')
+        return {**span, 'name': MASK, 'attributes': {}}
+
+
 def init(dsn, environment='production', release='', traces_sample_rate=0.0):
     """Start Sentry, or do nothing when no DSN is given.
 
@@ -184,7 +212,11 @@ def init(dsn, environment='production', release='', traces_sample_rate=0.0):
             # happens and where nobody is watching.
             CeleryIntegration(),
             LoggingIntegration(
-                level=logging.INFO,        # breadcrumbs from INFO up
+                # No copy of each log line in Sentry ("Sentry Logs", which
+                # sentry-sdk 3 sends from INFO up): a line can hold personal
+                # data, and it does not go through before_send.
+                level=None,
+                breadcrumb_level=logging.INFO,  # breadcrumbs from INFO up
                 event_level=logging.ERROR,  # an event from ERROR up
             ),
         ],
@@ -195,6 +227,8 @@ def init(dsn, environment='production', release='', traces_sample_rate=0.0):
         max_request_body_size='never',
         traces_sample_rate=traces_sample_rate,
         before_send=before_send,
+        # The timing of a request (sentry-sdk 3: a span) has its address too.
+        before_send_span=before_send_span,
     )
     return True
 
