@@ -15,6 +15,7 @@ from core.models import BusinessSettings, Horse, Location, Owner, OwnershipShare
 from core.roles_testutils import make_admin, make_viewer
 from invoicing.models import Invoice, Payment
 from invoicing.services import InvoiceService
+from notifications.models import Notification
 from organisations.context import organisation_context
 from organisations.models import Organisation
 from payments import services, split
@@ -366,6 +367,26 @@ class WebhookTests(Base):
         self.webhook(self.checkout_event(self.attempt))
         payment = Payment.objects.get(method=Payment.Method.ONLINE)
         self.assertIn('cancelled', payment.notes)
+
+    def test_paid_more_than_was_owed_tells_the_yard(self):
+        # The owner opens the page for £126.00, the yard records £100.00 in
+        # cash, then the owner pays the £126.00.
+        make_admin(username='office')
+        Payment.objects.create(invoice=self.invoice, date=date(2026, 7, 2), amount=Decimal('100.00'))
+        with self.captureOnCommitCallbacks(execute=True):
+            self.webhook(self.checkout_event(self.attempt))
+        payment = Payment.objects.get(method=Payment.Method.ONLINE)
+        self.assertEqual(payment.amount, Decimal('126.00'))
+        self.assertIn('£100.00 more than was owed', payment.notes)
+        told = Notification.objects.get(kind='payment_problem')
+        self.assertIn('£100.00 more than was owed', told.body)
+
+    def test_the_exact_amount_has_no_note(self):
+        make_admin(username='office')
+        with self.captureOnCommitCallbacks(execute=True):
+            self.webhook(self.checkout_event(self.attempt))
+        self.assertEqual(Payment.objects.get(method=Payment.Method.ONLINE).notes, '')
+        self.assertFalse(Notification.objects.filter(kind='payment_problem').exists())
 
     def test_lost_session_id_is_found_from_the_metadata(self):
         CheckoutAttempt.objects.filter(pk=self.attempt.pk).update(session_id='')
