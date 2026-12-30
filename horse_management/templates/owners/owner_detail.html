@@ -452,7 +452,7 @@
                             <span class="badge-neutral">{{ invoice.get_status_display }}</span>
                             {% endif %}
                         </td>
-                        <td class="text-sage" data-label="Due Date">{{ invoice.due_date|date:"j M Y" }}</td>
+                        <td class="text-sage" data-label="Due Date">{{ invoice.due_label }}</td>
                     </tr>
                     {% empty %}
                     <tr>

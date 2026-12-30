@@ -249,7 +249,7 @@ racing colours, or the first letter (docs/OWNER_PICTURES.md).
         <li class="pane-item">
             <span class="min-w-0">
                 <a href="{% url 'invoice_detail' invoice.pk %}" class="pane-item-title">{{ invoice.invoice_number }}</a>
-                <span class="pane-item-note">{% if invoice.period_start.year == invoice.period_end.year %}{{ invoice.period_start|date:"j M" }}{% else %}{{ invoice.period_start|date:"j M Y" }}{% endif %} – {{ invoice.period_end|date:"j M Y" }} · due {{ invoice.due_date|date:"j M Y" }}</span>
+                <span class="pane-item-note">{% if invoice.period_start.year == invoice.period_end.year %}{{ invoice.period_start|date:"j M" }}{% else %}{{ invoice.period_start|date:"j M Y" }}{% endif %} – {{ invoice.period_end|date:"j M Y" }} · due {{ invoice.due_label }}</span>
             </span>
             <span class="shrink-0 flex flex-col items-end gap-1">
                 <span class="pane-item-end">{{ invoice.total|gbp }}</span>

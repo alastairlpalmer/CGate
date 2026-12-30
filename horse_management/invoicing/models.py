@@ -14,6 +14,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
+from django.utils.formats import date_format
 from simple_history.models import HistoricalRecords
 from organisations.fields import organisation_key, unique_in_yard
 from organisations.managers import OrgScopedManager, OrgScopedManagerMixin
@@ -175,14 +176,47 @@ class Invoice(models.Model):
         return SimpleNamespace(**details)
 
     def save(self, *args, **kwargs):
-        # Auto-calculate due date if not set
+        # Auto-calculate due date if not set. A draft gets a stand-in date;
+        # sending it sets the real one (due_date_if_sent_today).
         if not self.due_date:
-            self.due_date = self.period_end + timedelta(days=self.payment_terms_days)
+            start = timezone.localdate(self.sent_at) if self.sent_at else self.period_end
+            self.due_date = start + timedelta(days=self.payment_terms_days)
         if not self.issuer and self.status in self.ISSUED_STATUSES:
             self.issuer = self.issue_snapshot()
             if kwargs.get('update_fields') is not None:
                 kwargs['update_fields'] = list(kwargs['update_fields']) + ['issuer']
         super().save(*args, **kwargs)
+
+    @property
+    def due_from_sending(self):
+        """True for a draft whose days to pay start when it is sent (ALP,
+        30 December 2026). They started at the end of the period, so an
+        invoice sent late was overdue at once.
+
+        The stored date is then only the stand-in that save() made. A draft
+        with any other date has one that a person chose, and keeps it.
+        """
+        return self.status == self.Status.DRAFT and (
+            self.due_date is None
+            or self.due_date == self.period_end + timedelta(days=self.payment_terms_days)
+        )
+
+    def due_date_if_sent_today(self):
+        """The due date to print and to keep when the invoice goes out now."""
+        if self.due_from_sending:
+            return timezone.localdate() + timedelta(days=self.payment_terms_days)
+        return self.due_date
+
+    @property
+    def due_label(self):
+        """The due date as the screens show it: a date, or for a draft the
+        days that start when it is sent."""
+        if self.due_from_sending:
+            days = self.payment_terms_days
+            if not days:
+                return 'on the day you send it'
+            return f"{days} day{'s' if days != 1 else ''} after sending"
+        return date_format(self.due_date, 'j M Y') if self.due_date else ''
 
     @property
     def accounting_reference(self):
@@ -213,11 +247,16 @@ class Invoice(models.Model):
         SENT here, with its released charges billed again on the next one.
         """
         now = timezone.now()
+        changes = {'status': self.Status.SENT, 'sent_at': now, 'send_queued_at': None, 'send_error': ''}
+        if self.status == self.Status.DRAFT:
+            # The days to pay start now. A second send keeps the first date.
+            changes['due_date'] = self.due_date_if_sent_today()
         updated = Invoice.objects.filter(
             pk=self.pk,
             status__in=[self.Status.DRAFT, self.Status.SENT, self.Status.OVERDUE],
-        ).update(status=self.Status.SENT, sent_at=now, send_queued_at=None, send_error='')
+        ).update(**changes)
         if updated:
+            self.due_date = changes.get('due_date', self.due_date)
             if not self.issuer:
                 self.issuer = self.issue_snapshot()
                 Invoice.objects.filter(pk=self.pk, issuer__isnull=True).update(issuer=self.issuer)
@@ -404,7 +443,7 @@ class Invoice(models.Model):
         """Check if invoice is overdue."""
         if self.status in [self.Status.PAID, self.Status.CANCELLED]:
             return False
-        if not self.due_date:
+        if not self.due_date or self.due_from_sending:
             return False
         return timezone.localdate() > self.due_date
 
@@ -424,9 +463,14 @@ class Invoice(models.Model):
 
     @property
     def draft_due_passed(self):
-        """True for a draft that was never sent and whose due date has
-        passed. The lists show it as "Not sent · due date passed"."""
-        return self.status == self.Status.DRAFT and self.is_overdue
+        """True for a draft that is still here after the days to pay, counted
+        from the end of its period (or after the date that a person chose).
+        The lists show it as "Not sent · late"."""
+        return (
+            self.status == self.Status.DRAFT
+            and self.due_date is not None
+            and timezone.localdate() > self.due_date
+        )
 
     @property
     def status_badge_class(self):

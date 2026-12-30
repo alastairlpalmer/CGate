@@ -78,7 +78,7 @@
                             <span class="{{ row.invoice.status_badge_class }}">
                                 {{ row.invoice.status_label }}
                             </span>
-                            {% if row.invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · due date passed</span>{% endif %}
+                            {% if row.invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · late</span>{% endif %}
                         </td>
                         <td class="text-right tabular-nums" data-label="Total">{{ row.invoice.total|gbp }}</td>
                         <td class="text-right tabular-nums text-forest" data-label="Paid">{{ row.paid|gbp }}</td>
