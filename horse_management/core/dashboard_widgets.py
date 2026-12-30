@@ -62,8 +62,3 @@ def widget_available(widget):
     from django.conf import settings
     flag = widget.get("requires_setting")
     return not flag or bool(getattr(settings, flag, False))
-
-
-def widgets_in_group(group):
-    """Return the registry entries for a single group, in registry order."""
-    return [w for w in WIDGETS if w["group"] == group]

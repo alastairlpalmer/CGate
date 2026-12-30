@@ -91,6 +91,14 @@
             <p class="text-xs text-sage">Only they can change their name, email and password. For a new password, they use the password reset on the sign-in page.</p>
         </div>
     </div>
+    {% elif higher_account %}
+    <!-- ── More access than the person who reads this page ── -->
+    <div class="card" data-testid="higher-account">
+        <div class="px-4 py-3">
+            <p class="text-sm font-medium text-charcoal">This person has access that you do not have</p>
+            <p class="text-xs text-sage">Only they or an Administrator can change their name, email and password. For a new password, they use the password reset on the sign-in page.</p>
+        </div>
+    </div>
     {% else %}
     <!-- ── Reset Password ── -->
     <div class="card">
@@ -213,7 +221,7 @@
                 </div>
                 {% endif %}
             </div>
-            {% if can_reset_mfa %}
+            {% if can_reset_mfa %}{% if mfa.exempt or not platform_account %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">Excused from two-step sign-in {% if mfa.exempt %}yes{% else %}no{% endif %}</p>
@@ -228,7 +236,7 @@
                     </form>
                 </div>
             </div>
-            {% endif %}
+            {% endif %}{% endif %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">Signed-in devices</p>

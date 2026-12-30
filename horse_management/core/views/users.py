@@ -62,6 +62,18 @@ def _role_above_own(request, form, role):
     return bool(above)
 
 
+def _reaches_above(user, target):
+    """True if ``target`` has access in this yard that ``user`` does not.
+
+    Whoever sets a person's password or email address can sign in as them.
+    So a user manager does that only for a person with no more access than
+    their own; for the others it is a job for an Administrator, or for the
+    person themselves (the password reset).
+    """
+    role = role_in_yard(target)
+    return bool(role and _above_own_access(user, role.resolved_access()))
+
+
 def _grants_user_management(role):
     return LEVEL_ORDER[role.resolved_access()['users']] >= LEVEL_ORDER[LEVEL_FULL]
 
@@ -126,8 +138,9 @@ def _is_platform_account(user, by):
 
     A superuser reaches every yard (support login, the Django admin), so
     an Administrator of one yard sets neither their password nor their
-    email address, which receives the password reset. Their role in the
-    yard, a lockout and a lost phone are still the yard's to help with.
+    email address, which receives the password reset, and does not excuse
+    them from two-step sign-in. Their role in the yard, a lockout and a
+    lost phone are still the yard's to help with.
     """
     return user.is_superuser and not by.is_superuser
 
@@ -259,7 +272,15 @@ def user_update(request, pk):
             "They can use the password reset on the sign-in page.",
         )
         return redirect('user_update', pk=target.pk)
-    locked = shared or platform_account
+    higher_account = _reaches_above(request.user, target)
+    if request.method == 'POST' and higher_account and 'set_password' in request.POST:
+        messages.error(
+            request,
+            "This person has access that you do not have, so you cannot set their password. "
+            "They can use the password reset on the sign-in page, or ask an Administrator.",
+        )
+        return redirect('user_update', pk=target.pk)
+    locked = shared or platform_account or higher_account
 
     form = UserUpdateForm(instance=target, can_grant_admin=is_admin, account_locked=locked, initial={
         'first_name': target.first_name,
@@ -483,6 +504,8 @@ def user_update(request, pk):
                 messages.error(request, "You can't change your own two-step sign-in exemption. Ask another Administrator.")
             elif not mfa.is_administrator(request.user):
                 messages.error(request, "Only an Administrator can change who must use two-step sign-in.")
+            elif exempt and platform_account:
+                messages.error(request, "This person is EquiTab staff, so only EquiTab staff can excuse them from two-step sign-in.")
             elif mfa.set_exempt(target, exempt, granted_by=request.user):
                 audit.record(
                     AuditEvent.Action.MFA_EXEMPTED if exempt else AuditEvent.Action.MFA_EXEMPTION_REMOVED,
@@ -537,4 +560,5 @@ def user_update(request, pk):
         'history_entries': _user_history(target),
         'shared_account': shared,
         'platform_account': platform_account,
+        'higher_account': higher_account,
     })

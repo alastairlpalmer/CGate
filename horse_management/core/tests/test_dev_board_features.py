@@ -18,7 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.dashboard import attention
-from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
+from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
 
 

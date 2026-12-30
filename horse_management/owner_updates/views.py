@@ -770,7 +770,3 @@ def owner_voice(request, key, update_pk):
         raise Http404
     extension = update.voice_note.name.rsplit('.', 1)[-1].lower()
     return _stream(update.voice_note, VOICE_TYPES.get(extension, 'application/octet-stream'))
-
-
-def horse_updates_url(horse):
-    return reverse('owner_updates:quick') + f'?horse={horse.pk}'

@@ -6,7 +6,7 @@ results are flat lists with a sort menu of their own.
 """
 
 import re
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase

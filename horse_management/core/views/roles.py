@@ -79,14 +79,17 @@ def role_update(request, pk):
         form = RoleForm(instance=role)
 
     member_count = role.memberships.count()
-    reassign_targets = Role.objects.exclude(pk=role.pk)
-    if not mfa.is_administrator(request.user):
-        reassign_targets = reassign_targets.exclude(is_system=True)
+    # Only the roles that role_delete accepts from this user.
+    reassign_targets = [
+        other for other in Role.objects.exclude(pk=role.pk).order_by('-is_system', 'name')
+        if not _above_own_access(request.user, other.resolved_access())
+        and (not other.is_system or mfa.is_administrator(request.user))
+    ]
     return render(request, 'settings/role_form.html', {
         'form': form,
         'object': role,
         'member_count': member_count,
-        'reassign_targets': reassign_targets.order_by('-is_system', 'name'),
+        'reassign_targets': reassign_targets,
     })
 
 
@@ -115,6 +118,14 @@ def role_delete(request, pk):
         # role, delete it, and land in Administrator.
         if target.is_system and not mfa.is_administrator(request.user):
             messages.error(request, "Only an Administrator can move members into the Administrator role.")
+            return redirect('role_update', pk=pk)
+        # The same rule for each other role: only access they have themselves.
+        above = _above_own_access(request.user, target.resolved_access())
+        if above:
+            messages.error(request, (
+                "You can only move members to a role with access you have yourself. Too high for you: "
+                + ", ".join(above) + ". Ask an Administrator."
+            ))
             return redirect('role_update', pk=pk)
         # Reassignment must not strand user management with nobody.
         if _demotion_locks_out(role, _grants_user_management(target)):

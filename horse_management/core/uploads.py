@@ -120,6 +120,11 @@ def validate_image_pixels(value):
         return
     finally:
         value.seek(0)
+    check_pixels(width, height)
+
+
+def check_pixels(width, height):
+    """Refuse the size of an image that is too large to decode."""
     if width * height > MAX_IMAGE_PIXELS:
         raise ValidationError(
             'This image is too large. Upload a photo of at most 50 million pixels '

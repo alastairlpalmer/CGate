@@ -93,30 +93,6 @@ def film(video):
     }
 
 
-def home_films():
-    """The films of "See it working" on Home (content.HOME_FILMS), in the order of its tabs.
-
-    Each is cut from one or more full films (tools/demo_videos/quick.py) and
-    is in home/ under MARKETING_VIDEO_URL. Its poster is the first full
-    film's. "full" links each full film it is cut from, on its area's page.
-    """
-    from . import content
-
-    by_key = {video['key']: video for video in content.VIDEOS}
-    url = base_url()
-    return [{
-        **home,
-        'poster': static(f'{FOLDER}/{home["parts"][0][0]}.jpg'),
-        'steps': [label for _key, labels in home['parts'] for label in labels],
-        'sources': [
-            {'src': f'{url}/home/{home["key"]}.webm', 'type': WEBM_TYPE},
-            {'src': f'{url}/home/{home["key"]}.mp4', 'type': 'video/mp4'},
-        ] if url else [],
-        'full': [{'key': key, 'title': by_key[key]['title'], 'area': by_key[key]['area']}
-                 for key, _labels in home['parts']],
-    } for home in content.HOME_FILMS]
-
-
 def see_it():
     """"See it working" on Home, moved by the scroll (content.SCROLL_DEMOS, then content.COMING).
 

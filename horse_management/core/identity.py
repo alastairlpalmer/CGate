@@ -147,12 +147,6 @@ SOUTHERN_HEMISPHERE = frozenset({
     'ARG', 'AUS', 'BRZ', 'CHI', 'NZ', 'PER', 'RSA', 'SAF', 'URU', 'ZIM',
 })
 
-# Suggestions for the form. Any 2 or 3 letters are accepted.
-COUNTRY_SUGGESTIONS = (
-    'GB', 'IRE', 'FR', 'GER', 'ITY', 'USA', 'CAN', 'JPN',
-    'ARG', 'AUS', 'NZ', 'BRZ', 'CHI', 'SAF',
-)
-
 _SUFFIX_IN_NAME = re.compile(r'^(?P<name>.*\S)\s*\((?P<country>[A-Za-z]{2,3})\)\s*$')
 
 

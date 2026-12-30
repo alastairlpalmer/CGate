@@ -5,7 +5,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
 
 from core.features import ALL_FULL, DEFAULT_LEVELS, FEATURES, LEVEL_FULL, LEVEL_HIDDEN, LEVEL_VIEW
-from core.models import Role, UserRole
+from core.models import Role
 from core.permissions import access_map, has_feature_access, role_name_for
 from core.roles_testutils import administrator_role, assign_role, make_admin, make_user_with_access
 

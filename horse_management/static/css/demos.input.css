@@ -2,12 +2,12 @@
    templates/marketing/see_it/), so that Home's first load does not download
    them (marketing/tests.py: home.css has a size limit). js/marketing.js
    loads this file when the page is quiet, or when a visitor first opens a
-   tile, before the demo shows. The screens use the hero's app parts
+   tile, before the demo shows. The screens use the app's frame
    (.l2h-*, in home.css). Plain CSS: npm run build:css minifies it to
    demos.css. */
 
 /* "Dashboard to Horses", the Horses demo (see_it/_horses.html). It uses
-   the hero's app parts (.l2h-chrome, .l2h-side, .l2h-nav, .l2h-pill). The
+   the app's frame (.l2h-chrome, .l2h-side, .l2h-nav, .l2h-pill). The
    steps are classes on the figure (.sd-demo). */
 .sdh { background: #F7F7F7; }
 .sdh .sdh-u2, .at-list .sdh .sdh-u1 { display: none; }
@@ -217,7 +217,7 @@
 .at-barn .sdl-barn { opacity: 1; transform: none; }
 .sdl-ring { --fill: 62; }
 .moved .sdl-ring { --fill: 50; }
-.sdl-ring .sdl-after, .sdl-free .sdl-after { display: none; }
+.sdl-ring .sdl-after { display: none; }
 .l2h-free .sdl-after { display: none; }
 .moved .sdl-before { display: none; }
 .moved .sdl-after { display: inline; }
@@ -592,15 +592,9 @@
 .sdn-acts i { display: inline-flex; align-items: center; gap: 5px; border-radius: 7px; padding: 4px 10px; font-size: 11.5px; font-style: normal; color: #4A5656; }
 .sdn-acts .is-rec { background: #A0522D; font-weight: 600; color: #fff; }
 .recorded .sdn-acts .is-rec { background: #3F7A4F; }
-.sdn-acts .is-remind { font-weight: 600; color: #1C4A4A; box-shadow: inset 0 0 0 1px rgb(28 74 74 / .35); }
-.sdn-acts .is-remind.is-hot { background: #EEF3F1; box-shadow: inset 0 0 0 1.5px #1C4A4A; }
 .sdn-acts .is-rec.is-hot { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #A0522D; }
 .sdn-r1, .recorded .sdn-r0 { display: none; }
 .recorded .sdn-r1 { display: inline; }
-.sdn-sentto { margin-top: 8px; display: none; flex-wrap: wrap; gap: 6px; }
-.delivered .sdn-sentto { display: flex; animation: sdh-in .4s ease; }
-.sdn-sentto span { display: inline-flex; align-items: center; gap: 5px; border-radius: 99px; background: #EEF3F1; padding: 2px 9px; font-size: 11px; color: #1C4A4A; }
-.sdn-sentto span.is-wa { background: #E7F8EE; color: #137A3D; }
 .sdn-foot { border-top: 1px solid rgb(16 26 26 / .08); padding: 10px 18px; font-size: 11.5px; color: #4A5656; }
 .sdn-foot u { color: #1C4A4A; }
 
@@ -625,16 +619,10 @@
 .sdn-day { align-self: center; border-radius: 6px; background: rgb(255 255 255 / .8); padding: 1px 8px; font-size: 10px; color: #4A5656; }
 .sdn-bubble { position: relative; max-width: 88%; align-self: flex-start; border-radius: 2px 10px 10px 10px; background: #fff; padding: 8px 10px 16px; font-size: 12px; line-height: 1.45; box-shadow: 0 1px 1px rgb(0 0 0 / .1); }
 .sdn-bubble b { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 600; color: #1F6B57; }
-.sdn-bubble.is-me { display: none; min-width: 74px; align-self: flex-end; border-radius: 10px 2px 10px 10px; background: #DCF8C6; font-weight: 600; }
-.replied .sdn-bubble.is-me { display: block; animation: sdh-in .45s ease both; }
 .sdn-bubble.is-done { display: none; background: #F1FAF3; }
 .recorded .sdn-bubble.is-done { display: block; animation: sdh-in .45s ease .1s both; }
 .sdn-bubble small { position: absolute; right: 8px; bottom: 3px; font-size: 9.5px; color: #4A5656; }
-.sdn-ticks { color: #9AA0A6; transition: color .3s; }
-.recorded .sdn-ticks { color: #34B7F1; }
 .sdn-mbtn { display: block; width: fit-content; margin-top: 8px; border-radius: 7px; background: #1C4A4A; padding: 5px 11px; font-size: 11.5px; font-weight: 600; color: #fff; }
-.sdn-sentto span.is-yes { display: none; background: #EAF2EC; color: #2F6B3F; }
-.recorded .sdn-sentto span.is-yes { display: inline-flex; }
 .sdn-toast { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
     .sdn * { transition: none !important; animation: none !important; }

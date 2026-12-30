@@ -134,7 +134,7 @@ class OwnerPictureForm(forms.Form):
             return None
         from PIL import Image, UnidentifiedImageError
 
-        from .images import normalise_photo
+        from .images import normalise_photo, open_photo
         from .models import validate_file_size
 
         upload = normalise_photo(upload)
@@ -144,7 +144,7 @@ class OwnerPictureForm(forms.Form):
         validate_file_size(upload)
         try:
             upload.seek(0)
-            with Image.open(upload) as img:
+            with open_photo(upload) as img:
                 img.verify()
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
             raise forms.ValidationError('This file is not a picture we can read. Use a JPEG, PNG or HEIC file.')
@@ -1758,17 +1758,6 @@ class NewArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
 
 
-class DepartureForm(forms.Form):
-    """Form for logging horse departures."""
-    departure_date = forms.DateField(
-        widget=forms.DateInput(format='%Y-%m-%d', attrs={'class': 'form-input', 'type': 'date'})
-    )
-    notes = forms.CharField(
-        required=False,
-        widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2})
-    )
-
-
 class CoOwnerForm(NewOwnerMixin, forms.Form):
     """One other owner on the new arrival page: who, and their share."""
     owner = OwnerChoiceField(required=False)
@@ -2197,9 +2186,10 @@ class UserAccountForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.account_locked = account_locked
         if account_locked:
-            # A person of another yard too, or platform staff: their name and
-            # email are theirs (core/views/users.py, _in_another_yard and
-            # _is_platform_account). A disabled field keeps
+            # A person of another yard too, platform staff, or a person with
+            # more access than the user: their name and email are not changed
+            # here (core/views/users.py, _in_another_yard,
+            # _is_platform_account and _reaches_above). A disabled field keeps
             # its first value, whatever the browser sends. It is not
             # required: a person with no first name still gets a new role.
             for name in ('first_name', 'last_name', 'email'):
@@ -2622,7 +2612,7 @@ class ProfileDetailsForm(forms.Form):
             return None
         from PIL import Image, UnidentifiedImageError
 
-        from .images import normalise_photo
+        from .images import normalise_photo, open_photo
         from .models import validate_file_size
 
         upload = normalise_photo(upload)
@@ -2632,7 +2622,7 @@ class ProfileDetailsForm(forms.Form):
         validate_file_size(upload)
         try:
             upload.seek(0)
-            with Image.open(upload) as img:
+            with open_photo(upload) as img:
                 img.verify()
         except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
             raise forms.ValidationError('This file is not a photo we can read. Use a JPEG, PNG or HEIC photo.')
@@ -2672,10 +2662,17 @@ class CalendarEntryForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields['location'].queryset = Location.objects.active().order_by('site', 'name')
+        # A saved item keeps its location and its horse, also when the location
+        # is archived or the horse has left. Without them, an edit of anything
+        # else took them off the item.
+        locations, horses = Q(is_archived=False), Q(is_active=True)
+        if self.instance.pk:
+            locations |= Q(pk=self.instance.location_id)
+            horses |= Q(pk=self.instance.horse_id)
+        self.fields['location'].queryset = Location.objects.filter(locations).order_by('site', 'name')
         self.fields['location'].label_from_instance = (
             lambda loc: f'{loc.name} · {loc.site}' if loc.site else loc.name)
-        self.fields['horse'].queryset = Horse.objects.filter(is_active=True).order_by('name')
+        self.fields['horse'].queryset = Horse.objects.filter(horses).order_by('name')
         self.fields['location'].empty_label = 'Anywhere'
         self.fields['horse'].empty_label = 'No horse'
 

@@ -65,7 +65,7 @@ so it needs no breakpoint of its own.
     {% if group_kind != 'owner' %}
     <td data-col="owner" class="text-sm">
         <div class="flex items-center gap-2 min-w-0">
-            {% if horse.resolved_owner %}<a href="{% url 'owner_detail' horse.resolved_owner.pk %}" class="link tap-pad truncate">{{ horse.resolved_owner.name }}</a>{% else %}<span class="text-sage">—</span>{% endif %}
+            {% if horse.resolved_owner %}{% if feature_access.owners.view %}<a href="{% url 'owner_detail' horse.resolved_owner.pk %}" class="link tap-pad truncate">{{ horse.resolved_owner.name }}</a>{% else %}<span class="truncate">{{ horse.resolved_owner.name }}</span>{% endif %}{% else %}<span class="text-sage">—</span>{% endif %}
             {% if not horse.has_passport %}<span class="badge-warning shrink-0 ml-auto">No passport</span>{% endif %}
         </div>
     </td>
@@ -91,11 +91,13 @@ so it needs no breakpoint of its own.
         Move is then the menu's first item.
         {% endcomment %}
         <div class="flex items-center justify-end gap-1">
+            {% if feature_access.horses.full %}
             <a href="{% url 'horse_move' horse.pk %}" hx-get="{% url 'horse_move' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                data-popup-title="Move {{ horse.name }}"
                class="btn-icon hidden md:inline-flex" title="Move" aria-label="Move {{ horse.name }}">
                 <svg class="w-4 h-4" aria-hidden="true"><use href="#i-arrows-lr"/></svg>
             </a>
+            {% endif %}
             {# One menu serves all the rows: horses/_row_menu.html. #}
             <button type="button" class="btn-icon" data-row-menu="{{ horse.pk }}" data-name="{{ horse.name }}"
                     aria-haspopup="menu" aria-expanded="false" aria-label="More actions for {{ horse.name }}" title="More actions">

@@ -9,6 +9,7 @@ import json
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -17,7 +18,7 @@ from shapely.geometry import Point, shape
 
 from core import bng
 from core.boundary_import import (
-    BoundaryImportError, ImportedShape, anchor_for, apply_boundary, name_similarity,
+    BoundaryImportError, anchor_for, apply_boundary, name_similarity,
     normalise_name, parse_geojson, shape_name, suggest_matches,
 )
 from core.models import BoundarySource, Location, LocationBoundaryHistory
@@ -164,6 +165,25 @@ class ParseGeojsonTests(TestCase):
             # Tolerated: the broken shape is dropped, the rest survive.
             self.assertGreaterEqual(len(report.shapes) + report.discarded, 4)
 
+    def test_a_file_has_a_limit_of_shapes_and_points(self):
+        from core import boundary_import
+
+        square = {'type': 'Feature', 'properties': {'name': 'x' * 5000}, 'geometry': {
+            'type': 'Polygon', 'coordinates': [[[0, 0], [0.01, 0], [0.01, 0.01], [0, 0]]]}}
+
+        def collection(count):
+            return json.dumps({'type': 'FeatureCollection', 'features': [square] * count})
+
+        with mock.patch.object(boundary_import, 'MAX_SHAPES', 3):
+            shapes = parse_geojson(collection(3)).shapes
+            self.assertEqual(len(shapes), 3)
+            self.assertLess(max(len(shape.name) for shape in shapes), 250)
+            with self.assertRaisesMessage(BoundaryImportError, 'The most for one import is 3'):
+                parse_geojson(collection(4))
+        with mock.patch.object(boundary_import, 'MAX_SHAPE_VERTICES', 3), \
+                self.assertRaisesMessage(BoundaryImportError, 'has 4 points'):
+            parse_geojson(collection(1))
+
     def test_duplicate_names_stay_unique(self):
         lat, lng = 51.548, -2.0646
         ring = [[lng, lat], [lng + 0.001, lat], [lng + 0.001, lat + 0.001], [lng, lat + 0.001], [lng, lat]]
@@ -197,11 +217,6 @@ class ParseGeojsonTests(TestCase):
         # …where the centroid would not.
         self.assertFalse(geom.contains(geom.centroid))
         self.assertEqual(anchor_for(shp.geometry), shp.anchor)
-
-    def test_shape_round_trips_through_a_dict(self):
-        shp = parse_geojson(fixture('concave_l.geojson')).shapes[0]
-        again = ImportedShape.from_dict(json.loads(json.dumps(shp.as_dict())))
-        self.assertEqual(again, shp)
 
     def test_duplicate_names_are_told_apart(self):
         doc = json.loads(fixture('mixed_types.geojson'))

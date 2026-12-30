@@ -68,6 +68,12 @@ the most important one in the app (see "Separation of yards").
   wait. Setting it up signs out every other session. Only an Administrator
   can turn it off for another user, and that signs the user out
   everywhere. From a shell: `python manage.py mfa_reset <email>`.
+- An Administrator can excuse a user from two-step sign-in. Only platform
+  staff can excuse platform staff.
+- "Confirm it is you" (`core/reauth.py`): the password or a two-step code,
+  at most 10 minutes ago (a sign-in counts). It is needed to replace the
+  authenticator, to make new recovery codes, to change your own email
+  address, and to connect Google or Apple.
 - "Remember this device": after a correct code, a device can be
   remembered for `MFA_REMEMBER_DAYS` (14). The next sign-in on it asks for
   the password only. The device holds a signed, HttpOnly cookie. It stops
@@ -98,6 +104,10 @@ the most important one in the app (see "Separation of yards").
 - Every feature area is gated by a role (`core/permissions.py`). Templates
   hide what a role cannot use, and every view re-checks — hiding is not
   enforcement.
+- A person with Users & Roles who is not an Administrator gives only access
+  that they have themselves: in a role, to a user, and when a role is
+  deleted and its members move. They do not set the password or the email
+  address of a person with more access (`core/views/users.py`).
 - Sessions expire after 7 days without a request (`SESSION_COOKIE_AGE`).
   Expiry rolls forward, so weekly users are not signed out. A session also
   ends 30 days after sign-in, however busy (`SESSION_ABSOLUTE_AGE`).
@@ -113,6 +123,10 @@ the most important one in the app (see "Separation of yards").
   (`core/uploads.py`). PDFs and photos open in the browser; Word and HEIC
   files are served as downloads (`Content-Disposition: attachment`), from
   the bucket and from a local disk.
+- An uploaded photo is opened as JPEG, PNG, WebP, HEIC or AVIF only, whatever
+  its name says, and a photo of more than 50 million pixels is refused
+  before it is decoded (`core/images.py`, `open_photo`). A JPEG between 50 and
+  100 million pixels is decoded at a smaller size.
 - With uploads in a bucket (`MEDIA_S3_BUCKET`), the bucket is private and
   every file is served through a signed link that expires after
   `MEDIA_S3_SIGNED_URL_TTL` seconds.
@@ -182,7 +196,8 @@ the most important one in the app (see "Separation of yards").
 - `DATABASE_URL` missing with `DEBUG=False` stops the boot. There is no
   silent SQLite fallback that would accept data and lose it on redeploy.
 - Upload limits: 5 MB per photo or document (`validate_file_size` in
-  `core/models.py`), 10 MB for a field-boundary import, and 12 MB of
+  `core/models.py`), 10 MB, 499
+  boundaries and 20,000 points in one boundary for a field-boundary import, and 12 MB of
   form data per request, not counting files.
 - Nightly off-site backup of the database **and** the uploaded media, with
   grandfather-father-son retention (`core/backup/`). Off until

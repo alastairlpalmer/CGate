@@ -169,11 +169,15 @@ class PopupFormMixin:
         if self.in_popup and self.popup_add_another and 'save_and_add' in self.request.POST:
             # Saved: hand back a clean form in the same sheet. The messages
             # the view queued show together on the final refresh.
+            # The view makes it as it made the first form (get_form).
             self.object = None
-            kwargs = self.get_form_kwargs()
-            kwargs.pop('data', None)
-            kwargs.pop('files', None)
-            fresh = self.get_form_class()(**kwargs)
+
+            def empty(**kwargs):
+                kwargs.pop('data', None)
+                kwargs.pop('files', None)
+                return self.get_form_class()(**kwargs)
+
+            fresh = self.get_form(empty)
             return self.render_to_response(
                 self.get_context_data(form=fresh, popup_saved_note='Saved. Add another below.')
             )

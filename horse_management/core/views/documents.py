@@ -9,7 +9,7 @@ from django.views.decorators.http import require_POST
 
 from django.contrib.auth.decorators import login_required
 
-from core.permissions import LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, deny, feature_required, has_feature_access
+from core.permissions import LEVEL_FULL, LEVEL_VIEW, deny, has_feature_access
 
 from ..forms import DocumentForm
 from ._popup import is_popup_request, popup_saved_response

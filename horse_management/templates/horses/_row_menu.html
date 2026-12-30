@@ -12,6 +12,7 @@ the list to go back to.
     <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak
          role="menu" aria-label="More actions"
          @keydown="onPanelKey($event)" @click="close(false)">
+        {% if feature_access.horses.full %}
         {# On a phone the row has room for one button, so Move is here too. #}
         <a href="#" data-row-href="{% url 'horse_move' 0 %}" data-row-get="{% url 'horse_move' 0 %}" data-row-title="Move {name}"
            hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
@@ -25,7 +26,6 @@ the list to go back to.
             <svg aria-hidden="true"><use href="#i-pencil"/></svg>
             Edit
         </a>
-        {% if feature_access.horses.full %}
         <a href="#" data-row-href="{% url 'horse_photo_add' 0 %}" data-row-get="{% url 'horse_photo_add' 0 %}" data-row-title="Add photos for {name}"
            hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
            data-popup-title="" role="menuitem" class="more-menu-item">

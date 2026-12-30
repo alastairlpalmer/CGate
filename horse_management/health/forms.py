@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from billing.forms import ServicePickerMixin
 from core.forms import GroupMoveForm, MultipleFileField
-from core.models import Horse
+from core.models import Horse, HorsePhoto
 from core.widgets import MoneyInput
 from pedigree.widgets import stallion_input
 from .models import (
@@ -22,6 +22,7 @@ from .models import (
     FarrierVisit,
     HorseMeasurement,
     MedicalCondition,
+    Treatment,
     Vaccination,
     VaccinationType,
     VetVisit,
@@ -163,16 +164,17 @@ class VaccinationForm(ServicePickerMixin, OptionalCostMixin, ActiveHorseFormMixi
         self.fields = fields
         # Allow blank so model.save() can auto-calculate from vaccination_type interval
         self.fields['next_due_date'].required = False
-        # Filter vet dropdown to active vets only
+        # Active vets, and the vet that this record has: without that one, an
+        # edit of anything else took the vet off the record.
         from billing.models import ServiceProvider
-        self.fields['vet'].queryset = ServiceProvider.objects.filter(
-            provider_type='vet', is_active=True
-        )
+        vets = Q(is_active=True)
+        if self.instance.pk and self.instance.vet_id:
+            vets |= Q(pk=self.instance.vet_id)
+        self.fields['vet'].queryset = ServiceProvider.objects.filter(vets, provider_type='vet')
         self.fields['vet'].empty_label = "Select vet..."
         # Deactivated vaccination types stay out of new records but remain
         # selectable on records that already use them.
         if 'vaccination_type' in self.fields:
-            from django.db.models import Q
             keep = Q(is_active=True)
             if self.instance.pk and self.instance.vaccination_type_id:
                 keep |= Q(pk=self.instance.vaccination_type_id)
@@ -478,13 +480,21 @@ class MedicalConditionForm(ConditionKindMixin, ActiveHorseFormMixin, forms.Model
             'notes': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
         }
 
+    @transaction.atomic
     def save(self, commit=True):
         condition = super().save(commit=commit)
         if commit and condition.pk:
-            # A vet visit is joined only to a condition of its own horse
-            # (health.injury_visits). When the condition goes to another
-            # horse, the visits of the first horse leave it.
-            VetVisit.objects.filter(condition=condition).exclude(horse_id=condition.horse_id).update(condition=None)
+            # A vet visit and a treatment are joined only to a condition of
+            # their own horse (health.injury_visits, health.treatments). When
+            # the condition goes to another horse, those of the first horse
+            # leave it.
+            for model in (VetVisit, Treatment):
+                model.objects.filter(condition=condition).exclude(horse_id=condition.horse_id).update(condition=None)
+            # Its own photos go with it, as the photos of a vet visit do
+            # (health.visit_photos): they are of the correct horse. A photo
+            # in Recently Deleted also, so that it comes back to that horse.
+            HorsePhoto.all_objects.filter(condition_link__condition=condition).exclude(
+                horse_id=condition.horse_id).update(horse_id=condition.horse_id)
         return condition
 
 
@@ -1119,10 +1129,12 @@ class BreedingRecordForm(ActiveHorseFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         # The mare picker lists mares only (the model says so too, but the
-        # ActiveHorseFormMixin reset the queryset to every active horse).
-        self.fields['mare'].queryset = Horse.objects.filter(
-            is_active=True, sex=Horse.Sex.MARE,
-        ).order_by('name')
+        # ActiveHorseFormMixin reset the queryset to every active horse). A
+        # saved record keeps its mare, also after she has left.
+        mares = Q(is_active=True, sex=Horse.Sex.MARE)
+        if self.instance.pk:
+            mares |= Q(pk=self.instance.mare_id)
+        self.fields['mare'].queryset = Horse.objects.filter(mares).order_by('name')
         # The foal picker used to list every horse on the yard; a foal is
         # a colt/filly, a horse with a dam on record, or the one already
         # linked here.

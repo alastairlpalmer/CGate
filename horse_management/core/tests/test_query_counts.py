@@ -5,7 +5,7 @@ the total so reintroducing per-row queries or redundant aggregate round trips
 fails the suite. Thresholds are set with headroom above the measured count.
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.contrib.auth import get_user_model
 from django.db import connection
@@ -169,6 +169,67 @@ class QueryCountTestCase(TestCase):
         one_mare = self._dashboard_queries()
         in_foal(mares[1:])
         self.assertEqual(self._dashboard_queries(), one_mare)
+
+    def test_dashboard_timeline_queries_do_not_grow_with_the_rows(self):
+        # The Timeline reads only the columns it shows. A row that needs one
+        # more column would cost one query for each row, so each source has
+        # one row first, then six.
+        from billing.models import ExtraCharge, FeedOut, FeedType
+        from core.models import Document, Stable, StableStay
+        from health.models import VetVisit, WormEggCount, WormingTreatment
+        from invoicing.models import Invoice, Payment
+        from training.models import Lot, LotDay, WorkType
+
+        today = timezone.localdate()
+        horses = list(Horse.objects.order_by('pk'))
+        owner = Owner.objects.first()
+        place = Location.objects.first()
+        barn = Location.objects.create(name='Barn', site='Main', location_type=Location.LocationType.BARN)
+        feed, _ = FeedType.objects.get_or_create(name='Hay')
+        work, _ = WorkType.objects.get_or_create(name='Canter')
+        lot = Lot.objects.create(name='First lot', usual_work_type=work)
+
+        def add(number):
+            horse, day = horses[number], today - timedelta(days=number)
+            charge = {'horse': horse, 'owner': owner, 'date': day, 'amount': 20}
+            ExtraCharge.objects.create(charge_type='transport', description='Alone', invoiced=number % 2 == 0, **charge)
+            VetVisit.objects.create(
+                horse=horse, date=day, reason='Check', cost=20,
+                extra_charge=ExtraCharge.objects.create(charge_type='vet', description='Of a visit', **charge),
+            )
+            WormingTreatment.objects.create(horse=horse, date=day, product_name='Equest', cost=5)
+            WormEggCount.objects.create(horse=horse, date=day, count=50, cost=5)
+            Document.objects.create(horse=horse, title=f'Horse {number}', file='a.pdf')
+            Document.objects.create(owner=owner, title=f'Owner {number}', file='b.pdf')
+            FeedOut.objects.create(location=place, date=day, feed_type=feed, quantity='1')
+            LotDay.objects.create(
+                lot=lot, date=day, work_type=work, status=LotDay.Status.DONE, confirmed_at=timezone.now())
+            stable = Stable.objects.create(location=barn, label=str(number), position=number)
+            StableStay.objects.create(horse=horse, stable=stable, start_date=day)
+            invoice = Invoice.objects.create(
+                owner=owner, invoice_number=f'INV{number}', period_start=day, period_end=day, total=20,
+                status=Invoice.Status.SENT, sent_at=timezone.now() - timedelta(days=number),
+            )
+            Payment.objects.create(invoice=invoice, date=day, amount=1)
+
+        def queries():
+            with CaptureQueriesContext(connection) as ctx:
+                response = self.client.get(reverse('dashboard_activity'))
+            self.assertEqual(response.status_code, 200)
+            self.assertContains(response, 'Transport charge')
+            # The charge of the vet visit is part of the row of the visit.
+            self.assertNotContains(response, 'Veterinary charge')
+            return len(ctx.captured_queries)
+
+        add(0)
+        queries()  # makes the person's settings
+        one_row = queries()
+        for number in range(1, 6):
+            add(number)
+        self.assertEqual(queries(), one_row)
+        # 23 with the sign-in and the settings, and 2 of the test itself
+        # (a savepoint around the session).
+        self.assertLessEqual(one_row, 25)
 
     def test_finances_query_count(self):
         # Measured 9 (revenue, costs union, placements, capacity, two

@@ -248,5 +248,4 @@ def build(payload, usage_by_location, *, window, today, colours,
         ),
         'rows': rows,
         'ticks': month_ticks(start, until),
-        'has_days': until >= start,
     }
