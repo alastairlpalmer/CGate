@@ -112,7 +112,12 @@
             close: function (force, fromHistory) {
                 if (!this.open) { return; }
                 var self = this;
-                if (this.dirty && !force) {
+                // A save failed: js/drafts.js keeps the entries and offers
+                // them on the page, so there is nothing to discard.
+                var failed = popupBody() && popupBody().querySelector('[data-save-error="kept"]');
+                var kept = !force && failed && window.Yardway.keepEntries &&
+                    window.Yardway.keepEntries(popupBody().querySelector('form'), failed.hasAttribute('data-not-sent'));
+                if (this.dirty && !force && !kept) {
                     Alpine.store('confirm').ask({ text: 'Discard your changes?', label: 'Discard', danger: true })
                         .then(function (ok) {
                             if (ok) {
@@ -140,6 +145,12 @@
                 if (!fromHistory && history.state && history.state.yardwayPopup) {
                     popping = true;
                     history.back();
+                }
+                // Did the save arrive? Show the page as it is now.
+                if (kept) {
+                    var look = function () { refreshMain('', { quiet: true }); };
+                    if (navigator.onLine === false) { window.addEventListener('online', look, { once: true }); }
+                    else { look(); }
                 }
             }
         });
@@ -220,7 +231,7 @@
         if (tpl) { body.appendChild(tpl.content.cloneNode(true)); }
     }
 
-    function showLoadError() {
+    function showLoadError(detail) {
         var body = popupBody();
         var s = store();
         if (!body) { return; }
@@ -229,8 +240,23 @@
             ? ' <a href="' + s.href + '" class="link">Open the full page instead.</a>'
             : '';
         body.innerHTML =
-            '<div class="p-5 text-sm text-charcoal-light" role="alert">' +
+            '<div class="px-4 py-3 text-sm text-charcoal-light" role="alert">' +
             'That didn’t load. Check your signal and try again.' + link + '</div>';
+        // Ask for the same view again, in this sheet.
+        var config = detail.requestConfig;
+        if (!config || config.verb !== 'get' || !window.htmx) { return; }
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn-secondary mt-3 block';
+        button.textContent = 'Try again';
+        button.setAttribute('hx-get', detail.pathInfo ? detail.pathInfo.finalRequestPath : config.path);
+        button.setAttribute('hx-target', '#popup-body');
+        button.setAttribute('hx-select', 'unset');
+        button.setAttribute('hx-swap', 'innerHTML');
+        button.setAttribute('hx-push-url', 'false');
+        button.setAttribute('data-popup-title', s ? s.title : '');
+        body.firstChild.appendChild(button);
+        window.htmx.process(button);
     }
 
     // A save that failed. The form stays, with what the person typed, and
@@ -238,17 +264,26 @@
     // didn't load", and a record typed in a field with no signal was lost
     // (docs/MOBILE_APP_PLAN.md, item A3). Save stays active: base.html
     // frees the button when the request ends.
-    function showSaveError(kind, status) {
+    function showSaveError(kind, status, notSent) {
         var body = popupBody();
         if (!body) { return; }
         body.classList.remove('popup-busy');
         var old = body.querySelector('[data-save-error]');
         if (old) { old.remove(); }
         var text;
-        if (kind === 'htmx:sendError') {
-            text = 'No signal. The record may not be saved. Your entries are still here. Close this and check before you save it again.';
-        } else if (kind === 'htmx:timeout') {
-            text = 'No answer from the server. The record may be saved. Close this and check before you save it again.';
+        var form = body.querySelector('form');
+        var kept = false;
+        if (notSent) {
+            kept = true;
+            text = 'Not saved. There is no signal. Your entries are still here. Save again when the signal is back.';
+        } else if (kind === 'htmx:sendError' || kind === 'htmx:timeout') {
+            // The save can have arrived: a second one can make the record
+            // two times. js/drafts.js keeps the entries when this closes.
+            kept = !!(window.Yardway.canKeepEntries && window.Yardway.canKeepEntries(form));
+            text = (kind === 'htmx:timeout' ? 'No answer from the server. ' : 'The signal stopped. ') +
+                'We do not know if this is saved. ' + (kept
+                    ? 'Close this form and look at the page. We keep your entries, so you can open the form again.'
+                    : 'Your entries are still here. Check before you save it again.');
         } else if (status === 403) {
             text = 'Not saved. Your role does not have access to do this.';
         } else if (status === 413) {
@@ -259,7 +294,8 @@
         var box = document.createElement('div');
         box.className = 'alert-error popup-save-error';
         box.setAttribute('role', 'alert');
-        box.setAttribute('data-save-error', '');
+        box.setAttribute('data-save-error', kept ? 'kept' : '');
+        if (notSent) { box.setAttribute('data-not-sent', ''); }
         box.setAttribute('tabindex', '-1');
         box.textContent = text;
         body.insertBefore(box, body.firstChild);
@@ -408,10 +444,11 @@
             var verb = e.detail.requestConfig && e.detail.requestConfig.verb;
             var body = popupBody();
             if (verb && verb !== 'get' && body && body.querySelector('form')) {
-                showSaveError(name, e.detail.xhr ? e.detail.xhr.status : 0);
+                showSaveError(name, e.detail.xhr ? e.detail.xhr.status : 0,
+                    name === 'htmx:sendError' && !!(e.detail.xhr && e.detail.xhr.noSignal));
                 return;
             }
-            showLoadError();
+            showLoadError(e.detail);
         });
     });
     // The next try starts: the old reason goes.

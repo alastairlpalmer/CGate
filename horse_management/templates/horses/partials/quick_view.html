@@ -77,7 +77,7 @@ sheet closes itself once the new page has landed.
         </div>
     </dl>
 
-    {% if feature_access.horses.full or feature_access.health.full %}
+    {% if feature_access.add_to_horse or feature_access.health.full %}
     <!-- Quick actions -->
     {% comment %}One row of tiles, the same as the row below the name on the
     horse page. Four buttons with the name next to the icon did not go on one
@@ -106,6 +106,8 @@ sheet closes itself once the new page has landed.
                 <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-pencil"/></svg></span>
                 <span class="qa-tile-label">Edit</span>
             </a>
+            {% endif %}
+            {% if feature_access.add_to_horse %}
             <a href="{% url 'horse_photo_add' horse.pk %}" hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                data-popup-title="Add photos for {{ horse.name }}" class="qa-tile">
                 <span class="qa-tile-icon"><svg aria-hidden="true"><use href="#i-camera"/></svg></span>

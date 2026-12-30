@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from core.permissions import feature_required
+from core.permissions import add_to_horse_required, can_delete_from_horse, deny
 
 from ..models import Horse, HorseNote
 
@@ -16,7 +16,7 @@ def _back(horse_pk):
     return redirect(reverse('horse_detail', args=[horse_pk]) + '#diary')
 
 
-@feature_required('horses')
+@add_to_horse_required
 @require_POST
 def horse_note_add(request, pk):
     horse = get_object_or_404(Horse, pk=pk)
@@ -31,11 +31,13 @@ def horse_note_add(request, pk):
     return _back(horse.pk)
 
 
-@feature_required('horses')
+@add_to_horse_required
 @require_POST
 def horse_note_delete(request, pk):
     """Delete one note. The history table keeps it."""
     note = get_object_or_404(HorseNote, pk=pk)
+    if not can_delete_from_horse(request.user, note.created_by_id):
+        return deny(request)
     horse = note.horse
     note.delete()
     messages.success(request, f'Note for {horse.name} deleted.')

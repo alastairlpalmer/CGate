@@ -11,7 +11,7 @@ from django.urls import reverse
 from core.images import normalise_photo
 from core.models import Document, Horse, HorsePhoto
 from core.photos import check_upload
-from core.roles_testutils import make_admin, make_viewer
+from core.roles_testutils import make_admin, make_user_with_access, make_viewer
 
 TEMP_MEDIA = tempfile.mkdtemp(prefix='cgate-photo-tests-')
 # PhotoDeleteTests checks that files stay on disk after a delete, so it
@@ -322,3 +322,33 @@ class PhotoGatingTests(TestCase):
         resp = self.client.get(reverse('horse_detail', args=[self.horse.pk]))
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, 'horse_photos/')
+
+    def test_yard_staff_add_photos_and_delete_only_their_own(self):
+        groom = make_user_with_access('groom', horses='view', horse_notes='full', dashboard='full')
+        theirs = HorsePhoto.objects.create(horse=self.horse, image=_photo())
+        self.client.force_login(groom)
+        url = reverse('horse_photo_add', args=[self.horse.pk])
+        page = self.client.get(url)
+        self.assertNotContains(page, 'name="set_profile"')
+        self.assertNotContains(page, 'value="passport"')
+
+        # "Profile picture" sent by hand changes nothing on the horse.
+        self.client.post(url, {'category': 'condition', 'images': _photo(), 'set_profile': 'on'})
+        mine = HorsePhoto.objects.get(uploaded_by=groom)
+        self.horse.refresh_from_db()
+        self.assertFalse(self.horse.photo)
+        # A passport is a document of the horse: refused.
+        self.client.post(url, {'category': 'passport', 'images': _photo()})
+        self.assertFalse(Document.objects.exists())
+        self.assertEqual(HorsePhoto.objects.count(), 2)
+
+        page = self.client.get(reverse('horse_detail', args=[self.horse.pk]))
+        self.assertContains(page, reverse('horse_photo_delete', args=[mine.pk]))
+        self.assertNotContains(page, reverse('horse_photo_delete', args=[theirs.pk]))
+        self.assertNotContains(page, reverse('horse_photo_set_profile', args=[mine.pk]))
+        for name in ('horse_photo_delete', 'horse_photo_set_profile'):
+            self.assertEqual(self.client.post(reverse(name, args=[theirs.pk])).status_code, 403)
+        self.client.post(reverse('horse_photo_delete', args=[mine.pk]))
+        self.assertEqual(list(HorsePhoto.objects.all()), [theirs])
+        self.client.post(reverse('horse_photo_restore', args=[mine.pk]))
+        self.assertEqual(HorsePhoto.objects.count(), 2)

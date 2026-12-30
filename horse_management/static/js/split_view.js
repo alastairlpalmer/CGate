@@ -314,6 +314,45 @@
         }).catch(function () { /* said by js/connection.js */ });
     }
 
+    /**
+     * The preview did not load (called by js/connection.js). Say so in the
+     * preview, in place of an empty panel or of the record before, with Try
+     * again. Returns false when `target` is not the preview of this page.
+     */
+    function previewFailed(target, message) {
+        var body = body_();
+        if (!body || target !== body || !state.pk) { return false; }
+        var note = document.createElement('div');
+        note.className = 'p-4 text-sm text-charcoal flex flex-wrap items-center gap-3';
+        note.setAttribute('role', 'alert');
+        note.setAttribute('data-preview-failed', '');
+        var text = document.createElement('span');
+        text.textContent = message.text;
+        note.appendChild(text);
+        if (message.retry) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-secondary';
+            button.textContent = 'Try again';
+            button.addEventListener('click', tryAgain);
+            note.appendChild(button);
+        }
+        body.innerHTML = '';
+        body.appendChild(note);
+        return true;
+    }
+    function tryAgain() {
+        var panel = pane();
+        if (panel && state.pk) { load(panel); }
+    }
+    // The signal is back: load it with no tap.
+    window.addEventListener('online', function () {
+        var body = body_();
+        if (body && body.querySelector('[data-preview-failed]')) { tryAgain(); }
+    });
+    window.Yardway = window.Yardway || {};
+    window.Yardway.previewFailed = previewFailed;
+
     function open(pk, opts) {
         var container = root_();
         var panel = pane();

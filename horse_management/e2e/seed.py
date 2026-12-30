@@ -17,6 +17,7 @@ that one test does not change what another test counts:
 | 14, 15 | visit_vaccinations |
 | 16, 17 | worming_egg_count |
 | 18 to 21 | visit_photos |
+| 24, 25 | weak_signal (the role Yard staff adds a note, a photo and two injuries to each) |
 | 30, 31 | departure (it sets their expected departure to today, then they leave) |
 | the first mare | record_tiles (it reads the tiles and records nothing) |
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
@@ -57,6 +58,12 @@ for name, health, horses in (('healthview', 'view', 'view'), ('nohealth', 'hidde
     user.set_password('QaPass12345!')
     user.save()
     assign_role(user, role)
+
+# weak_signal: a person with the starter role for the yard.
+yardhand, _ = User.objects.get_or_create(username='yardhand', defaults={'email': 'yardhand@example.com'})
+yardhand.set_password('QaPass12345!')
+yardhand.save()
+assign_role(yardhand, Role.objects.get(name='Yard staff'))
 
 # A lot with three horses, for the Training part of an injury.
 canter, _ = WorkType.objects.get_or_create(name='Canter', defaults={'kind': 'ridden', 'effort': 2})

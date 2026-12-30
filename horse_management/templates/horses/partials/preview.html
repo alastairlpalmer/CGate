@@ -63,7 +63,7 @@ sheet (static/js/popup.js).
     {% with coat=horse.color|coat_colour %}
     <div class="preview-hero is-empty" style="background:{{ coat.0 }};color:{{ coat.1 }}" title="{{ horse.get_color_display }}">
         <svg class="w-20 h-20 opacity-90" aria-hidden="true"><use href="#i-horse"/></svg>
-        {% if feature_access.horses.full %}
+        {% if feature_access.add_to_horse %}
         <a href="{% url 'horse_photo_add' horse.pk %}" class="btn-secondary preview-hero-add"
            hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
            data-popup-title="Add photos for {{ horse.name }}">Add photo</a>
@@ -83,7 +83,7 @@ sheet (static/js/popup.js).
                 {% if not gallery %}
                 {# No photo: the small picture, here. The large empty block is for the side pane only. A tap adds a photo. #}
                 <span class="shrink-0{% if not in_popup %} lg:hidden{% endif %}" data-testid="preview-avatar">
-                    {% if feature_access.horses.full %}
+                    {% if feature_access.add_to_horse %}
                     <a href="{% url 'horse_photo_add' horse.pk %}" class="block rounded-full"
                        hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                        data-popup-title="Add photos for {{ horse.name }}" aria-label="Add a photo of {{ horse.name }}">{% include 'horses/_horse_avatar.html' with horse=horse size='md' %}</a>
