@@ -254,11 +254,19 @@ class _Context:
             key=key or f'{kind}-{horse.pk}',
         )
 
-    def record_action(self, url_name, horse, label, popup_title, primary=False):
-        """The pop-up quick action shared by the health kinds."""
+    def record_action(self, url_name, horse, label, popup_title, primary=False, vaccination_type=None):
+        """The pop-up quick action shared by the health kinds.
+
+        ``vaccination_type``: the pk of the type that is due. The form then
+        starts with it. Without it the form starts at flu, and a save
+        leaves the vaccination that is due on the list.
+        """
+        query = f'?horse={horse.pk}'
+        if vaccination_type:
+            query += f'&vaccination_type={vaccination_type}'
         return Action(
             label=label,
-            url=reverse(url_name) + f'?horse={horse.pk}',
+            url=reverse(url_name) + query,
             popup_title=f'{popup_title} for {horse.name}',
             style='primary' if primary else 'ghost',
         )
@@ -301,7 +309,7 @@ def _vaccinations(ctx):
         if full:
             actions.append(ctx.record_action(
                 'vaccination_create', vax.horse, 'Record vaccination', 'Record vaccination',
-                primary=deadline < ctx.today,
+                primary=deadline < ctx.today, vaccination_type=vax.vaccination_type_id,
             ))
         items.append(ctx.horse_item(
             'vaccination', vax.horse, due=due,
@@ -488,7 +496,7 @@ def _breeding(ctx):
     covering) is the one the reminder email uses, so the page and the inbox
     agree with what the owner was told.
     """
-    from health.models import BreedingRecord
+    from health.models import BreedingRecord, VaccinationType
 
     records = list(BreedingRecord.objects.filter(
         status__in=BreedingRecord.ACTIVE_STATUSES, mare__is_active=True,
@@ -496,7 +504,10 @@ def _breeding(ctx):
     health_full = ctx.can('health', LEVEL_FULL)
     breeding_full = ctx.can('breeding', LEVEL_FULL)
     include_ehv = ctx.can('health')
-    ehv_given = None  # read once for every mare, when the first dose is due
+    # Read once for every mare, when the first dose is due: the doses that
+    # were given, and the type to record (BreedingRecord.ehv_dates_given
+    # counts a type with EHV in its name).
+    ehv_given = ehv_type = None
     items = []
     for record in records:
         mare = record.mare
@@ -531,6 +542,9 @@ def _breeding(ctx):
                     if done is None:
                         if ehv_given is None:
                             ehv_given = BreedingRecord.ehv_dates_given(records)
+                            ehv_type = VaccinationType.objects.filter(
+                                name__icontains='EHV', is_active=True,
+                            ).order_by('pk').values_list('pk', flat=True).first()
                         done = record.ehv_months_done(ehv_given.get(record.mare_id, ()))
                     if month in done:
                         continue
@@ -538,7 +552,7 @@ def _breeding(ctx):
                     if health_full:
                         actions.append(ctx.record_action(
                             'vaccination_create', mare, 'Record vaccination', 'Record EHV vaccination',
-                            primary=due < ctx.today,
+                            primary=due < ctx.today, vaccination_type=ehv_type,
                         ))
                     items.append(ctx.horse_item(
                         'ehv', mare, due=due,

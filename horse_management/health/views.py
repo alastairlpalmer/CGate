@@ -93,6 +93,7 @@ from .visit_photos import (
     when_the_visit_changed as photos_when_the_visit_changed,
     with_photos,
 )
+from .visit_vaccinations import name_with_due
 from core.templatetags.ui_extras import gbp
 
 
@@ -1129,6 +1130,10 @@ class VaccinationCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordS
         horse_id = self.request.GET.get('horse')
         if horse_id:
             initial['horse'] = horse_id
+        # "Record vaccination" on a vaccination that is due names its type.
+        type_id = self.request.GET.get('vaccination_type', '')
+        if type_id.isdecimal() and VaccinationType.objects.filter(pk=type_id, is_active=True).exists():
+            initial['vaccination_type'] = type_id
         initial['date_given'] = timezone.localdate()
         return initial
 
@@ -1138,7 +1143,9 @@ class VaccinationCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordS
             self.request, form.instance,
             sync_record_charge(form.instance),
         )
-        messages.success(self.request, "Vaccination record added successfully.")
+        messages.success(
+            self.request,
+            f"Vaccination recorded for {form.instance.horse.name}: {name_with_due(form.instance)}.")
         return response
 
 

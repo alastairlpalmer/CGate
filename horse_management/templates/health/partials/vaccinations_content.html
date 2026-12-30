@@ -85,7 +85,7 @@
                 <a href="{% url 'vaccination_update' vax.pk %}" hx-get="{% url 'vaccination_update' vax.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit vaccination" class="btn-icon" title="Edit" aria-label="Edit vaccination">
                     <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
                 </a>
-                <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination for {{ vax.horse.name }}" class="btn-icon" title="Record vaccination" aria-label="Record vaccination for {{ vax.horse.name }}">
+                <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination for {{ vax.horse.name }}" class="btn-icon" title="Record vaccination" aria-label="Record vaccination for {{ vax.horse.name }}">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                 </a>
             </div>
@@ -137,7 +137,7 @@
                     <td>
                         <div class="flex items-center gap-1">
                             <a href="{% url 'vaccination_update' vax.pk %}" hx-get="{% url 'vaccination_update' vax.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit vaccination" class="btn-ghost btn-xs">Edit</a>
-                            <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination for {{ vax.horse.name }}" class="btn-ghost btn-xs">Record vaccination</a>
+                            <a href="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}&next={{ request.get_full_path|urlencode }}" hx-get="{% url 'vaccination_create' %}?horse={{ vax.horse.pk }}&vaccination_type={{ vax.vaccination_type_id }}&next={{ request.get_full_path|urlencode }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Record vaccination for {{ vax.horse.name }}" class="btn-ghost btn-xs">Record vaccination</a>
                         </div>
                     </td>
                 </tr>
