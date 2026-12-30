@@ -332,7 +332,7 @@ How the horse trots up goes in the notes, as text. Video is not in the plan.
 | The Photos card | The photos of an injury are in it, with the label Injury. For a role that can see Health, the viewer names the injury. |
 | The horse preview | Shows no photo with the category Injury. |
 
-- To see the pop-out needs View on Health. For a role with no access to Health, the name of the injury is not a link.
+- To see the pop-out needs View on Health. A role with no access to Health does not see the injury on the horse page (since 30 Dec 2026).
 - Escape closes the photo viewer only, when the viewer is open over the pop-up sheet. Before, it closed both.
 - The full-page injury form now sends a usual form. Before, it sent the pop-up request also on the full page.
 - Screens: `docs/training-redesign/injury-photos-form-phone.png`, `injury-photos-popout-phone.png`, `injury-photos-add-phone.png`.

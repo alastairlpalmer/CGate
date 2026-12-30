@@ -1484,12 +1484,15 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['placements'] = horse.placements.select_related(
             'owner', 'location', 'rate_type'
         ).all()[:10]
+        # A role with no access to Health sees no health record on this page:
+        # not in a card, and not in the Timeline.
+        can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
         context['vaccinations'] = horse.vaccinations.select_related(
             'vaccination_type'
-        ).all()[:10]
+        ).all()[:10] if can_health else []
         context['farrier_visits'] = horse.farrier_visits.select_related(
             'service_provider'
-        ).all()[:10]
+        ).all()[:10] if can_health else []
         # Charges card (UX review B7): the latest few, for roles that see money.
         if has_feature_access(self.request.user, 'charges', LEVEL_VIEW):
             context['extra_charges'] = list(
@@ -1502,7 +1505,6 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['photos'] = list(
             horse.photos.select_related(
                 'condition_link__condition', 'visit_link__visit', 'uploaded_by')[:12])
-        can_health = has_feature_access(self.request.user, 'health', LEVEL_VIEW)
         for photo in context['photos']:
             link = getattr(photo, 'condition_link', None)
             photo.injury_name = link.condition.name if link and can_health else ''
@@ -1531,8 +1533,9 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['pedigree'] = diagram_context(record_for_page(horse), page_horse=horse)
         # New sections
         # Each dose with its egg count, and each count with its doses (plan 9.12).
-        context['worming_treatments'] = horse.worming_treatments.select_related('egg_count').all()[:10]
-        context['egg_counts'] = horse.worm_egg_counts.prefetch_related('treatments').all()[:10]
+        context['worming_treatments'] = horse.worming_treatments.select_related('egg_count').all()[:10] if can_health else []
+        context['egg_counts'] = (
+            horse.worm_egg_counts.prefetch_related('treatments').all()[:10] if can_health else [])
         # Open conditions first; resolved ones fold away (UX review B6).
         # photo_count: an injury with photos says how many (plan 9.7). A
         # deleted photo does not count. The photos of the vet visits of the
@@ -1544,7 +1547,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             visit_photo_count=Count(
                 'vet_visits__photo_links', distinct=True,
                 filter=Q(vet_visits__photo_links__photo__deleted_at__isnull=True)),
-        ))
+        )) if can_health else []
         # The photos of its treatments count also (docs/INJURY_CARE_PLAN.md,
         # 2.2): one more query, not a third join on the one above.
         from health.models import TreatmentPhoto
@@ -1560,7 +1563,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['resolved_conditions'] = [c for c in conditions if c.status == 'resolved']
         # The updates of an injury (docs/INJURY_CARE_PLAN.md, 2.1): its
         # photos by day, and the care that the yard gave. Each one is a row
-        # of the Timeline. A role with no access to Health sees none.
+        # of the Timeline.
         from health.injury_photos import timeline_photo_days
         from health.treatments import with_photos as treatments_with_photos
         if can_health:
@@ -1573,7 +1576,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['vet_visits'] = with_photos(
             horse.vet_visits.select_related('vet', 'condition')
             .prefetch_related('vaccinations__vaccination_type').all()[:10]
-        )
+        ) if can_health else []
         # Breeding (mare only) — single query, filter active in Python. A
         # role without Breeding access sees none of it, timeline included.
         can_breeding = has_feature_access(self.request.user, 'breeding', LEVEL_VIEW)
@@ -1615,7 +1618,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         # Weight and condition (health/measurements.py): only once there is
         # one; the Record card's Weight tile adds the first.
         context['measurements'] = None
-        if has_feature_access(self.request.user, 'health', LEVEL_VIEW):
+        if can_health:
             from health.measurements import summary
             context['measurements'] = summary(horse)
 
@@ -1661,7 +1664,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
             egg_counts=context['egg_counts'],
             vet_visits=context['vet_visits'],
             breeding_records=context.get('breeding_records', []),
-            farrier_notes=list(horse.farrier_notes.select_related('provider')[:20]),
+            farrier_notes=list(horse.farrier_notes.select_related('provider')[:20]) if can_health else [],
             stable_stays=_stable_stays(horse, 20),
             activities=activities,
             conditions=conditions,
@@ -2137,8 +2140,9 @@ def horse_quick_view(request, pk):
     })
 
 
-def horse_credential_rows(horse):
+def horse_credential_rows(horse, health=True):
     """The Credentials block: identity papers, then what is next due.
+    ``health=False``: the identity papers only, for a role with no Health.
 
     Vaccination rows are read from the horse's own records rather than a
     fixed Flu/Tetanus pair, so a yard running its own programme gets its
@@ -2171,6 +2175,8 @@ def horse_credential_rows(horse):
     ]
     if horse.ueln:
         rows.append({'label': 'UELN', 'value': horse.ueln_display, 'tone': 'plain'})
+    if not health:
+        return rows
 
     for vaccination in current_vaccinations(
         horse.vaccinations.select_related('vaccination_type')
@@ -2253,11 +2259,13 @@ def horse_preview(request, pk):
     placements = list(
         horse.placements.select_related('owner', 'location', 'rate_type')[:8]
     )
-    vaccinations = list(horse.vaccinations.select_related('vaccination_type')[:8])
-    farrier_visits = list(horse.farrier_visits.select_related('service_provider')[:8])
-    worming_treatments = list(horse.worming_treatments.all()[:8])
-    egg_counts = list(horse.worm_egg_counts.all()[:8])
-    vet_visits = list(horse.vet_visits.select_related('vet')[:8])
+    # A role with no access to Health sees no health record here.
+    can_health = has_feature_access(request.user, 'health', LEVEL_VIEW)
+    vaccinations = list(horse.vaccinations.select_related('vaccination_type')[:8]) if can_health else []
+    farrier_visits = list(horse.farrier_visits.select_related('service_provider')[:8]) if can_health else []
+    worming_treatments = list(horse.worming_treatments.all()[:8]) if can_health else []
+    egg_counts = list(horse.worm_egg_counts.all()[:8]) if can_health else []
+    vet_visits = list(horse.vet_visits.select_related('vet')[:8]) if can_health else []
     breeding_records = (
         list(horse.breeding_records.all()[:8])
         if horse.is_mare and has_feature_access(request.user, 'breeding', LEVEL_VIEW) else []
@@ -2271,13 +2279,13 @@ def horse_preview(request, pk):
         egg_counts=egg_counts,
         vet_visits=vet_visits,
         breeding_records=breeding_records,
-        farrier_notes=list(horse.farrier_notes.select_related('provider')[:8]),
+        farrier_notes=list(horse.farrier_notes.select_related('provider')[:8]) if can_health else [],
         stable_stays=_stable_stays(horse, 8),
         # 5, not 8: daily training must not push the vaccinations out of 12.
         activities=training_horse.timeline_activities(request.user, horse, 5),
     )
 
-    credential_rows = horse_credential_rows(horse)
+    credential_rows = horse_credential_rows(horse, health=can_health)
     # Where Depart goes back to. In the pop-up the page under the sheet (the
     # field or barn the horse was opened from), not this partial's own URL.
     # current_url_abs_path is None when that page is on another host.
