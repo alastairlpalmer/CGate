@@ -3,7 +3,7 @@ Authentication backends: email address, username or mobile number with a
 password, and Google sign-in.
 """
 
-from django.contrib.auth import get_user_model
+from django.contrib.auth import BACKEND_SESSION_KEY, get_user_model
 from django.contrib.auth.backends import BaseBackend, ModelBackend
 
 from .sign_in_name import accounts_named
@@ -68,6 +68,16 @@ class AppleBackend(GoogleBackend):
     """
 
 
+FARRIER_QR_BACKEND = 'core.auth_backends.FarrierQRBackend'
+
+
+def signed_in_by_farrier_qr(request) -> bool:
+    """True when this session signed in from a yard's farrier QR code, so
+    with no password. ``login()`` writes the backend into the session."""
+    session = getattr(request, 'session', None)
+    return session is not None and session.get(BACKEND_SESSION_KEY) == FARRIER_QR_BACKEND
+
+
 class FarrierQRBackend(BaseBackend):
     """The backend named on a session that signed in from the yard's QR
     code by picking a farrier's name (health/farrier_views.who).
@@ -79,6 +89,9 @@ class FarrierQRBackend(BaseBackend):
     only while they are still a farrier-only login with a linked, active
     provider: such a session can never reach a staff page, even if the
     user's role is changed afterwards.
+
+    The session works in the yard of the QR code only
+    (organisations.middleware.organisation_id_for_request).
     """
 
     def authenticate(self, request, **credentials):
