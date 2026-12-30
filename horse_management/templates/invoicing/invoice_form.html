@@ -47,6 +47,7 @@
                         {% if form.due_date.errors %}
                           <p id="{{ form.due_date.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.due_date.errors.0 }}</p>
                         {% endif %}
+                        {% if form.due_from_sending %}<p class="mt-1 text-xs text-sage">Leave this empty to count the days from the day you send the invoice.</p>{% endif %}
                     </div>
                 </div>
 

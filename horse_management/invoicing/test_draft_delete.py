@@ -201,7 +201,7 @@ class BulkDeleteTests(DraftDeleteTestCase):
 
 class StatusLabelTests(DraftDeleteTestCase):
     """A draft past its due date was never sent: "Draft" with a "Not sent ·
-    due date passed" warning, not "Overdue"."""
+    late" warning, not "Overdue"."""
 
     def test_past_due_draft(self):
         self.draft.due_date = date(2020, 1, 1)
@@ -227,5 +227,5 @@ class StatusLabelTests(DraftDeleteTestCase):
     def test_list_shows_draft_past_due(self):
         Invoice.objects.filter(pk=self.draft.pk).update(due_date=date(2020, 1, 1))
         response = self.client.get(reverse("invoice_list"))
-        self.assertContains(response, "Not sent · due date passed")
+        self.assertContains(response, "Not sent · late")
         self.assertNotContains(response, "Draft (past due)")

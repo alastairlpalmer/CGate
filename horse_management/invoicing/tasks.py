@@ -141,6 +141,10 @@ def send_invoice_email_task(self, invoice_pk, already_sent=False):
         )
         return 'failed'
 
+    # The email and its PDF print the date that mark_as_sent will keep. Not
+    # saved here: a send that fails leaves the draft as it was.
+    invoice.due_date = invoice.due_date_if_sent_today()
+
     # The SMTP round-trip happens outside the row lock.
     try:
         sent = send_invoice_email(invoice)

@@ -264,6 +264,8 @@ class OutstandingKpiTests(TestCase):
     def test_dashboard_outstanding_shows_balance(self):
         staff = make_admin()
         invoice = _invoice()
+        # The days to pay start when it is sent, so this date makes it late.
+        invoice.due_date = date(2026, 7, 1)
         invoice.mark_as_sent()
         Payment.objects.create(
             invoice=invoice, date=date(2026, 7, 1), amount=Decimal("50.00")

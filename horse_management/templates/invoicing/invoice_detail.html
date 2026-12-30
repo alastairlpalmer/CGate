@@ -176,7 +176,7 @@
                             <span class="{{ invoice.status_badge_class }}">
                                 {{ invoice.status_label }}
                             </span>
-                            {% if invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · due date passed</span>{% endif %}
+                            {% if invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · late</span>{% endif %}
                         </dd>
                     </div>
                     {% if invoice.horse %}
@@ -200,7 +200,7 @@
                     <div>
                         <dt class="dt-label">Due Date</dt>
                         <dd class="mt-1 text-sm {% if invoice.is_overdue and invoice.status != 'paid' %}text-error-red font-medium{% else %}text-charcoal{% endif %}">
-                            {{ invoice.due_date|date:"j M Y" }}
+                            {{ invoice.due_label }}
                         </dd>
                     </div>
                     <div>

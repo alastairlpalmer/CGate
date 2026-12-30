@@ -261,7 +261,7 @@ def invoice_to_xero_rows(invoice, account_code='200'):
         row['*InvoiceNumber'] = invoice.invoice_number
         row['Reference'] = invoice.accounting_reference
         row['*InvoiceDate'] = timezone.localtime(invoice.created_at).strftime('%d/%m/%Y')
-        row['*DueDate'] = invoice.due_date.strftime('%d/%m/%Y')
+        row['*DueDate'] = invoice.due_date_if_sent_today().strftime('%d/%m/%Y')
         if idx == 0:
             row['EmailAddress'] = invoice.owner.billing_email or ''
             row['POAddressLine1'] = address_lines[0]
