@@ -54,7 +54,8 @@
     /**
      * The words for a failed request.
      *
-     * `kind` is 'send' (no connection), 'timeout' or 'response' (the
+     * `kind` is 'offline' (no connection when it started, so nothing was
+     * sent), 'send' (the connection failed), 'timeout' or 'response' (the
      * server answered with an error, `status`). Returns {text, retry}:
      * retry is true when the same request can be sent again with no risk.
      * A save is never sent again by this message. After a timeout, the
@@ -62,7 +63,10 @@
      */
     function failureMessage(kind, verb, status) {
         var reading = (verb || 'get').toLowerCase() === 'get';
-        if (kind === 'send') {
+        if (kind === 'offline' && !reading) {
+            return { text: 'Not saved. There is no signal. Your entries are still here. Save again when the signal is back.', retry: false };
+        }
+        if (kind === 'send' || kind === 'offline') {
             return reading
                 ? { text: 'No signal. That did not load.', retry: true }
                 : { text: 'No signal. The record may not be saved. Your entries are still here. Check before you save it again.', retry: false };
@@ -224,6 +228,7 @@
         var spec = elt && elt.getAttribute ? elt.getAttribute('hx-trigger') : '';
         var byPerson = startedByPerson(event ? event.type : '', spec);
         var status = detail.xhr ? detail.xhr.status : 0;
+        if (kind === 'send' && detail.xhr && detail.xhr.noSignal) { kind = 'offline'; }
         if (byPerson) {
             Yardway.track('app request failed', {
                 kind: kind, status: status, verb: (config.verb || 'get').toLowerCase(),
@@ -236,6 +241,9 @@
         if (elt && elt.closest && elt.closest('[data-lazy-load]')) { return; }
         if (!byPerson) { return; }
         var message = failureMessage(kind, config.verb, status);
+        // The preview beside a list says it in its own place, with Try again
+        // (js/split_view.js). It stayed empty, or showed the horse before.
+        if (Yardway.previewFailed && Yardway.previewFailed(detail.target, message)) { return; }
         var action = null;
         if (message.retry && event && elt) {
             action = {
@@ -305,6 +313,9 @@
     var started = typeof WeakMap === 'function' ? new WeakMap() : null;
     doc.addEventListener('htmx:beforeRequest', function (e) {
         var detail = e.detail || {};
+        // With no connection at the start, nothing leaves the phone: a save
+        // that fails is then sure to be not saved.
+        if (detail.xhr) { detail.xhr.noSignal = root.navigator.onLine === false; }
         if (started && detail.xhr) { started.set(detail.xhr, Date.now()); }
     });
     doc.addEventListener('htmx:afterRequest', function (e) {

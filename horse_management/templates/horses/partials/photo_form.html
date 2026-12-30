@@ -48,6 +48,7 @@ in the batch could be saved. Behaviour lives in static/js/photo_quick_add.js.
             {% endif %}
         </div>
 
+        {% if form.set_profile %}
         <!-- Profile picture: photos go to the Photos log; this also copies
              the first one onto the horse's avatar. Passport shots become
              documents, so the option is hidden for them. -->
@@ -58,6 +59,7 @@ in the batch could be saved. Behaviour lives in static/js/photo_quick_add.js.
             </label>
             <p class="text-xs text-sage">The first photo becomes the picture shown next to {{ horse.name }}'s name. The photos still go in the Photos log.</p>
         </div>
+        {% endif %}
     </div>
 
     <!-- Footer -->

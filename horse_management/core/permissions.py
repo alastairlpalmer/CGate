@@ -120,6 +120,38 @@ def has_feature_access(user, feature, level=LEVEL_VIEW):
     return actual >= required
 
 
+def can_add_to_horse(user):
+    """May this person add a Diary note or a photo to a horse?
+
+    Full on Horses includes it. A role that only reads Horses (Yard staff)
+    needs "Add horse notes and photos".
+    """
+    return has_feature_access(user, 'horses', LEVEL_FULL) or (
+        has_feature_access(user, 'horses', LEVEL_VIEW)
+        and has_feature_access(user, 'horse_notes', LEVEL_FULL)
+    )
+
+
+def can_delete_from_horse(user, added_by_id):
+    """May this person delete a Diary note or a photo of a horse? Full on
+    Horses: each one. A role that can only add: the ones they added."""
+    return has_feature_access(user, 'horses', LEVEL_FULL) or (
+        added_by_id is not None and added_by_id == user.pk and can_add_to_horse(user)
+    )
+
+
+def add_to_horse_required(view_func):
+    """The guard of the views that add a note or a photo to a horse, and
+    delete one (which then asks ``can_delete_from_horse``)."""
+    @wraps(view_func)
+    @login_required
+    def _wrapped(request, *args, **kwargs):
+        if not can_add_to_horse(request.user):
+            return deny(request)
+        return view_func(request, *args, **kwargs)
+    return _wrapped
+
+
 def is_provider_only(user):
     """True for a visiting professional's login (the Farrier role).
 
@@ -235,6 +267,11 @@ class FeatureAccess:
 
     def __init__(self, user):
         self._user = user
+
+    @property
+    def add_to_horse(self):
+        """``feature_access.add_to_horse``: may add a note or a photo to a horse."""
+        return can_add_to_horse(self._user)
 
     def __getattr__(self, key):
         if key not in FEATURES_BY_KEY:

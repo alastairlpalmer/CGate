@@ -35,6 +35,11 @@ OFFLINE_FILES = (
     'icons/favicon-32.png',
 )
 
+# A script that a page loads only when it needs it, and it needs it with no
+# signal: the banner that gives back the entries of a save that failed
+# (static/js/drafts_offer.js).
+LATER_SCRIPTS = ('js/drafts_offer.js',)
+
 # Addresses this worker leaves alone. C-vet has its own worker, and its
 # own answer to no signal.
 SKIP_PREFIXES = ('/c-vet/',)
@@ -64,6 +69,7 @@ def shell_config():
     needed += [static_v(path) for path in OFFLINE_STYLES]
     needed += [static(path) for path in OFFLINE_FILES]
     wanted = [static_v(path) for path in head_files() if path not in OFFLINE_STYLES]
+    wanted += [static_v(path) for path in LATER_SCRIPTS]
     return {
         'version': app_version(),
         'offline': reverse('offline'),

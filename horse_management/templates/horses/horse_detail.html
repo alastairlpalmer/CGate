@@ -666,7 +666,7 @@
             </div>
             {% endif %}
 
-            {% if diary_notes or feature_access.horses.full %}
+            {% if diary_notes or feature_access.add_to_horse %}
             {% include 'horses/partials/diary_card.html' %}
             {% endif %}
 
@@ -894,7 +894,7 @@
 
             {# First in the column: recording is what the page is opened for most. #}
             <!-- Record shortcuts -->
-            {% if feature_access.health.full or feature_access.horses.full or feature_access.charges.full or feature_access.charge_requests.full or training_card.can_change %}
+            {% if feature_access.health.full or feature_access.add_to_horse or feature_access.charges.full or feature_access.charge_requests.full or training_card.can_change %}
             <div class="card hidden lg:block" id="quick-actions">
                 <div class="section-header">
                     <h2 class="section-title">Record</h2>

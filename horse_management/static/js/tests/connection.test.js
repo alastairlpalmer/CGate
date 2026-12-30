@@ -66,6 +66,13 @@ test('failureMessage: a save with no signal keeps the entries and says to check 
     assert.doesNotMatch(text, /^Not saved/);
 });
 
+test('failureMessage: a save that started with no connection is not saved: say so', () => {
+    const save = failureMessage('offline', 'post', 0);
+    assert.match(save.text, /^Not saved\. There is no signal\. Your entries are still here\./);
+    assert.equal(save.retry, false);
+    assert.deepEqual(failureMessage('offline', 'get', 0), failureMessage('send', 'get', 0));
+});
+
 test('failureMessage: after a timeout, a save may have arrived: say so', () => {
     assert.match(failureMessage('timeout', 'post', 0).text, /may be saved\. Check before you save it again\.$/);
 });

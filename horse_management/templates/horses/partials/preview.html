@@ -63,7 +63,7 @@ sheet (static/js/popup.js).
     {% with coat=horse.color|coat_colour %}
     <div class="preview-hero is-empty" style="background:{{ coat.0 }};color:{{ coat.1 }}" title="{{ horse.get_color_display }}">
         <svg class="w-20 h-20 opacity-90" aria-hidden="true"><use href="#i-horse"/></svg>
-        {% if feature_access.horses.full %}
+        {% if feature_access.add_to_horse %}
         <a href="{% url 'horse_photo_add' horse.pk %}" class="btn-secondary preview-hero-add"
            hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
            data-popup-title="Add photos for {{ horse.name }}">Add photo</a>
@@ -83,7 +83,7 @@ sheet (static/js/popup.js).
                 {% if not gallery %}
                 {# No photo: the small picture, here. The large empty block is for the side pane only. A tap adds a photo. #}
                 <span class="shrink-0{% if not in_popup %} lg:hidden{% endif %}" data-testid="preview-avatar">
-                    {% if feature_access.horses.full %}
+                    {% if feature_access.add_to_horse %}
                     <a href="{% url 'horse_photo_add' horse.pk %}" class="block rounded-full"
                        hx-get="{% url 'horse_photo_add' horse.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
                        data-popup-title="Add photos for {{ horse.name }}" aria-label="Add a photo of {{ horse.name }}">{% include 'horses/_horse_avatar.html' with horse=horse size='md' %}</a>
@@ -270,13 +270,17 @@ sheet (static/js/popup.js).
         <div class="pane-chips" role="group" aria-label="Filter the timeline">
             <button type="button" class="pane-chip" :class="filter === 'all' && 'is-active'" @click="filter = 'all'">All</button>
             <button type="button" class="pane-chip" :class="filter === 'placement' && 'is-active'" @click="filter = 'placement'">Placements</button>
+            {% if feature_access.health.view %}
             <button type="button" class="pane-chip" :class="filter === 'vaccination' && 'is-active'" @click="filter = 'vaccination'">Vaccinations</button>
             <button type="button" class="pane-chip" :class="filter === 'farrier' && 'is-active'" @click="filter = 'farrier'">Farrier</button>
             <button type="button" class="pane-chip" :class="filter === 'vet_visit' && 'is-active'" @click="filter = 'vet_visit'">Vet visits</button>
+            {% endif %}
             {% if horse.is_mare %}
             <button type="button" class="pane-chip" :class="filter === 'breeding' && 'is-active'" @click="filter = 'breeding'">Breeding</button>
             {% endif %}
+            {% if feature_access.health.view %}
             <button type="button" class="pane-chip" :class="filter === 'worming' && 'is-active'" @click="filter = 'worming'">Worming</button>
+            {% endif %}
             {% if has_training %}
             <button type="button" class="pane-chip" :class="filter === 'training' && 'is-active'" @click="filter = 'training'">Training</button>
             {% endif %}

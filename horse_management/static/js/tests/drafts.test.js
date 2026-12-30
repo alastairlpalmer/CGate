@@ -2,7 +2,7 @@
 // Keep what was typed when the sign-in ends during a save (js/drafts.js).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { collect, keepable, isPost, decide, INTERRUPT_MS, OFFER_MS } = require('../drafts.js');
+const { collect, keepable, isPost, decide, hasFiles, INTERRUPT_MS, OFFER_MS } = require('../drafts.js');
 
 const field = (name, value, type = 'text', extra = {}) => ({ name, value, type, tagName: 'INPUT', ...extra });
 
@@ -49,4 +49,9 @@ test('isPost: a box with the name "method" does not hide the method of the form'
     assert.equal(isPost(form('post', { tagName: 'SELECT', name: 'method' })), true);
     assert.equal(isPost(form('POST', 'post')), true);
     assert.equal(isPost(form(null, 'get')), false);
+});
+
+test('hasFiles: a chosen file cannot be kept, so the banner says so', () => {
+    assert.equal(hasFiles([field('name', 'Ghost'), field('images', '', 'file', { files: [] })]), false);
+    assert.equal(hasFiles([field('images', '', 'file', { files: [{}] })]), true);
 });

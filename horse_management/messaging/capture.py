@@ -29,7 +29,7 @@ from django.utils import timezone
 
 from core import audit
 from core.models import AuditEvent, Horse, HorseNote, HorsePhoto
-from core.permissions import LEVEL_FULL, has_feature_access
+from core.permissions import can_add_to_horse
 from core.photos import check_upload
 from core.ratelimit import allow
 from organisations.context import all_organisations, organisation_context
@@ -92,7 +92,7 @@ class FetchError(Exception):
 
 
 def can_add_photo(user):
-    return user.is_active and has_feature_access(user, 'horses', LEVEL_FULL)
+    return user.is_active and can_add_to_horse(user)
 
 
 def can_add_note(user):

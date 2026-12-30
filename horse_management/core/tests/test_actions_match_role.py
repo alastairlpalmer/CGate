@@ -87,7 +87,7 @@ class ActionsMatchRoleTests(TestCase):
     def test_yard_staff_get_no_link_that_is_refused(self):
         self.client.force_login(make_user_with_access(
             'groom', dashboard='full', horses='view', locations='view', health='full',
-            feed='full', charge_requests='full',
+            feed='full', charge_requests='full', horse_notes='full',
         ))
         self.assertEqual(self.refused(), [])
 

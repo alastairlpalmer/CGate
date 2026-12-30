@@ -10,7 +10,7 @@ Needs: horse, diary_notes, diary_more, feature_access.
         <h2 class="section-title">Diary</h2>
     </div>
     <div class="p-4 space-y-3">
-        {% if feature_access.horses.full %}
+        {% if feature_access.add_to_horse %}
         <form method="post" action="{% url 'horse_note_add' horse.pk %}" class="space-y-2">
             {% csrf_token %}
             <label for="diary-text" class="sr-only">A note about {{ horse.name }}</label>
@@ -27,7 +27,7 @@ Needs: horse, diary_notes, diary_more, feature_access.
                     <span class="dt-label">{{ note.created_at|date:"j M Y, H:i" }}{% if note.author %} &middot; {{ note.author }}{% endif %}</span>
                     <span class="block text-sm text-charcoal break-words">{{ note.text|linebreaksbr }}</span>
                 </div>
-                {% if feature_access.horses.full %}
+                {% if feature_access.horses.full or feature_access.add_to_horse and note.created_by_id == request.user.pk %}
                 <form method="post" action="{% url 'horse_note_delete' note.pk %}" hx-confirm="Delete this note?">
                     {% csrf_token %}
                     <button type="submit" class="link text-xs tap-pad text-error-red" aria-label="Delete the note of {{ note.created_at|date:'j M Y, H:i' }}">Delete</button>

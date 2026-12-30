@@ -119,7 +119,17 @@ class HorseTimelineTests(Base):
         response = self.client.get(reverse('horse_detail', args=[self.kestrel.pk]))
         types = [event['type'] for event in response.context['timeline_events']]
         self.assertNotIn('training_status', types)
-        self.assertIn('condition', types)                # the page already shows conditions to this role
+        # This role has no Health, so it does not see the injury also (the
+        # owner, 30 Dec 2026).
+        self.assertNotIn('condition', types)
+
+    def test_a_role_with_health_and_no_training_sees_the_injury_only(self):
+        self.injure()
+        self.client.force_login(make_user_with_access('nurse', horses='view', health='view'))
+        response = self.client.get(reverse('horse_detail', args=[self.kestrel.pk]))
+        types = [event['type'] for event in response.context['timeline_events']]
+        self.assertNotIn('training_status', types)
+        self.assertIn('condition', types)
 
     @override_settings(TRAINING_ENABLED=False)
     def test_with_training_off_the_timeline_has_no_status(self):
