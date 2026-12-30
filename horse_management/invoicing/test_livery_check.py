@@ -62,6 +62,43 @@ class LiveryCheckTests(TestCase):
         nxt = InvoiceService.create_invoice(self.owner, JULY[0], today)
         self.assertTrue(nxt.line_items.filter(charge=charge).exists())
 
+    def _late_stay_with_adjustment(self):
+        late = Horse.objects.create(name='Late')
+        Placement.objects.create(
+            horse=late, owner=self.owner, location=self.field, rate_type=self.grass,
+            start_date=date(2026, 6, 19),
+        )
+        return adjustments.add_charge(self.june.pk, late.pk)
+
+    def assertJuneBilledOnce(self):
+        new = InvoiceService.create_invoice(self.owner, *JUNE)
+        self.assertEqual(new.total, Decimal('420.00'))    # Ghost 30 days, Late 12 days
+        self.assertEqual(InvoiceService.get_unbilled_charges(self.owner, date(2099, 1, 1)), [])
+        self.assertEqual(adjustments.shortfalls(), [])
+
+    def test_a_cancelled_invoice_takes_its_unbilled_adjustment_with_it(self):
+        charge = self._late_stay_with_adjustment()
+        self.client.force_login(make_admin())
+        self.client.post(reverse('invoice_update', args=[self.june.pk]), {
+            'status': 'cancelled', 'payment_terms_days': '30', 'due_date': '2026-07-30',
+        })
+        self.june.refresh_from_db()
+        self.assertEqual(self.june.status, 'cancelled')
+        self.assertTrue(ExtraCharge.all_objects.get(pk=charge.pk).is_deleted)
+        self.assertJuneBilledOnce()
+
+    def test_a_deleted_draft_takes_its_unbilled_adjustment_with_it(self):
+        self._late_stay_with_adjustment()
+        self.client.force_login(make_admin())
+        self.client.post(reverse('invoice_delete', args=[self.june.pk]))
+        self.assertJuneBilledOnce()
+
+    def test_an_adjustment_that_is_on_an_invoice_stays(self):
+        charge = self._late_stay_with_adjustment()
+        InvoiceService.create_invoice(self.owner, JULY[0], charge.date)
+        self.june.release_extra_charges()
+        self.assertFalse(ExtraCharge.all_objects.get(pk=charge.pk).is_deleted)
+
     def test_a_back_dated_move_to_a_dearer_rate_is_found(self):
         PlacementService.move_horse(
             self.ghost, new_location=self.barn, move_date=date(2026, 6, 16), new_rate_type=self.stable,

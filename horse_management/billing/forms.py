@@ -258,6 +258,20 @@ class ExtraChargeForm(ServicePickerMixin, forms.ModelForm):
             "health record and the next due date, and bills the owner too."
         )
 
+    def save(self, commit=True):
+        if not commit:
+            return super().save(commit=False)
+        with transaction.atomic():
+            charge = super().save(commit=False)
+            if charge.pk and 'horse' in self.changed_data:
+                # The payers kept at a change of owners are the owners of
+                # the horse it was for (ChargePayer).
+                charge.payers.all().delete()
+            if {'horse', 'owner'} & set(self.changed_data):
+                charge.bill_named_owner()
+            charge.save()
+        return charge
+
     def clean_receipt_image(self):
         return heic_to_jpeg(self.cleaned_data.get('receipt_image'))
 
@@ -356,6 +370,8 @@ class MultiHorseChargeForm(ExtraChargeForm):
                 charge._state.adding = True
                 charge.horse = horse
                 charge.owner = owner or horse.current_owner
+                charge.split_by_ownership = self.cleaned_data.get('split_by_ownership', False)
+                charge.bill_named_owner()
                 charge.save()
                 charges.append(charge)
         return charges

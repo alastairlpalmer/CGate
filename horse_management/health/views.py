@@ -590,6 +590,8 @@ def _sync_locked_record_charge(record, details):
             return 'no_owner'
         charge.horse = record.horse
         charge.owner = owner
+        # Payers kept at a change of owners are the first horse's owners.
+        charge.payers.all().delete()
         fields += ['horse', 'owner']
     charge.amount = record.cost
     charge.date = details['date']

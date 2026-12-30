@@ -256,6 +256,19 @@ class ExtraCharge(SoftDeleteModel):
         self.delete()
         type(self).history.filter(id=pk).delete()
 
+    def bill_named_owner(self):
+        """Clear the split when the "Bill To" owner is not one of the people
+        it splits between: that owner pays all of the charge.
+
+        A split charge is billed to the horse's owners (or to the payers it
+        kept at a change of owners), so a person outside them was named on
+        the charge and never billed. Does not save.
+        """
+        between = set(self.payers.values_list('owner_id', flat=True)) if self.pk else set()
+        between = between or set(self.horse.ownership_shares.values_list('owner_id', flat=True))
+        if between and self.owner_id not in between:
+            self.split_by_ownership = False
+
     @property
     def margin_amount(self):
         """What the yard adds on top of its cost, or None when no cost is recorded."""
