@@ -502,9 +502,9 @@
                                     {% endif %}
                                     <p class="text-sage text-xs mt-0.5">
                                         {% if event.obj.vet %}{{ event.obj.vet.name }}{% endif %}
-                                        {% if event.obj.cost and feature_access.charges.view %}&middot; {{ event.obj.cost|gbp }}{% endif %}
+                                        {% if event.obj.cost and feature_access.charges.view %}{% if event.obj.vet %}&middot; {% endif %}{{ event.obj.cost|gbp }}{% endif %}
                                         {% if event.obj.follow_up_date %}
-                                        &middot; <span class="text-forest font-medium">Follow-up: {{ event.obj.follow_up_date|date:"j M Y" }}</span>
+                                        {% if event.obj.vet or event.obj.cost and feature_access.charges.view %}&middot; {% endif %}<span class="text-forest font-medium">Follow-up: {{ event.obj.follow_up_date|date:"j M Y" }}</span>
                                         {% endif %}
                                     </p>
 

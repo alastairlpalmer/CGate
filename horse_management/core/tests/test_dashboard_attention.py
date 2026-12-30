@@ -140,7 +140,9 @@ class ActionTests(DashboardDataTestCase):
         self.vaccination(horse, -3)
         [item] = self.collect()
         [action] = item.actions
-        self.assertEqual(action.url, reverse('vaccination_create') + f'?horse={horse.pk}')
+        self.assertEqual(
+            action.url,
+            reverse('vaccination_create') + f'?horse={horse.pk}&vaccination_type={self.flu.pk}')
         self.assertEqual(action.popup_title, 'Record vaccination for Late')
         self.assertEqual(action.style, 'primary')
 
@@ -349,6 +351,13 @@ class OtherCollectorTests(DashboardDataTestCase):
         ehv = [i for i in self.collect() if i.kind == 'ehv']
         self.assertEqual(len(ehv), 1)
         self.assertIn('month 5', ehv[0].detail)
+        # The form starts at the EHV type when the yard has one: a dose
+        # that is saved as flu does not take this row off the list.
+        create = reverse('vaccination_create') + f'?horse={mare.pk}'
+        self.assertEqual(ehv[0].actions[0].url, create)
+        ehv_type = VaccinationType.objects.create(name='Herpes (EHV)')
+        [ehv] = [i for i in self.collect() if i.kind == 'ehv']
+        self.assertEqual(ehv.actions[0].url, f'{create}&vaccination_type={ehv_type.pk}')
 
 
 class HealthListsTests(DashboardDataTestCase):

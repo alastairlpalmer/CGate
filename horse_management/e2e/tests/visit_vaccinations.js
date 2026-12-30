@@ -40,12 +40,44 @@ async function run(kind) {
   const tickBox = await tick.boundingBox();
   check(t('the tick is easy to tap (44 px on a phone)'), kind !== 'phone' || (tickBox && tickBox.height >= 44), tickBox && tickBox.height);
 
+  // A tap on the text of a row must tick that row: the tap areas of a list
+  // of ticks must not cover each other. Returns the rows that another row covers.
+  const covered = (list) => page.evaluate((selector) => {
+    const wrong = [];
+    for (const label of document.querySelectorAll(selector)) {
+      const text = label.querySelector('span');
+      label.scrollIntoView({ block: 'center' });
+      const box = text.getBoundingClientRect();
+      for (const y of [box.top + 2, box.top + box.height / 2, box.bottom - 2]) {
+        const hit = document.elementFromPoint(box.left + 10, y);
+        if (!hit || hit.closest('label') !== label) { wrong.push(text.innerText); break; }
+      }
+    }
+    return wrong;
+  }, list);
+  const checks = '#popup-body [data-testid="visit-checks"] label:has(input[type="checkbox"])';
+  check(t('a tap on a check ticks that check, not the one below it'), (await page.locator(checks).count()) === 7 && (await covered(checks)).length === 0, (await covered(checks)).join(', '));
+
+  // Save with nothing in the form: the message is in view, above the foot of the sheet.
+  await page.locator('#popup-body').evaluate((body) => { body.scrollTop = 0; });
+  await save();
+  const reasonError = page.locator('#popup-body .form-error', { hasText: 'Tick what the vet did' });
+  await reasonError.waitFor({ timeout: 20000 });
+  await page.waitForTimeout(400);
+  const errorBox = await reasonError.boundingBox();
+  const footBox = await page.locator('#popup-body .popup-footer').first().boundingBox();
+  check(t('the message of a fault is in view after Save'), errorBox && footBox && errorBox.y > 0 && errorBox.y + errorBox.height <= footBox.y, JSON.stringify([errorBox, footBox]));
+
   // 2. The tick with no vaccination is a fault.
   await page.fill('#popup-body input[name="reason"]', 'Annual check');
   await page.fill('#popup-body input[name="cost"]', '45');
   await tick.locator('input').check();
   await page.waitForTimeout(300);
   check(t('the tick opens the list of the vaccinations of the yard'), await type('Equine Influenza').isVisible() && await type('Tetanus').isVisible() && await type('Herpes (EHV)').isVisible());
+  for (const [name, list] of [['vaccination', '[role="group"]'], ['dose', '[role="radiogroup"]']]) {
+    const rows = `#popup-body [data-testid="visit-vaccinations"] ${list} label`;
+    check(t(`a tap on a ${name} ticks that ${name}, not the one below it`), (await covered(rows)).length === 0, (await covered(rows)).join(', '));
+  }
   const rowBox = await type('Tetanus').boundingBox();
   check(t('each vaccination is easy to tap (44 px on a phone)'), kind !== 'phone' || (rowBox && rowBox.height >= 44), rowBox && rowBox.height);
   await part().scrollIntoViewIfNeeded();

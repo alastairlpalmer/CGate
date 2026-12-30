@@ -51,7 +51,7 @@ the app gave no answer of 500.
 | `phone_screens` | The screens where a test on a real phone found faults: the tabs of the Health page, the quick view of a horse, the vet visit sheet. | 43 |
 | `injury_edge` | A fault from the server, three taps on Save, ten photos, a 13 MB file, no signal, an ended sign-in. | 38 |
 | `visit_injury_link` | A vet visit that is for an injury, and the injury that shows its vet visits. | 60 |
-| `visit_vaccinations` | The vaccinations that the vet gave at a vet visit. | 38 |
+| `visit_vaccinations` | The vaccinations that the vet gave at a vet visit. A tap ticks its own row, and the message of a fault is in view. | 48 |
 | `worming_egg_count` | A worming treatment that is for an egg count. | 40 |
 | `visit_photos` | Photos on a vet visit: the form, the Timeline, the lists, the Photos card, the injury. | 134 |
 | `push_settings` | The profile's Notifications tab: turn notifications on and off for a device, send a test, the choices per topic, the summary hour and quiet hours, sign-out. The browser's push parts are a stand-in, and the app sends nothing (`WEB_PUSH_DRY_RUN`). | 82 |
