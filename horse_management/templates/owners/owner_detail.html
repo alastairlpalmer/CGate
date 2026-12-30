@@ -442,15 +442,7 @@
                         </td>
                         <td class="text-charcoal font-medium" data-label="Total">{{ invoice.total|gbp }}</td>
                         <td data-label="Status">
-                            {% if invoice.status == 'paid' %}
-                            <span class="badge-success">{{ invoice.get_status_display }}</span>
-                            {% elif invoice.status == 'overdue' or invoice.is_overdue %}
-                            <span class="badge-danger">{{ invoice.get_status_display }}</span>
-                            {% elif invoice.status == 'sent' %}
-                            <span class="badge-warning">{{ invoice.get_status_display }}</span>
-                            {% else %}
-                            <span class="badge-neutral">{{ invoice.get_status_display }}</span>
-                            {% endif %}
+                            <span class="{{ invoice.status_badge_class }}">{{ invoice.status_label }}</span>
                         </td>
                         <td class="text-sage" data-label="Due Date">{{ invoice.due_label }}</td>
                     </tr>

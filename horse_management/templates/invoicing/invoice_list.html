@@ -170,17 +170,14 @@
                     </a>
                     <div class="list-card-meta truncate">{{ invoice.owner.name }}{% if invoice.horse %} · {{ invoice.horse.name }}{% endif %}</div>
                     <div class="list-card-meta">{{ invoice.period_start|date:"j M" }} &ndash; {{ invoice.period_end|date:"j M Y" }}</div>
-                    <div class="mt-1.5 flex items-center gap-1.5">
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
                         <span class="{{ invoice.status_badge_class }} whitespace-nowrap">
                             {{ invoice.status_label }}
                         </span>
                             {% if invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · late</span>{% endif %}
+                            {% if invoice.not_sent_to_owner %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap split-wrap">Not sent to owner</span>{% endif %}
                         {% if invoice.is_send_queued %}<span class="badge-info" title="Queued — the email is being sent">Sending…</span>{% elif invoice.send_error and invoice.status == 'draft' %}<span class="badge-danger" title="{{ invoice.send_error }}">Send failed</span>{% endif %}
-                        {% if invoice.xero_sync and invoice.xero_sync.sync_status == 'pushed' or invoice.xero_sync and invoice.xero_sync.sync_status == 'paid_in_xero' %}
-                        <span class="text-info-blue" title="Synced to Xero">
-                            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/></svg>
-                        </span>
-                        {% endif %}
+                        {% include 'invoicing/partials/_xero_line.html' %}
                     </div>
                 </div>
                 <div class="flex flex-col items-end gap-1 shrink-0">
@@ -260,14 +257,9 @@
                                 {{ invoice.status_label }}
                             </span>
                             {% if invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap split-wrap">Not sent · late</span>{% endif %}
+                            {% if invoice.not_sent_to_owner %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap split-wrap">Not sent to owner</span>{% endif %}
                             {% if invoice.is_send_queued %}<span class="badge-info ml-1" title="Queued — the email is being sent">Sending…</span>{% elif invoice.send_error and invoice.status == 'draft' %}<span class="badge-danger ml-1" title="{{ invoice.send_error }}">Send failed</span>{% endif %}
-                            {% if invoice.xero_sync and invoice.xero_sync.sync_status == 'pushed' or invoice.xero_sync and invoice.xero_sync.sync_status == 'paid_in_xero' %}
-                            <span class="inline-block ml-1 text-info-blue" title="Synced to Xero">
-                                <svg class="w-3.5 h-3.5 inline" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15a4.5 4.5 0 004.5 4.5H18a3.75 3.75 0 001.332-7.257 3 3 0 00-3.758-3.848 5.25 5.25 0 00-10.233 2.33A4.502 4.502 0 002.25 15z"/>
-                                </svg>
-                            </span>
-                            {% endif %}
+                            {% include 'invoicing/partials/_xero_line.html' %}
                         </td>
                         <td class="whitespace-nowrap split-optional {% if invoice.is_overdue and invoice.status != 'paid' %}text-error-red font-medium{% else %}text-sage{% endif %}">
                             {{ invoice.due_label }}

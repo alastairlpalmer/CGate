@@ -101,7 +101,11 @@ class InvoiceListView(FeatureAccessMixin, ListView):
 
         context = super().get_context_data(**kwargs)
         context['owners'] = Owner.objects.only('pk', 'name')
-        context['status_choices'] = Invoice.Status.choices
+        # The "sent" filter also finds an invoice that a payment opened.
+        context['status_choices'] = [
+            (value, 'Sent or open' if value == Invoice.Status.SENT else label)
+            for value, label in Invoice.Status.choices
+        ]
 
         # Totals over the WHOLE filtered set (not just this page): what was
         # invoiced, and what of it is still unpaid (part-payments deducted).
@@ -564,7 +568,8 @@ def invoice_send(request, pk):
 
     # A re-send of an invoice that was sent before. A second click just
     # after the first send finished is a double-click, not a re-send.
-    if invoice.sent_at and timezone.now() - invoice.sent_at < RESEND_GAP:
+    # An invoice that a payment opened was never emailed.
+    if not invoice.not_sent_to_owner and invoice.sent_at and timezone.now() - invoice.sent_at < RESEND_GAP:
         messages.info(request, "This invoice was emailed less than a minute ago.")
         return redirect(back)
     if not claim_invoice_for_sending(invoice.pk, statuses=[Invoice.Status.SENT]):
@@ -1015,7 +1020,7 @@ def invoice_bulk_action(request):
             messages.success(
                 request,
                 f"Sending {queued} invoice{'s' if queued != 1 else ''} in the "
-                "background — each shows as Sent once its email has gone. An "
+                "background — each shows as Sent to owner once its email has gone. An "
                 "invoice that stays Draft with a send error needs attention.",
             )
         if sent:
@@ -1126,7 +1131,7 @@ def invoice_bulk_action(request):
                     request,
                     f"Pushing {count} invoice{plural} to Xero in the background. "
                     "This takes about 3 seconds for each invoice. Each invoice "
-                    "shows \"In Xero\" when it is done, or \"Retry Xero\" if it failed.",
+                    "shows its Xero status when it is done, or \"Retry Xero\" if it failed.",
                 )
             else:
                 summary = push_invoices_to_xero(to_push)

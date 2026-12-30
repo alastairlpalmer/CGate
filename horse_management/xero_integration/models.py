@@ -128,6 +128,10 @@ class XeroInvoiceSync(models.Model):
         choices=SyncStatus.choices,
         default=SyncStatus.NOT_PUSHED,
     )
+    # Xero's own word for the invoice's state (DRAFT, SUBMITTED, AUTHORISED,
+    # PAID), from the push and from each check. Empty: not checked since this
+    # field was added.
+    xero_status = models.CharField(max_length=20, blank=True, default='', db_default='', editable=False)
     last_pushed_at = models.DateTimeField(null=True, blank=True)
     last_status_check_at = models.DateTimeField(null=True, blank=True)
     error_message = models.TextField(blank=True)
@@ -143,6 +147,23 @@ class XeroInvoiceSync(models.Model):
 
     class Meta:
         verbose_name = 'Xero Invoice Sync'
+
+    # The words that Xero's own screens use.
+    XERO_LABELS = {
+        'DRAFT': 'Draft in Xero',
+        'SUBMITTED': 'Awaiting approval in Xero',
+        'AUTHORISED': 'Awaiting payment in Xero',
+        'PAID': 'Paid in Xero',
+    }
+
+    @property
+    def xero_label(self):
+        """Where the invoice is in Xero, or '' when it is not there."""
+        if self.sync_status == self.SyncStatus.PAID_IN_XERO:
+            return self.XERO_LABELS['PAID']
+        if self.sync_status == self.SyncStatus.PUSHED:
+            return self.XERO_LABELS.get(self.xero_status, 'In Xero')
+        return ''
 
     @staticmethod
     def idempotency_key(invoice_pk, push_round):

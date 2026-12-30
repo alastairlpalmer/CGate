@@ -100,7 +100,7 @@ def export_owner(owner) -> bytes:
     files['invoices.csv'] = csv_bytes(
         ['Number', 'From', 'To', 'Net', 'VAT', 'Total', 'Status', 'Due'],
         [[i.invoice_number, i.period_start, i.period_end, i.subtotal, i.vat_amount,
-          i.total, i.get_status_display(), i.due_date] for i in invoices],
+          i.total, i.status_label, i.due_date] for i in invoices],
     )
     files['payments.csv'] = csv_bytes(
         ['Invoice', 'Date', 'Amount', 'Method', 'Reference', 'Voided'],

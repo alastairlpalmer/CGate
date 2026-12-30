@@ -28,10 +28,15 @@ class Invoice(models.Model):
 
     class Status(models.TextChoices):
         DRAFT = 'draft', 'Draft'
-        SENT = 'sent', 'Sent'
+        SENT = 'sent', 'Sent to owner'
         PAID = 'paid', 'Paid'
         OVERDUE = 'overdue', 'Overdue'
         CANCELLED = 'cancelled', 'Cancelled'
+
+    class SentHow(models.TextChoices):
+        EMAIL = 'email', 'By email'
+        HAND = 'hand', 'Marked by hand'
+        PAYMENT = 'payment', 'Not sent: a payment opened it'
 
     owner = models.ForeignKey(
         'core.Owner',
@@ -88,6 +93,12 @@ class Invoice(models.Model):
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     sent_at = models.DateTimeField(null=True, blank=True)
+    # How a draft became SENT. A payment recorded on a draft does it too, and
+    # then the owner has not had the invoice: the screens say "Open", not
+    # "Sent to owner" (ALP, 30 December 2026). Empty: not known.
+    sent_how = models.CharField(
+        max_length=10, choices=SentHow.choices, blank=True, default='', db_default='', editable=False,
+    )
     paid_at = models.DateTimeField(null=True, blank=True)
     last_overdue_reminder_at = models.DateTimeField(null=True, blank=True)
     # How many overdue reminders have gone out; picks the wording and stops
@@ -108,7 +119,7 @@ class Invoice(models.Model):
     # Who changed what, and when (core/audit.py shows it). send_queued_at
     # is a claim flag set and cleared by every bulk send: tracking it
     # would bury the real changes.
-    history = HistoricalRecords(excluded_fields=['send_queued_at'])
+    history = HistoricalRecords(excluded_fields=['send_queued_at', 'sent_how'])
 
     class Meta:
         constraints = [
@@ -239,15 +250,20 @@ class Invoice(models.Model):
         self.total = self.subtotal + self.vat_amount
         self.save(update_fields=['subtotal', 'vat_amount', 'total'])
 
-    def mark_as_sent(self):
+    def mark_as_sent(self, how=SentHow.EMAIL):
         """Mark invoice as sent. Returns False when it was not.
 
         A conditional update: the email goes out outside any lock, and an
         invoice cancelled (or deleted) in the meantime used to come back as
         SENT here, with its released charges billed again on the next one.
+
+        ``how``: by email, or opened by a payment (the owner has not had it).
         """
         now = timezone.now()
-        changes = {'status': self.Status.SENT, 'sent_at': now, 'send_queued_at': None, 'send_error': ''}
+        changes = {
+            'status': self.Status.SENT, 'sent_at': now, 'sent_how': how,
+            'send_queued_at': None, 'send_error': '',
+        }
         if self.status == self.Status.DRAFT:
             # The days to pay start now. A second send keeps the first date.
             changes['due_date'] = self.due_date_if_sent_today()
@@ -262,6 +278,7 @@ class Invoice(models.Model):
                 Invoice.objects.filter(pk=self.pk, issuer__isnull=True).update(issuer=self.issuer)
             self.status = self.Status.SENT
             self.sent_at = now
+            self.sent_how = how
             self.send_queued_at = None
             self.send_error = ''
         return bool(updated)
@@ -338,11 +355,17 @@ class Invoice(models.Model):
                 reference=reference,
             )
         was_paid = self.status == self.Status.PAID
+        self._opened_by_payment()
         self.status = self.Status.PAID
         self.paid_at = timezone.now()
-        self.save(update_fields=['status', 'paid_at'])
+        self.save(update_fields=['status', 'paid_at', 'sent_how'])
         if not was_paid:
             self._tell_paid()
+
+    def _opened_by_payment(self):
+        """A draft paid in full: nobody sent it, also after a void opens it."""
+        if self.status == self.Status.DRAFT:
+            self.sent_how = self.SentHow.PAYMENT
 
     def _tell_paid(self):
         """Notify the yard once the payment commits (notifications/centre.py)."""
@@ -354,8 +377,8 @@ class Invoice(models.Model):
         edited, or deleted.
 
         - Fully paid → PAID.
-        - A payment against a DRAFT promotes it to SENT (it has clearly been
-          issued, e.g. hand-delivered to a cash-paying owner).
+        - A payment against a DRAFT promotes it to SENT: it now has money on
+          it, so it is no longer a draft. sent_how keeps that nobody sent it.
         - A PAID invoice whose payments no longer cover the total (payment
           deleted) reverts to SENT/OVERDUE by due date.
         """
@@ -363,9 +386,10 @@ class Invoice(models.Model):
             return
         if self.total > 0 and self.balance_due <= 0:
             if self.status != self.Status.PAID:
+                self._opened_by_payment()
                 self.status = self.Status.PAID
                 self.paid_at = self.paid_at or timezone.now()
-                self.save(update_fields=['status', 'paid_at'])
+                self.save(update_fields=['status', 'paid_at', 'sent_how'])
                 self._tell_paid()
         elif self.status == self.Status.PAID:
             self.status = (
@@ -376,7 +400,7 @@ class Invoice(models.Model):
             self.paid_at = None
             self.save(update_fields=['status', 'paid_at'])
         elif self.status == self.Status.DRAFT and self.amount_paid > 0:
-            self.mark_as_sent()
+            self.mark_as_sent(how=self.SentHow.PAYMENT)
 
     def release_extra_charges(self):
         """Un-invoice extra charges tied to this invoice so a replacement
@@ -422,7 +446,7 @@ class Invoice(models.Model):
         """
         if self.status != self.Status.DRAFT:
             return (
-                f"{self.invoice_number} is {self.get_status_display().lower()}, "
+                f"{self.invoice_number} is {self.status_label.lower()}, "
                 "not a draft. Edit it and set the status to Cancelled instead."
             )
         if self.is_send_queued:
@@ -475,7 +499,18 @@ class Invoice(models.Model):
             return 'Draft'
         if self.is_overdue:
             return 'Overdue'
+        if self.status == self.Status.SENT and self.not_sent_to_owner:
+            return 'Open'
         return self.get_status_display()
+
+    @property
+    def not_sent_to_owner(self):
+        """True for an open invoice that nobody sent: a payment recorded on
+        the draft opened it. The lists show it as "Not sent to owner"."""
+        return (
+            self.status in (self.Status.SENT, self.Status.OVERDUE)
+            and self.sent_how == self.SentHow.PAYMENT
+        )
 
     @property
     def draft_due_passed(self):

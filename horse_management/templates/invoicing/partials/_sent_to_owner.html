@@ -1,0 +1,1 @@
+{% if invoice.sent_how == 'payment' %}Not sent. A payment opened this invoice.{% elif invoice.sent_how == 'hand' %}Marked by hand{% elif invoice.sent_at %}{{ invoice.sent_at|date:"j M Y, H:i" }}{% if invoice.sent_how == 'email' %}, by email{% endif %}{% elif invoice.status == 'sent' or invoice.status == 'overdue' %}Date not recorded{% else %}Not sent{% endif %}

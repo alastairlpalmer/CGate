@@ -50,8 +50,8 @@ and the pane another.
                 {% elif invoice.send_error and invoice.status == 'draft' %}
                 <span class="badge-danger" title="{{ invoice.send_error }}">Send failed</span>
                 {% endif %}
-                {% if invoice.xero_sync and invoice.xero_sync.sync_status == 'pushed' or invoice.xero_sync and invoice.xero_sync.sync_status == 'paid_in_xero' %}
-                <span class="badge-info">In Xero</span>
+                {% if invoice.xero_sync.xero_label %}
+                <span class="badge-info">{{ invoice.xero_sync.xero_label }}</span>
                 {% endif %}
             </div>
             {% if invoice.draft_due_passed %}
@@ -118,8 +118,8 @@ and the pane another.
                     <dd class="pane-row-value">{{ invoice.created_at|date:"j M Y" }}</dd>
                 </div>
                 <div class="pane-row">
-                    <dt class="pane-row-label">Sent</dt>
-                    <dd class="pane-row-value{% if not invoice.sent_at %} is-muted{% endif %}">{% if invoice.sent_at %}{{ invoice.sent_at|date:"j M Y, H:i" }}{% else %}Not sent{% endif %}</dd>
+                    <dt class="pane-row-label">Sent to owner</dt>
+                    <dd class="pane-row-value{% if not invoice.sent_at or invoice.not_sent_to_owner %} is-muted{% endif %}">{% include 'invoicing/partials/_sent_to_owner.html' %}</dd>
                 </div>
                 {% if invoice.paid_at %}
                 <div class="pane-row">
