@@ -270,13 +270,17 @@ sheet (static/js/popup.js).
         <div class="pane-chips" role="group" aria-label="Filter the timeline">
             <button type="button" class="pane-chip" :class="filter === 'all' && 'is-active'" @click="filter = 'all'">All</button>
             <button type="button" class="pane-chip" :class="filter === 'placement' && 'is-active'" @click="filter = 'placement'">Placements</button>
+            {% if feature_access.health.view %}
             <button type="button" class="pane-chip" :class="filter === 'vaccination' && 'is-active'" @click="filter = 'vaccination'">Vaccinations</button>
             <button type="button" class="pane-chip" :class="filter === 'farrier' && 'is-active'" @click="filter = 'farrier'">Farrier</button>
             <button type="button" class="pane-chip" :class="filter === 'vet_visit' && 'is-active'" @click="filter = 'vet_visit'">Vet visits</button>
+            {% endif %}
             {% if horse.is_mare %}
             <button type="button" class="pane-chip" :class="filter === 'breeding' && 'is-active'" @click="filter = 'breeding'">Breeding</button>
             {% endif %}
+            {% if feature_access.health.view %}
             <button type="button" class="pane-chip" :class="filter === 'worming' && 'is-active'" @click="filter = 'worming'">Worming</button>
+            {% endif %}
             {% if has_training %}
             <button type="button" class="pane-chip" :class="filter === 'training' && 'is-active'" @click="filter = 'training'">Training</button>
             {% endif %}

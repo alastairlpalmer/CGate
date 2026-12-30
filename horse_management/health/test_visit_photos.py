@@ -440,9 +440,10 @@ class WhereTests(Base):
         self.assertEqual(photo.visit_reason, '')
         self.assertNotContains(response, 'Vet visit: Lame near fore')
         self.assertContains(response, 'title="Vet visit (')
-        # The Timeline shows the vet visits of the horse to each role that
-        # can open the horse page, as before: the photos are in that row.
-        self.assertContains(response, STRIP, count=1)
+        # A role with no Health has no vet visit row in the Timeline (the
+        # owner, 30 Dec 2026). The photo is in the Photos card only.
+        self.assertNotContains(response, STRIP)
+        self.assertNotContains(response, 'Lame near fore')
 
     def test_the_preview_does_not_show_the_photos_of_a_vet_visit(self):
         self.give(self.visit(), 2)
