@@ -12,6 +12,7 @@ from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from core.templatetags.ui_extras import gbp
 from invoicing.models import Invoice, Payment
 
 from .models import CheckoutAttempt, PaymentAccount, PaymentLink
@@ -326,6 +327,10 @@ def _record_payment(attempt, result):
             note = 'Paid online after the invoice was cancelled. Refund it in Stripe, or keep it as credit.'
         elif invoice.balance_due <= 0:
             note = 'Paid online after the invoice was already paid. Refund it in Stripe, or keep it as credit.'
+        elif from_pence(result.amount_pence) > invoice.balance_due:
+            # The page was open while the yard recorded a payment or a credit note.
+            extra = from_pence(result.amount_pence) - invoice.balance_due
+            note = f'This online payment is {gbp(extra)} more than was owed. Refund that in Stripe, or keep it as credit.'
         try:
             with transaction.atomic():
                 payment = Payment.objects.create(

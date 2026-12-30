@@ -609,10 +609,12 @@ class InvoiceService:
         # Case 3: charges from before a change of owners. They keep the
         # owners who pay for them (billing.ChargePayer, written by
         # PlacementService.change_owners) and are split by those shares,
-        # whoever owns the horse now.
+        # whoever owns the horse now. A charge that is no longer split
+        # goes to its own owner (case 1), so its payers do not count.
         kept_charges = ExtraCharge.objects.filter(
             payers__owner=owner,
             invoiced=False,
+            split_by_ownership=True,
             date__lte=period_end,
         ).exclude(
             id__in=already_billed_here,
@@ -930,6 +932,7 @@ class InvoiceService:
         # (billing.ChargePayer).
         owners_via_charge_payers = Owner.objects.filter(
             charge_payers__charge__invoiced=False,
+            charge_payers__charge__split_by_ownership=True,
             charge_payers__charge__date__lte=period_end,
             charge_payers__charge__deleted_at__isnull=True,
         ).distinct()
