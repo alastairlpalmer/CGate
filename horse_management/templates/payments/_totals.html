@@ -4,7 +4,17 @@
         <div class="flex justify-between"><dt>Subtotal</dt><dd class="tabular-nums">{{ invoice.subtotal|gbp }}</dd></div>
         {% if invoice.vat_amount %}<div class="flex justify-between"><dt>VAT ({{ invoice.vat_rate|floatformat:"-2" }}%)</dt><dd class="tabular-nums">{{ invoice.vat_amount|gbp }}</dd></div>{% endif %}
         <div class="flex justify-between font-semibold"><dt>Invoice total</dt><dd class="tabular-nums">{{ invoice.total|gbp }}</dd></div>
-        {% if amount_paid %}<div class="flex justify-between text-sage"><dt>Paid so far</dt><dd class="tabular-nums">−{{ amount_paid|gbp }}</dd></div>{% endif %}
+        {% with paid=invoice.payments_breakdown %}
+        {% for payment in paid.payments %}
+        <div class="flex justify-between gap-3 text-sage"><dt class="min-w-0 break-words">Paid {{ payment.date|date:"j M Y" }}{% if payment.owner_label %} &middot; {{ payment.owner_label }}{% endif %}</dt><dd class="tabular-nums whitespace-nowrap">−{{ payment.amount|gbp }}</dd></div>
+        {% endfor %}
+        {% if paid.payments|length > 1 %}
+        <div class="flex justify-between gap-3 text-sage"><dt class="min-w-0 break-words">Total paid</dt><dd class="tabular-nums whitespace-nowrap">−{{ paid.received|gbp }}</dd></div>
+        {% endif %}
+        {% for credit in paid.credits %}
+        <div class="flex justify-between gap-3 text-sage"><dt class="min-w-0 break-words">Credit note {{ credit.credit_note_number }} &middot; {{ credit.date|date:"j M Y" }}</dt><dd class="tabular-nums whitespace-nowrap">−{{ credit.amount|gbp }}</dd></div>
+        {% endfor %}
+        {% endwith %}
         <div class="flex justify-between font-semibold text-forest border-t border-sage/30 pt-1"><dt>You owe</dt><dd class="tabular-nums">{{ balance_due|gbp }}</dd></div>
     </dl>
 </section>

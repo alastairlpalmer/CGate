@@ -325,11 +325,30 @@
                         <td class="text-right text-sm font-bold text-charcoal">Invoice Total:</td>
                         <td class="text-right text-sm font-bold text-charcoal">{{ invoice.total|gbp }}</td>
                     </tr>
+                    {# Each payment on its own line, so the owner can match each instalment. #}
+                    {% with paid=invoice.payments_breakdown %}
+                    {% for payment in paid.payments %}
                     <tr>
                         <td class="hidden sm:table-cell"></td>
-                        <td class="text-right text-sm font-medium text-charcoal-light">Paid to Date:</td>
-                        <td class="text-right text-sm font-medium text-forest">&minus;{{ amount_paid|gbp }}</td>
+                        <td class="text-right text-sm text-charcoal-light break-words">Paid {{ payment.date|date:"j M Y" }}{% if payment.owner_label %} &middot; {{ payment.owner_label }}{% endif %}</td>
+                        <td class="text-right text-sm text-forest whitespace-nowrap align-top">&minus;{{ payment.amount|gbp }}</td>
                     </tr>
+                    {% endfor %}
+                    {% if paid.payments|length > 1 %}
+                    <tr>
+                        <td class="hidden sm:table-cell"></td>
+                        <td class="text-right text-sm font-medium text-charcoal-light">Total Paid:</td>
+                        <td class="text-right text-sm font-medium text-forest whitespace-nowrap align-top">&minus;{{ paid.received|gbp }}</td>
+                    </tr>
+                    {% endif %}
+                    {% for credit in paid.credits %}
+                    <tr>
+                        <td class="hidden sm:table-cell"></td>
+                        <td class="text-right text-sm text-charcoal-light">Credit note {{ credit.credit_note_number }} &middot; {{ credit.date|date:"j M Y" }}</td>
+                        <td class="text-right text-sm text-forest whitespace-nowrap align-top">&minus;{{ credit.amount|gbp }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endwith %}
                     <tr>
                         <td class="hidden sm:table-cell"></td>
                         <td class="text-right text-base font-bold text-charcoal">Balance Due:</td>

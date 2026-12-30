@@ -301,6 +301,22 @@ class Invoice(models.Model):
         return self.amount_paid - self.amount_credited
 
     @property
+    def payments_breakdown(self):
+        """Each payment and credit note, oldest first, as the owner sees them.
+
+        One total hid which instalment paid for what, for example when an
+        owner pays monthly by Direct Debit. The invoice page, the PDF, the
+        email and the payment page all list these.
+        """
+        lines = sorted(self.payments.all(), key=lambda p: (p.date, p.created_at))
+        payments = [p for p in lines if not p.is_credit_note]
+        return {
+            'payments': payments,
+            'credits': [p for p in lines if p.is_credit_note],
+            'received': sum((p.amount for p in payments), Decimal('0.00')),
+        }
+
+    @property
     def balance_due(self):
         """What's still owed after recorded payments and credit notes."""
         return self.total - self.amount_paid
@@ -691,6 +707,18 @@ class Payment(models.Model):
     @property
     def is_credit_note(self):
         return self.method == self.Method.CREDIT_NOTE
+
+    @property
+    def owner_label(self):
+        """What the owner reads next to the date: the reference, or how it
+        was paid when there is no reference. An online payment's reference
+        is the provider's long id, which means nothing to an owner."""
+        if self.method == self.Method.ONLINE:
+            return self.get_method_display()
+        reference = self.reference.strip()
+        if reference:
+            return reference
+        return '' if self.method == self.Method.OTHER else self.get_method_display()
 
     @property
     def is_voided(self):
