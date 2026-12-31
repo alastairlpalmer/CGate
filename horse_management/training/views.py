@@ -725,6 +725,7 @@ def _board_start(request, day, settings_row, last_board, can_change):
     """A date with no board: what a new board starts with, for the way the
     person chose (``?source=``) or the yard's usual way. Nothing is saved:
     ``board.preview_board`` only reads (principle 5.3)."""
+    from .forms import rider_choices
     asked = request.GET.get('source', '')
     if not can_change or asked not in TrainingSettings.OFFERED_SOURCES:
         asked = settings_row.board_source
@@ -752,6 +753,7 @@ def _board_start(request, day, settings_row, last_board, can_change):
         'preview': preview, 'start_sources': sources, 'start_note': note,
         'start_hint': START_HINTS.get(preview.source, ''),
         'start_choices': board.start_choices(preview) if can_change and preview.lot_days else None,
+        'start_riders': rider_choices() if can_change and preview.lot_days else [],
     }
 
 
@@ -1060,17 +1062,31 @@ def _chosen_horses(data, name):
     return out
 
 
+def _chosen_riders(data):
+    """The riders chosen on the start page: values of "lot:horse:who", as
+    ``{(lot pk, horse pk): who}``. ``who`` is empty for no rider."""
+    out = {}
+    for value in data.getlist('rider'):
+        lot, _, rest = value.partition(':')
+        horse, found, who = rest.partition(':')
+        if found and lot.isdecimal() and horse.isdecimal():
+            out[int(lot), int(horse)] = who
+    return out
+
+
 @training_enabled
 @feature_required('training')
 @require_POST
 def board_start(request, day):
     day = _parse_day(day)
     add, remove = _chosen_horses(request.POST, 'add'), _chosen_horses(request.POST, 'remove')
+    riders = _chosen_riders(request.POST)
     result = board.start_board(
         day, user=request.user, source=request.POST.get('source') or None, add=add, remove=remove,
+        riders=riders,
     )
-    if result.lot_days and not result.created and (add or remove):
-        messages.warning(request, "Someone started this board before you. Your changes to the horses are not on it.")
+    if result.lot_days and not result.created and (add or remove or riders):
+        messages.warning(request, "Someone started this board before you. Your changes to the horses and riders are not on it.")
     if result.left:
         messages.warning(request, f"Not added, as they have left the yard: {', '.join(result.left)}.")
     if result.note:

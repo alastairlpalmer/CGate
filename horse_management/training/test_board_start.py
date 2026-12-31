@@ -305,3 +305,30 @@ class ChooseHorsesBeforeTheStartTests(Base):
         response = self.start(remove=[f'{self.first.pk}:{self.quill.pk}'])
         self.assertContains(response, 'Someone started this board before you')
         self.assertEqual(self.names(self.first), ['Kestrel', 'Quill'])
+
+    def test_a_chosen_rider_is_on_the_board_for_the_day_only(self):
+        jo = Rider.objects.create(name='Jo')
+        self.start(
+            add=[f'{self.first.pk}:{self.alder.pk}'],
+            rider=[f'{self.first.pk}:{self.quill.pk}:{jo.pk}', f'{self.first.pk}:{self.alder.pk}:owner',
+                   f'{self.first.pk}:{self.kestrel.pk}:'],
+        )
+        rows = {r.horse.name: (r.rider, r.rider_is_owner) for r in Activity.objects.select_related('horse', 'rider')}
+        self.assertEqual(rows, {
+            'Quill': (jo, False), 'Alder': (None, True), 'Kestrel': (None, False), 'Wren': (None, True),
+        })
+        # The usual rider of the horse does not change.
+        self.assertEqual(HorseTraining.objects.get(horse=self.kestrel).default_rider, self.sam)
+
+    def test_a_rider_archived_since_and_bad_values_change_nothing(self):
+        gone = Rider.objects.create(name='Gone', is_active=False)
+        first, kestrel = self.first.pk, self.kestrel.pk
+        self.start(rider=[f'{first}:{kestrel}:{gone.pk}', f'{first}:{kestrel}', f'{first}:{self.quill.pk}:abc', 'x:y:z', f'{first}:{self.wren.pk}:owner'])
+        self.assertEqual(Activity.objects.get(horse=self.kestrel).rider, self.sam)
+
+    def test_the_page_starts_each_horse_on_its_usual_rider(self):
+        response = self.page()
+        choices = response.context['start_choices']
+        self.assertEqual(choices['lots'][0]['who'], {self.kestrel.pk: str(self.sam.pk), self.quill.pk: ''})
+        self.assertContains(response, 'aria-label="Rider for Kestrel"')
+        self.assertContains(response, f'<option value="{self.sam.pk}" selected>Sam</option>', count=1, html=True)
