@@ -12,7 +12,7 @@ its yard (``use_yard_of``).
 """
 
 from .context import organisation_context, use_organisation
-from .models import Membership
+from .models import DEFAULT_ORGANISATION_ID, Membership
 
 # The session key of the yard that the person chose.
 SESSION_KEY = 'cgate_organisation_id'
@@ -39,6 +39,26 @@ def yards_of(user):
     return [row.organisation_id for row in _memberships(user)]
 
 
+def _yard_of_the_qr_code(request, rows):
+    """For a session from a farrier QR code (health.farrier_views.who): the
+    membership of that code's yard in ``rows``, while the login is a
+    farrier-only one there. Else an empty list, and the session ends.
+
+    The yard gave that sign-in, so it is for that yard only, also for a
+    farrier who works in other yards. A session with no yard in it is from
+    before yards could be chosen: organisation 1.
+    """
+    from core.permissions import is_provider_only, remember_role
+
+    yard = request.session.get(SESSION_KEY, DEFAULT_ORGANISATION_ID)
+    row = next((row for row in rows if row.organisation_id == yard), None)
+    if row is None:
+        return []
+    remember_role(request.user, row.role, yard)
+    with organisation_context(yard):
+        return [row] if is_provider_only(request.user) else []
+
+
 def organisation_id_for_request(request):
     """The organisation that this request works in, or None.
 
@@ -47,10 +67,19 @@ def organisation_id_for_request(request):
     The session is written only when the person chooses a yard
     (``choose_yard``): a background poll does not change the session.
     """
+    from django.contrib.auth import logout
+
+    from core.auth_backends import signed_in_by_farrier_qr
+
     user = getattr(request, 'user', None)
     if not getattr(user, 'is_authenticated', False):
         return None
     rows = _memberships(user)
+    if signed_in_by_farrier_qr(request):
+        rows = _yard_of_the_qr_code(request, rows)
+        if not rows:
+            logout(request)
+            return None
     request._cgate_yards = [
         (row.organisation_id, row.organisation.name if row.organisation.is_open else f'{row.organisation.name} (paused)')
         for row in rows

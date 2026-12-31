@@ -106,6 +106,10 @@ the most important one in the app (see "Separation of yards").
 - New users can be invited by email to sign in with Google or choose their
   own password, so an administrator never needs to know it. Invitation
   links expire after 3 days and work once.
+- A farrier can sign in from the yard's QR code with no password, if the
+  yard gave them a farrier-only login (`docs/FARRIER_PAGE_PLAN.md`,
+  section 15). That session opens the farrier page only, and only in the
+  yard of the code (`organisations/middleware.py`).
 - Every feature area is gated by a role (`core/permissions.py`). Templates
   hide what a role cannot use, and every view re-checks — hiding is not
   enforcement.
