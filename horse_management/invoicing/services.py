@@ -636,6 +636,8 @@ class InvoiceService:
         subtotal = sum(c['amount'] for c in all_charges)
         horse_groups = group_preview_charges_by_horse(all_charges)
 
+        from .credit import balance as credit_balance
+
         vat_rate = BusinessSettings.get_settings().vat_rate
         vat_amount = (subtotal * vat_rate / Decimal('100')).quantize(Decimal('0.01'))
 
@@ -648,6 +650,7 @@ class InvoiceService:
             'vat_rate': vat_rate,
             'vat_amount': vat_amount,
             'total': subtotal + vat_amount,
+            'credit': min(credit_balance(owner), subtotal + vat_amount),
         }
 
     @classmethod
@@ -838,6 +841,11 @@ class InvoiceService:
 
         # Recalculate totals
         invoice.recalculate_totals()
+
+        # What the client has in credit comes off now, so nobody has to
+        # remember it (invoicing/credit.py).
+        from .credit import use_on
+        use_on(invoice, automatic=True)
 
         return invoice
 
@@ -1101,6 +1109,9 @@ class InvoiceService:
         preview['per_horse_count'] = sum(
             1 for group in preview.get('horse_groups', []) if group['subtotal'] > 0
         )
+        # After the per-horse total above: no more than the invoice.
+        preview['credit'] = min(preview.get('credit', Decimal('0.00')), preview['total'])
+        preview['to_pay'] = preview['total'] - preview['credit']
         return preview
 
     @staticmethod
@@ -1247,6 +1258,10 @@ class StatementService:
             totals['invoiced'] += invoice.total
             totals['paid'] += paid
             totals['balance'] += balance
+        from .credit import balance as credit_balance
+
+        totals['credit'] = credit_balance(owner)
+        totals['to_pay'] = max(totals['balance'] - totals['credit'], Decimal('0.00'))
         return {'owner': owner, 'rows': rows, 'totals': totals}
 
 

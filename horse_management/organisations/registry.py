@@ -107,6 +107,7 @@ MODEL_GROUPS = {
     'health.VisitPhoto': YARD_DATA,
     'health.WormEggCount': YARD_DATA,
     'health.WormingTreatment': YARD_DATA,
+    'invoicing.ClientCredit': YARD_DATA,
     'invoicing.Invoice': YARD_DATA,
     'invoicing.InvoiceLineItem': YARD_DATA,
     'invoicing.Payment': YARD_DATA,

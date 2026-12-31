@@ -363,7 +363,9 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
         ).order_by('-date', '-pk')[:limit]:
             owner = payment.invoice.owner
             # A credit note is a Payment row but not money received.
-            received = 'Credit note' if payment.method == Payment.Method.CREDIT_NOTE else 'Payment received'
+            received = {
+                Payment.Method.CREDIT_NOTE: 'Credit note', Payment.Method.CREDIT: 'Client credit used',
+            }.get(payment.method, 'Payment received')
             events.append(Event(
                 date=payment.date, kind='payment',
                 what=f'{received} · {payment.invoice.invoice_number}',

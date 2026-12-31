@@ -145,6 +145,7 @@ def record(action, *, request=None, actor=None, target=None, detail='') -> None:
 TRACKED_MODELS = [
     ('invoices', 'Invoice', 'invoicing.Invoice'),
     ('payments', 'Payment', 'invoicing.Payment'),
+    ('payments', 'Client credit', 'invoicing.ClientCredit'),
     ('charges', 'Charge', 'billing.ExtraCharge'),
     ('owners', 'Owner', 'core.Owner'),
     ('horses', 'Horse', 'core.Horse'),

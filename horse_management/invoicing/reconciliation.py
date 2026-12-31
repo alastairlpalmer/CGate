@@ -7,7 +7,8 @@ Rules, so the numbers can be checked by hand:
   cancelled), by invoice date (``created_at``, the date on the PDF).
 * **Received** counts payments by payment date. Voided payments are left
   out (the default manager hides them), and so are credit notes, which
-  are in **Credited**.
+  are in **Credited**. Client credit counts here once, on the day it was
+  paid, not again when an invoice uses it.
 * **Outstanding** at a month end is what those invoices total, less what
   was paid against them by that day.
 """
@@ -23,7 +24,8 @@ from django.utils import timezone
 
 from organisations.history import for_current_yard
 
-from .models import Invoice, Payment
+from .credit import money_received
+from .models import ClientCredit, Invoice, Payment
 
 ZERO = Decimal('0.00')
 ISSUED = [Invoice.Status.SENT, Invoice.Status.PAID, Invoice.Status.OVERDUE]
@@ -111,7 +113,7 @@ def monthly_report(year: int) -> Report:
     for row in (
         Payment.objects.filter(invoice__status__in=ISSUED, date__lte=year_end)
         .annotate(pm=TruncMonth('date'), im=TruncMonth('invoice__created_at'))
-        .values('pm', 'im', 'method').annotate(amount=Sum('amount'))
+        .values('pm', 'im', 'method', 'credit__source').annotate(amount=Sum('amount'))
     ):
         if row['im'].year > year:
             continue
@@ -119,11 +121,21 @@ def monthly_report(year: int) -> Report:
         i = _month_index(row['im'], year)
         amount = row['amount'] or ZERO
         if p:
-            if row['method'] == Payment.Method.CREDIT_NOTE:
+            if row['method'] == Payment.Method.CREDIT_NOTE or (
+                row['method'] == Payment.Method.CREDIT and row['credit__source'] == ClientCredit.Source.CREDIT_NOTE
+            ):
                 credited[p] += amount
-            else:
+            elif row['method'] != Payment.Method.CREDIT:
                 received[p] += amount
         paid[p][i] += amount
+
+    # Client credit is money received on the day the client paid it, whether
+    # an invoice has used it yet or not.
+    for row in (
+        money_received().filter(date__year=year).order_by()
+        .annotate(m=TruncMonth('date')).values('m').annotate(amount=Sum('amount'))
+    ):
+        received[row['m'].month] += row['amount'] or ZERO
 
     issued_to_date = inv_total[0]
     for m in range(1, last_month + 1):

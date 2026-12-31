@@ -484,6 +484,10 @@ def generate_owner_statement_pdf(owner, statement):
     elements.append(Paragraph(
         f"<b>Balance outstanding: {gbp(totals['balance'])}</b>", normal_style
     ))
+    if totals.get('credit'):
+        elements.append(Paragraph(
+            f"In credit: {gbp(totals['credit'])}. Left to pay after the credit: {gbp(totals['to_pay'])}.", normal_style
+        ))
 
     if settings.bank_details:
         elements.append(Spacer(1, 6*mm))

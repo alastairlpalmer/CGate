@@ -13,7 +13,7 @@ from django.db.models import Q, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
-from invoicing.models import LIVE_PAYMENTS, Invoice
+from invoicing.models import LIVE_PAYMENTS, ClientCredit, Invoice
 from organisations.people import members
 from health.models import (
     BreedingRecord,
@@ -218,6 +218,10 @@ def send_overdue_invoice_reminders():
         due_date__lt=today,
         overdue_reminder_count__lt=len(schedule),
         owner__pause_reminders=False,
+    ).exclude(
+        # A payment in Xero that nobody has matched yet can be for this
+        # invoice (xero_integration/found.py): do not chase until it is.
+        owner__in=ClientCredit.objects.filter(to_check=True, voided_at__isnull=True).values('owner'),
     ).filter(rested).select_related('owner').annotate(
         # One SUM for every invoice, not two per invoice (the balance check
         # and the email): 1,593 queries for 398 overdue invoices before.

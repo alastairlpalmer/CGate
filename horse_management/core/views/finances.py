@@ -18,6 +18,7 @@ from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from billing.models import ExtraCharge, YardCost
+from invoicing.credit import IS_CREDIT_NOTE
 from invoicing.models import Invoice, Payment
 
 from ..models import Location, Placement
@@ -51,7 +52,7 @@ def revenue_by_month(since):
     # A credit note takes revenue back: net of its VAT share, in the month
     # of the invoice it credits.
     credits = Payment.objects.filter(
-        method=Payment.Method.CREDIT_NOTE,
+        IS_CREDIT_NOTE,
         invoice__status__in=['paid', 'sent', 'overdue'],
         invoice__period_end__gte=since,
     ).values_list('amount', 'invoice__period_end', 'invoice__subtotal', 'invoice__total')
