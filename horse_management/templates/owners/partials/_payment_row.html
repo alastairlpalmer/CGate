@@ -3,6 +3,7 @@
     <div class="min-w-0">
         <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ row.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ row.date|date:"j M Y" }} &middot; {{ row.how }}{% if row.account %} &middot; {{ row.account }}{% endif %}</span></p>
         {% if row.detail %}<p class="text-xs text-sage mt-0.5 break-words">{{ row.detail }}</p>{% endif %}
+        {% if row.credit %}{% include 'owners/partials/_payments_made.html' with credit=row.credit %}{% endif %}
         <p class="text-xs text-charcoal-light mt-0.5">{% for use in row.uses %}{% if row.credit %}{{ use.amount|gbp }} on {% else %}On {% endif %}<a href="{% url 'invoice_detail' use.invoice_id %}" class="link">{{ use.invoice.invoice_number }}</a>{% if not forloop.last %}, {% endif %}{% empty %}{% if row.aside and row.credit.voided_by_id %}Not for EquiTab{% else %}Not on an invoice in EquiTab{% endif %}{% endfor %}</p>
     </div>
     {% if row.credit %}

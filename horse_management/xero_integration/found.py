@@ -65,6 +65,14 @@ def paid_on(item) -> Decimal:
     return _money(item.get('AmountPaid'))
 
 
+def parts_of(item) -> list:
+    """Each payment on a Xero invoice, oldest first (ClientCredit.parts)."""
+    from .credits import _money
+
+    return sorted([day.isoformat(), str(_money(p.get('Amount')))]
+                  for p in item.get('Payments') or [] if (day := _payment_day(p)))
+
+
 def named_invoices(text, owner, business=None):
     """The client's invoices from ``business`` whose numbers are in ``text``.
 
@@ -166,9 +174,10 @@ def keep_for_history(item, owner, conn) -> bool:
             owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], business=conn.business,
             voided_at=timezone.now(), reference=(item.get('InvoiceNumber') or '')[:100],
             notes=item.get('Reference') or '')
-    if (credit.amount, credit.date) != (paid, day):
+    parts = parts_of(item)
+    if (credit.amount, credit.date, credit.parts) != (paid, day, parts):
         credit.amount = credit.remaining = paid
-        credit.date = day
+        credit.date, credit.parts = day, parts
         credit.save()
     return True
 
@@ -183,7 +192,11 @@ def save_found(item, owner, conn) -> int:
     owner = Owner.objects.select_for_update().get(pk=owner.pk)
     credit = ClientCredit.objects.filter(xero_id=item['InvoiceID']).first()
     if credit is not None and credit.voided_by_id:
-        return 0  # Staff said that it is not for EquiTab.
+        # Staff said that it is not for EquiTab. It is still in the history.
+        if credit.parts is None:
+            credit.parts = parts_of(item)
+            credit.save(update_fields=['parts'])
+        return 0
     # Kept for the history before the client had an invoice here.
     woken = credit is not None and credit.voided_at is not None
     if woken:
@@ -215,6 +228,7 @@ def save_found(item, owner, conn) -> int:
     credit.date = _paid_day(item, credit.date)
     credit.amount = paid or credit.amount
     credit.remaining = paid
+    credit.parts = parts_of(item)
     credit.reference = (item.get('InvoiceNumber') or '')[:100]
     credit.notes = item.get('Reference') or ''
     new = woken or credit.pk is None

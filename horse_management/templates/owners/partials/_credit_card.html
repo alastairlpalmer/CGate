@@ -32,6 +32,7 @@ the credit that is left, and payments in Xero that staff must match
         <div>
             <p class="text-sm font-semibold text-charcoal">{{ credit.remaining|gbp }} paid in Xero on {{ credit.date|date:"j M Y" }} <span class="badge-warning">To check</span></p>
             <p class="text-xs text-sage mt-0.5">{% if credit.account %}Xero account: {{ credit.account }} &middot; {% endif %}Xero invoice {{ credit.reference }}{% if credit.notes %} &middot; {{ credit.notes }}{% endif %}</p>
+            {% include 'owners/partials/_payments_made.html' %}
         </div>
         {% if can_edit %}
         {% if credit.unpaid %}
