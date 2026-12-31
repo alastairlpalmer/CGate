@@ -34,20 +34,20 @@ class FakeXero:
     def __init__(self, invoices=(), singles=None, **lists):
         self.invoices, self.lists, self.singles = list(invoices), lists, singles or {}
 
-    def open_credits(self, endpoint, contact_id=''):
+    def open_credits(self, endpoint, contact_ids=()):
         return iter(self.lists.get(endpoint, []))
 
     def get_credit(self, endpoint, xero_id):
         return self.singles.get(xero_id)
 
-    def sales_invoices(self, since, contact_id=''):
+    def sales_invoices(self, since, contact_ids=()):
         return iter(self.invoices)
 
     def get_invoice(self, xero_id):
         return self.singles[xero_id]
 
-    def find_contact_by_name(self, name):
-        return {'ContactID': 'C-1', 'Name': 'Sam Carter'}
+    def contacts_named(self, name):
+        return [{'ContactID': 'C-1', 'Name': 'Sam Carter'}]
 
 
 class Base(TestCase):
@@ -375,4 +375,4 @@ class FoundInXeroTests(Base):
         self.client.force_login(self.user)
         with patch('xero_integration.credits.XeroClient', return_value=FakeXero([xero_invoice(671)])):
             response = self.client.post(reverse('credit_refresh', args=[self.owner.pk]), follow=True)
-        self.assertContains(response, 'There is a payment in Xero to check.')
+        self.assertContains(response, 'There is a payment to check.')

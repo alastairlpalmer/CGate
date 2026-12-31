@@ -338,7 +338,7 @@ class ReadTests(Base):
 
     def test_update_from_xero_reads_both_accounts(self):
         with patch('xero_integration.credits.sync_client_credits',
-                   return_value={'credits': 0, 'to_check': 0, 'unmatched': []}) as read:
+                   return_value={'credits': 0, 'to_check': 0, 'contacts': ['Sam'], 'unmatched': []}) as read:
             self.client.post(reverse('credit_refresh', args=[self.owner.pk]))
         self.assertEqual([c.kwargs['conn'].xero_tenant_id for c in read.call_args_list], ['A', 'B'])
 

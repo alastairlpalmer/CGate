@@ -30,6 +30,7 @@ urlpatterns = [
     path('<int:pk>/use-credit/', credit_views.invoice_use_credit, name='invoice_use_credit'),
     path('credit/owner/<int:owner_pk>/add/', credit_views.credit_add, name='credit_add'),
     path('credit/owner/<int:owner_pk>/refresh/', credit_views.credit_refresh, name='credit_refresh'),
+    path('credit/owner/<int:owner_pk>/xero-contact/', credit_views.credit_xero_contact, name='credit_xero_contact'),
     path('credit/<int:pk>/remove/', credit_views.credit_remove, name='credit_remove'),
     path('credit/<int:pk>/settle/', credit_views.credit_settle, name='credit_settle'),
     path('credit/<int:pk>/check-again/', credit_views.credit_bring_back, name='credit_bring_back'),

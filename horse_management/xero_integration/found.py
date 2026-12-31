@@ -97,12 +97,13 @@ def same_invoice(item, owner, business=None):
     return sure[0] if len(sure) == 1 else None
 
 
-def sync_found_invoices(client, owner=None, contact_id='', conn=None) -> int:
+def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None) -> int:
     """Read the sales invoices in Xero that EquiTab did not push. Returns
     how many payments staff must look at."""
-    from .credits import _owner_for
+    from .contacts import Owners
 
     conn = conn or XeroConnection.get_connection()
+    owners = owners or Owners(conn)
     # Only from each client's first invoice here: what they paid before
     # EquiTab was in use is not for its invoices. The first from any
     # business: the money can be in the wrong account.
@@ -114,17 +115,17 @@ def sync_found_invoices(client, owner=None, contact_id='', conn=None) -> int:
         return 0
     known = set(XeroInvoiceSync.objects.exclude(xero_invoice_id='').filter(
         sync_status__in=LINKED).values_list('xero_invoice_id', flat=True))
-    owners, seen, to_check = {}, set(), 0
-    for item in client.sales_invoices(min(starts.values()), contact_id):
+    whose_is, seen, to_check = {}, set(), 0
+    for item in client.sales_invoices(min(starts.values()), list(contacts)):
         xero_id = item.get('InvoiceID')
         contact = item.get('Contact') or {}
         seen.add(xero_id)
         if xero_id in known or item.get('Type') != 'ACCREC' or item.get('CurrencyCode') not in (None, '', 'GBP'):
             continue
         key = contact.get('ContactID')
-        if key not in owners:
-            owners[key] = owner or _owner_for(contact, conn)
-        whose, day = owners[key], _day(item)
+        if key not in whose_is:
+            whose_is[key] = owner or owners.find(contact)
+        whose, day = whose_is[key], _day(item)
         if whose is None or whose.pk not in starts or (day and day < starts[whose.pk]):
             continue
         to_check += save_found(item, whose, conn)

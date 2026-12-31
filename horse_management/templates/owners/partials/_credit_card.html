@@ -18,6 +18,9 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
         {% endif %}
     </div>
 
+    {% if credit_card.xero %}
+    <p class="px-4 py-2 text-xs text-sage border-b border-light-sage">{% if credit_card.contacts %}Contact in Xero: {% for contact in credit_card.contacts %}<span class="font-medium text-charcoal">{{ contact.xero_contact_name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Not linked to a contact in Xero yet{% endif %}{% if can_edit %} &middot; <a href="{% url 'credit_xero_contact' owner.pk %}" class="link">{% if credit_card.contacts %}Change{% else %}Choose{% endif %}</a>{% endif %}</p>
+    {% endif %}
     {% if credit_card.reconnect %}
     <p class="px-4 py-3 text-sm text-charcoal-light border-b border-light-sage">Overpayments and prepayments in Xero do not show yet. {% if feature_access.xero.full %}<a href="{% url 'xero_connect' %}{% if credit_card.reconnect.business_id %}?business={{ credit_card.reconnect.business_id }}{% endif %}" class="link" hx-boost="false">Connect Xero again</a> to give EquiTab permission.{% else %}Ask an administrator to connect Xero again in Settings.{% endif %}</p>
     {% endif %}

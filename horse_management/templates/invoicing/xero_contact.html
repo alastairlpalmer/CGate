@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Contact in Xero - {{ owner.name }} - EquiTab{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Which contact in Xero is {{ owner.name }}?</h1>
+            <p class="page-subtitle">EquiTab then reads their payments from Xero.</p>
+        </div>
+    </div>
+    <form method="get" class="flex gap-2">
+        <label for="contact-search" class="sr-only">Name or email in Xero</label>
+        <input type="search" name="q" id="contact-search" value="{{ q }}" class="form-input flex-1" placeholder="Name or email in Xero">
+        <button type="submit" class="btn-secondary">Search</button>
+    </form>
+    {% for account in accounts %}
+    <div class="card overflow-hidden" data-testid="xero-account">
+        <div class="section-header"><h2 class="section-title">{{ account.conn.xero_tenant_name }}</h2></div>
+        {% if account.error %}
+        <p class="px-4 py-3 text-sm text-charcoal">Could not read this Xero account. Try again in a minute.</p>
+        {% elif account.contacts %}
+        <ul class="divide-y divide-light-sage">
+            {% for contact in account.contacts %}
+            <li class="flex items-center justify-between gap-3 px-4 py-3">
+                <div class="min-w-0">
+                    <p class="text-sm font-medium text-charcoal break-words">{{ contact.name }}</p>
+                    {% if contact.email %}<p class="text-xs text-sage break-words">{{ contact.email }}</p>{% endif %}
+                </div>
+                {% if contact.linked %}<span class="badge-success">Linked</span>{% else %}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="account" value="{{ account.conn.pk }}">
+                    <input type="hidden" name="contact" value="{{ contact.id }}">
+                    <button type="submit" class="btn-secondary btn-sm">Choose</button>
+                </form>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="px-4 py-3 text-sm text-sage">No contact found. Search for a different name.</p>
+        {% endif %}
+    </div>
+    {% empty %}
+    <p class="text-sm text-charcoal">Xero is not connected. Connect it in Settings first.</p>
+    {% endfor %}
+    <a href="{% url 'owner_detail' owner.pk %}#owner-credit" class="btn-secondary">Back to {{ owner.name }}</a>
+</div>
+{% endblock %}
