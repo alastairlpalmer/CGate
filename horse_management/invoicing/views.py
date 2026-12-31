@@ -571,7 +571,8 @@ def invoice_send(request, pk):
 
     back = safe_next(request, reverse('invoice_detail', kwargs={'pk': pk}))
 
-    if invoice.status not in [Invoice.Status.DRAFT, Invoice.Status.SENT]:
+    # An overdue one can go only when the owner has not had it yet.
+    if invoice.status not in [Invoice.Status.DRAFT, Invoice.Status.SENT] and not invoice.not_sent_to_owner:
         messages.error(request, "This invoice cannot be sent.")
         return redirect(back)
 
@@ -615,7 +616,7 @@ def invoice_send(request, pk):
     if not invoice.not_sent_to_owner and invoice.sent_at and timezone.now() - invoice.sent_at < RESEND_GAP:
         messages.info(request, "This invoice was emailed less than a minute ago.")
         return redirect(back)
-    if not claim_invoice_for_sending(invoice.pk, statuses=[Invoice.Status.SENT]):
+    if not claim_invoice_for_sending(invoice.pk, statuses=[invoice.status]):
         messages.info(request, "This invoice is already being sent.")
         return redirect(back)
     try:

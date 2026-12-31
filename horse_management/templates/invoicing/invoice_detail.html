@@ -93,7 +93,7 @@
                         </button>
                     </form>
                     {% endif %}
-                    {% if can_edit and invoice.status == 'sent' and invoice.not_sent_to_owner %}
+                    {% if can_edit and invoice.not_sent_to_owner %}
                     <form method="post" action="{% url 'invoice_send' invoice.pk %}"
                           hx-confirm="Email invoice {{ invoice.invoice_number }} to {{ invoice.owner.name }}?">
                         {% csrf_token %}
