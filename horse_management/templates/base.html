@@ -851,7 +851,7 @@
         // A download leaves the page in place: free the button after a
         // while. A real navigation replaces the page first. An answer in a
         // new tab (the PDF of a door tag) never comes to this page.
-        var newTab = (btn.getAttribute('formtarget') || e.target.target) === '_blank';
+        var newTab = (btn.formTarget || e.target.target) === '_blank';
         setTimeout(function () { if (btn.isConnected) { setBusy(btn, false); } }, newTab ? 1500 : 30000);
     });
     // Back/forward cache restores the page as it was left, spinner and all.
