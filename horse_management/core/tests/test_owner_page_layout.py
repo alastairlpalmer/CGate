@@ -37,7 +37,7 @@ class SectionTests(OwnerPageBase):
     def test_the_newest_five_invoices_and_a_link_to_the_rest(self):
         for month in range(1, 8):
             Invoice.objects.create(
-                owner=self.owner, period_start=date(2026, month, 1),
+                owner=self.owner, invoice_number=f'LAY-{month}', period_start=date(2026, month, 1),
                 period_end=date(2026, month, 28), subtotal=Decimal('10'), total=Decimal('10'),
                 due_date=date(2026, month, 28))
         body = self.page()

@@ -3851,7 +3851,8 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
 
     /* One box with a line between the figures. The gap is the line. */
     .owner-page .summary-strip { @apply gap-px overflow-hidden rounded-card border border-sage/35 bg-sage/35 shadow-xs; }
-    .owner-page .summary-tile { @apply rounded-none border-0 py-2.5 hover:bg-sand-50 hover:shadow-none; }
+    .owner-page .summary-tile { @apply rounded-none border-0 py-2.5 hover:shadow-none; }
+    .owner-page .summary-tile:hover .summary-tile-label { @apply underline underline-offset-2; }
     .owner-page .summary-tile:last-child:nth-child(odd) { @apply col-span-2 lg:col-span-1; }
 
     /* Two columns that each fill from the top. Below xl, one column: the
