@@ -167,6 +167,11 @@ the most important one in the app (see "Separation of yards").
   "app installed". An event holds no name and no text of a record. Its
   address has the numbers and keys taken out (`/horses/:id/edit/`), and
   no query string (`static/js/connection.js`, `pathPattern`).
+- The server opens an address that a person gives in two cases only, and
+  only at hosts on a list: a Google short map link, where each redirect is
+  checked again (`core/geo.py`, `FOLLOW_HOSTS`), and the push service of a
+  browser (`notifications/push.py`, `allowed_endpoint`). Both read the host
+  with `core/web_address.py`, which refuses an address that is not plain.
 - `Permissions-Policy` on every response: location and camera for this
   site only (maps, photo uploads); microphone, payment, USB and the rest off
   (`core/middleware.py`). One exception: the C-vet page

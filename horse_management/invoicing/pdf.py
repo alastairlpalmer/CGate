@@ -216,7 +216,7 @@ def generate_invoice_pdf_reportlab(invoice):
     bill_to_text = '<br/>'.join(bill_to_parts)
 
     invoice_info_lines = [
-        f"Invoice No: {invoice.invoice_number}",
+        f"Invoice No: {_esc(invoice.invoice_number)}",
         # UK date, as the page and the Xero CSV show: an invoice made just
         # after midnight BST printed the day before.
         f"Date: {timezone.localtime(invoice.created_at).strftime('%d/%m/%Y')}",
@@ -229,7 +229,7 @@ def generate_invoice_pdf_reportlab(invoice):
     # is not registered reads like a missing detail.
     vat_reg = (getattr(settings, 'vat_registration', '') or '').strip()
     if vat_reg and vat_reg.upper() not in ('N/A', 'NA', 'NONE', '-'):
-        invoice_info_lines.append(f"VAT Reg: {vat_reg}")
+        invoice_info_lines.append(f"VAT Reg: {_esc(vat_reg)}")
     if invoice.horse_id:
         invoice_info_lines.append(f"Horse: {_esc(invoice.horse.name)}")
     invoice_info_lines.append(

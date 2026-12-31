@@ -12,6 +12,7 @@ a test can read what the phone would show.
 import json
 import os
 import re
+import string
 from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest import mock
@@ -286,6 +287,10 @@ class EndpointTests(TestCase):
             'ftp://fcm.googleapis.com/x',
         ):
             self.assertFalse(push.allowed_endpoint(url), url)
+
+    def test_an_unusual_address_is_refused(self):
+        for mark in set(string.punctuation + string.whitespace) - set('-.'):
+            self.assertFalse(push.allowed_endpoint(f'https://example.com{mark}.push.apple.com/x'), mark)
 
     @override_settings(WEB_PUSH_EXTRA_HOSTS=['push.example.net'])
     def test_a_host_can_be_added_on_the_server(self):

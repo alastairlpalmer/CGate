@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.core import mail
 from django.test import TestCase
 from django.utils import timezone
+from reportlab.platypus import Paragraph
 
 from billing.models import ExtraCharge
 from core.models import BusinessSettings, Horse, Location, Owner, Placement, RateType
@@ -43,6 +44,19 @@ class PdfEscapingTests(TestCase):
     def test_invoice_pdf_renders(self):
         pdf = generate_invoice_pdf(self.invoice)
         self.assertTrue(pdf.read().startswith(b"%PDF"))
+
+    def test_the_yards_own_details_print_as_typed(self):
+        business = BusinessSettings.get_settings()
+        for field in ("business_name", "address", "phone", "vat_registration", "bank_details"):
+            setattr(business, field, f"<b>{field} & Co")
+        business.save()
+        self.invoice.invoice_number = "A<b>&1"
+        with patch("reportlab.platypus.Paragraph", wraps=Paragraph) as paragraph:
+            self.assertTrue(generate_invoice_pdf(self.invoice).read().startswith(b"%PDF"))
+        printed = "".join(call.args[0] for call in paragraph.call_args_list)
+        self.assertNotIn("<b>vat_registration", printed)
+        self.assertIn("VAT Reg: &lt;b&gt;vat_registration &amp; Co", printed)
+        self.assertIn("Invoice No: A&lt;b&gt;&amp;1", printed)
 
     def test_statement_pdf_renders(self):
         statement = StatementService.build_owner_statement(self.owner)

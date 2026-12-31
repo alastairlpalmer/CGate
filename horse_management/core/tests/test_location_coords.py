@@ -6,14 +6,16 @@ idempotent), the three ways into the edit form inside the pop-up sheet,
 the Edit site form, and the far-from-site warning.
 """
 
+import string
 from decimal import Decimal
 from io import StringIO
 from unittest import mock
 
+import requests
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from core import geo
@@ -105,6 +107,60 @@ class GeoParserTests(TestCase):
         d = geo.haversine_m(51.5074, -0.1278, 48.8566, 2.3522)
         self.assertAlmostEqual(d / 1000, 343.5, delta=1.5)
         self.assertEqual(geo.haversine_m(10, 10, 10, 10), 0)
+
+
+class ShortLinkTests(SimpleTestCase):
+    """``resolve_short_link`` opens Google's addresses only."""
+
+    def follow(self, first, *redirects):
+        """Resolve ``first`` with each answer in turn. Returns the result
+        and the addresses that were opened."""
+        opened, left = [], list(redirects)
+
+        def get(session, url, **kwargs):
+            self.assertFalse(kwargs['allow_redirects'])
+            opened.append(url)
+            answer = requests.Response()
+            answer.status_code = 302 if left else 200
+            answer._content_consumed = True  # no connection to close
+            if left:
+                answer.headers['location'] = left.pop(0)
+            return answer
+
+        with mock.patch('requests.Session.get', get):
+            return geo.resolve_short_link(first), opened
+
+    def test_follows_a_short_link_to_the_map(self):
+        full = 'https://www.google.com/maps/@51.5,-2.1,17z'
+        self.assertEqual(
+            self.follow('https://maps.app.goo.gl/x', '/y', full),
+            (full, ['https://maps.app.goo.gl/x', 'https://maps.app.goo.gl/y', full]),
+        )
+
+    def test_does_not_open_another_host(self):
+        for other in (
+            'https://example.com/', 'http://127.0.0.1/', 'https://www.google.com.example.com/',
+            'https://www.google.com:8443/', '//example.com/x',
+        ):
+            with self.subTest(other=other):
+                result, opened = self.follow('https://goo.gl/x', other)
+                self.assertEqual(opened, ['https://goo.gl/x'])
+                self.assertEqual(result, 'https:' + other if other.startswith('//') else other)
+
+    def test_does_not_open_an_address_that_is_not_plain(self):
+        for mark in string.punctuation:
+            link = f'https://example.com{mark}@goo.gl/x'
+            with self.subTest(link=link):
+                self.assertEqual(self.follow(link), (link, []))
+
+    def test_reads_a_country_map_address_without_opening_it(self):
+        full = 'https://www.google.fr/maps/@51.5,-2.1,17z'
+        result, opened = self.follow('https://maps.app.goo.gl/x', full)
+        self.assertEqual((geo.parse_maps_url(result), len(opened)), ((Decimal('51.5'), Decimal('-2.1')), 1))
+
+    def test_stops_after_too_many_redirects(self):
+        with self.assertRaises(requests.TooManyRedirects):
+            self.follow('https://goo.gl/x', *['https://goo.gl/x'] * 9)
 
 
 class CoordinateValidationTests(TestCase):

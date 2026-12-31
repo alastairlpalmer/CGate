@@ -12,7 +12,9 @@ import logging
 import math
 import re
 from decimal import Decimal, InvalidOperation
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
+
+from core.web_address import plain_host
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +25,12 @@ URL_RE = re.compile(r'https?://[^\s<>"\']+', re.IGNORECASE)
 
 # Hosts whose links are short redirects to the full Google Maps URL.
 SHORT_LINK_HOSTS = ('maps.app.goo.gl', 'goo.gl', 'g.co')
+# The only hosts the server opens to follow a short link.
+FOLLOW_HOSTS = frozenset(SHORT_LINK_HOSTS) | {
+    'google.com', 'www.google.com', 'maps.google.com', 'consent.google.com',
+    'google.co.uk', 'www.google.co.uk', 'maps.google.co.uk',
+}
+MAX_REDIRECTS = 5
 
 # "51.5, -2.1" — a signed decimal pair separated by a comma and/or spaces.
 _NUM = r'[-+]?\d+(?:\.\d+)?'
@@ -93,7 +101,9 @@ def is_short_link(url: str) -> bool:
 def resolve_short_link(url: str, timeout: float = 10) -> str:
     """Follow redirects (at most five) to the full URL a short link points at.
 
-    Returns the input unchanged when the link is not a short link. Raises
+    Returns the input unchanged when the link is not a short link. Only the
+    hosts in FOLLOW_HOSTS are opened: a redirect to another host ends the
+    walk, and that address comes back without a request to it. Raises
     ``requests.RequestException`` when the network fails, so callers decide
     whether that is fatal (the form) or just "unresolved" (the backfill).
     """
@@ -101,13 +111,15 @@ def resolve_short_link(url: str, timeout: float = 10) -> str:
         return url
     import requests
 
-    session = requests.Session()
-    session.max_redirects = 5
-    response = session.get(url, allow_redirects=True, timeout=timeout, stream=True)
-    try:
-        return response.url
-    finally:
-        response.close()
+    with requests.Session() as session:
+        for _ in range(MAX_REDIRECTS + 1):
+            if plain_host(url, ('http', 'https')) not in FOLLOW_HOSTS:
+                return url
+            with session.get(url, allow_redirects=False, timeout=timeout, stream=True) as response:
+                if not response.is_redirect:
+                    return url
+                url = urljoin(url, response.headers['location'])
+    raise requests.TooManyRedirects(f'More than {MAX_REDIRECTS} redirects.')
 
 
 def parse_maps_url(url: str) -> tuple[Decimal, Decimal] | None:
