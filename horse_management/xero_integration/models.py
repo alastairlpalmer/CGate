@@ -99,6 +99,17 @@ class XeroConnection(OneRowForEachYard, models.Model):
         )
 
     @classmethod
+    def account_names(cls):
+        """``{business id: Xero account name}`` (None: the main one). Empty
+        for a yard with one account: its screens do not name it."""
+        rows = list(cls._default_manager.filter(
+            organisation_id=yard_or_default_id()).select_related('business'))
+        if len(rows) < 2:
+            return {}
+        from invoicing.businesses import name_of
+        return {c.business_id: c.xero_tenant_name or name_of(c.business) for c in rows}
+
+    @classmethod
     def for_payroll(cls):
         """The account that timesheets go to."""
         chosen = cls._default_manager.filter(

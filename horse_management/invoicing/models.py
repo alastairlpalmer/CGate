@@ -841,8 +841,8 @@ class ClientCredit(models.Model):
         INVOICE = 'xero_invoice', 'Paid in Xero'
 
     owner = models.ForeignKey('core.Owner', on_delete=models.PROTECT, related_name='client_credits')
-    # The business that has the money. Empty: the main one. Credit is used
-    # only on invoices of the same business.
+    # The business that has the money. Empty: the main one. Credit is used by
+    # itself only on invoices of the same business.
     business = models.ForeignKey(
         'core.BillingBusiness', null=True, blank=True, on_delete=models.PROTECT, related_name='client_credits', editable=False,
     )

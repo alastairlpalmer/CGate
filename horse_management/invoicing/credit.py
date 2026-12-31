@@ -8,7 +8,8 @@ The rules:
   already. Staff can select "Use credit" on it.
 * When an invoice is cancelled or a draft is deleted, its credit goes back.
 * Credit is used only on invoices of the business that has the money
-  (``business``, core.BillingBusiness).
+  (``business``, core.BillingBusiness). Only staff can use it on another
+  business's invoice, when the client paid into the wrong account.
 * Xero decides for credit that is in Xero. When Xero allocates it to an
   invoice, the same use shows here once (``match_allocation``).
 
@@ -91,7 +92,7 @@ def _lock(owner_id):
 def use_on(invoice, *, automatic=False, only=None) -> Decimal:
     """Take the client's credit off ``invoice``. Returns how much.
 
-    ``only``: use this one credit.
+    ``only``: use this one credit, from any business.
 
     ``automatic``: leave out credit that staff took off this invoice.
     """
@@ -99,9 +100,7 @@ def use_on(invoice, *, automatic=False, only=None) -> Decimal:
     locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if locked.status not in OPEN or (locked.status == Invoice.Status.DRAFT and locked.is_send_queued):
         return ZERO
-    credits = open_credits(owner, locked.business)
-    if only is not None:
-        credits = credits.filter(pk=only.pk)
+    credits = open_credits(owner, locked.business) if only is None else open_credits(owner).filter(pk=only.pk)
     if automatic:
         credits = credits.exclude(pk__in=Payment.all_objects.filter(
             invoice=locked, voided_at__isnull=False, credit__isnull=False,
