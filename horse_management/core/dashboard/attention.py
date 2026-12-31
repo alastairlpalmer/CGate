@@ -202,14 +202,19 @@ class Row:
 class _Context:
     """Per-call state shared by the collectors: dates, access, placements."""
 
-    def __init__(self, user, today, horizon_days):
+    def __init__(self, user, today, horizon_days, horse_id=None):
         self.user = user
+        self.horse_id = horse_id
         self.today = today
         self.horizon = today + timedelta(days=horizon_days)
         self._placements = None
 
     def can(self, feature, level=LEVEL_VIEW):
         return has_feature_access(self.user, feature, level)
+
+    def of_horse(self, records):
+        """``records`` of the one horse asked for, or all of them."""
+        return records if self.horse_id is None else records.filter(horse_id=self.horse_id)
 
     @property
     def placements(self):
@@ -218,9 +223,9 @@ class _Context:
             from ..models import Placement
             self._placements = {
                 horse_id: (name, site)
-                for horse_id, name, site in Placement.objects.filter(
+                for horse_id, name, site in self.of_horse(Placement.objects.filter(
                     end_date__isnull=True, horse__is_active=True,
-                ).values_list('horse_id', 'location__name', 'location__site')
+                )).values_list('horse_id', 'location__name', 'location__site')
             }
         return self._placements
 
@@ -280,7 +285,7 @@ def _vaccinations(ctx):
     # A course dose (V1, V2, booster) has a window for the next one. It is
     # listed from the day the window opens, not only near the deadline: the
     # owner reminder goes out then, and a dose before it does not count.
-    qs = current_vaccinations(Vaccination.objects.filter(
+    qs = current_vaccinations(ctx.of_horse(Vaccination.objects).filter(
         horse__is_active=True,
         next_due_date__isnull=False,
     ).filter(
@@ -328,7 +333,7 @@ def _short(day):
 def _farrier(ctx):
     from health.models import FarrierVisit, current_farrier_visits
 
-    qs = current_farrier_visits(FarrierVisit.objects.filter(
+    qs = current_farrier_visits(ctx.of_horse(FarrierVisit.objects).filter(
         horse__is_active=True,
         next_due_date__isnull=False,
         next_due_date__lte=ctx.horizon,
@@ -363,7 +368,7 @@ def _vet_follow_ups(ctx):
         horse_id=OuterRef('horse_id'),
         date__gte=OuterRef('follow_up_date'),
     ).exclude(pk=OuterRef('pk'))
-    qs = VetVisit.objects.filter(
+    qs = ctx.of_horse(VetVisit.objects).filter(
         horse__is_active=True,
         follow_up_date__isnull=False,
         follow_up_date__lte=ctx.horizon,
@@ -407,7 +412,7 @@ def _standing_egg_counts(ctx):
         return cached
 
     since = ctx.today - timedelta(days=90)
-    counts = WormEggCount.objects.filter(
+    counts = ctx.of_horse(WormEggCount.objects).filter(
         horse__is_active=True, date__gte=since,
         count__gte=WormEggCount.TREATMENT_THRESHOLD,
     ).select_related('horse').order_by('-date', '-pk')
@@ -415,7 +420,7 @@ def _standing_egg_counts(ctx):
         ctx._standing_eggs = {}
         return {}
     treated = defaultdict(list)
-    for horse_id, treated_on in WormingTreatment.objects.filter(
+    for horse_id, treated_on in ctx.of_horse(WormingTreatment.objects).filter(
         horse__is_active=True, date__gte=since,
     ).values_list('horse_id', 'date'):
         treated[horse_id].append(treated_on)
@@ -442,7 +447,7 @@ def _worming(ctx):
     """
     from health.models import WormingTreatment, current_worming_treatments
 
-    qs = current_worming_treatments(WormingTreatment.objects.filter(
+    qs = current_worming_treatments(ctx.of_horse(WormingTreatment.objects).filter(
         horse__is_active=True,
         next_due_date__isnull=False,
         next_due_date__lte=ctx.horizon,
@@ -1171,7 +1176,7 @@ COLLECTORS = (
 # ── Public API ───────────────────────────────────────────────────────────────
 
 def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
-            placements=None, include_muted=False):
+            placements=None, include_muted=False, horse_id=None):
     """Every attention item the user may see, most urgent first.
 
     ``site`` keeps items standing on that site plus items with no site
@@ -1179,6 +1184,8 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
     collectors that run, for callers that only want the health kinds.
     ``placements`` (``{horse_id: (location name, site)}``) saves the
     placements query for a caller that has them loaded already.
+    ``horse_id`` gives the items of one horse only; the health kinds then
+    read the records of that horse and not of the whole yard.
 
     Kinds the yard switched off in Settings (core/reminders.py) are left
     out, so the dashboard and the horse list stay quiet about them. A
@@ -1187,7 +1194,7 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
     does the same for a caller that wants everything.
     """
     today = today or timezone.localdate()
-    ctx = _Context(user, today, horizon_days)
+    ctx = _Context(user, today, horizon_days, horse_id)
     if placements is not None:
         ctx._placements = placements
     muted = frozenset()
@@ -1203,6 +1210,9 @@ def collect(user, *, site='', today=None, horizon_days=HORIZON_DAYS, kinds=None,
         if not ctx.can(feature):
             continue
         items.extend(collector(ctx))
+    if horse_id is not None:
+        # For the kinds that do not use ``ctx.of_horse``.
+        items = [item for item in items if item.horse_id == horse_id]
     if site:
         items = at_site(items, site)
     items.sort(key=lambda item: item.sort_key)
