@@ -43,6 +43,11 @@ class Invoice(models.Model):
         on_delete=models.PROTECT,
         related_name='invoices'
     )
+    # Who the invoice is from, and whose Xero account it goes to. Empty: the
+    # yard's main business. Change it with invoicing.businesses.change_business.
+    business = models.ForeignKey(
+        'core.BillingBusiness', null=True, blank=True, on_delete=models.PROTECT, related_name='invoices', editable=False,
+    )
     invoice_number = models.CharField(max_length=50)
     # Set when the owner is billed one invoice per horse
     # (Owner.invoice_per_horse); empty on an invoice for all their horses.
@@ -149,13 +154,17 @@ class Invoice(models.Model):
     )
     ISSUED_STATUSES = ('sent', 'overdue', 'paid')
 
-    @classmethod
-    def current_issuer(cls):
-        """The yard's details from Settings now, as stored on an invoice."""
+    @property
+    def issuing_business(self):
+        """The business this invoice is from: BusinessSettings, or a BillingBusiness."""
         from core.models import BusinessSettings
 
-        business = BusinessSettings.get_settings()
-        return {field: getattr(business, field, '') or '' for field in cls.ISSUER_FIELDS}
+        return self.business or BusinessSettings.get_settings()
+
+    def current_issuer(self):
+        """The business's details from Settings now, as stored on an invoice."""
+        business = self.issuing_business
+        return {field: getattr(business, field, '') or '' for field in self.ISSUER_FIELDS}
 
     # The owner as billed, kept in the same snapshot at issue. An issued
     # invoice printed the owner's name and address as they are now, so a
@@ -832,6 +841,11 @@ class ClientCredit(models.Model):
         INVOICE = 'xero_invoice', 'Paid in Xero'
 
     owner = models.ForeignKey('core.Owner', on_delete=models.PROTECT, related_name='client_credits')
+    # The business that has the money. Empty: the main one. Credit is used
+    # only on invoices of the same business.
+    business = models.ForeignKey(
+        'core.BillingBusiness', null=True, blank=True, on_delete=models.PROTECT, related_name='client_credits', editable=False,
+    )
     source = models.CharField(max_length=20, choices=Source.choices, default=Source.MANUAL, editable=False)
     date = models.DateField()
     amount = models.DecimalField(

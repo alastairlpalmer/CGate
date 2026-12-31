@@ -5,7 +5,7 @@ from .models import XeroConnection, XeroContactMapping, XeroInvoiceSync
 
 @admin.register(XeroConnection)
 class XeroConnectionAdmin(admin.ModelAdmin):
-    list_display = ('__str__', 'is_active', 'xero_tenant_name', 'connected_at', 'updated_at')
+    list_display = ('__str__', 'business', 'is_active', 'xero_tenant_name', 'connected_at', 'updated_at')
     # The tokens are shown masked, never in full. They are encrypted in the
     # database (see core/encryption.py), and printing them on an admin page
     # would undo that for anyone who reaches the page or screen-shares it.

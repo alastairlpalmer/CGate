@@ -9,6 +9,8 @@ Now each yard has its own row:
   (``one_row_for_each_organisation``);
 - ``save()`` of a new copy (``TrainingSettings(...).save()``) updates the
   yard's row if it has one, as the id 1 did for the one yard;
+- ``XeroConnection`` also has a row for each further business of the yard
+  (``core.BillingBusiness``): its main row is the one with no business;
 - ``current()`` reads the current yard's row, and makes it with the
   defaults if the yard has none. With no current yard (a Celery task, a
   command) it reads organisation 1's row, as every row does in waves 0

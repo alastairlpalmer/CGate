@@ -52,25 +52,9 @@
                         </span>
                     </div>
                 {% elif feature_access.xero.full and xero_sync and xero_sync.sync_status == 'error' %}
-                    <form method="post" action="{% url 'xero_push_invoice' invoice.pk %}" class="inline" hx-boost="false">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-secondary text-error-red hover:text-error-red">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182"/>
-                            </svg>
-                            Retry Xero
-                        </button>
-                    </form>
+                    {% include 'invoicing/partials/_push_to_xero.html' with label="Retry Xero" error=True %}
                 {% elif feature_access.xero.full %}
-                    <form method="post" action="{% url 'xero_push_invoice' invoice.pk %}" class="inline" hx-boost="false">
-                        {% csrf_token %}
-                        <button type="submit" class="btn-secondary">
-                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/>
-                            </svg>
-                            Push to Xero
-                        </button>
-                    </form>
+                    {% include 'invoicing/partials/_push_to_xero.html' with label="Push to Xero" error=False %}
                 {% endif %}
                 {% endwith %}
             {% endif %}
@@ -189,6 +173,12 @@
                             {% if invoice.draft_due_passed %}<span class="block mt-1 text-xs font-medium text-saddle whitespace-nowrap">Not sent · late</span>{% endif %}
                         </dd>
                     </div>
+                    {% if invoice.business or invoice.owner.business %}
+                    <div>
+                        <dt class="dt-label">Invoice from</dt>
+                        <dd class="mt-1 text-sm text-charcoal" data-testid="invoice-from">{{ invoice.issuing_business.business_name }}</dd>
+                    </div>
+                    {% endif %}
                     {% if invoice.horse %}
                     <div>
                         <dt class="dt-label">Horse</dt>

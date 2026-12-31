@@ -19,7 +19,7 @@ from .geo import coords_from_link, parse_coords_text
 from .images import FRAME_MAX_ZOOM, FRAME_MIN_ZOOM, heic_to_jpeg
 from .widgets import MoneyInput
 from .models import (
-    BusinessSettings, CalendarEntry, Document, FieldSowing, GrassMix, Horse, HorseIdentifier, HorsePhoto,
+    BillingBusiness, BusinessSettings, CalendarEntry, Document, FieldSowing, GrassMix, Horse, HorseIdentifier, HorsePhoto,
     LivestockGrazing, Location,
     Owner, OwnershipShare, Placement, RateType, SiteSettings, Stable, validate_coordinate_pair,
 )
@@ -76,7 +76,7 @@ class OwnerForm(forms.ModelForm):
     class Meta:
         model = Owner
         fields = ['name', 'email', 'phone', 'preferred_channel', 'address',
-                  'invoice_email', 'account_code', 'invoice_reference', 'invoice_per_horse', 'pause_reminders',
+                  'invoice_email', 'business', 'account_code', 'invoice_reference', 'invoice_per_horse', 'pause_reminders',
                   'updates_email', 'email_health_reminders', 'notes']
         widgets = {
             'invoice_reference': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. PO-4471'}),
@@ -84,6 +84,7 @@ class OwnerForm(forms.ModelForm):
             'email': forms.EmailInput(attrs={'class': 'form-input', 'autocomplete': 'email'}),
             'preferred_channel': forms.Select(attrs={'class': 'form-select'}),
             'invoice_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'e.g. accounts@example.com'}),
+            'business': forms.Select(attrs={'class': 'form-select'}),
             'updates_email': forms.EmailInput(attrs={'class': 'form-input'}),
             'phone': forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'autocomplete': 'tel'}),
             'address': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
@@ -97,6 +98,12 @@ class OwnerForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # A post that leaves it out (an older page, a script) keeps email.
         self.fields['preferred_channel'].required = False
+        # Only when there is a choice (core.BillingBusiness).
+        if BillingBusiness.objects.exists():
+            self.fields['business'].queryset = BillingBusiness.objects.all()
+            self.fields['business'].empty_label = BusinessSettings.get_settings().business_name
+        else:
+            del self.fields['business']
 
     def clean_preferred_channel(self):
         return self.cleaned_data.get('preferred_channel') or Owner.Channel.EMAIL
@@ -2028,6 +2035,12 @@ class BusinessSettingsForm(forms.ModelForm):
             instance.save(update_fields=[*self._meta.fields, 'updated_at'])
         return instance
 
+    def clean_invoice_prefix(self):
+        prefix = self.cleaned_data['invoice_prefix']
+        if BillingBusiness.objects.filter(invoice_prefix__iexact=prefix.strip()).exists():
+            raise forms.ValidationError('Your other business uses this. Choose different letters.')
+        return prefix
+
     def clean_overdue_reminder_days(self):
         from invoicing.reminders import parse_days
         text = self.cleaned_data.get('overdue_reminder_days', '')
@@ -2047,6 +2060,64 @@ class BusinessSettingsForm(forms.ModelForm):
                 "— other rates would disagree with the Xero tax code."
             )
         return rate
+
+
+class BillingBusinessForm(UniqueInYardFormMixin, forms.ModelForm):
+    """Another business that the yard invoices through (invoicing.business_views)."""
+
+    class Meta:
+        model = BillingBusiness
+        fields = [
+            'business_name', 'address', 'phone', 'email', 'website', 'vat_registration', 'vat_rate',
+            'bank_details', 'card_payment_url', 'invoice_prefix', 'next_invoice_number', 'sales_account_code',
+        ]
+        widgets = {
+            'business_name': forms.TextInput(attrs={'class': 'form-input'}),
+            'address': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2}),
+            'phone': forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'autocomplete': 'tel'}),
+            'email': forms.EmailInput(attrs={'class': 'form-input'}),
+            'website': forms.URLInput(attrs={'class': 'form-input'}),
+            'vat_registration': forms.TextInput(attrs={'class': 'form-input'}),
+            'vat_rate': forms.NumberInput(attrs={'class': 'form-input', 'step': '0.01', 'inputmode': 'decimal'}),
+            'bank_details': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
+            'card_payment_url': forms.URLInput(attrs={'class': 'form-input'}),
+            'invoice_prefix': forms.TextInput(attrs={'class': 'form-input', 'maxlength': 10}),
+            'next_invoice_number': forms.NumberInput(attrs={'class': 'form-input', 'inputmode': 'numeric'}),
+            'sales_account_code': forms.TextInput(attrs={'class': 'form-input'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            # It moves on with every invoice: an open page must not put it back.
+            del self.fields['next_invoice_number']
+        else:
+            self.fields['next_invoice_number'].help_text = 'Go on from the last number that this business used.'
+
+    clean_vat_rate = BusinessSettingsForm.clean_vat_rate
+
+    def clean_business_name(self):
+        name = self.cleaned_data['business_name'].strip()
+        if name.lower() == BusinessSettings.get_settings().business_name.strip().lower():
+            raise forms.ValidationError('This is the name of your main business. Use a different name.')
+        return name
+
+    def clean_invoice_prefix(self):
+        prefix = self.cleaned_data['invoice_prefix'].strip().upper()
+        if prefix[-1:].isdigit():
+            raise forms.ValidationError('End it with a letter or a dash, not a number.')
+        others = BillingBusiness.objects.exclude(pk=self.instance.pk).values_list('invoice_prefix', flat=True)
+        if prefix in {p.upper() for p in (BusinessSettings.get_settings().invoice_prefix, *others)}:
+            raise forms.ValidationError('Another business here uses this. Choose different letters.')
+        return prefix
+
+    def save(self, commit=True):
+        """Write only this form's fields: see BusinessSettingsForm.save."""
+        new = self.instance.pk is None
+        business = super().save(commit=new and commit)
+        if commit and not new:
+            business.save(update_fields=[*self.fields, 'updated_at'])
+        return business
 
 
 class DocumentForm(forms.ModelForm):

@@ -168,6 +168,9 @@ def why_not_payable(invoice, account):
         return 'paid'
     if invoice.status not in PAYABLE_STATUSES:
         return 'closed'
+    if invoice.business_id:
+        # The yard has one account with the provider: the main business's.
+        return 'other_business'
     if account is None or not account.can_take_payments:
         return 'not_ready'
     if to_pence(invoice.balance_due) < MINIMUM_PENCE:
@@ -375,7 +378,7 @@ def email_pay_url(invoice):
     nothing is owed. The invoice can still be a draft here: the email goes
     just before it is marked as sent.
     """
-    if not enabled():
+    if not enabled() or invoice.business_id:
         return None
     try:
         account = PaymentAccount.objects.first()

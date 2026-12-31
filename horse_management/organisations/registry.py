@@ -61,6 +61,7 @@ MODEL_GROUPS = {
     'billing.ServiceProvider': YARD_DATA,
     'billing.YardCost': YARD_DATA,
     'core.AttentionDismissal': YARD_DATA,
+    'core.BillingBusiness': YARD_DATA,
     'core.CalendarEntry': YARD_DATA,
     'core.DashboardPreference': YARD_DATA,
     'core.Document': YARD_DATA,

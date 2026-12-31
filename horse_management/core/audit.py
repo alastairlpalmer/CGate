@@ -157,6 +157,7 @@ TRACKED_MODELS = [
     ('access', 'Role assignment', 'core.UserRole'),
     ('access', 'Role assignment', 'organisations.Membership'),
     ('settings', 'Business settings', 'core.BusinessSettings'),
+    ('settings', 'Billing business', 'core.BillingBusiness'),
 ]
 
 CATEGORIES = [

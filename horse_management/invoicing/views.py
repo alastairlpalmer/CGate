@@ -33,8 +33,10 @@ from django.views.generic import DetailView, ListView, UpdateView
 
 from core import audit
 from core.views._undo import undo_tag
-from core.models import Owner
+from core.models import BillingBusiness, Owner
+from invoicing import businesses
 from invoicing import credit as client_credit
+from invoicing.businesses import BusinessChangeRefused, change_business, from_choice
 from invoicing.models import LIVE_PAYMENTS, ClientCredit, Invoice, InvoiceLineItem, Payment
 
 from .forms import InvoiceCreateForm, InvoiceUpdateForm, MonthlyInvoiceForm, PaymentForm
@@ -65,7 +67,7 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         from django.db.models import DecimalField, ExpressionWrapper, F, Sum, Value
         from django.db.models.functions import Coalesce
 
-        queryset = Invoice.objects.select_related('owner', 'horse', 'xero_sync').annotate(
+        queryset = Invoice.objects.select_related('owner', 'horse', 'xero_sync', 'business').annotate(
             balance=ExpressionWrapper(
                 F('total') - Coalesce(
                     Sum('payments__amount', filter=LIVE_PAYMENTS), Value(Decimal('0.00'))
@@ -92,6 +94,7 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         # Period filter — same semantics as invoice_export_csv, so the list
         # and the "Export CSV" of that list always contain the same invoices.
         queryset = _apply_period_filter(queryset, self.request)
+        queryset = _apply_business_filter(queryset, self.request)
 
         return queryset.order_by('-created_at')
 
@@ -102,6 +105,7 @@ class InvoiceListView(FeatureAccessMixin, ListView):
 
         context = super().get_context_data(**kwargs)
         context['owners'] = Owner.objects.only('pk', 'name')
+        context['businesses'] = _business_choices()
         # The "sent" filter also finds an invoice that a payment opened.
         context['status_choices'] = [
             (value, 'Sent or open' if value == Invoice.Status.SENT else label)
@@ -127,6 +131,22 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         # Stays recorded or changed after their invoice (livery to add)
         # load after the list: livery_check_banner.
         return context
+
+
+def _business_choices():
+    """[(value, name)] for the "Invoice from" filter; [] with one business."""
+    others = businesses.others()
+    if not others:
+        return []
+    return [(businesses.MAIN, businesses.name_of(None)), *((str(b.pk), str(b)) for b in others)]
+
+
+def _apply_business_filter(queryset, request):
+    """``?business=main`` or an id, for the list and its CSV export."""
+    try:
+        return queryset.filter(business=from_choice(request.GET.get('business', '')))
+    except BillingBusiness.DoesNotExist:
+        return queryset
 
 
 def _apply_period_filter(queryset, request):
@@ -169,8 +189,9 @@ class InvoiceDetailView(FeatureAccessMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context.update(_invoice_parts(self.object))
         if self.object.status in client_credit.OPEN and self.object.balance_due > 0:
-            context['client_credit'] = min(client_credit.balance(self.object.owner), self.object.balance_due)
-            context['to_check'] = self.object.owner.client_credits.filter(to_check=True, voided_at__isnull=True)
+            context['client_credit'] = min(client_credit.balance(self.object.owner, self.object.business), self.object.balance_due)
+            context['to_check'] = self.object.owner.client_credits.filter(
+                to_check=True, voided_at__isnull=True, business=self.object.business)
         # Used here, but Xero does not know: the bookkeeper must do it there.
         context['credit_to_allocate'] = [
             p for p in context['payments']
@@ -223,7 +244,7 @@ def invoice_pane(request, pk):
         return redirect('invoice_detail', pk=pk)
 
     invoice = get_object_or_404(
-        Invoice.objects.select_related('owner', 'horse', 'xero_sync'), pk=pk,
+        Invoice.objects.select_related('owner', 'horse', 'xero_sync', 'business'), pk=pk,
     )
     context = {'invoice': invoice, 'list_url': _list_url(request)}
     context.update(_invoice_parts(invoice))
@@ -273,6 +294,15 @@ class InvoiceUpdateView(FeatureAccessMixin, UpdateView):
             form.initial.get('status') == Invoice.Status.CANCELLED
         )
         was_paid = form.initial.get('status') == Invoice.Status.PAID
+        choice = form.cleaned_data.get('business')
+        if choice:
+            # Before the save: it can also set the draft to Sent, and then
+            # the details of the business are kept on the invoice.
+            try:
+                change_business(self.object, from_choice(choice), reload=False)
+            except (BusinessChangeRefused, BillingBusiness.DoesNotExist) as error:
+                form.add_error('business', str(error) or 'Choose a business.')
+                return self.form_invalid(form)
         response = super().form_valid(form)
         # Choosing "Paid" on the edit form used to write the status only:
         # amount_paid stayed 0, the statement still showed the full balance,
@@ -992,6 +1022,8 @@ def invoice_bulk_action(request):
     # Pushing to Xero is gated by the Xero feature on the single-invoice
     # endpoint (xero_push_invoice); the bulk path must enforce the same
     # gate or an invoices-only role could reach the external system.
+    # "push_xero:main", "push_xero:3": to the account that was chosen.
+    action, _, account = action.partition(':')
     if action == 'push_xero' and not has_feature_access(request.user, 'xero', LEVEL_FULL):
         raise PermissionDenied
 
@@ -1120,13 +1152,22 @@ def invoice_bulk_action(request):
         from xero_integration.models import XeroConnection, XeroInvoiceSync
         from xero_integration.tasks import push_invoices_to_xero
 
-        if not XeroConnection.get_connection().is_connected:
+        connected = {conn.business_id for conn in XeroConnection.connected()}
+        business = None
+        if account:
+            try:
+                business = from_choice(account)
+            except BillingBusiness.DoesNotExist:
+                connected = set()
+        if not connected or (account and (business and business.pk) not in connected):
             messages.error(
                 request, "Xero is not connected — connect it from Settings first."
             )
             return redirect(next_url)
 
         to_push = []
+        refused = []
+        not_connected = 0
         skipped = 0
         for invoice in invoices:
             if invoice.status == Invoice.Status.CANCELLED:
@@ -1141,6 +1182,15 @@ def invoice_bulk_action(request):
                 already = False
             if already:
                 skipped += 1
+                continue
+            if account:
+                try:
+                    change_business(invoice, business)
+                except BusinessChangeRefused as error:
+                    refused.append(str(error))
+                    continue
+            elif invoice.business_id not in connected:
+                not_connected += 1
                 continue
             to_push.append(invoice.pk)
 
@@ -1161,6 +1211,12 @@ def invoice_bulk_action(request):
             else:
                 summary = push_invoices_to_xero(to_push)
                 messages.info(request, summary)
+        if refused:
+            messages.error(request, f"Not sent: {' '.join(refused)}")
+        if not_connected:
+            messages.error(
+                request, f"{not_connected} invoice{'s' if not_connected != 1 else ''} not sent: the Xero account "
+                "of that business is not connected. Connect it in Settings, or choose another account.")
         if skipped:
             messages.info(
                 request,
@@ -1258,7 +1314,7 @@ def invoice_export_csv(request):
     raise receivables that were voided here); drafts are excluded unless
     explicitly requested via ?status=draft.
     """
-    queryset = Invoice.objects.select_related('owner', 'horse').exclude(
+    queryset = Invoice.objects.select_related('owner', 'horse', 'business').exclude(
         status=Invoice.Status.CANCELLED
     ).order_by('-created_at')
 
@@ -1280,6 +1336,15 @@ def invoice_export_csv(request):
         )
 
     queryset = _apply_period_filter(queryset, request)
+    queryset = _apply_business_filter(queryset, request)
+
+    # The file is imported into one Xero account.
+    if len(set(queryset.order_by().values_list('business', flat=True).distinct())) > 1:
+        messages.error(
+            request, 'These invoices are from more than one business. Choose one in "Invoice from", then export. '
+            'Each business has its own Xero account.')
+        filters = request.GET.urlencode()
+        return redirect(f"{reverse('invoice_list')}?{filters}" if filters else reverse('invoice_list'))
 
     output = io.StringIO()
     queryset = queryset.prefetch_related(Prefetch(
@@ -1336,11 +1401,11 @@ def reconciliation(request):
             rows,
         )
 
-    prefix = BusinessSettings.get_settings().invoice_prefix
+    prefixes = [BusinessSettings.get_settings().invoice_prefix, *(b.invoice_prefix for b in businesses.others())]
     return render(request, 'invoicing/reconciliation.html', {
         'report': report,
         'year': year,
         'years': list(range(this_year, max(this_year - 7, 1999), -1)),
-        'gaps': number_gaps(prefix),
-        'prefix': prefix,
+        'gaps': [gap for prefix in prefixes for gap in number_gaps(prefix)],
+        'prefix': ' and '.join(prefixes),
     })

@@ -9,7 +9,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from invoicing.utils import _parse_address_lines
+from invoicing.utils import _parse_address_lines, sales_account_code
 
 from .client import XeroClient, XeroAPIError, XeroTokenExpiredError
 from .models import XeroConnection, XeroContactMapping, XeroInvoiceSync
@@ -25,7 +25,7 @@ class XeroContactService:
     """Manages the mapping between LivMan Owners and Xero Contacts."""
 
     @staticmethod
-    def ensure_contact_exists(owner, client=None):
+    def ensure_contact_exists(owner, client=None, conn=None):
         """Get or create a Xero Contact for this Owner.
 
         ``client``: a shared XeroClient (a bulk push passes one, so a new
@@ -33,16 +33,18 @@ class XeroContactService:
 
         Returns the xero_contact_id (str).
         """
-        client = client or XeroClient()
-        tenant_id = XeroConnection.get_connection().xero_tenant_id
+        conn = conn or XeroConnection.get_connection()
+        client = client or XeroClient(conn)
+        tenant_id = conn.xero_tenant_id
 
         # 1. Check local mapping first. A mapping from another Xero
-        #    organisation is useless here: drop it and look up again.
-        mapping = XeroContactMapping.objects.filter(owner=owner).first()
+        #    organisation is no use here. With one account it is left from
+        #    before: drop it. With more, it can be another account's.
+        mapping = XeroContactMapping.objects.filter(owner=owner, xero_tenant_id__in=conn.tenant_ids).first()
         if mapping is not None:
-            if mapping.xero_tenant_id in ('', tenant_id):
-                return mapping.xero_contact_id
-            mapping.delete()
+            return mapping.xero_contact_id
+        if not XeroConnection.objects.exclude(pk=conn.pk).exists():
+            XeroContactMapping.objects.filter(owner=owner).delete()
 
         # 2. Search Xero by name
         existing = client.find_contact_by_name(owner.name)
@@ -120,7 +122,7 @@ def build_xero_invoice_payload(invoice, xero_contact_id):
     # The owner's account_code is a customer reference, not a GL code — it
     # goes in Reference below. Revenue always posts to the sales account,
     # matching the CSV export's *AccountCode.
-    account_code = '200'
+    account_code = sales_account_code(invoice)
 
     line_items = []
     for item in invoice.line_items.select_related('horse', 'charge').order_by(
@@ -206,16 +208,17 @@ def push_invoice_to_xero(invoice, client=None):
     from invoicing.models import Invoice
 
     # One client for a whole bulk push when the caller passes one.
-    client = client or XeroClient()
-    conn = XeroConnection.get_connection()
+    conn = XeroConnection.for_business(invoice.business)
+    client = client or XeroClient(conn)
     if not conn.is_connected:
-        raise XeroNotConnectedError('Xero is not connected. Please connect first.')
+        whose = f' for {invoice.business}' if invoice.business else ''
+        raise XeroNotConnectedError(f'Xero is not connected{whose}. Please connect first.')
 
     existing_sync = XeroInvoiceSync.objects.filter(invoice=invoice).first()
     if (
         existing_sync
         and existing_sync.sync_status == XeroInvoiceSync.SyncStatus.PUSHED
-        and existing_sync.xero_tenant_id in ('', conn.xero_tenant_id)
+        and existing_sync.xero_tenant_id in conn.tenant_ids
     ):
         return existing_sync
     push_round = existing_sync.push_round if existing_sync else 0
@@ -230,7 +233,7 @@ def push_invoice_to_xero(invoice, client=None):
 
     try:
         # 1. Ensure contact exists
-        contact_id = XeroContactService.ensure_contact_exists(invoice.owner, client=client)
+        contact_id = XeroContactService.ensure_contact_exists(invoice.owner, client=client, conn=conn)
 
         # 2. Build payload
         payload = build_xero_invoice_payload(invoice, contact_id)
@@ -416,7 +419,7 @@ def check_xero_invoice_status(sync, client=None, xero_invoice=None):
     # The nightly sweep passes one client for every invoice.
     # ``xero_invoice``: read already (found.py).
     if xero_invoice is None:
-        client = client or XeroClient()
+        client = client or XeroClient(XeroConnection.for_business(sync.invoice.business))
         xero_invoice = client.get_invoice(sync.xero_invoice_id)
 
     xero_status = xero_invoice.get('Status', '')

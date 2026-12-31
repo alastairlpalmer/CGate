@@ -110,13 +110,16 @@ def _token_claims(access_token):
     return claims if isinstance(claims, dict) else {}
 
 
-def choose_tenant(access_token, tenants):
+def choose_tenant(access_token, tenants, taken=()):
     """The organisation the user just authorised, or None if unclear.
 
     Xero's connections list holds every organisation this app was ever
     connected to and not removed in Xero, oldest first. The new access
     token names the authorisation event, and the organisation(s) chosen
     in that event carry the same authEventId.
+
+    ``taken``: the ids that the yard's other connections use. One sign-in
+    can reach them all, so they are in the list too.
     """
     organisations = [
         t for t in tenants if t.get('tenantType', 'ORGANISATION') == 'ORGANISATION'
@@ -128,6 +131,9 @@ def choose_tenant(access_token, tenants):
             return chosen[0]
     if len(organisations) == 1:
         return organisations[0]
+    free = [t for t in organisations if t.get('tenantId') not in taken]
+    if taken and len(free) == 1:
+        return free[0]
     return None
 
 
@@ -190,9 +196,10 @@ class XeroOrganisationAccessError(XeroTokenExpiredError):
 class XeroClient:
     """HTTP client for Xero API with automatic token management."""
 
-    def __init__(self):
+    def __init__(self, connection=None):
+        """``connection``: which Xero account. None: the main business's."""
         from .models import XeroConnection
-        self.connection = XeroConnection.get_connection()
+        self.connection = connection or XeroConnection.get_connection()
 
     # ── OAuth helpers ──
 
@@ -276,6 +283,26 @@ class XeroClient:
             )
             return False
         return True
+
+    def remove_organisation(self):
+        """Remove this app's access to this connection's organisation only.
+
+        ``revoke_refresh_token`` removes every organisation that the Xero
+        user connected, so with two accounts it would stop both. Returns
+        True when Xero confirms.
+        """
+        try:
+            self._ensure_valid_token()
+            headers = {'Authorization': f'Bearer {self.connection.access_token}'}
+            for tenant in self.get_tenant_connections(self.connection.access_token):
+                if tenant.get('tenantId') == self.connection.xero_tenant_id:
+                    response = requests.delete(
+                        f"{XERO_CONNECTIONS_URL}/{tenant['id']}", headers=headers, timeout=15)
+                    return response.status_code in (200, 204)
+            return True  # Removed in Xero already.
+        except (XeroAPIError, requests.RequestException, KeyError, ValueError) as exc:
+            logger.warning('Could not remove one organisation in Xero: %s', exc)
+            return False
 
     # ── Token management ──
 

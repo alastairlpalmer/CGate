@@ -37,24 +37,45 @@ def sync_xero_invoice_statuses():
 
     A per-invoice failure (rate limit, transient API error) is logged and
     skipped so one bad invoice doesn't block the rest of the sweep.
+
+    A yard with more than one Xero account: each is checked by itself, so
+    a problem with one does not stop the others.
     """
+    from .models import XeroConnection
+
+    connections = XeroConnection.connected()
+    if not connections:
+        logger.info("Xero not connected — skipping invoice status sync.")
+        return "not_connected"
+    if len(connections) == 1:
+        return _sweep(connections[0])[0]
+    summaries = []
+    for conn in connections:
+        summary, out_of_time = _sweep(conn, several=True)
+        summaries.append(f'{conn.xero_tenant_name}: {summary}')
+        if out_of_time:
+            break
+    return ' '.join(summaries)
+
+
+def _sweep(conn, several=False):
+    """Check one Xero account. Returns (summary, True when out of time)."""
     from celery.exceptions import SoftTimeLimitExceeded
     from invoicing.models import Invoice
 
     from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
     from .credits import sync_client_credits
-    from .models import XeroConnection, XeroInvoiceSync
+    from .models import XeroInvoiceSync
     from .services import check_xero_invoice_status
 
-    conn = XeroConnection.get_connection()
-    if not conn.is_connected:
-        logger.info("Xero not connected — skipping invoice status sync.")
-        return "not_connected"
+    # Which account, in a notification.
+    whose = f'{conn.xero_tenant_name}: ' if several else ''
 
     syncs = XeroInvoiceSync.objects.filter(
         sync_status=XeroInvoiceSync.SyncStatus.PUSHED,
-        # Only invoices in the organisation connected now.
-        xero_tenant_id__in=['', conn.xero_tenant_id],
+        # Only this business's invoices, in the organisation connected now.
+        invoice__business=conn.business,
+        xero_tenant_id__in=conn.tenant_ids,
         invoice__status__in=[
             Invoice.Status.DRAFT,
             Invoice.Status.SENT,
@@ -65,22 +86,22 @@ def sync_xero_invoice_statuses():
     from . import services
 
     # One client for the whole sweep: a token refresh carries over.
-    client = services.XeroClient()
+    client = services.XeroClient(conn)
     checked = paid = errors = 0
     rate_limit_retries = 0
     try:
         # Client credit first, so an invoice paid with credit shows it.
         try:
             with paced_calls(SWEEP_CALL_INTERVAL_SECONDS):
-                sync_client_credits(client)
+                sync_client_credits(client, conn=conn)
         except XeroTokenExpiredError:
             logger.warning('Xero token expired during the client credit check; reconnect required.')
-            _tell_problem('the connection has expired',
+            _tell_problem(f'{whose}the connection has expired',
                           'Reconnect Xero in Settings, so payments made in Xero show here.')
-            return 'token_expired after 0 checked'
+            return 'token_expired after 0 checked', False
         except XeroAPIError as exc:
             logger.warning('Xero client credit check failed: %s', exc)
-            _tell_problem('client credit could not be checked',
+            _tell_problem(f'{whose}client credit could not be checked',
                           'The next check, tomorrow, tries again. Invoices were checked as usual.')
         for sync in syncs:
             while True:
@@ -91,9 +112,9 @@ def sync_xero_invoice_statuses():
                     logger.warning(
                         "Xero token expired during status sync; reconnect required."
                     )
-                    _tell_problem('the connection has expired',
+                    _tell_problem(f'{whose}the connection has expired',
                                   'Reconnect Xero in Settings, so payments made in Xero show here.')
-                    return f"token_expired after {checked} checked"
+                    return f"token_expired after {checked} checked", False
                 except XeroAPIError as exc:
                     if (
                         exc.status_code == 429
@@ -138,16 +159,16 @@ def sync_xero_invoice_statuses():
         return (
             f"time_limit: checked {checked} invoice(s): {paid} newly paid, "
             f"{errors} error(s); remainder deferred to next run."
-        )
+        ), True
 
     summary = f"Checked {checked} invoice(s): {paid} newly paid, {errors} error(s)."
     logger.info(summary)
     if errors:
         _tell_problem(
-            'some payment checks failed',
+            f'{whose}some payment checks failed',
             f"{errors} invoice{'s' if errors != 1 else ''} could not be checked last night. The next sweep tries again.",
         )
-    return summary
+    return summary, False
 
 
 @shared_task
@@ -168,30 +189,36 @@ def push_invoices_to_xero(invoice_ids):
 
     from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
     from . import services
+    from .models import XeroConnection
     from .services import XeroNotConnectedError, push_invoice_to_xero
 
-    # One client for the whole push: the connection is read once and a
-    # token refresh carries over to the next invoice.
-    client = services.XeroClient()
+    # One client for each account: the connection is read once and a token
+    # refresh carries over to the next invoice.
+    clients = {}
+    stopped = {}  # {business id: why}: the other accounts go on
     pushed = failed = 0
     rate_limit_retries = 0
-    invoices = Invoice.objects.filter(pk__in=invoice_ids).select_related('owner')
+    invoices = Invoice.objects.filter(pk__in=invoice_ids).select_related('owner', 'business')
     try:
         with paced_calls(SWEEP_CALL_INTERVAL_SECONDS):
             for invoice in invoices.order_by('pk'):
                 if invoice.status == Invoice.Status.CANCELLED:
                     continue
+                key = invoice.business_id
+                if key in stopped:
+                    continue
+                if key not in clients:
+                    clients[key] = services.XeroClient(XeroConnection.for_business(invoice.business))
                 while True:
                     try:
-                        push_invoice_to_xero(invoice, client=client)
+                        push_invoice_to_xero(invoice, client=clients[key])
                     except (XeroNotConnectedError, XeroTokenExpiredError) as exc:
-                        # Every remaining push would fail the same way.
+                        # Every remaining push to this account would fail
+                        # the same way.
                         logger.warning("Xero bulk push stopped: %s", exc)
                         _tell_problem('sending invoices stopped', str(exc))
-                        return (
-                            f"stopped: {exc}. Pushed {pushed}, "
-                            f"{failed} failed before that."
-                        )
+                        stopped[key] = str(exc)
+                        break
                     except XeroAPIError as exc:
                         if (
                             exc.status_code == 429
@@ -217,6 +244,11 @@ def push_invoices_to_xero(invoice_ids):
             f"time_limit: pushed {pushed}, {failed} failed; push the rest again."
         )
 
+    if stopped:
+        return (
+            f"stopped: {'; '.join(dict.fromkeys(stopped.values()))}. Pushed {pushed}, "
+            f"{failed} failed before that."
+        )
     summary = f"Pushed {pushed} invoice(s) to Xero, {failed} failed."
     logger.info(summary)
     if failed:

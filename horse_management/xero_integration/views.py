@@ -14,6 +14,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.models import BillingBusiness
+from invoicing.businesses import BusinessChangeRefused, change_business, from_choice, name_of
 from invoicing.models import Invoice
 
 from .client import (
@@ -33,6 +35,14 @@ from .services import (
 logger = logging.getLogger(__name__)
 
 
+def _connection_of(data):
+    """The connection of the business that a link or a form names."""
+    pk = data.get('business')
+    if not pk:
+        return XeroConnection.get_connection()
+    return XeroConnection.for_business(get_object_or_404(BillingBusiness, pk=pk if pk.isdigit() else 0))
+
+
 @feature_required('xero')
 def xero_settings(request):
     """Redirect to unified settings page."""
@@ -50,7 +60,7 @@ def xero_connect(request):
         messages.info(request, 'To connect Xero, open EquiTab on a computer.')
         return redirect('app_settings')
     state = secrets.token_urlsafe(32)
-    conn = XeroConnection.get_connection()
+    conn = _connection_of(request.GET)
     conn.oauth_state = state
     conn.save(update_fields=['oauth_state'])
 
@@ -73,9 +83,9 @@ def xero_callback(request):
         messages.error(request, 'Invalid callback from Xero (missing code or state).')
         return redirect('app_settings')
 
-    # Validate state parameter
-    conn = XeroConnection.get_connection()
-    if not conn.oauth_state or conn.oauth_state != state:
+    # Validate state parameter. It also says which business is connecting.
+    conn = XeroConnection.objects.filter(oauth_state=state).first()
+    if conn is None:
         messages.error(request, 'Invalid state parameter. Please try connecting again.')
         return redirect('app_settings')
 
@@ -103,7 +113,9 @@ def xero_callback(request):
         # The organisation chosen in this authorisation, not simply the
         # first in the list: the list also holds organisations connected
         # before and never removed in Xero.
-        tenant = choose_tenant(token_data['access_token'], tenants)
+        others = XeroConnection.objects.exclude(pk=conn.pk)
+        taken = {c.xero_tenant_id: c for c in others.filter(is_active=True).select_related('business')}
+        tenant = choose_tenant(token_data['access_token'], tenants, taken)
         if tenant is None:
             messages.error(
                 request,
@@ -113,7 +125,15 @@ def xero_callback(request):
                 'do not want, then connect again.',
             )
             return redirect('app_settings')
-        cleared = _clear_links_to_other_organisations(tenant['tenantId'])
+        if tenant['tenantId'] in taken:
+            messages.error(
+                request,
+                f"{tenant.get('tenantName') or 'This Xero organisation'} is already connected for "
+                f"{name_of(taken[tenant['tenantId']].business)}. Nothing changed. Connect again, and choose "
+                f"the Xero organisation of {name_of(conn.business)}.",
+            )
+            return redirect('app_settings')
+        cleared = _clear_links_to_other_organisations(tenant['tenantId'], conn)
         if conn.xero_tenant_id and conn.xero_tenant_id != tenant['tenantId']:
             # The pay item for hours is one of the old organisation's.
             conn.payroll_earnings_rate_id = conn.payroll_earnings_rate_name = ''
@@ -145,7 +165,7 @@ def xero_callback(request):
     return redirect('app_settings')
 
 
-def _clear_links_to_other_organisations(tenant_id):
+def _clear_links_to_other_organisations(tenant_id, conn):
     """Drop contact links and push records that belong to another organisation.
 
     A contact ID or invoice ID from organisation A means nothing in B: a
@@ -157,14 +177,18 @@ def _clear_links_to_other_organisations(tenant_id):
     from django.db.models import F
 
     other = ~Q(xero_tenant_id=tenant_id) & ~Q(xero_tenant_id='')
-    contacts = XeroContactMapping.objects.filter(other).delete()[0]
-    # Xero Payroll: employee links and what was sent belong to the old
-    # organisation too.
-    from .models import XeroEmployeeMapping, XeroTimesheetPush
-    employees = XeroEmployeeMapping.objects.filter(other).delete()[0]
-    XeroTimesheetPush.objects.filter(other).delete()
+    contacts = employees = 0
+    # With another account in the yard, a link can be that account's. It
+    # stays: each link has its organisation, and is used only there.
+    if not XeroConnection.objects.exclude(pk=conn.pk).exists():
+        contacts = XeroContactMapping.objects.filter(other).delete()[0]
+        # Xero Payroll: employee links and what was sent belong to the old
+        # organisation too.
+        from .models import XeroEmployeeMapping, XeroTimesheetPush
+        employees = XeroEmployeeMapping.objects.filter(other).delete()[0]
+        XeroTimesheetPush.objects.filter(other).delete()
     invoices = 0
-    syncs = XeroInvoiceSync.objects.filter(other).exclude(
+    syncs = XeroInvoiceSync.objects.filter(other, invoice__business=conn.business).exclude(
         sync_status=XeroInvoiceSync.SyncStatus.NOT_PUSHED,
     )
     for sync in syncs:
@@ -193,10 +217,14 @@ def _clear_links_to_other_organisations(tenant_id):
 @require_POST
 def xero_disconnect(request):
     """Disconnect from Xero, and remove EquiTab's access in Xero too."""
-    conn = XeroConnection.get_connection()
+    conn = _connection_of(request.POST)
     # Without the revoke, the organisation stayed in Xero's connections
-    # list, and the next connect could pick it again.
-    revoked = XeroClient.revoke_refresh_token(conn.refresh_token)
+    # list, and the next connect could pick it again. A revoke removes all
+    # the organisations of the Xero user, so not while another is in use.
+    if XeroConnection.objects.exclude(pk=conn.pk).filter(is_active=True).exists():
+        revoked = XeroClient(conn).remove_organisation()
+    else:
+        revoked = XeroClient.revoke_refresh_token(conn.refresh_token)
     conn.access_token = ''
     conn.refresh_token = ''
     conn.token_expires_at = None
@@ -226,6 +254,23 @@ def xero_push_invoice(request, pk):
     if invoice.status == Invoice.Status.CANCELLED:
         messages.warning(request, 'Cannot push a cancelled invoice to Xero.')
         return redirect('invoice_detail', pk=pk)
+
+    # "Push to Xero" with more than one account: the one that was chosen.
+    account = request.POST.get('account')
+    if account:
+        try:
+            business = from_choice(account)
+        except BillingBusiness.DoesNotExist:
+            messages.error(request, 'That Xero account is not here any more. Choose again.')
+            return redirect('invoice_detail', pk=pk)
+        if not XeroConnection.for_business(business).is_connected:
+            messages.error(request, f'Xero is not connected for {name_of(business)}. Connect it in Settings first.')
+            return redirect('invoice_detail', pk=pk)
+        try:
+            change_business(invoice, business)
+        except BusinessChangeRefused as error:
+            messages.error(request, f'Not sent. {error}')
+            return redirect('invoice_detail', pk=pk)
 
     try:
         sync = push_invoice_to_xero(invoice)
@@ -286,3 +331,15 @@ def xero_invoice_status(request, pk):
     return render(request, 'xero_integration/partials/invoice_xero_status.html', {
         'sync': sync,
     })
+
+
+@feature_required('xero')
+@require_POST
+def xero_payroll_account(request):
+    """Choose the Xero account that timesheets go to."""
+    conn = _connection_of(request.POST)
+    XeroConnection.objects.exclude(pk=conn.pk).update(used_for_payroll=False)
+    XeroConnection.objects.filter(pk=conn.pk).update(used_for_payroll=True)
+    messages.success(
+        request, f'Timesheets go to {name_of(conn.business)} in Xero. Check the Xero Payroll setup in Staff before you send.')
+    return redirect('app_settings')

@@ -413,7 +413,8 @@ def generate_owner_statement_pdf(owner, statement):
         TableStyle,
     )
 
-    settings = BusinessSettings.get_settings()
+    payees = statement['payees']
+    settings = payees[0]['business'] if len(payees) == 1 else owner.issuing_business
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=A4,
@@ -489,7 +490,13 @@ def generate_owner_statement_pdf(owner, statement):
             f"In credit: {gbp(totals['credit'])}. Left to pay after the credit: {gbp(totals['to_pay'])}.", normal_style
         ))
 
-    if settings.bank_details:
+    if len(payees) > 1:
+        elements.append(Spacer(1, 6*mm))
+        elements.append(Paragraph('<b>Pay each business separately:</b>', normal_style))
+        for payee in payees:
+            elements.append(Paragraph(f"<b>{_esc(payee['business'].business_name)}: {gbp(payee['amount'])}</b>", normal_style))
+            elements.append(Paragraph(_esc_lines(payee['business'].bank_details), small_style))
+    elif settings.bank_details:
         elements.append(Spacer(1, 6*mm))
         elements.append(Paragraph('<b>Payment Details:</b>', normal_style))
         # _esc_lines, not a bare newline swap: Paragraph parses its string as

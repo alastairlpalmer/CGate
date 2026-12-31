@@ -105,6 +105,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `core` | `OwnershipShare` |  |
 | `core` | `PlacementPayer` |  |
 | `core` | `CalendarEntry` |  |
+| `core` | `BillingBusiness` | Added 31 Dec 2026. Another business that the yard sends invoices from, with its own number series, bank details, VAT and Xero account. The main business is `BusinessSettings`. |
 | `core` | `DashboardPreference` | One for each person at each yard: it holds a pinned location. |
 | `core` | `Document` |  |
 | `core` | `HorseIdentifier` |  |
@@ -168,7 +169,7 @@ Gets the `organisation` key. Every query is for the current yard.
 | `training` | `LotWeekPlan` |  |
 | `training` | `TrainingNote` |  |
 | `training` | `DayNote` |  |
-| `xero_integration` | `XeroContactMapping` |  |
+| `xero_integration` | `XeroContactMapping` | One for each client in each Xero organisation. |
 | `xero_integration` | `XeroInvoiceSync` |  |
 
 ### Yard settings (5)
@@ -181,7 +182,7 @@ Gets the key. One row for each yard, in place of one row for the whole install.
 | `core` | `BusinessSettings` | One row for each yard (today `pk=1`). `get_settings()` reads the current yard. |
 | `racing` | `DoorTagSettings` | One row for each yard. Added 14 Dec 2026 (docs/DOOR_TAGS_PLAN.md, step 3). Its group is in `organisation_groups` on the app config. |
 | `training` | `TrainingSettings` | One row for each yard. |
-| `xero_integration` | `XeroConnection` | One row for each yard. Each yard connects its own Xero (today `tenants[0]`). |
+| `xero_integration` | `XeroConnection` | One row for each yard for the main business (`business` is empty), and one for each `BillingBusiness`. Each row connects its own Xero organisation. |
 
 ### Platform, with a yard key that can be empty (3)
 
