@@ -17,11 +17,21 @@ Parameters:
 {% endcomment %}
 
 <div class="{% if span == "2" %}sm:col-span-2{% endif %}{% if field.errors %} field-invalid{% endif %}">
-    {% if field.field.widget.input_type != "checkbox" %}
+    {% if field.field.widget.input_type != "checkbox" or field.field.widget.allow_multiple_selected %}
+        {% if field.field.widget.input_type == "checkbox" %}
+        {# A list of boxes (CheckboxSelectMultiple): one name above, then a line of boxes. Django puts the class of the boxes on its own wrapper too, so they are drawn here. #}
+        <div role="group" aria-labelledby="{{ field.auto_id }}_label">
+            <p id="{{ field.auto_id }}_label" class="text-sm font-medium text-charcoal">{{ label|default:field.label }}{% if required or field.field.required %} *{% endif %}</p>
+            <div class="flex flex-wrap gap-x-5">
+                {% for box in field %}<label class="inline-flex items-center gap-2 min-h-[44px] sm:min-h-[36px] cursor-pointer">{{ box.tag }}<span class="text-sm text-charcoal">{{ box.choice_label }}</span></label>{% endfor %}
+            </div>
+        </div>
+        {% else %}
         <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-charcoal">
             {{ label|default:field.label }}{% if required or field.field.required %} *{% endif %}
         </label>
         {{ field }}
+        {% endif %}
         {% if check %}<p id="{{ field.auto_id }}_check" class="id-check mt-1 text-xs empty:hidden" aria-live="polite"></p>{% endif %}
         {% if field.errors %}
         <p id="{{ field.auto_id }}_error" class="form-error mt-1 text-xs text-error-red" role="alert">{{ field.errors.0 }}</p>

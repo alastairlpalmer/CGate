@@ -107,6 +107,20 @@ def missing_members(lot_day, *, today=None, on_board=None, taken=None, members=N
     return [m.horse for m in members if m.horse_id in on_board and m.horse_id not in taken]
 
 
+def horse_choices():
+    """Every horse on the yard, to choose from for a lot, with the training
+    status that keeps it off a board by itself ("" for a horse in work)."""
+    from core.models import Horse
+
+    choices = []
+    for horse in Horse.objects.filter(is_active=True).select_related('training').order_by('name'):
+        row = getattr(horse, 'training', None)
+        in_work = row is not None and row.status in HorseTraining.ON_BOARD
+        label = row.get_status_display() if row else HorseTraining.Status.NOT_IN_TRAINING.label
+        choices.append({'id': horse.pk, 'name': horse.name, 'status': '' if in_work else label})
+    return choices
+
+
 def not_on_board_summary(day):
     """Standing members on the yard that are not on this date's board,
     counted by training status: "2 resting, 1 box rest"."""
@@ -131,6 +145,7 @@ class StartResult:
     source: str
     created: bool
     note: str = ''
+    left: list = field(default_factory=list)    # horses chosen for a lot that have left the yard
 
 
 def horse_defaults(horse_ids):
@@ -310,9 +325,18 @@ def _start_rows(lot_days, plan, user, *, on_board=None, save=True):
 
 
 @transaction.atomic
-def start_board(day, *, user, source=None):
+def start_board(day, *, user, source=None, add=None, remove=None, riders=None):
     """Start the board for ``day``: a lot day for every active lot, and the
-    Planned rows the source gives. A date that has a board keeps it."""
+    Planned rows the source gives. A date that has a board keeps it.
+
+    ``add`` and ``remove`` are the horses the person put in, or took out of,
+    each lot before the start: ``{lot pk: [horse pk, ...]}``. They change this
+    date only, not the lots. They are changes to what the source gives now,
+    so a horse that went on box rest since the page opened stays off.
+    ``riders`` is the rider the person chose for a horse in a lot:
+    ``{(lot pk, horse pk): who}``, with ``who`` as in ``forms.parse_who``.
+    A horse with no choice keeps the rider that the source gives.
+    """
     existing = board_days(day)
     if existing:
         return StartResult(existing, source or '', created=False)
@@ -330,10 +354,52 @@ def start_board(day, *, user, source=None):
     except IntegrityError:
         # Someone started the same date a moment before: show theirs.
         return StartResult(board_days(day), plan.source, created=False)
-    rows = _start_rows(lot_days, plan, user)
+    out = {(lot_pk, horse_pk) for lot_pk, horses in (remove or {}).items() for horse_pk in horses}
+    rows = [row for row in _start_rows(lot_days, plan, user) if (row.lot_day.lot_id, row.horse_id) not in out]
     if rows:
         bulk_create_with_history(rows, Activity, default_user=user)
-    return StartResult(board_days(day), plan.source, created=True, note=plan.note)
+    left = _add_chosen(lot_days, add or {}, user)
+    _give_riders(lot_days, riders or {}, user)
+    return StartResult(board_days(day), plan.source, created=True, note=plan.note, left=left)
+
+
+def _give_riders(lot_days, riders, user):
+    """Give the chosen riders to the new rows. A rider who was archived since
+    the page opened is not given: the row keeps the rider it has."""
+    from .forms import parse_who, rider_choices
+
+    if not riders:
+        return
+    changed = []
+    now = timezone.now()
+    offered = {value for value, _ in rider_choices()}
+    parsed = {who: parse_who(who) for who in offered & set(riders.values())}
+    for row in Activity.objects.filter(lot_day__in=lot_days).select_related('lot_day'):
+        who = riders.get((row.lot_day.lot_id, row.horse_id))
+        if who not in parsed:
+            continue
+        rider, is_owner = parsed[who]
+        if (row.rider_id, row.rider_is_owner) != (rider.pk if rider else None, is_owner):
+            row.rider, row.rider_is_owner = rider, is_owner
+            row.updated_by, row.updated_at = user, now
+            changed.append(row)
+    if changed:
+        bulk_update_with_history(
+            changed, Activity, ['rider', 'rider_is_owner', 'updated_by', 'updated_at'], default_user=user)
+
+
+def _add_chosen(lot_days, add, user):
+    """Put the horses chosen before the start at the end of their lots, in
+    the order they were chosen. Returns the names that have left the yard."""
+    from core.models import Horse
+
+    horses = Horse.objects.in_bulk({pk for pks in add.values() for pk in pks})
+    left = []
+    for lot_day in lot_days:
+        chosen = [horses[pk] for pk in dict.fromkeys(add.get(lot_day.lot_id, [])) if pk in horses]
+        if chosen:
+            left += add_horses(lot_day, chosen, user=user).left
+    return left
 
 
 # ─── The board before it starts ──────────────────────────────────────
@@ -390,6 +456,30 @@ def preview_board(day, source=None):
             label = row.get_status_display() if row else HorseTraining.Status.NOT_IN_TRAINING.label
             preview.off.append((member.horse.name, label))
     return preview
+
+
+def start_choices(preview):
+    """The data for "Choose horses" on the start page: every horse with its
+    usual rider, and the horses and riders that each lot of the preview
+    starts with. ``who`` is a rider as in ``forms.who_value``."""
+    from .forms import who_value
+
+    horses = horse_choices()
+    defaults = horse_defaults([horse['id'] for horse in horses])
+    for horse in horses:
+        usual = defaults.get(horse['id'], {})
+        horse['who'] = who_value(usual.get('rider_id'), usual.get('rider_is_owner')) or ''
+    for lot_day in preview.lot_days:
+        for row in lot_day.rows:
+            row.who_value = who_value(row.rider_id, row.rider_is_owner) or ''
+    return {
+        'horses': horses,
+        'lots': [
+            {'id': lot_day.lot_id, 'name': lot_day.lot.name, 'base': [row.horse_id for row in lot_day.rows],
+             'who': {row.horse_id: row.who_value for row in lot_day.rows}, 'off': [], 'added': [], 'chosen': {}}
+            for lot_day in preview.lot_days
+        ],
+    }
 
 
 @transaction.atomic

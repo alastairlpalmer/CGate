@@ -76,6 +76,13 @@ def _report(request, result, done_word):
     charges.warn_no_owner(request, result.charges.get('no_owner', 0))
 
 
+# The squares of "Work this week", and what each one means (load.day_cell).
+WEEK_KEY = [
+    ('E', 'easy', 'Easy'), ('S', 'steady', 'Steady'), ('F', 'fast', 'Fast'), ('R', 'rest', 'Rest'),
+    ('×', 'missed', 'Did not work'), ('?', 'planned', 'Planned, not done yet'), ('', 'none', 'Nothing recorded'),
+]
+
+
 # ─── Home and Log ────────────────────────────────────────────────────
 
 @training_enabled
@@ -91,14 +98,19 @@ def training_home(request):
     data = overview.build(
         today, lot=lot, show_health=has_feature_access(request.user, 'health', LEVEL_VIEW),
     )
-    settings_row = TrainingSettings.load()
+    # No board yet: what it would start with. The board page starts it, where
+    # the person can choose the horses first.
+    start_preview = None
+    if not data['today_data']['lot_days']:
+        start_preview = board.preview_board(today)
+        if lot is not None:
+            start_preview.lot_days = [ld for ld in start_preview.lot_days if ld.lot_id == lot.pk]
     return render(request, 'training/overview.html', {
         **data,
         'today': today,
         'can_change': has_feature_access(request.user, 'training', LEVEL_FULL),
-        'sources': [(v, dict(TrainingSettings.BoardSource.choices)[v]) for v in TrainingSettings.OFFERED_SOURCES],
-        'default_source': settings_row.board_source,
-        'last_board': board.last_board_before(today),
+        'start_preview': start_preview,
+        'week_key': WEEK_KEY,
         'day_note': DayNote.objects.filter(date=today).first(),
         'training_tab': 'overview',
     })
@@ -713,6 +725,7 @@ def _board_start(request, day, settings_row, last_board, can_change):
     """A date with no board: what a new board starts with, for the way the
     person chose (``?source=``) or the yard's usual way. Nothing is saved:
     ``board.preview_board`` only reads (principle 5.3)."""
+    from .forms import rider_choices
     asked = request.GET.get('source', '')
     if not can_change or asked not in TrainingSettings.OFFERED_SOURCES:
         asked = settings_row.board_source
@@ -739,6 +752,8 @@ def _board_start(request, day, settings_row, last_board, can_change):
     return {
         'preview': preview, 'start_sources': sources, 'start_note': note,
         'start_hint': START_HINTS.get(preview.source, ''),
+        'start_choices': board.start_choices(preview) if can_change and preview.lot_days else None,
+        'start_riders': rider_choices() if can_change and preview.lot_days else [],
     }
 
 
@@ -1036,17 +1051,52 @@ def board_place(request, day):
     })
 
 
+def _chosen_horses(data, name):
+    """The horses changed on the start page: values of "lot:horse", as
+    ``{lot pk: [horse pk, ...]}``. A value of another form is ignored."""
+    out = {}
+    for value in data.getlist(name):
+        lot, _, horse = value.partition(':')
+        if lot.isdecimal() and horse.isdecimal():
+            out.setdefault(int(lot), []).append(int(horse))
+    return out
+
+
+def _chosen_riders(data):
+    """The riders chosen on the start page: values of "lot:horse:who", as
+    ``{(lot pk, horse pk): who}``. ``who`` is empty for no rider."""
+    out = {}
+    for value in data.getlist('rider'):
+        lot, _, rest = value.partition(':')
+        horse, found, who = rest.partition(':')
+        if found and lot.isdecimal() and horse.isdecimal():
+            out[int(lot), int(horse)] = who
+    return out
+
+
 @training_enabled
 @feature_required('training')
 @require_POST
 def board_start(request, day):
     day = _parse_day(day)
-    result = board.start_board(day, user=request.user, source=request.POST.get('source') or None)
+    add, remove = _chosen_horses(request.POST, 'add'), _chosen_horses(request.POST, 'remove')
+    riders = _chosen_riders(request.POST)
+    result = board.start_board(
+        day, user=request.user, source=request.POST.get('source') or None, add=add, remove=remove,
+        riders=riders,
+    )
+    if result.lot_days and not result.created and (add or remove or riders):
+        messages.warning(request, "Someone started this board before you. Your changes to the horses and riders are not on it.")
+    if result.left:
+        messages.warning(request, f"Not added, as they have left the yard: {', '.join(result.left)}.")
     if result.note:
         messages.info(request, result.note)
     if result.created:
         count = Activity.objects.filter(lot_day__in=result.lot_days).count()
-        messages.success(request, f"Board started: {len(result.lot_days)} lots, {count} horses.")
+        lots = len(result.lot_days)
+        messages.success(
+            request, f"Board started: {lots} lot{'' if lots == 1 else 's'}, {count} horse{'' if count == 1 else 's'}.",
+        )
     return redirect(safe_next(request, _board_url(day)))
 
 
@@ -1139,8 +1189,8 @@ def lot_day_horses(request, pk):
         .values_list('horse_id', 'lot_day__lot__name')
     )
     candidates = [
-        {'horse': h, 'here': h.pk in here, 'elsewhere': elsewhere.get(h.pk, '')}
-        for h in Horse.objects.filter(is_active=True).order_by('name').only('pk', 'name')
+        {**choice, 'here': choice['id'] in here, 'elsewhere': elsewhere.get(choice['id'], '')}
+        for choice in board.horse_choices()
     ]
     template = 'training/partials/lot_day_horses.html' if is_popup_request(request) else 'training/lot_day_horses.html'
     return render(request, template, {'lot_day': lot_day, 'candidates': candidates})

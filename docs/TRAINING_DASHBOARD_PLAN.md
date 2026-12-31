@@ -264,3 +264,18 @@ Departures from the plan:
 |---|---|---|
 | C-1 | Step 4 (the board source) is also done when any board has started. | A yard that used the board before this build never saved Set up. It must not see the checklist again. |
 | C-2 | Set up on a phone scrolled sideways (from phase 3): the hidden "Actions" label of the week plan table was outside its scroll box. Fixed with `relative` on the box. | Found in the browser check. |
+
+### 10.4 Plain words (31 Dec 2026)
+
+The owner's point: the overview is hard to understand.
+
+| Was | Now | Why |
+|---|---|---|
+| Four figures at the top | One sentence: "4 horses in work, 1 on rest, 2 to check." | The figures repeated the cards below them. |
+| Two **Start today's board** buttons, one with a list of ways to start | Today shows what the board starts with. The buttons open the board page. | The horses are chosen there, before the start (board redesign plan, Z7). |
+| **Needs attention**, with a badge and a name | **To check**: the name, then a sentence | A badge needed knowledge of the rules. |
+| "Nothing now", while the board said a day was not confirmed and Not in work said a horse needed action | To check also has the last day that is not confirmed, however old, and each horse on rest that needs action | The parts of the page did not agree. |
+| **This week**: empty squares and a line of letters | **Work this week**: a key with the real squares, or one line when there is no work | Empty squares said nothing. |
+| **Not in work** | **On rest** | |
+| **Riders today**, also with no riders | Shows only with riders | |
+| A lot named "1" | "Lot 1" (`Lot.title`) | A number alone has no meaning. |

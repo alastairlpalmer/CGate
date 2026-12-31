@@ -49,19 +49,38 @@ class Base(TestCase):
 
 
 class PageTests(Base):
-    def test_no_board_shows_the_start_form(self):
+    def test_no_board_shows_what_it_starts_with_and_opens_the_board(self):
         self.horses(['Ballybrook'])
         response = self.page()
         self.assertContains(response, "board is not started.")
-        self.assertContains(response, reverse('training_board_start', args=[self.today.isoformat()]))
-        self.assertContains(response, 'Board not started')
+        self.assertContains(response, 'data-testid="today-ready"')
+        self.assertContains(response, 'Ballybrook')
+        # The board page starts it: the person can choose the horses there.
+        self.assertContains(response, 'Choose the horses and start')
+        self.assertNotContains(response, reverse('training_board_start', args=[self.today.isoformat()]))
+        self.assertFalse(LotDay.objects.exists())
+
+    def test_a_week_with_no_work_says_so(self):
+        self.horses(['Ballybrook'])
+        self.assertContains(self.page(), 'No work is recorded or planned this week.')
+        board.start_board(self.today, user=self.user, source='lots')
+        response = self.page()
+        self.assertNotContains(response, 'No work is recorded or planned this week.')
+        self.assertContains(response, 'Planned, not done yet')
+
+    def test_a_lot_with_a_number_as_its_name_is_lot_1(self):
+        self.first.name = '1'
+        self.first.save()
+        self.horses(['Ballybrook'])
+        self.assertContains(self.page(), 'Lot 1')
+        self.assertEqual(self.second.title, '2nd lot')
 
     def test_view_role_sees_no_buttons_that_change(self):
         self.client.force_login(make_user_with_access('viewer', training='view'))
         self.rest('Juniper')
         response = self.page()
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, reverse('training_board_start', args=[self.today.isoformat()]))
+        self.assertNotContains(response, 'Choose the horses and start')
         self.assertNotContains(response, reverse('training_horse_edit', args=[Horse.objects.get(name='Juniper').pk]))
         self.assertNotContains(response, 'Record training')
 
@@ -178,6 +197,20 @@ class AttentionTests(Base):
         data = self.page().context['attention']
         self.assertEqual(data['groups'][0].kind, 'unconfirmed')
         self.assertEqual(data['unconfirmed_lots'], 1)
+
+    def test_an_old_day_that_is_not_confirmed_shows_as_the_board_shows_it(self):
+        self.horses(['Ballybrook'])
+        old = self.today - timedelta(days=attention.NOT_CONFIRMED_DAYS + 20)
+        board.start_board(old, user=self.user, source='lots')
+        group = self.page().context['attention']['groups'][0]
+        self.assertEqual(group.kind, 'unconfirmed')
+        self.assertEqual([e.url for e in group.entries], [reverse('training_board_day', args=[old.isoformat()])])
+
+    def test_each_horse_on_rest_that_needs_action_is_in_to_check(self):
+        self.rest('Juniper', HorseTraining.Status.BOX_REST, days=3)
+        response = self.page()
+        self.assertEqual(response.context['attention']['total'], len(response.context['rest']['action']))
+        self.assertContains(response, 'Box rest, for 3 days. No review date.')
 
     def test_main_dashboard_gets_review_due(self):
         self.rest('Juniper', HorseTraining.Status.RESTING, review_on=self.today - timedelta(days=1))
@@ -326,11 +359,11 @@ class WeekTests(Base):
         self.assertFalse(week['summary_rows'])
         self.assertEqual(len(week['groups'][0]['shown']), 30)
 
-    def test_tomorrow_not_started_offers_start(self):
+    def test_tomorrow_not_started_opens_its_board(self):
         self.horses(['Ballybrook'])
         response = self.page()
-        self.assertContains(response, reverse('training_board_start', args=[(self.today + timedelta(days=1)).isoformat()]))
-        self.assertContains(response, 'Start from the lots')
+        self.assertContains(response, reverse('training_board_day', args=[(self.today + timedelta(days=1)).isoformat()]))
+        self.assertContains(response, "Tomorrow's board is not started.")
         board.start_board(self.today + timedelta(days=1), user=self.user, source='lots')
         tomorrow = self.page().context['tomorrow']
         self.assertEqual(tomorrow['horses'], 1)
@@ -349,19 +382,19 @@ class WeekTests(Base):
 class ChecklistTests(Base):
     """Phase C: the first-run checklist (plan section 5)."""
 
-    def test_new_yard_sees_the_checklist_in_place_of_the_figures(self):
+    def test_new_yard_sees_the_checklist_in_place_of_the_totals(self):
         TrainingSettings.objects.all().delete()
         response = self.page()
         steps = {step['key']: step['done'] for step in response.context['setup_steps']}
         self.assertEqual(steps, {'work_types': True, 'lots': True, 'horses': False, 'source': False, 'board': False})
         self.assertContains(response, 'Set up Training')
-        self.assertNotContains(response, 'metric-strip')
+        self.assertNotContains(response, 'training-totals')
 
     def test_checklist_goes_when_steps_two_to_four_are_done(self):
         self.horses(['Ballybrook'])
         response = self.page()
         self.assertIsNone(response.context['setup_steps'])
-        self.assertContains(response, 'metric-strip')
+        self.assertContains(response, 'training-totals')
         self.assertFalse(LotDay.objects.exists())
 
     def test_a_started_board_counts_as_a_chosen_source(self):

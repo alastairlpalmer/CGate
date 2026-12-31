@@ -2,8 +2,36 @@
 A date with no board: what a new board starts with, and Start
 (docs/TRAINING_BOARD_REDESIGN_PLAN.md, 9.4). The lots below are a preview:
 nothing is saved until Start (principle 5.3). Context: preview
-(board.BoardPreview), start_sources, start_note, start_hint, day, can_change.
+(board.BoardPreview), start_sources, start_note, start_hint, day, can_change,
+start_choices (board.start_choices; None when the person cannot change it).
+
+"Choose horses" puts horses in a lot, or takes them out, before the start.
+Each horse has a rider choice too. The changes stay on this page until Start:
+each one is a hidden box of the Start form ("lot:horse", or "lot:horse:rider"),
+and board.start_board makes them.
 {% endcomment %}
+{% if start_choices %}{{ start_choices|json_script:"board-start-choices" }}{% endif %}
+<div class="space-y-2 lg:space-y-3"{% if start_choices %} data-testid="board-start" x-data="{
+        horses: [], lots: [], picking: null, q: '',
+        init() { Object.assign(this, JSON.parse(document.getElementById('board-start-choices').textContent)); },
+        lot(id) { return this.lots.find(l => l.id === id); },
+        has(id, horse) { const l = this.lot(id); return !!l && (l.added.includes(horse) || (l.base.includes(horse) && !l.off.includes(horse))); },
+        toggle(id, horse) {
+            const l = this.lot(id), list = l.base.includes(horse) ? 'off' : 'added';
+            l[list] = l[list].includes(horse) ? l[list].filter(h => h !== horse) : [...l[list], horse];
+        },
+        count(id) { const l = this.lot(id); return l ? l.base.length - l.off.length + l.added.length : 0; },
+        get total() { return this.lots.reduce((n, l) => n + this.count(l.id), 0); },
+        usual(l, horse) { return String(l.added.includes(horse) ? this.horse(horse).who : l.who[horse] ?? ''); },
+        who(id, horse) { const l = this.lot(id); return l ? l.chosen[horse] ?? this.usual(l, horse) : ''; },
+        ride(id, horse, who) { this.lot(id).chosen[horse] = who; },
+        rides(l) { return Object.keys(l.chosen).map(Number).filter(h => this.has(l.id, h) && l.chosen[h] !== this.usual(l, h)); },
+        get changed() { return this.lots.some(l => l.off.length || l.added.length || this.rides(l).length); },
+        horse(id) { return this.horses.find(h => h.id === id) || {}; },
+        others(id, horse) { return this.lots.filter(l => l.id !== id && this.has(l.id, horse)).map(l => l.name).join(', '); },
+        found() { const q = this.q.trim().toLowerCase(); return this.horses.filter(h => h.name.toLowerCase().includes(q)); },
+        pick(id) { this.picking = this.picking === id ? null : id; this.q = ''; },
+    }"{% endif %}>
 <section class="card" aria-labelledby="board-start-title">
     <div class="board-start-head">
         <div class="min-w-0">
@@ -11,7 +39,7 @@ nothing is saved until Start (principle 5.3). Context: preview
             <p class="text-sm text-sage">
                 {% if not preview.any_lots %}A board starts from your lots. Make the lots first.
                 {% elif preview.nothing %}{{ start_note }}
-                {% else %}A new board starts with <span class="font-medium text-charcoal tabular-nums">{{ preview.lot_days|length }}</span> lot{{ preview.lot_days|length|pluralize }} and <span class="font-medium text-charcoal tabular-nums">{{ preview.horse_count }}</span> horse{{ preview.horse_count|pluralize }}, shown below.{% if can_change %} Nothing is saved until you start it.{% else %} Someone with full access to Training starts it.{% endif %}
+                {% else %}A new board starts with <span class="font-medium text-charcoal tabular-nums">{{ preview.lot_days|length }}</span> lot{{ preview.lot_days|length|pluralize }} and <span class="font-medium text-charcoal tabular-nums"><span{% if start_choices %} x-text="total"{% endif %}>{{ preview.horse_count }}</span></span> <span{% if start_choices %} x-text="total === 1 ? 'horse' : 'horses'"{% endif %}>horse{{ preview.horse_count|pluralize }}</span>, shown below.{% if can_change %} Choose the horses and riders for each lot, then start the board. Nothing is saved until you start it.{% else %} Someone with full access to Training starts it.{% endif %}
                 {% endif %}
             </p>
             {% if start_note and not preview.nothing %}<p class="text-sm text-charcoal-light" role="status">{{ start_note }}</p>{% endif %}
@@ -20,9 +48,16 @@ nothing is saved until Start (principle 5.3). Context: preview
         {% if not preview.any_lots %}
         <a href="{% url 'training_lots' %}" class="btn-primary max-sm:w-full justify-center shrink-0">Make your lots</a>
         {% elif not preview.nothing %}
-        <form method="post" action="{% url 'training_board_start' day.isoformat %}" class="shrink-0">
+        <form id="board-start-form" method="post" action="{% url 'training_board_start' day.isoformat %}" class="shrink-0">
             {% csrf_token %}
             <input type="hidden" name="source" value="{{ preview.source }}">
+            {% if start_choices %}
+            <template x-for="l in lots" :key="l.id"><span hidden>
+                <template x-for="h in l.off" :key="h"><input type="hidden" name="remove" :value="l.id + ':' + h"></template>
+                <template x-for="h in l.added" :key="h"><input type="hidden" name="add" :value="l.id + ':' + h"></template>
+                <template x-for="h in rides(l)" :key="h"><input type="hidden" name="rider" :value="l.id + ':' + h + ':' + l.chosen[h]"></template>
+            </span></template>
+            {% endif %}
             <button type="submit" class="btn-primary max-sm:w-full justify-center">Start the board</button>
         </form>
         {% endif %}
@@ -37,7 +72,7 @@ nothing is saved until Start (principle 5.3). Context: preview
             {% if source.disabled %}
             <span class="training-lot-chip is-disabled" aria-disabled="true">{{ source.label }}</span>
             {% else %}
-            <a href="?source={{ source.value }}" class="training-lot-chip{% if source.on %} is-on{% endif %}"{% if source.on %} aria-current="true"{% endif %}>{{ source.label }}{% if source.usual %}<span class="font-normal opacity-80">&nbsp;&middot; usual</span>{% endif %}</a>
+            <a href="?source={{ source.value }}"{% if start_choices %} :hx-confirm="changed ? 'Start from something else? Your changes to the horses and riders are lost.' : null"{% endif %} class="training-lot-chip{% if source.on %} is-on{% endif %}"{% if source.on %} aria-current="true"{% endif %}>{{ source.label }}{% if source.usual %}<span class="font-normal opacity-80">&nbsp;&middot; usual</span>{% endif %}</a>
             {% endif %}
             {% endfor %}
         </nav>
@@ -61,38 +96,80 @@ nothing is saved until Start (principle 5.3). Context: preview
         <header class="lot-day-head">
             <div class="min-w-0">
                 <h3 id="preview-lot-{{ lot_day.lot.pk }}" class="flex flex-wrap items-center gap-x-2 font-semibold text-charcoal">
-                    <span class="truncate">{{ lot_day.lot.name }}{% if lot_day.start_time %} <span class="font-normal text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}</span>
+                    <span class="truncate">{{ lot_day.lot.title }}{% if lot_day.start_time %} <span class="font-normal text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}</span>
                     <span class="badge-neutral">Not started</span>
                 </h3>
                 <p class="text-sm text-charcoal-light truncate">
-                    {{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %} <span class="text-sage">&middot; {{ lot_day.rows|length }} horse{{ lot_day.rows|length|pluralize }}</span>
+                    {{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %} <span class="text-sage">&middot; {% if start_choices %}<span x-text="count({{ lot_day.lot.pk }}) + (count({{ lot_day.lot.pk }}) === 1 ? ' horse' : ' horses')">{{ lot_day.rows|length }} horse{{ lot_day.rows|length|pluralize }}</span>{% else %}{{ lot_day.rows|length }} horse{{ lot_day.rows|length|pluralize }}{% endif %}</span>
                 </p>
             </div>
+            {% if start_choices %}
+            <button type="button" class="btn-secondary btn-sm min-h-[44px] sm:min-h-[36px] shrink-0" @click="pick({{ lot_day.lot.pk }})" :aria-expanded="(picking === {{ lot_day.lot.pk }}).toString()" aria-controls="pick-{{ lot_day.lot.pk }}" data-testid="choose-horses"><span x-text="picking === {{ lot_day.lot.pk }} ? 'Close' : 'Choose horses'">Choose horses</span><span class="sr-only"> for {{ lot_day.lot.name }}</span></button>
+            {% endif %}
         </header>
         {% if lot_day.notes %}<p class="px-3 pt-2 text-sm text-charcoal-light">{{ lot_day.notes }}</p>{% endif %}
-        {% if lot_day.rows %}
-        <ol class="divide-y divide-light-sage">
+        {% if start_choices %}
+        <div id="pick-{{ lot_day.lot.pk }}" x-show="picking === {{ lot_day.lot.pk }}" x-cloak class="px-3 py-3 border-b border-light-sage space-y-2" data-testid="horse-picker">
+            <label for="pick-search-{{ lot_day.lot.pk }}" class="text-sm font-medium text-charcoal">Tick the horses for {{ lot_day.lot.title }}, {{ day|date:"D j M" }}</label>
+            <input id="pick-search-{{ lot_day.lot.pk }}" type="search" x-model="q" placeholder="Find a horse…" class="form-input" autocomplete="off">
+            <template x-if="picking === {{ lot_day.lot.pk }}">
+                <ul class="max-h-[40vh] overflow-y-auto divide-y divide-light-sage">
+                    <template x-for="h in found()" :key="h.id">
+                        <li><label class="flex items-center gap-2 min-h-[44px] cursor-pointer">
+                            <input type="checkbox" class="form-checkbox" :checked="has({{ lot_day.lot.pk }}, h.id)" @change="toggle({{ lot_day.lot.pk }}, h.id)">
+                            <span class="flex-1 min-w-0 truncate" x-text="h.name"></span>
+                            <span class="text-xs text-sage shrink-0" x-text="[others({{ lot_day.lot.pk }}, h.id) && 'In ' + others({{ lot_day.lot.pk }}, h.id), h.status].filter(Boolean).join(' · ')"></span>
+                        </label></li>
+                    </template>
+                    <li x-show="!found().length" class="py-3 text-sm text-sage">No horse has this name.</li>
+                </ul>
+            </template>
+            <p class="text-xs text-sage">For this date only. The lot itself does not change.</p>
+        </div>
+        {% endif %}
+        <ol class="divide-y divide-light-sage board-start-horses">
             {% for row in lot_day.rows %}
-            <li class="lot-row">
-                <span class="w-5 shrink-0 text-right text-sm text-sage tabular-nums">{{ forloop.counter }}</span>
+            <li class="lot-row"{% if start_choices %} x-show="has({{ lot_day.lot.pk }}, {{ row.horse_id }})"{% endif %}>
+                <span class="board-start-number" aria-hidden="true"></span>
                 <a href="{% url 'training_horse_profile' row.horse.pk %}" class="lot-row-main">
                     <span class="lot-row-name">
                         <span class="font-medium text-charcoal truncate">{{ row.horse.name }}</span>
                         {% if not row.follows_lot %}<span class="badge-neutral shrink-0" title="This horse's own work">{{ row.work_type.name }}<span class="sr-only"> (own work)</span></span>{% endif %}
                     </span>
-                    {% if row.who or row.gear %}
+                    {% if row.who and not start_choices or row.gear %}
                     <span class="lot-row-meta">
-                        {% if row.who %}<span>{{ row.who }}</span>{% endif %}
+                        {% if row.who and not start_choices %}<span>{{ row.who }}</span>{% endif %}
                         {% if row.gear %}<span>{{ row.gear }}</span>{% endif %}
                     </span>
                     {% endif %}
                 </a>
+                {% if start_choices %}
+                <select class="form-select board-start-rider" aria-label="Rider for {{ row.horse.name }}" @change="ride({{ lot_day.lot.pk }}, {{ row.horse_id }}, $el.value)">
+                    {% for value, label in start_riders %}<option value="{{ value }}"{% if value|stringformat:"s" == row.who_value|stringformat:"s" %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button type="button" class="btn-ghost btn-xs min-h-[44px] shrink-0" @click="toggle({{ lot_day.lot.pk }}, {{ row.horse_id }})" aria-label="Take {{ row.horse.name }} out of {{ lot_day.lot.name }}">Take out</button>
+                {% endif %}
             </li>
             {% endfor %}
+            {% if start_choices %}
+            <template x-for="h in (lot({{ lot_day.lot.pk }}) || { added: [] }).added" :key="h">
+                <li class="lot-row">
+                    <span class="board-start-number" aria-hidden="true"></span>
+                    <span class="flex-1 min-w-0 flex items-center gap-1.5 min-h-[46px]">
+                        <span class="font-medium text-charcoal truncate" x-text="horse(h).name"></span>
+                        <span class="badge-info shrink-0">Added</span>
+                        <span class="badge-warning shrink-0" x-show="horse(h).status" x-text="horse(h).status"></span>
+                    </span>
+                    <select class="form-select board-start-rider" :aria-label="'Rider for ' + horse(h).name" x-init="$el.value = who({{ lot_day.lot.pk }}, h)" @change="ride({{ lot_day.lot.pk }}, h, $el.value)">
+                    {% for value, label in start_riders %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                </select>
+                    <button type="button" class="btn-ghost btn-xs min-h-[44px] shrink-0" @click="toggle({{ lot_day.lot.pk }}, h)" :aria-label="'Take ' + horse(h).name + ' out of this lot'">Take out</button>
+                </li>
+            </template>
+            {% endif %}
         </ol>
-        {% else %}
-        <p class="px-3 py-3 text-sm text-sage">No horses.{% if preview.source == 'empty' %} You add them after the start.{% endif %}</p>
-        {% endif %}
+        {% if start_choices and start_riders|length <= 2 %}<p class="px-3 py-2 text-xs text-sage border-t border-light-sage">The yard has no riders yet. <a href="{% url 'training_setup' %}" class="link">Add riders in Set up</a></p>{% endif %}
+        <p class="px-3 py-3 text-sm text-sage"{% if start_choices %} x-show="!count({{ lot_day.lot.pk }})"{% if lot_day.rows %} x-cloak{% endif %}{% elif lot_day.rows %} hidden{% endif %}>No horses.{% if start_choices %} Select <strong>Choose horses</strong> to add them.{% endif %}</p>
     </section>
     {% endfor %}
 </div>
@@ -105,3 +182,4 @@ nothing is saved until Start (principle 5.3). Context: preview
 </p>
 {% endif %}
 {% endif %}
+</div>

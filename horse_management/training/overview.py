@@ -4,6 +4,7 @@ One function, ``build``, reads the data for the page once and returns the
 blocks: the figures, Today, Needs attention and Not in work. Each block
 answers one question in section 2 of the plan. The page states facts; it
 gives no advice and claims no risk (training plan 5.9). No price shows (T4).
+Each fact is a sentence that a person can read with no key (December 2026).
 
 A large yard (more than LARGE horses on the board) gets the lot filter and
 folded blocks (plan 4.3). There is no setting for this.
@@ -28,9 +29,9 @@ VET_BEHIND_DAYS = 30
 @dataclass
 class Entry:
     name: str
-    badge: str
+    badge: str          # a few words, for a list of many horses
     url: str
-    detail: str = ''
+    detail: str = ''    # the sentence under the name
 
 
 @dataclass
@@ -49,6 +50,10 @@ def _day_word(day, today):
     if today < day <= today + timedelta(days=6):
         return f'{day:%a}'
     return f'{day:%a} {day.day} {day:%b}'
+
+
+def _since_words(days):
+    return f"for {_plural(days, 'day')}" if days else 'since today'
 
 
 def _plural(n, word, many=None):
@@ -114,6 +119,7 @@ def not_in_work(today, *, scope=None, show_health=False, large=False):
     action, others = [], {}
     for row in rows:
         row.days = (today - row.status_since).days
+        row.since_words = _since_words(row.days)
         row.conditions = conditions.get(row.horse_id, [])
         row.badge = rest_badge(row, today, follow_ups.get(row.horse_id))
         if row.review_on and row.review_on > today:
@@ -162,17 +168,31 @@ def needs_attention(today, *, statuses, history, lot=None, rest=None):
         days = days.filter(lot=lot)
     for lot_day in days:
         unconfirmed.entries.append(Entry(
-            f"{lot_day.lot.name}, {lot_day.date:%a} {lot_day.date.day} {lot_day.date:%b}",
+            f"{lot_day.lot.title}, {lot_day.date:%a} {lot_day.date.day} {lot_day.date:%b}",
             'Not confirmed',
             reverse('training_board_day', args=[lot_day.date.isoformat()]) + f'#lot-day-{lot_day.pk}',
-            f"{_plural(lot_day.planned, 'horse')} still planned",
+            f"{_plural(lot_day.planned, 'horse')} still planned. Say if the work was done.",
+        ))
+    # The board names the last day that is not confirmed, however old it is.
+    # Without this row the two pages do not agree.
+    older = board.last_not_confirmed_before(today) if lot is None and not unconfirmed.entries else None
+    if older:
+        unconfirmed.entries.append(Entry(
+            f'{older:%a} {older.day} {older:%b}', 'Not confirmed',
+            reverse('training_board_day', args=[older.isoformat()]),
+            'Horses are still planned on this day. Say if the work was done.',
         ))
     groups.append(unconfirmed)
 
-    review = Group('review', 'Review due', 'warn')
+    # Every horse on rest that needs a person: the same rows, and so the same
+    # count, as the "Needs action" part of the On rest card.
+    review = Group('review', 'On rest, to check', 'warn')
     for row in (rest or []):
-        if row.badge and row.badge[0] <= 1:
-            review.entries.append(Entry(row.horse.name, row.badge[1], _horse_url(row.horse_id), row.get_status_display()))
+        if row.badge:
+            review.entries.append(Entry(
+                row.horse.name, row.badge[1], _horse_url(row.horse_id),
+                f'{row.get_status_display()}, {_since_words(row.days)}. {row.badge[1]}.',
+            ))
     groups.append(review)
 
     threshold = TrainingSettings.load().no_work_days
@@ -186,19 +206,28 @@ def needs_attention(today, *, statuses, history, lot=None, rest=None):
         name = status.horse.name
         gap = load.first_work_gap(rows, today)
         if gap:
-            first.entries.append(Entry(name, f'First work in {gap} days', url))
+            first.entries.append(Entry(
+                name, f'First work in {gap} days', url, f'Goes out today for the first time in {gap} days.',
+            ))
         else:
             last = load.last_work_date(rows, today)
             start = load.idle_start(last, status.status_since)
             idle = (today - start).days if start else 0
             if idle >= threshold and not load.unconfirmed_days(rows, today):
-                no_work.entries.append(Entry(name, f'No work for {idle} days', url))
+                no_work.entries.append(Entry(
+                    name, f'No work for {idle} days', url, f'In work, but with no work recorded for {idle} days.',
+                ))
         running = load.fast_days_running(rows, today)
         if running >= 2:
-            fast.entries.append(Entry(name, f'Fast work {running} days running', url))
+            fast.entries.append(Entry(
+                name, f'Fast work {running} days running', url, f'Fast work {running} days in a row.',
+            ))
         if status.days_per_week and _behind(rows, today, status.days_per_week):
             worked = load.week_days_worked(rows, today)
-            behind.entries.append(Entry(name, f'{worked} of {status.days_per_week} days this week', url))
+            behind.entries.append(Entry(
+                name, f'{worked} of {status.days_per_week} days this week', url,
+                f'Worked {worked} of {status.days_per_week} days this week. The days left are too few.',
+            ))
     groups += [no_work, fast, first, behind]
     groups = [g for g in groups if g.entries]
     total = sum(len(g.entries) for g in groups)
@@ -317,14 +346,18 @@ def week_block(today, statuses, history, *, lot_of_horse, large, lot=None):
                             'label': f'{d:%a}: {worked} of {n} horses worked'})
         out.append({
             'lot': group_lot,
-            'name': group_lot.name if group_lot else 'Not in a lot',
+            'name': group_lot.title if group_lot else 'Not in a lot',
             'horses': horses,
             'shown': horses if (not large or lot is not None) else horses[:WEEK_OPEN],
             'more': 0 if (not large or lot is not None) else max(0, n - WEEK_OPEN),
             'summary': summary,
             'fast': sum(h['fast'] for h in horses),
         })
-    return {'days': days, 'groups': out, 'summary_rows': large and lot is None}
+    return {
+        'days': days, 'groups': out, 'summary_rows': large and lot is None,
+        # Nothing recorded or planned: the page says so, not a grid of empty squares.
+        'empty': not any(cell['letter'] for group in out for horse in group['horses'] for cell in horse['cells']),
+    }
 
 
 def tomorrow_block(today, *, lot=None):

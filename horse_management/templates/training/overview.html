@@ -4,8 +4,10 @@
 
 {% block content %}
 {% comment %}
-The Training Overview (docs/TRAINING_DASHBOARD_PLAN.md, phase A): the
-figures, Today, Needs attention and Not in work. Facts only, and no price.
+The Training Overview (docs/TRAINING_DASHBOARD_PLAN.md, phase A): one line of
+totals, Today, To check, Work this week, On rest, Tomorrow and Riders today.
+Each part answers one question, in words that need no key. A part with
+nothing in it says so in one line, or does not show. Facts only, and no price.
 {% endcomment %}
 <div class="space-y-3">
 
@@ -20,7 +22,7 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
     </nav>
     {% endif %}
 
-    {# First-run checklist (phase C, plan section 5): in place of the figures. #}
+    {# First-run checklist (phase C, plan section 5): in place of the totals. #}
     {% if setup_steps %}
     <section class="card overflow-hidden" aria-labelledby="setup-title">
         <div class="section-header px-4 pt-3">
@@ -44,34 +46,12 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
         </ol>
     </section>
     {% else %}
-    {# The figures (Q1, Q4, Q9). Each one is a link. #}
-    <div class="metric-strip" role="list">
-        <a class="metric" role="listitem" href="{% url 'training_board' %}">
-            <span class="metric-label">Today's lots</span>
-            {% if today_data.lot_days %}
-            <span class="metric-value">{{ today_data.done_count }} of {{ today_data.lot_days|length }}</span>
-            <span class="metric-meta">done{% if today_data.next %} &middot; {{ today_data.next.lot.name }}{% if today_data.next.start_time %} at {{ today_data.next.start_time|time:"H:i" }}{% else %} next{% endif %}{% endif %}</span>
-            {% else %}
-            <span class="metric-value">&ndash;</span>
-            <span class="metric-meta">Board not started</span>
-            {% endif %}
-        </a>
-        <a class="metric" role="listitem" href="{% url 'training_lots' %}">
-            <span class="metric-label">Horses in work</span>
-            <span class="metric-value">{{ in_work_total }}</span>
-            <span class="metric-meta truncate">{{ in_work_parts|join:" · "|default:"None yet" }}</span>
-        </a>
-        <a class="metric" role="listitem" href="#not-in-work">
-            <span class="metric-label">Not in work</span>
-            <span class="metric-value">{{ rest.count }}</span>
-            <span class="metric-meta">{% if rest.action %}{{ rest.action|length }} need{{ rest.action|length|pluralize:"s," }} action{% else %}Resting or box rest{% endif %}</span>
-        </a>
-        <a class="metric{% if attention.total %} is-warn{% endif %}" role="listitem" href="#needs-attention">
-            <span class="metric-label">Needs attention</span>
-            <span class="metric-value">{{ attention.total }}</span>
-            <span class="metric-meta">{% if attention.unconfirmed_lots %}{{ attention.unconfirmed_lots }} lot{{ attention.unconfirmed_lots|pluralize }} not confirmed{% elif attention.grouped %}in {{ attention.groups|length }} groups{% elif attention.total %}horses to check{% else %}Nothing now{% endif %}</span>
-        </a>
-    </div>
+    {# The totals (Q4, Q9), as one sentence. The parts below have the details. #}
+    <p class="text-sm text-charcoal-light" data-testid="training-totals">
+        <a href="{% url 'training_lots' %}" class="link tap-pad">{{ in_work_total }} horse{{ in_work_total|pluralize }} in work</a>{% if in_work_parts|length > 1 %} ({{ in_work_parts|join:", " }}){% endif %},
+        {% if rest.count %}<a href="#not-in-work" class="link tap-pad">{{ rest.count }} on rest</a>{% else %}none on rest{% endif %},
+        {% if attention.total %}<a href="#needs-attention" class="link tap-pad">{{ attention.total }} to check</a>{% else %}nothing to check{% endif %}.
+    </p>
     {% endif %}
 
     <div class="grid grid-cols-1 gap-3 lg:grid-cols-5 items-start">
@@ -80,7 +60,7 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
         <section class="card overflow-hidden lg:col-span-3" aria-labelledby="today-title">
             <div class="section-header px-4 pt-3 flex items-center justify-between gap-2">
                 <h2 id="today-title" class="section-title">Today</h2>
-                <a href="{% url 'training_board' %}" class="link text-sm tap-pad">Open the board &rsaquo;</a>
+                <a href="{% url 'training_board' %}" class="link text-sm tap-pad">{% if today_data.lot_days or not can_change %}Open the board{% else %}Choose the horses and start{% endif %} &rsaquo;</a>
             </div>
             {% if day_note %}<p class="px-4 py-2 text-sm border-b border-light-sage" role="note"><span class="dt-label">Note for the day</span> <span class="text-charcoal">{{ day_note.text }}</span></p>{% endif %}
             {% if today_data.lot_days %}
@@ -96,33 +76,31 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
             </div>
             {% endif %}
             {% else %}
-            <div class="px-4 py-4 space-y-3">
-                <p class="text-sm text-charcoal">Today's board is not started.</p>
-                {% if can_change %}
-                <form method="post" action="{% url 'training_board_start' today.isoformat %}" class="flex flex-wrap items-center gap-2">
-                    {% csrf_token %}
-                    <label for="overview-source" class="text-sm text-sage">Start from</label>
-                    <select id="overview-source" name="source" class="form-select !mt-0 !w-auto text-sm">
-                        {% for value, label in sources %}
-                        <option value="{{ value }}"{% if value == default_source %} selected{% endif %}>{% if value == 'copy' %}{% if last_board %}Copy {{ last_board|date:"D j M" }}{% else %}Copy the last board{% endif %}{% elif value == 'week_plan' %}The week plan{% else %}{{ label }}{% endif %}</option>
-                        {% endfor %}
-                    </select>
-                    <button type="submit" class="btn-primary btn-sm">Start today's board</button>
-                </form>
-                {% else %}
-                <p class="text-sm text-sage">Someone with full access to Training starts it.</p>
-                {% endif %}
+            <div class="px-4 py-3 text-sm">
+                <p class="text-charcoal">Today's board is not started.{% if not can_change %} Someone with full access to Training starts it.{% endif %}</p>
+                {% if start_preview.nothing %}<p class="text-sage">The week plan has no lots on {{ today|date:"l" }}.</p>
+                {% elif start_preview.lot_days %}<p class="text-sage">It starts with:</p>{% endif %}
             </div>
+            {% if start_preview.lot_days %}
+            <ul class="divide-y divide-light-sage border-t border-light-sage" data-testid="today-ready">
+                {% for lot_day in start_preview.lot_days %}
+                <li class="px-4 py-2 text-sm">
+                    <p class="truncate"><span class="font-semibold text-charcoal">{{ lot_day.lot.title }}</span> <span class="text-sage">{% if lot_day.start_time %}&middot; {{ lot_day.start_time|time:"H:i" }} {% endif %}&middot; {{ lot_day.work_type.name }} &middot; {{ lot_day.rows|length }} horse{{ lot_day.rows|length|pluralize }}</span></p>
+                    {% if lot_day.rows %}<p class="text-xs text-sage truncate">{% for row in lot_day.rows|slice:":8" %}{{ row.horse.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if lot_day.rows|length > 8 %} and more{% endif %}</p>{% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
             {% endif %}
         </section>
 
-        {# Needs attention (Q4, Q5). #}
+        {# To check (Q4, Q5): "Needs attention" in the code. #}
         <section id="needs-attention" class="card overflow-hidden lg:col-span-2 scroll-mt-24" aria-labelledby="attention-title">
             <div class="section-header px-4 pt-3">
-                <h2 id="attention-title" class="section-title">Needs attention</h2>
+                <h2 id="attention-title" class="section-title">To check</h2>
             </div>
             {% if not attention.groups %}
-            <p class="px-4 pb-3 text-sm text-sage">Nothing needs attention now.</p>
+            <p class="px-4 py-3 text-sm text-sage">Nothing to check now.</p>
             {% elif attention.grouped %}
             <ul class="divide-y divide-light-sage">
                 {% for group in attention.groups %}
@@ -161,18 +139,29 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
     {# This week (Q6, phase B). A large yard sees one row for each lot (4.3). #}
     {% if week.groups %}
     <section class="card overflow-hidden" aria-labelledby="week-title">
-        <div class="section-header px-4 pt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h2 id="week-title" class="section-title">This week</h2>
-            <p class="text-xs text-sage">{% if week.summary_rows %}Horses worked of horses in the lot. Open a lot to see each horse.{% else %}E easy &middot; S steady &middot; F fast &middot; R rest &middot; &times; did not work &middot; ? planned{% endif %}</p>
+        <div class="section-header px-4 pt-3">
+            <h2 id="week-title" class="section-title">Work this week</h2>
         </div>
+        {% if week.empty %}
+        <p class="px-4 py-3 text-sm text-sage">No work is recorded or planned this week. When you mark a lot done, the work of each horse shows here.</p>
+        {% else %}
+        {% if week.summary_rows %}
+        <p class="px-4 pt-3 text-xs text-sage">Each figure is the horses that worked, of the horses in the lot. Open a lot to see each horse.</p>
+        {% else %}
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 px-4 py-3 text-xs text-charcoal-light" aria-label="What the squares mean">
+            {% for letter, tone, word in week_key %}
+            <li class="flex items-center gap-1.5"><span class="training-day training-day-{{ tone }} w-6" aria-hidden="true">{{ letter }}</span>{{ word }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
         <div class="training-week-wrap">
             <table class="training-week">
                 <thead>
                     <tr>
                         <th scope="col" class="training-week-name"><span class="sr-only">Horse</span></th>
                         {% for d in week.days %}<th scope="col"{% if d == today %} class="is-today"{% endif %}>{{ d|date:"D" }}</th>{% endfor %}
-                        <th scope="col">Days</th>
-                        <th scope="col">Fast</th>
+                        <th scope="col">Days worked</th>
+                        <th scope="col">Fast days</th>
                     </tr>
                 </thead>
                 {% for group in week.groups %}
@@ -198,22 +187,23 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
                 </tbody>
                 {% else %}
                 <tbody>
-                    <tr class="training-week-head"><th colspan="10" scope="colgroup">{{ group.name }}</th></tr>
+                    <tr class="training-week-head"><th colspan="10" scope="colgroup">{{ group.name }} &middot; {{ group.horses|length }} horse{{ group.horses|length|pluralize }}</th></tr>
                     {% for h in group.shown %}<tr>{% include 'training/partials/overview_week_row.html' %}</tr>{% endfor %}
                 </tbody>
                 {% endif %}
                 {% endfor %}
             </table>
         </div>
+        {% endif %}
     </section>
     {% endif %}
 
-    {# Not in work (Q9, plan 4.4). #}
+    {# On rest (Q9, plan 4.4): "Not in work" in the code. #}
     {% if rest.count %}
     <section id="not-in-work" class="card overflow-hidden scroll-mt-24" aria-labelledby="rest-title">
         <div class="section-header px-4 pt-3 flex items-center justify-between gap-2">
-            <h2 id="rest-title" class="section-title">Not in work</h2>
-            <span class="text-xs text-sage">{{ rest.count }} horse{{ rest.count|pluralize }} on rest or box rest</span>
+            <h2 id="rest-title" class="section-title">On rest</h2>
+            <span class="text-xs text-sage">{{ rest.count }} horse{{ rest.count|pluralize }}, not on the board</span>
         </div>
         {% if rest.action %}
         <h3 class="px-4 pt-1 pb-1 text-xs font-semibold text-sage">Needs action</h3>
@@ -244,7 +234,7 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
     </section>
     {% endif %}
     {# Tomorrow (Q7) and Riders today (Q8), phase B. #}
-    <div class="grid grid-cols-1 gap-3 md:grid-cols-2 items-start">
+    <div class="grid grid-cols-1 gap-3 {% if today_data.riders %}md:grid-cols-2 {% endif %}items-start">
         <section class="card overflow-hidden" aria-labelledby="tomorrow-title">
             <div class="section-header px-4 pt-3 flex items-center justify-between gap-2">
                 <h2 id="tomorrow-title" class="section-title">Tomorrow</h2>
@@ -254,32 +244,25 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
             <ul class="divide-y divide-light-sage">
                 {% for ld in tomorrow.lot_days %}
                 <li class="flex items-center gap-2 px-4 py-2 text-sm min-h-[44px]">
-                    <span class="flex-1 min-w-0 truncate"><span class="font-semibold text-charcoal">{{ ld.lot.name }}</span> <span class="text-sage">{% if ld.start_time %}&middot; {{ ld.start_time|time:"H:i" }} {% endif %}&middot; {{ ld.work_type.name }}</span></span>
+                    <span class="flex-1 min-w-0 truncate"><span class="font-semibold text-charcoal">{{ ld.lot.title }}</span> <span class="text-sage">{% if ld.start_time %}&middot; {{ ld.start_time|time:"H:i" }} {% endif %}&middot; {{ ld.work_type.name }}</span></span>
                     <span class="badge-neutral shrink-0">{{ ld.n }} horse{{ ld.n|pluralize }}</span>
                 </li>
                 {% endfor %}
             </ul>
             {% else %}
             <div class="flex flex-wrap items-center gap-2 px-4 py-3">
-                <p class="flex-1 text-sm text-charcoal">Not started.</p>
-                {% if can_change %}
-                <form method="post" action="{% url 'training_board_start' tomorrow.date.isoformat %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="source" value="{{ default_source }}">
-                    <button type="submit" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0">{% if default_source == 'week_plan' %}Start from the week plan{% elif default_source == 'copy' %}Start as a copy of the last board{% elif default_source == 'lots' %}Start from the lots{% else %}Start an empty board{% endif %}</button>
-                </form>
-                {% endif %}
+                <p class="flex-1 text-sm text-charcoal">Tomorrow's board is not started.</p>
+                {% if can_change %}<a href="{% url 'training_board_day' tomorrow.date.isoformat %}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-0">Choose the horses and start</a>{% endif %}
             </div>
             {% endif %}
         </section>
 
+        {% if today_data.riders %}
         <section class="card overflow-hidden" aria-labelledby="riders-title">
             <div class="section-header px-4 pt-3">
                 <h2 id="riders-title" class="section-title">Riders today</h2>
             </div>
-            {% if not today_data.riders %}
-            <p class="px-4 py-3 text-sm text-sage">No riders on today's board.</p>
-            {% elif riders_folded %}
+            {% if riders_folded %}
             <details class="group/riders">
                 <summary class="flex items-center gap-2 px-4 py-2.5 min-h-[48px] cursor-pointer list-none text-sm">
                     <span class="font-semibold text-charcoal">{{ today_data.riders|length }} rider{{ today_data.riders|length|pluralize }}</span>
@@ -296,6 +279,7 @@ figures, Today, Needs attention and Not in work. Facts only, and no price.
             </ul>
             {% endif %}
         </section>
+        {% endif %}
     </div>
 
 </div>
