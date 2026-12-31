@@ -55,8 +55,8 @@ def why_not(invoice) -> str:
     from xero_integration.models import XeroInvoiceSync
 
     number = invoice.invoice_number
-    if invoice.status == Invoice.Status.CANCELLED:
-        return f'{number} is cancelled.'
+    if invoice.status in Invoice.NOT_OWED:
+        return f'{number} is {invoice.get_status_display().lower()}.'
     if invoice.status == Invoice.Status.DRAFT and invoice.is_send_queued:
         return f'{number} is being emailed right now. Try again when it is sent.'
     if XeroInvoiceSync.objects.filter(invoice=invoice, sync_status__in=XeroInvoiceSync.IN_XERO).exists():

@@ -49,6 +49,7 @@ class Report:
     year: int
     months: list[Month] = field(default_factory=list)
     cancelled_count: int = 0
+    closed_count: int = 0
 
     @property
     def totals(self) -> Month:
@@ -150,6 +151,9 @@ def monthly_report(year: int) -> Report:
         ))
     report.cancelled_count = Invoice.objects.filter(
         status=Invoice.Status.CANCELLED, created_at__year=year,
+    ).count()
+    report.closed_count = Invoice.objects.filter(
+        status=Invoice.Status.CLOSED, created_at__year=year,
     ).count()
     return report
 

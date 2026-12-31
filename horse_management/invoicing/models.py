@@ -32,6 +32,11 @@ class Invoice(models.Model):
         PAID = 'paid', 'Paid'
         OVERDUE = 'overdue', 'Overdue'
         CANCELLED = 'cancelled', 'Cancelled'
+        # A draft that somebody closed with nothing owed (invoicing/closing.py).
+        CLOSED = 'closed', 'Closed'
+
+    # In no total: nobody owes these, and nobody paid them.
+    NOT_OWED = (Status.CANCELLED, Status.CLOSED)
 
     class SentHow(models.TextChoices):
         EMAIL = 'email', 'By email'
@@ -105,6 +110,8 @@ class Invoice(models.Model):
         max_length=10, choices=SentHow.choices, blank=True, default='', db_default='', editable=False,
     )
     paid_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    closed_note = models.CharField(max_length=200, blank=True, default='', db_default='', editable=False)
     last_overdue_reminder_at = models.DateTimeField(null=True, blank=True)
     # How many overdue reminders have gone out; picks the wording and stops
     # after the final notice (notifications.tasks.send_overdue_invoice_reminders).
@@ -231,6 +238,8 @@ class Invoice(models.Model):
     def due_label(self):
         """The due date as the screens show it: a date, or for a draft the
         days that start when it is sent."""
+        if self.status == self.Status.CLOSED:
+            return ''
         if self.due_from_sending:
             days = self.payment_terms_days
             if not days:
@@ -349,6 +358,8 @@ class Invoice(models.Model):
     @property
     def balance_due(self):
         """What's still owed after recorded payments and credit notes."""
+        if self.status == self.Status.CLOSED:
+            return Decimal('0.00')
         return self.total - self.amount_paid
 
     def mark_as_paid(self, method='other', reference=''):
@@ -397,7 +408,7 @@ class Invoice(models.Model):
         - Client credit on a DRAFT leaves it a draft: the app takes the credit
           off by itself, so it does not say that the invoice was issued.
         """
-        if self.status == self.Status.CANCELLED:
+        if self.status in self.NOT_OWED:
             return
         if self.status == self.Status.DRAFT and not self.payments.exclude(
             method=Payment.Method.CREDIT,
@@ -420,6 +431,13 @@ class Invoice(models.Model):
             self.save(update_fields=['status', 'paid_at'])
         elif self.status == self.Status.DRAFT and self.amount_paid > 0:
             self.mark_as_sent(how=self.SentHow.PAYMENT)
+
+    def close_when_matched(self):
+        """Staff matched a payment to this draft and it covers all of it: it
+        is paid, and there is nothing to send. Credit that the app takes off
+        by itself leaves a draft (refresh_payment_status)."""
+        if self.status == self.Status.DRAFT and not self.is_send_queued and self.total > 0 and self.balance_due <= 0:
+            self.mark_as_paid()
 
     def release_extra_charges(self):
         """Un-invoice extra charges tied to this invoice so a replacement
@@ -469,6 +487,8 @@ class Invoice(models.Model):
         it, or has a copy in Xero must be cancelled instead so the record
         and its number survive for the audit trail.
         """
+        if self.status == self.Status.CLOSED:
+            return f"{self.invoice_number} is closed. Reopen it first."
         if self.status != self.Status.DRAFT:
             return (
                 f"{self.invoice_number} is {self.status_label.lower()}, "
@@ -508,7 +528,7 @@ class Invoice(models.Model):
     @property
     def is_overdue(self):
         """Check if invoice is overdue."""
-        if self.status in [self.Status.PAID, self.Status.CANCELLED]:
+        if self.status in (self.Status.PAID, *self.NOT_OWED):
             return False
         if not self.due_date or self.due_from_sending:
             return False
@@ -555,7 +575,7 @@ class Invoice(models.Model):
         """The badge class that goes with ``status_label``."""
         if self.status == self.Status.PAID:
             return 'badge-success'
-        if self.status == self.Status.CANCELLED:
+        if self.status in self.NOT_OWED:
             return 'badge-neutral'
         if self.status == self.Status.DRAFT:
             return 'badge-info'

@@ -66,6 +66,7 @@ class CoOwner:
             'owes': 'Not paid yet',
             'not_sent': 'Invoice not sent',
             'not_billed': 'Not invoiced',
+            'closed': 'Nothing owed',
         }[self.state]
 
 
@@ -106,6 +107,8 @@ def _main_share(items):
 def _state_of(invoice):
     if invoice.status == Invoice.Status.DRAFT:
         return 'not_sent'
+    if invoice.status == Invoice.Status.CLOSED:
+        return 'closed'
     if invoice.status == Invoice.Status.PAID or invoice.balance_due <= 0:
         return 'paid'
     if invoice.amount_paid > 0:

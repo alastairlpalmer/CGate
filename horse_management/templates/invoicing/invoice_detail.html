@@ -33,7 +33,7 @@
             {% endif %}
             {% load xero_tags %}
             {% xero_is_connected as xero_connected %}
-            {% if xero_connected and feature_access.xero.view and invoice.status != 'cancelled' %}
+            {% if xero_connected and feature_access.xero.view and invoice.status != 'cancelled' and invoice.status != 'closed' %}
                 {% with xero_sync=invoice.xero_sync %}
                 {% if xero_sync and xero_sync.sync_status == 'pushed' or xero_sync and xero_sync.sync_status == 'paid_in_xero' %}
                     <div id="xero-status"
@@ -58,7 +58,7 @@
                 {% endif %}
                 {% endwith %}
             {% endif %}
-            <a href="{% url 'invoice_pdf' invoice.pk %}" class="{% if invoice.status == 'paid' or invoice.status == 'cancelled' %}btn-primary{% else %}btn-secondary{% endif %}" hx-boost="false" {% include 'invoicing/partials/_share_pdf.html' %}>
+            <a href="{% url 'invoice_pdf' invoice.pk %}" class="{% if invoice.status == 'paid' or invoice.status == 'cancelled' or invoice.status == 'closed' %}btn-primary{% else %}btn-secondary{% endif %}" hx-boost="false" {% include 'invoicing/partials/_share_pdf.html' %}>
                 <svg class="w-4 h-4" aria-hidden="true"><use href="#i-download"/></svg>
                 Download PDF
             </a>
@@ -103,7 +103,7 @@
                         </button>
                     </form>
                     {% endif %}
-                    {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' %}
+                    {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' and invoice.status != 'closed' %}
                     <a href="{% url 'invoice_update' invoice.pk %}" hx-get="{% url 'invoice_update' invoice.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit invoice" role="menuitem" class="more-menu-item">
                         <svg aria-hidden="true"><use href="#i-pencil"/></svg>
                         Edit invoice
@@ -132,10 +132,27 @@
                         Issue Credit Note
                     </a>
                     {% endif %}
+                    {% if can_edit and invoice.status == 'draft' and not invoice.is_send_queued %}
+                    <a href="{% url 'invoice_close' %}?ids={{ invoice.pk }}" role="menuitem" class="more-menu-item">
+                        <svg aria-hidden="true"><use href="#i-document"/></svg>
+                        Close, nothing owed
+                    </a>
+                    {% endif %}
+                    {% if can_edit and invoice.status == 'closed' %}
+                    <form method="post" action="{% url 'invoice_reopen' invoice.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" role="menuitem" class="more-menu-item">
+                            <svg aria-hidden="true"><use href="#i-pencil"/></svg>
+                            Reopen as a draft
+                        </button>
+                    </form>
+                    {% endif %}
+                    {% if invoice.status != 'closed' %}
                     <a href="{% url 'invoice_csv' invoice.pk %}" role="menuitem" class="more-menu-item" hx-boost="false">
                         <svg aria-hidden="true"><use href="#i-download"/></svg>
                         Download CSV
                     </a>
+                    {% endif %}
                     {% if can_edit and invoice.can_be_deleted %}
                     <div class="more-menu-sep" role="separator"></div>
                     <form method="post" action="{% url 'invoice_delete' invoice.pk %}"
@@ -200,7 +217,7 @@
                     <div>
                         <dt class="dt-label">Due Date</dt>
                         <dd class="mt-1 text-sm {% if invoice.is_overdue and invoice.status != 'paid' %}text-error-red font-medium{% else %}text-charcoal{% endif %}">
-                            {{ invoice.due_label }}
+                            {% if invoice.status == 'closed' %}Nothing owed{% else %}{{ invoice.due_label }}{% endif %}
                         </dd>
                     </div>
                     <div>
@@ -262,6 +279,12 @@
         </div>
     </div>
 
+    {% if invoice.status == 'closed' %}
+    <div class="rounded-lg border border-sage/20 bg-sage-50 px-4 py-3 text-sm text-charcoal" role="status" data-testid="invoice-closed">
+        <p><span class="font-semibold">Closed on {{ invoice.closed_at|date:"j M Y" }} with nothing owed.</span>{% if invoice.closed_note %} Note: {{ invoice.closed_note }}{% endif %}</p>
+        <p class="mt-1 text-charcoal-light">Its charges and livery days are not billed again. To undo this, select More, then Reopen as a draft.</p>
+    </div>
+    {% endif %}
     {% if to_check %}
     <div class="rounded-lg border border-saddle/30 bg-saddle/5 px-4 py-3 text-sm text-charcoal" role="status" data-testid="invoice-to-check">
         {% for credit in to_check %}<p><span class="font-semibold">{{ credit.remaining|gbp }}</span> was paid in Xero on {{ credit.date|date:"j M Y" }} ({{ credit.reference }}).</p>{% endfor %}
@@ -387,7 +410,7 @@
                     {% else %}
                     <tr class="border-t-2 border-sage/30">
                         <td class="hidden sm:table-cell"></td>
-                        <td class="text-right text-base font-bold text-charcoal">Amount Due:</td>
+                        <td class="text-right text-base font-bold text-charcoal">{% if invoice.status == 'closed' %}Total:{% else %}Amount Due:{% endif %}</td>
                         <td class="text-right text-base font-bold text-charcoal">{{ invoice.total|gbp }}</td>
                     </tr>
                     {% endif %}
@@ -401,7 +424,7 @@
     {% load payments_tags %}{% payment_panel invoice %}
 
     <!-- Payments -->
-    {% if payments or voided_payments or feature_access.invoices.full and invoice.status != 'cancelled' %}
+    {% if payments or voided_payments or feature_access.invoices.full and invoice.status != 'cancelled' and invoice.status != 'closed' %}
     <div class="card overflow-hidden">
         <div class="section-header">
             <h3 class="section-title">Payments</h3>

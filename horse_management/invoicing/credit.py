@@ -164,6 +164,8 @@ def settle(credit, invoices=()) -> Decimal:
     credit.save(update_fields=['to_check'])
     for invoice in invoices:
         use_on(invoice, only=credit)
+        invoice.refresh_from_db()
+        invoice.close_when_matched()
     use_on_drafts(owner)
     return with_available(ClientCredit.objects.filter(pk=credit.pk)).values_list('available', flat=True).get()
 

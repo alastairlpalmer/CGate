@@ -202,7 +202,7 @@ def push_invoices_to_xero(invoice_ids):
     try:
         with paced_calls(SWEEP_CALL_INTERVAL_SECONDS):
             for invoice in invoices.order_by('pk'):
-                if invoice.status == Invoice.Status.CANCELLED:
+                if invoice.status in Invoice.NOT_OWED:
                     continue
                 key = invoice.business_id
                 if key in stopped:
