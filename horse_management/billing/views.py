@@ -4,8 +4,6 @@ Views for billing app.
 
 from datetime import date
 from decimal import ROUND_DOWN, Decimal
-from itertools import chain
-from operator import attrgetter
 
 from django.contrib import messages
 
@@ -715,7 +713,6 @@ class CostsListView(FeatureAccessMixin, ListView):
                 'source': 'charge',
                 'date': c.date,
                 'category': c.get_charge_type_display(),
-                'category_key': c.charge_type,
                 'description': c.description,
                 'supplier': c.service_provider.name if c.service_provider else '',
                 'amount': c.amount,
@@ -732,7 +729,6 @@ class CostsListView(FeatureAccessMixin, ListView):
                 'source': 'yard',
                 'date': y.date,
                 'category': y.get_category_display(),
-                'category_key': y.category,
                 'description': y.description,
                 'supplier': y.supplier,
                 'amount': y.amount,
@@ -1124,21 +1120,6 @@ def feed_type_remove(request, pk):
     feed_type.delete()
     messages.success(request, f"Feed type \u201c{name}\u201d deleted.")
     return redirect(back)
-
-
-@feature_required('costs', LEVEL_VIEW)
-def supplier_autocomplete(request):
-    """Return distinct supplier names for autocomplete."""
-    q = request.GET.get('q', '')
-    if len(q) < 2:
-        return JsonResponse([], safe=False)
-    suppliers = (
-        YardCost.objects
-        .filter(supplier__icontains=q)
-        .values_list('supplier', flat=True)
-        .distinct()[:10]
-    )
-    return JsonResponse(list(suppliers), safe=False)
 
 
 # ── Feed Out ─────────────────────────────────────────────────────

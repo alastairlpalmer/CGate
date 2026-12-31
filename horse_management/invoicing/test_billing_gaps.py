@@ -5,7 +5,7 @@ M2: the health-record ↔ charge sync must not resurrect deleted charges,
     leave £0.00 charges behind, or silently skip owner-less horses.
 """
 
-from datetime import date, timedelta
+from datetime import date
 from decimal import Decimal
 
 from django.test import TestCase

@@ -1,7 +1,7 @@
 """Regression tests: charges on a live invoice, "Paid" via the edit form,
 and the invoice page surviving a line whose charge was deleted."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.test import TestCase

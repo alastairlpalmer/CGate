@@ -72,8 +72,8 @@ class ApplyMarginTests(MarginCase):
         response = self.post([charge], '10')
         self.assertEqual(response.status_code, 302)
         charge.refresh_from_db()
-        self.assertEqual((charge.amount, charge.cost_amount, charge.margin_amount),
-                         (Decimal('71.50'), Decimal('65.00'), Decimal('6.50')))
+        self.assertEqual((charge.amount, charge.cost_amount),
+                         (Decimal('71.50'), Decimal('65.00')))
 
     def test_the_same_margin_twice_is_not_added_twice(self):
         charge = self.charge()

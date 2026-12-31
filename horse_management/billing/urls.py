@@ -29,9 +29,6 @@ urlpatterns = [
     path('feed-types/<int:pk>/edit/', views.FeedTypeUpdateView.as_view(), name='feed_type_update'),
     path('feed-types/<int:pk>/remove/', views.feed_type_remove, name='feed_type_remove'),
 
-    # Supplier autocomplete
-    path('api/suppliers/', views.supplier_autocomplete, name='supplier_autocomplete'),
-
     # Current owner lookup for the charge form's Bill To prefill
     path('api/horse-owner/', views.horse_owner, name='horse_owner'),
 

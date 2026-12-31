@@ -3,7 +3,7 @@ Celery tasks for automated invoicing.
 """
 
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 
 from celery import shared_task
 from django.utils import timezone
