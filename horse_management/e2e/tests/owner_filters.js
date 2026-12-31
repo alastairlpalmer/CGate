@@ -1,6 +1,7 @@
 // The Filter menu in the bar of the owner table (core/owner_filters.py):
 // choices in more than one group with the menu open, the short address,
-// Clear, Back, a filter that matches nobody. It adds one owner with no horses.
+// Clear, Back, a filter that matches nobody. Then Select, to set "Invoice from" for
+// two owners. It adds one owner with no horses and two businesses.
 const { BASE, OUT, db, open, check, summary } = require('../lib.js');
 
 async function run(kind) {
@@ -69,14 +70,33 @@ async function run(kind) {
   await page.waitForTimeout(300);
   check(t('Clear filters shows everyone'), (await title()) === all, await title());
 
+  // Select: two owners get the other business.
+  await page.goto(BASE + '/owners/?sort=name');
+  await page.getByTestId('owner-select').click();
+  const boxes = page.locator('input[data-owner-cb]:visible');
+  await boxes.nth(0).check();
+  await boxes.nth(1).check();
+  check(t('the bar counts the ticked owners'), (await page.getByTestId('owner-bulk-bar').innerText()).includes('2 owners selected'));
+  await page.getByTestId('owner-set-business').click();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${OUT}/owner_filters-${kind}-business.png` });
+  await page.getByRole('menuitem', { name: kind === 'phone' ? 'Filter Racing' : 'Filter Training' }).click();
+  await page.getByText('2 owners changed.').first().waitFor({ timeout: 8000 });
+  check(t('the owners change and the list keeps its sort'), query() === '?sort=name', query());
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/owner_filters-${kind}-business-set.png` });
+
   check(t('no errors'), errors.length === 0, errors.join(' | '));
   await browser.close();
 }
 
 (async () => {
-  db(`from core.models import Owner
+  db(`from core.models import BillingBusiness, Owner
+BillingBusiness.objects.get_or_create(business_name='Filter Training', defaults={'invoice_prefix': 'FTR'})
+BillingBusiness.objects.get_or_create(business_name='Filter Racing', defaults={'invoice_prefix': 'FRA'})
 Owner.objects.get_or_create(name='Filter Test', defaults={'phone': '07700 900999'})
 print('ok')`);
-  await Promise.all([run('desktop'), run('phone')]);
+  await run('desktop');
+  await run('phone');
   process.exit(summary() ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

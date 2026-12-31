@@ -81,6 +81,7 @@ urlpatterns = [
 
     # Owners
     path('owners/', views.OwnerListView.as_view(), name='owner_list'),
+    path('owners/invoice-from/', views.owners_set_business, name='owners_set_business'),
     path('owners/export.csv', export_views.owners_csv, name='owners_csv'),
     path('owners/<int:pk>/data-export/', export_views.owner_data_export, name='owner_data_export'),
     path('owners/<int:pk>/erase/', export_views.owner_erase, name='owner_erase'),

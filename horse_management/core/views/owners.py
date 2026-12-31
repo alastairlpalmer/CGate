@@ -4,8 +4,11 @@ Owner views — CRUD and detail.
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import pluralize
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -16,8 +19,8 @@ from .. import audit, owner_filters
 from ..forms import OwnerContactNotesForm, OwnerForm
 from ._next import safe_next
 from ._popup import PopupFormMixin, is_popup_request, popup_saved_response
-from ..permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access
-from ..models import Horse, Owner, OwnershipShare, Placement
+from ..permissions import LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access
+from ..models import BillingBusiness, Horse, Owner, OwnershipShare, Placement
 
 
 def with_balance(queryset):
@@ -155,7 +158,7 @@ class OwnerListView(FeatureAccessMixin, ListView):
             order = ('-has_overdue', *order)
         # The racing colours of each owner, for the picture beside the name
         # (core/owner_pictures.py), in the same query.
-        queryset = queryset.select_related('racing_colours')
+        queryset = queryset.select_related('racing_colours', 'business')
         return queryset.order_by(*order)
 
     def get_context_data(self, **kwargs):
@@ -165,6 +168,11 @@ class OwnerListView(FeatureAccessMixin, ListView):
         context['shows_money'] = self.shows_money
         context['shows_fix_reason'] = self.chosen.get('contact') == 'fix'
         context.update(self._filter_links())
+        # The "Invoice from" column, and Select to set it for many owners
+        # (owners_set_business): only with a choice of businesses.
+        context['businesses'] = next((g.options for g in self.filter_groups if g.key == 'business'), [])
+        context['main_business_name'] = context['businesses'][0][1] if context['businesses'] else ''
+        context['can_set_business'] = bool(context['businesses']) and has_feature_access(self.request.user, 'owners', LEVEL_FULL)
         # The page's [Owners | Updates] switch (owners/_owners_switch.html).
         context['owners_view'] = 'owners'
         if settings.OWNER_UPDATES_ENABLED:
@@ -513,6 +521,51 @@ class OwnerUpdateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, Updat
         response = super().form_valid(form)
         messages.success(self.request, f"Owner '{self.object.name}' updated.")
         return response
+
+
+@feature_required('owners')
+@require_POST
+def owners_set_business(request):
+    """Set "Invoice from" for the ticked owners of the list.
+
+    Only the owners change. A draft keeps the business it was made with
+    (invoicing/businesses.py), so the message counts the ones that differ.
+    """
+    from invoicing import businesses
+    from invoicing.models import Invoice
+
+    if not has_feature_access(request.user, 'invoices', LEVEL_VIEW):
+        raise PermissionDenied
+    back = redirect(safe_next(request, reverse('owner_list')))
+    try:
+        business = businesses.from_choice(request.POST.get('business', ''))
+    except BillingBusiness.DoesNotExist:
+        messages.error(request, 'No owner was changed. Choose a business.')
+        return back
+    ids = {int(pk) for pk in request.POST.getlist('owner_ids') if pk.isdecimal()}
+    owners = list(Owner.objects.filter(pk__in=ids))
+    if not owners:
+        messages.error(request, 'No owner was changed. Select one or more owners.')
+        return back
+    changed = [owner for owner in owners if owner.business_id != (business and business.pk)]
+    with transaction.atomic():
+        # One save each, not update(): the change history keeps who and when.
+        for owner in changed:
+            owner.business = business
+            owner.save(update_fields=['business', 'updated_at'])
+    name = businesses.name_of(business)
+    if changed:
+        text = f"{len(changed)} owner{pluralize(len(changed))} changed. New invoices are from {name}."
+    else:
+        text = f"No change: {name} was already set."
+    messages.success(request, text)
+    drafts = Invoice.objects.filter(owner__in=owners, status=Invoice.Status.DRAFT).exclude(business=business).count()
+    if drafts:
+        messages.warning(
+            request,
+            f"{drafts} draft invoice{pluralize(drafts)} of {'this owner' if len(owners) == 1 else 'these owners'} "
+            f"{'is' if drafts == 1 else 'are'} still from another business. Change Invoice from on each draft before you push it to Xero.")
+    return back
 
 
 # ── Archive / restore / delete ───────────────────────────────────────────

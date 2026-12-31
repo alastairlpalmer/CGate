@@ -664,6 +664,73 @@ class OwnerFilterMenuTests(TestCase):
         self.assertEqual(len(response.context['owners']), 4)
 
 
+class OwnersSetBusinessTests(TestCase):
+    """"Invoice from" on the owner list: the column, and Select to set it
+    for many owners."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from core.models import BillingBusiness
+        from invoicing.models import Invoice
+        cls.trn = BillingBusiness.objects.create(business_name='Training Ltd', invoice_prefix='TRN')
+        cls.amy, cls.ben, cls.cat = (Owner.objects.create(name=n) for n in ('Amy', 'Ben', 'Cat'))
+        cls.draft = Invoice.objects.create(
+            owner=cls.amy, invoice_number='D-1', period_start=date(2026, 3, 1), period_end=date(2026, 3, 31),
+            subtotal=Decimal('50'), total=Decimal('50'), status=Invoice.Status.DRAFT)
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def post(self, business, *owners, **extra):
+        return self.client.post(reverse('owners_set_business'), {
+            'business': business, 'owner_ids': [o.pk for o in owners], **extra}, follow=True)
+
+    def business_ids(self):
+        return list(Owner.objects.order_by('name').values_list('business', flat=True))
+
+    def test_the_ticked_owners_change_and_the_history_keeps_it(self):
+        response = self.post(str(self.trn.pk), self.amy, self.ben, next=reverse('owner_list') + '?horses=no')
+        self.assertEqual(self.business_ids(), [self.trn.pk, self.trn.pk, None])
+        self.assertRedirects(response, reverse('owner_list') + '?horses=no')
+        self.assertEqual(self.amy.history.first().business_id, self.trn.pk)
+        self.assertContains(response, '2 owners changed. New invoices are from Training Ltd.')
+
+    def test_a_draft_does_not_change_and_the_message_says_so(self):
+        response = self.post(str(self.trn.pk), self.amy)
+        self.draft.refresh_from_db()
+        self.assertIsNone(self.draft.business)
+        self.assertContains(response, '1 draft invoice of this owner is still from another business.')
+        self.assertNotContains(self.post('main', self.amy), 'still from another business')
+
+    def test_back_to_the_main_business(self):
+        self.post(str(self.trn.pk), self.amy)
+        self.post('main', self.amy)
+        self.assertEqual(self.business_ids(), [None, None, None])
+
+    def test_a_bad_choice_or_no_owner_changes_nothing(self):
+        self.assertContains(self.post('999', self.amy), 'Choose a business.')
+        self.assertContains(self.post(str(self.trn.pk)), 'Select one or more owners.')
+        self.assertEqual(self.business_ids(), [None, None, None])
+
+    def test_who_can_set_it(self):
+        for name, access, status in (('v', {'owners': 'view', 'invoices': 'full'}, 403), ('m', {'owners': 'full'}, 403),
+                                     ('ok', {'owners': 'full', 'invoices': 'view'}, 200)):
+            with self.subTest(access):
+                self.client.force_login(make_user_with_access(f'biz-{name}', **access))
+                page = self.client.get(reverse('owner_list')).content.decode()
+                self.assertEqual('data-testid="owner-select"' in page, status == 200)
+                self.assertEqual(self.post('main', self.amy).status_code, status)
+
+    def test_the_column_shows_only_with_a_second_business(self):
+        self.assertContains(self.client.get(reverse('owner_list')), 'data-testid="owner-business"')
+        self.trn.delete()
+        page = self.client.get(reverse('owner_list')).content.decode()
+        self.assertNotIn('data-testid="owner-business"', page)
+        self.assertNotIn('data-testid="owner-select"', page)
+
+
 class OwnerListSortTests(TestCase):
     """The owner list sorts from its column headers (December 2026): Name
     A to Z, Horses by number, Balance by amount. A second click turns the
