@@ -4,19 +4,23 @@ Owner views — CRUD and detail.
 
 from django.conf import settings
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Count, Max, Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.template.defaultfilters import pluralize
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.functional import cached_property
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from .. import audit
+from .. import audit, owner_filters
 from ..forms import OwnerContactNotesForm, OwnerForm
 from ._next import safe_next
 from ._popup import PopupFormMixin, is_popup_request, popup_saved_response
-from ..permissions import LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access
-from ..models import Horse, Owner, OwnershipShare, Placement
+from ..permissions import LEVEL_FULL, LEVEL_VIEW, FeatureAccessMixin, feature_required, has_feature_access
+from ..models import BillingBusiness, Horse, Owner, OwnershipShare, Placement
 
 
 def with_balance(queryset):
@@ -55,18 +59,6 @@ def with_balance(queryset):
         has_overdue=Exists(owing.filter(status=Invoice.Status.OVERDUE)),
     )
 
-
-# The owner list's filters: (key, label, needs money access). A manager
-# opens the list to see who to chase, and whose email needs fixing. Two
-# chips, not four (owners feedback, December 2026): "Owed to you" is every
-# owner with a balance, the overdue ones first; "Need fixing" is every
-# owner whose email is not arriving or who has no email.
-OWNER_FILTERS = (
-    ('owed', 'Owed to you', True),
-    ('fix', 'Need fixing', False),
-)
-# The keys of the four chips before, so a saved link still works.
-OWNER_FILTER_ALIASES = {'owes': 'owed', 'overdue': 'owed', 'bounced': 'fix', 'no-email': 'fix'}
 
 # The owner list's sorts (December 2026). A click on a column header sorts
 # by that column; a second click turns the order round. Each column starts
@@ -108,14 +100,23 @@ class OwnerListView(FeatureAccessMixin, ListView):
     def shows_money(self):
         return has_feature_access(self.request.user, 'invoices', LEVEL_VIEW)
 
+    @cached_property
+    def filter_groups(self):
+        return owner_filters.groups_for(self.request.GET, self.shows_money)
+
     @property
-    def active_filter(self):
-        key = self.request.GET.get('show', '')
-        key = OWNER_FILTER_ALIASES.get(key, key)
-        for name, _, needs_money in OWNER_FILTERS:
-            if name == key and (self.shows_money or not needs_money):
-                return key
-        return ''
+    def chosen(self):
+        """The filters in use: ``{key: value}``."""
+        return {group.key: group.value for group in self.filter_groups if group.value}
+
+    def get(self, request, *args, **kwargs):
+        response = super().get(request, *args, **kwargs)
+        # The Filter menu sends every group, the empty ones also. Put the
+        # short address in the browser: ?horses=yes, not ?balance=&horses=yes.
+        if request.headers.get('HX-Target') == 'owner-rows':
+            url = self._url(self.chosen, self.sort)
+            response['HX-Push-Url'] = request.path + url if url.startswith('?') else url
+        return response
 
     @property
     def sort(self):
@@ -149,20 +150,15 @@ class OwnerListView(FeatureAccessMixin, ListView):
             )
         if self.shows_money:
             queryset = with_balance(queryset)
-        show = self.active_filter
+        queryset = owner_filters.apply(queryset, self.filter_groups)
         order = OWNER_SORTS[self.sort][2]
-        if show == 'owed':
-            queryset = queryset.filter(balance__gt=0)
+        if self.chosen.get('balance') == 'owed':
             # The overdue ones first: they are the ones to chase. A sort
             # from a column header still sorts inside each group.
             order = ('-has_overdue', *order)
-        elif show == 'fix':
-            queryset = queryset.filter(
-                Q(email_bounced_at__isnull=False) | Q(email='', invoice_email='', updates_email='')
-            )
         # The racing colours of each owner, for the picture beside the name
         # (core/owner_pictures.py), in the same query.
-        queryset = queryset.select_related('racing_colours')
+        queryset = queryset.select_related('racing_colours', 'business')
         return queryset.order_by(*order)
 
     def get_context_data(self, **kwargs):
@@ -170,8 +166,13 @@ class OwnerListView(FeatureAccessMixin, ListView):
         context['showing_archived'] = self.showing_archived
         context['archived_count'] = Owner.objects.archived().count()
         context['shows_money'] = self.shows_money
-        context['active_filter'] = self.active_filter
+        context['shows_fix_reason'] = self.chosen.get('contact') == 'fix'
         context.update(self._filter_links())
+        # The "Invoice from" column, and Select to set it for many owners
+        # (owners_set_business): only with a choice of businesses.
+        context['businesses'] = next((g.options for g in self.filter_groups if g.key == 'business'), [])
+        context['main_business_name'] = context['businesses'][0][1] if context['businesses'] else ''
+        context['can_set_business'] = bool(context['businesses']) and has_feature_access(self.request.user, 'owners', LEVEL_FULL)
         # The page's [Owners | Updates] switch (owners/_owners_switch.html).
         context['owners_view'] = 'owners'
         if settings.OWNER_UPDATES_ENABLED:
@@ -179,25 +180,29 @@ class OwnerListView(FeatureAccessMixin, ListView):
             context['updates_waiting'] = updates_waiting()
         return context
 
-    def _filter_links(self):
-        """The filter chips and the sort headers, each a URL that keeps the
-        search and the archived tab, and starts again at page 1."""
-        def url(show, sort):
-            params = self.request.GET.copy()
-            for key in ('show', 'sort', 'page'):
-                params.pop(key, None)
-            if show:
-                params['show'] = show
-            if sort != OWNER_SORT_DEFAULT:
-                params['sort'] = sort
-            query = params.urlencode()
-            return f'?{query}' if query else self.request.path
+    def _url(self, chosen, sort):
+        """The list with these filters and this sort. It keeps the search
+        and the archived tab, and starts again at page 1."""
+        params = self.request.GET.copy()
+        for key in (*owner_filters.PARAMS, 'sort', 'page'):
+            params.pop(key, None)
+        for key, value in chosen.items():
+            params[key] = value
+        if sort != OWNER_SORT_DEFAULT:
+            params['sort'] = sort
+        query = params.urlencode()
+        return f'?{query}' if query else self.request.path
 
-        show, sort = self.active_filter, self.sort
-        links = [{'label': 'All', 'url': url('', sort), 'active': not show}]
+    def _filter_links(self):
+        """The filter chips, the Filter menu and the sort headers."""
+        sort, chosen = self.sort, self.chosen
+        chips = [chip for chip in owner_filters.CHIPS if any(g.key == chip[0] for g in self.filter_groups)]
+        # A chip changes the other chip's group, and keeps the rest of the menu.
+        kept = {key: value for key, value in chosen.items() if key not in {chip[0] for chip in chips}}
+        links = [{'label': 'All', 'url': self._url({}, sort), 'active': not chosen}]
         links += [
-            {'label': label, 'url': url(key, sort), 'active': key == show}
-            for key, label, needs_money in OWNER_FILTERS if self.shows_money or not needs_money
+            {'label': label, 'url': self._url({**kept, key: value}, sort), 'active': chosen.get(key) == value}
+            for key, value, label in chips
         ]
         active_column, direction, _ = OWNER_SORTS[sort]
         columns = {}
@@ -210,7 +215,7 @@ class OwnerListView(FeatureAccessMixin, ListView):
             following = second if sort == first else first
             columns[column] = {
                 'label': label,
-                'url': url(show, following),
+                'url': self._url(chosen, following),
                 'active': active,
                 'direction': direction if active else '',
                 'title': titles[0] if following == first else titles[1],
@@ -218,7 +223,10 @@ class OwnerListView(FeatureAccessMixin, ListView):
         return {
             'owner_filter_links': links,
             'owner_sort_columns': columns,
-            'active_filter_label': next((link['label'] for link in links[1:] if link['active']), ''),
+            'filter_groups': self.filter_groups,
+            'filter_count': len(chosen),
+            'filter_summary': ' · '.join(g.value_label for g in self.filter_groups if g.value),
+            'filter_clear_url': links[0]['url'],
         }
 
 
@@ -518,6 +526,51 @@ class OwnerUpdateView(OwnerFormGroups, PopupFormMixin, FeatureAccessMixin, Updat
         response = super().form_valid(form)
         messages.success(self.request, f"Owner '{self.object.name}' updated.")
         return response
+
+
+@feature_required('owners')
+@require_POST
+def owners_set_business(request):
+    """Set "Invoice from" for the ticked owners of the list.
+
+    Only the owners change. A draft keeps the business it was made with
+    (invoicing/businesses.py), so the message counts the ones that differ.
+    """
+    from invoicing import businesses
+    from invoicing.models import Invoice
+
+    if not has_feature_access(request.user, 'invoices', LEVEL_VIEW):
+        raise PermissionDenied
+    back = redirect(safe_next(request, reverse('owner_list')))
+    try:
+        business = businesses.from_choice(request.POST.get('business', ''))
+    except BillingBusiness.DoesNotExist:
+        messages.error(request, 'No owner was changed. Choose a business.')
+        return back
+    ids = {int(pk) for pk in request.POST.getlist('owner_ids') if pk.isdecimal()}
+    owners = list(Owner.objects.filter(pk__in=ids))
+    if not owners:
+        messages.error(request, 'No owner was changed. Select one or more owners.')
+        return back
+    changed = [owner for owner in owners if owner.business_id != (business and business.pk)]
+    with transaction.atomic():
+        # One save each, not update(): the change history keeps who and when.
+        for owner in changed:
+            owner.business = business
+            owner.save(update_fields=['business', 'updated_at'])
+    name = businesses.name_of(business)
+    if changed:
+        text = f"{len(changed)} owner{pluralize(len(changed))} changed. New invoices are from {name}."
+    else:
+        text = f"No change: {name} was already set."
+    messages.success(request, text)
+    drafts = Invoice.objects.filter(owner__in=owners, status=Invoice.Status.DRAFT).exclude(business=business).count()
+    if drafts:
+        messages.warning(
+            request,
+            f"{drafts} draft invoice{pluralize(drafts)} of {'this owner' if len(owners) == 1 else 'these owners'} "
+            f"{'is' if drafts == 1 else 'are'} still from another business. Change Invoice from on each draft before you push it to Xero.")
+    return back
 
 
 # ── Archive / restore / delete ───────────────────────────────────────────

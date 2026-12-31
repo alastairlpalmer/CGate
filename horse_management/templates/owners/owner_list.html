@@ -4,7 +4,24 @@
 {% block title %}Owners - EquiTab{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+{% include 'owners/partials/_filter_style.html' %}
+<div class="space-y-4"{% if can_set_business %}
+     x-data="{
+        selecting: false,
+        count: 0,
+        boxes() { return Array.from(document.querySelectorAll('input[data-owner-cb]')); },
+        refresh() { this.count = new Set(this.boxes().filter(b => b.checked).map(b => b.value)).size; },
+        tick(box) { this.boxes().forEach(b => { if (b.value === box.value) b.checked = box.checked; }); this.refresh(); },
+        tickAll(on) { this.boxes().forEach(b => { b.checked = on; }); this.refresh(); },
+        done() { this.selecting = false; this.tickAll(false); document.querySelectorAll('[data-owner-all]').forEach(b => { b.checked = false; }); },
+        setBusiness(value) {
+            const form = document.getElementById('owner-business-form');
+            form.elements.business.value = value;
+            form.elements.next.value = location.pathname + location.search;
+            form.requestSubmit();
+        }
+     }"
+     @htmx:after-swap.camel.window="refresh()"{% endif %}>
 
     {% comment %}The <h1> shows from `lg` only. On a phone the tab bar names the
     section, so a title row would cost a screen line for nothing; on a wide
@@ -51,7 +68,7 @@
     money (overdue first), and whose email needs fixing (owners feedback,
     December 2026). The money one shows only to a role that may see
     invoices.{% endcomment %}
-    <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
+    <nav id="owner-chips" class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
         {% for link in owner_filter_links %}
         <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
         {% endfor %}
@@ -65,9 +82,13 @@
     </nav>
 
     <!-- Owners Table -->
-    {% if owners %}
+    {% comment %}The bar stays when a filter matches no owner: the Filter
+    menu is in it. A choice in the menu swaps #owner-rows and the small parts
+    with an id (partials/_filter_menu.html), and the menu stays open.{% endcomment %}
+    {% if owners or filter_count or request.GET.search or showing_archived %}
     <div class="card overflow-hidden">
         <div class="section-header">
+            <div id="owner-bar-text" class="flex min-w-0 flex-wrap items-baseline gap-x-3" aria-live="polite">
             {% comment %}The total, not the rows on this page: the list shows
             50 a page, and "50 owners" on a yard of 120 was wrong.{% endcomment %}
             {% with total=paginator.count %}
@@ -76,14 +97,30 @@
             {% if request.GET.search %}
             <span class="text-xs text-sage">matching "<span class="text-charcoal font-medium">{{ request.GET.search }}</span>"</span>
             {% endif %}
-            {% if active_filter_label %}
-            <span class="text-xs text-sage">{{ active_filter_label }}</span>
+            {% if filter_summary %}
+            <span class="text-xs text-sage" data-testid="owner-filter-summary">{{ filter_summary }}</span>
             {% endif %}
+            </div>
+            <div class="flex shrink-0 items-center gap-1">
+            {% if can_set_business %}
+            <button type="button" class="owner-filter-btn tap-pad" @click="selecting ? done() : (selecting = true)"
+                    :aria-pressed="selecting ? 'true' : 'false'" x-text="selecting ? 'Done' : 'Select'" data-testid="owner-select">Select</button>
+            {% endif %}
+            {% include 'owners/partials/_filter_menu.html' %}
+            </div>
         </div>
+        <div id="owner-rows">
+        {% if owners %}
         <!-- Mobile cards -->
         <ul class="divide-y divide-light-sage md:hidden">
             {% for owner in owners %}
             <li class="list-card" data-split-row data-split-pk="{{ owner.pk }}">
+                {% if can_set_business %}
+                <label x-show="selecting" x-cloak class="relative z-10 inline-flex items-center justify-center w-11 h-11 -ml-2 -my-1.5 shrink-0 cursor-pointer">
+                    <input type="checkbox" data-owner-cb form="owner-business-form" name="owner_ids" value="{{ owner.pk }}"
+                               @change="tick($event.target)" class="form-checkbox rounded" aria-label="Select {{ owner.name }}">
+                </label>
+                {% endif %}
                 <span class="mt-0.5">{% owner_picture owner 'md' %}</span>
                 <div class="flex-1 min-w-0">
                     <a href="{% url 'owner_detail' owner.pk %}" class="list-card-link" data-split-link>
@@ -93,7 +130,8 @@
                         <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owed to you, some overdue{% else %}Owed to you, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
                         {% endif %}
                     </a>
-                    {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
+                    {% if businesses %}<p class="text-xs text-sage">Invoice from {{ owner.business.business_name|default:main_business_name }}</p>{% endif %}
+                    {% if shows_fix_reason %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                     {% comment %}One line under the name: the number to call,
                     then Email (item C5). Each was a line of its own, with the
                     whole address, and an owner took 130px. No tap-pad on these
@@ -131,12 +169,16 @@
             <table class="data-table">
                 <thead>
                     <tr>
+                        {% if can_set_business %}
+                        <th class="w-10" x-show="selecting" x-cloak><input type="checkbox" data-owner-all @change="tickAll($event.target.checked)" class="form-checkbox rounded" aria-label="Select all owners on this page"></th>
+                        {% endif %}
                         {# Click a header to sort by it; click again to turn the order round (OWNER_SORT_COLUMNS). #}
                         {% with col=owner_sort_columns.name key='name' %}
                         <th{% if col.active %} aria-sort="{{ col.direction }}"{% endif %}>{% include 'owners/partials/_sort_link.html' %}</th>
                         {% endwith %}
                         {# The pane shows the contact details and the actions, so the list gives their width back. #}
                         <th class="split-optional">Contact</th>
+                        {% if businesses %}<th class="split-optional">Invoice from</th>{% endif %}
                         {% with col=owner_sort_columns.horses key='horses' %}
                         <th{% if col.active %} aria-sort="{{ col.direction }}"{% endif %}>{% include 'owners/partials/_sort_link.html' %}</th>
                         {% endwith %}
@@ -151,18 +193,27 @@
                 <tbody>
                     {% for owner in owners %}
                     <tr data-split-row data-split-pk="{{ owner.pk }}">
+                        {% if can_set_business %}
+                        <td class="w-10" x-show="selecting" x-cloak>
+                            <input type="checkbox" data-owner-cb form="owner-business-form" name="owner_ids" value="{{ owner.pk }}"
+                               @change="tick($event.target)" class="form-checkbox rounded" aria-label="Select {{ owner.name }}">
+                        </td>
+                        {% endif %}
                         <td>
                             {# The picture makes the row a little taller (docs/OWNER_PICTURES.md). #}
                             <div class="flex items-center gap-3">
                                 {% owner_picture owner 'sm' %}
                                 <a href="{% url 'owner_detail' owner.pk %}" class="link font-medium tap-pad" data-split-link>{{ owner.name }}</a>
-                                {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
+                                {% if shows_fix_reason %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                             </div>
                         </td>
                         <td class="text-sage split-optional">
                             {% if owner.email %}<a href="mailto:{{ owner.email }}" class="block hover:text-forest transition-colors">{{ owner.email }}</a>{% endif %}
                             {% if owner.phone %}<a href="tel:{{ owner.phone }}" class="block hover:text-forest transition-colors">{{ owner.phone }}</a>{% endif %}
                         </td>
+                        {% if businesses %}
+                        <td class="text-sage split-optional" data-testid="owner-business">{{ owner.business.business_name|default:main_business_name }}</td>
+                        {% endif %}
                         <td>
                             <span class="badge-info">{{ owner.horse_count }}</span>
                         </td>
@@ -190,17 +241,19 @@
                 </tbody>
             </table>
         </div>
+        {% else %}
+        {% url 'owner_list' as owner_list_url %}
+        {% if filter_count %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No owners here' body='No owner matches this filter.' clear_url=filter_clear_url clear_label='Clear filters' %}
+        {% elif request.GET.search %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
+        {% else %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No archived owners' body='Owners you archive are listed here. Their records are kept.' clear_url=owner_list_url clear_label='Back to owners' %}
+        {% endif %}
+        {% endif %}
+        </div><!-- /#owner-rows -->
     </div>
-    {% include 'includes/pagination.html' %}
-    {% elif showing_archived %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No archived owners' body='Owners you archive are listed here. Their records are kept.' clear_url=owner_list_url clear_label='Back to owners' %}
-    {% elif request.GET.search %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
-    {% elif active_filter %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No owners here' body='No owner matches this filter.' clear_url=owner_list_url clear_label='Show all owners' %}
+    <div id="owner-pages">{% include 'includes/pagination.html' %}</div>
     {% elif feature_access.owners.full %}
     {% url 'owner_create' as owner_create_url %}
     {% include 'includes/empty_state.html' with icon='horse' title='No owners yet' body='Add the first owner. Their horses, invoices and statements link to them from here.' add_url=owner_create_url add_label='Add an owner' add_popup_title='Add owner' %}
@@ -226,6 +279,38 @@
     </div><!-- /.split-view -->
 
     <p class="text-right"><a href="{% url 'owners_csv' %}" hx-boost="false" class="text-sm font-medium text-forest hover:text-sage">Export all owners (CSV)</a></p>
+
+    {% if can_set_business %}
+    {# Outside the table: the tick boxes join it with form="…". #}
+    <form id="owner-business-form" class="hidden" method="post" action="{% url 'owners_set_business' %}">
+        {% csrf_token %}
+        <input type="hidden" name="business" value="">
+        <input type="hidden" name="next" value="">
+    </form>
+    {# The bar for the ticked owners, as on the invoice list. No x-transition: its scale moves the menu that opens in the bar (more_menu.js, fixedOrigin). #}
+    <div x-show="count > 0" x-cloak data-testid="owner-bulk-bar"
+         class="fixed bulk-bar-above-tabs left-0 lg:left-64 right-0 z-40 bg-white border-t border-light-sage shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 py-3 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-sm font-medium text-charcoal" aria-live="polite" x-text="count + ' owner' + (count === 1 ? '' : 's') + ' selected'"></span>
+                <button type="button" @click="tickAll(false)" class="text-xs text-sage hover:text-charcoal underline py-1.5">Clear</button>
+            </div>
+            <div class="more-menu" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)">
+                <button type="button" x-ref="trigger" @click="toggle()" @keydown="onTriggerKey($event)"
+                        aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'" class="btn-primary text-sm" data-testid="owner-set-business">
+                    Set Invoice from
+                </button>
+                <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak x-transition.opacity
+                     role="menu" aria-label="Invoice from" @keydown="onPanelKey($event)" @click="close(false)">
+                    {% for value, label in businesses %}
+                    <button type="button" role="menuitem" class="more-menu-item" data-business="{{ value }}" @click="setBusiness($el.dataset.business)">{{ label }}</button>
+                    {% endfor %}
+                    <p class="more-menu-note">For new invoices. Drafts that you made before do not change.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
 
 </div>
 {% endblock %}

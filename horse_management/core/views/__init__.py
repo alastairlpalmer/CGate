@@ -95,6 +95,7 @@ from .stables import (  # noqa: F401
 )
 from .turnout import barn_turnout, horse_turnout  # noqa: F401
 from .owners import (  # noqa: F401
+    owners_set_business,
     OwnerCreateView,
     OwnerDetailView,
     OwnerListView,
