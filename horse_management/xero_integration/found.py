@@ -18,6 +18,10 @@ With two Xero accounts, a client can pay the wrong business. The first two
 rules use only invoices of the business whose account it is. For another
 business's invoice, staff always decide.
 
+A paid invoice from before the client's first invoice here is only kept for
+the client's payment history (``keep_for_history``): it is set aside, and is
+not credit.
+
 This needs only the invoice permission that every connection has.
 """
 
@@ -40,6 +44,8 @@ ZERO = Decimal('0.00')
 # Two invoices for the same amount are the same invoice only when they are
 # this close: a client can have the same livery bill every month.
 SAME_INVOICE_DAYS = 14
+# How far back the payment history goes, or to the first invoice here.
+HISTORY_DAYS = 365
 LINKED = [XeroInvoiceSync.SyncStatus.PUSHED, XeroInvoiceSync.SyncStatus.PAID_IN_XERO]
 
 
@@ -111,12 +117,11 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None)
                   .annotate(first=Min('period_start')).values_list('owner', 'first'))
     if owner is not None:
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
-    if not starts:
-        return 0
     known = set(XeroInvoiceSync.objects.exclude(xero_invoice_id='').filter(
         sync_status__in=LINKED).values_list('xero_invoice_id', flat=True))
     whose_is, seen, to_check = {}, set(), 0
-    for item in client.sales_invoices(min(starts.values()), list(contacts)):
+    since = min([timezone.localdate() - timedelta(days=HISTORY_DAYS), *starts.values()])
+    for item in client.sales_invoices(since, list(contacts)):
         xero_id = item.get('InvoiceID')
         contact = item.get('Contact') or {}
         seen.add(xero_id)
@@ -126,8 +131,11 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None)
         if key not in whose_is:
             whose_is[key] = owner or owners.find(contact)
         whose, day = whose_is[key], _day(item)
-        if whose is None or whose.pk not in starts or (day and day < starts[whose.pk]):
+        if whose is None:
             continue
+        if whose.pk not in starts or (day and day < starts[whose.pk]):
+            if keep_for_history(item, whose, conn):
+                continue
         to_check += save_found(item, whose, conn)
     # Voided in Xero, or not on the list for another reason.
     missing = ClientCredit.objects.filter(
@@ -141,6 +149,31 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None)
 
 
 @transaction.atomic
+def keep_for_history(item, owner, conn) -> bool:
+    """Keep a payment from before EquiTab, set aside. False when staff have
+    said that it is for an invoice here."""
+    owner = Owner.objects.select_for_update().get(pk=owner.pk)
+    credit = ClientCredit.objects.filter(xero_id=item['InvoiceID']).first()
+    if credit is not None and credit.voided_at is None:
+        return False
+    paid, day = paid_on(item), _paid_day(item)
+    if paid <= 0:
+        if credit is not None:
+            credit.delete()
+        return True
+    if credit is None:
+        credit = ClientCredit(
+            owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], business=conn.business,
+            voided_at=timezone.now(), reference=(item.get('InvoiceNumber') or '')[:100],
+            notes=item.get('Reference') or '')
+    if (credit.amount, credit.date) != (paid, day):
+        credit.amount = credit.remaining = paid
+        credit.date = day
+        credit.save()
+    return True
+
+
+@transaction.atomic
 def save_found(item, owner, conn) -> int:
     """Link, use or keep one Xero invoice. Returns 1 when staff must look."""
     from notifications import centre
@@ -151,6 +184,10 @@ def save_found(item, owner, conn) -> int:
     credit = ClientCredit.objects.filter(xero_id=item['InvoiceID']).first()
     if credit is not None and credit.voided_by_id:
         return 0  # Staff said that it is not for EquiTab.
+    # Kept for the history before the client had an invoice here.
+    woken = credit is not None and credit.voided_at is not None
+    if woken:
+        credit.voided_at, credit.to_check = None, True
     live = item.get('Status') in ('AUTHORISED', 'PAID')
 
     if live and (credit is None or credit.to_check):
@@ -175,13 +212,12 @@ def save_found(item, owner, conn) -> int:
         credit = ClientCredit(
             owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], to_check=True,
             business=conn.business)
-    days = [d for d in map(_payment_day, item.get('Payments') or []) if d]
-    credit.date = max(days) if days else credit.date or _day(item) or timezone.localdate()
+    credit.date = _paid_day(item, credit.date)
     credit.amount = paid or credit.amount
     credit.remaining = paid
     credit.reference = (item.get('InvoiceNumber') or '')[:100]
     credit.notes = item.get('Reference') or ''
-    new = credit.pk is None
+    new = woken or credit.pk is None
     if paid <= 0 and not credit.uses.exists():
         credit.delete()
         return 0
@@ -210,6 +246,11 @@ def save_found(item, owner, conn) -> int:
             f"{', '.join(issued)} uses money from {credit.reference}, but Xero shows less paid there now.",
         )
     return 0
+
+
+def _paid_day(item, otherwise=None):
+    days = [d for d in map(_payment_day, item.get('Payments') or []) if d]
+    return max(days) if days else otherwise or _day(item) or timezone.localdate()
 
 
 def _payment_day(payment):

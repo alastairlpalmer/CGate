@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from core.models import BillingBusiness, Owner
 from core.roles_testutils import make_admin
+from invoicing import credit as client_credit
 from invoicing.models import ClientCredit, Invoice
 
 from .client import XeroAPIError, XeroClient, XeroTokenExpiredError
@@ -62,7 +63,7 @@ class FakeApi:
         return {}
 
 
-class ReadTests(TestCase):
+class Base(TestCase):
     def setUp(self):
         self.client.force_login(make_admin(username='office'))
         self.a = self.connect(XeroConnection.get_connection(), 'A')
@@ -106,6 +107,8 @@ class ReadTests(TestCase):
     def said(self, response):
         return ' '.join(str(m) for m in get_messages(response.wsgi_request))
 
+
+class ReadTests(Base):
     def test_a_title_does_not_stop_the_payment(self):
         self.api({'A': [self.contact()]}, [('A', self.paid())])
         self.assertIn('Up to date with Xero: Sam Carter (Org A)', self.said(self.refresh()))
@@ -173,3 +176,63 @@ class ReadTests(TestCase):
         self.api({'A': [self.contact()]})
         self.assertEqual(XeroClient(self.a).find_contact_by_name('Mr Sam Carter')['ContactID'], 'C-1')
         self.assertIsNone(XeroClient(self.a).find_contact_by_name('Mr Sam Carver'))
+
+
+class HistoryTests(Base):
+    """The payment history on the owner's page."""
+
+    def page(self):
+        return self.client.get(reverse('owner_detail', args=[self.owner.pk]))
+
+    def old(self, paid=300):
+        return {**self.paid(total=paid), 'InvoiceID': 'X-old', 'InvoiceNumber': 'INV-0100', 'Reference': '',
+                'Date': '2026-05-01', 'Payments': [{'PaymentID': 'P-0', 'Amount': paid, 'Date': '2026-05-20'}]}
+
+    def rows(self):
+        return [(r['amount'], [u.invoice.invoice_number for u in r['uses']]) for r in self.page().context['credit_card']['history']]
+
+    def test_every_payment_is_listed_newest_first(self):
+        self.draft.mark_as_paid()
+        ClientCredit.objects.create(owner=self.owner, date=date(2026, 9, 1), amount=D('40'), remaining=D('40'))
+        self.api({'A': [self.contact()]}, [('A', self.old())])
+        self.refresh()
+        self.assertEqual(self.rows(), [(D('671.00'), ['INV00069']), (D('40.00'), []), (D('300.00'), [])])
+        self.assertContains(self.page(), 'Not on an invoice in EquiTab')
+
+    def test_a_payment_from_before_equitab_is_not_credit(self):
+        self.api({'A': [self.contact()]}, [('A', self.old())])
+        self.refresh()
+        self.refresh()
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.balance_due, D('671.00'))
+        self.assertEqual(client_credit.balance(self.owner), D('0.00'))
+        self.assertFalse(client_credit.money_received().exists())
+        credit = ClientCredit.objects.get()
+        self.assertEqual((credit.to_check, credit.history.count()), (False, 1))
+
+    def test_staff_can_use_one_and_the_next_read_keeps_that(self):
+        self.api({'A': [self.contact()]}, [('A', self.old())])
+        self.refresh()
+        credit = ClientCredit.objects.get()
+        self.client.post(reverse('credit_bring_back', args=[credit.pk]))
+        self.refresh()
+        self.assertTrue(ClientCredit.objects.get(to_check=True, voided_at=None))
+
+    def test_a_client_with_no_invoice_yet_is_asked_about_when_there_is_one(self):
+        self.draft.delete()
+        self.api({'A': [self.contact()]}, [('A', self.paid(total=500))])
+        self.refresh()
+        self.assertFalse(ClientCredit.objects.get().to_check)
+        self.assertEqual(len(self.rows()), 1)
+        Invoice.objects.create(
+            owner=self.owner, invoice_number='INV00070', period_start=date(2026, 9, 1), period_end=date(2026, 9, 30),
+            subtotal=D('700'), total=D('700'))
+        self.refresh()
+        self.assertTrue(ClientCredit.objects.get(voided_at=None).to_check)
+
+    def test_a_payment_removed_in_xero_goes(self):
+        self.api({'A': [self.contact()]}, [('A', self.old())])
+        self.refresh()
+        self.api({'A': [self.contact()]}, [('A', self.old(paid=0))])
+        self.refresh()
+        self.assertFalse(ClientCredit.objects.exists())

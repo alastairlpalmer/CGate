@@ -404,7 +404,8 @@ class WrongAccountTests(Base):
 
     def test_an_old_payment_from_before_equitab_is_left_out(self):
         self.assertEqual(self.read(self.b, self.paid(day='2026-08-01'))['to_check'], 0)
-        self.assertFalse(ClientCredit.objects.exists())
+        # Only in the payment history.
+        self.assertIsNotNone(ClientCredit.objects.get().voided_at)
 
     def test_an_overpayment_in_the_other_account_needs_a_click(self):
         self.read(self.b, overpayments=[{

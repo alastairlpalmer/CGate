@@ -138,7 +138,7 @@
         </a>
         {% endif %}
         {% if money.outstanding is not None %}
-        <a href="{% url 'owner_statement' owner.pk %}" class="summary-tile">
+        <a href="#owner-credit" class="summary-tile" hx-boost="false">
             <span class="summary-tile-label">Last payment</span>
             {% if money.last_payment %}
             <span class="summary-tile-value">{{ money.last_payment.amount|gbp }}</span>

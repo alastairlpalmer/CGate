@@ -368,7 +368,8 @@ class FoundInXeroTests(Base):
     def test_before_the_first_invoice_here_is_left_alone(self):
         self.invoice('INV00072', 700, start=date(2026, 12, 1))
         self.sync(FakeXero([xero_invoice(671)]))
-        self.assertFalse(ClientCredit.objects.exists())
+        # Only in the payment history.
+        self.assertIsNotNone(ClientCredit.objects.get().voided_at)
 
     def test_update_from_xero_button(self):
         self.invoice('INV00072', 700)
