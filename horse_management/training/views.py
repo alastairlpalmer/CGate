@@ -53,11 +53,13 @@ def _charge_feedback(request, counts):
         )
 
 
-def _report(request, result, done_word):
-    """One message for a status change on one or many rows."""
+def _report(request, result, done_word, horse=None):
+    """One message for a status change on one or many rows. ``horse``: the
+    horse of the one row that the person changed, so the message names it."""
     if result.changed:
         noun = 'record' if result.changed == 1 else 'records'
-        messages.success(request, f"{result.changed} {noun} marked {done_word}.")
+        who = horse.name if horse else f"{result.changed} {noun}"
+        messages.success(request, f"{who} marked {done_word}.")
     if result.future:
         messages.warning(
             request,
@@ -211,13 +213,13 @@ def log_mark(request):
         messages.info(request, "Tick at least one row first.")
         return redirect(back)
     if action == 'done':
-        _report(request, services.mark_done(ids, user=request.user), 'done')
+        _report(request, services.mark_done(ids, user=request.user), 'Done')
     elif action == 'not_done':
         reason = request.POST.get('reason', '')
         if reason not in Activity.Reason.values:
             messages.error(request, "Choose why the horses did not work.")
             return redirect(back)
-        _report(request, services.mark_not_done(ids, reason, user=request.user), 'as did not work')
+        _report(request, services.mark_not_done(ids, reason, user=request.user), 'Did not work')
     else:
         return HttpResponseBadRequest('Unknown action')
     return redirect(back)
@@ -385,26 +387,28 @@ def activity_delete(request, pk):
 @require_POST
 def activity_mark(request, pk):
     """Mark done or Did not work on one row (the horse page's Training card)."""
-    activity = get_object_or_404(Activity, pk=pk)
+    activity = get_object_or_404(Activity.objects.select_related('horse'), pk=pk)
+    horse = activity.horse
     back = safe_next(request, reverse('horse_detail', kwargs={'pk': activity.horse_id}))
     action = request.POST.get('action', '')
     if action == 'done':
-        _report(request, services.mark_done([activity.pk], user=request.user), 'done')
+        _report(request, services.mark_done([activity.pk], user=request.user), 'Done', horse)
     elif action == 'not_done':
         reason = request.POST.get('reason', '')
         if reason not in Activity.Reason.values:
             messages.error(request, "Choose why the horse did not work.")
             return redirect(back)
-        _report(request, services.mark_not_done([activity.pk], reason, user=request.user), 'as did not work')
+        word = f"Did not work: {Activity.Reason(reason).label}"
+        _report(request, services.mark_not_done([activity.pk], reason, user=request.user), word, horse)
     elif action == 'planned':
-        _report(request, services.mark_planned([activity.pk], user=request.user), 'as planned again')
+        _report(request, services.mark_planned([activity.pk], user=request.user), 'Planned again', horse)
     elif action == 'undo_done':
         # Board redesign, B1: the Undo of one horse's Done.
         result, billed = services.unmark_done([activity.pk], user=request.user)
         if billed:
             messages.error(request, charges.billed_message(billed, 'record'))
         else:
-            _report(request, result, 'as planned again')
+            _report(request, result, 'Planned again', horse)
     else:
         return HttpResponseBadRequest('Unknown action')
     return redirect(back)
@@ -564,13 +568,18 @@ def lot_archive(request, pk):
     return redirect('training_lots')
 
 
+def _no_horse_ticked(request):
+    """The two horse pickers stay open when a person saves with no tick."""
+    return "Tick at least one horse." if request.method == 'POST' else ''
+
+
 @training_enabled
 @feature_required('training')
 def lot_add_horses(request, pk):
     """Pick horses for a lot. A horse in another lot shows that lot's name."""
     lot = get_object_or_404(Lot, pk=pk, is_active=True, one_day=False)
-    if request.method == 'POST':
-        ids = [i for i in request.POST.getlist('horses') if i.isdigit()]
+    ids = [i for i in request.POST.getlist('horses') if i.isdigit()]
+    if ids:
         horses = list(Horse.objects.filter(pk__in=ids).order_by('name'))
         result = services.add_to_lot(lot, horses)
         if result.added:
@@ -583,8 +592,6 @@ def lot_add_horses(request, pk):
             messages.warning(request, f"{horse.name} is already in {other.name}. Use Move to.")
         if result.left:
             messages.warning(request, f"Not added, as they have left the yard: {', '.join(h.name for h in result.left)}.")
-        if not (result.added or result.already or result.left):
-            messages.info(request, "Tick at least one horse.")
         if is_popup_request(request):
             return popup_saved_response()
         return redirect('training_lots')
@@ -594,7 +601,7 @@ def lot_add_horses(request, pk):
         for h in Horse.objects.filter(is_active=True).order_by('name').only('pk', 'name')
     ]
     template = 'training/partials/lot_add_horses.html' if is_popup_request(request) else 'training/lot_add_horses.html'
-    return render(request, template, {'lot': lot, 'candidates': candidates})
+    return render(request, template, {'lot': lot, 'candidates': candidates, 'error': _no_horse_ticked(request)})
 
 
 @training_enabled
@@ -1166,8 +1173,8 @@ def lot_day_change(request, pk):
 def lot_day_horses(request, pk):
     """Add horses to this lot day only. The standing lot does not change."""
     lot_day = get_object_or_404(LotDay.objects.select_related('lot'), pk=pk)
-    if request.method == 'POST':
-        ids = [i for i in request.POST.getlist('horses') if i.isdigit()]
+    ids = [i for i in request.POST.getlist('horses') if i.isdigit()]
+    if ids:
         try:
             result = board.add_horses(lot_day, list(Horse.objects.filter(pk__in=ids).order_by('name')), user=request.user)
         except board.BoardError as error:
@@ -1193,7 +1200,8 @@ def lot_day_horses(request, pk):
         for choice in board.horse_choices()
     ]
     template = 'training/partials/lot_day_horses.html' if is_popup_request(request) else 'training/lot_day_horses.html'
-    return render(request, template, {'lot_day': lot_day, 'candidates': candidates})
+    return render(request, template, {
+        'lot_day': lot_day, 'candidates': candidates, 'error': _no_horse_ticked(request)})
 
 
 @training_enabled

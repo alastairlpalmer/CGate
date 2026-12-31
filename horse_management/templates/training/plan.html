@@ -39,7 +39,7 @@
                 <div class="flex items-start justify-between gap-1">
                     <h2 id="plan-day-{{ col.date.isoformat }}" class="min-w-0">
                         <a href="{% url 'training_board_day' col.date.isoformat %}" class="plan-day-link">{{ col.date|date:"D j" }}{% if col.is_today %} <span class="badge-neutral">Today</span>{% endif %}</a>
-                        <span class="plan-state plan-state-{{ col.tone }}">{{ col.state }}</span>
+                        <span class="plan-state plan-state-{{ col.tone }}{% if col.tone == 'planned' %} text-charcoal-light{% endif %}">{{ col.state }}</span>
                     </h2>
                     {% if can_change and col.can_start %}
                     <form method="post" action="{% url 'training_board_start' col.date.isoformat %}">

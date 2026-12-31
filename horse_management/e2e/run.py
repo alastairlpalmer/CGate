@@ -56,7 +56,7 @@ LANES = (
                 'group_links', 'invoice_livery_banner', 'departure', 'month_end', 'bulk_invoices', 'bulk_owner',
                 'owner_filters')),
     ('photos', ('visit_photos', 'record_tiles', 'phone_screens', 'locations_filters', 'horse_popup', 'planner_drag',
-                'popup_all_in_panel', 'weak_signal')),
+                'popup_all_in_panel', 'weak_signal', 'training_day')),
 )
 
 # A test that reads what another test made. The other test runs first, in
