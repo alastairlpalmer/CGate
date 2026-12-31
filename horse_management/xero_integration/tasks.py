@@ -58,20 +58,13 @@ def sync_xero_invoice_statuses():
     return ' '.join(summaries)
 
 
-def _sweep(conn, several=False):
-    """Check one Xero account. Returns (summary, True when out of time)."""
-    from celery.exceptions import SoftTimeLimitExceeded
+def _open_syncs(conn):
+    """The pushed invoices of this account that are not paid here yet."""
     from invoicing.models import Invoice
 
-    from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
-    from .credits import sync_client_credits
     from .models import XeroInvoiceSync
-    from .services import check_xero_invoice_status
 
-    # Which account, in a notification.
-    whose = f'{conn.xero_tenant_name}: ' if several else ''
-
-    syncs = XeroInvoiceSync.objects.filter(
+    return XeroInvoiceSync.objects.filter(
         sync_status=XeroInvoiceSync.SyncStatus.PUSHED,
         # Only this business's invoices, in the organisation connected now.
         invoice__business=conn.business,
@@ -82,6 +75,83 @@ def _sweep(conn, several=False):
             Invoice.Status.OVERDUE,
         ],
     ).select_related('invoice')
+
+
+@shared_task
+def read_payments_each_hour():
+    """Read every client's payments from each Xero account, in the day.
+
+    Xero lists 100 invoices in one call, with their payments, so this takes
+    a few calls for each account. The nightly sweep asks for each open
+    invoice by itself, and also finds a payment that was removed in Xero.
+    """
+    return _read_payments(quiet=True)
+
+
+@shared_task
+def read_payments_now():
+    """The same, for "Update all from Xero". Not on the schedule: a
+    scheduled task runs once an hour (core/jobs.py)."""
+    return _read_payments()
+
+
+def _read_payments(quiet=False):
+    from .models import XeroConnection
+
+    connections = XeroConnection.connected()
+    if not connections:
+        return 'not_connected'
+    return ' '.join(
+        f'{conn.xero_tenant_name}: {_read_account(conn, len(connections) > 1, quiet)}' for conn in connections)
+
+
+def _read_account(conn, several, quiet):
+    """Read one account. ``quiet``: the next hour tries again, so only a
+    connection that has expired is worth a notification."""
+    from . import services
+    from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
+    from .credits import _money, sync_client_credits
+
+    if not conn.claim_read():
+        return 'reading already.'
+    whose = f'{conn.xero_tenant_name}: ' if several else ''
+    client, pushed, updated = services.XeroClient(conn), {}, 0
+    try:
+        with paced_calls(SWEEP_CALL_INTERVAL_SECONDS):
+            result = sync_client_credits(client, conn=conn, pushed=pushed)
+        for sync in _open_syncs(conn).filter(xero_invoice_id__in=pushed):
+            item = pushed[sync.xero_invoice_id]
+            in_xero = _money(item.get('AmountPaid')) + _money(item.get('AmountCredited'))
+            if item.get('Status') == 'PAID' or in_xero > sync.invoice.amount_paid:
+                services.check_xero_invoice_status(sync, client=client, xero_invoice=item)
+                updated += 1
+    except XeroTokenExpiredError:
+        _tell_problem(f'{whose}the connection has expired',
+                      'Reconnect Xero in Settings, so payments made in Xero show here.')
+        return 'token_expired.'
+    except XeroAPIError as exc:
+        logger.warning('Xero payments could not be read for connection %s: %s', conn.pk, exc)
+        if not quiet:
+            _tell_problem(f'{whose}payments could not be read', 'EquiTab tries again in the next hour.')
+        return 'failed.'
+    finally:
+        conn.end_read()
+    return f"{result['to_check']} to check, {updated} pushed invoice(s) updated."
+
+
+def _sweep(conn, several=False):
+    """Check one Xero account. Returns (summary, True when out of time)."""
+    from celery.exceptions import SoftTimeLimitExceeded
+
+    from .client import XeroAPIError, XeroTokenExpiredError, paced_calls
+    from .credits import sync_client_credits
+    from .models import XeroInvoiceSync
+    from .services import check_xero_invoice_status
+
+    # Which account, in a notification.
+    whose = f'{conn.xero_tenant_name}: ' if several else ''
+
+    syncs = _open_syncs(conn)
 
     from . import services
 

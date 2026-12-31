@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Payments from Xero - EquiTab{% endblock %}
+
+{% block content %}
+{% with can_edit=feature_access.invoices.full %}
+<div class="space-y-4">
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Payments from Xero</h1>
+            <p class="page-subtitle">EquiTab updates the Payment history of all owners each hour in the day.</p>
+        </div>
+        {% if can_edit and accounts %}
+        <form method="post" action="{% url 'xero_read_payments' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-primary"{% if reading %} disabled{% endif %}>{% if reading %}Updating now{% else %}Update all from Xero{% endif %}</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="card p-4 space-y-1">
+        {% for account in accounts %}
+        <p class="text-sm text-charcoal"><span class="font-medium">{{ account.xero_tenant_name|default:"Xero" }}</span>: {% if account.payments_read_at %}last updated {{ account.payments_read_at|date:"j M Y, H:i" }}{% else %}not updated yet{% endif %}{% if account.is_reading %} <span class="badge-info">Updating now</span>{% endif %}</p>
+        {% empty %}
+        <p class="text-sm text-charcoal">Xero is not connected. Connect it in Settings first.</p>
+        {% endfor %}
+    </div>
+
+    <div class="card overflow-hidden">
+        <h2 class="px-4 py-3 text-sm font-semibold text-charcoal border-b border-light-sage">Payments to check{% if to_check %} ({{ to_check|length }}){% endif %}</h2>
+        {% if to_check %}
+        <div class="overflow-x-auto">
+            <table class="data-table data-table-cards">
+                <thead>
+                    <tr>
+                        <th>Owner</th>
+                        <th>Paid on</th>
+                        <th>Xero invoice</th>
+                        {% if accounts|length > 1 %}<th>Xero account</th>{% endif %}
+                        <th class="text-right">Amount</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for credit in to_check %}
+                    <tr>
+                        <td data-label="Owner">{{ credit.owner.name }}</td>
+                        <td data-label="Paid on">{{ credit.date|date:"j M Y" }}</td>
+                        <td data-label="Xero invoice">{{ credit.reference }}</td>
+                        {% if accounts|length > 1 %}<td data-label="Xero account">{{ credit.account }}</td>{% endif %}
+                        <td class="text-right tabular-nums" data-label="Amount">{{ credit.remaining|gbp }}</td>
+                        <td><a href="{% url 'owner_detail' credit.owner_id %}#owner-credit" class="btn-ghost btn-xs">Check</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="px-4 py-4 text-sm text-sage">No payments to check.</p>
+        {% endif %}
+    </div>
+
+    {% if unmatched %}
+    <div class="card overflow-hidden">
+        <h2 class="px-4 py-3 text-sm font-semibold text-charcoal border-b border-light-sage">Names in Xero with no owner here ({{ unmatched|length }})</h2>
+        <div class="p-4 space-y-3">
+            <p class="text-sm text-charcoal-light">These contacts paid in Xero, but EquiTab has no owner with the same name. Their payments do not show. If one is an owner with a different name here, link the two. You can ignore the others.</p>
+            {% if can_edit %}
+            <form method="get" action="{% url 'xero_match_name' %}" class="flex flex-wrap items-end gap-3">
+                <div>
+                    <label for="xero-name" class="block text-sm font-medium text-charcoal">Name in Xero</label>
+                    <select id="xero-name" name="name" class="form-select" required>
+                        <option value="">Choose</option>
+                        {% for name in unmatched %}<option>{{ name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label for="xero-owner" class="block text-sm font-medium text-charcoal">Owner in EquiTab</label>
+                    <select id="xero-owner" name="owner" class="form-select" required>
+                        <option value="">Choose</option>
+                        {% for owner in owners %}<option value="{{ owner.pk }}">{{ owner.name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn-secondary">Next</button>
+            </form>
+            {% endif %}
+            <ul class="text-sm text-charcoal columns-1 sm:columns-2">
+                {% for name in unmatched %}<li>{{ name }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+{% endwith %}
+{% endblock %}
