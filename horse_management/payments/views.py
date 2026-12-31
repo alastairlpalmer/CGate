@@ -138,7 +138,7 @@ def open_dashboard(request):
 @require_POST
 def invoice_link(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
-    if invoice.status in (Invoice.Status.CANCELLED, Invoice.Status.DRAFT):
+    if invoice.status in (*Invoice.NOT_OWED, Invoice.Status.DRAFT):
         messages.error(request, 'Send the invoice first. A draft or a cancelled invoice has no payment link.')
         return redirect('invoice_detail', pk=pk)
     services.link_for(invoice)
@@ -186,7 +186,7 @@ def _live_link(request, key):
     use_yard_of(request, link)
     if not link.is_live or not is_open_yard(link.organisation_id):
         return None
-    if link.invoice.status in (Invoice.Status.DRAFT, Invoice.Status.CANCELLED):
+    if link.invoice.status in (Invoice.Status.DRAFT, *Invoice.NOT_OWED):
         return None
     return link
 

@@ -85,7 +85,7 @@ def named_invoices(text, owner, business=None):
     digits = {int(d) for d in re.findall(r'(?<!\d)\d{3,}(?!\d)', text)}
     found = []
     for invoice in owner.invoices.filter(business=business).exclude(
-            status=Invoice.Status.CANCELLED).order_by('period_start', 'pk'):
+            status__in=Invoice.NOT_OWED).order_by('period_start', 'pk'):
         tail = re.search(r'(\d+)$', invoice.invoice_number)
         if invoice.invoice_number.upper() in words or (tail and int(tail.group(1)) in digits):
             found.append(invoice)
@@ -102,7 +102,7 @@ def same_invoice(item, owner, business=None):
     # The number is the same when the yard imported EquiTab's CSV.
     ours = owner.invoices.filter(business=business)
     exact = {i.pk for i in ours if i.invoice_number.upper() == number}
-    rows = ours.exclude(status=Invoice.Status.CANCELLED).filter(total=total).exclude(
+    rows = ours.exclude(status__in=Invoice.NOT_OWED).filter(total=total).exclude(
         xero_sync__sync_status__in=LINKED)
     sure = [i for i in rows if i.pk in named or i.pk in exact]
     if not sure and not named:
@@ -121,7 +121,7 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None)
     # Only from each client's first invoice here: what they paid before
     # EquiTab was in use is not for its invoices. The first from any
     # business: the money can be in the wrong account.
-    starts = dict(Invoice.objects.exclude(status=Invoice.Status.CANCELLED).values_list('owner')
+    starts = dict(Invoice.objects.exclude(status__in=Invoice.NOT_OWED).values_list('owner')
                   .annotate(first=Min('period_start')).values_list('owner', 'first'))
     if owner is not None:
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}

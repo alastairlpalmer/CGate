@@ -72,7 +72,7 @@
     </div>
 
     <div class="text-xs text-sage space-y-1">
-        <p><strong>Invoiced</strong>: invoices issued (sent, paid or overdue), by the date on the invoice. Drafts are left out.{% if report.cancelled_count %} {{ report.cancelled_count }} cancelled invoice{{ report.cancelled_count|pluralize }} this year {{ report.cancelled_count|pluralize:"is,are" }} left out too.{% endif %}</p>
+        <p><strong>Invoiced</strong>: invoices issued (sent, paid or overdue), by the date on the invoice. Drafts are left out.{% if report.cancelled_count %} {{ report.cancelled_count }} cancelled invoice{{ report.cancelled_count|pluralize }} this year {{ report.cancelled_count|pluralize:"is,are" }} left out too.{% endif %}{% if report.closed_count %} {{ report.closed_count }} draft{{ report.closed_count|pluralize }} closed with nothing owed {{ report.closed_count|pluralize:"is,are" }} left out too.{% endif %}</p>
         <p><strong>Received</strong>: payments by payment date. Voided payments are left out.</p>
         <p><strong>Credited</strong>: credit notes, by their date.</p>
         <p><strong>Outstanding</strong>: what those invoices total, less what was paid against them by the last day of the month.</p>

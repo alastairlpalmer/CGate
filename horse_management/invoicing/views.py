@@ -5,6 +5,7 @@ Views for invoicing app.
 import io
 import logging
 from datetime import timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 
@@ -108,14 +109,14 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         context['businesses'] = _business_choices()
         # The "sent" filter also finds an invoice that a payment opened.
         context['status_choices'] = [
-            (value, 'Sent or open' if value == Invoice.Status.SENT else label)
+            (value, {Invoice.Status.SENT: 'Sent or open', Invoice.Status.CLOSED: 'Closed, nothing owed'}.get(value, label))
             for value, label in Invoice.Status.choices
         ]
 
         # Totals over the WHOLE filtered set (not just this page): what was
         # invoiced, and what of it is still unpaid (part-payments deducted).
         filtered = self.object_list
-        live = filtered.exclude(status=Invoice.Status.CANCELLED)
+        live = filtered.exclude(status__in=Invoice.NOT_OWED)
         summary = live.aggregate(count=Count('id'), invoiced=Sum('total'))
         open_invoices = live.exclude(status=Invoice.Status.PAID)
         outstanding = (
@@ -852,8 +853,8 @@ def payment_create(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
     in_popup = is_popup_request(request)
 
-    if invoice.status == Invoice.Status.CANCELLED:
-        messages.error(request, "Payments cannot be recorded against a cancelled invoice.")
+    if invoice.status in Invoice.NOT_OWED:
+        messages.error(request, f"Payments cannot be recorded against a {invoice.get_status_display().lower()} invoice.")
         return popup_saved_response() if in_popup else redirect('invoice_detail', pk=pk)
     if invoice.balance_due <= 0:
         messages.info(request, "This invoice is already fully paid.")
@@ -994,8 +995,8 @@ def payment_unvoid(request, pk):
         Payment.all_objects.select_related('invoice').filter(voided_at__isnull=False), pk=pk,
     )
     invoice = payment.invoice
-    if invoice.status == Invoice.Status.CANCELLED:
-        messages.error(request, "Payments cannot be recorded against a cancelled invoice.")
+    if invoice.status in Invoice.NOT_OWED:
+        messages.error(request, f"Payments cannot be recorded against a {invoice.get_status_display().lower()} invoice.")
         return redirect('invoice_detail', pk=invoice.pk)
     if payment.method == Payment.Method.CREDIT:
         # The credit can be on another invoice by now.
@@ -1011,6 +1012,62 @@ def payment_unvoid(request, pk):
     payment.unvoid()
     messages.success(request, f"Payment of {gbp(payment.amount)} restored.")
     return redirect('invoice_detail', pk=invoice.pk)
+
+
+@feature_required('invoices')
+def invoice_close(request):
+    """Close drafts with nothing owed (invoicing/closing.py): ``?ids=1,2``."""
+    from . import closing
+
+    data = request.POST if request.method == 'POST' else request.GET
+    ids = [int(i) for i in data.get('ids', '').split(',') if i.isdigit()]
+    next_url = data.get('next') or ''
+    if not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        next_url = reverse('invoice_detail', args=ids) if len(ids) == 1 else reverse('invoice_list')
+    invoices = list(Invoice.objects.filter(pk__in=ids).select_related('owner', 'horse').order_by('period_start', 'pk'))
+    if not invoices:
+        messages.error(request, 'No invoices selected.')
+        return redirect('invoice_list')
+
+    if request.method == 'POST':
+        closed, kept = [], []
+        for invoice in invoices:
+            problem = closing.close(invoice, request.POST.get('note'))
+            (kept if problem else closed).append(f'{invoice.invoice_number}: {problem}' if problem else invoice.invoice_number)
+        if closed:
+            messages.success(request, f"Closed with nothing owed: {', '.join(closed)}.")
+        if kept:
+            messages.info(request, f"Not closed. {' '.join(kept)}")
+        return redirect(next_url)
+
+    for invoice in invoices:
+        invoice.problem = closing.why_not(invoice)
+    can = [i for i in invoices if not i.problem]
+    if not can:
+        messages.error(request, f"Not closed. {' '.join(f'{i.invoice_number}: {i.problem}' for i in invoices)}")
+        return redirect(next_url)
+    return render(request, 'invoicing/invoice_close.html', {
+        'invoices': can,
+        'kept': [i for i in invoices if i.problem],
+        'ids': ','.join(str(i.pk) for i in can),
+        'total': sum(i.total for i in can),
+        'credit': sum(i.amount_paid for i in can),
+        'note': closing.CLOSE_NOTE,
+        'next': next_url,
+    })
+
+
+@feature_required('invoices')
+@require_POST
+def invoice_reopen(request, pk):
+    from . import closing
+
+    invoice = get_object_or_404(Invoice, pk=pk)
+    if closing.reopen(invoice):
+        messages.success(request, f'{invoice.invoice_number} is a draft again.')
+    else:
+        messages.error(request, 'Only a closed invoice can be reopened.')
+    return redirect('invoice_detail', pk=pk)
 
 
 @feature_required('invoices')
@@ -1130,6 +1187,9 @@ def invoice_bulk_action(request):
                 f"Skipped {skipped} invoice{'s' if skipped != 1 else ''} "
                 "not in a payable state (only sent/overdue can be marked paid)."
             )
+    elif action == 'close':
+        # A page with the drafts and the note comes first.
+        return redirect(f"{reverse('invoice_close')}?{urlencode({'ids': ','.join(str(i.pk) for i in invoices), 'next': next_url})}")
     elif action == 'delete':
         # Same rule as the single delete (invoice_delete): only a draft that
         # was never issued goes. The rest stay and are reported, so a
@@ -1178,7 +1238,7 @@ def invoice_bulk_action(request):
         not_connected = 0
         skipped = 0
         for invoice in invoices:
-            if invoice.status == Invoice.Status.CANCELLED:
+            if invoice.status in Invoice.NOT_OWED:
                 skipped += 1
                 continue
             try:
@@ -1229,7 +1289,7 @@ def invoice_bulk_action(request):
             messages.info(
                 request,
                 f"Skipped {skipped} invoice{'s' if skipped != 1 else ''} "
-                "already in Xero or cancelled."
+                "already in Xero, cancelled or closed."
             )
     else:
         messages.error(request, "Unknown bulk action.")
@@ -1291,6 +1351,9 @@ def invoice_csv(request, pk):
     """Download a single invoice as Xero-compatible CSV."""
     invoice = get_object_or_404(Invoice, pk=pk)
 
+    if invoice.status == Invoice.Status.CLOSED:
+        messages.error(request, "A closed invoice cannot be exported, because nothing is owed on it. Reopen it first.")
+        return redirect('invoice_detail', pk=pk)
     if invoice.status == Invoice.Status.CANCELLED:
         messages.error(
             request,
@@ -1318,16 +1381,16 @@ def invoice_csv(request, pk):
 def invoice_export_csv(request):
     """Bulk export invoices as Xero-compatible CSV.
 
-    Cancelled invoices are never exported (importing them into Xero would
+    Cancelled and closed invoices are never exported (importing them into Xero would
     raise receivables that were voided here); drafts are excluded unless
     explicitly requested via ?status=draft.
     """
     queryset = Invoice.objects.select_related('owner', 'horse', 'business').exclude(
-        status=Invoice.Status.CANCELLED
+        status__in=Invoice.NOT_OWED
     ).order_by('-created_at')
 
     status = request.GET.get('status')
-    if status and status != Invoice.Status.CANCELLED:
+    if status and status not in Invoice.NOT_OWED:
         queryset = queryset.filter(status=status)
     else:
         queryset = queryset.exclude(status=Invoice.Status.DRAFT)

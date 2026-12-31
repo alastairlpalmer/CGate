@@ -362,7 +362,8 @@ def generate_invoice_pdf_reportlab(invoice):
             ])
         totals_data.append(['Balance Due:', f"\u00a3{invoice.balance_due:.2f}"])
     else:
-        totals_data.append(['Amount Due:', f"\u00a3{invoice.total:.2f}"])
+        label = 'Total:' if invoice.status == invoice.Status.CLOSED else 'Amount Due:'
+        totals_data.append([label, f"\u00a3{invoice.total:.2f}"])
     # Not inside a wrapper table: a cell cannot break across pages, so an
     # invoice with very many payments would not print at all.
     totals_table = Table(totals_data, colWidths=[110*mm, 30*mm], hAlign='RIGHT')
