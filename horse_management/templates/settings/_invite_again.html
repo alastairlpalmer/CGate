@@ -1,0 +1,16 @@
+{# A person with no way to sign in yet (settings/user_form.html). #}
+{% if can_be_invited %}
+<div class="settings-row">
+    <div class="min-w-0">
+        <p class="settings-row-title">No password yet</p>
+        <p class="settings-row-meta">{% if object.last_login %}This user has no password, so they cannot sign in.{% else %}This user has not accepted their invitation.{% endif %} Send a new invitation if the link has expired or the email was lost. Links sent before stop working.</p>
+    </div>
+    <div class="settings-actions">
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="resend_invite" value="1">
+            <button type="submit" class="btn-primary btn-sm">Send Invitation Again</button>
+        </form>
+    </div>
+</div>
+{% endif %}

@@ -5,6 +5,7 @@ A practice has no yard key (organisations/registry.py). Its link to a yard
 closed. These tests use two yards.
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
@@ -95,6 +96,17 @@ class TwoYardsTests(TestCase):
         self.client.force_login(vet_b)
         self.assertEqual(self.client.get(APP).status_code, 200)
         self.assertEqual(PracticeMember.objects.get(user=vet_b).practice.name, 'Dale Vets')
+
+    def test_a_vet_of_the_second_yard_only_keeps_the_long_sign_in(self):
+        from core.middleware import SESSION_ABSOLUTE_AGE_KEY
+
+        self.client.force_login(self.boss_b)
+        self.post(link_open='on')
+        self.person_of_b('vet-b', self.vet_role_b)
+        self.client.logout()
+        self.assertTrue(self.client.login(username='vet-b', password='pw'))
+        self.assertEqual(self.client.get(APP).status_code, 200)
+        self.assertEqual(self.client.session.get(SESSION_ABSOLUTE_AGE_KEY), settings.CVET_SESSION_ABSOLUTE_AGE)
 
     def test_a_yard_cannot_take_a_member_of_another_yards_practice(self):
         set_role(self.vet, self.vet_role_b)

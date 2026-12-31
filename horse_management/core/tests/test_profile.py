@@ -110,6 +110,15 @@ class ProfileDetailsTests(ProfileTestBase):
         self.user.refresh_from_db()
         self.assertEqual(self.user.email, 'rider@example.com')
 
+    def test_email_that_signs_in_someone_else_is_refused(self):
+        # The other person changed their email address in their own profile,
+        # so the old one is still their username. It would sign in them.
+        get_user_model().objects.create_user('office@example.com', email='jo@example.com', password='x')
+        response = self.client.post(self.url, _details(email='Office@example.com'), **POPUP)
+        self.assertContains(response, 'Another user already has this email address.')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, 'rider@example.com')
+
     def test_keeping_your_own_email_is_allowed(self):
         response = self.client.post(self.url, _details(email='RIDER@example.com'), **POPUP)
         self.assertEqual(response.status_code, 204)

@@ -185,6 +185,25 @@ def _can_be_invited(user):
     )
 
 
+def _invite_added_person(request, user):
+    """The invitation of a person who was added to this yard before they
+    accepted the invitation of another yard."""
+    from .account import send_invite
+
+    try:
+        send_invite(request, user)
+    except Exception:
+        logger.exception('Invitation email to user %s failed.', user.pk)
+        messages.warning(
+            request,
+            f"{user.email} added, but the invitation email could not be sent. "
+            "Check the email settings, then send the invitation again below.",
+        )
+        return redirect('user_update', pk=user.pk)
+    messages.success(request, f"{user.email} added to this yard. An invitation is on its way.")
+    return redirect('app_settings')
+
+
 @feature_required('users')
 def user_create(request):
     """Create a login account. The email address is the sign-in identifier."""
@@ -199,6 +218,11 @@ def user_create(request):
                     AuditEvent.Action.USER_CREATED, request=request, target=user,
                     detail=f"Already had a EquiTab sign-in: added to this yard. Role: {form.cleaned_data['role']}",
                 )
+                if _can_be_invited(user):
+                    # Another yard invited them and they have not accepted
+                    # yet, so they have no way to sign in. That invitation
+                    # still works too.
+                    return _invite_added_person(request, user)
                 messages.success(
                     request,
                     f"{user.email} already has a EquiTab sign-in, so they use it for this yard too. "
@@ -254,8 +278,10 @@ def user_update(request, pk):
         return redirect('user_update', pk=target.pk)
 
     shared = _in_another_yard(target)
+    # An invitation goes to the person's own address, and only to a person
+    # with no way to sign in, so each of their yards can send it again.
     if request.method == 'POST' and shared and not (
-        {'save_details', 'remove_from_yard', 'mfa_exempt'} & set(request.POST)
+        {'save_details', 'remove_from_yard', 'mfa_exempt', 'resend_invite'} & set(request.POST)
     ):
         messages.error(
             request,
