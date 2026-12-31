@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Check drafts - EquiTab{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Check drafts</h1>
+            {% if not running %}<p class="page-subtitle" data-testid="checked-count">{{ checked }} of {{ drafts|length }} checked{% if run %}, from the bulk invoices of {{ run.created_at|date:"j M Y, H:i" }}{% endif %}</p>{% endif %}
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'bulk_invoices' %}" class="btn-secondary">Bulk invoices</a>
+            {% if next %}<a href="{% url 'invoice_check_one' next.pk %}{% if run %}?run={{ run.pk }}{% endif %}" class="btn-primary">{% if checked %}Continue checking{% else %}Start checking{% endif %}</a>{% endif %}
+        </div>
+    </div>
+
+    {% if running %}
+    {% include 'invoicing/bulk/_progress.html' %}
+    {% else %}
+
+    {% if run.problems %}
+    <div class="alert-warning" data-testid="bulk-problems">
+        <div>
+            <p class="font-medium">{{ run.problems|length }} draft{{ run.problems|length|pluralize }} not made:</p>
+            <ul class="mt-1 space-y-0.5">{% for item in run.problems %}<li>{{ item.client }}: {{ item.error }}</li>{% endfor %}</ul>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if ready %}
+    <form method="post" action="{% url 'invoice_bulk_action' %}" class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+          hx-confirm="Email {{ ready|length }} checked invoice{{ ready|length|pluralize }} to the owners?" data-testid="send-checked">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send">
+        <input type="hidden" name="next" value="{{ list_address }}">
+        {% for draft in ready %}<input type="hidden" name="invoice_ids" value="{{ draft.pk }}">{% endfor %}
+        <p class="text-sm text-charcoal"><strong>{{ ready|length }}</strong> checked and ready to email, <strong class="tabular-nums">{{ ready_total|gbp }}</strong></p>
+        <button type="submit" class="btn-primary">Send {{ ready|length }} checked draft{{ ready|length|pluralize }}</button>
+    </form>
+    {% endif %}
+    {% if no_email %}
+    <div class="alert-warning"><p>Checked, but the client has no email address: {% for draft in no_email %}{{ draft.owner.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p></div>
+    {% endif %}
+
+    {% if drafts %}
+    <ul class="card divide-y divide-light-sage">
+        {% for draft in drafts %}
+        <li class="list-card">
+            <div class="min-w-0 flex-1">
+                <a href="{% url 'invoice_check_one' draft.pk %}{% if run %}?run={{ run.pk }}{% endif %}" class="list-card-title list-card-link">{{ draft.owner.name }}{% if draft.horse %} &middot; {{ draft.horse.name }}{% endif %}</a>
+                <p class="list-card-meta">{{ draft.invoice_number }} &middot; {{ draft.period_start|date:"j M Y" }} &ndash; {{ draft.period_end|date:"j M Y" }}</p>
+                {% if draft.send_error %}<p class="text-xs text-error-red">{{ draft.send_error }}</p>{% endif %}
+            </div>
+            <div class="text-right shrink-0 space-y-1">
+                <p class="text-sm font-medium text-charcoal tabular-nums">{{ draft.total|gbp }}</p>
+                {% if draft.is_send_queued %}<span class="badge-info">Sending…</span>
+                {% elif draft.changes %}<span class="badge-danger">Out of date</span>
+                {% elif draft.checked_at %}<span class="badge-success">Checked</span>
+                {% else %}<span class="badge-neutral">Not checked</span>{% endif %}
+            </div>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <div class="card px-4 py-6 text-sm text-charcoal">There are no drafts to check. <a href="{% url 'invoice_list' %}" class="link">Open Invoices</a></div>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

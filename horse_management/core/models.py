@@ -143,6 +143,12 @@ class Owner(models.Model):
         verbose_name='Invoice from',
         help_text='The business, and its Xero account, for new invoices. You can change it on each draft.',
     )
+    # Days and charges billed somewhere else, for example straight in Xero.
+    billed_until = models.DateField(
+        'Already billed until', null=True, blank=True,
+        help_text='The last day that you billed outside EquiTab, for example in Xero. '
+                  'EquiTab does not bill livery or charges up to and including this day.',
+    )
     notes = models.TextField(blank=True)
     # A logo for a business, or a photo (docs/OWNER_PICTURES.md). Kept only
     # as a small square JPEG that the app makes (core.images

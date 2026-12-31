@@ -1,8 +1,7 @@
 // The invoices at the end of a month, on a phone and on a computer:
-// Generate Monthly from its sheet, the question before many emails, a
-// payment that was a mistake, and the statement of an owner. It adds one
-// owner with two sent invoices (no horse), and it makes the drafts of the
-// month that ended.
+// the question before many emails, a payment that was a mistake, and the
+// statement of an owner. It adds one owner with two sent invoices (no
+// horse). Bulk invoices has its own test (bulk_invoices).
 const { BASE, OUT, db, open, check, summary } = require('../lib.js');
 
 function addInvoices(kind) {
@@ -20,35 +19,7 @@ async function run(kind) {
   const t = (s) => `${kind}: ${s}`;
   const [owner, invoice] = addInvoices(kind);
   const { browser, page, errors } = await open(kind);
-  const body = page.locator('#popup-body');
   const toast = page.locator('#toast-container');
-
-  // ── Generate Monthly, from the sheet ──
-  await page.goto(BASE + '/invoicing/');
-  await page.click('a:has-text("Generate Monthly"):visible');
-  await body.locator('[name=year]').waitFor();
-  await body.locator('[name=year]').fill(String(new Date().getFullYear() + 1));
-  await body.locator('button[type=submit]').click();
-  await body.locator('[role=alert]').waitFor({ timeout: 10000 }).catch(() => {});
-  check(t('a month that has not started: the sheet says why'), /has not started yet/.test(await body.innerText()), await body.innerText());
-
-  // A slow answer, as on a phone in a yard: longer than the wait before the page dims.
-  await page.route('**/invoicing/generate/', async (route) => {
-    if (route.request().method() === 'POST') await new Promise((done) => setTimeout(done, 400));
-    await route.continue();
-  });
-  await body.locator('[name=year]').fill(String(new Date().getFullYear() - 1));
-  await body.locator('button[type=submit]').click();
-  await toast.getByText(/invoices? for|No new invoices|No invoices for/).first().waitFor({ timeout: 60000 });
-  // The Livery check warning loads after the list: then the filter button came twice.
-  await page.waitForLoadState('networkidle');
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: `${OUT}/month_end_${kind}_generated.png` });
-  check(t('after the save the page is not dimmed'), await page.evaluate(() => getComputedStyle(document.getElementById('main-content')).opacity === '1'));
-  const filters = page.locator('button[title="Filter this list"]:visible');
-  check(t('after the save there is one Filters button'), await filters.count() === 1, await filters.count());
-  await filters.first().click();
-  check(t('the Filters button opens the filters'), await page.locator('#filter-status').waitFor({ timeout: 5000 }).then(() => true, () => false));
 
   // ── Many invoices at a time: a question first ──
   await page.goto(`${BASE}/invoicing/?owner=${owner}`);

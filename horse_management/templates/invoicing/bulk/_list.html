@@ -1,0 +1,80 @@
+{% load ui_extras %}
+{% comment %}What each client owes up to a day (bulk_views.bulk_list). Each box holds all that is needed to make its draft, so a changed row replaces only itself.{% endcomment %}
+<div id="bulk-list" class="space-y-4" data-testid="bulk-list"
+     x-data="{
+        count: 0, total: 0, missing: [],
+        boxes() { return Array.from(this.$root.querySelectorAll('input[name=row]')) },
+        work() {
+            const on = this.boxes().filter(b => b.checked);
+            this.count = on.length;
+            this.total = on.reduce((sum, b) => sum + Number(b.dataset.total), 0);
+            const billed = new Set(on.flatMap(b => b.dataset.shared.split(' ').filter(Boolean)));
+            this.missing = [...new Set(this.boxes().filter(b => !b.checked && b.dataset.shared.split(' ').some(h => billed.has(h))).map(b => b.dataset.client))];
+        },
+        all(on) { this.boxes().forEach(b => { b.checked = on && !b.dataset.serious }); this.work() },
+        money(n) { return '£' + n.toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }
+     }"
+     x-init="work()" @change="work()" @htmx:after-settle.camel="work()">
+
+    <form id="bulk-form" method="post" action="{% url 'bulk_invoices' %}" class="hidden">
+        {% csrf_token %}
+        <input type="hidden" name="until" value="{{ until|date:'Y-m-d' }}">
+    </form>
+
+    {% if xero %}
+    <div class="{% if xero.read_at %}alert-info{% else %}alert-warning{% endif %}" data-testid="bulk-xero">
+        <p>
+            {% if xero.read_at %}Invoices in Xero were last read on {{ xero.read_at|date:"j M Y, H:i" }}.
+            {% else %}<strong>EquiTab has not read the invoices in Xero yet,</strong> so this list cannot warn you about them. It reads them each hour in the day.{% endif %}
+            {% if xero.unmatched %}{{ xero.unmatched|length }} name{{ xero.unmatched|length|pluralize }} in Xero match{{ xero.unmatched|length|pluralize:"es," }} no client here, so their invoices do not show in this list.{% endif %}
+            <a href="{% url 'xero_payments' %}" class="link">Open Payments from Xero</a>
+        </p>
+    </div>
+    {% endif %}
+
+    {% if clients %}
+    <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <p class="text-charcoal-light">{{ clients|length }} client{{ clients|length|pluralize }} with something to bill up to {{ until|date:"j M Y" }}. Clients with a red warning start with no tick.</p>
+        <div class="flex gap-2">
+            <button type="button" class="btn-ghost btn-xs" @click="all(true)">Tick all with no red warning</button>
+            <button type="button" class="btn-ghost btn-xs" @click="all(false)">Tick none</button>
+        </div>
+    </div>
+    <div class="card divide-y divide-light-sage">
+        {% for client in clients %}{% include 'invoicing/bulk/_client.html' %}{% endfor %}
+    </div>
+
+    <div class="alert-warning" x-show="missing.length" x-cloak role="status">
+        <p>These clients share a horse with a ticked client, but they have no tick: <span x-text="missing.join(', ')"></span>.</p>
+    </div>
+
+    <div class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3 sticky bottom-20 lg:bottom-4 z-20 shadow-lg">
+        <p class="text-sm text-charcoal"><strong x-text="count"></strong> draft<span x-show="count !== 1">s</span>, <strong class="tabular-nums" x-text="money(total)"></strong></p>
+        <button type="submit" form="bulk-form" class="btn-primary" :disabled="!count" data-testid="make-drafts">Make drafts</button>
+    </div>
+    {% else %}
+    <div class="card px-4 py-6 text-sm text-charcoal">Nothing to bill up to {{ until|date:"j M Y" }}.</div>
+    {% endif %}
+
+    {% if look %}
+    <section class="card" data-testid="bulk-look">
+        <div class="section-header"><h2 class="section-title">Nothing to bill, but look at these</h2></div>
+        <ul class="divide-y divide-light-sage text-sm">
+            {% for client in look %}
+            <li class="px-4 py-2"><a href="{% url 'owner_detail' client.owner.pk %}" class="link">{{ client.owner.name }}</a><p class="text-charcoal-light">{{ client.reason }}</p></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+
+    {% if nothing %}
+    <details class="card">
+        <summary class="px-4 py-3 text-sm font-medium text-charcoal cursor-pointer">Nothing to bill for {{ nothing|length }} other client{{ nothing|length|pluralize }}</summary>
+        <ul class="divide-y divide-light-sage text-sm border-t border-light-sage">
+            {% for client in nothing %}
+            <li class="px-4 py-2 flex flex-wrap justify-between gap-x-4"><a href="{% url 'owner_detail' client.owner.pk %}" class="link">{{ client.owner.name }}</a><span class="text-charcoal-light">{{ client.reason }}</span></li>
+            {% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+</div>

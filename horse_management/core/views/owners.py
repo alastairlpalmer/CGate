@@ -253,9 +253,7 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context['invoice_count'] = self.object.invoices.count()
         context['documents'] = list(self.object.documents.all())
         context['documents_expired'] = sum(1 for doc in context['documents'] if doc.is_expired)
-        context['extra_charges'] = self.object.extra_charges.filter(
-            invoiced=False
-        ).select_related('horse')
+        context['extra_charges'] = _unbilled_charges(self.object)
         # One button, decided here: delete when nothing points at the
         # owner, otherwise archive (or say what blocks it).
         owner = self.object
@@ -360,7 +358,7 @@ def owner_preview_context(user, owner):
     extra_charges = []
     if has_feature_access(user, 'charges', LEVEL_VIEW):
         extra_charges = list(
-            owner.extra_charges.filter(invoiced=False).select_related('horse')
+            _unbilled_charges(owner)
         )
     invoices = []
     invoice_count = 0
@@ -477,12 +475,19 @@ def _owner_money(user, owner, unbilled_charges):
     return money
 
 
+def _unbilled_charges(owner):
+    """The owner's charges that the next invoice takes: not those up to the
+    day that they were billed outside EquiTab."""
+    charges = owner.extra_charges.filter(invoiced=False).select_related('horse')
+    return charges.filter(date__gt=owner.billed_until) if owner.billed_until else charges
+
+
 # The owner form's groups after Contact, as the full page draws them
 # (owners/owner_form.html). The pop-up's grid draws Contact; these follow
 # it under their own headings (owners/partials/_form_groups.html).
 OWNER_FORM_GROUPS = (
     ('Invoices and payments', ('invoice_email', 'account_code', 'invoice_reference',
-                               'invoice_per_horse', 'pause_reminders')),
+                               'invoice_per_horse', 'billed_until', 'pause_reminders')),
     ('Updates and reminders', ('updates_email', 'email_health_reminders', 'show_updates')),
     ('Notes', ('notes',)),
 )

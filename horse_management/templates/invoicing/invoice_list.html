@@ -46,12 +46,10 @@
             {% xero_is_connected as xero_connected %}
             {% if xero_connected %}<a href="{% url 'xero_payments' %}" class="btn-secondary">Payments from Xero{% if xero_to_check %} ({{ xero_to_check }}){% endif %}</a>{% endif %}
             <a href="{% url 'livery_check' %}" class="btn-secondary">Livery check<span id="livery-check-count"></span></a>
-            <a href="{% url 'invoice_generate' %}" hx-get="{% url 'invoice_generate' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Generate monthly invoices" class="btn-secondary">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3"/>
-                </svg>
-                Generate Monthly
-            </a>
+            {% if feature_access.invoices.full %}
+            <a href="{% url 'invoice_check' %}" class="btn-secondary">Check drafts</a>
+            <a href="{% url 'bulk_invoices' %}" class="btn-secondary">Bulk invoices</a>
+            {% endif %}
             <a href="{% url 'invoice_create' %}" hx-get="{% url 'invoice_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Create invoice" class="btn-primary">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
@@ -314,9 +312,9 @@
     {% url 'invoice_list' as invoice_list_url %}
     {% include 'includes/empty_state.html' with variant='filtered' title='No invoices match' body='Try fewer filters or a wider date range.' clear_url=invoice_list_url %}
     {% elif feature_access.invoices.full %}
-    {% url 'invoice_generate' as invoice_generate_url %}
+    {% url 'bulk_invoices' as bulk_invoices_url %}
     {% url 'invoice_create' as invoice_create_url %}
-    {% include 'includes/empty_state.html' with icon='document' title='No invoices yet' body="Generate the month's invoices in one go, or create a single invoice by hand." add_url=invoice_generate_url add_popup_title='Generate monthly invoices' add_label='Generate monthly invoices' extra_url=invoice_create_url extra_popup_title='Create invoice' extra_label='Create one invoice' %}
+    {% include 'includes/empty_state.html' with icon='document' title='No invoices yet' body="Make the drafts for all clients at once, or create a single invoice by hand." add_url=bulk_invoices_url add_label='Bulk invoices' extra_url=invoice_create_url extra_popup_title='Create invoice' extra_label='Create one invoice' %}
     {% else %}
     {% include 'includes/empty_state.html' with icon='document' title='No invoices yet' %}
     {% endif %}

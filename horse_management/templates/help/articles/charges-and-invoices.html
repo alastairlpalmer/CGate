@@ -38,16 +38,36 @@
 <p>The tab also lists the farrier visits to check. A request that waits more than 7 days shows in red, and in <strong>Notifications</strong>.</p>
 <p class="help-note">If you type a cost on a health record that has a waiting request, the cost bills the owner and closes the request.</p>
 
-<h2 id="monthly-invoices">Make the monthly invoices</h2>
-<p>On the 1st of each month, EquiTab makes draft invoices for the month before. An administrator can turn this off in <strong>Settings</strong>, <strong>Business</strong>, <strong>Auto-generate monthly draft invoices</strong>.</p>
+<h2 id="monthly-invoices">Make the invoices for all clients</h2>
 <ol class="help-steps">
-    <li>To make the invoices yourself, select <strong>Office</strong>, then <strong>Invoices</strong>, in the sidebar.</li>
-    <li>Select <strong>Generate Monthly</strong>.</li>
-    <li>Select the <strong>Year</strong> and the <strong>Month</strong>.</li>
-    <li>Select <strong>Generate Invoices</strong>.</li>
+    <li>Select <strong>Office</strong>, then <strong>Invoices</strong>, in the sidebar.</li>
+    <li>Select <strong>Bulk invoices</strong>.</li>
+    <li>In <strong>Last day to bill</strong>, select a date. Select <strong>Show clients</strong>.</li>
+    <li>Read the warnings. To change the dates of a client, select <strong>See the lines, or change the dates</strong>.</li>
+    <li>Tick the clients to bill. Select <strong>Make drafts</strong>.</li>
 </ol>
-<p>Each invoice has the livery and all unbilled charges. EquiTab skips an owner who already has an invoice for that month. To make one invoice, select <strong>Create Invoice</strong>.</p>
-<p>A charge request that waits for approval is not on an invoice. The <strong>Generate Monthly</strong> page tells you if requests wait. Approve them first, or they go on the next invoice.</p>
+<p>Each client shows the days and charges that are not on an invoice yet. The first day is the day after their last invoice. No email goes out.</p>
+<p>A client with a red warning starts with no tick. For example, it is their first invoice, or Xero has an invoice that EquiTab did not make. Check these clients first.</p>
+<p>A charge request that waits for approval is not on an invoice. Approve it first, or it goes on the next invoice.</p>
+<p>EquiTab can also make drafts by itself on the 1st of each month, for the month before. An administrator can turn this on or off in <strong>Settings</strong>, <strong>Business</strong>, <strong>Auto-generate monthly draft invoices</strong>.</p>
+<p>To make one invoice, select <strong>Create Invoice</strong>.</p>
+
+<h2 id="billed-until">Days that you billed in Xero already</h2>
+<ol class="help-steps">
+    <li>On <strong>Bulk invoices</strong>, find the client. Select <strong>Billed in Xero already?</strong></li>
+    <li>In <strong>Already billed until</strong>, select the last day that you billed.</li>
+    <li>Select <strong>Save</strong>.</li>
+</ol>
+<p>EquiTab does not bill livery or charges up to and including that day. To change the date later, edit the owner.</p>
+
+<h2 id="check-drafts">Check the drafts one by one</h2>
+<ol class="help-steps">
+    <li>On the <strong>Invoices</strong> page, select <strong>Check drafts</strong>, then <strong>Start checking</strong>.</li>
+    <li>Look at the dates and the lines. To bill other days, change the dates and select <strong>Change dates</strong>. The draft keeps its number.</li>
+    <li>Select <strong>Checked, next</strong>. To leave a draft for later, select <strong>Skip</strong>.</li>
+    <li>When you are done, select <strong>All drafts</strong>, then <strong>Send</strong>.</li>
+</ol>
+<p>EquiTab emails only the drafts that you checked. <strong>Out of date</strong> means that a stay or a charge changed after the draft was made. Open the draft and select <strong>Update draft</strong>.</p>
 
 <h2 id="send">Check and send an invoice</h2>
 <ol class="help-steps">

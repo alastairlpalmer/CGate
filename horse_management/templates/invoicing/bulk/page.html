@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Bulk invoices - EquiTab{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-4">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Bulk invoices</h1>
+            <p class="page-subtitle">See what is not invoiced yet for each client, then make the drafts. No email goes out.</p>
+        </div>
+        <a href="{% url 'invoice_check' %}" class="btn-secondary">Check drafts</a>
+    </div>
+
+    <form method="get" class="card px-4 py-3 flex flex-wrap items-end gap-3">
+        <div>
+            <label for="bulk-until" class="dt-label mb-1">Last day to bill</label>
+            <input type="date" id="bulk-until" name="until" value="{{ until|date:'Y-m-d' }}" class="form-input" data-date-quick="off" required>
+        </div>
+        <button type="submit" class="btn-secondary">Show clients</button>
+    </form>
+
+    {% if problem %}
+    <div class="alert-error" role="alert"><p>{{ problem }}</p></div>
+    {% else %}
+    <div id="bulk-list" hx-get="{% url 'bulk_list' %}?until={{ until|date:'Y-m-d' }}" hx-trigger="load" hx-target="this" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+        <div class="card px-4 py-6 text-sm text-charcoal-light" role="status">Working out what each client owes. This can take up to a minute.</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

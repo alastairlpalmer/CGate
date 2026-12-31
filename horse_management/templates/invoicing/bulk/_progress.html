@@ -1,0 +1,7 @@
+{# Asks every 2 seconds until the drafts are made. #}
+<div class="card px-4 py-4 space-y-2" role="status" data-testid="bulk-progress"
+     hx-get="{% url 'invoice_check' %}?run={{ run.pk }}&progress=1" hx-trigger="every 2s" hx-target="this" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+    <p class="text-sm font-medium text-charcoal">Making the drafts: {{ made }} of {{ run.rows|length }}</p>
+    <progress class="w-full" max="{{ run.rows|length }}" value="{{ made }}">{{ made }}</progress>
+    <p class="text-xs text-sage">You can leave this page. EquiTab makes the drafts in the background.</p>
+</div>

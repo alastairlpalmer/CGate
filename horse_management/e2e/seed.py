@@ -22,7 +22,8 @@ that one test does not change what another test counts:
 | the first mare | record_tiles (it reads the tiles and records nothing) |
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 | none | push_settings (it changes only the notification choices and devices of the administrator) |
-| none | month_end (it adds an owner with two invoices, and makes the drafts of a month) |
+| none | month_end (it adds an owner with two invoices) |
+| none | bulk_invoices (it adds four owners, each with a horse, and makes drafts for them) |
 | none | locations_filters (two sites of its own, Brook Farm and Hilltop, with no horse) |
 | the last three horses with a place on the yard, from 22 up | horse_popup (it moves them to a field of its own, Popup Paddock on Popup Farm, then reads the screens) |
 """

@@ -220,8 +220,9 @@ def anonymise_owner(owner, user=None, reason='') -> None:
     _delete_documents(owner)
     _delete_picture(owner)
     _forget_owner_updates(owner)
-    from xero_integration.models import XeroContactMapping
+    from xero_integration.models import XeroContactMapping, XeroFoundInvoice
     XeroContactMapping.objects.filter(owner=owner).delete()
+    XeroFoundInvoice.objects.filter(owner=owner).delete()
     _record(owner, AuditEvent.Action.OWNER_ANONYMISED, user, reason or 'Name, address and contact details removed')
 
 

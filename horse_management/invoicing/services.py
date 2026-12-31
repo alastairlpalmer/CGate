@@ -37,6 +37,10 @@ class NothingToInvoiceError(Exception):
     pass
 
 
+# "The owner's usual business", where None is the yard's main one.
+USUAL = object()
+
+
 class InvoiceService:
     """Service for generating and managing invoices."""
 
@@ -361,6 +365,16 @@ class InvoiceService:
             ranges.append((run_start, period_end))
         return ranges
 
+    @staticmethod
+    def first_day_to_bill(owner):
+        """The first day that EquiTab bills this owner for, or None for no
+        limit: the yard's start day, or the day after the owner's "Already
+        billed until", whichever is later."""
+        days = [BusinessSettings.get_settings().livery_billed_from]
+        if owner.billed_until:
+            days.append(owner.billed_until + timedelta(days=1))
+        return max((day for day in days if day), default=None)
+
     @classmethod
     def calculate_livery_charges(cls, owner, period_start, period_end):
         """Calculate livery charges for an owner.
@@ -389,7 +403,7 @@ class InvoiceService:
         charges = []
         # Days before the yard bills in Cgate were billed in its old system
         # (BusinessSettings.livery_billed_from, set by Import from Yardman).
-        billed_from = BusinessSettings.get_settings().livery_billed_from
+        billed_from = cls.first_day_to_bill(owner)
         if billed_from and billed_from > period_start:
             period_start = billed_from
             if period_start > period_end:
@@ -496,7 +510,7 @@ class InvoiceService:
         return charges
 
     @classmethod
-    def get_unbilled_charges(cls, owner, period_end):
+    def get_unbilled_charges(cls, owner, period_end, with_billed_elsewhere=False):
         """Get extra charges for this owner, handling ownership splits.
 
         Two cases:
@@ -506,6 +520,9 @@ class InvoiceService:
           primary contact so the splits sum exactly to the charge (QA #4/#5)
         - a charge from before a change of owners is split among the
           owners it kept (billing.ChargePayer), in the same way
+
+        Charges up to the owner's "Already billed until" are left out,
+        unless ``with_billed_elsewhere``.
 
         A split charge on a horse with NO OwnershipShare rows has no shares to
         split across, so it falls back to Case 1 and bills 100% to the
@@ -624,6 +641,8 @@ class InvoiceService:
             mine = next(payer for payer in payers if payer.owner_id == owner.id)
             charges.append(split_line(charge, mine, payers))
 
+        if owner.billed_until and not with_billed_elsewhere:
+            charges = [c for c in charges if c['date'] > owner.billed_until]
         return charges
 
     @classmethod
@@ -755,16 +774,18 @@ class InvoiceService:
 
     @classmethod
     def _write_invoice(cls, owner, period_start, period_end, notes,
-                       livery_charges, extra_charges, horse=None):
-        """Write one invoice from charges already priced and checked."""
+                       livery_charges, extra_charges, horse=None, business=USUAL):
+        """Write one invoice from charges already priced and checked.
+        ``business``: who bills, when it is not the owner's usual one."""
         settings = BusinessSettings.get_settings()
-        business = owner.issuing_business
+        issuer = owner.business if business is USUAL else business
+        business = issuer or settings
 
         # Create the invoice (VAT rate snapshotted so later settings changes
         # don't rewrite this invoice's totals)
         invoice = Invoice.objects.create(
             owner=owner,
-            business=owner.business,
+            business=issuer,
             invoice_number=business.get_next_invoice_number(),
             period_start=period_start,
             period_end=period_end,
@@ -775,7 +796,12 @@ class InvoiceService:
             customer_reference=owner.invoice_reference,
             horse=horse,
         )
+        cls._write_lines(invoice, owner, livery_charges, extra_charges)
+        return invoice
 
+    @classmethod
+    def _write_lines(cls, invoice, owner, livery_charges, extra_charges):
+        """Put priced charges on an invoice with no lines, and total it."""
         # Line items are written in one INSERT (bulk_create) and plain
         # charges marked invoiced in one UPDATE: one query each per line
         # made the monthly run about 37 queries per invoice.
@@ -849,8 +875,6 @@ class InvoiceService:
         from .credit import use_on
         use_on(invoice, automatic=True)
 
-        return invoice
-
     @staticmethod
     def _maybe_mark_split_charge_invoiced(extra_charge, invoice, current_owner):
         """Mark a split charge as invoiced once all co-owners have been billed for it."""
@@ -872,6 +896,10 @@ class InvoiceService:
         )
         # Include the current owner (their line item was just created)
         already_invoiced.add(current_owner.id)
+        # And those who were billed for it outside EquiTab.
+        already_invoiced |= set(Owner.objects.filter(
+            pk__in=all_owner_ids, billed_until__gte=extra_charge.date,
+        ).values_list('pk', flat=True))
 
         if all_owner_ids.issubset(already_invoiced):
             extra_charge.mark_as_invoiced(invoice)

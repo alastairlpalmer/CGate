@@ -15,7 +15,7 @@ from notifications.models import Notification
 
 from .client import XeroAPIError, XeroTokenExpiredError
 from .contacts import link
-from .models import XeroConnection
+from .models import XeroConnection, XeroFoundInvoice
 from .services import push_invoice_to_xero
 from .tasks import read_payments_each_hour, read_payments_now
 from .test_two_accounts import Base, D
@@ -65,6 +65,28 @@ class ReadAllTests(Base):
         self.assertIsNone(self.a.reading_since)
         read_payments_each_hour()
         self.assertEqual(ClientCredit.objects.count(), 2)
+
+    def test_the_invoices_that_only_xero_has_are_kept_for_bulk_invoices(self):
+        fakes = self.fakes([item(1, 'Sam Carter', 33), item(4, 'Sam Carter', 70, paid=0, status='AUTHORISED')],
+                           [item(2, 'Lee Ward', 44)])
+        read_payments_each_hour()
+        rows = XeroFoundInvoice.objects.values_list('owner__name', 'number', 'total', 'is_paid', 'business')
+        self.assertEqual(set(rows), {('Sam Carter', 'X-1', D('33'), True, None), ('Sam Carter', 'X-4', D('70'), False, None),
+                                     ('Lee Ward', 'X-2', D('44'), True, self.training.pk)})
+        self.a.refresh_from_db()
+        self.assertIsNotNone(self.a.found_read_at)
+
+        # One was voided in Xero. The other account failed: its rows stay.
+        fakes[self.a.xero_tenant_id].sales_invoices.side_effect = lambda *args, **kwargs: iter([item(1, 'Sam Carter', 33)])
+        fakes[self.b.xero_tenant_id].sales_invoices.side_effect = XeroAPIError('no answer')
+        read_payments_each_hour()
+        self.assertEqual(set(XeroFoundInvoice.objects.values_list('number', flat=True)), {'X-1', 'X-2'})
+
+    def test_an_invoice_that_is_linked_now_is_not_only_in_xero(self):
+        number = Invoice.objects.get(owner=self.owner).invoice_number
+        self.fakes([{**item(1, 'Sam Carter', 100), 'Reference': number}])
+        read_payments_each_hour()
+        self.assertFalse(XeroFoundInvoice.objects.exists())
 
     def test_a_pushed_invoice_is_paid_with_no_call_of_its_own(self):
         fakes = self.fakes()
