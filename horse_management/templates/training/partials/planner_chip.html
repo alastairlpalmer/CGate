@@ -9,7 +9,7 @@ opens the Move or give sheet; with View it opens the training profile.
 {% else %}
 <a href="{{ row.u.profile }}" class="planner-chip">
 {% endif %}
-    <span class="min-w-0 flex-1">
+    <span class="min-w-0 grow basis-24">
         <span class="planner-chip-name">{{ row.horse.name }}</span>
         <span class="planner-chip-meta">{{ row.work_type.name }}{% if row.instructions %} &middot; {{ row.instructions }}{% endif %}</span>
     </span>

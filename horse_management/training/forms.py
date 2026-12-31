@@ -188,6 +188,17 @@ class ActivityForm(ActivityRulesMixin, ActiveHorseFormMixin, forms.ModelForm):
                 self.fields['who'].initial = who_value(row.default_rider_id, row.default_rider_is_owner)
                 self.fields['gear'].initial = row.default_gear
 
+    def clean(self):
+        cleaned = super().clean()
+        # A lot has a horse one time on a date (the database rule
+        # activity_one_row_per_horse_per_lot_day). A new date takes the
+        # record off the lot (board.apply_row_edit), so it can keep the horse.
+        horse, lot_day_id = cleaned.get('horse'), self.instance.lot_day_id
+        if horse is not None and lot_day_id and 'horse' in self.changed_data and 'date' not in self.changed_data:
+            if Activity.objects.filter(lot_day_id=lot_day_id, horse=horse).exclude(pk=self.instance.pk).exists():
+                self.add_error('horse', f"{horse.name} is already in {self.instance.lot_day.lot.name} on this date.")
+        return cleaned
+
     def save(self, commit=True):
         activity = self.fill_defaults(super().save(commit=False))
         if commit:

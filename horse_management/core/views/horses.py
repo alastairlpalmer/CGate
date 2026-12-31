@@ -632,18 +632,22 @@ class HorseListView(FeatureAccessMixin, ListView):
             # Nothing on that tab reads the horse list, so don't build it.
             return Horse.objects.none()
 
+        # A row prints the name of the location, never its outline: one
+        # drawn field is a few KB of JSON, read again for each stay.
+        stays = Placement.objects.select_related('owner', 'location').defer('location__boundary')
         active_placements = Prefetch(
             'placements',
-            queryset=Placement.objects.filter(
-                end_date__isnull=True
-            ).select_related('owner', 'location'),
+            queryset=stays.filter(end_date__isnull=True),
             to_attr='active_placements',
         )
+        # The last stay of each horse, not its whole history: that is the
+        # only one a row or the owner of record reads.
+        last_stay = Placement.objects.filter(
+            horse=OuterRef('horse'),
+        ).order_by('-end_date', '-pk').values('pk')[:1]
         last_placements = Prefetch(
             'placements',
-            queryset=Placement.objects.select_related(
-                'owner', 'location'
-            ).order_by('-end_date'),
+            queryset=stays.filter(pk=Subquery(last_stay)),
             to_attr='last_placements',
         )
 
@@ -904,7 +908,7 @@ class HorseListView(FeatureAccessMixin, ListView):
             for value, label in Location.Usage.choices
         ] if self.shows_use_filter else None
         # Location.objects.active() hides archived fields (from main).
-        context['locations'] = Location.objects.active().order_by('site', 'name')
+        context['locations'] = Location.objects.active().defer('boundary').order_by('site', 'name')
         context['owners'] = Owner.objects.active().values('pk', 'name').order_by('name')
         context['departure_reasons'] = Placement.DepartureReason.choices
         context['departure_reason_filter'] = self.departure_reason_filter
@@ -1684,7 +1688,7 @@ class HorseDetailView(FeatureAccessMixin, DetailView):
         context['timeline_capped'] = _timeline_capped(self.request.user, horse, context)
         # Due (UX review A1): the same items as the dashboard and the list's
         # "Needs action" dot, for this horse. Only horses on the yard are due.
-        due_flag = _health_flags(self.request.user).get(horse.pk) if horse.is_active else None
+        due_flag = _health_flags(self.request.user, horse_id=horse.pk).get(horse.pk) if horse.is_active else None
         for need in (due_flag or {}).get('items', []):
             # One main (rust) button on the page: the header's (UX review B2).
             if need['action'] is not None:
@@ -2200,9 +2204,9 @@ def preview_due(rows, user, today=None):
     None. It reads the rows of ``horse_credential_rows``, which the
     preview has loaded already: the pane opens once for each horse as
     someone goes down the list, so the line must not cost a query of its
-    own. (The list's dot and the horse page use ``_health_flags``, which
-    reads every horse.) A kind of reminder the yard switched off in
-    Settings is left out, as it is there.
+    own. (The list's dot and the horse page use ``_health_flags``.) A
+    kind of reminder the yard switched off in Settings is left out, as it
+    is there.
     """
     from ..reminders import muted_collectors
 
@@ -3147,7 +3151,7 @@ HEALTH_FLAG_KINDS = frozenset({'vaccination', 'farrier', 'worming', 'vet', 'egg_
 HEALTH_FLAG_DAYS = 14
 
 
-def _health_flags(user, horses=()):
+def _health_flags(user, horses=(), horse_id=None):
     """``{horse pk: flag}`` for horses with a health item overdue or due in
     the next fortnight, from the same collectors as the dashboard, so the
     list and the dashboard never disagree. A flag is ``{'severity':
@@ -3155,7 +3159,7 @@ def _health_flags(user, horses=()):
     overdue wins when a horse has both. ``items`` (earliest due first)
     feeds the Needs column of the "Needs action" view: ``detail``,
     ``due_date``, ``severity`` and the record ``action``. A fixed handful of queries, whatever the size of
-    the list.
+    the list. ``horse_id``: read the records of that horse only.
     """
     from ..dashboard import attention
 
@@ -3174,7 +3178,7 @@ def _health_flags(user, horses=()):
     for item in attention.collect(
         user, kinds=set(HEALTH_FLAG_KINDS) - muted_collectors(),
         horizon_days=HEALTH_FLAG_DAYS,
-        placements=placements,
+        placements=placements, horse_id=horse_id,
     ):
         if item.horse_id is None:
             continue

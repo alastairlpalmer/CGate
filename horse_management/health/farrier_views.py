@@ -369,9 +369,6 @@ def horse_note(request, pk):
     return redirect(f"{reverse('farrier:today')}?open={horse.pk}#horse-{horse.pk}")
 
 
-QR_BACKEND = 'core.auth_backends.FarrierQRBackend'
-
-
 def who(request, token=''):
     """"Who is on the yard today?": the page the yard's QR code opens.
 
@@ -393,6 +390,7 @@ def who(request, token=''):
 
     from core import ratelimit
     from core.audit import client_ip
+    from core.auth_backends import FARRIER_QR_BACKEND
 
     from organisations.middleware import choose_yard, use_yard_of
 
@@ -426,7 +424,7 @@ def who(request, token=''):
         if chosen is None:
             error = 'Choose your name from the list.'
         else:
-            login(request, chosen.user, backend=QR_BACKEND)
+            login(request, chosen.user, backend=FARRIER_QR_BACKEND)
             choose_yard(request, yard)  # their next pages are this yard's
             return redirect('farrier:today')
     return render(request, 'farrier/who.html', {'farriers': farriers, 'error': error, 'token': token})

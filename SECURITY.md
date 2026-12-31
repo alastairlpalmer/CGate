@@ -106,6 +106,10 @@ the most important one in the app (see "Separation of yards").
 - New users can be invited by email to sign in with Google or choose their
   own password, so an administrator never needs to know it. Invitation
   links expire after 3 days and work once.
+- A farrier can sign in from the yard's QR code with no password, if the
+  yard gave them a farrier-only login (`docs/FARRIER_PAGE_PLAN.md`,
+  section 15). That session opens the farrier page only, and only in the
+  yard of the code (`organisations/middleware.py`).
 - Every feature area is gated by a role (`core/permissions.py`). Templates
   hide what a role cannot use, and every view re-checks — hiding is not
   enforcement.
@@ -258,9 +262,10 @@ the most important one in the app (see "Separation of yards").
   local variables, database query values and task arguments. Headers are
   an allow-list (no `X-Forwarded-For`, `Cookie` or `Referer`).
   `max_request_body_size='never'` is set too. `core/monitoring.py` also
-  scrubs this app's own secrets and strips query strings before an event
-  is sent. The app holds personal data; the default Sentry configuration
-  would send more of it than is acceptable.
+  scrubs this app's own secrets, masks the key in the address of a private
+  link, and strips query strings before an event is sent. Log lines are
+  not copied to Sentry. The app holds personal data; the default Sentry
+  configuration would send more of it than is acceptable.
   `core/tests/test_monitoring.py` sends a request error through the real
   SDK and checks that none of this leaves.
 

@@ -24,6 +24,7 @@ from django.views.decorators.http import require_GET
 
 from core import ratelimit, tag_links
 from core.audit import client_ip
+from core.auth_backends import signed_in_by_farrier_qr
 
 # The link to EquiTab's Home page (marketing.views.root), under "This
 # yard runs on EquiTab".
@@ -69,8 +70,8 @@ def _member_access(request, organisation_id):
     from ..permissions import LEVEL_VIEW, has_feature_access, remember_role
 
     user = request.user
-    if not user.is_authenticated:
-        return None
+    if not user.is_authenticated or signed_in_by_farrier_qr(request):
+        return None  # a farrier's QR code session stays in its own yard
     # In the horse's yard: row-level security shows a yard's roles only
     # while that yard is current (PostgreSQL).
     with organisation_context(organisation_id):

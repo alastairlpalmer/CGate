@@ -13,7 +13,7 @@ from core.uploads import validate_file_content
 from core.softdelete import SoftDeleteModel
 from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import Q
 from django.db.models.functions import Lower
 from simple_history.models import HistoricalRecords
 
@@ -268,13 +268,6 @@ class ExtraCharge(SoftDeleteModel):
         between = between or set(self.horse.ownership_shares.values_list('owner_id', flat=True))
         if between and self.owner_id not in between:
             self.split_by_ownership = False
-
-    @property
-    def margin_amount(self):
-        """What the yard adds on top of its cost, or None when no cost is recorded."""
-        if self.cost_amount is None:
-            return None
-        return self.amount - self.cost_amount
 
     def mark_as_invoiced(self, invoice):
         """Mark this charge as invoiced."""

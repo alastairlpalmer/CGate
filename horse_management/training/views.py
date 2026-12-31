@@ -73,6 +73,7 @@ def _report(request, result, done_word):
         )
     if not (result.changed or result.future or result.other or result.left):
         messages.info(request, "Nothing was changed.")
+    charges.warn_no_owner(request, result.charges.get('no_owner', 0))
 
 
 # ─── Home and Log ────────────────────────────────────────────────────
@@ -1072,10 +1073,7 @@ def lot_day_action(request, pk, action):
             messages.success(request, f"{lot_day.lot.name} done: {result.changed} horse{'s' if result.changed != 1 else ''}.")
             if result.left_yard:
                 messages.warning(request, f"Left the yard, so not marked: {', '.join(result.left_yard)}.")
-            missing = result.charges.get('no_owner') if result.charges else 0
-            if missing and has_feature_access(request.user, 'charges', LEVEL_VIEW):
-                messages.warning(request, f"No training charge made for {missing} horse{'s' if missing != 1 else ''}: "
-                                          "no current owner to bill.")
+            charges.warn_no_owner(request, result.charges.get('no_owner', 0))
         elif action == 'reopen':
             board.reopen_lot(lot_day, user=request.user)
             messages.success(request, f"{lot_day.lot.name} is open again.")
@@ -1131,6 +1129,7 @@ def lot_day_horses(request, pk):
                 messages.info(request, f"Already in {lot_day.lot.name}: {', '.join(result.already)}.")
             if result.left:
                 messages.warning(request, f"Not added, as they have left the yard: {', '.join(result.left)}.")
+            charges.warn_no_owner(request, result.no_owner)
         if is_popup_request(request):
             return popup_saved_response()
         return redirect(_board_url(lot_day.date, f'lot-day-{lot_day.pk}'))
