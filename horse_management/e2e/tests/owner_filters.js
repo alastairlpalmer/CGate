@@ -56,7 +56,10 @@ async function run(kind) {
   await choose('horses', '');
   check(t('Any takes the filter off and keeps the sort'), query() === '?sort=name' && (await title()) === all, query());
 
-  await page.goto(BASE + '/owners/?balance=overdue&horses=no&contact=no-phone');
+  // Nobody can match: no horses, and a horse at this site. The other tests
+  // of the lane add owners, so a mix of the other groups can match one.
+  const site = await page.locator('#owner-filter-site option').nth(1).getAttribute('value');
+  await page.goto(BASE + '/owners/?horses=no&site=' + encodeURIComponent(site));
   check(t('no match says so, and the menu is still there'),
     await page.getByText('No owner matches this filter.').isVisible() && await button.isVisible());
   await page.screenshot({ path: `${OUT}/owner_filters-${kind}-none.png` });
