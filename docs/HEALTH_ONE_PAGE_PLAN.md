@@ -47,6 +47,18 @@ went off the screen.
 - **Old addresses open the tab**, with their filters: `/health/vet/`,
   `/health/conditions-and-worming/` and the five older lists.
 
+## The due lists (feedback, 31 December 2026)
+
+The due lists were hard to read. The Farrier tab had 45 red buttons in no
+groups. The Overview had a row for each horse, with the same type, detail and
+date on each row.
+
+Now each job has **one line for each due date**: how late, the date and the
+number of horses. A line with up to 3 horses has a button for each. A longer
+line is closed and names the first 3. Open, each horse is a button that records it, and **Record these**
+records all the horses of the line. The Overview and the Farrier tab use the
+same card (`health/partials/_due_card.html`, `attention.due_section`).
+
 ## Where it is in the code
 
 - `templates/health/_header.html`: the title, the Add button and the tabs.

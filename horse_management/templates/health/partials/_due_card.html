@@ -1,0 +1,68 @@
+{% load ui_extras %}
+{% comment %}
+What is due, in as few lines as it takes: one line for each job and due
+date (core.dashboard.attention.due_section). A line with up to three horses
+has a button for each. A longer line is closed and names the first three;
+select it to see all of them.
+Needs ``section``. With ``one_job`` (the Farrier tab) the job has no heading
+and its button is beside the title.
+{% endcomment %}
+<div class="card overflow-hidden scroll-mt-20" id="{{ section.key }}" data-testid="{{ section.key }}-card">
+    <div class="section-header">
+        <h2 class="section-title flex items-center gap-2">
+            {% if section.overdue %}<span class="w-2 h-2 rounded-full bg-error-red" aria-hidden="true"></span>{% endif %}
+            {{ section.title }}
+            {% if one_job %}<span class="text-sm font-normal text-charcoal-light">{{ section.count }} horse{{ section.count|pluralize }}</span>{% endif %}
+        </h2>
+        {% if one_job %}{% with group=section.groups.0 %}{% if group.bulk_url %}
+        <a href="{{ group.bulk_url }}" hx-get="{{ group.bulk_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="{{ group.bulk_title }}" data-popup-accent class="btn-secondary btn-xs shrink-0" data-testid="record-for-all">Record for all</a>
+        {% endif %}{% endwith %}{% endif %}
+    </div>
+    {% for group in section.groups %}
+    <section data-testid="action-group"{% if not forloop.first %} class="border-t border-light-sage"{% endif %}>
+        {% if not one_job %}
+        <div class="due-job" data-testid="due-job">
+            <h3 class="min-w-0 flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span class="font-semibold text-charcoal">{{ group.type }}{% if group.detail %} · {{ group.detail }}{% endif %}</span>
+                <span class="text-charcoal-light font-normal whitespace-nowrap" data-testid="group-count">{{ group.horse_count }} horse{{ group.horse_count|pluralize }}</span>
+            </h3>
+            {% if group.bulk_url %}
+            <a href="{{ group.bulk_url }}" hx-get="{{ group.bulk_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="{{ group.bulk_title }}" data-popup-accent class="btn-secondary btn-xs shrink-0" data-testid="record-for-all">Record for all</a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% for line in group.lines %}
+        {% if line.short %}
+        <div class="due-line" data-testid="due-line">
+            <div class="due-line-row">
+                <span class="due-line-when{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
+                <span class="due-line-date">{{ line.due_date|date:"j M Y" }}</span>
+                <span class="due-line-buttons">{% include 'health/partials/_due_horses.html' %}</span>
+                <span class="due-line-count">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
+            </div>
+        </div>
+        {% else %}
+        <details class="due-line" data-testid="due-line">
+            <summary class="due-line-row">
+                <svg class="due-line-chev" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                <span class="due-line-when{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
+                <span class="due-line-date">{{ line.due_date|date:"j M Y" }}</span>
+                <span class="due-line-names">{{ line.preview }} and {{ line.more }} more</span>
+                <span class="due-line-count">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
+            </summary>
+            <div class="due-line-horses">
+                {% include 'health/partials/_due_horses.html' %}
+                {% if line.bulk_url %}
+                <a href="{{ line.bulk_url }}" hx-get="{{ line.bulk_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+                   data-popup-title="{{ line.bulk_title }}" data-popup-accent class="due-record-line" data-testid="record-line">Record these {{ line.horse_count }}</a>
+                {% endif %}
+            </div>
+        </details>
+        {% endif %}
+        {% endfor %}
+    </section>
+    {% endfor %}
+    {% if section.can_record %}<p class="border-t border-light-sage px-4 py-2 text-xs text-sage">Select a horse to record it.</p>{% endif %}
+</div>

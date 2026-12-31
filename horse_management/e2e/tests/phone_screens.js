@@ -66,6 +66,25 @@ async function run(kind) {
   await page.waitForURL(/type=egg_counts/);
   await page.locator('.page-header .btn-primary', { hasText: 'Add Egg Count' }).waitFor();
   check(t('the switch opens the egg counts and the Worming tab stays marked'), (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Worming', page.url());
+  // The due lists: one line for each due date, which opens to its horses.
+  await page.goto(`${BASE}/health/farrier/`);
+  const line = page.locator('details.due-line:not([open])').first();
+  check(t('a due line with many horses starts closed, with its count'), /\d+ horses/.test(await line.innerText()), await line.innerText());
+  await page.locator('#main-content').screenshot({ path: `${OUT}/screens-${kind}-due-closed.png` });
+  await page.locator('details.due-line:not([open]) > summary').first().click();
+  const horseButton = page.locator('.due-line[open] .due-horse:visible').first();
+  const [button] = await places(horseButton);
+  check(t('an open due line shows its horses as buttons'), kind !== 'phone' || button.bottom - button.top >= 44, JSON.stringify(button));
+  check(t('the page with an open due line is not wider than the screen'), await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.screenshot({ path: `${OUT}/screens-${kind}-due-open.png` });
+  await page.goto(`${BASE}/health/`);
+  await page.locator('#overdue').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/screens-${kind}-due-overview.png`, fullPage: true });
+  await page.goto(`${BASE}/health/farrier/`);
+  await page.locator('details.due-line:not([open]) > summary').first().click();
+  await horseButton.click();
+  await page.waitForSelector('#popup-body form');
+  check(t('a horse in a due line opens its farrier form'), (await page.locator('body').innerText()).includes(`Record farrier visit for ${button.name}`), button.name);
   // A filter changes the list and keeps the tab.
   await page.goto(`${BASE}/health/?type=vaccinations`);
   if (kind === 'phone') await page.locator('.filter-toggle').click();

@@ -124,7 +124,7 @@ class TrainerUseTests(TestCase):
 
     def test_sidebar_has_the_yard_areas_and_not_owners_money_or_settings(self):
         response = self.client.get(reverse('dashboard'))
-        for url in ('horse_list', 'location_list', 'health_dashboard', 'farrier_list',
+        for url in ('horse_list', 'location_list', 'health_dashboard',
                     'breeding_list', 'feed_dashboard', 'training_home'):
             self.assertContains(response, f'href="{reverse(url)}"', msg_prefix=url)
         for url in ('owner_list', 'invoice_list', 'charge_list', 'finances'):

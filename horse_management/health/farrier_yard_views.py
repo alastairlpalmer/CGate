@@ -246,12 +246,18 @@ def farrier_hub(request):
         if has_feature_access(request.user, 'charges', LEVEL_VIEW):
             return redirect('provider_visit_list')
         return deny(request)
-    from core.dashboard.attention import farrier_due
+    from core.dashboard.attention import due_section, farrier_due
 
     today = timezone.localdate()
     context = farrier_records_context(request, today)
+    due = farrier_due(request.user, today=today)
+    can_record = has_feature_access(request.user, 'health', LEVEL_FULL)
     context.update({
-        'farrier_due': farrier_due(request.user, today=today),
+        'due_sections': [section for section in (
+            due_section('overdue', 'Overdue', [e for e in due if e['overdue']], can_record=can_record, overdue=True),
+            due_section('coming-up', 'Due in the next 14 days', [e for e in due if not e['overdue']],
+                        can_record=can_record),
+        ) if section['count']],
         'hub_tab': 'records',
         'records_url': reverse('farrier_list'),
         'pagination_url': reverse('farrier_list'),

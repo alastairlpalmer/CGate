@@ -163,12 +163,15 @@ def _overview_context(user, today):
         sources={'health'}, kinds={'vet', 'vaccination'},
     )
     figures = _overview_figures(action_required, coming_up, farrier, condition_rows)
+    can_record = has_feature_access(user, 'health', LEVEL_FULL)
     return {
         'action_required': action_required,
-        # The same entries, under one heading for each job.
-        'action_groups': attention.group_health_entries(
-            action_required, can_record=has_feature_access(user, 'health', LEVEL_FULL),
-        ),
+        # The same entries: one line for each job and due date.
+        'due_sections': [section for section in (
+            attention.due_section('overdue', 'Overdue', action_required, can_record=can_record, overdue=True),
+            attention.due_section('coming-up', f'Due in the next {OVERVIEW_LIST_DAYS} days', coming_up,
+                                  can_record=can_record),
+        ) if section['count']],
         'coming_up': coming_up,
         'active_conditions': conditions[:OVERVIEW_CONDITIONS],
         'worming_horses': len({item.horse.pk for item in worming}),

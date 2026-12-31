@@ -1443,8 +1443,12 @@ def health_lists(user, *, today=None, items=None):
 
 # The bulk form (health.views.bulk_health_form) that records one kind of
 # entry for many horses in one step.
-BULK_ACTION_FOR_TYPE = {'Vaccination': 'vaccination', 'Vet Follow-up': 'vet_visit'}
-BULK_TITLE_FOR_TYPE = {'Vaccination': 'Record Vaccination', 'Vet Follow-up': 'Record Vet Visit'}
+BULK_ACTION_FOR_TYPE = {'Vaccination': 'vaccination', 'Vet Follow-up': 'vet_visit', 'Farrier visit': 'farrier'}
+BULK_TITLE_FOR_TYPE = {'Vaccination': 'Record Vaccination', 'Vet Follow-up': 'Record Vet Visit',
+                       'Farrier visit': 'Record Farrier Visit'}
+# A line of the due lists with this many horses or fewer shows a button for
+# each. A longer line is closed, and names this many.
+DUE_LINE_NAMES = 3
 
 
 def group_health_entries(entries, *, can_record):
@@ -1459,40 +1463,94 @@ def group_health_entries(entries, *, can_record):
 
     ``can_record``: the role may record health (Health: full).
     """
-    from urllib.parse import urlencode
-
-    from django.urls import reverse
-
     groups = {}
     for entry in entries:
         key = (entry['type'], entry['detail'])
         groups.setdefault(key, []).append(entry)
     result = []
     for (kind, detail), items in groups.items():
-        horse_ids = list(dict.fromkeys(item['horse'].pk for item in items))
-        action = BULK_ACTION_FOR_TYPE.get(kind)
-        bulk_url = ''
-        if can_record and action and len(horse_ids) > 1:
-            query = urlencode([('action_type', action)] + [('horse_ids', pk) for pk in horse_ids])
-            bulk_url = f"{reverse('bulk_health_form')}?{query}"
+        horse_ids = _horse_ids(items)
         result.append({
             'type': kind,
             'detail': '' if detail == '-' else detail,
             'items': items,
             'horse_count': len(horse_ids),
-            'bulk_url': bulk_url,
-            'bulk_title': f"{BULK_TITLE_FOR_TYPE.get(kind, 'Record')} ({len(horse_ids)} horses)",
+            'bulk_url': _bulk_url(kind, horse_ids) if can_record else '',
+            'bulk_title': _bulk_title(kind, horse_ids),
         })
     return result
 
 
-def farrier_due(user, *, today=None):
-    """The Farrier page's "Due" box: overdue and due in the next 14 days.
+def _horse_ids(entries):
+    return list(dict.fromkeys(entry['horse'].pk for entry in entries))
 
-    The same collector as the dashboard, so the two never disagree. Each
-    entry is ``(item, url)``: the "Record farrier visit" link for someone
-    with Health: full, else the horse's page.
+
+def _bulk_url(kind, horse_ids):
+    """The bulk form with these horses, or '' for one horse or no such form."""
+    from urllib.parse import urlencode
+
+    from django.urls import reverse
+
+    action = BULK_ACTION_FOR_TYPE.get(kind)
+    if not action or len(horse_ids) < 2:
+        return ''
+    query = urlencode([('action_type', action)] + [('horse_ids', pk) for pk in horse_ids])
+    return f"{reverse('bulk_health_form')}?{query}"
+
+
+def _bulk_title(kind, horse_ids):
+    return f"{BULK_TITLE_FOR_TYPE.get(kind, 'Record')} ({len(horse_ids)} horses)"
+
+
+def due_section(key, title, entries, *, can_record, overdue=False):
+    """One card of the due lists on the Health page (health/partials/_due_card.html).
+
+    A list with a row for each horse said the same job, the same date and
+    "35 days overdue" again and again. So each job has one line for each
+    due date, with the names of its horses. A vet follow-up has its own
+    reason for each horse: all follow-ups are one job, and the reason is
+    beside the name.
+    """
+    vet, other = [], []
+    for entry in entries:
+        (vet if entry['type'] == 'Vet Follow-up' else other).append(entry)
+    groups = group_health_entries(other, can_record=can_record)
+    if vet:
+        # No "Record for all": one form cannot hold a different reason for each.
+        groups.append({'type': 'Vet follow-up', 'detail': '', 'items': vet,
+                       'horse_count': len(_horse_ids(vet)), 'bulk_url': '', 'bulk_title': ''})
+        groups.sort(key=lambda group: group['items'][0]['due_date'])
+    for group in groups:
+        dates = {}
+        for entry in group['items']:
+            dates.setdefault(entry['due_date'], []).append(entry)
+        group['lines'] = []
+        for due_date, items in sorted(dates.items()):
+            items.sort(key=lambda entry: entry['horse'].name.lower())
+            horse_ids = _horse_ids(items)
+            group['lines'].append({
+                'due_date': due_date, 'items': items, 'horse_count': len(horse_ids), 'short': len(items) <= DUE_LINE_NAMES,
+                'preview': ', '.join(entry['horse'].name for entry in items[:DUE_LINE_NAMES]),
+                'more': len(items) - DUE_LINE_NAMES,
+                # With one date, the button of the job says the same.
+                'bulk_url': _bulk_url(group['type'], horse_ids) if group['bulk_url'] and len(dates) > 1 else '',
+                'bulk_title': _bulk_title(group['type'], horse_ids),
+            })
+    return {'key': key, 'title': title, 'count': len(entries), 'groups': groups,
+            'overdue': overdue, 'can_record': can_record}
+
+
+def farrier_due(user, *, today=None):
+    """The horses that the farrier is due for: overdue and the next 14 days.
+
+    The same collector as the dashboard, so the two never disagree. The
+    entries have the shape of ``health_lists``. The address is the "Record
+    farrier visit" form for someone with Health: full, else the horse's page.
     """
     today = today or timezone.localdate()
     items = collect(user, today=today, horizon_days=14, kinds={'farrier'})
-    return [(item, item.actions[0].url if item.actions else item.url) for item in items]
+    return [{
+        'horse': item.horse, 'type': 'Farrier visit', 'detail': '-', 'due_date': item.due_date,
+        'url': item.actions[0].url if item.actions else item.url,
+        'action_label': 'Record farrier visit', 'overdue': item.severity == 'overdue',
+    } for item in items]

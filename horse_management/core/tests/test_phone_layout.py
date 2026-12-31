@@ -338,8 +338,8 @@ class GroupedActionsTests(TestCase):
         self.client.force_login(make_admin('boss'))
         groups = self.groups(self.overview())
         self.assertEqual(len(groups), 2)
-        flu = next(g for g in groups if 'Flu' in g.split('</th>')[0])
-        heading = flu.split('</th>')[0]
+        flu = next(g for g in groups if 'Flu' in g.split('</h3>')[0])
+        heading = flu.split('data-testid="due-line"')[0]
         self.assertIn('data-testid="group-count">3 horses<', heading)
         self.assertIn('data-testid="record-for-all"', heading)
         for horse in self.horses:
@@ -347,8 +347,8 @@ class GroupedActionsTests(TestCase):
             self.assertIn(horse.name, flu)
         self.assertIn('data-popup-title="Record Vaccination (3 horses)"', heading)
         # A job for one horse has only that horse's own button.
-        tetanus = next(g for g in groups if 'Tetanus' in g.split('</th>')[0])
-        self.assertNotIn('data-testid="record-for-all"', tetanus.split('</th>')[0])
+        tetanus = next(g for g in groups if 'Tetanus' in g.split('</h3>')[0])
+        self.assertNotIn('data-testid="record-for-all"', tetanus)
 
     def test_the_address_opens_the_bulk_form_with_those_horses(self):
         from core.dashboard import attention
@@ -408,15 +408,6 @@ class CompactRowTests(TestCase):
         self.assertIn('.data-table-compact tbody td[data-slot="hide"]', self.css)
         # A tick box in a row is a 44px target.
         self.assertIn('.check-hit { display: grid; place-items: center; width: 2.75rem; height: 2.75rem;', self.css)
-
-    def test_health_uses_the_short_row(self):
-        body = self.body('health_dashboard')
-        self.assertIn('class="data-table data-table-compact"', body)
-        row = body.split('data-testid="action-group"', 1)[1].split('</tbody>', 1)[0]
-        self.assertIn('data-slot="name"', row)
-        self.assertIn('data-slot="action"', row)
-        # The button says "Record" on a phone and its full name on a computer.
-        self.assertIn('<span class="sm:hidden">Record</span>', row)
 
     def test_the_vaccination_list_says_the_status_in_words(self):
         body = self.client.get(health_tab_url('vaccinations')).content.decode()

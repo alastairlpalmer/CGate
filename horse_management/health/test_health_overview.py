@@ -135,6 +135,38 @@ class HealthOverviewTests(DashboardDataTestCase):
         # The count itself is on the egg count list, not here.
         self.assertNotContains(response, '650 EPG')
 
+    def test_horses_due_on_one_date_are_one_line(self):
+        third = self.horse('Aster')
+        self.vaccination(self.bella, due=-5)
+        self.vaccination(self.otis, due=-5)
+        self.vaccination(third, due=-9)
+        section = self.page().context['due_sections'][0]
+        self.assertEqual((section['key'], section['count'], len(section['groups'])), ('overdue', 3, 1))
+        lines = section['groups'][0]['lines']
+        # The most overdue date first; the names of a date in order.
+        self.assertEqual([[e['horse'].name for e in line['items']] for line in lines],
+                         [['Aster'], [self.bella.name, self.otis.name]])
+        self.assertEqual(lines[0]['bulk_url'], '')
+        self.assertIn('horse_ids=', lines[1]['bulk_url'])
+
+    def test_a_line_with_many_horses_starts_closed_with_the_first_names(self):
+        for number in range(8):
+            self.vaccination(self.horse(f'Colt {number}'), due=-5)
+        response = self.page()
+        line = response.context['due_sections'][0]['groups'][0]['lines'][0]
+        self.assertFalse(line['short'])
+        self.assertContains(response, 'Colt 0, Colt 1, Colt 2 and 5 more')
+
+    def test_vet_follow_ups_are_one_job_with_the_reason_of_each(self):
+        for horse, reason in ((self.bella, 'Scope'), (self.otis, 'Stitches out')):
+            VetVisit.objects.create(horse=horse, date=self.today - timedelta(days=30), reason=reason,
+                                    follow_up_date=self.today - timedelta(days=2))
+        response = self.page()
+        groups = response.context['due_sections'][0]['groups']
+        self.assertEqual([(g['type'], g['horse_count'], g['bulk_url']) for g in groups], [('Vet follow-up', 2, '')])
+        self.assertContains(response, 'Scope')
+        self.assertContains(response, 'Stitches out')
+
     def test_with_no_worming_due_there_is_no_line(self):
         self.assertNotContains(self.page(), 'data-testid="worming-due"')
 
@@ -145,6 +177,8 @@ class HealthOverviewTests(DashboardDataTestCase):
         response = self.page()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.figures(response)['overdue']['value'], 1)
+        # A name opens the horse, not a form that the role cannot open.
+        self.assertContains(response, f'<a href="{reverse("horse_detail", args=[self.bella.pk])}" class="due-horse">')
         # No Record for all: the role cannot record health work.
         self.assertNotContains(response, 'data-testid="record-for-all"')
 

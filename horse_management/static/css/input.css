@@ -1190,8 +1190,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    on a phone: the group heading or the page says it already). The labelled
    card of .data-table-cards is right for a record with six facts; for a
    list of horses it made 27 items 9.8 screens long. */
-.data-table .group-row th { @apply bg-sand-50 text-left text-sm font-normal normal-case tracking-normal px-4 py-2 border-b border-light-sage; }
-.data-table .group-row-inner { @apply flex items-center justify-between gap-3; }
 @media (max-width: 639px) {
     .data-table-compact, .data-table-compact tbody { display: block; width: 100%; }
     .data-table-compact thead { display: none; }
@@ -1216,8 +1214,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-compact tbody td[data-slot="meta"] > div { display: inline; }
     .data-table-compact tbody td[data-slot="meta"] p { display: none; }
     .data-table-compact tbody td[data-slot="action"] { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); }
-    .data-table-compact tbody tr.group-row { min-height: 0; padding: 0; }
-    .data-table-compact tbody tr.group-row th { display: block; }
 }
 
 /* Inline-link tap target: on touch layouts, pad the link's hit box out to
@@ -1258,6 +1254,30 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
         sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:border-transparent sm:bg-transparent sm:px-4 sm:py-2.5 sm:text-sage sm:hover:border-sage/30 sm:hover:text-charcoal; }
     .hub-tab.is-active { @apply border-forest text-forest sm:hover:border-forest sm:hover:text-forest; }
     @media (width < 40rem) { .hub-tab { --chosen-edge: 1px; } .hub-tab.is-active { @apply chosen; } }
+}
+
+/* The due lists of the Health page (health/partials/_due_card.html): one
+   line for each due date. A long line is closed and names the first horses;
+   open, each horse is a button. */
+@layer components {
+    .due-job { @apply flex items-center justify-between gap-3 bg-sand-50 px-4 py-2 min-h-[44px]; }
+    .due-line { @apply border-t border-light-sage; }
+    .due-line-row { @apply flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 py-2 min-h-[44px] text-sm; }
+    div.due-line-row { @apply pl-10; }
+    .due-line > summary { @apply cursor-pointer list-none hover:bg-hover-tint; }
+    .due-line > summary::-webkit-details-marker { display: none; }
+    .due-line-chev { @apply w-3.5 h-3.5 shrink-0 text-sage transition-transform duration-100; }
+    .due-line[open] > summary .due-line-chev { rotate: 90deg; }
+    .due-line-when { @apply font-semibold whitespace-nowrap; }
+    .due-line-date { @apply text-xs text-sage whitespace-nowrap; }
+    .due-line-count { @apply ml-auto text-charcoal-light whitespace-nowrap; }
+    /* On a phone the names are a second line, under the date. */
+    .due-line-names { @apply order-last w-full min-w-0 truncate pl-6 text-charcoal-light sm:order-none sm:w-auto sm:flex-1 sm:pl-2; }
+    .due-line[open] .due-line-names { display: none; }
+    .due-line-buttons { @apply order-last flex w-full min-w-0 flex-wrap gap-2 py-1 sm:order-none sm:w-auto sm:flex-1 sm:py-0 sm:pl-2; }
+    .due-line-horses { @apply flex flex-wrap items-center gap-2 px-4 pb-3 sm:pl-10; }
+    .due-horse { @apply inline-flex items-center gap-1.5 rounded-full border border-light-sage bg-white px-3 py-1 min-h-[44px] sm:min-h-0 text-sm font-medium text-charcoal no-underline hover:bg-hover-tint; }
+    .due-record-line { @apply inline-flex items-center px-2 min-h-[44px] sm:min-h-0 text-sm font-medium text-forest underline; }
 }
 
 /* Scrollable tab strips: fade the right edge on phones so it's obvious
