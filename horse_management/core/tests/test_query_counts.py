@@ -15,7 +15,15 @@ from django.urls import reverse
 from django.utils import timezone
 
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
-from health.models import BreedingRecord, FarrierVisit, Vaccination, VaccinationType
+from health.models import (
+    BreedingRecord,
+    FarrierVisit,
+    Vaccination,
+    VaccinationType,
+    VetVisit,
+    WormEggCount,
+    WormingTreatment,
+)
 from health.views import health_tab_url
 
 User = get_user_model()
@@ -130,6 +138,45 @@ class QueryCountTestCase(TestCase):
                     self.assertEqual(row.last_placements, [last])
                     for horse in response.context['horses']:
                         self.assertEqual(len(horse.last_placements), 1)
+
+    def test_horse_page_reads_what_is_due_for_that_horse_only(self):
+        # The page built the due list of the whole yard, to show one horse.
+        from core.views.horses import _health_flags
+
+        today = timezone.localdate()
+        horses = list(Horse.objects.order_by('pk'))
+        for number, horse in enumerate(horses):
+            VetVisit.objects.create(
+                horse=horse, date=today - timedelta(days=30), reason='Lame',
+                follow_up_date=today - timedelta(days=number))
+            WormingTreatment.objects.create(
+                horse=horse, date=today - timedelta(days=95), product_name='Wormer',
+                next_due_date=today - timedelta(days=4))
+            if number % 2:
+                WormEggCount.objects.create(horse=horse, date=today - timedelta(days=10), count=400)
+            if number % 4 == 3:
+                WormingTreatment.objects.create(
+                    horse=horse, date=today - timedelta(days=5), product_name='Wormer',
+                    next_due_date=today + timedelta(days=80))
+
+        whole_yard = _health_flags(self.user)
+        self.assertEqual(len(whole_yard), len(horses))
+        for horse in horses:
+            with self.subTest(horse=horse.name):
+                with CaptureQueriesContext(connection) as ctx:
+                    flags = _health_flags(self.user, horse_id=horse.pk)
+                self.assertEqual(flags, {horse.pk: whole_yard[horse.pk]})
+                reads = [q['sql'] for q in ctx.captured_queries if 'FROM "health_' in q['sql']]
+                self.assertGreaterEqual(len(reads), 4)
+                for sql in reads:
+                    self.assertIn(f'"horse_id" = {horse.pk} ', sql)
+
+        url = reverse('horse_detail', args=[horses[1].pk])
+        self.client.get(url)  # makes the pedigree record
+        with CaptureQueriesContext(connection) as ctx:
+            response = self.client.get(url)
+        self.assertEqual(response.context['due_flag']['text'], whole_yard[horses[1].pk]['text'])
+        self.assertLessEqual(len(ctx.captured_queries), 52)  # measured 49
 
     def test_dashboard_query_count(self):
         # Measured 17 after the chart queries moved to the Finances page,
