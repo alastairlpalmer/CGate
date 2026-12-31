@@ -98,6 +98,39 @@ class QueryCountTestCase(TestCase):
         # Add menu's "Import from Yardman", core/switching.py). One query.
         self.assertMaxQueries(reverse('horse_list'), 18)
 
+    def test_horse_search_reads_only_the_last_stay(self):
+        # The search read every stay that each matching horse ever had, each
+        # one with the drawn outline of its field: 3,049 rows to print 60
+        # on a yard of 300 horses.
+        today = timezone.localdate()
+        Location.objects.update(boundary={'type': 'Polygon', 'coordinates': [[[0, 0], [0, 1], [1, 1], [0, 0]]]})
+        departed = Horse.objects.get(name='Horse 3')
+        departed.placements.update(end_date=today - timedelta(days=50))
+        Horse.objects.filter(pk=departed.pk).update(is_active=False)
+        last = departed.placements.get()
+        for horse in Horse.objects.all():
+            stay = horse.placements.get()
+            for months in range(4, 10):
+                Placement.objects.create(
+                    horse=horse, owner=stay.owner, location=stay.location, rate_type=stay.rate_type,
+                    start_date=today - timedelta(days=30 * months + 20),
+                    end_date=today - timedelta(days=30 * months),
+                )
+        for query in ('?search=Horse', '?status=departed', ''):
+            with self.subTest(query=query):
+                with CaptureQueriesContext(connection) as ctx:
+                    response = self.client.get(reverse('horse_list') + query)
+                self.assertFalse(
+                    [q['sql'] for q in ctx.captured_queries if '"core_location"."boundary"' in q['sql']])
+                # A deferred column that a row reads is one query for each row.
+                # Measured 19 for the search (the exact and the fuzzy match).
+                self.assertLessEqual(len(ctx.captured_queries), 22)
+                if query:
+                    row = next(h for h in response.context['horses'] if h.pk == departed.pk)
+                    self.assertEqual(row.last_placements, [last])
+                    for horse in response.context['horses']:
+                        self.assertEqual(len(horse.last_placements), 1)
+
     def test_dashboard_query_count(self):
         # Measured 17 after the chart queries moved to the Finances page,
         # +1 for the per-request session write (SESSION_SAVE_EVERY_REQUEST,
