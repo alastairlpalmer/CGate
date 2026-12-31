@@ -258,10 +258,21 @@ def app_settings(request):
         })
 
     if has_feature_access(request.user, 'xero', 'full'):
+        from ..models import BillingBusiness, BusinessSettings
         from xero_integration.models import XeroConnection
         from xero_integration.credits import can_read_payments
-        ctx['xero_connection'] = conn = XeroConnection.get_connection()
-        ctx['xero_reconnect'] = conn.is_connected and not can_read_payments(conn)
+        # The main business's Xero account, then each other business's.
+        ctx['xero_accounts'] = []
+        for business in [None, *BillingBusiness.objects.all()]:
+            conn = XeroConnection.for_business(business)
+            ctx['xero_accounts'].append({
+                'business': business,
+                'name': (business or BusinessSettings.get_settings()).business_name,
+                'connection': conn,
+                'reconnect': conn.is_connected and not can_read_payments(conn),
+            })
+        if settings.XERO_PAYROLL_ENABLED and len(ctx['xero_accounts']) > 1:
+            ctx['xero_payroll_choice'] = XeroConnection.for_payroll().pk
 
     if has_feature_access(request.user, 'users', 'full'):
         from ..models import Role

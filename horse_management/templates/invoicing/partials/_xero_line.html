@@ -1,5 +1,6 @@
 {% comment %}Where the invoice is in Xero, in words: "Draft in Xero" beside
 "Sent to owner", so that one is not read as the other.{% endcomment %}
+{% if invoice.business %}<span class="block mt-1 text-xs text-sage">{{ invoice.business }}</span>{% endif %}
 {% if invoice.xero_sync.xero_label %}
 <span class="block mt-1 text-xs font-medium text-info-blue whitespace-nowrap split-wrap"{% if invoice.xero_sync.last_status_check_at %} title="Checked {{ invoice.xero_sync.last_status_check_at|date:"j M Y, H:i" }}"{% endif %}>{{ invoice.xero_sync.xero_label }}</span>
 {% endif %}

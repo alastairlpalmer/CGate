@@ -7,6 +7,8 @@ The rules:
 * A sent invoice is not changed by itself, because the client has it
   already. Staff can select "Use credit" on it.
 * When an invoice is cancelled or a draft is deleted, its credit goes back.
+* Credit is used only on invoices of the business that has the money
+  (``business``, core.BillingBusiness).
 * Xero decides for credit that is in Xero. When Xero allocates it to an
   invoice, the same use shows here once (``match_allocation``).
 
@@ -56,13 +58,20 @@ def with_available(queryset=None):
     ))
 
 
-def open_credits(owner):
-    return with_available(owner.client_credits.all()).filter(available__gt=0).order_by('date', 'pk')
+ALL = object()
 
 
-def balance(owner) -> Decimal:
+def open_credits(owner, business=ALL):
+    """``business``: only this business's (None: the main one)."""
+    credits = owner.client_credits.all()
+    if business is not ALL:
+        credits = credits.filter(business=business)
+    return with_available(credits).filter(available__gt=0).order_by('date', 'pk')
+
+
+def balance(owner, business=ALL) -> Decimal:
     """What the client has in credit now."""
-    return sum((c.available for c in open_credits(owner)), ZERO)
+    return sum((c.available for c in open_credits(owner, business)), ZERO)
 
 
 def balances() -> dict:
@@ -90,7 +99,7 @@ def use_on(invoice, *, automatic=False, only=None) -> Decimal:
     locked = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if locked.status not in OPEN or (locked.status == Invoice.Status.DRAFT and locked.is_send_queued):
         return ZERO
-    credits = open_credits(owner)
+    credits = open_credits(owner, locked.business)
     if only is not None:
         credits = credits.filter(pk=only.pk)
     if automatic:
@@ -177,7 +186,7 @@ def bring_back(credit) -> None:
 @transaction.atomic
 def add_by_hand(owner, form) -> ClientCredit:
     credit = form.save(commit=False)
-    credit.owner = owner
+    credit.owner, credit.business = owner, owner.business
     credit.remaining = credit.amount
     credit.save()
     use_on_drafts(owner)

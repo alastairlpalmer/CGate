@@ -61,7 +61,7 @@ and the pane another.
             <p class="mt-1.5 text-xs text-error-red">{{ invoice.send_error }}</p>
             {% endif %}
             <p class="mt-2 text-sm text-sage">
-                <span class="text-charcoal-light font-medium">{{ invoice.owner.name }}</span>{% if invoice.horse %} · {{ invoice.horse.name }}{% endif %} · {% if invoice.period_start.year == invoice.period_end.year %}{{ invoice.period_start|date:"j M" }}{% else %}{{ invoice.period_start|date:"j M Y" }}{% endif %} – {{ invoice.period_end|date:"j M Y" }}
+                {% if invoice.business %}From {{ invoice.business }} · {% endif %}<span class="text-charcoal-light font-medium">{{ invoice.owner.name }}</span>{% if invoice.horse %} · {{ invoice.horse.name }}{% endif %} · {% if invoice.period_start.year == invoice.period_end.year %}{{ invoice.period_start|date:"j M" }}{% else %}{{ invoice.period_start|date:"j M Y" }}{% endif %} – {{ invoice.period_end|date:"j M Y" }}
             </p>
         </div>
 

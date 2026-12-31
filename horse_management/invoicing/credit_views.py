@@ -27,7 +27,7 @@ def card(owner) -> dict:
 
     from xero_integration.found import named_invoices
 
-    conn = XeroConnection.objects.first()  # the yard's row, if any
+    connected = XeroConnection.connected()
     credits = list(client_credit.with_available(owner.client_credits.all()).order_by('-date', '-pk'))
     uses = {}
     for use in Payment.objects.filter(credit__in=credits).select_related('invoice').order_by('date', 'pk'):
@@ -41,16 +41,16 @@ def card(owner) -> dict:
         unpaid = [i for i in owner.invoices.filter(status__in=client_credit.OPEN).order_by('period_start', 'pk')
                   if i.balance_due > 0]
         for credit in to_check:
-            credit.suggested = {i.pk for i in named_invoices(credit.notes, owner)}
+            credit.suggested = {i.pk for i in named_invoices(credit.notes, owner, credit.business)}
+            credit.unpaid = [i for i in unpaid if i.business_id == credit.business_id]
     return {
         'credits': credits,
         'total': sum((c.left for c in credits), client_credit.ZERO),
         'to_check': to_check,
-        'unpaid': unpaid,
         'set_aside': owner.client_credits.filter(
             source=ClientCredit.Source.INVOICE, voided_by__isnull=False),
-        'xero': bool(conn and conn.is_connected),
-        'reconnect': bool(conn and conn.is_connected and not can_read_payments(conn)),
+        'xero': bool(connected),
+        'reconnect': next((c for c in connected if not can_read_payments(c)), None),
     }
 
 
@@ -103,7 +103,7 @@ def credit_settle(request, pk):
         messages.success(request, f'{amount} kept as credit for {name}. It comes off their drafts and next invoice.')
     elif action == 'match':
         ids = [i for i in request.POST.getlist('invoices') if i.isdigit()]
-        invoices = list(credit.owner.invoices.filter(pk__in=ids).order_by('period_start', 'pk'))
+        invoices = list(credit.owner.invoices.filter(pk__in=ids, business=credit.business).order_by('period_start', 'pk'))
         if not invoices:
             messages.error(request, 'Select the invoice that this payment is for.')
             return _back(credit.owner_id)
@@ -129,15 +129,15 @@ def credit_bring_back(request, pk):
 def credit_refresh(request, owner_pk):
     """Read this client's credit and payments from Xero now."""
     from xero_integration.client import XeroAPIError
-    from xero_integration.credits import sync_client_credits
+    from xero_integration.credits import sync_owner_credits
     from xero_integration.models import XeroConnection
 
     owner = get_object_or_404(Owner, pk=owner_pk)
-    if not XeroConnection.get_connection().is_connected:
+    if not XeroConnection.connected():
         messages.error(request, 'Xero is not connected. Connect it in Settings first.')
         return _back(owner.pk)
     try:
-        result = sync_client_credits(owner=owner)
+        result = sync_owner_credits(owner)
     except XeroAPIError as exc:
         logger.warning('Client credit refresh failed for owner %s: %s', owner.pk, exc)
         messages.error(request, 'Could not read from Xero. Try again in a minute.')

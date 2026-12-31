@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Edit {{ object }}{% else %}Add a business{% endif %} - EquiTab{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-4 settings-page">
+    {% include 'includes/settings_back.html' %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{% if object %}Edit {{ object }}{% else %}Add a business{% endif %}</h1>
+            <p class="page-subtitle">For invoices from a second business, with its own Xero account.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <form method="post" data-testid="business-form">
+            {% csrf_token %}
+            <fieldset class="px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Printed on its invoices</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.business_name span="2" %}
+                    {% include "includes/form_field.html" with field=form.address span="2" %}
+                    {% include "includes/form_field.html" with field=form.phone %}
+                    {% include "includes/form_field.html" with field=form.email %}
+                    {% include "includes/form_field.html" with field=form.website span="2" %}
+                    {% include "includes/form_field.html" with field=form.bank_details help=form.bank_details.help_text span="2" %}
+                    {% include "includes/form_field.html" with field=form.card_payment_url help=form.card_payment_url.help_text span="2" %}
+                    {% include "includes/form_field.html" with field=form.vat_registration help=form.vat_registration.help_text %}
+                    {% include "includes/form_field.html" with field=form.vat_rate help=form.vat_rate.help_text %}
+                </div>
+            </fieldset>
+            <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">
+                <legend class="text-sm font-semibold text-charcoal mb-2">Invoice numbers and Xero</legend>
+                <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+                    {% include "includes/form_field.html" with field=form.invoice_prefix help=form.invoice_prefix.help_text %}
+                    {% if form.next_invoice_number %}{% include "includes/form_field.html" with field=form.next_invoice_number help=form.next_invoice_number.help_text %}{% endif %}
+                    {% include "includes/form_field.html" with field=form.sales_account_code help=form.sales_account_code.help_text %}
+                </div>
+            </fieldset>
+            <footer class="form-footer">
+                <a href="{% url 'app_settings' %}#set-integrations" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">{% if object %}Save changes{% else %}Add business{% endif %}</button>
+            </footer>
+        </form>
+    </div>
+
+    {% if can_remove %}
+    <form method="post" action="{% url 'business_remove' object.pk %}" hx-confirm="Remove {{ object }}?">
+        {% csrf_token %}
+        <button type="submit" class="settings-action-danger">Remove this business</button>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

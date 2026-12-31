@@ -206,7 +206,12 @@ def _parse_address_lines(address_text):
     return lines[:4]
 
 
-def invoice_to_xero_rows(invoice, account_code='200'):
+def sales_account_code(invoice):
+    """The Xero account that the invoice's sales go to."""
+    return invoice.business.sales_account_code if invoice.business else '200'
+
+
+def invoice_to_xero_rows(invoice, account_code=None):
     """Convert an invoice to Xero-compatible CSV rows.
 
     Returns a list of dicts, one per line item. Contact/invoice metadata
@@ -217,6 +222,7 @@ def invoice_to_xero_rows(invoice, account_code='200'):
     # Line totals are net; Xero applies the VAT itself. A rate with no Xero
     # code raises UnsupportedVatRateError rather than exporting a wrong one.
     tax_type = xero_tax_type(invoice)
+    account_code = account_code or sales_account_code(invoice)
 
     address_lines = _parse_address_lines(invoice.owner.address)
 

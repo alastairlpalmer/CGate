@@ -638,7 +638,7 @@ class InvoiceService:
 
         from .credit import balance as credit_balance
 
-        vat_rate = BusinessSettings.get_settings().vat_rate
+        vat_rate = owner.issuing_business.vat_rate
         vat_amount = (subtotal * vat_rate / Decimal('100')).quantize(Decimal('0.01'))
 
         return {
@@ -650,7 +650,7 @@ class InvoiceService:
             'vat_rate': vat_rate,
             'vat_amount': vat_amount,
             'total': subtotal + vat_amount,
-            'credit': min(credit_balance(owner), subtotal + vat_amount),
+            'credit': min(credit_balance(owner, owner.business), subtotal + vat_amount),
         }
 
     @classmethod
@@ -758,18 +758,20 @@ class InvoiceService:
                        livery_charges, extra_charges, horse=None):
         """Write one invoice from charges already priced and checked."""
         settings = BusinessSettings.get_settings()
+        business = owner.issuing_business
 
         # Create the invoice (VAT rate snapshotted so later settings changes
         # don't rewrite this invoice's totals)
         invoice = Invoice.objects.create(
             owner=owner,
-            invoice_number=settings.get_next_invoice_number(),
+            business=owner.business,
+            invoice_number=business.get_next_invoice_number(),
             period_start=period_start,
             period_end=period_end,
             payment_terms_days=settings.default_payment_terms,
             due_date=period_end + timedelta(days=settings.default_payment_terms),
             notes=notes,
-            vat_rate=settings.vat_rate,
+            vat_rate=business.vat_rate,
             customer_reference=owner.invoice_reference,
             horse=horse,
         )
@@ -1238,10 +1240,12 @@ class StatementService:
             owner.invoices.filter(status__in=[
                 Invoice.Status.SENT, Invoice.Status.OVERDUE, Invoice.Status.PAID,
             ])
+            .select_related('business')
             .prefetch_related('payments')
             .order_by('created_at')
         )
         rows = []
+        owed = {}
         totals = {
             'invoiced': Decimal('0.00'),
             'paid': Decimal('0.00'),
@@ -1258,11 +1262,22 @@ class StatementService:
             totals['invoiced'] += invoice.total
             totals['paid'] += paid
             totals['balance'] += balance
+            owed[invoice.business] = owed.get(invoice.business, Decimal('0.00')) + balance
         from .credit import balance as credit_balance
 
         totals['credit'] = credit_balance(owner)
-        totals['to_pay'] = max(totals['balance'] - totals['credit'], Decimal('0.00'))
-        return {'owner': owner, 'rows': rows, 'totals': totals}
+        # Credit pays only the invoices of the business that has the money.
+        to_pay = {
+            business: amount - credit_balance(owner, business) for business, amount in owed.items()
+        }
+        totals['to_pay'] = sum((max(amount, Decimal('0.00')) for amount in to_pay.values()), Decimal('0.00'))
+        # Who to pay: one business for most owners. ``amount`` shows when
+        # there are more.
+        main = BusinessSettings.get_settings()
+        payees = [
+            {'business': business or main, 'amount': amount} for business, amount in to_pay.items() if amount > 0
+        ] or [{'business': owner.issuing_business, 'amount': totals['to_pay']}]
+        return {'owner': owner, 'rows': rows, 'totals': totals, 'payees': payees}
 
 
 class CreditNoteRefused(Exception):
@@ -1278,14 +1293,12 @@ def issue_credit_note(invoice, amount, reason, date, user=None):
     the same way as money received. Money figures that must not count it
     (received in a month, the dashboard's "received") filter it out.
     """
-    from core.models import BusinessSettings
-
     invoice = Invoice.objects.select_for_update().get(pk=invoice.pk)
     if invoice.status not in (Invoice.Status.SENT, Invoice.Status.OVERDUE, Invoice.Status.PAID):
         raise CreditNoteRefused("Only an invoice that has been sent can be credited. Edit a draft instead.")
     if amount <= 0 or amount > invoice.balance_due:
         raise CreditNoteRefused(f"A credit note must be between £0.01 and the {gbp(invoice.balance_due)} still owed.")
-    number = BusinessSettings.get_settings().get_next_credit_note_number()
+    number = invoice.issuing_business.get_next_credit_note_number()
     credit = Payment.objects.create(
         invoice=invoice, date=date, amount=amount,
         method=Payment.Method.CREDIT_NOTE, reference=number,

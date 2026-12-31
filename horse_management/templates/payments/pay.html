@@ -40,6 +40,8 @@
                 <p class="text-xs text-sage text-center">By card, Apple Pay, Google Pay or from your bank, on Stripe's secure page.</p>
                 {% elif reason == 'not_ready' %}
                 <p class="text-sm" data-testid="pay-state">Online payment is not open for this yard at the moment.{% if business.bank_details %} Pay by bank transfer:{% endif %}</p>
+                {% elif reason == 'other_business' %}
+                <p class="text-sm" data-testid="pay-state">This invoice cannot be paid online.{% if business.bank_details %} Pay by bank transfer:{% endif %}</p>
                 {% elif reason == 'too_small' %}
                 <p class="text-sm" data-testid="pay-state">This amount is too small to pay online.{% if business.bank_details %} Pay by bank transfer:{% endif %}</p>
                 {% endif %}

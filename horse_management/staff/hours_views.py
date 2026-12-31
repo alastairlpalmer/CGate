@@ -281,11 +281,11 @@ def xero_setup(request):
         raise Http404
     first = _month(request.GET.get('month'), hours.month_start(timezone.localdate()))
     back = f"{reverse('staff_month')}?month={first:%Y-%m}"
-    conn = XeroConnection.get_connection()
+    conn = XeroConnection.for_payroll()
     if not conn.has_payroll:
         messages.info(request, 'Connect Xero again to let EquiTab send timesheets to Xero Payroll.')
         return redirect(back)
-    client = XeroClient()
+    client = XeroClient(conn)
     try:
         employees = client.payroll_employees()
         rates = client.payroll_earnings_rates()

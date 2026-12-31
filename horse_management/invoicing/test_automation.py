@@ -1,6 +1,7 @@
 """Tests for the automation batch: monthly draft generation, nightly Xero
 payment sync, and the bulk push-to-Xero action."""
 
+from contextlib import nullcontext
 from datetime import date, timedelta
 from decimal import Decimal
 from unittest import mock
@@ -32,14 +33,14 @@ def _placed_owner(name="Alice", email="a@example.com", horse_name="Ghost"):
 
 
 def _connected(is_connected=True):
-    conn = MagicMock()
-    conn.is_connected = is_connected
-    conn.xero_tenant_id = 'tenant'
-    conn.access_token = ''
-    return patch(
-        'xero_integration.models.XeroConnection.get_connection',
-        return_value=conn,
-    )
+    from xero_integration.models import XeroConnection
+    conn = XeroConnection.get_connection()
+    conn.is_active, conn.xero_tenant_id = is_connected, 'tenant'
+    conn.access_token = conn.refresh_token = 'token' if is_connected else ''
+    conn.connected_at = conn.last_refreshed_at = timezone.now()
+    conn.token_expires_at = timezone.now() + timedelta(minutes=30)
+    conn.save()
+    return nullcontext(conn)
 
 
 class MonthlyGenerationTaskTests(TestCase):

@@ -121,11 +121,12 @@ def snapshot(user, *, today=None):
 
     if has_feature_access(user, 'xero', LEVEL_VIEW):
         from xero_integration.models import XeroConnection, XeroInvoiceSync
-        connection = XeroConnection.objects.first()  # the yard's row, if any
+        connections = list(XeroConnection.objects.select_related('business'))  # one for each business, if any
+        in_use = [c for c in connections if c.connected_at or c.is_active]
         data['xero'] = {
-            'configured': connection is not None,
-            'connected': bool(connection and connection.is_connected),
-            'tenant': connection.xero_tenant_name if connection else '',
+            'configured': bool(connections),
+            'connected': bool(in_use) and all(c.is_connected for c in in_use),
+            'tenant': ', '.join(c.xero_tenant_name for c in connections if c.xero_tenant_name),
             'errors': XeroInvoiceSync.objects.filter(
                 sync_status=XeroInvoiceSync.SyncStatus.ERROR,
             ).count(),

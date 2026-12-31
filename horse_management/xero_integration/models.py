@@ -4,17 +4,28 @@ from django.db import models
 from django.utils import timezone
 
 from core.fields import EncryptedTextField
-from organisations.fields import organisation_key, unique_in_yard
+from organisations.fields import organisation_key, unique_in_yard, yard_or_default_id
 from organisations.managers import OrgScopedManager
-from organisations.yard_settings import OneRowForEachYard, one_row_for_each_organisation
+from organisations.yard_settings import OneRowForEachYard
 
 
 class XeroConnection(OneRowForEachYard, models.Model):
-    """The yard's Xero OAuth2 connection: one row for each yard
-    (organisations/yard_settings.py)."""
+    """A Xero OAuth2 connection. One row for the yard's main business
+    (organisations/yard_settings.py), and one for each other business it
+    invoices through (core.BillingBusiness).
+
+    The code that works on an invoice takes ``for_business(invoice.business)``.
+    ``get_connection()`` is the main business's.
+    """
 
     organisation = organisation_key()
     objects = OrgScopedManager()
+
+    # Empty: the yard's main business.
+    business = models.OneToOneField(
+        'core.BillingBusiness', null=True, blank=True, on_delete=models.CASCADE, related_name='xero_connection',
+        editable=False,
+    )
 
     # Encrypted at rest. The refresh token in particular is a long-lived
     # bearer credential for the yard's Xero accounting data, so it must not
@@ -35,12 +46,20 @@ class XeroConnection(OneRowForEachYard, models.Model):
     payroll_earnings_rate_id = models.CharField(max_length=100, blank=True, default='', db_default='')
     payroll_earnings_rate_name = models.CharField(max_length=200, blank=True, default='', db_default='')
 
+    # Timesheets go to this account. None marked: the main business's.
+    used_for_payroll = models.BooleanField(default=False, db_default=False)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         verbose_name = 'Xero Connection'
-        constraints = [one_row_for_each_organisation('xeroconnection')]
+        constraints = [
+            models.UniqueConstraint(
+                fields=['organisation'], condition=models.Q(business__isnull=True),
+                name='xeroconnection_one_main_for_each_yard',
+            ),
+        ]
 
     def __str__(self):
         if self.is_active:
@@ -49,8 +68,48 @@ class XeroConnection(OneRowForEachYard, models.Model):
 
     @classmethod
     def get_connection(cls):
-        """The current yard's row, made empty if it has none."""
+        """The row of the yard's main business, made empty if it has none."""
         return cls.current()
+
+    @classmethod
+    def current(cls):
+        row, _ = cls._default_manager.get_or_create(organisation_id=yard_or_default_id(), business=None)
+        return row
+
+    def save(self, *args, **kwargs):
+        if self.business_id is None:
+            return super().save(*args, **kwargs)
+        # Not the yard's one row: OneRowForEachYard must not replace it.
+        return models.Model.save(self, *args, **kwargs)
+
+    @classmethod
+    def for_business(cls, business):
+        """The row of ``business`` (None: the main one), made empty if it has none."""
+        if business is None:
+            return cls.get_connection()
+        row, _ = cls._default_manager.get_or_create(organisation_id=business.organisation_id, business=business)
+        return row
+
+    @classmethod
+    def connected(cls):
+        """The yard's working connections, the main business's first."""
+        rows = cls._default_manager.filter(organisation_id=yard_or_default_id(), is_active=True)
+        return sorted(
+            (c for c in rows.select_related('business') if c.is_connected), key=lambda c: c.business_id or 0,
+        )
+
+    @classmethod
+    def for_payroll(cls):
+        """The account that timesheets go to."""
+        chosen = cls._default_manager.filter(
+            organisation_id=yard_or_default_id(), used_for_payroll=True).first()
+        return chosen or cls.get_connection()
+
+    @property
+    def tenant_ids(self):
+        """The Xero organisation ids of this connection's links. A link from
+        before links kept their organisation has '': it is the main one's."""
+        return [self.xero_tenant_id] if self.business_id else ['', self.xero_tenant_id]
 
     @property
     def is_token_expired(self):
@@ -78,15 +137,15 @@ class XeroConnection(OneRowForEachYard, models.Model):
 
 
 class XeroContactMapping(models.Model):
-    """Maps a LivMan Owner to a Xero Contact."""
+    """Maps a LivMan Owner to a Xero Contact: one in each Xero organisation."""
 
     organisation = organisation_key()
     objects = OrgScopedManager()
 
-    owner = models.OneToOneField(
+    owner = models.ForeignKey(
         'core.Owner',
         on_delete=models.CASCADE,
-        related_name='xero_contact',
+        related_name='xero_contacts',
     )
     xero_contact_id = models.CharField(max_length=100)
     xero_contact_name = models.CharField(max_length=200)
@@ -98,7 +157,10 @@ class XeroContactMapping(models.Model):
 
     class Meta:
         verbose_name = 'Xero Contact Mapping'
-        constraints = [unique_in_yard('xero_contact_id', name='xerocontact_id_unique_in_yard')]
+        constraints = [
+            unique_in_yard('xero_contact_id', name='xerocontact_id_unique_in_yard'),
+            unique_in_yard('owner', 'xero_tenant_id', name='xerocontact_one_for_each_account'),
+        ]
 
     def __str__(self):
         return f'{self.owner} → {self.xero_contact_name}'
@@ -115,6 +177,8 @@ class XeroInvoiceSync(models.Model):
         PUSHED = 'pushed', 'Pushed to Xero'
         PAID_IN_XERO = 'paid_in_xero', 'Paid in Xero'
         ERROR = 'error', 'Error'
+
+    IN_XERO = (SyncStatus.PUSHED, SyncStatus.PAID_IN_XERO)
 
     invoice = models.OneToOneField(
         'invoicing.Invoice',

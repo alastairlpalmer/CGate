@@ -55,8 +55,8 @@ def paid_on(item) -> Decimal:
     return _money(item.get('AmountPaid'))
 
 
-def named_invoices(text, owner):
-    """The client's invoices whose numbers are in ``text``.
+def named_invoices(text, owner, business=None):
+    """The client's invoices from ``business`` whose numbers are in ``text``.
 
     The whole number (INV00072), or its digits with three or more of them,
     as people type it ("re invoice 0072/0001").
@@ -66,23 +66,25 @@ def named_invoices(text, owner):
     words = {w.upper() for w in re.findall(r'[A-Za-z0-9-]+', text)}
     digits = {int(d) for d in re.findall(r'(?<!\d)\d{3,}(?!\d)', text)}
     found = []
-    for invoice in owner.invoices.exclude(status=Invoice.Status.CANCELLED).order_by('period_start', 'pk'):
+    for invoice in owner.invoices.filter(business=business).exclude(
+            status=Invoice.Status.CANCELLED).order_by('period_start', 'pk'):
         tail = re.search(r'(\d+)$', invoice.invoice_number)
         if invoice.invoice_number.upper() in words or (tail and int(tail.group(1)) in digits):
             found.append(invoice)
     return found
 
 
-def same_invoice(item, owner):
+def same_invoice(item, owner, business=None):
     """The one invoice here that this Xero invoice is, or None if not sure."""
     from .credits import _money
 
     total, day = _money(item.get('Total')), _day(item)
-    named = {i.pk for i in named_invoices(item.get('Reference'), owner)}
+    named = {i.pk for i in named_invoices(item.get('Reference'), owner, business)}
     number = (item.get('InvoiceNumber') or '').upper()
     # The number is the same when the yard imported EquiTab's CSV.
-    exact = {i.pk for i in owner.invoices.all() if i.invoice_number.upper() == number}
-    rows = owner.invoices.exclude(status=Invoice.Status.CANCELLED).filter(total=total).exclude(
+    ours = owner.invoices.filter(business=business)
+    exact = {i.pk for i in ours if i.invoice_number.upper() == number}
+    rows = ours.exclude(status=Invoice.Status.CANCELLED).filter(total=total).exclude(
         xero_sync__sync_status__in=LINKED)
     sure = [i for i in rows if i.pk in named or i.pk in exact]
     if not sure and not named:
@@ -91,15 +93,16 @@ def same_invoice(item, owner):
     return sure[0] if len(sure) == 1 else None
 
 
-def sync_found_invoices(client, owner=None, contact_id='') -> int:
+def sync_found_invoices(client, owner=None, contact_id='', conn=None) -> int:
     """Read the sales invoices in Xero that EquiTab did not push. Returns
     how many payments staff must look at."""
     from .credits import _owner_for
 
-    conn = XeroConnection.get_connection()
+    conn = conn or XeroConnection.get_connection()
     # Only from each client's first invoice here: what they paid before
     # EquiTab was in use is not for its invoices.
-    starts = dict(Invoice.objects.exclude(status=Invoice.Status.CANCELLED).values_list('owner')
+    starts = dict(Invoice.objects.filter(business=conn.business).exclude(
+        status=Invoice.Status.CANCELLED).values_list('owner')
                   .annotate(first=Min('period_start')).values_list('owner', 'first'))
     if owner is not None:
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
@@ -123,7 +126,8 @@ def sync_found_invoices(client, owner=None, contact_id='') -> int:
         to_check += save_found(item, whose, conn)
     # Voided in Xero, or not on the list for another reason.
     missing = ClientCredit.objects.filter(
-        source=ClientCredit.Source.INVOICE, voided_at__isnull=True, remaining__gt=0).exclude(xero_id__in=seen)
+        source=ClientCredit.Source.INVOICE, voided_at__isnull=True, remaining__gt=0,
+        business=conn.business).exclude(xero_id__in=seen)
     if owner is not None:
         missing = missing.filter(owner=owner)
     for credit in missing.select_related('owner'):
@@ -145,7 +149,7 @@ def save_found(item, owner, conn) -> int:
     live = item.get('Status') in ('AUTHORISED', 'PAID')
 
     if live and (credit is None or credit.to_check):
-        invoice = same_invoice(item, owner)
+        invoice = same_invoice(item, owner, conn.business)
         if invoice is not None:
             if credit is not None:
                 credit.delete()
@@ -164,7 +168,8 @@ def save_found(item, owner, conn) -> int:
         if paid <= 0:
             return 0
         credit = ClientCredit(
-            owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], to_check=True)
+            owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], to_check=True,
+            business=conn.business)
     days = [d for d in map(_payment_day, item.get('Payments') or []) if d]
     credit.date = max(days) if days else credit.date or _day(item) or timezone.localdate()
     credit.amount = paid or credit.amount
@@ -178,7 +183,7 @@ def save_found(item, owner, conn) -> int:
     credit.save()
 
     if credit.to_check:
-        named = [i for i in named_invoices(credit.notes, owner)
+        named = [i for i in named_invoices(credit.notes, owner, credit.business)
                  if i.status in client_credit.OPEN and i.balance_due > 0]
         if named and sum(i.balance_due for i in named) == paid:
             client_credit.settle(credit, named)

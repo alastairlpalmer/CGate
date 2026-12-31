@@ -11,6 +11,7 @@ from django.utils import timezone
 
 from core.models import Owner
 from core.widgets import MoneyInput
+from invoicing import businesses
 from invoicing.models import ClientCredit, Invoice, Payment
 from core.templatetags.ui_extras import gbp
 
@@ -134,6 +135,14 @@ class InvoiceUpdateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         # An empty date on a draft: the days to pay start when it is sent.
         self.due_from_sending = self.instance.due_from_sending
+        # A draft can move to another business (invoicing/businesses.py).
+        if businesses.others() and self.instance.status == Invoice.Status.DRAFT and not businesses.why_not(self.instance):
+            self.fields['business'] = forms.ChoiceField(
+                label='Invoice from', required=False, widget=forms.Select(attrs={'class': 'form-select'}),
+                choices=[(businesses.MAIN, businesses.name_of(None)), *((b.pk, str(b)) for b in businesses.others())],
+                initial=self.instance.business_id or businesses.MAIN,
+                help_text='A change gives the draft a new number, and the VAT and bank details of that business.',
+            )
         if self.due_from_sending:
             self.initial['due_date'] = None
 

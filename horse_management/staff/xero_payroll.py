@@ -97,7 +97,7 @@ def readiness(people):
     result = Readiness()
     if not getattr(settings, 'XERO_PAYROLL_ENABLED', False):
         return result
-    conn = XeroConnection.get_connection()
+    conn = XeroConnection.for_payroll()
     result.on = conn.is_connected
     result.has_payroll = conn.has_payroll
     result.rate_name = conn.payroll_earnings_rate_name if conn.payroll_earnings_rate_id else ''
@@ -263,8 +263,8 @@ def send_month(first, user):
     result.skipped = [(person, 'Salary: Xero pays it') for person in state.salaried]
     if not state.ready:
         return result
-    conn = XeroConnection.get_connection()
-    client = XeroClient()
+    conn = XeroConnection.for_payroll()
+    client = XeroClient(conn)
     calendars = {}
     mappings = {m.staff_id: m for m in XeroEmployeeMapping.objects.filter(staff__in=state.to_send)}
     # Xero allows 60 calls a minute: about 3 a person.
@@ -274,7 +274,8 @@ def send_month(first, user):
                 staff=person, month=first, defaults={'status': XeroTimesheetPush.Status.FAILED},
             )
             try:
-                _undo(client, push)
+                if push.xero_tenant_id in ('', conn.xero_tenant_id):  # not one in the other account
+                    _undo(client, push)
                 push.made = []
                 push.push_round += 1
                 push.xero_tenant_id = conn.xero_tenant_id
@@ -306,7 +307,7 @@ def save_links(people, employees, data):
     XeroClient.payroll_employees(). Returns how many changed."""
     from xero_integration.models import XeroConnection, XeroEmployeeMapping
 
-    tenant = XeroConnection.get_connection().xero_tenant_id
+    tenant = XeroConnection.for_payroll().xero_tenant_id
     known = {employee['id']: employee for employee in employees}
     changed = 0
     for person in people:

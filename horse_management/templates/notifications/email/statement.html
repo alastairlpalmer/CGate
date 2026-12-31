@@ -44,10 +44,17 @@
     <p>Balance outstanding: <span class="balance">{{ statement.totals.balance|gbp }}</span></p>
     {% if statement.totals.credit %}<p>You also have {{ statement.totals.credit|gbp }} in credit. After it, {{ statement.totals.to_pay|gbp }} is left to pay.</p>{% endif %}
 
+    {% if statement.payees|length > 1 %}
+    <p>Pay each business separately:</p>
+    {% for payee in statement.payees %}
+    <p><strong>{{ payee.business.business_name }}: {{ payee.amount|gbp }}</strong>{% if payee.business.bank_details %}<br>{{ payee.business.bank_details|linebreaksbr }}{% endif %}{% if payee.business.card_payment_url %}<br><a href="{{ payee.business.card_payment_url }}">Pay by card</a>{% endif %}</p>
+    {% endfor %}
+    {% else %}
     {% if business.bank_details %}
     <p><strong>Payment details:</strong><br>{{ business.bank_details|linebreaksbr }}</p>
     {% endif %}
     {% if business.card_payment_url %}
     <p style="margin:20px 0;"><a href="{{ business.card_payment_url }}" class="button" style="display:inline-block;background-color:#1C4A4A;color:#FFFFFF;padding:13px 26px;border-radius:8px;text-decoration:none;font-weight:bold;">Pay by card</a></p>
+    {% endif %}
     {% endif %}
 {% endblock %}

@@ -24,6 +24,7 @@ from core.views import legal as legal_views
 from core.views import app_shell as app_shell_views
 from core.views import recently_deleted as recently_deleted_views
 from notifications import views as notification_views
+from invoicing.business_views import business_add, business_edit, business_remove
 from core.views import (
     app_settings,
     posthog_proxy,
@@ -65,6 +66,9 @@ urlpatterns = [
     path('ingest/', posthog_proxy, name='posthog_proxy_root'),
     path('ingest/<path:upstream_path>', posthog_proxy, name='posthog_proxy'),
     path('settings/', app_settings, name='app_settings'),
+    path('settings/businesses/add/', business_add, name='business_add'),
+    path('settings/businesses/<int:pk>/edit/', business_edit, name='business_edit'),
+    path('settings/businesses/<int:pk>/remove/', business_remove, name='business_remove'),
     path('settings/rates/add/', rate_type_create, name='rate_type_create'),
     path('settings/rates/<int:pk>/edit/', rate_type_update, name='rate_type_update'),
     path('settings/services/add/', service_item_create, name='service_item_create'),
