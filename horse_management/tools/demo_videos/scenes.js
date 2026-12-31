@@ -184,11 +184,11 @@ module.exports = {
     title: 'Health',
     start: '/',
     async run(s) {
-      // Health has its own group inside Yard: open both, then Farrier.
+      // Open Yard, then Health, then its Farrier tab.
       const yard = s.page.locator('button[aria-controls="nav-group-yard"]');
       if ((await yard.getAttribute('aria-expanded')) !== 'true') await s.click(yard, { dx: 10 });
-      const health = s.page.locator('button[aria-controls="nav-sub-health"]');
-      if ((await health.getAttribute('aria-expanded')) !== 'true') await s.click(health, { dx: 10 });
+      await s.click(s.page.locator('aside a[href="/health/"]:visible').first());
+      await s.settle(900);
       await s.click(s.page.locator('a[href="/health/farrier/"]:visible').first());
       await s.settle(1100);
       await s.label('What\'s due, and what\'s overdue');
@@ -205,13 +205,13 @@ module.exports = {
       await s.sleep(1200);
 
       await s.label('Vet visits, with the reason and the cost');
-      await s.click(s.page.locator('a[href="/health/vet/"]:visible').first());
+      await s.click(s.page.locator('.hub-tabs a[href="/health/?type=vet_visits"]:visible').first());
       await s.settle(1300);
       await s.point(s.page.locator('main tbody tr').first());
       await s.sleep(1400);
 
       await s.label('Injuries and conditions, followed up');
-      await s.click(s.page.locator('a[href^="/health/conditions"]:visible').first());
+      await s.click(s.page.locator('.hub-tabs a[href="/health/?type=conditions"]:visible').first());
       await s.settle(1300);
       await s.zoom(s.page.locator('main table').first(), 1.25);
       await s.point(s.page.locator('main tbody tr').first());

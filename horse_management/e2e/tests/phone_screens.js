@@ -21,49 +21,75 @@ async function run(kind) {
   const { browser, page, errors } = await open(kind);
   const width = page.viewportSize().width;
 
-  // 1. The Vet page (the tabs of Health were six in one line, and went off
-  //    the side of a phone; they are now on Health, Vet and Conditions).
-  //    An old address of a Health tab goes to the page of that tab.
-  await page.goto(`${BASE}/health/?type=vet_visits`);
+  // 1. The Health page: one page with six tabs. In one line they went off
+  //    the side of a phone, so there they are two lines of three.
+  //    An old address of a list opens its tab.
+  await page.goto(`${BASE}/health/vet/`);
   await page.waitForLoadState('networkidle');
-  check(t('the old address opens the Vet page'), new URL(page.url()).pathname === '/health/vet/', page.url());
-  const nav = page.locator('nav[aria-label="Health tabs"]');
-  const tabs = await places(nav.locator('button'));
-  check(t('the Vet page has two tabs'), names(tabs) === 'Vet Visits,Vaccinations', names(tabs));
+  check(t('the old address opens the Vet visits tab'), page.url() === `${BASE}/health/?type=vet_visits`, page.url());
+  const nav = page.locator('nav.hub-tabs');
+  const tabs = await places(nav.locator('a'));
+  check(t('the Health page has its six tabs'), names(tabs) === 'Overview,Vet visits,Vaccinations,Farrier,Worming,Conditions', names(tabs));
   check(t('the tabs do not move to the side'), (await nav.evaluate((n) => n.scrollWidth - n.clientWidth)) <= 0);
   check(t('each tab is on the screen, with all its text'), tabs.every((x) => x.left >= 0 && x.right <= width && !x.cut), JSON.stringify(tabs));
-  check(t('the page is not wider than the screen'), await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   if (kind === 'phone') {
-    check(t('on a phone the tabs are one line'), tops(tabs) === 1, JSON.stringify(tabs.map((x) => x.top)));
+    check(t('on a phone the tabs are two lines'), tops(tabs) === 2, JSON.stringify(tabs.map((x) => x.top)));
     check(t('each tab is 44 px high or more'), tabs.every((x) => x.bottom - x.top >= 44), JSON.stringify(tabs.map((x) => x.bottom - x.top)));
   } else {
     check(t('on a computer the tabs are one line'), tops(tabs) === 1, JSON.stringify(tabs.map((x) => x.top)));
+    check(t('the sidebar has one Health link and no Farrier, Vet or Conditions'), (await page.locator('aside a[data-nav="health"]').count()) === 1 && (await page.locator('aside a[title="Farrier"], aside a[title="Vet"], aside a[title="Conditions"]').count()) === 0);
   }
-  check(t('the open tab is marked'), (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Vet Visits');
-  const [add] = await places(page.locator('#health-table-area a', { hasText: 'Add Vet Visit' }).first());
-  const lowest = Math.max(...tabs.map((x) => x.bottom));
-  check(t('the Add button does not touch the tabs'), add.top - lowest >= 8, `${add.top} ${lowest}`);
   await page.screenshot({ path: `${OUT}/screens-${kind}-health.png` });
-  // The mark moves at the tap. The content and the address come with the answer of the server.
-  await Promise.all([
-    page.waitForResponse((answer) => answer.url().includes('type=vaccinations')),
-    nav.locator('button', { hasText: 'Vaccinations' }).click(),
-  ]);
-  await page.waitForURL(/type=vaccinations/);
-  const marked = (await nav.locator('[aria-current="page"]').innerText()).trim();
-  check(t('a tap on a tab opens that tab and marks it'), marked === 'Vaccinations' && (await page.locator('#health-table-area').innerText()).trim().length > 0, `${marked} ${page.url()}`);
+  // Each tab: a tap opens it, marks it and shows its own Add button.
+  const top = tabs[0].top;
+  const adds = { 'Vet visits': 'Add Vet Visit', Vaccinations: 'Add Vaccination', Farrier: 'Add a record', Worming: 'Add Treatment', Conditions: 'Add Condition', Overview: '' };
+  for (const [label, add] of Object.entries(adds)) {
+    await nav.locator('a', { hasText: label }).click();
+    await page.waitForFunction((name) => document.querySelector('.hub-tabs [aria-current="page"]')?.innerText.trim() === name, label);
+    const button = page.locator('.page-header .btn-primary');
+    const text = (await button.count()) ? (await button.innerText()).trim() : '';
+    check(t(`the ${label} tab opens, with its Add button`), text === add, `${text} ${page.url()}`);
+    check(t(`the tabs do not move on the ${label} tab`), Math.abs((await places(nav.locator('a')))[0].top - top) <= 1);
+    check(t(`the ${label} tab is not wider than the screen`), await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `${OUT}/screens-${kind}-health-${label.toLowerCase().replace(' ', '-')}.png` });
+  }
+  // Back goes to the tab before.
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('.hub-tabs [aria-current="page"]')?.innerText.trim() === 'Conditions');
+  check(t('Back opens the tab before'), page.url().endsWith('?type=conditions'), page.url());
 
-  // The Conditions page: Worming and egg counts is one tab, with a switch.
-  await page.goto(`${BASE}/health/conditions-and-worming/?type=worming`);
-  await page.waitForLoadState('networkidle');
-  const conditionTabs = await places(nav.locator('button'));
-  check(t('the Conditions page has two tabs, on the screen'), names(conditionTabs) === 'Conditions,Worming and egg counts' && conditionTabs.every((x) => x.left >= 0 && x.right <= width && !x.cut), JSON.stringify(conditionTabs));
-  await Promise.all([
-    page.waitForResponse((answer) => answer.url().includes('type=egg_counts')),
-    page.locator('#health-table-area .segmented-item', { hasText: 'Egg counts' }).click(),
-  ]);
+  // Worming and egg counts are one tab, with a switch.
+  await nav.locator('a', { hasText: 'Worming' }).click();
+  await page.waitForURL(/type=worming/);
+  await page.locator('#health-table-area .segmented-item', { hasText: 'Egg counts' }).click();
   await page.waitForURL(/type=egg_counts/);
-  check(t('the switch opens the egg counts and the tab stays marked'), (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Worming and egg counts' && (await page.locator('#health-table-area').innerText()).includes('Egg Count'), page.url());
+  await page.locator('.page-header .btn-primary', { hasText: 'Add Egg Count' }).waitFor();
+  check(t('the switch opens the egg counts and the Worming tab stays marked'), (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Worming', page.url());
+  // The due lists: one line for each due date, which opens to its horses.
+  await page.goto(`${BASE}/health/farrier/`);
+  const line = page.locator('details.due-line:not([open])').first();
+  check(t('a due line with many horses starts closed, with its count'), /\d+ horses/.test(await line.innerText()), await line.innerText());
+  await page.locator('#main-content').screenshot({ path: `${OUT}/screens-${kind}-due-closed.png` });
+  await page.locator('details.due-line:not([open]) > summary').first().click();
+  const horseButton = page.locator('.due-line[open] .due-horse:visible').first();
+  const [button] = await places(horseButton);
+  check(t('an open due line shows its horses as buttons'), kind !== 'phone' || button.bottom - button.top >= 44, JSON.stringify(button));
+  check(t('the page with an open due line is not wider than the screen'), await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  await page.screenshot({ path: `${OUT}/screens-${kind}-due-open.png` });
+  await page.goto(`${BASE}/health/`);
+  await page.locator('#overdue').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${OUT}/screens-${kind}-due-overview.png`, fullPage: true });
+  await page.goto(`${BASE}/health/farrier/`);
+  await page.locator('details.due-line:not([open]) > summary').first().click();
+  await horseButton.click();
+  await page.waitForSelector('#popup-body form');
+  check(t('a horse in a due line opens its farrier form'), (await page.locator('body').innerText()).includes(`Record farrier visit for ${button.name}`), button.name);
+  // A filter changes the list and keeps the tab.
+  await page.goto(`${BASE}/health/?type=vaccinations`);
+  if (kind === 'phone') await page.locator('.filter-toggle').click();
+  await Promise.all([page.waitForURL(/status=overdue/), page.locator('#filter-status').selectOption('overdue')]);
+  check(t('a filter keeps the tab'), page.url().includes('type=vaccinations') && (await nav.locator('[aria-current="page"]').innerText()).trim() === 'Vaccinations', page.url());
 
   // 2. The quick view of a horse, from the search. Four buttons took two
   //    lines, and the menu of "Add record" opened where nobody saw it.

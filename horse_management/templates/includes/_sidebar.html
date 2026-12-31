@@ -105,32 +105,16 @@ swaps of #main-content crash htmx (see the stale-target guard in base.html).
                     <a href="{% url 'location_list' %}" data-nav="locations"
                        class="{% if nav == 'locations' %}nav-link-active{% else %}nav-link{% endif %}" title="Locations"><span class="sidebar-label">Locations</span></a>
                     {% endif %}
+                    {% comment %}Health is one page: Vet visits, Vaccinations, Farrier, Worming
+                    and Conditions are its tabs (health/_header.html). A role with
+                    Charges and no Health sees the farrier visits only, so its link
+                    says Farrier. Both have the key "health" (core/nav.py).{% endcomment %}
                     {% if feature_access.health.view %}
-                    {% comment %}Health holds Farrier, Vet and Conditions: a branch
-                    that opens on its own. The first click on Health opens the
-                    overview; a click on Health while you are on it (or on the
-                    chevron) opens or closes the branch. It starts open on one
-                    of its pages, and syncNav opens it when you go to one.
-                    The row reads the click in the capture phase: the tap
-                    script (tap_feedback.js) marks Health as active during the
-                    click, so a later check sees every first click as a second.{% endcomment %}
-                    <div class="nav-branch nav-subgroup{% if nav and nav in 'farrier vet conditions' %} is-open{% endif %}"
-                         x-data="navGroup({% if nav and nav in 'farrier vet conditions' %}true{% else %}false{% endif %})" :class="{ 'is-open': open }">
-                        <div class="nav-branch-row flex items-center gap-1" @click.capture="if ($event.target.closest('a')?.classList.contains('nav-link-active')) open = !open">
-                            <a href="{% url 'health_dashboard' %}" data-nav="health"
-                               class="{% if nav == 'health' %}nav-link-active{% else %}nav-link{% endif %}" title="Health"><span class="sidebar-label">Health</span></a>
-                            <button type="button" class="sidebar-toggle" @click="open = !open"
-                                    aria-controls="nav-sub-health" aria-label="Farrier, Vet and Conditions"
-                                    aria-expanded="{% if nav and nav in 'farrier vet conditions' %}true{% else %}false{% endif %}" :aria-expanded="open ? 'true' : 'false'">
-                                <svg class="w-4 h-4 transition-transform duration-150{% if nav and nav in 'farrier vet conditions' %} rotate-90{% endif %}" :class="{ 'rotate-90': open }" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                            </button>
-                        </div>
-                        <div id="nav-sub-health" class="nav-tree" x-show="open" x-collapse{% if not nav or nav not in 'farrier vet conditions' %} style="display: none"{% endif %}>
-                            {% include 'includes/_sidebar_care_links.html' %}
-                        </div>
-                    </div>
-                    {% else %}
-                    {% include 'includes/_sidebar_care_links.html' %}
+                    <a href="{% url 'health_dashboard' %}" data-nav="health"
+                       class="{% if nav == 'health' %}nav-link-active{% else %}nav-link{% endif %}" title="Health"><span class="sidebar-label">Health</span></a>
+                    {% elif feature_access.charges.view %}
+                    <a href="{% url 'farrier_list' %}" data-nav="health"
+                       class="{% if nav == 'health' %}nav-link-active{% else %}nav-link{% endif %}" title="Farrier"><span class="sidebar-label">Farrier</span></a>
                     {% endif %}
                     {% comment %}Feed is yard stock, not health: a Yard link of its own,
                     after Health (docs/SECTION_DASHBOARDS_PLAN.md 0.3).{% endcomment %}

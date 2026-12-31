@@ -25,7 +25,7 @@ seed_migration = importlib.import_module('core.migrations.0053_seed_farrier_role
 HUB_URL = reverse('farrier_list')
 VISITS_URL = reverse('provider_visit_list')
 LIST_URL = reverse('farrier_job_list')
-NAV_ITEM = 'data-nav="farrier"'
+NAV_ITEM = f'href="{HUB_URL}" data-nav="health"'
 
 
 def make_farrier_login():
@@ -42,18 +42,17 @@ def tabs(response):
 
 
 class MenuItemTests(TestCase):
-    def test_sidebar_and_phone_menu_say_farrier(self):
+    def test_with_health_farrier_is_a_tab_and_not_a_menu_item(self):
         self.client.force_login(make_admin('boss'))
         response = self.client.get(reverse('health_dashboard'))
-        self.assertContains(response, NAV_ITEM, count=2)
-        self.assertContains(response, '<span class="sidebar-label">Farrier</span>', html=False)
-        self.assertNotContains(response, 'Farrier Visits</span>')
+        self.assertNotContains(response, NAV_ITEM)
+        self.assertNotContains(response, '<span class="sidebar-label">Farrier</span>', html=False)
 
-    def test_item_shows_with_health_view_or_charges_and_a_yard_area(self):
-        for levels in ({'health': 'view'}, {'charges': 'view', 'horses': 'view'}):
-            with self.subTest(**levels):
-                self.client.force_login(make_user_with_access('u' + '_'.join(levels), **levels))
-                self.assertContains(self.client.get(HUB_URL, follow=True), NAV_ITEM, count=2)
+    def test_item_shows_with_charges_and_a_yard_area_and_no_health(self):
+        self.client.force_login(make_user_with_access('u', charges='view', horses='view'))
+        response = self.client.get(HUB_URL, follow=True)
+        self.assertContains(response, NAV_ITEM, count=2)
+        self.assertContains(response, 'class="nav-link-active" title="Farrier"')
 
     def test_charges_alone_has_no_yard_group_and_the_charges_page_links(self):
         # docs/SECTION_DASHBOARDS_PLAN.md R6: a Yard group with only Farrier
@@ -77,16 +76,13 @@ class MenuItemTests(TestCase):
         self.client.force_login(make_user_with_access('feeder', feed='full', dashboard='full'))
         self.assertNotContains(self.client.get('/', follow=True), NAV_ITEM)
 
-    def test_farrier_is_active_on_every_tab_and_health_is_not(self):
+    def test_health_is_active_on_every_farrier_page(self):
         self.client.force_login(make_admin('boss'))
         for url in (HUB_URL, VISITS_URL, LIST_URL):
             with self.subTest(url=url):
                 body = self.client.get(url).content.decode()
-                item = body[body.index(f'href="{HUB_URL}" {NAV_ITEM}'):][:250]
-                self.assertIn('nav-link-active', item)
-                health = body[body.index(f'href="{reverse("health_dashboard")}"'):]
-                health = health[:health.index('</a>')]
-                self.assertNotIn('nav-link-active', health)
+                self.assertIn('class="nav-link-active" title="Health"', body)
+                self.assertIn(f'<a href="{HUB_URL}" class="hub-tab is-active" aria-current="page">Farrier</a>', body)
 
 
 class FarrierPageTests(TestCase):
@@ -115,16 +111,21 @@ class FarrierPageTests(TestCase):
         self.client.force_login(make_user_with_access('bookkeeper', charges='view'))
         response = self.client.get(HUB_URL)
         self.assertRedirects(response, VISITS_URL, fetch_redirect_response=False)
-        self.assertEqual(tabs(self.client.get(VISITS_URL)), ['visits'])
+        page = self.client.get(VISITS_URL)
+        # One part, so no switch; and no Health tabs, which the role cannot open.
+        self.assertEqual(tabs(page), [])
+        self.assertContains(page, '<h1 class="page-title">Farrier</h1>')
+        self.assertNotContains(page, 'class="hub-tabs"')
 
     def test_no_access_is_denied(self):
         self.client.force_login(make_user_with_access('feeder', feed='full', dashboard='full'))
         self.assertNotEqual(self.client.get(HUB_URL).status_code, 200)
 
-    def test_the_health_page_has_no_farrier_tab_and_old_links_redirect(self):
+    def test_the_farrier_tab_opens_the_farrier_address_and_old_links_redirect(self):
         self.client.force_login(make_admin('boss'))
         response = self.client.get(reverse('health_dashboard'))
         self.assertNotContains(response, '?type=farrier')
+        self.assertContains(response, f'<a href="{HUB_URL}" class="hub-tab">Farrier</a>')
         old = self.client.get(reverse('health_dashboard'), {'type': 'farrier', 'status': 'overdue'})
         self.assertRedirects(old, f'{HUB_URL}?status=overdue', fetch_redirect_response=False)
 

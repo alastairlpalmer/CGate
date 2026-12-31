@@ -120,7 +120,6 @@ class HealthListCostTests(MoneyVisibilityBase):
         )
         self.pages = [
             reverse('farrier_list'),
-            reverse('vet_visit_list'),
             health_tab_url('vet_visits'),
         ]
 

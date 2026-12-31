@@ -23,16 +23,6 @@ class HealthDashboardHtmxInheritanceTests(TestCase):
     def setUp(self):
         self.client.force_login(make_admin())
 
-    def test_tab_buttons_disinherit_hx_select(self):
-        # The Vet and Conditions pages each have two tabs. The overview
-        # (Health) has only one, so it shows no tab bar.
-        for name in ('vet_hub', 'conditions_hub'):
-            with self.subTest(page=name):
-                content = self.client.get(reverse(name)).content.decode()
-                self.assertGreaterEqual(
-                    content.count('hx-target="#health-table-area" hx-select="unset"'), 2,
-                )
-
     def test_htmx_tab_request_returns_partial_not_full_page(self):
         for tab in TABS:
             with self.subTest(tab=tab):

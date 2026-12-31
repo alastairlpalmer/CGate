@@ -7,6 +7,7 @@ from django.urls import reverse
 from core.roles_testutils import make_admin, make_user_with_access
 from core.widgets import MoneyInput
 from health.forms import FarrierVisitForm, VaccinationForm
+from health.views import health_tab_url
 
 
 class BlankOptionTests(SimpleTestCase):
@@ -363,9 +364,9 @@ class ListRowTests(LocationSiteFoldTests):
         self.assertIn('md:w-6 md:h-6', body)
 
     def test_a_list_has_filters_that_fold(self):
-        for name in ('vaccination_list', 'worming_list', 'vet_visit_list', 'egg_count_list', 'condition_list'):
+        for name in ('vaccinations', 'worming', 'vet_visits', 'egg_counts', 'conditions'):
             with self.subTest(page=name):
-                response = self.client.get(reverse(name))
+                response = self.client.get(health_tab_url(name))
                 self.assertContains(response, 'class="filter-toggle"')
                 self.assertContains(response, 'class="filter-bar"')
 

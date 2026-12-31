@@ -45,10 +45,10 @@ the app gave no answer of 500.
 | Test | What it does | Checks |
 |---|---|---|
 | `injury_flow` | Records an injury with photos and a vet visit, opens it, adds photos for a later day, and gives a file that is not a photo. | 76 |
-| `injury_more` | Who sees an injury (three roles), the Training part, the other ways to the form, a browser with no script, the Photos card, Edit and Resolved. | 80 |
+| `injury_more` | Who sees an injury (three roles), the Training part, the other ways to the form, a browser with no script, the Photos card, Edit and Resolved. | 88 |
 | `injury_tile` | The Injury tile on a horse with no note, and the pointer on the vet visit form. | 26 |
 | `record_tiles` | The Record tiles in their groups. | 25 |
-| `phone_screens` | The screens where a test on a real phone found faults: the tabs of the Health page, the quick view of a horse, the vet visit sheet. | 43 |
+| `phone_screens` | The screens where a test on a real phone found faults: the tabs of the Health page, the quick view of a horse, the vet visit sheet. | 88 |
 | `injury_edge` | A fault from the server, three taps on Save, ten photos, a 13 MB file, no signal, an ended sign-in. | 38 |
 | `visit_injury_link` | A vet visit that is for an injury, and the injury that shows its vet visits. | 60 |
 | `visit_vaccinations` | The vaccinations that the vet gave at a vet visit. A tap ticks its own row, and the message of a fault is in view. | 48 |

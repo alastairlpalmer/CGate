@@ -272,9 +272,8 @@
             {% elif feature_access.health.view %}
             {% comment %}With no Training tab the bar has a free place, and
             health records are a daily job on a phone: Health takes it and
-            leaves the More sheet (item C2). Farrier, Vet, Conditions and Breeding stay in
-            More. Their addresses start with /health/ too, but each has its own
-            key in the nav table, so this tab is marked on Health pages only.{% endcomment %}
+            leaves the More sheet (item C2). Breeding stays in More: its address
+            starts with /health/ too, but it has its own key in the nav table.{% endcomment %}
             <a href="{% url 'health_dashboard' %}" id="tab-health" data-nav="health"
                class="tab-bar-item {% if nav == 'health' %}active{% endif %}">
                 <span class="tab-bar-icon">
@@ -330,7 +329,7 @@
                 own (docs/SECTION_DASHBOARDS_PLAN.md 11, C7). A heading shows only
                 when the sheet lists a page under it.{% endcomment %}
                 {% section_visible 'yard' as has_yard %}
-                {% if feature_access.health.view or feature_access.feed.view or has_yard and feature_access.charges.view %}
+                {% if feature_access.health.view and training_enabled and feature_access.training.view or feature_access.feed.view or has_yard and feature_access.charges.view and not feature_access.health.view %}
                 <p class="text-xs font-semibold text-sage uppercase tracking-widest px-3 pt-3 pb-2">Yard</p>
                 {% endif %}
                 {# Health is here only when Training has its place on the tab bar (see the bar). #}
@@ -341,8 +340,8 @@
                 </a>
                 {% endif %}
                 {# Charges alone gives the farrier visits, but no Yard group (R6): the Charges page links to them. #}
-                {% if feature_access.health.view or has_yard and feature_access.charges.view %}
-                <a href="{% url 'farrier_list' %}" data-nav="farrier" class="{% if nav == 'farrier' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
+                {% if has_yard and feature_access.charges.view and not feature_access.health.view %}
+                <a href="{% url 'farrier_list' %}" data-nav="health" class="{% if nav == 'health' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-horseshoe"/></svg>
                     Farrier
                 </a>
@@ -351,16 +350,6 @@
                 <a href="{% url 'feed_dashboard' %}" data-nav="feed" class="{% if nav == 'feed' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
                     <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-hay"/></svg>
                     Feed
-                </a>
-                {% endif %}
-                {% if feature_access.health.view %}
-                <a href="{% url 'vet_hub' %}" data-nav="vet" class="{% if nav == 'vet' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
-                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-syringe"/></svg>
-                    Vet
-                </a>
-                <a href="{% url 'conditions_hub' %}" data-nav="conditions" class="{% if nav == 'conditions' %}sheet-nav-item-active{% else %}sheet-nav-item{% endif %}">
-                    <svg class="w-5 h-5 shrink-0" aria-hidden="true"><use href="#i-wormer"/></svg>
-                    Conditions
                 </a>
                 {% endif %}
 
@@ -607,15 +596,6 @@
         });
         // The drop-down group that holds the current page is marked, and
         // opens if it was closed. The others keep the state the reader left.
-        // The Health branch opens when you go to one of its pages; it does
-        // not close by itself (a click on Health or its chevron does that).
-        document.querySelectorAll('aside .nav-subgroup').forEach(function (branch) {
-            var tree = branch.querySelector('.nav-tree');
-            if (sidebarActive && tree && tree.contains(sidebarActive) && window.Alpine) {
-                var data = window.Alpine.$data(branch);
-                if (data && !data.open) data.open = true;
-            }
-        });
         document.querySelectorAll('aside .nav-group').forEach(function (group) {
             var holds = !!(sidebarActive && group.contains(sidebarActive));
             group.classList.toggle('has-active', holds);

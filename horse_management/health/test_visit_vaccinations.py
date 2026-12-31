@@ -315,12 +315,12 @@ class WhereItShowsTests(Base):
         self.assertContains(response, 'Vaccinated: Flu, Tetanus')
 
     def test_the_vet_visit_lists_say_it(self):
-        for url in (reverse('vet_visit_list'), health_tab_url('vet_visits')):
+        for url in (health_tab_url('vet_visits'),):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'Vaccinated: Flu, Tetanus')
 
     def test_more_visits_do_not_make_more_queries(self):
-        url = reverse('vet_visit_list')
+        url = health_tab_url('vet_visits')
         with CaptureQueriesContext(connection) as few:
             self.client.get(url)
         for back in range(1, 6):

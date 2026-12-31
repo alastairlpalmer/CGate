@@ -21,12 +21,9 @@ NAV_LINKS = (
     ('dashboard', '', ('/',)),
     ('horses', 'yard', ('/horses/',)),
     ('locations', 'yard', ('/locations/', '/placements/')),
+    # Health is one page with tabs (docs/HEALTH_ONE_PAGE_PLAN.md): every
+    # address under /health/ is Health, but Breeding has its own link.
     ('health', 'yard', ('/health/',)),
-    ('farrier', 'yard', ('/health/farrier',)),
-    ('vet', 'yard', ('/health/vet/', '/health/vet-visits/', '/health/vaccinations/',
-                     '/health/vaccination-types/')),
-    ('conditions', 'yard', ('/health/conditions-and-worming/', '/health/conditions/',
-                            '/health/worming/', '/health/egg-counts/')),
     ('feed', 'yard', ('/billing/feed',)),
     ('training', 'manage', ('/training/',)),
     ('breeding', 'manage', ('/health/breeding/',)),
@@ -48,7 +45,7 @@ SECTION_OF = {key: section for key, section, _prefixes in NAV_LINKS}
 
 
 def active_key(path):
-    """'/health/worming/12/' -> 'conditions': the nav link of an address.
+    """'/health/worming/12/' -> 'health': the nav link of an address.
 
     The longest matching prefix wins. ``/`` is the Dashboard only when
     the address is ``/`` itself. '' when no link holds the address.

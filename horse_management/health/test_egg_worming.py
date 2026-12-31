@@ -323,10 +323,10 @@ class WhereItShowsTests(Base):
         self.assertContains(response, f'Wormed {self.treatment.date.day} {self.treatment.date:%b %Y}: Equest')
 
     def test_the_lists_of_health_say_it(self):
-        for url in (reverse('worming_list'), health_tab_url('worming')):
+        for url in (health_tab_url('worming'),):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'For the egg count of')
-        for url in (reverse('egg_count_list'), health_tab_url('egg_counts')):
+        for url in (health_tab_url('egg_counts'),):
             with self.subTest(url=url):
                 self.assertContains(self.client.get(url), 'Wormed ')
 
@@ -339,7 +339,7 @@ class WhereItShowsTests(Base):
         self.assertNotContains(response, '450 EPG')
 
     def test_more_records_do_not_make_more_queries(self):
-        for url in (reverse('worming_list'), reverse('egg_count_list')):
+        for url in (health_tab_url('worming'), health_tab_url('egg_counts')):
             with self.subTest(url=url):
                 with CaptureQueriesContext(connection) as few:
                     self.client.get(url)

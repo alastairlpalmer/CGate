@@ -5,7 +5,7 @@ The Health overview. The vet work comes first: what is overdue, what is
 due in the next 30 days, and the Vet timeline of what the vet did.
 Active conditions are beside the timeline. Egg counts and routine
 worming are one line under the conditions, as they are routine tracking.
-Farrier work has its own page: here it is one figure that opens it.
+Farrier work has its own tab: here it is one figure that opens it.
 
 Each number shows once (UX plan D2): the figures say how many, the
 cards list them. Context: health.views._overview_context.
@@ -18,118 +18,9 @@ cards list them. Context: health.views._overview_context.
 <div class="mt-4 grid gap-4 xl:grid-cols-3 xl:items-start">
 <div class="min-w-0 space-y-4 xl:col-span-2">
 
-    <!-- Overdue -->
-    {% comment %}One heading for each job (docs/MOBILE_APP_PLAN.md, item C6):
-    the same vaccination for many horses is one visit by the vet, so the
-    group has one "Record for all". On a phone each horse is one compact
-    row of two lines (item C5, .data-table-compact in input.css); before,
-    each was a card 190px high, and 27 items were 9.8 screens.{% endcomment %}
-    {% if action_required %}
-    <div class="card overflow-hidden scroll-mt-20" id="overdue" data-testid="overdue-card">
-        <div class="section-header">
-            <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-error-red animate-pulse"></span>
-                <h2 class="section-title">Overdue</h2>
-            </div>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="data-table data-table-compact">
-                <thead>
-                    <tr>
-                        <th>Horse</th>
-                        <th>Type</th>
-                        <th>Detail</th>
-                        <th class="text-right">Due</th>
-                        <th><span class="sr-only">Action</span></th>
-                    </tr>
-                </thead>
-                {% for group in action_groups %}
-                <tbody data-testid="action-group">
-                    <tr class="group-row">
-                        <th colspan="5" scope="rowgroup">
-                            <span class="group-row-inner">
-                                {# Two parts with a gap, not a dot: a dot at the start of a wrapped line reads as a mistake. #}
-                                <span class="min-w-0 flex flex-wrap items-baseline gap-x-2">
-                                    <span class="font-semibold text-charcoal">{{ group.type }}{% if group.detail %} · {{ group.detail }}{% endif %}</span>
-                                    <span class="text-charcoal-light font-normal whitespace-nowrap" data-testid="group-count">{{ group.horse_count }} horse{{ group.horse_count|pluralize }}</span>
-                                </span>
-                                {% if group.bulk_url %}
-                                <a href="{{ group.bulk_url }}" hx-get="{{ group.bulk_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                                   data-popup-title="{{ group.bulk_title }}" data-popup-accent class="btn-secondary btn-xs shrink-0" data-testid="record-for-all">Record for all</a>
-                                {% endif %}
-                            </span>
-                        </th>
-                    </tr>
-                    {% for item in group.items %}
-                    <tr>
-                        <td data-label="Horse" data-slot="name">
-                            <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=item.horse %}<a href="{% url 'horse_detail' item.horse.pk %}" class="link font-medium tap-pad">{{ item.horse.name }}</a></span>
-                        </td>
-                        <td data-label="Type" data-slot="hide">
-                            <span class="badge-neutral">{{ item.type }}</span>
-                        </td>
-                        <td class="text-charcoal" data-label="Detail" data-slot="hide">{{ item.detail }}</td>
-                        <td data-label="Due" data-slot="meta">
-                            <div class="text-right">
-                                <span class="text-error-red font-medium">{{ item.due_date|due_label }}</span>
-                                <p class="text-xs text-sage">{{ item.due_date|date:"j M Y" }}</p>
-                            </div>
-                        </td>
-                        <td class="text-right" data-slot="action">
-                            <a href="{{ item.url }}&next={{ request.get_full_path|urlencode }}" class="btn-ghost btn-xs" aria-label="{{ item.action_label }} for {{ item.horse.name }}"><span class="sm:hidden">Record</span><span class="hidden sm:inline">{{ item.action_label }}</span></a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                {% endfor %}
-            </table>
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Due in the next 30 days -->
-    {% if coming_up %}
-    <div class="card overflow-hidden scroll-mt-20" id="coming-up" data-testid="coming-up-card">
-        <div class="section-header">
-            <h2 class="section-title">Due in the next 30 days</h2>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="data-table data-table-compact">
-                <thead>
-                    <tr>
-                        <th>Horse</th>
-                        <th>Type</th>
-                        <th>Detail</th>
-                        <th class="text-right">Due</th>
-                        <th><span class="sr-only">Action</span></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in coming_up %}
-                    <tr>
-                        <td data-label="Horse" data-slot="name">
-                            <span class="inline-flex items-center gap-2">{% include 'horses/_coat_dot.html' with horse=item.horse %}<a href="{% url 'horse_detail' item.horse.pk %}" class="link font-medium tap-pad">{{ item.horse.name }}</a></span>
-                        </td>
-                        <td data-label="Type" data-slot="hide">
-                            <span class="badge-neutral">{{ item.type }}</span>
-                        </td>
-                        <td class="text-charcoal" data-label="Detail" data-slot="meta">{{ item.detail }}</td>
-                        <td data-label="Due" data-slot="meta">
-                            <div class="text-right">
-                                <span class="text-forest">{{ item.due_date|due_label }}</span>
-                                <p class="text-xs text-sage">{{ item.due_date|date:"j M Y" }}</p>
-                            </div>
-                        </td>
-                        <td class="text-right" data-slot="action">
-                            <a href="{{ item.url }}&next={{ request.get_full_path|urlencode }}" class="btn-ghost btn-xs" aria-label="{{ item.action_label }} for {{ item.horse.name }}"><span class="sm:hidden">Record</span><span class="hidden sm:inline">{{ item.action_label }}</span></a>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-    {% endif %}
+    {% for section in due_sections %}
+    {% include 'health/partials/_due_card.html' %}
+    {% endfor %}
 
     {% if not action_required and not coming_up %}
     <div class="card px-4 py-6 text-center" data-testid="health-clear">
@@ -152,7 +43,7 @@ cards list them. Context: health.views._overview_context.
     <div class="card overflow-hidden" data-testid="conditions-card">
         <div class="section-header">
             <h2 class="section-title">Active conditions</h2>
-            <a href="{% url 'conditions_hub' %}" class="text-xs link tap-pad">Conditions &rarr;</a>
+            <a href="{% url 'health_dashboard' %}?type=conditions" class="text-xs link tap-pad">Conditions &rarr;</a>
         </div>
         {% if active_conditions %}
         <ul class="divide-y divide-light-sage">
@@ -171,7 +62,7 @@ cards list them. Context: health.views._overview_context.
         {% endif %}
         {% if worming_horses %}
         {# Egg counts and routine worming: routine tracking, so one line here, not a headline. #}
-        <a href="{% url 'conditions_hub' %}?type=worming" class="flex items-center justify-between gap-3 border-t border-light-sage px-4 py-3 text-sm text-charcoal no-underline hover:bg-hover-tint min-h-[2.75rem]" data-testid="worming-due">
+        <a href="{% url 'health_dashboard' %}?type=worming" class="flex items-center justify-between gap-3 border-t border-light-sage px-4 py-3 text-sm text-charcoal no-underline hover:bg-hover-tint min-h-[2.75rem]" data-testid="worming-due">
             <span class="min-w-0">Worming due for {{ worming_horses }} horse{{ worming_horses|pluralize }}{% if worming_after_count %} <span class="text-sage">&middot; {{ worming_after_count }} after a high egg count</span>{% endif %}</span>
             <span class="shrink-0 text-sage" aria-hidden="true">&rarr;</span>
         </a>

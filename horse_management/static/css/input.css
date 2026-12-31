@@ -1190,8 +1190,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    on a phone: the group heading or the page says it already). The labelled
    card of .data-table-cards is right for a record with six facts; for a
    list of horses it made 27 items 9.8 screens long. */
-.data-table .group-row th { @apply bg-sand-50 text-left text-sm font-normal normal-case tracking-normal px-4 py-2 border-b border-light-sage; }
-.data-table .group-row-inner { @apply flex items-center justify-between gap-3; }
 @media (max-width: 639px) {
     .data-table-compact, .data-table-compact tbody { display: block; width: 100%; }
     .data-table-compact thead { display: none; }
@@ -1216,14 +1214,6 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
     .data-table-compact tbody td[data-slot="meta"] > div { display: inline; }
     .data-table-compact tbody td[data-slot="meta"] p { display: none; }
     .data-table-compact tbody td[data-slot="action"] { position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); }
-    /* `data-actions="top"`: the buttons stand beside the name, and the
-       second line has the width of the row. For a list whose second line
-       is long ("Equine Influenza · overdue since 18 Oct 2026"). */
-    .data-table-compact[data-actions="top"] tbody tr { padding-right: 1rem; }
-    .data-table-compact[data-actions="top"] tbody td[data-slot="name"] { padding-right: var(--row-actions, 6rem) !important; }
-    .data-table-compact[data-actions="top"] tbody td[data-slot="action"] { top: -0.125rem; transform: none; }
-    .data-table-compact tbody tr.group-row { min-height: 0; padding: 0; }
-    .data-table-compact tbody tr.group-row th { display: block; }
 }
 
 /* Inline-link tap target: on touch layouts, pad the link's hit box out to
@@ -1260,10 +1250,21 @@ html.page-pending #main-content { opacity: 0.5; transition: opacity 0.15s ease-o
    the sm width they are one line with a line below the open one. */
 @layer components {
     .hub-tabs { @apply grid grid-cols-3 gap-1.5 sm:-mb-px sm:flex sm:gap-4; }
-    .hub-tab { @apply min-h-[44px] rounded-btn border border-light-sage bg-white px-1 text-center text-sm font-medium text-charcoal-light whitespace-nowrap transition-colors duration-150 max-sm:hover:bg-hover-tint
+    .hub-tab { @apply inline-flex items-center justify-center min-h-[44px] rounded-btn border border-light-sage bg-white px-1 text-center text-sm font-medium text-charcoal-light whitespace-nowrap transition-colors duration-150 max-sm:hover:bg-hover-tint
         sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b-2 sm:border-transparent sm:bg-transparent sm:px-4 sm:py-2.5 sm:text-sage sm:hover:border-sage/30 sm:hover:text-charcoal; }
     .hub-tab.is-active { @apply border-forest text-forest sm:hover:border-forest sm:hover:text-forest; }
     @media (width < 40rem) { .hub-tab { --chosen-edge: 1px; } .hub-tab.is-active { @apply chosen; } }
+}
+
+/* The due lists of the Health page (health/partials/_due_card.html): one
+   line for each due date. Only what has no utility class yet is here: on a
+   phone the names (.due-line-more) are a second line, under the date. */
+@layer components {
+    .due-line-row { @apply flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-4 py-2 min-h-[44px] text-sm; }
+    div.due-line-row, .due-line-horses { padding-inline: 2.5rem 1rem; }
+    .due-line-more { order: 1; width: 100%; min-width: 0; }
+    summary .due-line-more { padding-left: 1.5rem; }
+    @media (width >= 40rem) { .due-line-row .due-line-more { order: 0; width: auto; flex: 1; padding-left: 0.5rem; } }
 }
 
 /* Scrollable tab strips: fade the right edge on phones so it's obvious
@@ -2363,7 +2364,7 @@ a.pane-item-title:hover { @apply text-forest; }
 .nav-divider { @apply my-2 mx-3 border-t border-white/10; }
 .nav-group-chev { @apply w-4 h-4 shrink-0 text-white/50 transition-transform duration-150; }
 .nav-group.is-open .nav-group-chev { rotate: 90deg; }
-/* A group uses Health's row (.nav-branch-row): the icon and the name are a
+/* A group's row (.nav-branch-row): the icon and the name are a
    link to the group's first page (docs/SECTION_DASHBOARDS_PLAN.md 11), and
    the chevron is a button of its own (.nav-group-toggle). The link is
    always a plain nav-link: the page it opens is marked in the tree, and the
@@ -2375,7 +2376,6 @@ a.pane-item-title:hover { @apply text-forest; }
    (0.75rem padding + half of the 1.25rem icon, less half the line). */
 .nav-tree { @apply flex flex-col pt-0.5 pb-1; margin-left: 1.3125rem; }
 .nav-tree > * { position: relative; }
-.nav-branch > .nav-tree { margin-left: 1.25rem; }
 /* The line down the tree: full height past every item but the last. */
 .nav-tree > *::before {
     content: ''; position: absolute; left: 0; top: 0; bottom: 0;
@@ -2389,9 +2389,6 @@ a.pane-item-title:hover { @apply text-forest; }
     border-bottom-left-radius: 0.5rem;
 }
 .nav-tree > *:last-child::before { display: none; }
-/* Health's row: the link to the overview, and a chevron (a sidebar-toggle
-   button) that opens its branch: Farrier, Feed, Vet and Conditions. The
-   chevron is not a .nav-group-chev, which turns with the Yard group. */
 .nav-branch-row > a { flex: 1; min-width: 0; }
 /* The pages: no icon, a quiet row; the current one in sand, with a dot. */
 .nav-tree a.nav-link,

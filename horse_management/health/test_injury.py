@@ -69,10 +69,10 @@ class KindTests(Base):
     def test_the_conditions_list_filters_by_kind(self):
         MedicalCondition.objects.create(horse=self.kestrel, name='Sweet itch')
         MedicalCondition.objects.create(horse=self.kestrel, name='Tendon strain', kind='injury', body_part='near_fore')
-        response = self.client.get(reverse('condition_list'), {'kind': 'injury'})
+        response = self.client.get(reverse('health_dashboard'), {'type': 'conditions', 'kind': 'injury'})
         self.assertEqual([c.name for c in response.context['conditions']], ['Tendon strain'])
         self.assertContains(response, 'Near fore')
-        everything = self.client.get(reverse('condition_list'), {'kind': 'nonsense'})
+        everything = self.client.get(reverse('health_dashboard'), {'type': 'conditions', 'kind': 'nonsense'})
         self.assertEqual(len(everything.context['conditions']), 2)
 
     def test_the_horse_page_names_an_injury(self):

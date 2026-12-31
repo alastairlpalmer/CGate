@@ -1,0 +1,45 @@
+{% comment %}
+The header of every tab of the Health page (docs/HEALTH_ONE_PAGE_PLAN.md):
+the title, one Add button for the tab, and the tab bar. The tabs are links:
+a tap changes #main-content only, as every link in the app does.
+Needs ``health_tab`` (overview, vet_visits, vaccinations, farrier, worming or
+conditions) and ``health_subtitle``. For worming, ``active_tab`` says which
+of its two lists is open.
+On a phone the tabs are two lines of three, all in view (.hub-tabs), and the
+button is beside the title: the tabs stay at one place from tab to tab.
+{% endcomment %}
+<div class="page-header min-h-[40px] flex-row items-center justify-between">
+    <div>
+        <h1 class="page-title page-title-list">Health</h1>
+        {# From lg only, with the title it explains: alone on a phone it is a stray line. #}
+        <p class="page-subtitle hidden lg:block">{{ health_subtitle }}</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-3">
+        {% if health_tab == 'farrier' %}
+        {% include 'health/_farrier_actions.html' %}
+        {% elif feature_access.health.full %}
+        {% if health_tab == 'vet_visits' %}
+        {% url 'vet_visit_create' as add_url %}{% include 'health/_add_button.html' with label="Add Vet Visit" title="Add vet visit" %}
+        {% elif health_tab == 'vaccinations' %}
+        {% url 'vaccination_create' as add_url %}{% include 'health/_add_button.html' with label="Add Vaccination" title="Add vaccination" %}
+        {% elif active_tab == 'egg_counts' %}
+        {% url 'egg_count_create' as add_url %}{% include 'health/_add_button.html' with label="Add Egg Count" title="Add egg count" %}
+        {% elif health_tab == 'worming' %}
+        {% url 'worming_create' as add_url %}{% include 'health/_add_button.html' with label="Add Treatment" title="Add worming" %}
+        {% elif health_tab == 'conditions' %}
+        {% url 'condition_create' as add_url %}{% include 'health/_add_button.html' with label="Add Condition" title="Add condition" %}
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% url 'health_dashboard' as health_url %}
+<div class="sm:border-b sm:border-light-sage">
+    <nav class="hub-tabs" aria-label="Health">
+        <a href="{{ health_url }}" class="hub-tab{% if health_tab == 'overview' %} is-active{% endif %}"{% if health_tab == 'overview' %} aria-current="page"{% endif %}>Overview</a>
+        <a href="{{ health_url }}?type=vet_visits" class="hub-tab{% if health_tab == 'vet_visits' %} is-active{% endif %}"{% if health_tab == 'vet_visits' %} aria-current="page"{% endif %}>Vet visits</a>
+        <a href="{{ health_url }}?type=vaccinations" class="hub-tab{% if health_tab == 'vaccinations' %} is-active{% endif %}"{% if health_tab == 'vaccinations' %} aria-current="page"{% endif %}>Vaccinations</a>
+        <a href="{% url 'farrier_list' %}" class="hub-tab{% if health_tab == 'farrier' %} is-active{% endif %}"{% if health_tab == 'farrier' %} aria-current="page"{% endif %}>Farrier</a>
+        <a href="{{ health_url }}?type=worming" class="hub-tab{% if health_tab == 'worming' %} is-active{% endif %}"{% if health_tab == 'worming' %} aria-current="page"{% endif %}>Worming</a>
+        <a href="{{ health_url }}?type=conditions" class="hub-tab{% if health_tab == 'conditions' %} is-active{% endif %}"{% if health_tab == 'conditions' %} aria-current="page"{% endif %}>Conditions</a>
+    </nav>
+</div>

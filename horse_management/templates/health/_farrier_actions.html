@@ -1,0 +1,5 @@
+{# The buttons beside the title on the Farrier tab (health/_header.html, health/_farrier_header.html). #}
+{% if feature_access.settings.full %}<a href="{% url 'farrier_qr' %}" class="btn-secondary">Print QR code</a>{% endif %}
+{% if hub_tab == 'records' and feature_access.health.full %}
+{% url 'farrier_create' as add_url %}{% include 'health/_add_button.html' with label="Add a record" title="Add farrier visit" %}
+{% endif %}

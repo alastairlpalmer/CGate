@@ -1,0 +1,11 @@
+{# The horses of one line of a due list, as buttons (health/partials/_due_card.html). Needs section and line. #}
+{% for item in line.items %}
+{% if section.can_record %}
+{% with next=request.get_full_path|urlencode %}
+<a href="{{ item.url }}&next={{ next }}" hx-get="{{ item.url }}&next={{ next }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+   data-popup-title="{{ item.action_label }} for {{ item.horse.name }}" class="due-horse inline-flex items-center gap-1.5 rounded-full border border-light-sage bg-white px-3 py-1 min-h-[44px] sm:min-h-0 text-sm font-medium text-charcoal no-underline hover:bg-hover-tint" aria-label="{{ item.action_label }} for {{ item.horse.name }}">{{ item.horse.name }}{% if item.type == 'Vet Follow-up' and item.detail != '-' %} <span class="text-sage font-normal">{{ item.detail }}</span>{% endif %}</a>
+{% endwith %}
+{% else %}
+<a href="{% url 'horse_detail' item.horse.pk %}" class="due-horse inline-flex items-center gap-1.5 rounded-full border border-light-sage bg-white px-3 py-1 min-h-[44px] sm:min-h-0 text-sm font-medium text-charcoal no-underline hover:bg-hover-tint">{{ item.horse.name }}{% if item.type == 'Vet Follow-up' and item.detail != '-' %} <span class="text-sage font-normal">{{ item.detail }}</span>{% endif %}</a>
+{% endif %}
+{% endfor %}

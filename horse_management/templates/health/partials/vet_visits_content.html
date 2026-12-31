@@ -1,15 +1,4 @@
 {% load ui_extras %}
-<!-- Header + Add Button -->
-<div class="flex items-center justify-between mb-4">
-    <div></div>
-    <a href="{% url 'vet_visit_create' %}" hx-get="{% url 'vet_visit_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add vet visit" class="btn-primary">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-        </svg>
-        Add Vet Visit
-    </a>
-</div>
-
 <!-- Filter Bar -->
 <div class="card px-4 py-2 mb-4" x-data="{ open: false }" x-init="open = Array.from($el.querySelectorAll('select, input:not([type=hidden])')).some(function (field) { return field.value })">
     {# On a phone the filters fold away: the list is what the page is for. A filter that is set opens them. #}

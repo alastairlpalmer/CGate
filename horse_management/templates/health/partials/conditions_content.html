@@ -1,14 +1,3 @@
-<!-- Header + Add Button -->
-<div class="flex items-center justify-between mb-4">
-    <div></div>
-    <a href="{% url 'condition_create' %}" hx-get="{% url 'condition_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add condition" class="btn-primary">
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
-        </svg>
-        Add Condition
-    </a>
-</div>
-
 <!-- Filter Bar -->
 <div class="card px-4 py-2 mb-4" x-data="{ open: false }" x-init="open = Array.from($el.querySelectorAll('select, input:not([type=hidden])')).some(function (field) { return field.value })">
     {# On a phone the filters fold away: the list is what the page is for. A filter that is set opens them. #}
@@ -42,6 +31,13 @@
                 <option value="monitoring" {% if request.GET.status == 'monitoring' %}selected{% endif %}>Monitoring</option>
             </select>
         </div>
+        <div>
+            <label for="filter-kind" class="dt-label mb-1">Kind</label>
+            <select id="filter-kind" name="kind" class="form-select">
+                <option value="">All</option>
+                {% for value, label in kinds %}<option value="{{ value }}" {% if request.GET.kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+        </div>
         <div class="flex items-end gap-2">
             <button type="submit" class="btn-secondary">Filter</button>
             <button type="button"
@@ -66,7 +62,7 @@
                 <a href="{% url 'horse_detail' c.horse.pk %}" class="list-card-link">
                     <span class="list-card-title">{{ c.horse.name }}</span>
                 </a>
-                <div class="list-card-meta">{{ c.name }}{% if c.diagnosed_date %} &middot; diagnosed {{ c.diagnosed_date }}{% endif %}</div>
+                <div class="list-card-meta">{{ c.name }}{% if c.kind != 'other' or c.body_part %} &middot; {% if c.kind != 'other' %}{{ c.get_kind_display }}{% endif %}{% if c.kind != 'other' and c.body_part %} &middot; {% endif %}{% if c.body_part %}{{ c.get_body_part_display }}{% endif %}{% endif %}{% if c.diagnosed_date %} &middot; diagnosed {{ c.diagnosed_date }}{% endif %}</div>
                 <div class="mt-1.5">
                     {% if c.status == 'active' %}
                     <span class="badge-danger">Active</span>
@@ -109,7 +105,7 @@
                     <td>
                         <a href="{% url 'horse_detail' c.horse.pk %}" class="link tap-pad">{{ c.horse.name }}</a>
                     </td>
-                    <td>{{ c.name }}</td>
+                    <td>{{ c.name }}{% if c.kind != 'other' or c.body_part %}<span class="block text-xs text-sage">{% if c.kind != 'other' %}{{ c.get_kind_display }}{% endif %}{% if c.kind != 'other' and c.body_part %} &middot; {% endif %}{% if c.body_part %}{{ c.get_body_part_display }}{% endif %}</span>{% endif %}</td>
                     <td class="text-sage">{{ c.diagnosed_date|default:"-" }}</td>
                     <td>
                         {% if c.status == 'active' %}

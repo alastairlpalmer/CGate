@@ -20,6 +20,7 @@ from core.roles_testutils import make_user_with_access
 
 from .forms import VetVisitForm
 from .models import Vaccination, VaccinationType, VetVisit
+from health.views import health_tab_url
 
 POPUP = {'HTTP_HX_REQUEST': 'true', 'HTTP_HX_TARGET': 'popup-body'}
 
@@ -116,7 +117,7 @@ class SuppliesTests(Base):
         self.assertEqual(visit.supply_lines, [('Cohesive bandage (Vetwrap)', 2), ('Gamgee', 1)])
         # No charge: the yard's prices come later.
         self.assertIsNone(visit.extra_charge)
-        page = self.client.get(reverse('vet_visit_list')).content.decode()
+        page = self.client.get(health_tab_url('vet_visits')).content.decode()
         self.assertIn('2 &times; Cohesive bandage (Vetwrap)', page)
 
     def test_the_list_is_under_treatment(self):

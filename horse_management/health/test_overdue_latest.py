@@ -50,7 +50,7 @@ class OverdueLatestOnlyTests(TestCase):
     def test_vaccination_list_overdue_filter_ignores_superseded(self):
         self._pair()
         response = self.client.get(
-            reverse('vaccination_list'), {'status': 'overdue'}
+            reverse('health_dashboard'), {'type': 'vaccinations', 'status': 'overdue'}
         )
         self.assertEqual(len(response.context['vaccinations']), 0)
 
