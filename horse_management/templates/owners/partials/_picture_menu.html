@@ -1,0 +1,71 @@
+{% comment %}
+The owner's round picture on their page, and its menu: the picture or
+logo, and the racing colours when racing is on for the yard
+(docs/OWNER_PICTURES.md). With both, the menu also chooses which one
+shows beside the name. View access: the menu only gives the colours in
+words, and an owner with no colours has no menu. Context: owner.
+{% endcomment %}
+{% load owner_pictures racing_tags %}
+{% if racing_enabled %}{% owner_colours owner as colours %}{% endif %}
+{% if feature_access.owners.full or colours %}
+<div class="more-menu shrink-0" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)">
+    <button type="button" x-ref="trigger" @click="toggle()" @keydown="onTriggerKey($event)"
+            aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
+            class="owner-picture-edit relative inline-flex shrink-0 rounded-full cursor-pointer"
+            aria-label="Picture{% if racing_enabled %} and racing colours{% endif %} of {{ owner.name }}" title="Picture{% if racing_enabled %} and racing colours{% endif %}"
+            data-testid="{% if feature_access.owners.full %}owner-picture-edit{% else %}owner-colours-view{% endif %}">
+        {% owner_picture owner 'lg' %}
+        {% if feature_access.owners.full %}<span class="absolute bottom-0 right-0 w-5 h-5 rounded-full bg-white text-forest border border-light-sage shadow-sm flex items-center justify-center" aria-hidden="true"><svg class="w-3 h-3"><use href="#i-pencil"/></svg></span>{% endif %}
+    </button>
+    <div class="more-menu-panel is-left" x-ref="panel" x-show="open" x-cloak x-transition.opacity
+         role="menu" aria-label="Picture of {{ owner.name }}"
+         @keydown="onPanelKey($event)" @click="close(false)">
+        {% if feature_access.owners.full %}
+        {% if owner.picture and colours %}
+        <p class="more-menu-label">Show beside the name</p>
+        <form method="post" action="{% url 'owner_picture_show' owner.pk %}" data-testid="owner-picture-show">
+            {% csrf_token %}
+            <button type="submit" name="show" value="picture" role="menuitem" class="more-menu-item"{% if not owner.colours_as_picture %} aria-current="true"{% endif %}>
+                <span class="w-4 shrink-0 text-forest" aria-hidden="true">{% if not owner.colours_as_picture %}&#10003;{% endif %}</span>Profile picture
+            </button>
+            <button type="submit" name="show" value="colours" role="menuitem" class="more-menu-item"{% if owner.colours_as_picture %} aria-current="true"{% endif %}>
+                <span class="w-4 shrink-0 text-forest" aria-hidden="true">{% if owner.colours_as_picture %}&#10003;{% endif %}</span>Racing colours
+            </button>
+        </form>
+        <div class="more-menu-sep" role="separator"></div>
+        {% endif %}
+        <a href="{% url 'owner_picture' owner.pk %}" hx-get="{% url 'owner_picture' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+           data-popup-title="Picture for {{ owner.name }}" role="menuitem" class="more-menu-item">
+            <svg aria-hidden="true"><use href="#i-camera"/></svg>
+            {% if owner.picture %}Change the profile picture{% else %}Add a profile picture{% endif %}
+        </a>
+        {% endif %}
+        {% if racing_enabled %}
+        <div data-testid="racing-colours-card">
+            {% if feature_access.owners.full %}
+            {# Opens the editor in the side pop-out; the link is the full page without JavaScript. #}
+            <a href="{% url 'racing:colours_edit' owner.pk %}"
+               hx-get="{% url 'racing:colours_edit' owner.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
+               data-popup-title="Racing colours for {{ owner.name }}"
+               role="menuitem" class="more-menu-item" data-testid="racing-colours-edit">
+                <svg aria-hidden="true"><use href="#i-pencil"/></svg>
+                {% if colours %}Edit the racing colours{% else %}Create racing colours{% endif %}
+            </a>
+            {% else %}
+            <p class="more-menu-label">Racing colours</p>
+            {% endif %}
+            {% if colours %}
+            <div class="flex items-center gap-3 px-3.5 py-2">
+                <span class="w-12 h-12 shrink-0">{% silks_svg colours.silks %}</span>
+                <p class="more-menu-note px-0 pb-0 text-charcoal" data-testid="racing-colours-words">{{ colours.words }}</p>
+            </div>
+            {% else %}
+            <p class="more-menu-note">The door tags of this owner's horses show their colours.</p>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+{% owner_picture owner 'lg' %}
+{% endif %}

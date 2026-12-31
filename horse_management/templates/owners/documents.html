@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+
+{% block title %}Documents for {{ owner.name }} - EquiTab{% endblock %}
+
+{% block content %}
+<div class="space-y-4 max-w-2xl">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Documents</h1>
+            <p class="page-subtitle"><a href="{% url 'owner_detail' owner.pk %}" class="link">{{ owner.name }}</a></p>
+        </div>
+    </div>
+    {% include 'documents/_documents_card.html' with heading='h2' %}
+</div>
+{% endblock %}

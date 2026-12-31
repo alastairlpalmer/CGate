@@ -95,7 +95,7 @@ class OwnerSummaryTests(PhaseTwoTestCase):
 
     def test_the_page_leads_with_money(self):
         body = self.page('owner_detail', self.owner.pk)
-        strip = body.split('class="summary-strip"', 1)[1].split('<!-- Contact', 1)[0]
+        strip = body.split('class="summary-strip"', 1)[1].split('<!-- Sections', 1)[0]
         owed = self.invoice.total - Decimal('20.00')
         self.assertIn(f'£{owed:,.2f}', strip)
         self.assertIn('£1,250.00', strip)
@@ -106,7 +106,7 @@ class OwnerSummaryTests(PhaseTwoTestCase):
         user = make_user_with_access('owners_only', owners='view')
         self.client.force_login(user)
         body = self.page('owner_detail', self.owner.pk)
-        strip = body.split('class="summary-strip"', 1)[1].split('<!-- Contact', 1)[0]
+        strip = body.split('class="summary-strip"', 1)[1].split('<!-- Sections', 1)[0]
         self.assertNotIn('Outstanding', strip)
         self.assertNotIn('Unbilled charges', strip)
         self.assertIn('Horses', strip)

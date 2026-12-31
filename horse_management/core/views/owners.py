@@ -222,6 +222,10 @@ class OwnerListView(FeatureAccessMixin, ListView):
         }
 
 
+# The newest invoices on the owner's page; the list has them all.
+PAGE_INVOICES = 5
+
+
 class OwnerDetailView(FeatureAccessMixin, DetailView):
     feature = 'owners'
     access_level = LEVEL_VIEW
@@ -237,7 +241,10 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context = super().get_context_data(**kwargs)
         context['horses'], context['past_horses'] = _owner_horses(self.object)
 
-        context['invoices'] = self.object.invoices.all()[:10]
+        context['invoices'] = self.object.invoices.all()[:PAGE_INVOICES]
+        context['invoice_count'] = self.object.invoices.count()
+        context['documents'] = list(self.object.documents.all())
+        context['documents_expired'] = sum(1 for doc in context['documents'] if doc.is_expired)
         context['extra_charges'] = self.object.extra_charges.filter(
             invoiced=False
         ).select_related('horse')
@@ -247,7 +254,7 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         context['owner_has_history'] = owner.has_history
         context['archive_blockers'] = [] if owner.is_archived else owner.archive_blockers()
         context['history_entries'] = audit.history_for(owner)
-        context['owner_has_invoices'] = owner.invoices.exists()
+        context['owner_has_invoices'] = context['invoice_count'] > 0
         if not context['owner_has_history']:
             context['legacy_ownership_count'] = owner.legacy_ownership_count
         context['owner_retention_years'] = settings.OWNER_RETENTION_YEARS
@@ -258,7 +265,8 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
         if settings.OWNER_UPDATES_ENABLED:
             from owner_updates.models import OwnerLink
             from owner_updates.views import owner_updates_context
-            context.update(owner_updates_context(owner))
+            if owner.show_updates:
+                context.update(owner_updates_context(owner))
             links = OwnerLink.objects.live().filter(owner=owner)
             context['owner_links'] = {
                 'live': links.count(),
@@ -352,7 +360,7 @@ def owner_preview_context(user, owner):
         invoice_count = owner.invoices.count()
         invoices = list(owner.invoices.all()[:PREVIEW_ROWS])
     context = {}
-    if settings.OWNER_UPDATES_ENABLED and has_feature_access(user, 'owners', LEVEL_VIEW):
+    if settings.OWNER_UPDATES_ENABLED and owner.show_updates and has_feature_access(user, 'owners', LEVEL_VIEW):
         from owner_updates.views import owner_updates_context
         context = owner_updates_context(owner)
     return {
@@ -407,6 +415,17 @@ def owner_contact_notes(request, pk):
     return render(request, template, {'form': form, 'owner': owner, 'in_popup': in_popup, 'nav': 'owners'})
 
 
+@feature_required('owners', LEVEL_VIEW)
+def owner_documents(request, pk):
+    """The owner's documents: in the side pop-out from the owner page, or a full page."""
+    owner = get_object_or_404(Owner, pk=pk)
+    in_popup = is_popup_request(request)
+    template = 'owners/partials/_documents_sheet.html' if in_popup else 'owners/documents.html'
+    return render(request, template, {
+        'owner': owner, 'documents': owner.documents.all(), 'in_popup': in_popup, 'nav': 'owners',
+    })
+
+
 def _owner_money(user, owner, unbilled_charges):
     """The figures the owner page leads with (docs/UX_REVIEW_PLAN.md A3).
 
@@ -456,7 +475,7 @@ def _owner_money(user, owner, unbilled_charges):
 OWNER_FORM_GROUPS = (
     ('Invoices and payments', ('invoice_email', 'account_code', 'invoice_reference',
                                'invoice_per_horse', 'pause_reminders')),
-    ('Updates and reminders', ('updates_email', 'email_health_reminders')),
+    ('Updates and reminders', ('updates_email', 'email_health_reminders', 'show_updates')),
     ('Notes', ('notes',)),
 )
 

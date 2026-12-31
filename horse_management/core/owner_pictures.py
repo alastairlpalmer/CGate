@@ -8,6 +8,9 @@ The first of these that the owner has:
 3. the first letter of the name, on the colour of that letter. Each letter
    always has the same colour, so all owners whose name starts with "M"
    have the same circle.
+
+An owner with a picture and colours can show the colours in place of the
+picture (``Owner.colours_as_picture``).
 """
 
 import re
@@ -102,7 +105,7 @@ def _colours(owner):
 
 
 def picture_of(owner) -> Picture:
-    if owner.picture:
+    if owner.picture and not owner.colours_as_picture:
         return Picture('picture', url=owner.picture.url)
     colours = _colours(owner)
     if colours is not None:
@@ -111,5 +114,7 @@ def picture_of(owner) -> Picture:
         silks = colours.silks
         # token_svg escapes its words and uses the listed colours only.
         return Picture('colours', svg=mark_safe(token_svg(silks)), title=colours.words)  # nosec B308 B703
+    if owner.picture:  # the colours were chosen, and there are none now
+        return Picture('picture', url=owner.picture.url)
     letter = initial(owner.name)
     return Picture('letter', letter=letter, colour=letter_colour(letter))

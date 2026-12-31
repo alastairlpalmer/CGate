@@ -151,6 +151,15 @@ class Owner(models.Model):
     picture = models.ImageField(
         'picture or logo', upload_to=YardPath('owners/pictures/'), blank=True, null=True, editable=False,
     )
+    # With a picture and racing colours: which of the two shows beside the
+    # name (core.owner_pictures.picture_of). Chosen in the picture's menu.
+    colours_as_picture = models.BooleanField(default=False, db_default=False, editable=False)
+    # Only what the yard sees: the drafts and the emails do not change.
+    show_updates = models.BooleanField(
+        'Show owner updates', default=True, db_default=True,
+        help_text="The Updates box on this owner's page and panel. When it is off, you can still "
+                  "write and send their updates from Updates.",
+    )
     is_archived = models.BooleanField(
         default=False,
         help_text="Hidden from lists and pickers; every record is kept.",
@@ -163,7 +172,7 @@ class Owner(models.Model):
     # Owner contact details change history (core/audit.py). It holds
     # personal data, so a GDPR erasure must clear it too. Not the picture:
     # an erasure deletes its file, and no copy of its name stays behind.
-    history = HistoricalRecords(excluded_fields=['updated_at', 'picture'])
+    history = HistoricalRecords(excluded_fields=['updated_at', 'picture', 'colours_as_picture'])
 
     class Meta:
         ordering = ['name']

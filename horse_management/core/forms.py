@@ -77,7 +77,7 @@ class OwnerForm(forms.ModelForm):
         model = Owner
         fields = ['name', 'email', 'phone', 'preferred_channel', 'address',
                   'invoice_email', 'business', 'account_code', 'invoice_reference', 'invoice_per_horse', 'pause_reminders',
-                  'updates_email', 'email_health_reminders', 'notes']
+                  'updates_email', 'email_health_reminders', 'show_updates', 'notes']
         widgets = {
             'invoice_reference': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. PO-4471'}),
             'name': forms.TextInput(attrs={'class': 'form-input', 'autocomplete': 'name'}),
@@ -86,6 +86,7 @@ class OwnerForm(forms.ModelForm):
             'invoice_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'e.g. accounts@example.com'}),
             'business': forms.Select(attrs={'class': 'form-select'}),
             'updates_email': forms.EmailInput(attrs={'class': 'form-input'}),
+            'show_updates': forms.CheckboxInput(attrs={'class': 'switch-input'}),
             'phone': forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'autocomplete': 'tel'}),
             'address': forms.Textarea(attrs={'class': 'form-textarea', 'rows': 3}),
             'account_code': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. Xero account code'}),
@@ -104,6 +105,8 @@ class OwnerForm(forms.ModelForm):
             self.fields['business'].empty_label = BusinessSettings.get_settings().business_name
         else:
             del self.fields['business']
+        if not settings.OWNER_UPDATES_ENABLED:
+            del self.fields['show_updates']
 
     def clean_preferred_channel(self):
         return self.cleaned_data.get('preferred_channel') or Owner.Channel.EMAIL

@@ -81,5 +81,20 @@ Context: owner, owner_updates (owner_updates.views.owner_updates_context).
         </ul>
     </div>
     {% endif %}
+    {% if owner_links %}
+    {# On the owner's page only: the links in the update emails (docs/OWNER_UPDATES.md). #}
+    <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2 border-t border-light-sage text-xs text-sage" data-testid="owner-update-links">
+        {% if owner_links.live %}
+        <p>{{ owner_links.live }} update link{{ owner_links.live|pluralize }} work{{ owner_links.live|pluralize:"s," }} now.{% if owner_links.last_opened %} Last opened {{ owner_links.last_opened|date:"j M Y" }}.{% endif %}</p>
+        {% if feature_access.owners.full %}
+        <form method="post" action="{% url 'owner_updates:stop_links' owner.pk %}">{% csrf_token %}
+            <button type="submit" class="btn-ghost btn-xs" data-testid="stop-links" title="For a sale or a lost phone. The next update they get has a new link.">Stop their links</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <p>No update links work now. The next update they get has a new link.</p>
+        {% endif %}
+    </div>
+    {% endif %}
 </section>
 {% endwith %}

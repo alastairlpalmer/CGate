@@ -43,7 +43,7 @@ Parameters:
         {% endif %}
     {% else %}
         <label class="inline-flex items-center gap-2 cursor-pointer">
-            {{ field }}
+            {{ field }}{% if field.field.widget.attrs.class == 'switch-input' %}<span class="switch-track" aria-hidden="true"></span>{% endif %}
             <span class="text-sm font-medium text-charcoal">{{ label|default:field.label }}</span>
         </label>
         {% if field.errors %}

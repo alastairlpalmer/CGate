@@ -19,9 +19,10 @@ Code: `horse_management/owner_updates/`.
 | Quick update | Updates > Quick update, or Record > Owner update on a horse | One message for one horse, for many horses, or for every owner (yard news). **Send now** or **Save as a draft**. Made for a phone. |
 | Races | Updates > Races, or Record > Race entry on a horse | Race entries and results. Each change of status starts a draft. |
 | The owner's page | The link in each email (`/o/<key>/`) | The horse's sent updates, photos and voice notes. No password. |
-| Updates in each owner | The owner's panel and page, under Contact | What waits to go to this owner, **+ Note**, **Send N now**, **Draft this week's**, and the last updates they got. |
+| Updates in each owner | The owner's panel and page | What waits to go to this owner, **+ Note**, **Send N now**, **Draft this week's**, and the last updates they got. |
 | Preferences and notes | The owner's Contact section, **Edit preferences** | How the owner likes to hear from the yard, and notes about them. Only the yard sees these. |
-| Update links | The owner's page in the app | How many links work, when one was last opened, and **Stop their links**. |
+| Show owner updates | The owner's **Edit** form | On or off, for each owner. Off hides the Updates section on their page and in their panel. Drafts and emails do not change: the Updates view still has them. |
+| Update links | The Updates section of the owner's page in the app (in **More** when the section is off) | How many links work, when one was last opened, and **Stop their links**. |
 | Dashboard | Needs action (Office) | "N owner updates to send" and "N horses with no owner update for 14 days". |
 
 ## 2. The rules

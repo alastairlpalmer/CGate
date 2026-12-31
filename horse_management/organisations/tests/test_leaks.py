@@ -13,13 +13,14 @@ The test needs no knowledge of each page: a new page is in the test on
 the day it is added.
 """
 
+import re
 from unittest.mock import patch
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.core.management.color import no_style
 from django.db import connection
-from django.test import TransactionTestCase, override_settings
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 from django.urls import URLPattern, URLResolver, get_resolver, reverse
 from django.urls.converters import IntConverter
 
@@ -31,6 +32,11 @@ from organisations.testing import fill_yard
 
 MARKER = 'Zqxa'
 PW = 'horse-yard-2026'
+
+# The random CSRF token in the page's hx-headers and in each form. 64
+# letters and digits hold the marker's four letters by chance in about one
+# run of the test in 50, and that is not yard A's data.
+CSRF_TOKEN = re.compile(r'(X-CSRFToken": "|name="csrfmiddlewaretoken" value=")[A-Za-z0-9]{64}(?=")')
 
 # Pages that end the session, or go to another site.
 NOT_OPENED = {
@@ -90,6 +96,21 @@ def _body(response):
     return response.content.decode('utf-8', 'ignore')
 
 
+def shows_marker(body):
+    return MARKER.lower() in CSRF_TOKEN.sub(r'\1', body).lower()
+
+
+class MarkerTests(SimpleTestCase):
+    def test_a_csrf_token_is_not_the_marker(self):
+        token = 'zQxA'.ljust(64, 'b')
+        self.assertFalse(shows_marker(f'<body hx-headers=\'{{"X-CSRFToken": "{token}"}}\'>'))
+        self.assertFalse(shows_marker(f'<input type="hidden" name="csrfmiddlewaretoken" value="{token}">'))
+
+    def test_all_other_text_with_the_marker_is_found(self):
+        self.assertTrue(shows_marker(f'<input name="name" value="{MARKER.ljust(64, "b")}">'))
+        self.assertTrue(shows_marker(f'<td>{MARKER} horse</td>'))
+
+
 @override_settings(ORGANISATION_SCOPE='quiet')
 class TwoYardLeakTests(TransactionTestCase):
     # Each table starts at id 1, so yard A's row of each model is number 1.
@@ -123,7 +144,7 @@ class TwoYardLeakTests(TransactionTestCase):
                     errors.append(f'{url}: {type(error).__name__}: {error}'[:300])
                     continue
                 ok += response.status_code == 200
-                if MARKER.lower() in _body(response).lower():
+                if shows_marker(_body(response)):
                     shown.append(f'{url} ({response.status_code})')
         return shown, errors, ok
 

@@ -1,0 +1,143 @@
+{% comment %}
+The owner's horses at the base of their page: on the yard now, then past
+horses (left the yard, or no longer owned by this owner). Each opens and
+closes. Context: owner, horses, past_horses.
+{% endcomment %}
+<div class="card overflow-hidden scroll-mt-20" id="owner-horses" x-data="{ open: true }" data-testid="owner-horses">
+    <div class="section-header cursor-pointer" @click="open = !open"
+         role="button" tabindex="0" :aria-expanded="open.toString()"
+         @keydown.enter.self.prevent="open = !open" @keydown.space.self.prevent="open = !open">
+        <div class="flex items-center gap-2">
+            <h2 class="section-title">Current horses</h2>
+            <span class="badge-info">{{ horses|length }}</span>
+        </div>
+        <div class="flex items-center gap-3">
+            <svg class="w-4 h-4 text-forest transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+            </svg>
+        </div>
+    </div>
+    <div x-show="open" x-collapse>
+    {% if horses %}
+    <div class="overflow-x-auto">
+        <table class="data-table data-table-compact">
+            <thead>
+                <tr>
+                    <th class="w-10">
+                        <input type="checkbox" data-select-all aria-label="Select all horses" @change="toggleAll($event)" class="form-checkbox rounded">
+                    </th>
+                    <th>Name</th>
+                    <th>Details</th>
+                    <th>Location</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for horse in horses %}
+                <tr>
+                    <td data-slot="check"><label class="check-hit">
+                        <input type="checkbox"
+                               data-horse-checkbox aria-label="Select {{ horse.name }}"
+                               value="{{ horse.pk }}"
+                               @change="toggleHorse({{ horse.pk }})"
+                               :checked="isSelected({{ horse.pk }})"
+                               class="form-checkbox rounded"></label></td>
+                    <td data-slot="name">
+                        <a href="{% url 'horse_detail' horse.pk %}" class="link text-sm font-medium tap-pad">{{ horse.name }}</a>
+                        {% if horse.share_pct and horse.share_pct < 100 %}
+                        <span class="badge-info ml-1 text-xs">{{ horse.share_pct|floatformat:0 }}%</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-xs text-sage" data-slot="meta">
+                        {{ horse.age_label }}
+                        {{ horse.get_color_display }}
+                        {{ horse.get_sex_display }}
+                    </td>
+                    <td class="text-xs text-sage" data-slot="meta">
+                        {% with placement=horse.active_placements.0 %}
+                        {% if placement %}
+                        {{ placement.location.name }}
+                        {% endif %}
+                        {% endwith %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="px-4 py-6 text-center">
+        <svg class="mx-auto h-10 w-10 text-sage/50" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L12 12.75 6.429 9.75m11.142 0l4.179 2.25L12 17.25 2.25 12l4.179-2.25"/>
+        </svg>
+        <p class="mt-2 text-sm text-sage">No horses linked to this owner.</p>
+    </div>
+    {% endif %}
+    </div>
+</div>
+{# Closed at first: the count is in the heading. A link to #owner-past-horses opens it. #}
+{% if past_horses %}
+<div class="card overflow-hidden scroll-mt-20" id="owner-past-horses" data-testid="owner-past-horses"
+     x-data="{ open: window.location.hash === '#owner-past-horses' }"
+     @hashchange.window="if (window.location.hash === '#owner-past-horses') open = true">
+    <div class="section-header cursor-pointer" @click="open = !open"
+         role="button" tabindex="0" :aria-expanded="open.toString()"
+         @keydown.enter.self.prevent="open = !open" @keydown.space.self.prevent="open = !open">
+        <div class="flex items-center gap-2">
+            <h2 class="section-title">Past horses</h2>
+            <span class="badge-info">{{ past_horses|length }}</span>
+        </div>
+        <div class="flex items-center gap-3">
+            {% if feature_access.horses.view %}
+            <a href="{% url 'horse_list' %}?status=departed&amp;owner={{ owner.pk }}" @click.stop
+               class="text-xs link tap-pad" data-testid="owner-past-horses-list">See in the horse list</a>
+            {% endif %}
+            <svg class="w-4 h-4 text-forest transition-transform" :class="open && 'rotate-180'" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/>
+            </svg>
+        </div>
+    </div>
+    <div x-show="open" x-collapse>
+        <div class="overflow-x-auto">
+            <table class="data-table data-table-compact">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Details</th>
+                        <th>Last location</th>
+                        <th>Left</th>
+                        <th>Why</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for horse in past_horses %}
+                    {% with stay=horse.left_stay %}
+                    <tr>
+                        <td data-slot="name">
+                            <a href="{% url 'horse_detail' horse.pk %}" class="link text-sm font-medium tap-pad">{{ horse.name }}</a>
+                        </td>
+                        <td class="text-xs text-sage" data-slot="meta">
+                            {{ horse.age_label }}
+                            {{ horse.get_color_display }}
+                            {{ horse.get_sex_display }}
+                        </td>
+                        <td class="text-xs text-sage" data-slot="hide">
+                            {% if stay %}{{ stay.location.name }}{% else %}&mdash;{% endif %}
+                        </td>
+                        <td class="text-xs text-sage tabular-nums" data-slot="meta">
+                            {% if horse.left_on %}{{ horse.left_on|date:"j M Y" }}{% else %}&mdash;{% endif %}
+                        </td>
+                        <td class="text-xs text-sage" data-slot="meta">
+                            {% if horse.owner_changed %}<span class="badge-neutral" data-testid="owner-changed">Owner changed</span>{% endif %}
+                            {% if stay.departure_reason %}{{ stay.get_departure_reason_display }}{% endif %}
+                            {% if stay.departed_to %}<span class="block">Went to {{ stay.departed_to }}</span>{% endif %}
+                            {% if not horse.owner_changed and not stay.departure_reason and not stay.departed_to %}&mdash;{% endif %}
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}

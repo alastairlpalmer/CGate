@@ -67,12 +67,13 @@ class OneRuleTests(PastHorsesTestCase):
 
 
 class OwnerPageTests(PastHorsesTestCase):
-    def test_past_horses_section_is_open_and_links_to_the_list(self):
+    def test_past_horses_section_opens_and_links_to_the_list(self):
         gone = self.place('Gone')
         PlacementService.depart_horse(gone, date(2026, 3, 1), reason='retired', departed_to='Home farm')
         response = self.client.get(reverse('owner_detail', args=[self.owner.pk]))
         self.assertContains(response, '<h2 class="section-title">Past horses</h2>', html=False)
-        self.assertContains(response, 'x-data="{ open: true }"')
+        # Closed at first; a link to the section opens it.
+        self.assertContains(response, "open: window.location.hash === '#owner-past-horses'")
         self.assertContains(response, f'?status=departed&amp;owner={self.owner.pk}')
         self.assertContains(response, 'Retired')
         self.assertContains(response, 'Went to Home farm')

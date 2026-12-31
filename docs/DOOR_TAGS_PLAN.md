@@ -125,7 +125,7 @@ The door tag editor is one page for each horse. It has the form on the left and 
 
 The colours have their own editor on the owner page: a selector for each colour and design, and a preview of the drawing. In the door tag editor, a menu selects whose colours the horse runs in.
 
-The colours editor opens in the side pop-out (December 2026). **Edit** or **Add** on the Racing colours card of the owner page opens it, and the owner page stays under it.
+The colours editor opens in the side pop-out (December 2026). The menu of the round picture on the owner page opens it (**Create racing colours** or **Edit the racing colours**), and the owner page stays under it.
 
 - The preview is at the top of the sheet: the drawing beside the words. It stays there while the fields move under it.
 - **Save colours** closes the sheet. The card on the owner page then shows the new colours.
