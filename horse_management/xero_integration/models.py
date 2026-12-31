@@ -46,6 +46,13 @@ class XeroConnection(OneRowForEachYard, models.Model):
     payroll_earnings_rate_id = models.CharField(max_length=100, blank=True, default='', db_default='')
     payroll_earnings_rate_name = models.CharField(max_length=200, blank=True, default='', db_default='')
 
+    # The read of every client's payments (credits.sync_client_credits):
+    # when it last finished, the names with payments that match no owner,
+    # and since when one is running (one at a time).
+    payments_read_at = models.DateTimeField(null=True, blank=True, editable=False)
+    unmatched_names = models.JSONField(null=True, blank=True, editable=False)
+    reading_since = models.DateTimeField(null=True, blank=True, editable=False)
+
     # Timesheets go to this account. None marked: the main business's.
     used_for_payroll = models.BooleanField(default=False, db_default=False)
 
@@ -121,6 +128,37 @@ class XeroConnection(OneRowForEachYard, models.Model):
         """The Xero organisation ids of this connection's links. A link from
         before links kept their organisation has '': it is the main one's."""
         return [self.xero_tenant_id] if self.business_id else ['', self.xero_tenant_id]
+
+    # A read takes a minute or two. A worker that died does not block the
+    # next read for longer than this.
+    READ_TIMEOUT = timedelta(minutes=30)
+
+    @property
+    def is_reading(self):
+        return bool(self.reading_since) and timezone.now() - self.reading_since < self.READ_TIMEOUT
+
+    def claim_read(self) -> bool:
+        """Start a read of every payment. False when one is running."""
+        now = timezone.now()
+        self.reading_since = now
+        return bool(type(self)._default_manager.filter(pk=self.pk).filter(
+            models.Q(reading_since=None) | models.Q(reading_since__lte=now - self.READ_TIMEOUT)
+        ).update(reading_since=now))
+
+    def end_read(self):
+        self.reading_since = None
+        type(self)._default_manager.filter(pk=self.pk).update(reading_since=None)
+
+    def record_read(self, unmatched):
+        self.payments_read_at, self.unmatched_names = timezone.now(), unmatched
+        type(self)._default_manager.filter(pk=self.pk).update(
+            payments_read_at=self.payments_read_at, unmatched_names=unmatched)
+
+    def name_matched(self, name):
+        """Staff linked this name to an owner: take it off the list."""
+        if name in (self.unmatched_names or ()):
+            self.unmatched_names = [n for n in self.unmatched_names if n != name]
+            type(self)._default_manager.filter(pk=self.pk).update(unmatched_names=self.unmatched_names)
 
     @property
     def is_token_expired(self):

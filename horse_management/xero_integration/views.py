@@ -4,17 +4,20 @@ Views for Xero integration: OAuth flow, invoice push, settings.
 
 import logging
 import secrets
+from urllib.parse import urlencode
 
+from django.conf import settings
 from django.contrib import messages
 from django.db.models import Q
 
 from core.native_app import is_native_app
 from core.permissions import LEVEL_VIEW, feature_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.models import BillingBusiness
+from core.models import BillingBusiness, Owner
 from invoicing.businesses import BusinessChangeRefused, change_business, from_choice, name_of
 from invoicing.models import Invoice
 
@@ -137,6 +140,7 @@ def xero_callback(request):
         if conn.xero_tenant_id and conn.xero_tenant_id != tenant['tenantId']:
             # The pay item for hours is one of the old organisation's.
             conn.payroll_earnings_rate_id = conn.payroll_earnings_rate_name = ''
+            conn.payments_read_at = conn.unmatched_names = None
         conn.xero_tenant_id = tenant['tenantId']
         conn.xero_tenant_name = tenant.get('tenantName', '')
         conn.connected_at = now
@@ -232,6 +236,7 @@ def xero_disconnect(request):
     conn.xero_tenant_name = ''
     conn.connected_at = None
     conn.last_refreshed_at = None
+    conn.payments_read_at = conn.unmatched_names = conn.reading_since = None
     conn.is_active = False
     conn.save()
 
@@ -343,3 +348,54 @@ def xero_payroll_account(request):
     messages.success(
         request, f'Timesheets go to {name_of(conn.business)} in Xero. Check the Xero Payroll setup in Staff before you send.')
     return redirect('app_settings')
+
+
+@feature_required('invoices', LEVEL_VIEW)
+def xero_payments(request):
+    """Every client's payments from Xero: when they were read, which ones
+    staff must check, and the names that match no owner."""
+    from invoicing.models import ClientCredit
+
+    connected = XeroConnection.connected()
+    names = XeroConnection.account_names()
+    to_check = list(ClientCredit.objects.filter(
+        to_check=True, voided_at__isnull=True).select_related('owner').order_by('-date', '-pk'))
+    for credit in to_check:
+        credit.account = names.get(credit.business_id, '')
+    return render(request, 'xero_integration/payments.html', {
+        'accounts': connected,
+        'to_check': to_check,
+        'unmatched': sorted({n for conn in connected for n in conn.unmatched_names or ()}, key=str.lower),
+        'owners': Owner.objects.order_by('name'),
+        'reading': any(conn.is_reading for conn in connected),
+    })
+
+
+@feature_required('invoices')
+@require_POST
+def xero_read_payments(request):
+    """Update all from Xero."""
+    from .tasks import read_payments_now
+
+    connected = XeroConnection.connected()
+    if not connected:
+        messages.error(request, 'Xero is not connected. Connect it in Settings first.')
+    elif any(conn.is_reading for conn in connected):
+        messages.info(request, 'EquiTab is reading the payments now. Load this page again in a minute.')
+    elif getattr(settings, 'INVOICE_SEND_ASYNC', False):
+        read_payments_now.delay()
+        messages.success(request, 'EquiTab is reading the payments of all owners. Load this page again in a minute or two.')
+    else:
+        read_payments_now()
+        messages.success(request, 'EquiTab read the payments of all owners.')
+    return redirect('xero_payments')
+
+
+@feature_required('invoices')
+def xero_match_name(request):
+    """A name in Xero and the owner that staff chose for it: go to the page
+    that links the contact (credit_xero_contact)."""
+    pk = request.GET.get('owner', '')
+    owner = get_object_or_404(Owner, pk=pk if pk.isdecimal() else 0)
+    query = urlencode({'q': request.GET.get('name', '')[:100]})
+    return redirect(f"{reverse('credit_xero_contact', args=[owner.pk])}?{query}")

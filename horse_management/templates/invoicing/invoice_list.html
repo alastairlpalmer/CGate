@@ -42,6 +42,9 @@
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             {# Who owes what, by how late. It was reachable only from the Overview tab. #}
             <a href="{% url 'aged_debtors' %}" class="btn-secondary">Aged debtors</a>
+            {% load xero_tags %}
+            {% xero_is_connected as xero_connected %}
+            {% if xero_connected %}<a href="{% url 'xero_payments' %}" class="btn-secondary">Payments from Xero{% if xero_to_check %} ({{ xero_to_check }}){% endif %}</a>{% endif %}
             <a href="{% url 'livery_check' %}" class="btn-secondary">Livery check<span id="livery-check-count"></span></a>
             <a href="{% url 'invoice_generate' %}" hx-get="{% url 'invoice_generate' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Generate monthly invoices" class="btn-secondary">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">

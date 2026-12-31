@@ -111,9 +111,17 @@ def same_invoice(item, owner, business=None):
     return sure[0] if len(sure) == 1 else None
 
 
-def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None) -> int:
+# More new payments to check than this in one read: one notification.
+GROUP_OVER = 3
+
+
+def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None, unmatched=None, pushed=None) -> int:
     """Read the sales invoices in Xero that EquiTab did not push. Returns
-    how many payments staff must look at."""
+    how many payments staff must look at.
+
+    ``unmatched``: a set that gets the names with payments and no owner here.
+    ``pushed``: a dict that gets the invoices that EquiTab knows, by id.
+    """
     from .contacts import Owners
 
     conn = conn or XeroConnection.get_connection()
@@ -127,33 +135,66 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None)
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
     known = set(XeroInvoiceSync.objects.exclude(xero_invoice_id='').filter(
         sync_status__in=LINKED).values_list('xero_invoice_id', flat=True))
-    whose_is, seen, to_check = {}, set(), 0
+    whose_is, seen, to_check, new = {}, set(), 0, []
     since = min([timezone.localdate() - timedelta(days=HISTORY_DAYS), *starts.values()])
-    for item in client.sales_invoices(since, list(contacts)):
-        xero_id = item.get('InvoiceID')
-        contact = item.get('Contact') or {}
-        seen.add(xero_id)
-        if xero_id in known or item.get('Type') != 'ACCREC' or item.get('CurrencyCode') not in (None, '', 'GBP'):
-            continue
-        key = contact.get('ContactID')
-        if key not in whose_is:
-            whose_is[key] = owner or owners.find(contact)
-        whose, day = whose_is[key], _day(item)
-        if whose is None:
-            continue
-        if whose.pk not in starts or (day and day < starts[whose.pk]):
-            if keep_for_history(item, whose, conn):
+    try:
+        for item in client.sales_invoices(since, list(contacts)):
+            xero_id = item.get('InvoiceID')
+            contact = item.get('Contact') or {}
+            seen.add(xero_id)
+            if pushed is not None and xero_id in known:
+                pushed[xero_id] = item
+            if xero_id in known or item.get('Type') != 'ACCREC' or item.get('CurrencyCode') not in (None, '', 'GBP'):
                 continue
-        to_check += save_found(item, whose, conn)
-    # Voided in Xero, or not on the list for another reason.
-    missing = ClientCredit.objects.filter(
-        source=ClientCredit.Source.INVOICE, voided_at__isnull=True, remaining__gt=0,
-        business=conn.business).exclude(xero_id__in=seen)
-    if owner is not None:
-        missing = missing.filter(owner=owner)
-    for credit in missing.select_related('owner'):
-        save_found(client.get_invoice(credit.xero_id), credit.owner, conn)
+            key = contact.get('ContactID')
+            if key not in whose_is:
+                whose_is[key] = owner or owners.find(contact)
+            whose, day = whose_is[key], _day(item)
+            if whose is None:
+                if unmatched is not None and paid_on(item) > 0:
+                    unmatched.add((contact.get('Name') or '').strip() or 'No name')
+                continue
+            if whose.pk not in starts or (day and day < starts[whose.pk]):
+                if keep_for_history(item, whose, conn):
+                    continue
+            to_check += save_found(item, whose, conn, new)
+        # Voided in Xero, or not on the list for another reason.
+        missing = ClientCredit.objects.filter(
+            source=ClientCredit.Source.INVOICE, voided_at__isnull=True, remaining__gt=0,
+            business=conn.business).exclude(xero_id__in=seen)
+        if owner is not None:
+            missing = missing.filter(owner=owner)
+        for credit in missing.select_related('owner'):
+            save_found(client.get_invoice(credit.xero_id), credit.owner, conn)
+    finally:
+        # Also when Xero fails half way: next time they are not new.
+        _tell_new(new)
     return to_check
+
+
+def _tell_new(credits):
+    """Payments that staff must check: one notification for each, or one for
+    all of them when a read finds many."""
+    from notifications import centre
+
+    if len(credits) > GROUP_OVER:
+        centre.notify(
+            centre.Category.MONEY, kind='payment_problem',
+            title=f'Check {len(credits)} payments from Xero',
+            body='Match each payment to an invoice, or keep it as credit.',
+            url=reverse('xero_payments'),
+            dedupe_key=f'xero-found-many-{max(c.pk for c in credits)}', feature='invoices',
+        )
+        return
+    for credit in credits:
+        account = XeroConnection.account_names().get(credit.business_id)
+        centre.notify(
+            centre.Category.MONEY, kind='payment_problem',
+            title=f'Check a payment from {credit.owner.name}',
+            body=f'£{credit.amount} was paid in Xero{f" ({account})" if account else ""} on {credit.reference}. Match it to an invoice, or keep it as credit.',
+            url=reverse('owner_detail', args=[credit.owner_id]) + '#owner-credit',
+            dedupe_key=f'xero-found-{credit.pk}', feature='invoices',
+        )
 
 
 @transaction.atomic
@@ -183,8 +224,9 @@ def keep_for_history(item, owner, conn) -> bool:
 
 
 @transaction.atomic
-def save_found(item, owner, conn) -> int:
-    """Link, use or keep one Xero invoice. Returns 1 when staff must look."""
+def save_found(item, owner, conn, found=None) -> int:
+    """Link, use or keep one Xero invoice. Returns 1 when staff must look.
+    ``found``: a list that gets the credit when it is new to them."""
     from notifications import centre
 
     from .services import check_xero_invoice_status
@@ -243,15 +285,8 @@ def save_found(item, owner, conn) -> int:
         if named and sum(i.balance_due for i in named) == paid:
             client_credit.settle(credit, named)
             return 0
-        if new:
-            account = XeroConnection.account_names().get(credit.business_id)
-            centre.after_commit(
-                centre.notify, centre.Category.MONEY, kind='payment_problem',
-                title=f'Check a payment from {owner.name}',
-                body=f'£{paid} was paid in Xero{f" ({account})" if account else ""} on {credit.reference}. Match it to an invoice, or keep it as credit.',
-                url=reverse('owner_detail', args=[owner.pk]) + '#owner-credit',
-                dedupe_key=f'xero-found-{credit.pk}', feature='invoices',
-            )
+        if new and found is not None:
+            found.append(credit)
         return 1
     issued = client_credit.fix_overdrawn(credit)
     if issued:

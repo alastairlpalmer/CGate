@@ -97,4 +97,5 @@ def link(owner, contact, conn) -> str:
         owner=owner, xero_contact_id=contact['ContactID'], xero_contact_name=contact['Name'],
         xero_tenant_id=conn.xero_tenant_id,
     )
+    conn.name_matched(contact['Name'])
     return ''
