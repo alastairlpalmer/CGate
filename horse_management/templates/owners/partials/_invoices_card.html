@@ -1,0 +1,36 @@
+{% comment %}The newest invoices. Only for roles with Invoices access.
+Context: owner, invoices, invoice_count.{% endcomment %}
+{% load ui_extras %}
+<div class="card order-2 xl:order-none overflow-hidden scroll-mt-20" id="owner-invoices" data-testid="owner-invoices">
+    <div class="section-header">
+        <h2 class="section-title">Recent invoices</h2>
+        {% if invoice_count > invoices|length %}<a href="{% url 'invoice_list' %}?owner={{ owner.pk }}" class="link text-xs tap-pad">See all {{ invoice_count }}</a>{% endif %}
+    </div>
+    <div class="overflow-x-auto">
+        <table class="data-table data-table-compact">
+            <thead>
+                <tr>
+                    <th>Invoice</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                    <th class="text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                <tr>
+                    <td data-slot="name">
+                        <a href="{% url 'invoice_detail' invoice.pk %}" class="link tap-pad">{{ invoice.invoice_number }}</a>
+                        <span class="block text-xs text-sage">{{ invoice.period_start|date:"j M" }} – {{ invoice.period_end|date:"j M Y" }}</span>
+                    </td>
+                    <td class="text-sage" data-slot="meta"><span class="sm:hidden">Due </span>{{ invoice.due_label }}</td>
+                    <td data-slot="meta"><span class="{{ invoice.status_badge_class }}">{{ invoice.status_label }}</span></td>
+                    <td class="text-charcoal font-medium text-right tabular-nums" data-slot="action">{{ invoice.total|gbp }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="text-center text-sage py-6">No invoices yet</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -101,6 +101,10 @@ def document_delete(request, pk):
         request, f"Document “{document.title}” deleted.",
         extra_tags=undo_tag(reverse('document_restore', args=[document.pk])),
     )
+    if is_popup_request(request):
+        # From the owner's Documents pop-out: the sheet closes, so the
+        # message with Undo shows.
+        return popup_saved_response()
     return _back_to(horse, owner)
 
 

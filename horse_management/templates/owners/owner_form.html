@@ -48,6 +48,7 @@
                 <legend class="text-sm font-semibold text-charcoal mb-2">Updates and reminders</legend>
                 {% include "includes/form_field.html" with field=form.updates_email help=form.updates_email.help_text %}
                 {% include "includes/form_field.html" with field=form.email_health_reminders help=form.email_health_reminders.help_text %}
+                {% if form.show_updates %}{% include "includes/form_field.html" with field=form.show_updates help=form.show_updates.help_text %}{% endif %}
             </fieldset>
 
             <fieldset class="border-t border-light-sage px-4 py-3 space-y-3">

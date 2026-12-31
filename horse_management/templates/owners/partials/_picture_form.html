@@ -23,7 +23,7 @@ Context: owner, form, picture (core.owner_pictures.Picture), in_popup.
             </span>
             <span x-show="!preview">{% owner_picture owner 'xl' %}</span>
             <div class="min-w-0 space-y-1.5">
-                <label for="id_picture" class="btn-secondary btn-sm cursor-pointer" data-testid="owner-picture-choose">{% if picture.kind == 'picture' %}Change the picture{% else %}Add a picture or logo{% endif %}</label>
+                <label for="id_picture" class="btn-secondary btn-sm cursor-pointer" data-testid="owner-picture-choose">{% if owner.picture %}Change the picture{% else %}Add a picture or logo{% endif %}</label>
                 <input type="file" name="picture" id="id_picture" accept="image/*" class="sr-only"
                        @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : ''">
                 {% if form.picture.errors %}<p class="text-xs text-error-red" role="alert">{{ form.picture.errors.0 }}</p>{% endif %}
@@ -32,13 +32,14 @@ Context: owner, form, picture (core.owner_pictures.Picture), in_popup.
         </div>
         <p class="text-sm text-charcoal-light" data-testid="owner-picture-rule">
             {% if picture.kind == 'picture' %}This picture shows beside {{ owner.name }} in the owner list and on the owner page.
+            {% elif owner.picture %}The racing colours show beside {{ owner.name }} now. A new picture shows in their place.
             {% elif picture.kind == 'colours' %}No picture: the racing colours show. A picture or logo shows in their place.
             {% else %}No picture: the first letter of the name shows, on the colour of that letter.{% endif %}
         </p>
     </div>
 
     <div class="{% if in_popup %}popup-footer{% else %}form-footer{% endif %}">
-        {% if picture.kind == 'picture' %}
+        {% if owner.picture %}
         <button type="submit" name="remove" value="1" class="btn-ghost mr-auto text-error-red" formnovalidate data-testid="owner-picture-remove">Remove</button>
         {% endif %}
         {% if in_popup %}

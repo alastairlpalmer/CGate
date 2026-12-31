@@ -209,9 +209,10 @@ class HeadingTests(Base):
             self.assertLessEqual(after, before + 1, levels)
         self.assertNotIn('<h3 class="section-title', main)
 
-    def test_documents_card_keeps_h3_on_the_owner_page(self):
+    def test_documents_card_is_h3_in_the_sheet_of_the_owner_page(self):
         self.client.force_login(make_admin())
-        body = self.client.get(reverse('owner_detail', args=[self.owner.pk])).content.decode()
+        body = self.client.get(reverse('owner_documents', args=[self.owner.pk]),
+                               headers={'HX-Request': 'true', 'HX-Target': 'popup-body'}).content.decode()
         self.assertIn('<h3 class="section-title">Documents</h3>', body)
 
 

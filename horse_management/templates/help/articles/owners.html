@@ -30,10 +30,14 @@
 <h2 id="owner-page">Read the owner page</h2>
 <ul>
     <li><strong>Outstanding</strong>, <strong>Unbilled charges</strong> and <strong>Last payment</strong> show the money position of the owner.</li>
+    <li><strong>Payment history</strong> shows the payments, newest first. <strong>Recent invoices</strong> shows the five newest invoices. To see the others, select <strong>See all</strong>.</li>
+    <li><strong>Unbilled charges</strong> shows the charges that are not on an invoice.</li>
     <li><strong>Contact Information</strong> shows the email, phone and address.</li>
-    <li><strong>Current Horses</strong> shows the horses on the yard now. <strong>Other Horses</strong> shows the horses that departed.</li>
-    <li><strong>Unbilled Charges</strong> and <strong>Recent Invoices</strong> show the money that the owner must pay.</li>
+    <li><strong>Documents</strong>, at the top of the page, opens the documents of the owner at the side. A red number means that a document expired.</li>
+    <li><strong>Current horses</strong> shows the horses on the yard now. <strong>Past horses</strong> shows the horses that left. Select a heading to open or close the list.</li>
 </ul>
+<p>Select the round picture beside the name to add a profile picture{% if not public_help %} or racing colours. If the owner has the two, select which one shows{% endif %}.</p>
+{% if not public_help %}<p>To hide the <strong>Updates</strong> box of an owner, select <strong>Edit</strong>. Then set <strong>Show owner updates</strong> to off.</p>{% endif %}
 <p>When the owner has a share of a horse, the share shows as a percentage next to the name of the horse. To change a share, open the horse. Then select <strong>Manage</strong> on the <strong>Ownership</strong> card.</p>
 
 <h2 id="statement">Send a statement</h2>

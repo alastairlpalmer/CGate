@@ -101,11 +101,12 @@ from .owners import (  # noqa: F401
     OwnerUpdateView,
     owner_archive,
     owner_contact_notes,
+    owner_documents,
     owner_delete,
     owner_preview,
     owner_restore,
 )
-from .owner_picture import owner_picture  # noqa: F401
+from .owner_picture import owner_picture, owner_picture_show  # noqa: F401
 from .placements import (  # noqa: F401
     PlacementCreateView,
     PlacementUpdateView,

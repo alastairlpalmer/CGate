@@ -176,7 +176,7 @@ class ViewTests(TestCase):
     def test_the_owner_page_offers_to_add_colours(self):
         response = self.client.get(self.owner_page)
         self.assertContains(response, 'data-testid="racing-colours-card"')
-        self.assertContains(response, 'No racing colours.')
+        self.assertContains(response, 'Create racing colours')
         self.assertContains(response, self.edit)
 
     def test_the_owner_page_shows_the_colours(self):

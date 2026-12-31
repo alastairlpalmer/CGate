@@ -1,0 +1,32 @@
+{% comment %}Charges not on an invoice yet. Only for roles with Charges access.{% endcomment %}
+{% load ui_extras %}
+{% if extra_charges and feature_access.charges.view %}
+<div class="card order-3 xl:order-none overflow-hidden scroll-mt-20" id="owner-unbilled">
+    <div class="section-header">
+        <h2 class="section-title">Unbilled charges</h2>
+        <span class="badge-info">{{ extra_charges|length }}</span>
+    </div>
+    <div class="overflow-x-auto xl:max-h-80 xl:overflow-y-auto">
+        <table class="data-table data-table-cards">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Horse</th>
+                    <th>Description</th>
+                    <th class="text-right">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for charge in extra_charges %}
+                <tr>
+                    <td class="text-sage whitespace-nowrap" data-label="Date">{{ charge.date|date:"j M Y" }}</td>
+                    <td class="text-charcoal font-medium" data-label="Horse">{{ charge.horse.name }}</td>
+                    <td class="text-sage" data-label="Description">{{ charge.description }}<span class="block text-xs">{{ charge.get_charge_type_display }}</span></td>
+                    <td class="text-charcoal font-medium text-right" data-label="Amount">{{ charge.amount|gbp }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}

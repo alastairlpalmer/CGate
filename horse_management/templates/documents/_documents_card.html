@@ -32,7 +32,7 @@ and documents=<queryset>:
             </div>
             {% if horse and feature_access.horses.full or not horse and feature_access.owners.full %}
             {# No confirm step: the message after the delete has Undo (UX review B4). #}
-            <form method="post" action="{% url 'document_delete' doc.pk %}" class="inline shrink-0">
+            <form method="post" action="{% url 'document_delete' doc.pk %}"{% if in_popup %} hx-post="{% url 'document_delete' doc.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"{% endif %} class="inline shrink-0">
                 {% csrf_token %}
                 <button type="submit" class="btn-icon text-error-red hover:text-error-red hover:bg-error-red-50"
                         title="Delete document" aria-label="Delete {{ doc.title }}">

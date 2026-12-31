@@ -3839,6 +3839,54 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .owner-picture-edit:focus-visible { @apply outline-2 outline-offset-2 outline-forest; }
 }
 
+/* The owner's page (owners/owner_detail.html): the figures in one strip,
+   then the money in two columns, then the horses. Each section has a teal
+   heading band and a clear edge, as the boxes of the owner panel have. */
+@layer components {
+    .owner-page .card, .owner-page .pane-section.is-boxed { @apply border-sage/35 shadow-xs; }
+    .owner-page .section-header { @apply bg-forest/15 border-forest/20; }
+    .owner-page .section-header .btn-ghost { @apply text-forest; }
+    /* A closed section is its band only. */
+    .owner-page .section-header[aria-expanded="false"], .owner-page details:not([open]) > .section-header { @apply rounded-card border-b-0; }
+
+    /* One box with a line between the figures. The gap is the line. */
+    .owner-page .summary-strip { @apply gap-px overflow-hidden rounded-card border border-sage/35 bg-sage/35 shadow-xs; }
+    .owner-page .summary-tile { @apply rounded-none border-0 py-2.5 hover:bg-sand-50 hover:shadow-none; }
+    .owner-page .summary-tile:last-child:nth-child(odd) { @apply col-span-2 lg:col-span-1; }
+
+    /* Two columns that each fill from the top. Below xl, one column: the
+       column boxes go away, and the order-N classes set the order. */
+    .owner-columns { @apply flex flex-col gap-4; }
+    .owner-column { display: contents; }
+    .owner-page #owner-credit li { @apply py-2; }
+
+    /* The contact details in short columns. */
+    .owner-facts { @apply grid gap-x-6 gap-y-3; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+    .owner-facts > .is-wide { grid-column: 1 / -1; }
+    .owner-facts > div { @apply min-w-0; overflow-wrap: anywhere; }
+}
+@media (min-width: 64rem) {
+    .owner-page .summary-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+@media (min-width: 80rem) {
+    .owner-columns { flex-direction: row; }
+    .owner-column { display: flex; flex-direction: column; gap: 1rem; flex: 1 1 0%; min-width: 0; }
+    /* The last box of the shorter column fills it, so the two end level. */
+    .owner-column > :last-child { flex-grow: 1; }
+    .owner-column > :last-child > .pane-section { height: 100%; }
+    /* Many updates scroll in their box. */
+    .owner-page .pane-items.is-striped { max-height: 24rem; overflow-y: auto; }
+}
+@media (max-width: 639px) {
+    .owner-page .page-header > .owner-name { flex-wrap: nowrap; gap: 0.75rem; }
+    /* The five buttons in one row. */
+    .owner-page .page-header > .owner-actions { gap: 0.375rem; }
+    .owner-page .owner-actions :is(.btn-primary, .btn-secondary) { padding-inline: 0.625rem; gap: 0.375rem; }
+    .owner-page .page-header .more-menu-trigger > span { display: none; }
+    .owner-page .data-table-compact { --row-actions: 5.5rem; }
+    .owner-page .data-table-compact td[data-slot="action"] { right: 1rem; }
+}
+
 /* ── Selected ─────────────────────────────────────────────────────────
    Every component's selected state, in one place and last in the file,
    so it wins over each component's own hover (unlayered and last, with the

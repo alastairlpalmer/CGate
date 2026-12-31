@@ -11,6 +11,7 @@ import uuid
 from django.contrib import messages
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from ..forms import OwnerPictureForm
 from ..images import make_owner_picture
@@ -42,7 +43,8 @@ def set_picture(owner, content):
     each time, so a browser does not show the old picture from its cache."""
     old = owner.picture.name if owner.picture else ''
     owner.picture.save(f'owner-{owner.pk}-{uuid.uuid4().hex[:8]}.jpg', content, save=False)
-    _save(owner, ['picture', 'updated_at'])
+    owner.colours_as_picture = False  # a new picture shows
+    _save(owner, ['picture', 'colours_as_picture', 'updated_at'])
     _delete_file_after_commit(owner.picture.storage, old)
 
 
@@ -52,7 +54,8 @@ def remove_picture(owner):
     old = owner.picture.name
     storage = owner.picture.storage
     owner.picture = None
-    _save(owner, ['picture', 'updated_at'])
+    owner.colours_as_picture = False
+    _save(owner, ['picture', 'colours_as_picture', 'updated_at'])
     _delete_file_after_commit(storage, old)
     return True
 
@@ -91,3 +94,14 @@ def owner_picture(request, pk):
     }
     template = 'owners/partials/_picture_form.html' if in_popup else 'owners/picture_form.html'
     return render(request, template, context)
+
+
+@require_POST
+@feature_required('owners')
+def owner_picture_show(request, pk):
+    """Which one shows beside the name, for an owner with a picture and
+    racing colours: ``show`` is ``picture`` or ``colours``."""
+    owner = get_object_or_404(Owner, pk=pk)
+    owner.colours_as_picture = request.POST.get('show') == 'colours'
+    _save(owner, ['colours_as_picture', 'updated_at'])
+    return redirect('owner_detail', pk=owner.pk)

@@ -60,13 +60,13 @@ the credit that is left, and payments in Xero that staff must match
     {% endif %}
     {% if credit_card.history %}
     <ul class="divide-y divide-light-sage" data-testid="payment-history">
-        {% for row in credit_card.history|slice:":10" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
+        {% for row in credit_card.history|slice:":5" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
     </ul>
-    {% if credit_card.history|length > 10 %}
+    {% if credit_card.history|length > 5 %}
     <details class="border-t border-light-sage">
         <summary class="px-4 py-3 text-sm font-medium text-forest cursor-pointer">Show all {{ credit_card.history|length }} payments</summary>
         <ul class="divide-y divide-light-sage border-t border-light-sage">
-            {% for row in credit_card.history|slice:"10:" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
+            {% for row in credit_card.history|slice:"5:" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
         </ul>
     </details>
     {% endif %}

@@ -22,14 +22,16 @@ Each letter always has the same colour. All owners whose name starts with "M" ha
 
 - The owner list: each row (32 px) and each card on a phone (40 px). The rows are a little taller than before.
 - The preview beside the owner list, and the Owner tab of the invoice preview.
-- The owner page, beside the name. A person with full access to Owners selects it to add or change the picture.
+- The owner page, beside the name. A person with full access to Owners selects it to open a menu: the picture or logo, and the racing colours (when racing is on for the yard).
 
 ## Add or change a picture
 
 1. Open the owner page.
-2. Select the picture beside the name. The picture form opens in the side pop-out. (The full page is at `/owners/<id>/picture/`.)
+2. Select the picture beside the name. Then select **Add a profile picture** or **Change the profile picture**. The picture form opens in the side pop-out. (The full page is at `/owners/<id>/picture/`.)
 3. Select **Add a picture or logo** and select a file. The circle shows the file before you save it.
 4. Select **Save picture**.
+
+An owner with a picture and racing colours has **Show beside the name** in the menu. It chooses which one shows (`Owner.colours_as_picture`). A new picture always shows.
 
 To go back to the colours or the letter, select **Remove**.
 
