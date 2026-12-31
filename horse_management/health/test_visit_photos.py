@@ -460,12 +460,10 @@ class WhereTests(Base):
         self.assertContains(tab, STRIP, count=2)
         self.assertContains(tab, f'data-lightbox-group="cards-visit-{visit.pk}"', count=2)
         self.assertContains(tab, f'data-lightbox-group="table-visit-{visit.pk}"', count=2)
-        page = self.client.get(reverse('vet_visit_list'))
-        self.assertContains(page, f'data-lightbox-group="table-visit-{visit.pk}"', count=2)
 
     def test_more_visits_with_photos_do_not_make_more_queries(self):
         self.give(self.visit(), 1)
-        urls = (self.page, reverse('vet_visit_list'), health_tab_url('vet_visits'))
+        urls = (self.page, health_tab_url('vet_visits'))
         for url in urls:
             # The first request reads settings that the next ones have ready.
             self.client.get(url)

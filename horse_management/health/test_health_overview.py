@@ -15,6 +15,7 @@ from core.dashboard import activity
 from core.roles_testutils import make_user_with_access
 from core.tests.test_dashboard_attention import DashboardDataTestCase
 from health.models import MedicalCondition, VetVisit, WormEggCount
+from health.views import health_tab_url
 
 
 class HealthOverviewTests(DashboardDataTestCase):
@@ -52,9 +53,9 @@ class HealthOverviewTests(DashboardDataTestCase):
         self.assertContains(response, 'id="overdue"')
         self.assertContains(response, 'id="coming-up"')
 
-    def test_with_nothing_due_the_figures_open_the_vet_page(self):
+    def test_with_nothing_due_the_figures_open_the_vet_visits(self):
         response = self.page()
-        self.assertEqual(self.figures(response)['overdue']['url'], reverse('vet_hub'))
+        self.assertEqual(self.figures(response)['overdue']['url'], health_tab_url('vet_visits'))
         self.assertEqual(self.figures(response)['overdue']['tone'], '')
         self.assertContains(response, 'data-testid="health-clear"')
         self.assertNotContains(response, 'id="overdue"')
@@ -84,7 +85,7 @@ class HealthOverviewTests(DashboardDataTestCase):
         self.assertEqual((conditions['value'], conditions['meta']), (2, 'On 1 horse'))
         self.assertContains(response, 'Sweet itch')
         self.assertNotContains(response, 'Mud fever')
-        self.assertContains(response, f'href="{reverse("conditions_hub")}" class="text-xs link tap-pad">Conditions &rarr;')
+        self.assertContains(response, f'href="{health_tab_url("conditions")}" class="text-xs link tap-pad">Conditions &rarr;')
 
     def test_the_vet_timeline_shows_vet_visits_and_vaccinations_only(self):
         VetVisit.objects.create(horse=self.bella, date=self.today - timedelta(days=2), reason='Lame near fore')
@@ -97,7 +98,7 @@ class HealthOverviewTests(DashboardDataTestCase):
         self.assertEqual(kinds, {'vet', 'vaccination'})
         self.assertContains(response, 'Vet timeline')
         self.assertContains(response, 'Vet visit · Lame near fore')
-        self.assertContains(response, f'href="{reverse("vet_hub")}" class="text-xs link tap-pad">Vet &rarr;')
+        self.assertContains(response, f'href="{health_tab_url("vet_visits")}" class="text-xs link tap-pad">Vet visits &rarr;')
         self.assertNotContains(response, 'Movements &rarr;')
 
     def test_an_overdue_vet_follow_up_splits_the_figure(self):
@@ -130,7 +131,7 @@ class HealthOverviewTests(DashboardDataTestCase):
         self.assertContains(response, 'data-testid="worming-due"')
         self.assertContains(response, 'Worming due for 2 horses')
         self.assertContains(response, '1 after a high egg count')
-        self.assertContains(response, f'{reverse("conditions_hub")}?type=worming')
+        self.assertContains(response, f'{health_tab_url("worming")}')
         # The count itself is on the egg count list, not here.
         self.assertNotContains(response, '650 EPG')
 

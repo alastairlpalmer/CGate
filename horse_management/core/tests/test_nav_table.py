@@ -25,12 +25,12 @@ class ActiveKeyTests(SimpleTestCase):
             '/placements/3/edit/': 'locations',
             '/health/': 'health',
             '/health/injuries/4/': 'health',
-            '/health/farrier/': 'farrier',
-            '/health/farrier-visits/9/': 'farrier',
-            '/health/vet-visits/3/': 'vet',
-            '/health/vaccinations/': 'vet',
-            '/health/worming/': 'conditions',
-            '/health/egg-counts/new/': 'conditions',
+            '/health/farrier/': 'health',
+            '/health/farrier-visits/9/': 'health',
+            '/health/vet-visits/3/': 'health',
+            '/health/vaccinations/': 'health',
+            '/health/worming/': 'health',
+            '/health/egg-counts/new/': 'health',
             '/health/breeding/': 'breeding',
             '/billing/feed/': 'feed',
             '/billing/feed-stock/add/': 'feed',
@@ -111,7 +111,7 @@ class PageTests(TestCase):
             # The group names (Yard, Manage, Office) have no key: each opens
             # its first page, and syncNav marks that page
             # (docs/SECTION_DASHBOARDS_PLAN.md 11).
-            keys, {'dashboard', 'horses', 'locations', 'health', 'farrier', 'vet', 'conditions',
+            keys, {'dashboard', 'horses', 'locations', 'health',
                    'feed', 'breeding', 'owners', 'invoices', 'charges', 'staff', 'settings',
                    'support'}
             | ({'training'} if 'data-nav="training"' in sidebar else set()))

@@ -1417,18 +1417,20 @@ def timeline_filters(events):
 def _timeline_capped(user, horse, context):
     """The kinds the Timeline shows only the newest of: a line at the end
     says so, with a link to the full list where there is one."""
+    from health.views import health_tab_url
+
     health = has_feature_access(user, 'health', LEVEL_VIEW)
 
-    def link(name):
-        return f"{reverse(name)}?horse={horse.pk}" if health and horse.is_active else ''
+    def link(tab):
+        return f"{health_tab_url(tab)}&horse={horse.pk}" if health and horse.is_active else ''
 
     caps = (
         ('placement', context['placements'], 10, 'Showing the last 10 placements.', ''),
         ('vaccination', context['vaccinations'], 10, 'Showing the last 10 vaccinations.',
-         link('vaccination_list')),
+         link('vaccinations')),
         ('farrier', context['farrier_visits'], 10, 'Showing the last 10 farrier visits.', ''),
-        ('vet_visit', context['vet_visits'], 10, 'Showing the last 10 vet visits.', link('vet_visit_list')),
-        ('worming', context['worming_treatments'], 10, 'Showing the last 10 wormings.', link('worming_list')),
+        ('vet_visit', context['vet_visits'], 10, 'Showing the last 10 vet visits.', link('vet_visits')),
+        ('worming', context['worming_treatments'], 10, 'Showing the last 10 wormings.', link('worming')),
         ('condition', context['treatments'], TREATMENTS_ON_TIMELINE,
          f'Showing the last {TREATMENTS_ON_TIMELINE} treatments.', ''),
         ('notes', context['timeline_notes'], horse_record.NOTES,

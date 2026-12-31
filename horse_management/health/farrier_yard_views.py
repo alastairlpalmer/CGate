@@ -225,12 +225,12 @@ def farrier_job_remove(request, pk):
     return redirect(f"{reverse('farrier_job_list')}?provider={provider_pk}&date={day.isoformat()}")
 
 
-# --- The Farrier page: one place for all farrier work ----------------------------
+# --- The Farrier tab of the Health page: all farrier work --------------------------
 
 def farrier_hub(request):
-    """The Farrier page, Records tab: every farrier record, any farrier.
+    """The Farrier tab of the Health page, Records: every farrier record.
 
-    The page's other tabs are the visits from the farrier page and the
+    The other parts of the tab are the visits from the farrier page and the
     farrier's list (their own views, with the same header). Health: view
     opens this tab; someone with only Charges: view lands on the visits.
     """

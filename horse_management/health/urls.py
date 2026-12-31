@@ -9,17 +9,17 @@ from . import farrier_yard_views, injury, injury_photos, injury_visits, treatmen
 urlpatterns = [
     # Health Dashboard
     path('', views.health_dashboard, name='health_dashboard'),
-    # Under Health in the sidebar: Vet (visits, vaccinations) and Conditions
-    # (conditions, worming and egg counts). Same view, other tabs.
-    path('vet/', views.vet_hub, name='vet_hub'),
-    path('conditions-and-worming/', views.conditions_hub, name='conditions_hub'),
+    # Old addresses. Each list is a tab of the Health page now, so these, and
+    # the five list addresses below, open the tab (docs/HEALTH_ONE_PAGE_PLAN.md).
+    path('vet/', views.health_tab_redirect('vet_visits')),
+    path('conditions-and-worming/', views.health_tab_redirect('conditions')),
 
     # Bulk Actions
     path('bulk/form/', views.bulk_health_form, name='bulk_health_form'),
     path('bulk/apply/', views.bulk_health_apply, name='bulk_health_apply'),
 
     # Vaccinations
-    path('vaccinations/', views.VaccinationListView.as_view(), name='vaccination_list'),
+    path('vaccinations/', views.health_tab_redirect('vaccinations'), name='vaccination_list'),
     path('vaccinations/add/', views.VaccinationCreateView.as_view(), name='vaccination_create'),
     path('vaccinations/<int:pk>/edit/', views.VaccinationUpdateView.as_view(), name='vaccination_update'),
 
@@ -29,7 +29,7 @@ urlpatterns = [
     path('vaccination-types/<int:pk>/edit/', views.VaccinationTypeUpdateView.as_view(), name='vaccination_type_update'),
 
     # Farrier
-    # The Farrier page: records, visits from the farrier page, the list.
+    # The Farrier tab of the Health page: records, visits from the farrier page, the list.
     path('farrier/', farrier_yard_views.farrier_hub, name='farrier_list'),
     # Visits recorded on the farrier's own page (docs/FARRIER_PAGE_PLAN.md, section 6).
     path('farrier-visits/', farrier_yard_views.provider_visit_list, name='provider_visit_list'),
@@ -47,17 +47,17 @@ urlpatterns = [
     path('farrier/<int:pk>/edit/', views.FarrierUpdateView.as_view(), name='farrier_update'),
 
     # Worming
-    path('worming/', views.WormingListView.as_view(), name='worming_list'),
+    path('worming/', views.health_tab_redirect('worming'), name='worming_list'),
     path('worming/add/', views.WormingCreateView.as_view(), name='worming_create'),
     path('worming/<int:pk>/edit/', views.WormingUpdateView.as_view(), name='worming_update'),
 
     # Egg Counts
-    path('egg-counts/', views.WormEggCountListView.as_view(), name='egg_count_list'),
+    path('egg-counts/', views.health_tab_redirect('egg_counts'), name='egg_count_list'),
     path('egg-counts/add/', views.WormEggCountCreateView.as_view(), name='egg_count_create'),
     path('egg-counts/<int:pk>/edit/', views.WormEggCountUpdateView.as_view(), name='egg_count_update'),
 
     # Medical Conditions
-    path('conditions/', views.MedicalConditionListView.as_view(), name='condition_list'),
+    path('conditions/', views.health_tab_redirect('conditions'), name='condition_list'),
     path('measurements/add/', views.MeasurementCreateView.as_view(), name='measurement_create'),
     path('measurements/<int:pk>/edit/', views.MeasurementUpdateView.as_view(), name='measurement_update'),
     path('measurements/<int:pk>/delete/', views.measurement_delete, name='measurement_delete'),
@@ -76,7 +76,7 @@ urlpatterns = [
     path('treatments/<int:pk>/delete/', treatments.treatment_delete, name='treatment_delete'),
 
     # Vet Visits
-    path('vet-visits/', views.VetVisitListView.as_view(), name='vet_visit_list'),
+    path('vet-visits/', views.health_tab_redirect('vet_visits'), name='vet_visit_list'),
     path('vet-visits/add/', views.VetVisitCreateView.as_view(), name='vet_visit_create'),
     path('vet-visits/<int:pk>/edit/', views.VetVisitUpdateView.as_view(), name='vet_visit_update'),
     path('vet-visits/<int:pk>/delete/', views.vet_visit_delete, name='vet_visit_delete'),

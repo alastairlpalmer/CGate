@@ -79,7 +79,7 @@ All 5,087 tests pass on `main` at `c91b440` (1 skipped).
 ### 0.3 Feed is a Yard link (R3)
 
 - **Sidebar:** Feed leaves the Health branch and becomes a direct Yard link, after Health.
-- **Health branch:** it holds Farrier, Vet and Conditions.
+- **Health branch:** it holds Farrier, Vet and Conditions. (Changed on 31 December 2026: Health is one link, and these are tabs of its page. See [`HEALTH_ONE_PAGE_PLAN.md`](HEALTH_ONE_PAGE_PLAN.md).)
 - **Phone:** no change. The More sheet already shows Feed as a Yard item.
 - **Help:** the guides say where Feed is.
 

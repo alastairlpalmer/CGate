@@ -5,7 +5,7 @@ The Health overview. The vet work comes first: what is overdue, what is
 due in the next 30 days, and the Vet timeline of what the vet did.
 Active conditions are beside the timeline. Egg counts and routine
 worming are one line under the conditions, as they are routine tracking.
-Farrier work has its own page: here it is one figure that opens it.
+Farrier work has its own tab: here it is one figure that opens it.
 
 Each number shows once (UX plan D2): the figures say how many, the
 cards list them. Context: health.views._overview_context.
@@ -152,7 +152,7 @@ cards list them. Context: health.views._overview_context.
     <div class="card overflow-hidden" data-testid="conditions-card">
         <div class="section-header">
             <h2 class="section-title">Active conditions</h2>
-            <a href="{% url 'conditions_hub' %}" class="text-xs link tap-pad">Conditions &rarr;</a>
+            <a href="{% url 'health_dashboard' %}?type=conditions" class="text-xs link tap-pad">Conditions &rarr;</a>
         </div>
         {% if active_conditions %}
         <ul class="divide-y divide-light-sage">
@@ -171,7 +171,7 @@ cards list them. Context: health.views._overview_context.
         {% endif %}
         {% if worming_horses %}
         {# Egg counts and routine worming: routine tracking, so one line here, not a headline. #}
-        <a href="{% url 'conditions_hub' %}?type=worming" class="flex items-center justify-between gap-3 border-t border-light-sage px-4 py-3 text-sm text-charcoal no-underline hover:bg-hover-tint min-h-[2.75rem]" data-testid="worming-due">
+        <a href="{% url 'health_dashboard' %}?type=worming" class="flex items-center justify-between gap-3 border-t border-light-sage px-4 py-3 text-sm text-charcoal no-underline hover:bg-hover-tint min-h-[2.75rem]" data-testid="worming-due">
             <span class="min-w-0">Worming due for {{ worming_horses }} horse{{ worming_horses|pluralize }}{% if worming_after_count %} <span class="text-sage">&middot; {{ worming_after_count }} after a high egg count</span>{% endif %}</span>
             <span class="shrink-0 text-sage" aria-hidden="true">&rarr;</span>
         </a>

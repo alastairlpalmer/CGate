@@ -115,7 +115,7 @@
             </fieldset>
 
             <footer class="form-footer">
-                {% if from_horse_id %}<a href="{% url 'horse_detail' from_horse_id %}" class="btn-secondary">Cancel</a>{% else %}<a href="{% url 'vaccination_list' %}" class="btn-secondary">Cancel</a>{% endif %}
+                {% if from_horse_id %}<a href="{% url 'horse_detail' from_horse_id %}" class="btn-secondary">Cancel</a>{% else %}<a href="{% url 'health_dashboard' %}?type=vaccinations" class="btn-secondary">Cancel</a>{% endif %}
                 {% if not object %}
                 <button type="submit" name="save_and_add" value="1" class="btn-secondary">Save &amp; Add Another</button>
                 {% endif %}

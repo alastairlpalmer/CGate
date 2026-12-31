@@ -43,7 +43,6 @@ class DueVaccinationTypeTests(TestCase):
         self.assertContains(
             self.client.get(health_tab_url('vaccinations')),
             f'?horse={self.horse.pk}&vaccination_type={self.tetanus.pk}&next=')
-        self.assertContains(self.client.get(reverse('vaccination_list')), f'{self.url}"')
 
     def test_the_form_starts_with_the_type_of_the_link(self):
         self.assertEqual(str(self.starts_with(self.url)), str(self.tetanus.pk))

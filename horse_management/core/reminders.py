@@ -22,7 +22,7 @@ REMINDERS = (
     ('vet', 'Vet follow-ups', 'A vet asked to see the horse again.', 'health'),
     ('worming', 'Worming', 'A worming dose is due.', 'health'),
     ('egg_count', 'Egg counts', 'A high egg count that has no treatment after it.', 'health'),
-    ('farrier', 'Farrier', 'A horse is due the farrier. The Farrier page lists these either way.', 'health'),
+    ('farrier', 'Farrier', 'A horse is due the farrier. The Farrier tab of Health lists these either way.', 'health'),
     ('document', 'Documents', 'A passport, insurance or other document is about to expire.', 'horses'),
     ('departure', 'Departures', 'A horse is due to leave, or has left and needs confirming.', 'horses'),
     ('invoice', 'Invoices', 'An invoice is overdue or waiting to be sent.', 'invoices'),

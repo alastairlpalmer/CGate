@@ -99,56 +99,36 @@ from core.templatetags.ui_extras import gbp
 
 # ─── Health Dashboard ────────────────────────────────────────────────
 
-HEALTH_TABS = [
-    ('overview', 'Overview'),
-    ('vaccinations', 'Vaccinations'),
-    ('worming', 'Worming'),
-    ('egg_counts', 'Egg Counts'),
-    ('conditions', 'Conditions'),
-    ('vet_visits', 'Vet Visits'),
-]
-
-# The health records are on three pages, each with its own tabs (the
-# sidebar puts Vet and Conditions under Health). Health is the overview.
-# Worming and egg counts are one tab of Conditions, with a switch between
-# the two lists (health/partials/_worming_switch.html).
-HEALTH_HUBS = {
-    'health': {
-        'url': 'health_dashboard', 'title': 'Health',
-        'subtitle': 'Overview of health records across all horses',
-        'tabs': [('overview', 'Overview')],
-    },
-    'vet': {
-        'url': 'vet_hub', 'title': 'Vet',
-        'subtitle': 'Vet visits and vaccinations for all horses',
-        'tabs': [('vet_visits', 'Vet Visits'), ('vaccinations', 'Vaccinations')],
-    },
-    'conditions': {
-        'url': 'conditions_hub', 'title': 'Conditions',
-        'subtitle': 'Conditions, worming and egg counts for all horses',
-        'tabs': [('conditions', 'Conditions'), ('worming', 'Worming and egg counts')],
-    },
+# All health records are on one page, /health/, with one tab for each kind
+# (docs/HEALTH_ONE_PAGE_PLAN.md). The tab bar is templates/health/_header.html.
+# Farrier is a tab of that bar too, but it keeps its own addresses, because
+# its parts have their own access rules (health/farrier_yard_views.py).
+# The key is the ``type`` in the address; the text is the page's sub-title.
+HEALTH_TABS = {
+    'overview': 'What is overdue, what is due and what the vet did',
+    'vet_visits': 'Vet visits for all horses',
+    'vaccinations': 'Vaccinations for all horses',
+    'worming': 'Worming treatments and egg counts for all horses',
+    'egg_counts': 'Worming treatments and egg counts for all horses',
+    'conditions': 'Injuries and conditions for all horses',
 }
-TAB_HUB = {
-    'overview': 'health',
-    'vet_visits': 'vet', 'vaccinations': 'vet',
-    'conditions': 'conditions', 'worming': 'conditions', 'egg_counts': 'conditions',
-}
-# The tab of the tab bar that a tab sits under.
+# The tab of the tab bar that a tab sits under: worming and egg counts are
+# one tab, with a switch (health/partials/_worming_switch.html).
 TOP_TAB = {'egg_counts': 'worming'}
 
 
 def health_tab_url(tab):
-    """'worming' -> '/health/conditions-and-worming/?type=worming'."""
-    hub = HEALTH_HUBS[TAB_HUB.get(tab, 'health')]
-    url = reverse(hub['url'])
-    return url if tab == 'overview' else f'{url}?type={tab}'
+    """'worming' -> '/health/?type=worming'."""
+    if tab == 'farrier':
+        return reverse('farrier_list')
+    url = reverse('health_dashboard')
+    return f'{url}?type={tab}' if tab in HEALTH_TABS and tab != 'overview' else url
 
 
 # The Health overview: the vet work comes first.
 # Egg counts are routine tracking, so they are one line under the
-# conditions, not a headline. Farrier work has its own page, so it is one
-# figure that opens that page.
+# conditions, not a headline. Farrier work has its own tab, so it is one
+# figure that opens that tab.
 OVERVIEW_LIST_DAYS = 30
 OVERVIEW_DUE_DAYS = 14
 VET_TIMELINE_ROWS = 30
@@ -167,7 +147,7 @@ def _overview_context(user, today):
         kinds=attention.HEALTH_LIST_KINDS | {'farrier', 'worming', 'egg_count'},
     )
     action_required, coming_up = attention.health_lists(user, today=today, items=items)
-    # Farrier and worming: 14 days ahead, as on the Farrier page. A high egg
+    # Farrier and worming: 14 days ahead, as on the Farrier tab. A high egg
     # count has no due date: it is due now.
     soon = today + timedelta(days=OVERVIEW_DUE_DAYS)
     routine = [item for item in items if item.due_date is None or item.due_date <= soon]
@@ -197,7 +177,7 @@ def _overview_context(user, today):
         'metrics_quiet': not any(m['tone'] for m in figures),
         'visible': {'metrics'},
         # The Vet timeline (partials/dashboard/activity.html).
-        'vet_link': {'url': reverse('vet_hub'), 'label': 'Vet'},
+        'vet_link': {'url': health_tab_url('vet_visits'), 'label': 'Vet visits'},
         'days': vet_days,
         'groups': activity.groups(vet_days),
         'folded_count': _fold_activity(vet_days),
@@ -211,7 +191,7 @@ def _plural(count, word):
 def _overview_figures(action_required, coming_up, farrier, condition_rows):
     """The figures across the top of the Health overview, in the shape of
     core.dashboard.metrics (partials/dashboard/metrics.html)."""
-    vet_url = reverse('vet_hub')
+    vet_url = health_tab_url('vet_visits')
     overdue_vax = sum(1 for e in action_required if e['type'] == 'Vaccination')
     overdue_vet = len(action_required) - overdue_vax
     # Each number once (UX plan D2): the line under a figure splits it, and
@@ -248,7 +228,7 @@ def _overview_figures(action_required, coming_up, farrier, condition_rows):
             'key': 'conditions', 'label': 'Active conditions', 'value': len(condition_rows),
             'meta': (f'On {_plural(horses, "horse")}' if horses != len(condition_rows)
                      else ('Not resolved' if horses else 'None open')),
-            'url': reverse('conditions_hub'), 'tone': '',
+            'url': health_tab_url('conditions'), 'tone': '',
         },
     ]
 
@@ -286,58 +266,43 @@ def farrier_records_context(request, today):
     return context
 
 
-@feature_required('health', LEVEL_VIEW)
-def vet_hub(request):
-    return _health_hub(request, 'vet')
-
-
-@feature_required('health', LEVEL_VIEW)
-def conditions_hub(request):
-    return _health_hub(request, 'conditions')
+def health_tab_redirect(default):
+    """The view of an old address of a health list: it opens the tab, with
+    the filters of the address. Bookmarks and sent emails use these."""
+    @feature_required('health', LEVEL_VIEW)
+    def view(request):
+        query = request.GET.copy()
+        if query.get('type') not in HEALTH_TABS:
+            query['type'] = default
+        return redirect(f"{reverse('health_dashboard')}?{query.urlencode()}")
+    return view
 
 
 @feature_required('health', LEVEL_VIEW)
 def health_dashboard(request):
-    return _health_hub(request, 'health')
-
-
-def _health_hub(request, hub):
-    tab = request.GET.get('type') or HEALTH_HUBS[hub]['tabs'][0][0]
+    """The Health page: the tab that ``type`` names, or the overview."""
+    tab = request.GET.get('type')
     if tab == 'farrier':
-        # Farrier records moved to the Farrier page (one place for all
-        # farrier work). Old links, bookmarks and the dashboard's "due"
-        # rows keep their filters.
+        # Old links, bookmarks and the dashboard's "due" rows keep their
+        # filters.
         query = request.GET.copy()
         query.pop('type', None)
         url = reverse('farrier_list')
         return redirect(f'{url}?{query.urlencode()}' if query else url)
-    if tab not in TAB_HUB:
+    if tab not in HEALTH_TABS:
         # The tab name is interpolated into a partial template path below;
         # an unknown value was a TemplateDoesNotExist 500 (or a
         # SuspiciousFileOperation for '../'), not an empty page.
-        tab = HEALTH_HUBS[hub]['tabs'][0][0]
+        tab = 'overview'
     today = timezone.localdate()
-    is_htmx = request.headers.get('HX-Request') == 'true'
-    htmx_target = request.headers.get('HX-Target', '')
-    partial = is_htmx and htmx_target == 'health-table-area'
-
-    # A tab of another page (an old link such as /health/?type=vaccinations)
-    # opens that page, with its filters. A tab swap gets its tab here.
-    if TAB_HUB[tab] != hub and not partial:
-        return redirect(f'{reverse(HEALTH_HUBS[TAB_HUB[tab]]["url"])}?{request.GET.urlencode()}')
-    hub = TAB_HUB[tab]
-    page = HEALTH_HUBS[hub]
-    hub_url = reverse(page['url'])
+    hub_url = reverse('health_dashboard')
 
     context = {
-        'tabs': page['tabs'],
         'active_tab': tab,
-        'active_top': TOP_TAB.get(tab, tab),
-        'page_title': page['title'],
-        'page_subtitle': page['subtitle'],
+        'health_tab': TOP_TAB.get(tab, tab),
+        'health_subtitle': HEALTH_TABS[tab],
         'hub_url': hub_url,
         'pagination_url': hub_url,
-        'worming_lists': (('worming', 'Worming'), ('egg_counts', 'Egg counts')),
         'today': today,
     }
 
@@ -410,6 +375,10 @@ def _health_hub(request, hub):
         status = request.GET.get('status')
         if status:
             queryset = queryset.filter(status=status)
+        kind = request.GET.get('kind')
+        if kind in MedicalCondition.Kind.values:
+            queryset = queryset.filter(kind=kind)
+        context['kinds'] = MedicalCondition.Kind.choices
         paginator = Paginator(queryset.order_by('-created_at'), 50)
         page_obj = paginator.get_page(request.GET.get('page'))
         context['conditions'] = page_obj
@@ -433,7 +402,9 @@ def _health_hub(request, hub):
         context['is_paginated'] = page_obj.has_other_pages()
         context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
 
-    if partial:
+    # A filter or a page of the list: only the list changes.
+    if (request.headers.get('HX-Request') == 'true'
+            and request.headers.get('HX-Target') == 'health-table-area'):
         template = f'health/partials/{tab}_content.html'
         return render(request, template, context)
 
@@ -1029,52 +1000,6 @@ def bulk_health_apply(request):
 
 # ─── Vaccination Views ───────────────────────────────────────────────
 
-class VaccinationListView(FeatureAccessMixin, ListView):
-    feature = 'health'
-    access_level = LEVEL_VIEW
-    model = Vaccination
-    template_name = 'health/vaccination_list.html'
-    context_object_name = 'vaccinations'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = Vaccination.objects.select_related(
-            'horse', 'vaccination_type'
-        ).filter(horse__is_active=True)
-
-        # Filter by status
-        status = self.request.GET.get('status')
-        today = timezone.localdate()
-
-        if status == 'due':
-            thirty_days = today + timedelta(days=30)
-            queryset = current_vaccinations(queryset).filter(
-                next_due_date__lte=thirty_days,
-                next_due_date__gte=today
-            )
-        elif status == 'overdue':
-            queryset = current_vaccinations(queryset).filter(
-                next_due_date__lt=today,
-            )
-        else:
-            # Every record, each marked when a newer one replaced it: a
-            # replaced record's past due date is not \"Overdue\".
-            queryset = annotate_superseded(queryset, **VACCINATION_GROUP)
-
-        # Filter by horse
-        horse = self.request.GET.get('horse')
-        if horse and horse.isdigit():
-            queryset = queryset.filter(horse_id=horse)
-
-        return queryset.order_by('is_superseded', 'next_due_date')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
-        context['today'] = timezone.localdate()
-        return context
-
-
 class HealthRecordSuccessUrlMixin:
     """Send the user back to where they started after saving a record.
 
@@ -1269,29 +1194,6 @@ class FarrierUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixi
 
 # ─── Worming Treatment Views ─────────────────────────────────────────
 
-class WormingListView(FeatureAccessMixin, ListView):
-    feature = 'health'
-    access_level = LEVEL_VIEW
-    model = WormingTreatment
-    template_name = 'health/worming_list.html'
-    context_object_name = 'treatments'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = WormingTreatment.objects.select_related('horse', 'egg_count').filter(
-            horse__is_active=True
-        )
-        horse = self.request.GET.get('horse')
-        if horse and horse.isdigit():
-            queryset = queryset.filter(horse_id=horse)
-        return queryset.order_by('-date')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
-        return context
-
-
 class WormingCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'date', 'product_name', 'egg_count')
@@ -1359,29 +1261,6 @@ class WormingUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAccessMixi
 
 # ─── Worm Egg Count Views ────────────────────────────────────────────
 
-class WormEggCountListView(FeatureAccessMixin, ListView):
-    feature = 'health'
-    access_level = LEVEL_VIEW
-    model = WormEggCount
-    template_name = 'health/egg_count_list.html'
-    context_object_name = 'egg_counts'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = WormEggCount.objects.select_related('horse').prefetch_related('treatments').filter(
-            horse__is_active=True
-        )
-        horse = self.request.GET.get('horse')
-        if horse and horse.isdigit():
-            queryset = queryset.filter(horse_id=horse)
-        return queryset.order_by('-date')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
-        return context
-
-
 class WormEggCountCreateView(CostNeedsChargesMixin, PopupFormMixin, HealthRecordSuccessUrlMixin, FeatureAccessMixin, CreateView):
     # The sheet shows these first; the rest wait under "More details".
     popup_main_fields = ('horse', 'date', 'count', 'sample_type')
@@ -1448,36 +1327,6 @@ class WormEggCountUpdateView(CostNeedsChargesMixin, PopupFormMixin, FeatureAcces
 
 
 # ─── Medical Condition Views ─────────────────────────────────────────
-
-class MedicalConditionListView(FeatureAccessMixin, ListView):
-    feature = 'health'
-    access_level = LEVEL_VIEW
-    model = MedicalCondition
-    template_name = 'health/condition_list.html'
-    context_object_name = 'conditions'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = MedicalCondition.objects.select_related('horse').filter(
-            horse__is_active=True
-        )
-        horse = self.request.GET.get('horse')
-        if horse and horse.isdigit():
-            queryset = queryset.filter(horse_id=horse)
-        status = self.request.GET.get('status')
-        if status:
-            queryset = queryset.filter(status=status)
-        kind = self.request.GET.get('kind')
-        if kind in MedicalCondition.Kind.values:
-            queryset = queryset.filter(kind=kind)
-        return queryset
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
-        context['kinds'] = MedicalCondition.Kind.choices
-        return context
-
 
 def _sync_horse_height(measurement):
     """A height on the latest measured day is the horse's height now."""
@@ -1582,31 +1431,6 @@ class MedicalConditionUpdateView(PopupFormMixin, FeatureAccessMixin, UpdateView)
 
 
 # ─── Vet Visit Views ─────────────────────────────────────────────────
-
-class VetVisitListView(FeatureAccessMixin, ListView):
-    feature = 'health'
-    access_level = LEVEL_VIEW
-    model = VetVisit
-    template_name = 'health/vet_visit_list.html'
-    context_object_name = 'vet_visits'
-    paginate_by = 50
-
-    def get_queryset(self):
-        queryset = VetVisit.objects.select_related('horse', 'vet', 'condition').prefetch_related(
-            'vaccinations__vaccination_type',
-        ).filter(horse__is_active=True)
-        horse = self.request.GET.get('horse')
-        if horse and horse.isdigit():
-            queryset = queryset.filter(horse_id=horse)
-        return queryset.order_by('-date')
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        context['horses'] = Horse.objects.filter(is_active=True).only('pk', 'name')
-        # Each visit of the page with its photos (plan 9.13).
-        context['vet_visits'] = with_photos(context['vet_visits'])
-        return context
-
 
 class VisitPhotosMixin:
     """The Photos part of the vet visit form (health.visit_photos)."""

@@ -39,8 +39,8 @@ class HealthTabTests(TestCase):
         self.assertIn('id="tab-health"', tab_bar(html))
         self.assertNotIn('id="tab-training"', tab_bar(html))
         self.assertNotIn(reverse('health_dashboard') + '"', more_sheet(html))
-        # Farrier and Breeding stay in More.
-        self.assertIn(reverse('farrier_list'), more_sheet(html))
+        # Farrier is a tab of the Health page. Breeding stays in More.
+        self.assertNotIn(reverse('farrier_list'), more_sheet(html))
         self.assertIn(reverse('breeding_list'), more_sheet(html))
 
     @override_settings(TRAINING_ENABLED=True)
@@ -65,32 +65,14 @@ class HealthTabTests(TestCase):
         self.assertNotIn('id="tab-health"', tab_bar(html))
 
     @override_settings(TRAINING_ENABLED=False)
-    def test_the_tab_is_marked_on_health_pages_and_not_on_farrier_pages(self):
+    def test_the_tab_is_marked_on_every_health_page_and_not_on_breeding(self):
         self.client.force_login(make_admin('boss'))
         marked = 'class="tab-bar-item active"'
-        on_health = tab_bar(self.page('health_dashboard'))
-        tab = on_health[on_health.index('id="tab-health"'):]
-        self.assertIn(marked, tab[:400])
-        on_farrier = tab_bar(self.page('farrier_list'))
-        tab = on_farrier[on_farrier.index('id="tab-health"'):]
-        self.assertNotIn(marked, tab[:400])
-        # The script that marks tabs after a tap reads the same table
-        # (core/nav.py): the tab is the "health" link, and the table puts
-        # /health/farrier under "farrier".
-        self.assertIn('id="tab-health" data-nav="health"', on_farrier)
-        self.assertIn('id="nav-table"', self.page('farrier_list'))
-        # The Vet and Conditions pages are not the Health tab either.
-        for name in ('vet_hub', 'conditions_hub'):
+        for name, on in (('health_dashboard', True), ('farrier_list', True),
+                         ('vet_visit_create', True), ('breeding_list', False)):
             with self.subTest(page=name):
                 bar = tab_bar(self.page(name))
-                self.assertNotIn(marked, bar[bar.index('id="tab-health"'):][:400])
-
-    @override_settings(TRAINING_ENABLED=False)
-    def test_the_tab_is_not_marked_on_vet_visits(self):
-        self.client.force_login(make_admin('boss'))
-        bar = tab_bar(self.page('vet_visit_list'))
-        tab = bar[bar.index('id="tab-health"'):]
-        self.assertNotIn('class="tab-bar-item active"', tab[:400])
+                self.assertEqual(marked in bar[bar.index('id="tab-health"'):][:400], on)
 
 
 class MoreSheetGroupTests(TestCase):
@@ -116,7 +98,7 @@ class MoreSheetGroupTests(TestCase):
         self.assertLess(yard, manage)
         self.assertLess(manage, office)
         self.assertLess(office, sheet.index('<!-- Account -->'))
-        for name in ('health_dashboard', 'farrier_list', 'feed_dashboard', 'vet_hub', 'conditions_hub'):
+        for name in ('health_dashboard', 'feed_dashboard'):
             with self.subTest(page=name):
                 self.assertTrue(yard < sheet.index(f'href="{reverse(name)}"') < manage)
         self.assertTrue(manage < sheet.index(f'href="{reverse("breeding_list")}"') < office)
@@ -132,10 +114,17 @@ class MoreSheetGroupTests(TestCase):
             with self.subTest(page=name):
                 self.assertNotIn(f'href="{reverse(name)}"', sheet)
 
-    def test_vet_is_marked_on_vet_visits(self):
+    @override_settings(TRAINING_ENABLED=True)
+    def test_health_is_marked_on_the_farrier_tab(self):
         self.client.force_login(make_admin('boss'))
-        sheet = self.sheet('vet_visit_list')
-        self.assertRegex(sheet, rf'href="{reverse("vet_hub")}"[^>]* class="sheet-nav-item-active"')
+        sheet = self.sheet('farrier_list')
+        self.assertRegex(sheet, rf'href="{reverse("health_dashboard")}"[^>]* class="sheet-nav-item-active"')
+
+    @override_settings(TRAINING_ENABLED=False)
+    def test_no_yard_heading_with_nothing_under_it(self):
+        # Health is on the tab bar, and Farrier is a tab of Health.
+        self.client.force_login(make_user_with_access('vetnurse', horses='view', health='view'))
+        self.assertNotIn('">Yard</p>', self.sheet())
 
     def test_no_manage_heading_without_breeding(self):
         self.client.force_login(make_user_with_access('feeder', horses='view', feed='view'))
@@ -163,21 +152,17 @@ class HealthPageTabsTests(TestCase):
 
     def test_the_page_uses_them_and_does_not_move_to_the_side(self):
         html = self.client.get(health_tab_url('vet_visits')).content.decode()
-        nav = html.split('aria-label="Health tabs"', 1)[0].rsplit('<nav', 1)[1]
-        self.assertIn('class="hub-tabs grid-cols-2"', nav)
+        nav = html.split('aria-label="Health"', 1)[0].rsplit('<nav', 1)[1]
+        self.assertIn('class="hub-tabs"', nav)
         self.assertNotIn('overflow-x-auto', nav)
-        self.assertEqual(html.count('class="hub-tab'), 2 + 1)  # Vet Visits, Vaccinations and the nav
+        self.assertEqual(html.count('class="hub-tab'), 6 + 1)  # The six tabs and the nav
 
     def test_the_open_tab_is_marked_before_the_script_runs(self):
         html = self.client.get(health_tab_url('vet_visits')).content.decode()
         self.assertEqual(html.count('class="hub-tab is-active"'), 1)
-        marked = html.split('class="hub-tab is-active"', 1)[1].split('</button>', 1)[0]
-        self.assertIn('Vet Visits', marked)
-        self.assertEqual(html.count('\n                    aria-current="page"'), 1)
-
-    def test_the_first_thing_in_a_tab_does_not_touch_the_tabs(self):
-        html = self.client.get(health_tab_url('vet_visits')).content.decode()
-        self.assertIn('<div id="health-table-area" class="mt-4"', html)
+        marked = html.split('class="hub-tab is-active"', 1)[1].split('</a>', 1)[0]
+        self.assertIn('Vet visits', marked)
+        self.assertIn('class="hub-tab is-active" aria-current="page"', html)
 
 
 class TabletTests(SimpleTestCase):
@@ -434,10 +419,9 @@ class CompactRowTests(TestCase):
         self.assertIn('<span class="sm:hidden">Record</span>', row)
 
     def test_the_vaccination_list_says_the_status_in_words(self):
-        body = self.body('vaccination_list')
-        self.assertIn('class="data-table data-table-compact" data-actions="top"', body)
-        self.assertIn('overdue since ', body)
-        self.assertIn('.data-table-compact[data-actions="top"] tbody td[data-slot="name"]', self.css)
+        body = self.client.get(health_tab_url('vaccinations')).content.decode()
+        cards = body.split('<!-- Mobile cards -->', 1)[1].split('<!-- Desktop table -->', 1)[0]
+        self.assertIn('<span class="badge-danger">Overdue</span>', cards)
 
     def test_a_location_page_uses_the_short_row_and_a_44px_tick_box(self):
         body = self.body('location_detail', self.field.pk)

@@ -56,7 +56,7 @@ BULK_ACTION_TYPES = {
 # rather than decided with an either/or: when worming joined the bulk
 # kinds, an either/or sent its row to the vaccination tab.
 def _health_tab_url(tab):
-    # The farrier tab is the Farrier page: health_dashboard sends it there.
+    # The farrier tab has its own address, /health/farrier/.
     if tab == 'farrier':
         return reverse('health_dashboard') + '?type=farrier'
     from health.views import health_tab_url

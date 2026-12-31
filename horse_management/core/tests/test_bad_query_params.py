@@ -44,9 +44,7 @@ class BadQueryParamTests(TestCase):
             )
 
     def test_health_list_views(self):
-        for name in ('vaccination_list', 'farrier_list', 'worming_list',
-                     'egg_count_list', 'condition_list', 'vet_visit_list',
-                     'breeding_list'):
+        for name in ('farrier_list', 'breeding_list'):
             try:
                 url = reverse(name)
             except Exception:

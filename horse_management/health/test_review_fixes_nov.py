@@ -96,7 +96,7 @@ class ReplacedVaccinationTests(Base):
             horse=horse, vaccination_type=flu, date_given=self.today - timedelta(days=30),
             next_due_date=self.today + timedelta(days=335),
         )
-        for url in (health_tab_url('vaccinations'), reverse('vaccination_list')):
+        for url in (health_tab_url('vaccinations'),):
             response = self.client.get(url)
             self.assertNotContains(response, 'badge-danger">Overdue', msg_prefix=url)
             self.assertContains(response, 'Replaced', msg_prefix=url)

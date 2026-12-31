@@ -109,7 +109,7 @@ class TimelineTests(Base):
         self.assertIn("(activeFilter === 'all' && 10 < limit)", body)
         # The view cut vet visits off: the end says so, with a link.
         self.assertIn('Showing the last 10 vet visits.', body)
-        self.assertIn(f"{reverse('vet_visit_list')}?horse={horse.pk}", body)
+        self.assertIn(f"{reverse('health_dashboard')}?type=vet_visits&amp;horse={horse.pk}", body)
 
     def test_positions(self):
         from core.views.horses import timeline_filters

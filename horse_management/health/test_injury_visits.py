@@ -475,7 +475,7 @@ class WhereItShowsTests(Base):
         self.assertContains(response, f'hx-get="{reverse("injury_detail", args=[self.cut.pk])}"')
 
     def test_the_vet_visit_lists_name_it(self):
-        for url in (reverse('vet_visit_list'), health_tab_url('vet_visits')):
+        for url in (health_tab_url('vet_visits'),):
             with self.subTest(url=url):
                 response = self.client.get(url)
                 self.assertContains(response, 'For Cut on the knee')
