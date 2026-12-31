@@ -1,0 +1,63 @@
+{% comment %}
+The Filter menu in the bar of the owner table (core/owner_filters.py).
+
+Each choice asks for the list at once and the menu stays open, so a person
+can choose in more than one group. The answer replaces the rows, and the
+parts named in hx-select-oob: the chips, the count, the pages, the number on
+the button, the Clear link and the count at the foot. The server gives the short address
+(OwnerListView.get). The panel is placed by static/js/more_menu.js, so the
+card does not cut it off.
+
+Context: filter_groups, filter_count, filter_clear_url, paginator.
+{% endcomment %}
+<div class="more-menu shrink-0" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)" data-testid="owner-filter-menu">
+    <button type="button" x-ref="trigger" @click="toggle()"
+            aria-haspopup="dialog" :aria-expanded="open ? 'true' : 'false'"
+            class="owner-filter-btn tap-pad" title="Filter this list" data-testid="owner-filter-button">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z"/>
+        </svg>
+        Filter
+        <span id="owner-filter-count">{% if filter_count %}<span class="owner-filter-badge">{{ filter_count }}<span class="sr-only"> in use</span></span>{% endif %}</span>
+    </button>
+    <div class="more-menu-panel owner-filter-panel" x-ref="panel" x-show="open" x-cloak x-transition.opacity
+         role="dialog" aria-label="Filter owners">
+        <form method="get" action="{{ request.path }}"
+              hx-get="{{ request.path }}" hx-trigger="change" hx-sync="this:replace"
+              hx-target="#owner-rows" hx-select="#owner-rows" hx-swap="outerHTML" hx-push-url="true"
+              hx-select-oob="#owner-chips,#owner-bar-text,#owner-pages,#owner-filter-count,#owner-filter-clear,#owner-filter-done">
+            {% if showing_archived %}<input type="hidden" name="archived" value="1">{% endif %}
+            {% if request.GET.search %}<input type="hidden" name="search" value="{{ request.GET.search }}">{% endif %}
+            {% if request.GET.sort %}<input type="hidden" name="sort" value="{{ request.GET.sort }}">{% endif %}
+            <div class="owner-filter-groups">
+            {% for group in filter_groups %}
+            {% if group.select %}
+            <div>
+                <label class="owner-filter-label" for="owner-filter-{{ group.key }}">{{ group.label }}</label>
+                <select id="owner-filter-{{ group.key }}" name="{{ group.key }}" class="form-select">
+                    <option value="">Any</option>
+                    {% for value, label in group.options %}
+                    <option value="{{ value }}"{% if value == group.value %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% else %}
+            <fieldset>
+                <legend class="owner-filter-label">{{ group.label }}</legend>
+                <div class="choice-chips">
+                    <label class="choice-chip"><input type="radio" name="{{ group.key }}" value="" class="sr-only"{% if not group.value %} checked{% endif %}><span>Any</span></label>
+                    {% for value, label in group.options %}
+                    <label class="choice-chip"><input type="radio" name="{{ group.key }}" value="{{ value }}" class="sr-only"{% if value == group.value %} checked{% endif %}><span>{{ label }}</span></label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% endif %}
+            {% endfor %}
+            </div>
+            <div class="owner-filter-foot">
+                <span id="owner-filter-clear">{% if filter_count %}<a href="{{ filter_clear_url }}" class="btn-ghost btn-xs" data-testid="owner-filter-clear">Clear filters</a>{% endif %}</span>
+                <button type="button" class="btn-secondary btn-sm" @click="close(true)" data-testid="owner-filter-done"><span id="owner-filter-done">Show {{ paginator.count }} owner{{ paginator.count|pluralize }}</span></button>
+            </div>
+        </form>
+    </div>
+</div>

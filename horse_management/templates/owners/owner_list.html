@@ -4,6 +4,7 @@
 {% block title %}Owners - EquiTab{% endblock %}
 
 {% block content %}
+{% include 'owners/partials/_filter_style.html' %}
 <div class="space-y-4">
 
     {% comment %}The <h1> shows from `lg` only. On a phone the tab bar names the
@@ -51,7 +52,7 @@
     money (overdue first), and whose email needs fixing (owners feedback,
     December 2026). The money one shows only to a role that may see
     invoices.{% endcomment %}
-    <nav class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
+    <nav id="owner-chips" class="flex flex-wrap items-center gap-2" aria-label="Show owners" data-testid="owner-filters">
         {% for link in owner_filter_links %}
         <a href="{{ link.url }}" class="chip{% if link.active %} chip-on{% endif %}"{% if link.active %} aria-current="true"{% endif %}>{{ link.label }}</a>
         {% endfor %}
@@ -65,9 +66,13 @@
     </nav>
 
     <!-- Owners Table -->
-    {% if owners %}
+    {% comment %}The bar stays when a filter matches no owner: the Filter
+    menu is in it. A choice in the menu swaps #owner-rows and the small parts
+    with an id (partials/_filter_menu.html), and the menu stays open.{% endcomment %}
+    {% if owners or filter_count or request.GET.search or showing_archived %}
     <div class="card overflow-hidden">
         <div class="section-header">
+            <div id="owner-bar-text" class="flex min-w-0 flex-wrap items-baseline gap-x-3" aria-live="polite">
             {% comment %}The total, not the rows on this page: the list shows
             50 a page, and "50 owners" on a yard of 120 was wrong.{% endcomment %}
             {% with total=paginator.count %}
@@ -76,10 +81,14 @@
             {% if request.GET.search %}
             <span class="text-xs text-sage">matching "<span class="text-charcoal font-medium">{{ request.GET.search }}</span>"</span>
             {% endif %}
-            {% if active_filter_label %}
-            <span class="text-xs text-sage">{{ active_filter_label }}</span>
+            {% if filter_summary %}
+            <span class="text-xs text-sage" data-testid="owner-filter-summary">{{ filter_summary }}</span>
             {% endif %}
+            </div>
+            {% include 'owners/partials/_filter_menu.html' %}
         </div>
+        <div id="owner-rows">
+        {% if owners %}
         <!-- Mobile cards -->
         <ul class="divide-y divide-light-sage md:hidden">
             {% for owner in owners %}
@@ -93,7 +102,7 @@
                         <span class="{% if owner.has_overdue %}badge-danger{% else %}badge-warning{% endif %} ml-1 align-middle tabular-nums" title="{% if owner.has_overdue %}Owed to you, some overdue{% else %}Owed to you, not yet due{% endif %}">{{ owner.balance|gbp }}</span>
                         {% endif %}
                     </a>
-                    {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
+                    {% if shows_fix_reason %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                     {% comment %}One line under the name: the number to call,
                     then Email (item C5). Each was a line of its own, with the
                     whole address, and an owner took 130px. No tap-pad on these
@@ -156,7 +165,7 @@
                             <div class="flex items-center gap-3">
                                 {% owner_picture owner 'sm' %}
                                 <a href="{% url 'owner_detail' owner.pk %}" class="link font-medium tap-pad" data-split-link>{{ owner.name }}</a>
-                                {% if active_filter == 'fix' %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
+                                {% if shows_fix_reason %}{% include 'owners/partials/_needs_fixing.html' %}{% endif %}
                             </div>
                         </td>
                         <td class="text-sage split-optional">
@@ -190,17 +199,19 @@
                 </tbody>
             </table>
         </div>
+        {% else %}
+        {% url 'owner_list' as owner_list_url %}
+        {% if filter_count %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No owners here' body='No owner matches this filter.' clear_url=filter_clear_url clear_label='Clear filters' %}
+        {% elif request.GET.search %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
+        {% else %}
+        {% include 'includes/empty_state.html' with variant='filtered' compact=True title='No archived owners' body='Owners you archive are listed here. Their records are kept.' clear_url=owner_list_url clear_label='Back to owners' %}
+        {% endif %}
+        {% endif %}
+        </div><!-- /#owner-rows -->
     </div>
-    {% include 'includes/pagination.html' %}
-    {% elif showing_archived %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No archived owners' body='Owners you archive are listed here. Their records are kept.' clear_url=owner_list_url clear_label='Back to owners' %}
-    {% elif request.GET.search %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No matches for that search' body='Try a different name, email or phone number.' clear_url=owner_list_url clear_label='Clear search' %}
-    {% elif active_filter %}
-    {% url 'owner_list' as owner_list_url %}
-    {% include 'includes/empty_state.html' with variant='filtered' title='No owners here' body='No owner matches this filter.' clear_url=owner_list_url clear_label='Show all owners' %}
+    <div id="owner-pages">{% include 'includes/pagination.html' %}</div>
     {% elif feature_access.owners.full %}
     {% url 'owner_create' as owner_create_url %}
     {% include 'includes/empty_state.html' with icon='horse' title='No owners yet' body='Add the first owner. Their horses, invoices and statements link to them from here.' add_url=owner_create_url add_label='Add an owner' add_popup_title='Add owner' %}

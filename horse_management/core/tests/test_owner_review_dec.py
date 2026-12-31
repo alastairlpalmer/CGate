@@ -536,7 +536,7 @@ class OwnerListMoneyAndFilterTests(TestCase):
 
     def test_a_filter_keeps_the_search_and_drops_the_page(self):
         page = self.client.get(reverse('owner_list'), {'search': 'o', 'page': '1'}).content.decode()
-        self.assertIn('href="?search=o&amp;show=owed"', page)
+        self.assertIn('href="?search=o&amp;balance=owed"', page)
 
     def test_a_filter_with_no_match_says_so(self):
         Owner.objects.update(email_bounced_at=None, email='someone@example.com')
@@ -565,6 +565,103 @@ class OwnerListMoneyAndFilterTests(TestCase):
         with CaptureQueriesContext(connection) as many:
             self.client.get(reverse('owner_list'))
         self.assertEqual(len(few.captured_queries), len(many.captured_queries))
+
+
+class OwnerFilterMenuTests(TestCase):
+    """The Filter menu in the bar of the owner table: a choice in each
+    group, and the groups work together."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from datetime import date
+
+        from core.models import BillingBusiness
+        from invoicing.models import Invoice
+
+        today = timezone.localdate()
+        rate = RateType.objects.create(name='Grass', daily_rate=Decimal('5.00'))
+        north = Location.objects.create(name='Top paddock', site='North')
+        south = Location.objects.create(name='Low paddock', site='South')
+        cls.trn = BillingBusiness.objects.create(business_name='Training Ltd', invoice_prefix='TRN')
+
+        def owner(name, *stays, owes=None, **fields):
+            person = Owner.objects.create(name=name, **fields)
+            for location, ended in stays:
+                horse = Horse.objects.create(name=f'{name} at {location.site} {ended}')
+                OwnershipShare.objects.create(
+                    horse=horse, owner=person, share_percentage=Decimal('100'), is_primary_contact=True)
+                Placement.objects.create(
+                    horse=horse, owner=person, location=location, rate_type=rate, start_date=today - timedelta(days=9),
+                    end_date=today - timedelta(days=2) if ended else None)
+            if owes:
+                Invoice.objects.create(
+                    owner=person, invoice_number=f'F-{person.pk}', period_start=date(2026, 3, 1),
+                    period_end=date(2026, 3, 31), subtotal=Decimal('50'), total=Decimal('50'), status=owes)
+
+        owner('Amy', (north, False), owes=Invoice.Status.SENT, phone='01', email='a@example.com')
+        owner('Ben', (south, False), owes=Invoice.Status.OVERDUE, phone='02')
+        owner('Cat', (north, False), (south, True), email='c@example.com', business=cls.trn)
+        owner('Dan', phone='04', email='d@example.com')
+
+    def setUp(self):
+        self.client.force_login(make_admin())
+
+    def names(self, **params):
+        return [o.name for o in self.client.get(reverse('owner_list'), {'sort': 'name', **params}).context['owners']]
+
+    def test_each_choice(self):
+        for key, value, expected in (
+            ('balance', 'owed', ['Ben', 'Amy']),  # the overdue one first
+            ('balance', 'overdue', ['Ben']),
+            ('balance', 'clear', ['Cat', 'Dan']),
+            ('horses', 'yes', ['Amy', 'Ben', 'Cat']),
+            ('horses', 'no', ['Dan']),
+            ('contact', 'fix', ['Ben']),
+            ('contact', 'no-phone', ['Cat']),
+            ('site', 'North', ['Amy', 'Cat']),
+            ('site', 'South', ['Ben']),  # Cat's stay there has ended
+            ('business', 'main', ['Amy', 'Ben', 'Dan']),
+            ('business', str(self.trn.pk), ['Cat']),
+        ):
+            with self.subTest(f'{key}={value}'):
+                self.assertEqual(self.names(**{key: value}), expected)
+
+    def test_groups_work_together(self):
+        self.assertEqual(self.names(balance='clear', horses='yes'), ['Cat'])
+        self.assertEqual(self.names(balance='owed', site='North'), ['Amy'])
+
+    def test_an_unknown_choice_shows_everyone(self):
+        self.assertEqual(self.names(balance='x', horses='x', site='x', business='999'), ['Amy', 'Ben', 'Cat', 'Dan'])
+
+    def test_the_bar_says_what_is_on(self):
+        response = self.client.get(reverse('owner_list'), {'balance': 'clear', 'horses': 'yes'})
+        self.assertEqual(response.context['filter_count'], 2)
+        self.assertEqual(response.context['filter_summary'], 'Nothing owed · With horses')
+        self.assertFalse(any(link['active'] for link in response.context['owner_filter_links']))
+
+    def test_a_chip_keeps_the_other_groups_and_all_clears_them(self):
+        response = self.client.get(reverse('owner_list'), {'show': 'fix', 'horses': 'yes'})
+        chips = {link['label']: link['url'] for link in response.context['owner_filter_links']}
+        self.assertEqual(chips['Owed to you'], '?horses=yes&balance=owed')
+        self.assertEqual(chips['All'], reverse('owner_list'))
+
+    def test_the_menu_stays_when_nothing_matches(self):
+        page = self.client.get(reverse('owner_list'), {'balance': 'overdue', 'horses': 'no'}).content.decode()
+        self.assertIn('No owner matches this filter.', page)
+        self.assertIn('data-testid="owner-filter-menu"', page)
+        self.assertIn('id="owner-rows"', page)
+
+    def test_a_choice_in_the_menu_gives_a_short_address(self):
+        params = {'balance': '', 'horses': 'yes', 'contact': '', 'site': '', 'search': 'a'}
+        response = self.client.get(reverse('owner_list'), params, HTTP_HX_REQUEST='true', HTTP_HX_TARGET='owner-rows')
+        self.assertEqual(response['HX-Push-Url'], reverse('owner_list') + '?search=a&horses=yes')
+        self.assertNotIn('HX-Push-Url', self.client.get(reverse('owner_list'), params))
+
+    def test_a_role_without_invoices_has_no_money_groups(self):
+        self.client.force_login(make_user_with_access('nomoney-menu', owners='view'))
+        response = self.client.get(reverse('owner_list'), {'balance': 'overdue', 'business': str(self.trn.pk)})
+        self.assertEqual([g.key for g in response.context['filter_groups']], ['horses', 'contact', 'site'])
+        self.assertEqual(len(response.context['owners']), 4)
 
 
 class OwnerListSortTests(TestCase):
@@ -657,11 +754,11 @@ class OwnerListSortTests(TestCase):
     def test_a_sort_keeps_the_filter_and_search_and_drops_the_page(self):
         response = self.client.get(reverse('owner_list'), {'search': 'a', 'show': 'owed', 'page': '1'})
         columns = response.context['owner_sort_columns']
-        self.assertEqual(columns['name']['url'], '?search=a&show=owed&sort=name')
+        self.assertEqual(columns['name']['url'], '?search=a&balance=owed&sort=name')
         # And a filter chip keeps the sort.
         response = self.client.get(reverse('owner_list'), {'sort': 'name-desc'})
         chips = {link['label']: link['url'] for link in response.context['owner_filter_links']}
-        self.assertEqual(chips['Owed to you'], '?show=owed&sort=name-desc')
+        self.assertEqual(chips['Owed to you'], '?balance=owed&sort=name-desc')
 
     def test_a_phone_has_the_sorts_over_the_cards(self):
         page = self.client.get(reverse('owner_list')).content.decode()
