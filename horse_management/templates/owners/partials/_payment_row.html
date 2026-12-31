@@ -1,0 +1,28 @@
+{% load ui_extras %}
+<li class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+    <div class="min-w-0">
+        <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ row.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ row.date|date:"j M Y" }} &middot; {{ row.how }}{% if row.account %} &middot; {{ row.account }}{% endif %}</span></p>
+        {% if row.detail %}<p class="text-xs text-sage mt-0.5 break-words">{{ row.detail }}</p>{% endif %}
+        <p class="text-xs text-charcoal-light mt-0.5">{% for use in row.uses %}{% if row.credit %}{{ use.amount|gbp }} on {% else %}On {% endif %}<a href="{% url 'invoice_detail' use.invoice_id %}" class="link">{{ use.invoice.invoice_number }}</a>{% if not forloop.last %}, {% endif %}{% empty %}{% if row.aside and row.credit.voided_by_id %}Not for EquiTab{% else %}Not on an invoice in EquiTab{% endif %}{% endfor %}</p>
+    </div>
+    {% if row.credit %}
+    <div class="flex items-center gap-2 ml-auto">
+        {% if row.aside %}
+        {% if can_edit %}
+        <form method="post" action="{% url 'credit_bring_back' row.credit.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost btn-xs">Use in EquiTab</button>
+        </form>
+        {% endif %}
+        {% else %}
+        {% if row.credit.left %}<span class="text-sm tabular-nums font-semibold text-forest">{{ row.credit.left|gbp }} in credit</span>{% endif %}
+        {% if can_edit and not row.credit.xero_id %}
+        <form method="post" action="{% url 'credit_remove' row.credit.pk %}" hx-confirm="Remove this {{ row.credit.amount|gbp }} credit?">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost btn-xs">Remove</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+    {% endif %}
+</li>

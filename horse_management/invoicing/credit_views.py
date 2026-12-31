@@ -1,4 +1,5 @@
-"""Client credit on the client's page and on an invoice (invoicing/credit.py)."""
+"""Payment history and client credit on the client's page, and credit on an
+invoice (invoicing/credit.py)."""
 
 import logging
 import re
@@ -24,7 +25,7 @@ logger = logging.getLogger(__name__)
 
 
 def card(owner) -> dict:
-    """What the Client credit card on the client's page shows."""
+    """What the Payment history card on the client's page shows."""
     from xero_integration.credits import can_read_payments
     from xero_integration.models import XeroConnection
 
@@ -39,8 +40,6 @@ def card(owner) -> dict:
         credit.used_on = uses.get(credit.pk, [])
         credit.left = max(credit.available, client_credit.ZERO)
     accounts = XeroConnection.account_names()
-    for credit in credits:
-        credit.account = accounts.get(credit.business_id, '')
     to_check = list(owner.client_credits.filter(to_check=True, voided_at__isnull=True))
     if to_check:
         unpaid = [i for i in owner.invoices.filter(
@@ -59,17 +58,37 @@ def card(owner) -> dict:
                 equal = [i.pk for i in unpaid if i.balance_due == credit.remaining]
                 credit.suggested = set(equal) if len(equal) == 1 else set()
             credit.unpaid = [(i, '') for i in own] + [(i, name_of(i.business)) for i in other]
+    history = _history(owner, credits, accounts)
     return {
-        'credits': credits,
         'total': sum((c.left for c in credits), client_credit.ZERO),
         'to_check': to_check,
         'several': bool(accounts),
         'contacts': list(owner.xero_contacts.order_by('xero_tenant_id')) if connected else [],
-        'set_aside': owner.client_credits.filter(
-            source=ClientCredit.Source.INVOICE, voided_by__isnull=False),
+        'history': history,
         'xero': bool(connected),
         'reconnect': next((c for c in connected if not can_read_payments(c)), None),
     }
+
+
+def _history(owner, credits, accounts) -> list[dict]:
+    """Every payment from the client, newest first: on an invoice, kept as
+    credit, or only in Xero. A payment that staff must check is above the
+    list. A credit note is here only as credit, because nothing was paid."""
+    rows = [{
+        'date': p.date, 'amount': p.amount, 'how': p.get_method_display(),
+        'detail': '' if p.method == Payment.Method.ONLINE else p.reference,
+        'uses': [p], 'account': '', 'order': p.pk,
+    } for p in Payment.objects.filter(invoice__owner=owner).exclude(
+        method__in=client_credit.NOT_RECEIVED).select_related('invoice')]
+    aside = owner.client_credits.filter(source=ClientCredit.Source.INVOICE, voided_at__isnull=False)
+    for credit in [*credits, *aside]:
+        rows.append({
+            'date': credit.date, 'amount': credit.amount, 'how': credit.get_source_display(),
+            'detail': ' · '.join(filter(None, [credit.reference, credit.notes])),
+            'uses': getattr(credit, 'used_on', []), 'account': accounts.get(credit.business_id, ''),
+            'credit': credit, 'aside': credit.voided_at is not None, 'order': credit.pk,
+        })
+    return sorted(rows, key=lambda r: (r['date'], r['order']), reverse=True)
 
 
 def _back(owner_id):
@@ -137,7 +156,7 @@ def credit_settle(request, pk):
 @require_POST
 def credit_bring_back(request, pk):
     credit = get_object_or_404(
-        ClientCredit, pk=pk, source=ClientCredit.Source.INVOICE, voided_by__isnull=False)
+        ClientCredit, pk=pk, source=ClientCredit.Source.INVOICE, voided_at__isnull=False)
     client_credit.bring_back(credit)
     return _back(credit.owner_id)
 

@@ -170,7 +170,8 @@ def settle(credit, invoices=()) -> Decimal:
 
 @transaction.atomic
 def set_aside(credit, user) -> None:
-    """A payment found in Xero that is not for EquiTab."""
+    """A payment found in Xero that is not for EquiTab. It stays in the
+    client's payment history."""
     credit.voided_at, credit.voided_by = timezone.now(), user
     credit.save(update_fields=['voided_at', 'voided_by'])
 

@@ -1,10 +1,11 @@
-{% comment %}Client credit: what the client has paid that no invoice has used
-yet, and payments in Xero that staff must match (invoicing/credit_views.card).{% endcomment %}
+{% comment %}Payment history: every payment from the client, on an invoice or not,
+the credit that is left, and payments in Xero that staff must match
+(invoicing/credit_views.card).{% endcomment %}
 {% load ui_extras %}
 {% with can_edit=feature_access.invoices.full %}
 <div class="card overflow-hidden scroll-mt-20" id="owner-credit" data-testid="owner-credit">
     <div class="section-header flex-wrap gap-2">
-        <h2 class="section-title">Client credit</h2>
+        <h2 class="section-title">Payment history</h2>
         {% if can_edit %}
         <div class="flex items-center gap-2">
             {% if credit_card.xero %}
@@ -53,48 +54,23 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
     </form>
     {% endfor %}
 
-    {% if credit_card.credits %}
-    <p class="px-4 pt-3 text-sm text-charcoal">{% if credit_card.total %}<span class="font-semibold tabular-nums">{{ credit_card.total|gbp }}</span> in credit. It comes off the next invoice{% if credit_card.several %} from the business that has the money{% endif %}.{% else %}No credit left. Invoices have used all of it.{% endif %}</p>
-    <ul class="divide-y divide-light-sage">
-        {% for credit in credit_card.credits %}
-        <li class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-            <div class="min-w-0">
-                <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ credit.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ credit.date|date:"j M Y" }} &middot; {{ credit.get_source_display }}{% if credit.reference %} &middot; {{ credit.reference }}{% endif %}{% if credit.account %} &middot; {{ credit.account }}{% endif %}</span></p>
-                {% if credit.notes %}<p class="text-xs text-sage mt-0.5">{{ credit.notes }}</p>{% endif %}
-                {% for use in credit.used_on %}
-                <p class="text-xs text-sage mt-0.5">{{ use.amount|gbp }} on <a href="{% url 'invoice_detail' use.invoice_id %}" class="link">{{ use.invoice.invoice_number }}</a></p>
-                {% endfor %}
-            </div>
-            <div class="flex items-center gap-2 ml-auto">
-                <span class="text-sm tabular-nums {% if credit.left %}font-semibold text-forest{% else %}text-sage{% endif %}">{{ credit.left|gbp }} left</span>
-                {% if can_edit and not credit.xero_id %}
-                <form method="post" action="{% url 'credit_remove' credit.pk %}" hx-confirm="Remove this {{ credit.amount|gbp }} credit?">
-                    {% csrf_token %}
-                    <button type="submit" class="btn-ghost btn-xs">Remove</button>
-                </form>
-                {% endif %}
-            </div>
-        </li>
-        {% endfor %}
-    </ul>
-    {% elif not credit_card.to_check %}
-    <p class="px-4 py-3 text-sm text-sage">No credit. Money that {{ owner.name }} pays before an invoice shows here.</p>
+    {% if credit_card.total %}
+    <p class="px-4 py-3 text-sm text-charcoal border-b border-light-sage"><span class="font-semibold tabular-nums">{{ credit_card.total|gbp }}</span> in credit. It comes off the next invoice{% if credit_card.several %} from the business that has the money{% endif %}.</p>
     {% endif %}
-
-    {% if credit_card.set_aside %}
-    <ul class="border-t border-light-sage bg-parchment/50" aria-label="Payments set aside">
-        {% for credit in credit_card.set_aside %}
-        <li class="flex items-center justify-between gap-3 px-4 py-2 text-xs text-sage">
-            <span>{{ credit.amount|gbp }} on Xero invoice {{ credit.reference }}: not for EquiTab</span>
-            {% if can_edit %}
-            <form method="post" action="{% url 'credit_bring_back' credit.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn-ghost btn-xs">Check again</button>
-            </form>
-            {% endif %}
-        </li>
-        {% endfor %}
+    {% if credit_card.history %}
+    <ul class="divide-y divide-light-sage" data-testid="payment-history">
+        {% for row in credit_card.history|slice:":10" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
     </ul>
+    {% if credit_card.history|length > 10 %}
+    <details class="border-t border-light-sage">
+        <summary class="px-4 py-3 text-sm font-medium text-forest cursor-pointer">Show all {{ credit_card.history|length }} payments</summary>
+        <ul class="divide-y divide-light-sage border-t border-light-sage">
+            {% for row in credit_card.history|slice:"10:" %}{% include "owners/partials/_payment_row.html" %}{% endfor %}
+        </ul>
+    </details>
+    {% endif %}
+    {% elif not credit_card.to_check %}
+    <p class="px-4 py-3 text-sm text-sage">No payments from {{ owner.name }} yet.</p>
     {% endif %}
 </div>
 {% endwith %}
