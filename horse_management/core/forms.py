@@ -2624,13 +2624,19 @@ class ProfileDetailsForm(forms.Form):
         help_text='How big text and buttons are on a phone or a tablet.',
     )
 
-    def __init__(self, *args, user=None, recently_confirmed=False, **kwargs):
+    def __init__(self, *args, user=None, recently_confirmed=False, other_sign_in_number='', **kwargs):
         self.user = user
         self.recently_confirmed = recently_confirmed
+        # The number that signs them in, when it is not their mobile phone.
+        self.other_sign_in_number = other_sign_in_number
         super().__init__(*args, **kwargs)
         if user is not None and not user.has_usable_password():
             # The number works only with a password (a Google or Apple login has none).
             del self.fields['phone_signs_in']
+        elif other_sign_in_number:
+            self.fields['phone_signs_in'].help_text = (
+                f'You sign in with {other_sign_in_number} now. Select this to use the number above instead.'
+            )
 
     def clean(self):
         from . import reauth
@@ -2641,6 +2647,10 @@ class ProfileDetailsForm(forms.Form):
                 cleaned['sign_in_phone'] = _clean_sign_in_number(cleaned.get('phone'), self.user)
             except forms.ValidationError as error:
                 self.add_error('phone', error)
+        elif self.other_sign_in_number:
+            # Not ticked: the box is about the mobile phone, so the other
+            # number stays.
+            cleaned['sign_in_phone'] = self.other_sign_in_number
         email = cleaned.get('email')
         if email is None or self.user is None or email.lower() == (self.user.email or '').lower():
             return cleaned

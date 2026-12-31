@@ -31,13 +31,22 @@ from ._popup import is_popup_request, popup_saved_response
 TABS = ('details', 'security', 'notifications')
 
 
+def _other_sign_in_number(profile):
+    """The number that signs them in when it is not their mobile phone (an
+    Administrator can set it), or ''."""
+    from ..sign_in_name import mobile_number
+
+    number = profile.sign_in_phone or ''
+    return number if number and profile.phone and mobile_number(profile.phone) != number else ''
+
+
 def _initial_details(user, profile):
     return {
         'first_name': user.first_name,
         'last_name': user.last_name,
         'email': user.email,
         'phone': profile.phone or profile.sign_in_phone or '',
-        'phone_signs_in': bool(profile.sign_in_phone),
+        'phone_signs_in': bool(profile.sign_in_phone) and not _other_sign_in_number(profile),
         'display_size': profile.display_size,
         'phone_text_size': profile.phone_text_size,
     }
@@ -94,7 +103,10 @@ def profile(request):
     if tab not in TABS:
         tab = 'details'
 
-    details_form = ProfileDetailsForm(initial=_initial_details(user, profile_obj), user=user)
+    other_number = _other_sign_in_number(profile_obj)
+    details_form = ProfileDetailsForm(
+        initial=_initial_details(user, profile_obj), user=user, other_sign_in_number=other_number,
+    )
     password_form = PasswordChangeForm(user) if user.has_usable_password() else None
 
     if request.method == 'POST':
@@ -104,7 +116,7 @@ def profile(request):
             from ..reauth import recently_confirmed
             details_form = ProfileDetailsForm(
                 request.POST, request.FILES, user=user,
-                recently_confirmed=recently_confirmed(request),
+                recently_confirmed=recently_confirmed(request), other_sign_in_number=other_number,
             )
             if details_form.is_valid():
                 _save_details(request, details_form, profile_obj)
