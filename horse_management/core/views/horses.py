@@ -632,18 +632,22 @@ class HorseListView(FeatureAccessMixin, ListView):
             # Nothing on that tab reads the horse list, so don't build it.
             return Horse.objects.none()
 
+        # A row prints the name of the location, never its outline: one
+        # drawn field is a few KB of JSON, read again for each stay.
+        stays = Placement.objects.select_related('owner', 'location').defer('location__boundary')
         active_placements = Prefetch(
             'placements',
-            queryset=Placement.objects.filter(
-                end_date__isnull=True
-            ).select_related('owner', 'location'),
+            queryset=stays.filter(end_date__isnull=True),
             to_attr='active_placements',
         )
+        # The last stay of each horse, not its whole history: that is the
+        # only one a row or the owner of record reads.
+        last_stay = Placement.objects.filter(
+            horse=OuterRef('horse'),
+        ).order_by('-end_date', '-pk').values('pk')[:1]
         last_placements = Prefetch(
             'placements',
-            queryset=Placement.objects.select_related(
-                'owner', 'location'
-            ).order_by('-end_date'),
+            queryset=stays.filter(pk=Subquery(last_stay)),
             to_attr='last_placements',
         )
 
@@ -904,7 +908,7 @@ class HorseListView(FeatureAccessMixin, ListView):
             for value, label in Location.Usage.choices
         ] if self.shows_use_filter else None
         # Location.objects.active() hides archived fields (from main).
-        context['locations'] = Location.objects.active().order_by('site', 'name')
+        context['locations'] = Location.objects.active().defer('boundary').order_by('site', 'name')
         context['owners'] = Owner.objects.active().values('pk', 'name').order_by('name')
         context['departure_reasons'] = Placement.DepartureReason.choices
         context['departure_reason_filter'] = self.departure_reason_filter
