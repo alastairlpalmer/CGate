@@ -761,6 +761,10 @@ def bulk_health_form(request):
         # The training app owns its form, rules and save (training/bulk.py).
         from training.bulk import bulk_form
         return bulk_form(request)
+    if action_type == 'owner':
+        # A change of owners has its own form and save (core/bulk_owners.py).
+        from core.bulk_owners import bulk_form
+        return bulk_form(request)
     form_class = BULK_FORM_MAP.get(action_type)
     if not form_class:
         return HttpResponseBadRequest('Invalid action type')
@@ -812,6 +816,9 @@ def bulk_health_apply(request):
     action_type = request.POST.get('action_type', '')
     if action_type == 'training':
         from training.bulk import bulk_apply
+        return bulk_apply(request)
+    if action_type == 'owner':
+        from core.bulk_owners import bulk_apply
         return bulk_apply(request)
     horse_ids = _bulk_horse_ids(request.POST)
     form_class = BULK_FORM_MAP.get(action_type)
