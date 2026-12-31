@@ -57,9 +57,19 @@
             <span>VAT{% if preview.vat_rate > 0 %} ({{ preview.vat_rate|floatformat:"-2" }}%){% endif %}</span>
             <span>{{ preview.vat_amount|gbp }}</span>
         </div>
+        {% if preview.credit %}
+        <div class="flex justify-between text-sm text-charcoal-light">
+            <span>Invoice total</span>
+            <span>{{ preview.total|gbp }}</span>
+        </div>
+        <div class="flex justify-between text-sm text-forest">
+            <span>Client credit</span>
+            <span>&minus;{{ preview.credit|gbp }}</span>
+        </div>
+        {% endif %}
         <div class="flex justify-between text-lg font-bold border-t pt-2">
             <span>Amount Due</span>
-            <span>{{ preview.total|gbp }}</span>
+            <span>{% if preview.credit %}{{ preview.to_pay|gbp }}{% else %}{{ preview.total|gbp }}{% endif %}</span>
         </div>
     </div>
 </div>

@@ -220,6 +220,14 @@ def push_invoice_to_xero(invoice, client=None):
         return existing_sync
     push_round = existing_sync.push_round if existing_sync else 0
 
+    # Paid on an invoice that was made by hand in Xero (found.py): a push
+    # would put the same sale in Xero twice.
+    by_hand = invoice.payments.filter(credit__source='xero_invoice').select_related('credit').first()
+    if by_hand:
+        raise XeroAPIError(
+            f'Not sent: {invoice.invoice_number} is matched to {by_hand.credit.reference}, which is in Xero already.'
+        )
+
     try:
         # 1. Ensure contact exists
         contact_id = XeroContactService.ensure_contact_exists(invoice.owner, client=client)
@@ -360,6 +368,9 @@ def record_xero_payments(invoice, xero_invoice):
         same = (
             invoice.payments.filter(xero_payment_id__isnull=True, amount=amount)
             .exclude(method__in=[Payment.Method.XERO, Payment.Method.CREDIT_NOTE])
+            # Credit that Xero knows as credit is not this payment. Credit
+            # that staff added by hand can be.
+            .exclude(credit__xero_id__isnull=False)
             .order_by('date', 'pk').first()
         )
         if same is not None:
@@ -386,7 +397,7 @@ def record_xero_payments(invoice, xero_invoice):
     return made
 
 
-def check_xero_invoice_status(sync, client=None):
+def check_xero_invoice_status(sync, client=None, xero_invoice=None):
     """Check Xero for updated invoice status.
 
     Records the payments Xero lists (part payments too), and marks the
@@ -395,12 +406,18 @@ def check_xero_invoice_status(sync, client=None):
     """
     from django.db import transaction
 
-    from invoicing.models import Invoice
+    from core.models import Owner
+    from invoicing import credit as client_credit
+    from invoicing.models import Invoice, Payment
     from notifications import centre
 
+    from .credits import read_invoice_credits
+
     # The nightly sweep passes one client for every invoice.
-    client = client or XeroClient()
-    xero_invoice = client.get_invoice(sync.xero_invoice_id)
+    # ``xero_invoice``: read already (found.py).
+    if xero_invoice is None:
+        client = client or XeroClient()
+        xero_invoice = client.get_invoice(sync.xero_invoice_id)
 
     xero_status = xero_invoice.get('Status', '')
     now = timezone.now()
@@ -415,10 +432,14 @@ def check_xero_invoice_status(sync, client=None):
         # in first, each with its date; a balancing payment covers the
         # rest (a credit note or an overpayment in Xero).
         with transaction.atomic():
+            # The owner first: client credit is used under the owner's lock.
+            Owner.objects.select_for_update().get(pk=sync.invoice.owner_id)
             invoice = Invoice.objects.select_for_update().get(pk=sync.invoice_id)
             if invoice.status in (
                 Invoice.Status.SENT, Invoice.Status.OVERDUE, Invoice.Status.DRAFT,
             ):
+                read_invoice_credits(invoice, xero_invoice)
+                client_credit.drop_unconfirmed(invoice)
                 record_xero_payments(invoice, xero_invoice)
                 invoice.refresh_from_db()
                 if invoice.status != Invoice.Status.PAID:
@@ -429,7 +450,11 @@ def check_xero_invoice_status(sync, client=None):
         # Part payments made in Xero: the invoice stays open here, with
         # less to pay, and the reminders follow the new balance.
         with transaction.atomic():
+            Owner.objects.select_for_update().get(pk=sync.invoice.owner_id)
             invoice = Invoice.objects.select_for_update().get(pk=sync.invoice_id)
+            if invoice.status != Invoice.Status.CANCELLED:
+                read_invoice_credits(invoice, xero_invoice)
+                invoice.refresh_from_db()
             # PAID too: a payment removed in Xero opens the invoice again.
             if invoice.status in (Invoice.Status.SENT, Invoice.Status.OVERDUE, Invoice.Status.PAID):
                 record_xero_payments(invoice, xero_invoice)
@@ -444,7 +469,7 @@ def check_xero_invoice_status(sync, client=None):
         # every invoice first, so one paid here since then came as unpaid.
         with transaction.atomic():
             invoice = Invoice.objects.select_for_update().get(pk=sync.invoice_id)
-            if invoice.payments.exists():
+            if invoice.payments.exclude(method=Payment.Method.CREDIT).exists():
                 # The same rule as the edit form: an invoice with money on it
                 # is not cancelled. The payment would drop off the statement,
                 # and the charges would be billed again.

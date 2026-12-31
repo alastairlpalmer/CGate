@@ -281,6 +281,10 @@ class Invoice(models.Model):
             self.sent_how = how
             self.send_queued_at = None
             self.send_error = ''
+            # Client credit can cover the whole invoice while it is a draft:
+            # once it is sent, there is nothing left to pay.
+            if self.total > 0 and self.balance_due <= 0:
+                self.refresh_payment_status()
         return bool(updated)
 
     @property
@@ -381,8 +385,14 @@ class Invoice(models.Model):
           it, so it is no longer a draft. sent_how keeps that nobody sent it.
         - A PAID invoice whose payments no longer cover the total (payment
           deleted) reverts to SENT/OVERDUE by due date.
+        - Client credit on a DRAFT leaves it a draft: the app takes the credit
+          off by itself, so it does not say that the invoice was issued.
         """
         if self.status == self.Status.CANCELLED:
+            return
+        if self.status == self.Status.DRAFT and not self.payments.exclude(
+            method=Payment.Method.CREDIT,
+        ).exists():
             return
         if self.total > 0 and self.balance_due <= 0:
             if self.status != self.Status.PAID:
@@ -418,7 +428,13 @@ class Invoice(models.Model):
         adjustment would bill them a second time.
 
         Returns the number of charges released.
+
+        Client credit on the invoice goes back to the client in the same
+        step (invoicing/credit.py).
         """
+        from .credit import release_from
+        release_from(self)
+
         from billing.models import ExtraCharge
         from core.audit import request_user
 
@@ -456,7 +472,9 @@ class Invoice(models.Model):
             )
         # Voided payments too: they are kept for the record, and the
         # database refuses to delete their invoice (on_delete=PROTECT).
-        if Payment.all_objects.filter(invoice=self).exists():
+        # Client credit is not money for this invoice: a deleted draft gives
+        # it back (release_extra_charges).
+        if Payment.all_objects.filter(invoice=self).exclude(method=Payment.Method.CREDIT).exists():
             return (
                 f"{self.invoice_number} has payments recorded against it. "
                 "Remove them first, or cancel the invoice instead."
@@ -675,6 +693,9 @@ class Payment(models.Model):
         # Paid by the owner from the payment link, through the yard's
         # connected account (payments app, docs/payments/PAYMENT_PORTAL_PLAN.md).
         ONLINE = 'online', 'Paid online'
+        # Money the client paid before, taken off this invoice
+        # (ClientCredit, invoicing/credit.py). Not money received again.
+        CREDIT = 'credit', 'Client credit'
 
     invoice = models.ForeignKey(
         Invoice,
@@ -710,6 +731,16 @@ class Payment(models.Model):
     # The one-time token of the form that recorded this payment. The same
     # form sent twice (a lost reply, then Save again) records one payment.
     form_token = models.CharField(max_length=36, null=True, blank=True, unique=True, editable=False)
+    # The client credit this payment uses, how much of it Xero has allocated
+    # to the invoice too, and whether the payment came from that allocation.
+    credit = models.ForeignKey(
+        'invoicing.ClientCredit', null=True, blank=True, editable=False,
+        on_delete=models.PROTECT, related_name='uses',
+    )
+    credit_confirmed = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal('0.00'), db_default=Decimal('0.00'), editable=False,
+    )
+    credit_from_xero = models.BooleanField(default=False, db_default=False, editable=False)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     voided_at = models.DateTimeField(null=True, blank=True, editable=False)
@@ -773,3 +804,75 @@ class Payment(models.Model):
         self.void_reason = ''
         self.save(update_fields=['voided_at', 'voided_by', 'void_reason'])
         self.invoice.refresh_payment_status()
+
+
+class ClientCredit(models.Model):
+    """Money a client has paid (or been credited) that is not for one invoice.
+
+    It comes from Xero (an overpayment, a prepayment or a credit note with
+    something left on it: xero_integration/credits.py), or staff add it on
+    the client's page. The next invoices take it off (invoicing/credit.py):
+    each use is a Payment of method CREDIT that points here.
+
+    ``remaining`` is what is left before the uses that Xero does not know
+    about. For a credit from Xero it is Xero's RemainingCredit; for one that
+    staff added it is the whole amount. So what a client can still use is
+    ``remaining`` less each live use's ``amount - credit_confirmed``.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    class Source(models.TextChoices):
+        MANUAL = 'manual', 'Added by hand'
+        OVERPAYMENT = 'xero_overpayment', 'Overpayment in Xero'
+        PREPAYMENT = 'xero_prepayment', 'Prepayment in Xero'
+        CREDIT_NOTE = 'xero_credit_note', 'Credit note in Xero'
+        # Paid on an invoice made by hand in Xero (xero_integration/found.py).
+        INVOICE = 'xero_invoice', 'Paid in Xero'
+
+    owner = models.ForeignKey('core.Owner', on_delete=models.PROTECT, related_name='client_credits')
+    source = models.CharField(max_length=20, choices=Source.choices, default=Source.MANUAL, editable=False)
+    date = models.DateField()
+    amount = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    remaining = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'), editable=False)
+    reference = models.CharField(max_length=100, blank=True, help_text='For example the bank reference.')
+    notes = models.TextField(blank=True)
+    # Staff must say what this money is for. Until then it is not credit.
+    to_check = models.BooleanField(default=False, db_default=False, editable=False)
+    # Xero's OverpaymentID, PrepaymentID, CreditNoteID or InvoiceID.
+    xero_id = models.CharField(max_length=50, null=True, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    voided_at = models.DateTimeField(null=True, blank=True, editable=False)
+    voided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
+        on_delete=models.SET_NULL, related_name='+',
+    )
+
+    history = HistoricalRecords()
+
+    class Meta:
+        ordering = ['date', 'pk']
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name='clientcredit_amount_positive'),
+            unique_in_yard('xero_id', name='clientcredit_xero_id_unique_in_yard'),
+        ]
+
+    def __str__(self):
+        return f'£{self.amount} credit for {self.owner} on {self.date}'
+
+    @property
+    def is_money(self):
+        """False for a credit note: nothing was paid."""
+        return self.source != self.Source.CREDIT_NOTE
+
+    @property
+    def payment_reference(self):
+        """What the client reads on the invoice that uses this credit."""
+        if not self.is_money:
+            return f'Credit note {self.reference}'.strip()[:100]
+        if self.source == self.Source.INVOICE:
+            return f'Invoice {self.reference}'[:100]
+        return f'Credit: {self.reference}'[:100] if self.reference else 'Credit from an earlier payment'

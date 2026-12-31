@@ -248,6 +248,7 @@ class Owner(models.Model):
 
         related = (
             self.placements, self.ownership_shares, self.placement_payers, self.charge_payers, self.invoices,
+            self.client_credits,
             ExtraCharge.all_objects.filter(owner=self),
             Document.all_objects.filter(owner=self),
         )

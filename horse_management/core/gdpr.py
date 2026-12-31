@@ -109,6 +109,11 @@ def export_owner(owner) -> bytes:
          for p in Payment.all_objects.filter(invoice__owner=owner).select_related('invoice')
          .order_by('date')],
     )
+    files['client_credit.csv'] = csv_bytes(
+        ['Date', 'Amount', 'From', 'Reference', 'Notes', 'Removed'],
+        [[c.date, c.amount, c.get_source_display(), c.reference, c.notes, bool(c.voided_at)]
+         for c in owner.client_credits.all()],
+    )
     files['charges.csv'] = csv_bytes(
         ['Date', 'Horse', 'Type', 'Description', 'Amount', 'Invoiced'],
         [[c.date, c.horse.name, c.get_charge_type_display(), c.description, c.amount, c.invoiced]

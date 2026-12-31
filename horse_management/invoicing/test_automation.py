@@ -35,6 +35,7 @@ def _connected(is_connected=True):
     conn = MagicMock()
     conn.is_connected = is_connected
     conn.xero_tenant_id = 'tenant'
+    conn.access_token = ''
     return patch(
         'xero_integration.models.XeroConnection.get_connection',
         return_value=conn,

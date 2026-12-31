@@ -601,7 +601,12 @@ FIELD_ENCRYPTION_KEYS = env.list('FIELD_ENCRYPTION_KEYS', default=[])
 XERO_CLIENT_ID = env('XERO_CLIENT_ID', default='')
 XERO_CLIENT_SECRET = env('XERO_CLIENT_SECRET', default='')
 XERO_REDIRECT_URI = env('XERO_REDIRECT_URI', default='')
-XERO_SCOPES = 'openid profile email accounting.invoices accounting.contacts offline_access'
+# accounting.payments.read: overpayments and prepayments, for client credit
+# (xero_integration/credits.py). A yard that connected before December 2026
+# must connect again once to give it.
+XERO_SCOPES = (
+    'openid profile email accounting.invoices accounting.contacts accounting.payments.read offline_access'
+)
 # Send the Payroll month to Xero Payroll (UK) as timesheets
 # (docs/OWNERS_AND_STAFF_FEEDBACK_PLAN.md, 5). Off until a yard has tried
 # it on a real Xero account. On: Connect asks for these permissions too, so

@@ -259,7 +259,9 @@ def app_settings(request):
 
     if has_feature_access(request.user, 'xero', 'full'):
         from xero_integration.models import XeroConnection
-        ctx['xero_connection'] = XeroConnection.get_connection()
+        from xero_integration.credits import can_read_payments
+        ctx['xero_connection'] = conn = XeroConnection.get_connection()
+        ctx['xero_reconnect'] = conn.is_connected and not can_read_payments(conn)
 
     if has_feature_access(request.user, 'users', 'full'):
         from ..models import Role

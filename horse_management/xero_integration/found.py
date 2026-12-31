@@ -1,0 +1,208 @@
+"""Invoices made by hand in Xero, and the money paid on them.
+
+A yard can send its own invoice from Xero, and the client pays that one.
+EquiTab did not push it, so nothing links the two, and EquiTab went on
+asking for money that was already paid. The nightly check now reads the
+client's sales invoices in Xero that EquiTab does not know:
+
+* The same invoice as one here (``same_invoice``): the two are linked, as
+  if EquiTab had pushed it. Its payments then come in by themselves.
+* Its reference names invoices here, and what was paid is exactly what they
+  owe: the money goes on them.
+* Anything else that has money on it: staff decide on the client's page. It
+  can be for an invoice here, credit for the next one, or a sale that has
+  nothing to do with EquiTab. Until then no overdue reminder goes to the
+  client (notifications.tasks) and nothing is taken off by itself.
+
+This needs only the invoice permission that every connection has.
+"""
+
+import re
+from datetime import timedelta
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Min
+from django.urls import reverse
+from django.utils import timezone
+
+from core.models import Owner
+from invoicing import credit as client_credit
+from invoicing.models import ClientCredit, Invoice
+
+from .models import XeroConnection, XeroInvoiceSync
+
+ZERO = Decimal('0.00')
+# Two invoices for the same amount are the same invoice only when they are
+# this close: a client can have the same livery bill every month.
+SAME_INVOICE_DAYS = 14
+LINKED = [XeroInvoiceSync.SyncStatus.PUSHED, XeroInvoiceSync.SyncStatus.PAID_IN_XERO]
+
+
+def _day(item):
+    from .services import _xero_date
+    return _xero_date(item.get('Date') or item.get('DateString'))
+
+
+def paid_on(item) -> Decimal:
+    """The money paid on a Xero invoice (not the credit put on it)."""
+    from .credits import _money
+
+    payments = item.get('Payments')
+    if payments:
+        return sum((_money(p.get('Amount')) for p in payments
+                    if p.get('Status') not in ('DELETED', 'VOIDED')), ZERO)
+    return _money(item.get('AmountPaid'))
+
+
+def named_invoices(text, owner):
+    """The client's invoices whose numbers are in ``text``.
+
+    The whole number (INV00072), or its digits with three or more of them,
+    as people type it ("re invoice 0072/0001").
+    """
+    if not text:
+        return []
+    words = {w.upper() for w in re.findall(r'[A-Za-z0-9-]+', text)}
+    digits = {int(d) for d in re.findall(r'(?<!\d)\d{3,}(?!\d)', text)}
+    found = []
+    for invoice in owner.invoices.exclude(status=Invoice.Status.CANCELLED).order_by('period_start', 'pk'):
+        tail = re.search(r'(\d+)$', invoice.invoice_number)
+        if invoice.invoice_number.upper() in words or (tail and int(tail.group(1)) in digits):
+            found.append(invoice)
+    return found
+
+
+def same_invoice(item, owner):
+    """The one invoice here that this Xero invoice is, or None if not sure."""
+    from .credits import _money
+
+    total, day = _money(item.get('Total')), _day(item)
+    named = {i.pk for i in named_invoices(item.get('Reference'), owner)}
+    number = (item.get('InvoiceNumber') or '').upper()
+    # The number is the same when the yard imported EquiTab's CSV.
+    exact = {i.pk for i in owner.invoices.all() if i.invoice_number.upper() == number}
+    rows = owner.invoices.exclude(status=Invoice.Status.CANCELLED).filter(total=total).exclude(
+        xero_sync__sync_status__in=LINKED)
+    sure = [i for i in rows if i.pk in named or i.pk in exact]
+    if not sure and not named:
+        sure = [i for i in rows if day and abs(timezone.localtime(i.created_at).date() - day)
+                <= timedelta(days=SAME_INVOICE_DAYS)]
+    return sure[0] if len(sure) == 1 else None
+
+
+def sync_found_invoices(client, owner=None, contact_id='') -> int:
+    """Read the sales invoices in Xero that EquiTab did not push. Returns
+    how many payments staff must look at."""
+    from .credits import _owner_for
+
+    conn = XeroConnection.get_connection()
+    # Only from each client's first invoice here: what they paid before
+    # EquiTab was in use is not for its invoices.
+    starts = dict(Invoice.objects.exclude(status=Invoice.Status.CANCELLED).values_list('owner')
+                  .annotate(first=Min('period_start')).values_list('owner', 'first'))
+    if owner is not None:
+        starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
+    if not starts:
+        return 0
+    known = set(XeroInvoiceSync.objects.exclude(xero_invoice_id='').filter(
+        sync_status__in=LINKED).values_list('xero_invoice_id', flat=True))
+    owners, seen, to_check = {}, set(), 0
+    for item in client.sales_invoices(min(starts.values()), contact_id):
+        xero_id = item.get('InvoiceID')
+        contact = item.get('Contact') or {}
+        seen.add(xero_id)
+        if xero_id in known or item.get('Type') != 'ACCREC' or item.get('CurrencyCode') not in (None, '', 'GBP'):
+            continue
+        key = contact.get('ContactID')
+        if key not in owners:
+            owners[key] = owner or _owner_for(contact, conn)
+        whose, day = owners[key], _day(item)
+        if whose is None or whose.pk not in starts or (day and day < starts[whose.pk]):
+            continue
+        to_check += save_found(item, whose, conn)
+    # Voided in Xero, or not on the list for another reason.
+    missing = ClientCredit.objects.filter(
+        source=ClientCredit.Source.INVOICE, voided_at__isnull=True, remaining__gt=0).exclude(xero_id__in=seen)
+    if owner is not None:
+        missing = missing.filter(owner=owner)
+    for credit in missing.select_related('owner'):
+        save_found(client.get_invoice(credit.xero_id), credit.owner, conn)
+    return to_check
+
+
+@transaction.atomic
+def save_found(item, owner, conn) -> int:
+    """Link, use or keep one Xero invoice. Returns 1 when staff must look."""
+    from notifications import centre
+
+    from .services import check_xero_invoice_status
+
+    owner = Owner.objects.select_for_update().get(pk=owner.pk)
+    credit = ClientCredit.objects.filter(xero_id=item['InvoiceID']).first()
+    if credit is not None and credit.voided_by_id:
+        return 0  # Staff said that it is not for EquiTab.
+    live = item.get('Status') in ('AUTHORISED', 'PAID')
+
+    if live and (credit is None or credit.to_check):
+        invoice = same_invoice(item, owner)
+        if invoice is not None:
+            if credit is not None:
+                credit.delete()
+            sync, _ = XeroInvoiceSync.objects.get_or_create(invoice=invoice)
+            sync.xero_invoice_id = item['InvoiceID']
+            sync.xero_invoice_number = item.get('InvoiceNumber') or ''
+            sync.xero_tenant_id = conn.xero_tenant_id
+            sync.sync_status = XeroInvoiceSync.SyncStatus.PUSHED
+            sync.error_message = ''
+            sync.save()
+            check_xero_invoice_status(sync, xero_invoice=item)
+            return 0
+
+    paid = paid_on(item) if live else ZERO
+    if credit is None:
+        if paid <= 0:
+            return 0
+        credit = ClientCredit(
+            owner=owner, source=ClientCredit.Source.INVOICE, xero_id=item['InvoiceID'], to_check=True)
+    days = [d for d in map(_payment_day, item.get('Payments') or []) if d]
+    credit.date = max(days) if days else credit.date or _day(item) or timezone.localdate()
+    credit.amount = paid or credit.amount
+    credit.remaining = paid
+    credit.reference = (item.get('InvoiceNumber') or '')[:100]
+    credit.notes = item.get('Reference') or ''
+    new = credit.pk is None
+    if paid <= 0 and not credit.uses.exists():
+        credit.delete()
+        return 0
+    credit.save()
+
+    if credit.to_check:
+        named = [i for i in named_invoices(credit.notes, owner)
+                 if i.status in client_credit.OPEN and i.balance_due > 0]
+        if named and sum(i.balance_due for i in named) == paid:
+            client_credit.settle(credit, named)
+            return 0
+        if new:
+            centre.after_commit(
+                centre.notify, centre.Category.MONEY, kind='payment_problem',
+                title=f'Check a payment from {owner.name}',
+                body=f'£{paid} was paid in Xero on {credit.reference}. Match it to an invoice, or keep it as credit.',
+                url=reverse('owner_detail', args=[owner.pk]) + '#owner-credit',
+                dedupe_key=f'xero-found-{credit.pk}', feature='invoices',
+            )
+        return 1
+    issued = client_credit.fix_overdrawn(credit)
+    if issued:
+        centre.after_commit(
+            centre.xero_problem, f'check the payment from {owner.name}',
+            f"{', '.join(issued)} uses money from {credit.reference}, but Xero shows less paid there now.",
+        )
+    return 0
+
+
+def _payment_day(payment):
+    from .services import _xero_date
+    if payment.get('Status') in ('DELETED', 'VOIDED'):
+        return None
+    return _xero_date(payment.get('Date'))

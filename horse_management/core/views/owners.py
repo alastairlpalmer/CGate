@@ -252,6 +252,9 @@ class OwnerDetailView(FeatureAccessMixin, DetailView):
             context['legacy_ownership_count'] = owner.legacy_ownership_count
         context['owner_retention_years'] = settings.OWNER_RETENTION_YEARS
         context['money'] = _owner_money(self.request.user, owner, context['extra_charges'])
+        if has_feature_access(self.request.user, 'invoices', LEVEL_VIEW):
+            from invoicing.credit_views import card
+            context['credit_card'] = card(owner)
         if settings.OWNER_UPDATES_ENABLED:
             from owner_updates.models import OwnerLink
             from owner_updates.views import owner_updates_context
@@ -416,6 +419,7 @@ def _owner_money(user, owner, unbilled_charges):
     from django.db.models import DecimalField, ExpressionWrapper, F, Sum, Value
     from django.db.models.functions import Coalesce
 
+    from invoicing.credit import NOT_RECEIVED, money_received
     from invoicing.models import LIVE_PAYMENTS, Invoice, Payment
 
     money = {'outstanding': None, 'drafts': None, 'last_payment': None, 'unbilled': None}
@@ -435,9 +439,12 @@ def _owner_money(user, owner, unbilled_charges):
             total=Coalesce(Sum('total'), zero))['total']
         money['last_payment'] = (
             Payment.objects.filter(invoice__owner=owner)
-            .exclude(method=Payment.Method.CREDIT_NOTE)
+            .exclude(method__in=NOT_RECEIVED)
             .order_by('-date', '-pk').first()
         )
+        credit = money_received().filter(owner=owner).order_by('-date', '-pk').first()
+        if credit and (not money['last_payment'] or credit.date > money['last_payment'].date):
+            money['last_payment'] = credit
     if has_feature_access(user, 'charges', LEVEL_VIEW):
         money['unbilled'] = sum((c.amount for c in unbilled_charges), Decimal('0.00'))
     return money
