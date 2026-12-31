@@ -41,7 +41,7 @@ class SectionTests(OwnerPageBase):
                 period_end=date(2026, month, 28), subtotal=Decimal('10'), total=Decimal('10'),
                 due_date=date(2026, month, 28))
         body = self.page()
-        self.assertEqual(body.split('id="owner-invoices"')[1].split('</table>')[0].count('class="link tap-pad"'), 5)
+        self.assertEqual(body.split('data-testid="owner-invoices"')[1].split('</table>')[0].count('class="link tap-pad"'), 5)
         self.assertIn('See all 7', body)
         self.assertIn(f'{reverse("invoice_list")}?owner={self.owner.pk}', body)
 
