@@ -3,7 +3,8 @@
 {% block title %}Lots - EquiTab{% endblock %}
 
 {% block content %}
-<div class="space-y-4">
+{# data-keep-place: Up, Down and Remove keep the row where it is (base.html). #}
+<div class="space-y-4" data-keep-place>
 
     {% include 'training/_header.html' with subtitle="A lot is a group of horses that usually work together. The lot board for each day starts from these lots. A change here does not change a board that already started." %}
 
@@ -41,7 +42,7 @@
         {% if lot.on_yard %}
         <ol class="divide-y divide-light-sage">
             {% for m in lot.on_yard %}
-            <li class="px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+            <li class="px-4 py-2 flex flex-wrap items-center justify-between gap-2" data-row="{{ m.pk }}">
                 <span class="flex items-center gap-2 min-w-0">
                     <span class="text-sage text-sm w-6 text-right shrink-0">{{ forloop.counter }}</span>
                     <a href="{% url 'training_horse_profile' m.horse.pk %}" class="link font-medium truncate">{{ m.horse.name }}</a>

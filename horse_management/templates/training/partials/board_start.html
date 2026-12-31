@@ -168,7 +168,7 @@ and board.start_board makes them.
             </template>
             {% endif %}
         </ol>
-        {% if start_choices and start_riders|length <= 2 %}<p class="px-3 py-2 text-xs text-sage border-t border-light-sage">The yard has no riders yet. <a href="{% url 'training_setup' %}" class="link">Add riders in Set up</a></p>{% endif %}
+        {% if start_choices and start_riders|length <= 2 %}<p class="px-3 py-2 text-xs text-sage border-t border-light-sage">The yard has no riders yet. <a href="{% url 'training_setup' %}#riders" hx-boost="false" class="link tap-pad">Add riders in Set up</a></p>{% endif %}
         <p class="px-3 py-3 text-sm text-sage"{% if start_choices %} x-show="!count({{ lot_day.lot.pk }})"{% if lot_day.rows %} x-cloak{% endif %}{% elif lot_day.rows %} hidden{% endif %}>No horses.{% if start_choices %} Select <strong>Choose horses</strong> to add them.{% endif %}</p>
     </section>
     {% endfor %}

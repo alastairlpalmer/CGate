@@ -88,7 +88,9 @@ def rider_columns(lot_days, free=()):
             # PL7. A horse that does not go out is not the one this rider rides,
             # so the other horse in that lot is not a second horse.
             goes = row.status != Activity.Status.NOT_DONE
-            row.leads = goes and row.lot_day_id is not None and row.lot_day_id in seen
+            # "No rider yet" is not a person: nobody leads those horses.
+            row.leads = (goes and column.key != 'none'
+                         and row.lot_day_id is not None and row.lot_day_id in seen)
             if goes:
                 seen.add(row.lot_day_id)
     return list(columns.values())

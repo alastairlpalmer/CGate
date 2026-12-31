@@ -98,7 +98,7 @@
     {% endif %}
 
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div class="card">
+        <div class="card scroll-mt-24" id="riders">
             <div class="section-header px-4 pt-3 flex items-center justify-between">
                 <h2 class="section-title">Riders</h2>
                 <a href="{% url 'training_rider_create' %}" hx-get="{% url 'training_rider_create' %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Add rider" class="btn-ghost btn-xs">Add rider</a>

@@ -120,7 +120,7 @@
     {% if view == 'grid' %}<p class="text-xs text-sage sm:hidden">Riders × lots is for a wider screen. Turn the phone, or choose By rider.</p>{% endif %}
     {% endif %}
 
-    <div class="{% if tray %}planner-layout{% endif %}"{% if can_change and planning %} data-planner hx-push-url="false" data-view="{{ view }}" data-place-url="{{ place_url }}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
+    <div data-keep-place class="{% if tray %}planner-layout{% endif %}"{% if can_change and planning %} data-planner hx-push-url="false" data-view="{{ view }}" data-place-url="{{ place_url }}" data-csrf="{{ csrf_token }}" data-sortable-src="{% static_v 'js/vendor/sortable.min.js' %}"{% endif %}>
     {% if tray %}{% include 'training/partials/planner_tray.html' %}{% endif %}
     <div class="min-w-0">
     {% if view == 'rider' %}{% include 'training/partials/planner_riders.html' %}

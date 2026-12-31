@@ -7,14 +7,15 @@ lot shows that lot's name and cannot be ticked: use Move to on the Lots tab.
       x-data="{ q: '' }">
     {% csrf_token %}
     <div class="px-4 py-3 space-y-2">
+        {% if error %}<p class="text-sm text-error-red" role="alert">{{ error }}</p>{% endif %}
         <label for="lot-horse-search" class="sr-only">Find a horse</label>
         <input id="lot-horse-search" type="search" x-model="q" placeholder="Find a horse…" class="form-input" autocomplete="off">
         <ul class="max-h-[50vh] overflow-y-auto divide-y divide-light-sage">
             {% for c in candidates %}
-            <li x-show="!q || '{{ c.horse.name|lower|escapejs }}'.includes(q.toLowerCase())">
+            <li data-horse="{{ c.horse.name|lower }}" x-show="$el.dataset.horse.includes(q.trim().toLowerCase())">
                 <label class="flex items-center justify-between gap-2 min-h-[44px] {% if c.lot_name %}text-sage{% else %}cursor-pointer{% endif %}">
                     <span class="flex items-center gap-2">
-                        <input type="checkbox" name="horses" value="{{ c.horse.pk }}" class="form-checkbox"{% if c.lot_name %} disabled{% endif %}>
+                        <input type="checkbox" name="horses" value="{{ c.horse.pk }}" class="form-checkbox shrink-0"{% if c.lot_name %} disabled{% endif %}>
                         {{ c.horse.name }}
                     </span>
                     {% if c.lot_name %}<span class="text-xs">In {{ c.lot_name }}</span>{% endif %}
@@ -23,6 +24,7 @@ lot shows that lot's name and cannot be ticked: use Move to on the Lots tab.
             {% empty %}
             <li class="py-3 text-sm text-sage">No horses on the yard.</li>
             {% endfor %}
+            {% if candidates %}<li x-cloak x-show="!Array.from($root.querySelectorAll('[data-horse]')).some(el => el.dataset.horse.includes(q.trim().toLowerCase()))" class="py-3 text-sm text-sage">No horse has this name.</li>{% endif %}
         </ul>
     </div>
     <div class="popup-footer">

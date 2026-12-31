@@ -64,6 +64,7 @@ the app gave no answer of 500.
 | `bulk_invoices` | Bulk invoices: the list and its ticks, other dates for one client, "Already billed until", the drafts, and the check of each draft up to the button that sends the checked ones. | 22 |
 | `owner_filters` | The Filter menu in the bar of the owner table: two groups together with the menu open, the short address, Back, a filter that matches nobody, Clear. Select sets "Invoice from" for two owners. It adds one owner and two businesses. | 32 |
 | `weak_signal` | Yard staff add a note and a photo. The preview of a horse with no signal has Try again. A save that fails says so, and to close the form keeps the entries. | 43 |
+| `training_day` | A trainer records the work of a long lot. Done, Undo done and Did not work keep the horse where it is on the screen, and Up on the Lots tab does too. A picker with no tick stays open. | 36 |
 
 Each test runs its steps one time at phone size and one time at computer
 size.

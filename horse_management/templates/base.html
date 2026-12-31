@@ -643,12 +643,45 @@
         }, 150);
     });
 
+    // ── Keep the place after a small change to one row ──
+    // A form inside [data-keep-place] that comes back to the same page
+    // (Done for one horse in a long lot) does not send the reader to the top:
+    // its row ([data-row]) stays where it was on the screen, and keeps the
+    // focus. A row that is gone leaves the scroll as it was.
+    document.body.addEventListener('htmx:beforeSwap', function (e) {
+        var d = e.detail;
+        var form = d.requestConfig && d.requestConfig.elt;
+        if (!d.boosted || !d.shouldSwap || !form || !form.matches('[data-keep-place] form')) return;
+        if (!d.xhr.responseURL || new URL(d.xhr.responseURL).pathname !== window.location.pathname) return;
+        var button = d.requestConfig.triggeringEvent && d.requestConfig.triggeringEvent.submitter;
+        var row = form.closest('[data-row]');
+        var place = row || form.closest('[id]');
+        d.xhr.keepPlace = {
+            find: row ? '[data-keep-place] [data-row="' + row.getAttribute('data-row') + '"]' : '#' + CSS.escape(place.id),
+            top: place.getBoundingClientRect().top,
+            scroll: window.scrollY,
+            label: (button && button.getAttribute('aria-label')) || '',
+        };
+        // htmx reads the form's own hx-swap next: the one on <body>, with no
+        // scroll to the top.
+        form.setAttribute('hx-swap', 'outerHTML show:none transition:true');
+    });
+    function backToPlace(keep) {
+        var place = document.querySelector(keep.find);
+        window.scrollTo({ top: place ? window.scrollY + place.getBoundingClientRect().top - keep.top : keep.scroll, behavior: 'instant' });
+        if (!place) return;
+        var controls = Array.prototype.slice.call(place.querySelectorAll('a[href], button:not([disabled])'));
+        var next = controls.find(function (el) { return keep.label && el.getAttribute('aria-label') === keep.label; }) || place.querySelector('a[href]');
+        if (next) next.focus({ preventScroll: true });
+    }
+
     // ── Page entrance animation + scroll to top + nav highlight ──
     document.body.addEventListener('htmx:afterSwap', function (e) {
         // Only run full-page logic on boosted navigation, not partial loads
         if (!e.detail.boosted) return;
 
-        window.scrollTo({ top: 0, behavior: 'instant' });
+        var keep = e.detail.xhr && e.detail.xhr.keepPlace;
+        if (!keep) window.scrollTo({ top: 0, behavior: 'instant' });
         var main = document.getElementById('main-content');
         if (!main) return;
         // Browsers with view transitions already animate the change
@@ -664,6 +697,7 @@
         // Page title, toasts, Alpine, inline scripts
         var responseText = e.detail.xhr && e.detail.xhr.responseText;
         window.Yardway.afterMainSwap(main, responseText);
+        if (keep) backToPlace(keep);
     });
 
     // ── Browser Back and Forward ──
@@ -815,8 +849,10 @@
         btn.classList.add('btn-loading');
         btn.setAttribute('aria-busy', 'true');
         // A download leaves the page in place: free the button after a
-        // while. A real navigation replaces the page first.
-        setTimeout(function () { if (btn.isConnected) { setBusy(btn, false); } }, 30000);
+        // while. A real navigation replaces the page first. An answer in a
+        // new tab (the PDF of a door tag) never comes to this page.
+        var newTab = (btn.getAttribute('formtarget') || e.target.target) === '_blank';
+        setTimeout(function () { if (btn.isConnected) { setBusy(btn, false); } }, newTab ? 1500 : 30000);
     });
     // Back/forward cache restores the page as it was left, spinner and all.
     window.addEventListener('pageshow', function (e) {
