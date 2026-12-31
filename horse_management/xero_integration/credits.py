@@ -56,15 +56,29 @@ def _money(value) -> Decimal:
         return ZERO
 
 
-def sync_client_credits(client=None, owner=None) -> dict:
-    """Read the open client credit in Xero, for the yard or for one client.
+def sync_owner_credits(owner) -> dict:
+    """Read one client's credit from each connected Xero account.
+
+    ``unmatched`` names the client only when no account has them.
+    """
+    results = [sync_client_credits(owner=owner, conn=conn) for conn in XeroConnection.connected()]
+    return {
+        'credits': sum(r['credits'] for r in results),
+        'to_check': sum(r['to_check'] for r in results),
+        'unmatched': [owner.name] if all(r['unmatched'] for r in results) else [],
+    }
+
+
+def sync_client_credits(client=None, owner=None, conn=None) -> dict:
+    """Read the open client credit in one Xero account (``conn``; None: the
+    main business's), for the yard or for one client.
 
     It also reads the invoices made by hand in Xero (found.py). Returns
     ``{'credits': n, 'to_check': n, 'unmatched': [contact names]}``. Raises
     XeroAPIError, as the other calls do.
     """
-    client = client or XeroClient()
-    conn = XeroConnection.get_connection()
+    conn = conn or XeroConnection.get_connection()
+    client = client or XeroClient(conn)
     kinds = [Source.CREDIT_NOTE]
     if can_read_payments(conn):
         kinds += [Source.OVERPAYMENT, Source.PREPAYMENT]
@@ -86,19 +100,19 @@ def sync_client_credits(client=None, owner=None) -> dict:
             if whose is None:
                 unmatched.add((item.get('Contact') or {}).get('Name') or 'No name')
                 continue
-            save_credit(kind, item, whose)
+            save_credit(kind, item, whose, conn.business)
             count += 1
         # Open here but not open in Xero: used up, refunded or voided there.
         closed = ClientCredit.objects.filter(
-            source=kind, xero_id__isnull=False, remaining__gt=0, voided_at__isnull=True,
+            source=kind, xero_id__isnull=False, remaining__gt=0, voided_at__isnull=True, business=conn.business,
         ).exclude(xero_id__in=seen)
         if owner is not None:
             closed = closed.filter(owner=owner)
         for credit in closed.select_related('owner'):
             item = client.get_credit(endpoint, credit.xero_id)
             if item:
-                save_credit(kind, item, credit.owner)
-    to_check = sync_found_invoices(client, owner, contact_id)
+                save_credit(kind, item, credit.owner, conn.business)
+    to_check = sync_found_invoices(client, owner, contact_id, conn)
     if unmatched:
         logger.info('Xero client credit with no owner here: %s contact(s).', len(unmatched))
     return {'credits': count, 'to_check': to_check, 'unmatched': sorted(unmatched)}
@@ -106,7 +120,7 @@ def sync_client_credits(client=None, owner=None) -> dict:
 
 def _contact_id(owner, client, conn) -> str:
     mapping = XeroContactMapping.objects.filter(
-        owner=owner, xero_tenant_id__in=['', conn.xero_tenant_id]).first()
+        owner=owner, xero_tenant_id__in=conn.tenant_ids).first()
     if mapping is not None:
         return mapping.xero_contact_id
     contact = client.find_contact_by_name(owner.name)
@@ -122,13 +136,14 @@ def _owner_for(contact, conn):
     if not contact_id:
         return None
     mapping = XeroContactMapping.objects.filter(
-        xero_contact_id=contact_id, xero_tenant_id__in=['', conn.xero_tenant_id],
+        xero_contact_id=contact_id, xero_tenant_id__in=conn.tenant_ids,
     ).select_related('owner').first()
     if mapping is not None:
         return mapping.owner
     name = (contact.get('Name') or '').strip()
     owners = list(Owner.objects.filter(name__iexact=name)[:2]) if name else []
-    if len(owners) != 1 or XeroContactMapping.objects.filter(owner=owners[0]).exists():
+    if len(owners) != 1 or XeroContactMapping.objects.filter(
+            owner=owners[0], xero_tenant_id__in=conn.tenant_ids).exists():
         return None
     XeroContactMapping.objects.create(
         owner=owners[0], xero_contact_id=contact_id, xero_contact_name=name,
@@ -137,7 +152,7 @@ def _owner_for(contact, conn):
     return owners[0]
 
 
-def _find_or_make(kind, item, owner, remaining):
+def _find_or_make(kind, item, owner, remaining, business):
     from .services import _xero_date
 
     xero_id = item[KINDS[kind][1]]
@@ -148,28 +163,28 @@ def _find_or_make(kind, item, owner, remaining):
     if credit is None and amount > 0 and kind != Source.CREDIT_NOTE:
         # Staff added the same money here before it was in Xero.
         credit = owner.client_credits.filter(
-            source=Source.MANUAL, xero_id__isnull=True, voided_at__isnull=True, amount=amount,
+            source=Source.MANUAL, xero_id__isnull=True, voided_at__isnull=True, amount=amount, business=business,
         ).first()
         if credit is not None:
             credit.xero_id, credit.source = xero_id, kind
     if credit is None:
         if amount <= 0:
             return None
-        credit = ClientCredit(owner=owner, xero_id=xero_id, source=kind)
+        credit = ClientCredit(owner=owner, xero_id=xero_id, source=kind, business=business)
     credit.date, credit.amount = day, amount or credit.amount
     credit.reference = reference or credit.reference
     return credit
 
 
 @transaction.atomic
-def save_credit(kind, item, owner):
+def save_credit(kind, item, owner, business=None):
     """Store one credit as Xero has it, with the invoices it was put on."""
     from notifications import centre
 
     owner = Owner.objects.select_for_update().get(pk=owner.pk)
     gone = item.get('Status') in ('VOIDED', 'DELETED')
     remaining = ZERO if gone else _money(item.get('RemainingCredit'))
-    credit = _find_or_make(kind, item, owner, remaining)
+    credit = _find_or_make(kind, item, owner, remaining, business)
     if credit is None:
         return None
     credit.remaining = remaining
@@ -215,7 +230,8 @@ def _link_our_credit_note(credit, owner):
     if credit.uses.exists():
         return
     ours = Payment.objects.filter(
-        invoice__owner=owner, method=Payment.Method.CREDIT_NOTE, credit__isnull=True, amount=credit.amount,
+        invoice__owner=owner, invoice__business=credit.business, method=Payment.Method.CREDIT_NOTE,
+        credit__isnull=True, amount=credit.amount,
     )
     use = ours.filter(credit_note_number=credit.reference).first() or ours.order_by('date', 'pk').first()
     if use is not None:
@@ -243,7 +259,7 @@ def read_invoice_credits(invoice, xero_invoice):
             credit = credits.get(xero_id)
             if credit is None:
                 # What is left on it comes from the credit's own record.
-                credit = _find_or_make(kind, row, invoice.owner, amount)
+                credit = _find_or_make(kind, row, invoice.owner, amount, invoice.business)
                 if credit is None:
                     continue
                 credit.remaining = ZERO

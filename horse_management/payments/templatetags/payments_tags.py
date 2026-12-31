@@ -17,7 +17,8 @@ def payments_enabled():
 def payment_panel(context, invoice):
     """The invoice page's "Online payment" card: the split with who has
     paid, and the payment link. Empty while payments are off."""
-    if not services.enabled():
+    # Stripe takes money for the main business only.
+    if not services.enabled() or invoice.business_id:
         return {'show': False}
     from payments import split
     from payments.models import CheckoutAttempt

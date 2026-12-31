@@ -51,6 +51,8 @@
                     </div>
                 </div>
 
+                {% if form.business %}{% include "includes/form_field.html" with field=form.business help=form.business.help_text %}{% endif %}
+
                 {% include "includes/form_field.html" with field=form.customer_reference help=form.customer_reference.help_text %}
 
                 <div>

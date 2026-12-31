@@ -196,8 +196,6 @@ def _gone(request):
 
 
 def _page_context(link):
-    from core.models import BusinessSettings
-
     invoice = Invoice.objects.select_related('owner').get(pk=link.invoice_id)
     account = PaymentAccount.objects.first()
     groups = split.invoice_split(invoice)
@@ -205,7 +203,7 @@ def _page_context(link):
         'link': link,
         'invoice': invoice,
         'owner': invoice.owner,
-        'business': BusinessSettings.get_settings(),
+        'business': invoice.issuer_details(),
         'groups': groups,
         'shared': split.shared_horse_count(groups) > 0,
         'show_names': bool(account and account.show_co_owner_names),

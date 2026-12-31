@@ -19,7 +19,7 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
     </div>
 
     {% if credit_card.reconnect %}
-    <p class="px-4 py-3 text-sm text-charcoal-light border-b border-light-sage">Overpayments and prepayments in Xero do not show yet. {% if feature_access.xero.full %}<a href="{% url 'xero_connect' %}" class="link" hx-boost="false">Connect Xero again</a> to give EquiTab permission.{% else %}Ask an administrator to connect Xero again in Settings.{% endif %}</p>
+    <p class="px-4 py-3 text-sm text-charcoal-light border-b border-light-sage">Overpayments and prepayments in Xero do not show yet. {% if feature_access.xero.full %}<a href="{% url 'xero_connect' %}{% if credit_card.reconnect.business_id %}?business={{ credit_card.reconnect.business_id }}{% endif %}" class="link" hx-boost="false">Connect Xero again</a> to give EquiTab permission.{% else %}Ask an administrator to connect Xero again in Settings.{% endif %}</p>
     {% endif %}
 
     {% for credit in credit_card.to_check %}
@@ -30,10 +30,10 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
             <p class="text-xs text-sage mt-0.5">Xero invoice {{ credit.reference }}{% if credit.notes %} &middot; {{ credit.notes }}{% endif %}</p>
         </div>
         {% if can_edit %}
-        {% if credit_card.unpaid %}
+        {% if credit.unpaid %}
         <fieldset class="space-y-1">
             <legend class="text-sm text-charcoal mb-1">Which invoice is this payment for?</legend>
-            {% for invoice in credit_card.unpaid %}
+            {% for invoice in credit.unpaid %}
             <label class="flex items-center gap-2 text-sm text-charcoal py-1">
                 <input type="checkbox" name="invoices" value="{{ invoice.pk }}" class="form-checkbox rounded"{% if invoice.pk in credit.suggested %} checked{% endif %}>
                 <span>{{ invoice.invoice_number }} &middot; {{ invoice.period_start|date:"j M" }} – {{ invoice.period_end|date:"j M Y" }} &middot; <span class="tabular-nums">{{ invoice.balance_due|gbp }}</span> to pay{% if invoice.status == 'draft' %} (draft){% endif %}</span>
@@ -42,7 +42,7 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
         </fieldset>
         {% endif %}
         <div class="flex flex-wrap gap-2">
-            {% if credit_card.unpaid %}<button type="submit" name="action" value="match" class="btn-primary btn-sm">Match to invoice</button>{% endif %}
+            {% if credit.unpaid %}<button type="submit" name="action" value="match" class="btn-primary btn-sm">Match to invoice</button>{% endif %}
             <button type="submit" name="action" value="credit" class="btn-secondary btn-sm">Keep as credit</button>
             <button type="submit" name="action" value="aside" class="btn-ghost btn-sm">Not for EquiTab</button>
         </div>

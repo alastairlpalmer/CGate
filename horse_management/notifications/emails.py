@@ -29,7 +29,7 @@ def send_invoice_email(invoice):
     if not can_email(invoice.owner, invoice.owner.billing_email):
         return False
 
-    business = BusinessSettings.get_settings()
+    business = invoice.issuing_business
 
     subject = f"Invoice {invoice.invoice_number} from {business.business_name}"
 
@@ -205,7 +205,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
     if not can_email(invoice.owner, invoice.owner.billing_email):
         return False
 
-    business = BusinessSettings.get_settings()
+    business = invoice.issuing_business
 
     # "Second reminder" was used for every stage after the first: with
     # four or more steps in OVERDUE_REMINDER_DAYS the third said "second".
@@ -224,7 +224,7 @@ def send_invoice_overdue_reminder(invoice, stage=1, final=False):
         'reminder_label': reminder_label,
         'final': final,
         # The yard's own words (Settings → Billing), in every reminder.
-        'note': business.overdue_reminder_message.strip(),
+        'note': BusinessSettings.get_settings().overdue_reminder_message.strip(),
         'pay_url': _pay_url(invoice),
     }
 
@@ -248,8 +248,10 @@ def send_owner_statement(owner):
     if not can_email(owner, owner.billing_email):
         return False
 
-    business = BusinessSettings.get_settings()
     statement = StatementService.build_owner_statement(owner)
+    # The one business they owe; their usual one when they owe more than one.
+    payees = statement['payees']
+    business = payees[0]['business'] if len(payees) == 1 else owner.issuing_business
 
     subject = f"Statement of account from {business.business_name}"
     html_content = render_to_string('notifications/email/statement.html', {

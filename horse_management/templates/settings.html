@@ -678,34 +678,61 @@ the page name in its top bar, so the heading is for wide screens only.{% endcomm
                 </div>
                 {% endif %}
                 {% if feature_access.xero.full %}
+                {% for account in xero_accounts %}
                 <div class="settings-row">
                     <div class="settings-row-main">
-                        <span class="settings-row-title">Xero</span>
-                        {% if xero_connection.is_connected %}
-                            <span class="settings-row-meta truncate">Connected to {{ xero_connection.xero_tenant_name }}</span>
-                            {% if xero_reconnect %}<span class="settings-row-meta">To see overpayments and prepayments, connect again once.</span>{% endif %}
+                        <span class="settings-row-title">Xero{% if xero_accounts|length > 1 %}: {{ account.name }}{% endif %}</span>
+                        {% if account.connection.is_connected %}
+                            <span class="settings-row-meta truncate">Connected to {{ account.connection.xero_tenant_name }}</span>
+                            {% if account.reconnect %}<span class="settings-row-meta">To see overpayments and prepayments, connect again once.</span>{% endif %}
                         {% else %}
                             <span class="settings-row-meta">Push invoices directly to Xero as drafts</span>
                         {% endif %}
                     </div>
                     <div class="settings-actions">
-                        {% if xero_reconnect and not native_app %}
-                            <a href="{% url 'xero_connect' %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect again</a>
+                        {% if account.business and feature_access.settings.full %}<a href="{% url 'business_edit' account.business.pk %}" class="settings-action" aria-label="Edit {{ account.name }}">Edit</a>{% endif %}
+                        {% if account.reconnect and not native_app %}
+                            <a href="{% url 'xero_connect' %}{% if account.business %}?business={{ account.business.pk }}{% endif %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect again</a>
                         {% endif %}
-                        {% if xero_connection.is_connected %}
+                        {% if account.connection.is_connected %}
                             <form method="post" action="{% url 'xero_disconnect' %}" class="inline"
-                                  hx-confirm="Are you sure you want to disconnect from Xero?">
+                                  hx-confirm="Are you sure you want to disconnect {% if xero_accounts|length > 1 %}{{ account.name }} {% endif %}from Xero?">
                                 {% csrf_token %}
+                                {% if account.business %}<input type="hidden" name="business" value="{{ account.business.pk }}">{% endif %}
                                 <button type="submit" class="settings-action-danger">Disconnect</button>
                             </form>
                         {% elif native_app %}
                             {# Xero's sign-in opens in Safari, which does not have the app's sign-in (N9). #}
                             <span class="settings-row-meta" data-testid="xero-connect-computer">Connect on a computer</span>
                         {% else %}
-                            <a href="{% url 'xero_connect' %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect</a>
+                            <a href="{% url 'xero_connect' %}{% if account.business %}?business={{ account.business.pk }}{% endif %}" class="btn-primary btn-sm mr-2" hx-boost="false">Connect</a>
                         {% endif %}
                     </div>
                 </div>
+                {% endfor %}
+                {% if xero_payroll_choice %}
+                <form method="post" action="{% url 'xero_payroll_account' %}" class="settings-row">
+                    {% csrf_token %}
+                    <div class="settings-row-main">
+                        <label for="payroll-account" class="settings-row-title">Timesheets go to</label>
+                        <select id="payroll-account" name="business" class="form-select mt-1">
+                            {% for account in xero_accounts %}<option value="{{ account.business.pk|default_if_none:'' }}"{% if account.connection.pk == xero_payroll_choice %} selected{% endif %}>{{ account.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="settings-actions"><button type="submit" class="btn-secondary btn-sm mr-2">Save</button></div>
+                </form>
+                {% endif %}
+                {% if feature_access.settings.full %}
+                <div class="settings-row" data-testid="add-business">
+                    <div class="settings-row-main">
+                        <span class="settings-row-title">Another business</span>
+                        <span class="settings-row-meta">Send some invoices from a second business, with its own bank details and Xero account</span>
+                    </div>
+                    <div class="settings-actions">
+                        <a href="{% url 'business_add' %}" class="btn-secondary btn-sm mr-2">Add</a>
+                    </div>
+                </div>
+                {% endif %}
                 {% endif %}
             </div>
         </div>

@@ -1,0 +1,41 @@
+{% comment %}
+"Push to Xero" on the invoice page. One account: a button. More: a menu of
+the accounts, with the invoice's own first (xero_tags.xero_accounts).
+
+  label  "Push to Xero", or "Retry Xero" after an error.
+{% endcomment %}
+{% load xero_tags %}
+{% xero_accounts invoice as accounts %}
+{% if accounts %}
+<div class="more-menu" x-data="moreMenu" @click.outside="close(false)" @keydown.escape="close(true)" data-testid="push-to-xero">
+    <button type="button" x-ref="trigger" @click="toggle()" @keydown="onTriggerKey($event)"
+            aria-haspopup="menu" :aria-expanded="open ? 'true' : 'false'"
+            class="btn-secondary{% if error %} text-error-red hover:text-error-red{% endif %}">
+        {{ label }}
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+    </button>
+    <div class="more-menu-panel" x-ref="panel" x-show="open" x-cloak x-transition.opacity
+         role="menu" aria-label="Choose the Xero account" @keydown="onPanelKey($event)" @click="close(false)">
+        {% for account in accounts %}
+        <form method="post" action="{% url 'xero_push_invoice' invoice.pk %}"
+              {% if not account.own %}hx-confirm="{% if invoice.status == 'draft' %}Send {{ invoice.invoice_number }} to {{ account.name }}? The draft changes to that business: a new number, and its VAT and bank details.{% else %}Send {{ invoice.invoice_number }} to {{ account.name }}? The printed invoice stays the same, with the number, VAT and bank details that it has now.{% endif %}"{% endif %}>
+            {% csrf_token %}
+            <input type="hidden" name="account" value="{{ account.value }}">
+            <button type="submit" role="menuitem" class="more-menu-item">
+                <span class="text-left">{{ account.name }}{% if account.own %} <span class="text-xs text-sage">· usual</span>{% endif %}{% if account.tenant and account.tenant != account.name %}<span class="block text-xs text-sage">{{ account.tenant }}</span>{% endif %}</span>
+            </button>
+        </form>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<form method="post" action="{% url 'xero_push_invoice' invoice.pk %}" class="inline" hx-boost="false">
+    {% csrf_token %}
+    <button type="submit" class="btn-secondary{% if error %} text-error-red hover:text-error-red{% endif %}">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" d="{% if error %}M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182{% else %}M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z{% endif %}"/>
+        </svg>
+        {{ label }}
+    </button>
+</form>
+{% endif %}

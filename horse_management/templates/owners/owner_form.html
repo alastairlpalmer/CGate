@@ -36,6 +36,7 @@
                 <legend class="text-sm font-semibold text-charcoal mb-2">Invoices and payments</legend>
                 <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
                     {% include "includes/form_field.html" with field=form.invoice_email help=form.invoice_email.help_text span="2" %}
+                    {% if form.business %}{% include "includes/form_field.html" with field=form.business help=form.business.help_text span="2" %}{% endif %}
                     {% include "includes/form_field.html" with field=form.account_code help="For accounting systems (e.g. Xero)" %}
                     {% include "includes/form_field.html" with field=form.invoice_reference help=form.invoice_reference.help_text %}
                     {% include "includes/form_field.html" with field=form.invoice_per_horse help=form.invoice_per_horse.help_text span="2" %}

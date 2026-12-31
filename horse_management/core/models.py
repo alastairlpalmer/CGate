@@ -137,6 +137,12 @@ class Owner(models.Model):
         related_name='owner_records',
         help_text="This owner's sign-in, for the owner portal. Gives no access to the yard office.",
     )
+    # Who invoices this owner. Empty: the yard's main business (BusinessSettings).
+    business = models.ForeignKey(
+        'core.BillingBusiness', null=True, blank=True, on_delete=models.PROTECT, related_name='owners',
+        verbose_name='Invoice from',
+        help_text='The business, and its Xero account, for new invoices. You can change it on each draft.',
+    )
     notes = models.TextField(blank=True)
     # A logo for a business, or a photo (docs/OWNER_PICTURES.md). Kept only
     # as a small square JPEG that the app makes (core.images
@@ -231,9 +237,14 @@ class Owner(models.Model):
             'extra charges': ExtraCharge.all_objects.filter(owner=self).count(),
             'documents': Document.all_objects.filter(owner=self).count(),
         }
-        if hasattr(self, 'xero_contact'):
+        if self.xero_contacts.exists():
             counts['Xero contact link'] = 1
         return {label: n for label, n in counts.items() if n}
+
+    @property
+    def issuing_business(self):
+        """The business that invoices this owner: its name, bank details, VAT and numbers."""
+        return self.business or BusinessSettings.get_settings()
 
     @property
     def legacy_ownership_count(self):
@@ -254,7 +265,7 @@ class Owner(models.Model):
         )
         if any(qs.exists() for qs in related):
             return True
-        return hasattr(self, 'xero_contact')
+        return self.xero_contacts.exists()
 
     def archive_blockers(self):
         """Reasons this owner cannot be archived right now: horses on the
@@ -2443,7 +2454,40 @@ def default_muted_reminders():
     return default_muted()
 
 
-class BusinessSettings(OneRowForEachYard, models.Model):
+class NumberSeries:
+    """The invoice and credit note numbers of a business: ``invoice_prefix``,
+    ``next_invoice_number`` and ``next_credit_note_number`` on the model."""
+
+    def get_next_invoice_number(self):
+        """Get and atomically increment the next invoice number.
+
+        Uses select_for_update inside a transaction so that two concurrent
+        invoice creations cannot read the same value and emit duplicate
+        invoice numbers.
+        """
+        with transaction.atomic():
+            locked = type(self).objects.select_for_update().get(pk=self.pk)
+            number = locked.next_invoice_number
+            locked.next_invoice_number = number + 1
+            # Only the counter moved, which history leaves out.
+            locked.skip_history_when_saving = True
+            locked.save(update_fields=['next_invoice_number'])
+        self.next_invoice_number = number + 1
+        return f"{self.invoice_prefix}{number:05d}"
+
+    def get_next_credit_note_number(self):
+        """Get and atomically increment the credit note number (CN00001)."""
+        with transaction.atomic():
+            locked = type(self).objects.select_for_update().get(pk=self.pk)
+            number = locked.next_credit_note_number
+            locked.next_credit_note_number = number + 1
+            locked.skip_history_when_saving = True
+            locked.save(update_fields=['next_credit_note_number'])
+        self.next_credit_note_number = number + 1
+        return f"{self.credit_note_prefix}{number:05d}"
+
+
+class BusinessSettings(NumberSeries, OneRowForEachYard, models.Model):
     """The yard's business details: one row for each yard (organisations/yard_settings.py)."""
 
     organisation = organisation_key()
@@ -2557,33 +2601,70 @@ class BusinessSettings(OneRowForEachYard, models.Model):
         """The current yard's row, made with the defaults if it has none."""
         return cls.current()
 
-    def get_next_invoice_number(self):
-        """Get and atomically increment the next invoice number.
 
-        Uses select_for_update inside a transaction so that two concurrent
-        invoice creations cannot read the same value and emit duplicate
-        invoice numbers.
-        """
-        with transaction.atomic():
-            locked = BusinessSettings.objects.select_for_update().get(pk=self.pk)
-            number = locked.next_invoice_number
-            locked.next_invoice_number = number + 1
-            # Only the counter moved, which history leaves out.
-            locked.skip_history_when_saving = True
-            locked.save(update_fields=['next_invoice_number'])
-        self.next_invoice_number = number + 1
-        return f"{self.invoice_prefix}{number:05d}"
+class BillingBusiness(NumberSeries, models.Model):
+    """Another business that the yard invoices through, with its own Xero
+    account, name, bank details, VAT and invoice numbers.
 
-    def get_next_credit_note_number(self):
-        """Get and atomically increment the credit note number (CN00001)."""
-        with transaction.atomic():
-            locked = BusinessSettings.objects.select_for_update().get(pk=self.pk)
-            number = locked.next_credit_note_number
-            locked.next_credit_note_number = number + 1
-            locked.skip_history_when_saving = True
-            locked.save(update_fields=['next_credit_note_number'])
-        self.next_credit_note_number = number + 1
-        return f"{self.credit_note_prefix}{number:05d}"
+    The yard's main business is ``BusinessSettings``, and has no row here:
+    an owner, an invoice, a credit or a Xero connection with ``business``
+    empty is the main business's. So a yard with one business has no rows,
+    and nothing changes for it. How invoices use it: invoicing/businesses.py.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    business_name = models.CharField('Business name', max_length=200)
+    address = models.TextField(blank=True)
+    phone = models.CharField(max_length=50, blank=True)
+    email = models.EmailField(blank=True)
+    website = models.URLField(blank=True)
+    vat_registration = models.CharField(
+        'VAT registration', max_length=50, blank=True, default='N/A',
+        help_text='VAT registration number, or N/A if not registered.',
+    )
+    vat_rate = models.DecimalField(
+        'VAT rate (%)', max_digits=4, decimal_places=2, default=Decimal('0.00'),
+        help_text='0 if not registered for VAT, 20 for the UK standard rate.',
+    )
+    bank_details = models.TextField(blank=True, help_text='Printed on the invoices of this business.')
+    card_payment_url = models.URLField(
+        'Card payment link', blank=True, help_text='For example a SumUp link. Leave empty if you have none.',
+    )
+    invoice_prefix = models.CharField(
+        'Invoice number starts with', max_length=10,
+        help_text='Letters that no other business here uses, for example TRN for TRN00001.',
+    )
+    next_invoice_number = models.PositiveIntegerField('Next invoice number', default=1, validators=[MinValueValidator(1)])
+    next_credit_note_number = models.PositiveIntegerField(default=1, editable=False)
+    sales_account_code = models.CharField(
+        'Xero sales account code', max_length=10, default='200',
+        help_text="The account that sales go to in this business's Xero. Xero's usual code is 200.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords(excluded_fields=['next_invoice_number', 'next_credit_note_number', 'updated_at'])
+
+    class Meta:
+        ordering = ['pk']
+        constraints = [
+            unique_in_yard('business_name', name='billingbusiness_name_unique_in_yard'),
+            unique_in_yard('invoice_prefix', name='billingbusiness_prefix_unique_in_yard'),
+        ]
+
+    def __str__(self):
+        return self.business_name
+
+    @property
+    def credit_note_prefix(self):
+        return f'{self.invoice_prefix}CN'
+
+    @property
+    def in_use(self):
+        """True when an owner, an invoice or a credit is this business's."""
+        return any(rows.exists() for rows in (self.owners, self.invoices, self.client_credits))
 
 
 class CalendarEntry(models.Model):

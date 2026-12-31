@@ -22,6 +22,7 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from core.models import BillingBusiness
 from organisations.history import for_current_yard
 
 from .credit import money_received
@@ -191,12 +192,21 @@ def number_gaps(prefix: str) -> list[Gap]:
                 f"Deleted while a {h.get_status_display().lower()} by {who} on "
                 f"{timezone.localtime(h.history_date):%d %b %Y}"
             )
+    # A draft that moved to another business has a number of that business now.
+    moved = {}
+    rows = for_current_yard(InvoiceModel.history.exclude(history_type='-').filter(invoice_number__startswith=prefix))
+    if BillingBusiness.objects.exists():
+        now = dict(InvoiceModel.objects.values_list('pk', 'invoice_number'))
+        for pk, number in rows.order_by().values_list('id', 'invoice_number').distinct():
+            match = pattern.match(number)
+            if match and now.get(pk, number) != number:
+                moved[int(match.group(1))] = f'Moved to another business while a draft. It is {now[pk]} now.'
     gaps = []
     for n in range(min(live), max(live)):
         if n in live:
             continue
         gaps.append(Gap(
             number=f'{prefix}{n:0{width}d}',
-            explanation=deleted.get(n, 'No record of this number. It may predate the audit trail.'),
+            explanation=deleted.get(n) or moved.get(n, 'No record of this number. It may predate the audit trail.'),
         ))
     return gaps

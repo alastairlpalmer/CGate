@@ -66,7 +66,7 @@ class FakeXero:
             self.lose_reply_of = ''
             raise XeroAPIError('Network error talking to Xero: timed out')
 
-    def __call__(self):
+    def __call__(self, connection=None):
         return self
 
     def payroll_employees(self):
