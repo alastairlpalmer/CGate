@@ -24,9 +24,10 @@ from core.models import Owner
 from invoicing import credit as client_credit
 from invoicing.models import ClientCredit, Invoice, Payment
 
-from .client import XeroClient, token_scopes
+from .client import XeroAPIError, XeroClient, XeroTokenExpiredError, token_scopes
+from .contacts import Owners
 from .found import sync_found_invoices
-from .models import XeroConnection, XeroContactMapping, XeroInvoiceSync
+from .models import XeroConnection, XeroInvoiceSync
 
 logger = logging.getLogger(__name__)
 
@@ -56,17 +57,22 @@ def _money(value) -> Decimal:
         return ZERO
 
 
-def sync_owner_credits(owner) -> dict:
-    """Read one client's credit from each connected Xero account.
+def sync_owner_credits(owner) -> list[dict]:
+    """Read one client's money from each connected Xero account.
 
-    ``unmatched`` names the client only when no account has them.
+    One row for each account: ``{'account', 'contacts': [names], 'to_check',
+    'error'}``. A problem with one account does not stop the others.
     """
-    results = [sync_client_credits(owner=owner, conn=conn) for conn in XeroConnection.connected()]
-    return {
-        'credits': sum(r['credits'] for r in results),
-        'to_check': sum(r['to_check'] for r in results),
-        'unmatched': [owner.name] if all(r['unmatched'] for r in results) else [],
-    }
+    results = []
+    for conn in XeroConnection.connected():
+        row = {'account': conn.xero_tenant_name, 'contacts': [], 'to_check': 0, 'error': None}
+        try:
+            row.update(sync_client_credits(owner=owner, conn=conn))
+        except XeroAPIError as exc:
+            logger.warning('Xero read failed for owner %s in %s: %s', owner.pk, conn.pk, exc)
+            row['error'] = exc
+        results.append(row)
+    return results
 
 
 def sync_client_credits(client=None, owner=None, conn=None) -> dict:
@@ -74,82 +80,65 @@ def sync_client_credits(client=None, owner=None, conn=None) -> dict:
     main business's), for the yard or for one client.
 
     It also reads the invoices made by hand in Xero (found.py). Returns
-    ``{'credits': n, 'to_check': n, 'unmatched': [contact names]}``. Raises
-    XeroAPIError, as the other calls do.
+    ``{'credits': n, 'to_check': n, 'contacts': [names of the client's
+    contacts], 'unmatched': [contact names]}``. Raises XeroAPIError, as the
+    other calls do, but only after it has read what it can.
     """
     conn = conn or XeroConnection.get_connection()
     client = client or XeroClient(conn)
+    owners = Owners(conn)
     kinds = [Source.CREDIT_NOTE]
     if can_read_payments(conn):
         kinds += [Source.OVERPAYMENT, Source.PREPAYMENT]
-    contact_id = ''
+    contacts = {}
     if owner is not None:
-        contact_id = _contact_id(owner, client, conn)
-        if not contact_id:
-            return {'credits': 0, 'to_check': 0, 'unmatched': [owner.name]}
+        contacts = owners.contacts_of(owner, client)
+        if not contacts:
+            return {'credits': 0, 'to_check': 0, 'contacts': [], 'unmatched': [owner.name]}
 
-    count, unmatched = 0, set()
+    count, unmatched, problem = 0, set(), None
     for kind in kinds:
-        endpoint, id_name, types = KINDS[kind]
-        seen = set()
-        for item in client.open_credits(endpoint, contact_id):
-            if item.get('Type') not in types or item.get('CurrencyCode') not in (None, '', 'GBP'):
-                continue
-            seen.add(item.get(id_name))
-            whose = owner or _owner_for(item.get('Contact') or {}, conn)
-            if whose is None:
-                unmatched.add((item.get('Contact') or {}).get('Name') or 'No name')
-                continue
-            save_credit(kind, item, whose, conn.business)
-            count += 1
-        # Open here but not open in Xero: used up, refunded or voided there.
-        closed = ClientCredit.objects.filter(
-            source=kind, xero_id__isnull=False, remaining__gt=0, voided_at__isnull=True, business=conn.business,
-        ).exclude(xero_id__in=seen)
-        if owner is not None:
-            closed = closed.filter(owner=owner)
-        for credit in closed.select_related('owner'):
-            item = client.get_credit(endpoint, credit.xero_id)
-            if item:
-                save_credit(kind, item, credit.owner, conn.business)
-    to_check = sync_found_invoices(client, owner, contact_id, conn)
+        try:
+            count += _read_kind(kind, client, conn, owner, owners, contacts, unmatched)
+        except XeroTokenExpiredError:
+            raise
+        except XeroAPIError as exc:
+            # Go on: the paid invoices do not need this list.
+            logger.warning('Xero %s could not be read: %s', KINDS[kind][0], exc)
+            problem = problem or exc
+    to_check = sync_found_invoices(client, owner, contacts, conn, owners)
     if unmatched:
         logger.info('Xero client credit with no owner here: %s contact(s).', len(unmatched))
-    return {'credits': count, 'to_check': to_check, 'unmatched': sorted(unmatched)}
+    if problem:
+        raise problem
+    return {'credits': count, 'to_check': to_check, 'contacts': sorted(set(contacts.values())),
+            'unmatched': sorted(unmatched)}
 
 
-def _contact_id(owner, client, conn) -> str:
-    mapping = XeroContactMapping.objects.filter(
-        owner=owner, xero_tenant_id__in=conn.tenant_ids).first()
-    if mapping is not None:
-        return mapping.xero_contact_id
-    contact = client.find_contact_by_name(owner.name)
-    if not contact or _owner_for(contact, conn) != owner:
-        return ''
-    return contact['ContactID']
-
-
-def _owner_for(contact, conn):
-    """The owner of a Xero contact: linked before, or the only owner with
-    the same name who has no link. The same rule as a push."""
-    contact_id = contact.get('ContactID')
-    if not contact_id:
-        return None
-    mapping = XeroContactMapping.objects.filter(
-        xero_contact_id=contact_id, xero_tenant_id__in=conn.tenant_ids,
-    ).select_related('owner').first()
-    if mapping is not None:
-        return mapping.owner
-    name = (contact.get('Name') or '').strip()
-    owners = list(Owner.objects.filter(name__iexact=name)[:2]) if name else []
-    if len(owners) != 1 or XeroContactMapping.objects.filter(
-            owner=owners[0], xero_tenant_id__in=conn.tenant_ids).exists():
-        return None
-    XeroContactMapping.objects.create(
-        owner=owners[0], xero_contact_id=contact_id, xero_contact_name=name,
-        xero_tenant_id=conn.xero_tenant_id,
-    )
-    return owners[0]
+def _read_kind(kind, client, conn, owner, owners, contacts, unmatched) -> int:
+    endpoint, id_name, types = KINDS[kind]
+    count, seen = 0, set()
+    for item in client.open_credits(endpoint, list(contacts)):
+        if item.get('Type') not in types or item.get('CurrencyCode') not in (None, '', 'GBP'):
+            continue
+        seen.add(item.get(id_name))
+        whose = owner or owners.find(item.get('Contact') or {})
+        if whose is None:
+            unmatched.add((item.get('Contact') or {}).get('Name') or 'No name')
+            continue
+        save_credit(kind, item, whose, conn.business)
+        count += 1
+    # Open here but not open in Xero: used up, refunded or voided there.
+    closed = ClientCredit.objects.filter(
+        source=kind, xero_id__isnull=False, remaining__gt=0, voided_at__isnull=True, business=conn.business,
+    ).exclude(xero_id__in=seen)
+    if owner is not None:
+        closed = closed.filter(owner=owner)
+    for credit in closed.select_related('owner'):
+        item = client.get_credit(endpoint, credit.xero_id)
+        if item:
+            save_credit(kind, item, credit.owner, conn.business)
+    return count
 
 
 def _find_or_make(kind, item, owner, remaining, business):

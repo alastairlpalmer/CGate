@@ -1,8 +1,10 @@
 """Client credit on the client's page and on an invoice (invoicing/credit.py)."""
 
 import logging
+import re
 
 from django.contrib import messages
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -53,12 +55,16 @@ def card(owner) -> dict:
             if not credit.suggested:
                 for business in {i.business for i in other}:
                     credit.suggested |= {i.pk for i in named_invoices(credit.notes, owner, business)}
+            if not credit.suggested:
+                equal = [i.pk for i in unpaid if i.balance_due == credit.remaining]
+                credit.suggested = set(equal) if len(equal) == 1 else set()
             credit.unpaid = [(i, '') for i in own] + [(i, name_of(i.business)) for i in other]
     return {
         'credits': credits,
         'total': sum((c.left for c in credits), client_credit.ZERO),
         'to_check': to_check,
         'several': bool(accounts),
+        'contacts': list(owner.xero_contacts.order_by('xero_tenant_id')) if connected else [],
         'set_aside': owner.client_credits.filter(
             source=ClientCredit.Source.INVOICE, voided_by__isnull=False),
         'xero': bool(connected),
@@ -140,28 +146,78 @@ def credit_bring_back(request, pk):
 @require_POST
 def credit_refresh(request, owner_pk):
     """Read this client's credit and payments from Xero now."""
-    from xero_integration.client import XeroAPIError
-    from xero_integration.credits import sync_owner_credits
     from xero_integration.models import XeroConnection
 
     owner = get_object_or_404(Owner, pk=owner_pk)
     if not XeroConnection.connected():
         messages.error(request, 'Xero is not connected. Connect it in Settings first.')
         return _back(owner.pk)
-    try:
-        result = sync_owner_credits(owner)
-    except XeroAPIError as exc:
-        logger.warning('Client credit refresh failed for owner %s: %s', owner.pk, exc)
-        messages.error(request, 'Could not read from Xero. Try again in a minute.')
-        return _back(owner.pk)
-    if result['unmatched']:
-        messages.error(
-            request, f'Xero has no contact named {owner.name}. Use the same name in Xero and in EquiTab, then try again.')
-    elif result['to_check']:
-        messages.info(request, 'There is a payment in Xero to check.')
-    else:
-        messages.success(request, f'{owner.name} is up to date with Xero.')
+    return _read_from_xero(request, owner)
+
+
+def _read_from_xero(request, owner):
+    """Read the client from each account, and say what each one gave."""
+    from xero_integration.client import XeroTokenExpiredError
+    from xero_integration.credits import sync_owner_credits
+
+    results = sync_owner_credits(owner)
+    for row in results:
+        if row['error']:
+            messages.error(request, f"Could not read {row['account']} in Xero. " + (
+                'Connect it again in Settings.' if isinstance(row['error'], XeroTokenExpiredError)
+                else 'Try again in a minute.'))
+    read = [row for row in results if not row['error']]
+    found = [row for row in read if row['contacts']]
+    if read and not found:
+        messages.error(request, f'Xero has no contact with the name {owner.name}. Choose the contact here.')
+        return redirect('credit_xero_contact', owner_pk=owner.pk)
+    if found:
+        where = ' and '.join(f"{', '.join(row['contacts'])} ({row['account']})" for row in found)
+        if any(row['to_check'] for row in found):
+            messages.info(request, f'Read from Xero: {where}. There is a payment to check.')
+        else:
+            messages.success(request, f'Up to date with Xero: {where}.')
     return _back(owner.pk)
+
+
+@feature_required('invoices', LEVEL_FULL)
+def credit_xero_contact(request, owner_pk):
+    """Choose the client's contact in Xero, when the names are different."""
+    from core.yardman_import import owner_key
+    from xero_integration.client import XeroAPIError, XeroClient
+    from xero_integration.contacts import link
+    from xero_integration.models import XeroConnection
+
+    owner = get_object_or_404(Owner, pk=owner_pk)
+    connected = XeroConnection.connected()
+    if request.method == 'POST':
+        conn = next((c for c in connected if str(c.pk) == request.POST.get('account')), None)
+        contact_id = request.POST.get('contact', '')
+        if conn is None or not re.fullmatch(r'[0-9A-Za-z-]{1,100}', contact_id):
+            raise Http404
+        try:
+            contact = XeroClient(conn).get_contact(contact_id)
+        except XeroAPIError as exc:
+            logger.warning('Xero contact %s could not be read: %s', contact_id, exc)
+            contact = None
+        problem = link(owner, contact, conn) if contact else 'Could not read the contact from Xero. Try again in a minute.'
+        if problem:
+            messages.error(request, problem)
+            return redirect('credit_xero_contact', owner_pk=owner.pk)
+        return _read_from_xero(request, owner)
+    text = request.GET.get('q', (owner_key(owner.name).split() or [''])[-1])[:100]
+    linked = set(owner.xero_contacts.values_list('xero_contact_id', flat=True))
+    accounts = []
+    for conn in connected:
+        try:
+            contacts, error = XeroClient(conn).search_contacts(text), False
+        except XeroAPIError as exc:
+            logger.warning('Xero contact search failed: %s', exc)
+            contacts, error = [], True
+        accounts.append({'conn': conn, 'error': error, 'contacts': [
+            {'id': c['ContactID'], 'name': c.get('Name') or 'No name', 'email': c.get('EmailAddress') or '',
+             'linked': c['ContactID'] in linked} for c in contacts[:30]]})
+    return render(request, 'invoicing/xero_contact.html', {'owner': owner, 'accounts': accounts, 'q': text})
 
 
 @feature_required('invoices', LEVEL_FULL)

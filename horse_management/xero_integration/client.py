@@ -535,15 +535,41 @@ class XeroClient:
     # ── Contacts ──
 
     def find_contact_by_name(self, name):
-        """Search for a contact by exact name. Returns contact dict or None."""
+        """The contact with this name (contacts.same_name), or None."""
+        named = self._contacts_exactly(name) or self.contacts_named(name)
+        return named[0] if named else None
+
+    def contacts_named(self, name):
+        """Every contact that is ``name``, the exact name first."""
+        from core.yardman_import import owner_key
+
+        from .contacts import pick
+
+        found = {c['ContactID']: c for c in self._contacts_exactly(name)}
+        for contact in self.search_contacts(owner_key(name)):
+            found.setdefault(contact['ContactID'], contact)
+        return pick(name, list(found.values()))
+
+    def search_contacts(self, text):
+        """The contacts with ``text`` in the name or the email address (the
+        first 100)."""
+        if not text.strip():
+            return []
+        return self._api_request(
+            'GET', 'Contacts', params={'searchTerm': text.strip(), 'page': 1}).get('Contacts') or []
+
+    def get_contact(self, contact_id):
+        rows = self._api_request('GET', f'Contacts/{contact_id}').get('Contacts') or []
+        return rows[0] if rows else None
+
+    def _contacts_exactly(self, name):
         # Xero API filtering uses == for exact match
         safe_name = name.replace('"', '\\"')
         data = self._api_request(
             'GET', 'Contacts',
             params={'where': f'Name=="{safe_name}"'},
         )
-        contacts = data.get('Contacts', [])
-        return contacts[0] if contacts else None
+        return data.get('Contacts') or []
 
     def create_contact(self, contact_data):
         """Create a new contact in Xero.
@@ -584,15 +610,19 @@ class XeroClient:
 
     # ── Client credit (xero_integration/credits.py) ──
 
-    def open_credits(self, endpoint, contact_id=''):
+    def open_credits(self, endpoint, contact_ids=()):
         """Every overpayment, prepayment or credit note with credit left.
 
         ``endpoint``: Overpayments, Prepayments or CreditNotes. A page
         number makes Xero send each one with its Allocations.
         """
-        where = 'Status=="AUTHORISED"'
-        if contact_id:
-            where += f' AND Contact.ContactID==guid("{contact_id}")'
+        for contact_id in contact_ids or ['']:
+            where = 'Status=="AUTHORISED"'
+            if contact_id:
+                where += f' AND Contact.ContactID==guid("{contact_id}")'
+            yield from self._credit_pages(endpoint, where)
+
+    def _credit_pages(self, endpoint, where):
         page = 1
         while True:
             data = self._api_request('GET', endpoint, params={'where': where, 'page': page})
@@ -602,14 +632,14 @@ class XeroClient:
                 return
             page += 1
 
-    def sales_invoices(self, since, contact_id=''):
+    def sales_invoices(self, since, contact_ids=()):
         """Every approved or paid sales invoice from ``since`` on."""
         params = {
             'where': f'Type=="ACCREC" AND Date>=DateTime({since.year},{since.month},{since.day})',
             'Statuses': 'AUTHORISED,PAID',
         }
-        if contact_id:
-            params['ContactIDs'] = contact_id
+        if contact_ids:
+            params['ContactIDs'] = ','.join(contact_ids)
         page = 1
         while True:
             batch = self._api_request('GET', 'Invoices', params={**params, 'page': page}).get('Invoices') or []
