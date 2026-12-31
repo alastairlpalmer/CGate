@@ -75,6 +75,14 @@ class AccessTests(StaffBase):
         self.assertContains(response, 'tel:07700 900123')
         self.assertContains(response, 'First aid due')
         self.assertNotContains(response, 'data-testid="add-staff"')
+        self.assertNotContains(response, reverse('staff_update', args=[self.person.pk]))
+
+    def test_full_can_edit_each_person_from_the_list(self):
+        self.client.force_login(self.office)
+        response = self.client.get(reverse('staff_list'))
+        self.assertContains(response, 'data-testid="edit-person"')
+        self.assertContains(response, 'data-testid="edit-person-card"')
+        self.assertContains(response, reverse('staff_update', args=[self.person.pk]))
 
     def test_view_does_not_see_the_emergency_contact_or_notes(self):
         self.client.force_login(self.viewer)

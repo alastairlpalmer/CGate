@@ -9,7 +9,7 @@ a status badge. A row opens the lot on the board. Context: today_data
         <a href="{% url 'training_board' %}#lot-day-{{ lot_day.pk }}" class="flex items-center gap-3 px-4 py-2.5 min-h-[56px] hover:bg-hover-tint">
             <div class="flex-1 min-w-0">
                 <p class="text-sm text-charcoal truncate">
-                    <span class="font-semibold">{{ lot_day.lot.name }}</span>
+                    <span class="font-semibold">{{ lot_day.lot.title }}</span>
                     <span class="text-sage">{% if lot_day.start_time %}&middot; {{ lot_day.start_time|time:"H:i" }} {% endif %}&middot; {{ lot_day.work_type.name }}{% if lot_day.venue %}, {{ lot_day.venue.name }}{% endif %}</span>
                 </p>
                 <div class="training-progress" role="img" aria-label="{{ lot_day.percent }}% of the lot confirmed"><span style="width: {{ lot_day.percent }}%"></span></div>

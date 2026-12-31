@@ -11,15 +11,17 @@ Add horses to one lot day only (8.2). The standing lot does not change.
         <input id="day-horse-search" type="search" x-model="q" placeholder="Find a horse…" class="form-input" autocomplete="off">
         <ul class="max-h-[50vh] overflow-y-auto divide-y divide-light-sage">
             {% for c in candidates %}
-            <li x-show="!q || '{{ c.horse.name|lower|escapejs }}'.includes(q.toLowerCase())">
+            <li x-show="!q || '{{ c.name|lower|escapejs }}'.includes(q.toLowerCase())">
                 <label class="flex items-center justify-between gap-2 min-h-[44px] {% if c.here %}text-sage{% else %}cursor-pointer{% endif %}">
                     <span class="flex items-center gap-2">
-                        <input type="checkbox" name="horses" value="{{ c.horse.pk }}" class="form-checkbox"{% if c.here %} disabled{% endif %}>
-                        {{ c.horse.name }}
+                        <input type="checkbox" name="horses" value="{{ c.id }}" class="form-checkbox"{% if c.here %} disabled{% endif %}>
+                        {{ c.name }}
                     </span>
-                    {% if c.here %}<span class="text-xs">In this lot</span>{% elif c.elsewhere %}<span class="text-xs text-sage">In {{ c.elsewhere }} today</span>{% endif %}
+                    {% if c.here %}<span class="text-xs">In this lot</span>{% elif c.elsewhere %}<span class="text-xs text-sage">In {{ c.elsewhere }} on this date</span>{% elif c.status %}<span class="text-xs text-sage">{{ c.status }}</span>{% endif %}
                 </label>
             </li>
+            {% empty %}
+            <li class="py-3 text-sm text-sage">No horses on the yard.</li>
             {% endfor %}
         </ul>
     </div>

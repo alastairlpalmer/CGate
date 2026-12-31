@@ -200,7 +200,9 @@ class StartCardTests(Base):
     def test_a_chosen_way_changes_the_preview_and_what_start_sends(self):
         response = self.page(source='empty')
         self.assertEqual(response.context['preview'].source, 'empty')
-        self.assertNotContains(response, 'Kestrel')
+        # The name is in the list to choose from, but not in a lot.
+        self.assertEqual([lot_day.rows for lot_day in response.context['preview'].lot_days], [[], []])
+        self.assertNotContains(response, reverse('training_horse_profile', args=[self.kestrel.pk]))
         self.assertContains(response, '<input type="hidden" name="source" value="empty">', html=True)
         self.client.post(reverse('training_board_start', args=[self.today.isoformat()]), {'source': 'empty'})
         self.assertEqual(LotDay.objects.filter(date=self.today).count(), 2)
@@ -248,3 +250,58 @@ class StartCardTests(Base):
         response = self.page()
         self.assertNotIn('preview', response.context)
         self.assertNotContains(response, 'Not started')
+
+
+class ChooseHorsesBeforeTheStartTests(Base):
+    """Horses put in a lot, or taken out of one, before the board starts."""
+
+    def start(self, day=None, **data):
+        day = day or self.today
+        return self.client.post(
+            reverse('training_board_start', args=[day.isoformat()]), {'source': 'lots', **data}, follow=True)
+
+    def names(self, lot, day=None):
+        rows = Activity.objects.filter(lot_day__lot=lot, date=day or self.today).order_by('position', 'pk')
+        return [row.horse.name for row in rows.select_related('horse')]
+
+    def test_the_page_offers_every_horse_with_its_status(self):
+        response = self.page()
+        self.assertContains(response, 'data-testid="choose-horses"', count=2)
+        choices = response.context['start_choices']
+        self.assertEqual([(h['name'], h['status']) for h in choices['horses']],
+                         [('Alder', 'Box rest'), ('Kestrel', ''), ('Quill', ''), ('Wren', '')])
+        self.assertEqual([lot['base'] for lot in choices['lots']], [[self.kestrel.pk, self.quill.pk], [self.wren.pk]])
+        self.assertFalse(LotDay.objects.exists())
+
+    def test_a_role_with_view_gets_no_choice(self):
+        self.client.force_login(make_user_with_access('looker', training='view'))
+        response = self.page()
+        self.assertNotContains(response, 'choose-horses')
+        self.assertIsNone(response.context['start_choices'])
+
+    def test_added_and_removed_horses_are_on_the_board_for_the_day_only(self):
+        self.start(add=[f'{self.second.pk}:{self.kestrel.pk}', f'{self.second.pk}:{self.alder.pk}'],
+                   remove=[f'{self.first.pk}:{self.kestrel.pk}'])
+        self.assertEqual(self.names(self.first), ['Quill'])
+        self.assertEqual(self.names(self.second), ['Wren', 'Kestrel', 'Alder'])
+        # The added horse has its usual rider and the work of its new lot.
+        row = Activity.objects.get(horse=self.kestrel, date=self.today)
+        self.assertEqual((row.rider, row.gear, row.work_type), (self.sam, 'Martingale', self.walk))
+        # The lots themselves do not change.
+        self.assertEqual(set(self.first.members.values_list('horse_id', flat=True)), {self.kestrel.pk, self.quill.pk})
+
+    def test_horses_for_an_empty_board(self):
+        self.start(source='empty', add=[f'{self.first.pk}:{self.wren.pk}'])
+        self.assertEqual((self.names(self.first), self.names(self.second)), (['Wren'], []))
+
+    def test_a_horse_that_left_is_not_added_and_bad_values_change_nothing(self):
+        Horse.objects.filter(pk=self.alder.pk).update(is_active=False)
+        response = self.start(add=[f'{self.first.pk}:{self.alder.pk}', 'x:1', '5', f'{self.first.pk}:999999', '²:³'])
+        self.assertContains(response, 'they have left the yard: Alder')
+        self.assertEqual(self.names(self.first), ['Kestrel', 'Quill'])
+
+    def test_a_board_that_started_before_keeps_its_horses(self):
+        board.start_board(self.today, user=self.user, source='lots')
+        response = self.start(remove=[f'{self.first.pk}:{self.quill.pk}'])
+        self.assertContains(response, 'Someone started this board before you')
+        self.assertEqual(self.names(self.first), ['Kestrel', 'Quill'])

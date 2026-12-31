@@ -19,7 +19,7 @@ class StaffMemberForm(UniqueInYardFormMixin, forms.ModelForm):
     """
 
     sites = forms.MultipleChoiceField(
-        required=False, label='Works at', widget=forms.CheckboxSelectMultiple,
+        required=False, label='Works at', widget=forms.CheckboxSelectMultiple(attrs={'class': 'form-checkbox'}),
     )
     also_rider = forms.BooleanField(
         required=False, label='Also a rider',

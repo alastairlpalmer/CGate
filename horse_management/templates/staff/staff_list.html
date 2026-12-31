@@ -8,7 +8,7 @@ People: the people who work at the yard (docs/STAFF_AND_CHARGE_REQUESTS_PLAN.md,
 S1; the third Staff tab since the December 2026 feedback). View: name, job
 title, when they joined, phone, certificates and whether they have a log
 in; Pay (hourly or salary) only with Staff hours and pay. Select a name for
-the details. Logins and access are in Settings, Users.
+the details, or Edit (Full on Staff) to change them. Logins and access are in Settings, Users.
 {% endcomment %}
 <div class="space-y-4">
 
@@ -44,11 +44,18 @@ the details. Logins and access are in Settings, Users.
                     <div class="list-card-meta">{{ person.job_title|default:"No job given" }}{% if person.sites %} &middot; {{ person.sites|join:", " }}{% endif %}{% if person.start_date %} &middot; joined {{ person.start_date|date:"M Y" }}{% endif %}{% if feature_access.staff_hours.view and person.pay_type %} &middot; {{ person.get_pay_type_display|lower }}{% endif %}</div>
                     <div class="mt-1">{% include 'staff/partials/_certificate_state.html' %}</div>
                 </div>
-                {% if person.phone %}
+                {% if person.phone or feature_access.staff.full %}
                 <div class="list-card-actions">
+                    {% if feature_access.staff.full %}
+                    <a href="{% url 'staff_update' person.pk %}" hx-get="{% url 'staff_update' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ person.name }}" class="btn-icon relative z-10" aria-label="Edit {{ person.name }}" title="Edit" data-testid="edit-person-card">
+                        <svg class="w-4 h-4" aria-hidden="true"><use href="#i-pencil"/></svg>
+                    </a>
+                    {% endif %}
+                    {% if person.phone %}
                     <a href="tel:{{ person.phone }}" class="btn-icon relative z-10" aria-label="Call {{ person.name }}" title="{{ person.phone }}">
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z"/></svg>
                     </a>
+                    {% endif %}
                 </div>
                 {% endif %}
             </li>
@@ -68,6 +75,7 @@ the details. Logins and access are in Settings, Users.
                         {% if feature_access.staff_hours.view %}<th>Pay</th>{% endif %}
                         <th>Certificates</th>
                         <th>Log in</th>
+                        {% if feature_access.staff.full %}<th><span class="sr-only">Edit</span></th>{% endif %}
                     </tr>
                 </thead>
                 <tbody>
@@ -81,6 +89,9 @@ the details. Logins and access are in Settings, Users.
                         {% if feature_access.staff_hours.view %}<td class="text-charcoal-light" data-testid="staff-pay">{{ person.get_pay_type_display }}</td>{% endif %}
                         <td>{% include 'staff/partials/_certificate_state.html' %}</td>
                         <td class="text-charcoal-light">{% if person.user_id %}Yes{% else %}No{% endif %}</td>
+                        {% if feature_access.staff.full %}
+                        <td class="text-right"><a href="{% url 'staff_update' person.pk %}" hx-get="{% url 'staff_update' person.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit {{ person.name }}" class="btn-secondary btn-sm" aria-label="Edit {{ person.name }}" data-testid="edit-person">Edit</a></td>
+                        {% endif %}
                     </tr>
                     {% endfor %}
                 </tbody>

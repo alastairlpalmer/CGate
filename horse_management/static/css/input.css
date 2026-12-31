@@ -3426,6 +3426,12 @@ a.barn-cell.is-occupied:hover { @apply bg-sage-100; }
     .board-start-sources .training-lot-chip { @apply min-h-[44px] sm:min-h-[36px]; }
     .training-lot-chip.is-disabled { @apply border-dashed bg-transparent text-sage cursor-not-allowed hover:bg-transparent; }
     .board-start-foot { @apply px-4 py-2 border-t border-light-sage flex flex-wrap items-center gap-x-5 gap-y-1 text-sm; }
+    /* The count of a horse in its lot, before the start. The horses can go in
+       and out of the list there, so the browser counts the ones that show. */
+    .board-start-horses { counter-reset: horse; }
+    .board-start-horses > li { counter-increment: horse; }
+    .board-start-number { @apply w-5 shrink-0 text-right text-sm text-sage tabular-nums; }
+    .board-start-number::before { content: counter(horse); }
     .lot-day.is-preview { @apply border-dashed border-sage-300 shadow-none; }
 
     /* The injury form: each part after the first starts with a rule. */

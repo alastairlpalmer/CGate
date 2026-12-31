@@ -7,6 +7,9 @@ popup_horse_id, popup_custom_field, popup_custom_field_template.
     {% include popup_custom_field_template %}
 {% elif field.name == 'horse' and popup_horse_id %}
     <input type="hidden" name="horse" value="{{ popup_horse_id }}">
+{% elif field.field.widget.input_type == 'checkbox' and field.field.widget.allow_multiple_selected %}
+    {# A list of boxes: the name of the list is above it, across the sheet. #}
+    {% include "includes/form_field.html" with field=field span="2" %}
 {% elif field.field.widget.input_type == 'checkbox' %}
     <div class="sm:col-span-2 flex items-center min-h-[44px]">
         {% include "includes/form_field.html" with field=field %}

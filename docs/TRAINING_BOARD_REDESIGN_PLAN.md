@@ -254,6 +254,7 @@ The owner's point, on 26 Nov 2026: the page for a date with no board was "very b
 | Z4 | The card says what stops a start: a yard with no lots gets **Make your lots**; a day that the week plan gives no lot has no Start. | `board_start.html` |
 | Z5 | The card links to **Add a note for the day**, **See the week** and **Lots**. A line names the horses that are in a lot but not in work, so the trainer sees why a horse is not on the board. | `board_start.html` |
 | Z6 | A role with View sees the preview for the yard's usual way, with no Start and no choices. | `views._board_start` |
+| Z7 | **Choose horses** on each lot (31 Dec 2026): put horses in the lot or take them out before the start. The changes stay on the page. Start sends each one as `lot:horse`, and `start_board` applies them to what the source gives at that moment. They are for the date only. | `board.start_board(add=, remove=)`, `board.start_choices`, `board_start.html` |
 
 Tests (16, in `training/test_board_start.py`): for each way to start, the preview of a date equals the board that Start then makes for it. The copy case has a horse's own work, a lot made after the copied board, a horse now on rest, and an archived work type.
 

@@ -132,7 +132,7 @@
             <header class="lot-day-head">
                 <div class="min-w-0">
                     <h2 id="lot-day-title-{{ lot_day.pk }}" class="flex flex-wrap items-center gap-x-2 font-semibold text-charcoal">
-                        <span class="truncate">{{ lot_day.lot.name }}{% if lot_day.start_time %} <span class="font-normal text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}</span>
+                        <span class="truncate">{{ lot_day.lot.title }}{% if lot_day.start_time %} <span class="font-normal text-sage">&middot; {{ lot_day.start_time|time:"H:i" }}</span>{% endif %}</span>
                         {% if lot_day.lot.one_day %}<span class="badge-neutral" title="Made for this day only">This day only</span>{% endif %}
                         {% if lot_day.status == 'done' %}<span class="badge-success">Done{% if lot_day.confirmed_by %} by {{ lot_day.confirmed_by.first_name|default:lot_day.confirmed_by.username }}{% endif %}{% if lot_day.confirmed_at %} at {{ lot_day.confirmed_at|time:"H:i" }}{% endif %}</span>
                         {% elif lot_day.status == 'cancelled' %}<span class="badge-info">Cancelled</span>
@@ -178,7 +178,7 @@
             <form method="post" action="{% url 'training_lot_day_horses' lot_day.pk %}" class="mx-3 mt-2 alert-warning text-sm">
                 {% csrf_token %}
                 {% for horse in lot_day.missing %}<input type="hidden" name="horses" value="{{ horse.pk }}">{% endfor %}
-                <p>{{ lot_day.missing|length }} horse{{ lot_day.missing|length|pluralize }} in {{ lot_day.lot.name }} {{ lot_day.missing|length|pluralize:"is,are" }} not on this board: {% for horse in lot_day.missing %}{{ horse.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+                <p>{{ lot_day.missing|length }} horse{{ lot_day.missing|length|pluralize }} in {{ lot_day.lot.title }} {{ lot_day.missing|length|pluralize:"is,are" }} not on this board: {% for horse in lot_day.missing %}{{ horse.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.
                 <button type="submit" class="link font-medium min-h-[44px]">Add</button></p>
             </form>
             {% endif %}
@@ -296,7 +296,7 @@
             <div class="px-3 py-2 border-t border-light-sage flex items-center justify-between gap-3">
                 {% if can_change and lot_day.status != 'cancelled' %}
                 <a href="{% url 'training_lot_day_horses' lot_day.pk %}" hx-get="{% url 'training_lot_day_horses' lot_day.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                   data-popup-title="Add horses to {{ lot_day.lot.name }}, {{ day|date:'D j M' }}" class="link text-sm tap-pad">Add horse</a>
+                   data-popup-title="Add horses to {{ lot_day.lot.name }}, {{ day|date:'D j M' }}" class="btn-secondary btn-sm min-h-[44px] sm:min-h-[36px]">+ Add horses</a>
                 {% else %}<span></span>{% endif %}
                 <button type="button" class="link text-sm tap-pad inline-flex items-center gap-1" data-share-text="#share-lot-{{ lot_day.pk }}" data-share-title="{{ lot_day.lot.name }}, {{ day|date:'D j M' }}">
                     <svg class="w-3.5 h-3.5" aria-hidden="true"><use href="#i-share"/></svg>Share this lot

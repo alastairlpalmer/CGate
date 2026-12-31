@@ -297,6 +297,12 @@ class Lot(models.Model):
         ordering = ['position', 'name']
         constraints = [unique_in_yard('name', name='lot_name_unique_in_yard')]
 
+    @property
+    def title(self):
+        """The name to show with no other words near it: "Lot 1" for a lot
+        with a number as its name, which means nothing alone."""
+        return f'Lot {self.name}' if self.name.strip().isdigit() else self.name
+
     def __str__(self):
         return self.name
 
