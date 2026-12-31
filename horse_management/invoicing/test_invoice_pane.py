@@ -23,7 +23,7 @@ from django.urls import reverse
 from billing.models import ExtraCharge
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_user_with_access
-from invoicing.models import Invoice, Payment
+from invoicing.models import Payment
 from invoicing.services import InvoiceService
 
 AUGUST = (date(2026, 8, 1), date(2026, 8, 31))

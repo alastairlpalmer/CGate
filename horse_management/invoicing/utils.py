@@ -3,7 +3,6 @@ Utility functions for invoice formatting and grouping.
 """
 
 import csv
-import io
 import re
 from collections import OrderedDict
 from datetime import date

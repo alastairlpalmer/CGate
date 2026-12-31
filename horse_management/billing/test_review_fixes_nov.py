@@ -14,7 +14,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from billing.models import ExtraCharge, FeedOut, YardCost
+from billing.models import ExtraCharge, YardCost
 from core.models import Horse, Location, Owner, Placement, RateType
 from core.roles_testutils import make_admin
 from health.models import VetVisit

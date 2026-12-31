@@ -95,7 +95,6 @@ class PushMessageTests(TestCase):
 
         from core.models import Owner
         from invoicing.models import Invoice
-        from django.contrib.auth import get_user_model
 
         _connection()
         from core.roles_testutils import make_superuser
