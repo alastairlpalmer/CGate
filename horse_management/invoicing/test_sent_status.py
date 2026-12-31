@@ -76,6 +76,39 @@ class SentStatusTests(TestCase):
         self.assertContains(page, ', by email')
         self.assertNotContains(page, 'data-testid="email-to-owner"')
 
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_no_reminder_until_the_owner_has_the_invoice(self):
+        from notifications.tasks import check_invoice_status, send_overdue_invoice_reminders
+
+        self.pay('0.99')
+        Invoice.objects.filter(pk=self.invoice.pk).update(due_date=timezone.localdate() - timedelta(days=3))
+        check_invoice_status()
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.status, 'overdue')
+        with mock.patch('notifications.mail.email_is_set_up', return_value=True):
+            send_overdue_invoice_reminders()
+            self.client.post(reverse('invoice_send_reminder', args=[self.invoice.pk]))
+            self.assertEqual(len(mail.outbox), 0)
+            page = self.page()
+            self.assertNotContains(page, 'data-testid="send-reminder"')
+            self.assertContains(page, 'data-testid="email-to-owner"')
+
+            self.client.post(reverse('invoice_send', args=[self.invoice.pk]))
+            self.assertEqual(len(mail.outbox), 1)
+            self.invoice.refresh_from_db()
+            self.assertEqual(self.invoice.sent_how, How.EMAIL)
+            send_overdue_invoice_reminders()
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('eminder', mail.outbox[1].subject)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_an_overdue_invoice_that_was_sent_cannot_be_sent_as_new(self):
+        sent = self.make('S-2', status='overdue', sent_how=How.EMAIL, sent_at=timezone.now() - timedelta(days=40),
+                         due_date=timezone.localdate() - timedelta(days=3))
+        with mock.patch('notifications.mail.email_is_set_up', return_value=True):
+            self.client.post(reverse('invoice_send', args=[sent.pk]))
+        self.assertEqual(len(mail.outbox), 0)
+
     def test_marked_by_hand(self):
         self.client.post(reverse('invoice_update', args=[self.invoice.pk]), {
             'status': 'sent', 'payment_terms_days': 30, 'due_date': '', 'notes': '', 'customer_reference': '',

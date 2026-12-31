@@ -93,7 +93,7 @@
                         </button>
                     </form>
                     {% endif %}
-                    {% if can_edit and invoice.status == 'sent' and invoice.not_sent_to_owner %}
+                    {% if can_edit and invoice.not_sent_to_owner %}
                     <form method="post" action="{% url 'invoice_send' invoice.pk %}"
                           hx-confirm="Email invoice {{ invoice.invoice_number }} to {{ invoice.owner.name }}?">
                         {% csrf_token %}
@@ -279,6 +279,18 @@
         {% endif %}
     </div>
     {% endif %}
+    {% for credit in other_credit %}
+    <div class="rounded-lg border border-sage/20 bg-sage-50 px-4 py-3 text-sm text-forest flex flex-wrap items-center justify-between gap-3" role="status" data-testid="invoice-other-credit">
+        <p>{{ invoice.owner.name }} has {{ credit.available|gbp }} credit with {% firstof credit.business.business_name main_business_name %}, not with {% firstof invoice.business.business_name main_business_name %}. Use it here only if they paid the wrong business.</p>
+        {% if feature_access.invoices.full %}
+        <form method="post" action="{% url 'invoice_use_credit' invoice.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="credit" value="{{ credit.pk }}">
+            <button type="submit" class="btn-secondary btn-sm">Use it here</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
 
     <!-- Line Items -->
     <div class="card overflow-hidden">
@@ -437,6 +449,9 @@
         {% if credit_to_allocate %}
         <p class="px-4 py-3 text-xs text-charcoal-light border-t border-light-sage">In Xero, put the client's credit on this invoice too ({% for p in credit_to_allocate %}{{ p.amount|gbp }}{% if p.credit.reference %} from {{ p.credit.reference }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}). Then the two agree.</p>
         {% endif %}
+        {% for payment in paid_to_other %}
+        <p class="px-4 py-3 text-xs text-charcoal-light border-t border-light-sage" data-testid="paid-to-other">{{ payment.amount|gbp }} was paid to {% firstof payment.credit.business.business_name main_business_name %}, not to {% firstof invoice.business.business_name main_business_name %}. Tell your bookkeeper, so that the accounts of both agree.</p>
+        {% endfor %}
         {% if voided_payments %}
         <ul class="divide-y divide-light-sage border-t border-light-sage bg-parchment/50" aria-label="Voided payments">
             {% for payment in voided_payments %}

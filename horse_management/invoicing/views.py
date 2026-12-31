@@ -190,13 +190,21 @@ class InvoiceDetailView(FeatureAccessMixin, DetailView):
         context.update(_invoice_parts(self.object))
         if self.object.status in client_credit.OPEN and self.object.balance_due > 0:
             context['client_credit'] = min(client_credit.balance(self.object.owner, self.object.business), self.object.balance_due)
-            context['to_check'] = self.object.owner.client_credits.filter(
-                to_check=True, voided_at__isnull=True, business=self.object.business)
+            context['to_check'] = self.object.owner.client_credits.filter(to_check=True, voided_at__isnull=True)
+            # The client can have paid the wrong business (staff decide).
+            context['other_credit'] = client_credit.open_credits(self.object.owner).exclude(
+                pk__in=client_credit.open_credits(self.object.owner, self.object.business).values('pk'),
+            ).select_related('business')
         # Used here, but Xero does not know: the bookkeeper must do it there.
         context['credit_to_allocate'] = [
             p for p in context['payments']
             if p.method == Payment.Method.CREDIT and p.credit and p.credit.xero_id
             and p.credit.source != ClientCredit.Source.INVOICE and p.credit_confirmed < p.amount
+            and p.credit.business_id == self.object.business_id
+        ]
+        context['main_business_name'] = businesses.name_of(None)
+        context['paid_to_other'] = [
+            p for p in context['payments'] if p.credit and p.credit.business_id != self.object.business_id
         ]
         context['voided_payments'] = Payment.all_objects.filter(
             invoice=self.object, voided_at__isnull=False,
@@ -571,7 +579,8 @@ def invoice_send(request, pk):
 
     back = safe_next(request, reverse('invoice_detail', kwargs={'pk': pk}))
 
-    if invoice.status not in [Invoice.Status.DRAFT, Invoice.Status.SENT]:
+    # An overdue one can go only when the owner has not had it yet.
+    if invoice.status not in [Invoice.Status.DRAFT, Invoice.Status.SENT] and not invoice.not_sent_to_owner:
         messages.error(request, "This invoice cannot be sent.")
         return redirect(back)
 
@@ -615,7 +624,7 @@ def invoice_send(request, pk):
     if not invoice.not_sent_to_owner and invoice.sent_at and timezone.now() - invoice.sent_at < RESEND_GAP:
         messages.info(request, "This invoice was emailed less than a minute ago.")
         return redirect(back)
-    if not claim_invoice_for_sending(invoice.pk, statuses=[Invoice.Status.SENT]):
+    if not claim_invoice_for_sending(invoice.pk, statuses=[invoice.status]):
         messages.info(request, "This invoice is already being sent.")
         return redirect(back)
     try:

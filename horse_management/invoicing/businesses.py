@@ -62,8 +62,9 @@ def why_not(invoice) -> str:
     if XeroInvoiceSync.objects.filter(invoice=invoice, sync_status__in=XeroInvoiceSync.IN_XERO).exists():
         return f'{number} is already in Xero.'
     if invoice.status != Invoice.Status.DRAFT:
-        if invoice.payments.filter(credit__isnull=False).exists():
-            return f'{number} uses client credit from {name_of(invoice.business)}. Void the credit on the invoice first.'
+        use = invoice.payments.filter(credit__isnull=False).select_related('credit__business').first()
+        if use:
+            return f'{number} uses client credit from {name_of(use.credit.business)}. Void the credit on the invoice first.'
         if invoice.payments.filter(method=Payment.Method.ONLINE).exists():
             return f'{number} has an online payment to {name_of(invoice.business)}.'
     return ''

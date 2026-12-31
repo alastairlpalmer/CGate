@@ -14,6 +14,7 @@ from core.templatetags.ui_extras import gbp
 from core.views._popup import is_popup_request, popup_saved_response
 
 from . import credit as client_credit
+from .businesses import name_of
 from .forms import ClientCreditForm
 from .models import ClientCredit, Invoice, Payment
 
@@ -35,18 +36,29 @@ def card(owner) -> dict:
     for credit in credits:
         credit.used_on = uses.get(credit.pk, [])
         credit.left = max(credit.available, client_credit.ZERO)
+    accounts = XeroConnection.account_names()
+    for credit in credits:
+        credit.account = accounts.get(credit.business_id, '')
     to_check = list(owner.client_credits.filter(to_check=True, voided_at__isnull=True))
-    unpaid = []
     if to_check:
-        unpaid = [i for i in owner.invoices.filter(status__in=client_credit.OPEN).order_by('period_start', 'pk')
-                  if i.balance_due > 0]
+        unpaid = [i for i in owner.invoices.filter(
+            status__in=client_credit.OPEN).select_related('business').order_by('period_start', 'pk') if i.balance_due > 0]
         for credit in to_check:
+            credit.account = accounts.get(credit.business_id, '')
+            # Its own business's invoices first. Another business's can be
+            # the one, when the client paid into the wrong account.
+            own = [i for i in unpaid if i.business_id == credit.business_id]
+            other = [i for i in unpaid if i.business_id != credit.business_id]
             credit.suggested = {i.pk for i in named_invoices(credit.notes, owner, credit.business)}
-            credit.unpaid = [i for i in unpaid if i.business_id == credit.business_id]
+            if not credit.suggested:
+                for business in {i.business for i in other}:
+                    credit.suggested |= {i.pk for i in named_invoices(credit.notes, owner, business)}
+            credit.unpaid = [(i, '') for i in own] + [(i, name_of(i.business)) for i in other]
     return {
         'credits': credits,
         'total': sum((c.left for c in credits), client_credit.ZERO),
         'to_check': to_check,
+        'several': bool(accounts),
         'set_aside': owner.client_credits.filter(
             source=ClientCredit.Source.INVOICE, voided_by__isnull=False),
         'xero': bool(connected),
@@ -103,7 +115,7 @@ def credit_settle(request, pk):
         messages.success(request, f'{amount} kept as credit for {name}. It comes off their drafts and next invoice.')
     elif action == 'match':
         ids = [i for i in request.POST.getlist('invoices') if i.isdigit()]
-        invoices = list(credit.owner.invoices.filter(pk__in=ids, business=credit.business).order_by('period_start', 'pk'))
+        invoices = list(credit.owner.invoices.filter(pk__in=ids).order_by('period_start', 'pk'))
         if not invoices:
             messages.error(request, 'Select the invoice that this payment is for.')
             return _back(credit.owner_id)
@@ -156,7 +168,12 @@ def credit_refresh(request, owner_pk):
 @require_POST
 def invoice_use_credit(request, pk):
     invoice = get_object_or_404(Invoice, pk=pk)
-    used = client_credit.use_on(invoice)
+    only = None
+    if 'credit' in request.POST:
+        # One credit, from another business: the client paid the wrong one.
+        chosen = request.POST['credit']
+        only = get_object_or_404(ClientCredit, pk=chosen if chosen.isdigit() else 0, owner=invoice.owner)
+    used = client_credit.use_on(invoice, only=only)
     if used:
         messages.success(request, f'{gbp(used)} credit used. {gbp(invoice.balance_due)} left to pay.')
     else:

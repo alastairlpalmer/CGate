@@ -14,6 +14,10 @@ client's sales invoices in Xero that EquiTab does not know:
   nothing to do with EquiTab. Until then no overdue reminder goes to the
   client (notifications.tasks) and nothing is taken off by itself.
 
+With two Xero accounts, a client can pay the wrong business. The first two
+rules use only invoices of the business whose account it is. For another
+business's invoice, staff always decide.
+
 This needs only the invoice permission that every connection has.
 """
 
@@ -100,9 +104,9 @@ def sync_found_invoices(client, owner=None, contact_id='', conn=None) -> int:
 
     conn = conn or XeroConnection.get_connection()
     # Only from each client's first invoice here: what they paid before
-    # EquiTab was in use is not for its invoices.
-    starts = dict(Invoice.objects.filter(business=conn.business).exclude(
-        status=Invoice.Status.CANCELLED).values_list('owner')
+    # EquiTab was in use is not for its invoices. The first from any
+    # business: the money can be in the wrong account.
+    starts = dict(Invoice.objects.exclude(status=Invoice.Status.CANCELLED).values_list('owner')
                   .annotate(first=Min('period_start')).values_list('owner', 'first'))
     if owner is not None:
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
@@ -189,10 +193,11 @@ def save_found(item, owner, conn) -> int:
             client_credit.settle(credit, named)
             return 0
         if new:
+            account = XeroConnection.account_names().get(credit.business_id)
             centre.after_commit(
                 centre.notify, centre.Category.MONEY, kind='payment_problem',
                 title=f'Check a payment from {owner.name}',
-                body=f'£{paid} was paid in Xero on {credit.reference}. Match it to an invoice, or keep it as credit.',
+                body=f'£{paid} was paid in Xero{f" ({account})" if account else ""} on {credit.reference}. Match it to an invoice, or keep it as credit.',
                 url=reverse('owner_detail', args=[owner.pk]) + '#owner-credit',
                 dedupe_key=f'xero-found-{credit.pk}', feature='invoices',
             )
