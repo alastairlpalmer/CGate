@@ -19,6 +19,7 @@ from invoicing.businesses import BusinessChangeRefused, change_business
 from invoicing.models import ClientCredit, Invoice, Payment
 from invoicing.reconciliation import number_gaps
 from invoicing.services import InvoiceService, StatementService, issue_credit_note
+from notifications.models import Notification
 from xero_integration.client import XeroAPIError, XeroClient, XeroTokenExpiredError
 from xero_integration.credits import sync_client_credits
 from xero_integration.models import XeroConnection, XeroContactMapping, XeroInvoiceSync
@@ -340,6 +341,93 @@ class ReadTests(Base):
                    return_value={'credits': 0, 'to_check': 0, 'unmatched': []}) as read:
             self.client.post(reverse('credit_refresh', args=[self.owner.pk]))
         self.assertEqual([c.kwargs['conn'].xero_tenant_id for c in read.call_args_list], ['A', 'B'])
+
+
+class WrongAccountTests(Base):
+    """The client paid into the other business's Xero account."""
+
+    def setUp(self):
+        super().setUp()
+        self.mine = self.draft(day=date(2026, 10, 5))
+        self.mine.mark_as_sent()
+        self.page = reverse('owner_detail', args=[self.owner.pk])
+
+    def read(self, conn, *invoices, overpayments=()):
+        fake = MagicMock()
+        fake.open_credits.side_effect = lambda endpoint, *a: iter(overpayments if endpoint == 'Overpayments' else ())
+        fake.sales_invoices.side_effect = lambda *a: iter(invoices)
+        with patch('xero_integration.credits.can_read_payments', return_value=True):
+            return sync_client_credits(fake, conn=conn)
+
+    def paid(self, amount=100, reference='re INV00001', day='2026-11-01'):
+        return {'InvoiceID': 'X-9', 'InvoiceNumber': 'S-9', 'Type': 'ACCREC', 'Status': 'PAID', 'Total': amount,
+                'Date': day, 'Reference': reference, 'Contact': {'ContactID': 'B-Sam', 'Name': 'Sam Carter'},
+                'Payments': [{'PaymentID': 'P', 'Amount': amount, 'Date': '2026-11-20'}]}
+
+    def due(self):
+        self.mine.refresh_from_db()
+        return self.mine.balance_due
+
+    def test_the_payment_shows_to_check_and_is_not_matched_by_itself(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.read(self.b, self.paid())['to_check'], 1)
+        self.assertEqual(self.due(), D('100.00'))
+        credit = ClientCredit.objects.get()
+        self.assertEqual((credit.business, credit.to_check), (self.training, True))
+        page = self.client.get(self.page)
+        self.assertContains(page, 'Xero account: Org B')
+        self.assertContains(page, 'from Hill Yard')
+        self.assertContains(page, f'value="{self.mine.pk}" class="form-checkbox rounded" checked')
+        self.assertContains(self.client.get(reverse('invoice_detail', args=[self.mine.pk])), 'invoice-to-check')
+        self.assertIn('(Org B)', Notification.objects.get(title__startswith='Check a payment').body)
+
+    def test_staff_match_it_to_the_other_business_s_invoice(self):
+        self.read(self.b, self.paid(130))
+        credit = ClientCredit.objects.get()
+        self.client.post(reverse('credit_settle', args=[credit.pk]), {'action': 'match', 'invoices': self.mine.pk})
+        self.assertEqual((self.due(), self.mine.status), (D('0.00'), 'paid'))
+        self.assertEqual(client_credit.balance(self.owner, self.training), D('30.00'))
+        self.assertEqual(client_credit.balance(self.owner, None), D('0.00'))
+        self.assertContains(
+            self.client.get(reverse('invoice_detail', args=[self.mine.pk])), 'was paid to Vale Training, not to Hill Yard')
+        self.assertEqual(self.read(self.b, self.paid(130))['to_check'], 0)
+        self.assertEqual((self.due(), Payment.objects.count()), (D('0.00'), 1))
+
+    def test_the_right_business_s_invoice_is_suggested_first(self):
+        theirs = self.draft(amount=70, day=date(2026, 12, 5))
+        change_business(theirs, self.training)
+        self.read(self.b, self.paid(50, reference=f're {theirs.invoice_number}'))
+        page = self.client.get(self.page).content.decode()
+        self.assertIn(f'value="{theirs.pk}" class="form-checkbox rounded" checked', page)
+        self.assertNotIn(f'value="{self.mine.pk}" class="form-checkbox rounded" checked', page)
+        self.assertLess(page.index(f'name="invoices" value="{theirs.pk}"'), page.index(f'name="invoices" value="{self.mine.pk}"'))
+
+    def test_an_old_payment_from_before_equitab_is_left_out(self):
+        self.assertEqual(self.read(self.b, self.paid(day='2026-08-01'))['to_check'], 0)
+        self.assertFalse(ClientCredit.objects.exists())
+
+    def test_an_overpayment_in_the_other_account_needs_a_click(self):
+        self.read(self.b, overpayments=[{
+            'OverpaymentID': 'O-1', 'Type': 'RECEIVE-OVERPAYMENT', 'Status': 'AUTHORISED', 'Total': 40,
+            'RemainingCredit': 40, 'Date': '2026-11-20', 'Allocations': [],
+            'Contact': {'ContactID': 'B-Sam', 'Name': 'Sam Carter'}}])
+        url = reverse('invoice_use_credit', args=[self.mine.pk])
+        self.client.post(url)
+        self.assertEqual(self.due(), D('100.00'))
+        page = self.client.get(reverse('invoice_detail', args=[self.mine.pk]))
+        self.assertContains(page, 'credit with Vale Training, not with Hill Yard')
+        self.client.post(url, {'credit': ClientCredit.objects.get().pk})
+        self.assertEqual(self.due(), D('60.00'))
+        page = self.client.get(reverse('invoice_detail', args=[self.mine.pk]))
+        self.assertContains(page, 'paid-to-other')
+        self.assertNotContains(page, 'on this invoice too')
+
+    def test_another_client_s_credit_is_refused(self):
+        credit = ClientCredit.objects.create(
+            owner=self.other, business=self.training, date=date(2026, 11, 1), amount=D('40'), remaining=D('40'))
+        response = self.client.post(reverse('invoice_use_credit', args=[self.mine.pk]), {'credit': credit.pk})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(self.due(), D('100.00'))
 
 
 class ConnectTests(Base):

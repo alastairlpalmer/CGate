@@ -27,16 +27,16 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
         {% csrf_token %}
         <div>
             <p class="text-sm font-semibold text-charcoal">{{ credit.remaining|gbp }} paid in Xero on {{ credit.date|date:"j M Y" }} <span class="badge-warning">To check</span></p>
-            <p class="text-xs text-sage mt-0.5">Xero invoice {{ credit.reference }}{% if credit.notes %} &middot; {{ credit.notes }}{% endif %}</p>
+            <p class="text-xs text-sage mt-0.5">{% if credit.account %}Xero account: {{ credit.account }} &middot; {% endif %}Xero invoice {{ credit.reference }}{% if credit.notes %} &middot; {{ credit.notes }}{% endif %}</p>
         </div>
         {% if can_edit %}
         {% if credit.unpaid %}
         <fieldset class="space-y-1">
             <legend class="text-sm text-charcoal mb-1">Which invoice is this payment for?</legend>
-            {% for invoice in credit.unpaid %}
+            {% for invoice, business in credit.unpaid %}
             <label class="flex items-center gap-2 text-sm text-charcoal py-1">
                 <input type="checkbox" name="invoices" value="{{ invoice.pk }}" class="form-checkbox rounded"{% if invoice.pk in credit.suggested %} checked{% endif %}>
-                <span>{{ invoice.invoice_number }} &middot; {{ invoice.period_start|date:"j M" }} – {{ invoice.period_end|date:"j M Y" }} &middot; <span class="tabular-nums">{{ invoice.balance_due|gbp }}</span> to pay{% if invoice.status == 'draft' %} (draft){% endif %}</span>
+                <span>{{ invoice.invoice_number }} &middot; {{ invoice.period_start|date:"j M" }} – {{ invoice.period_end|date:"j M Y" }} &middot; <span class="tabular-nums">{{ invoice.balance_due|gbp }}</span> to pay{% if invoice.status == 'draft' %} (draft){% endif %}{% if business %} &middot; <span class="font-medium">from {{ business }}</span>{% endif %}</span>
             </label>
             {% endfor %}
         </fieldset>
@@ -51,12 +51,12 @@ yet, and payments in Xero that staff must match (invoicing/credit_views.card).{%
     {% endfor %}
 
     {% if credit_card.credits %}
-    <p class="px-4 pt-3 text-sm text-charcoal">{% if credit_card.total %}<span class="font-semibold tabular-nums">{{ credit_card.total|gbp }}</span> in credit. It comes off the next invoice.{% else %}No credit left. Invoices have used all of it.{% endif %}</p>
+    <p class="px-4 pt-3 text-sm text-charcoal">{% if credit_card.total %}<span class="font-semibold tabular-nums">{{ credit_card.total|gbp }}</span> in credit. It comes off the next invoice{% if credit_card.several %} from the business that has the money{% endif %}.{% else %}No credit left. Invoices have used all of it.{% endif %}</p>
     <ul class="divide-y divide-light-sage">
         {% for credit in credit_card.credits %}
         <li class="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
             <div class="min-w-0">
-                <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ credit.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ credit.date|date:"j M Y" }} &middot; {{ credit.get_source_display }}{% if credit.reference %} &middot; {{ credit.reference }}{% endif %}</span></p>
+                <p class="text-sm font-medium text-charcoal"><span class="tabular-nums">{{ credit.amount|gbp }}</span> <span class="font-normal text-sage">&middot; {{ credit.date|date:"j M Y" }} &middot; {{ credit.get_source_display }}{% if credit.reference %} &middot; {{ credit.reference }}{% endif %}{% if credit.account %} &middot; {{ credit.account }}{% endif %}</span></p>
                 {% if credit.notes %}<p class="text-xs text-sage mt-0.5">{{ credit.notes }}</p>{% endif %}
                 {% for use in credit.used_on %}
                 <p class="text-xs text-sage mt-0.5">{{ use.amount|gbp }} on <a href="{% url 'invoice_detail' use.invoice_id %}" class="link">{{ use.invoice.invoice_number }}</a></p>
