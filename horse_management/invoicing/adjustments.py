@@ -14,7 +14,8 @@ than the stays say, and makes the difference into a charge
 Only stays of the invoice's owner changed after the invoice was made
 are checked (``Placement.updated_at``), so the check is cheap enough to
 run on a page. Livery billed too high (a stay shortened after the invoice) is not
-offered here: the yard makes a credit note for that.
+offered here: the yard makes a credit note for that. A corrected arrival date
+says so at once (``arrival_change_notes``).
 """
 
 from dataclasses import dataclass
@@ -250,3 +251,91 @@ def add_charge(invoice_pk, horse_pk):
                 f'Invoice {invoice.invoice_number} billed {gbp(item.billed)}.'
             ),
         )
+
+
+def arrival_change_notes(stay, old_day):
+    """What a corrected arrival date does to invoices already made, as
+    sentences for the person who changed it. ``stay`` starts on the new
+    day; ``old_day`` is the day it started before.
+
+    Earlier: an invoice can miss the new first days (Livery check), or no
+    invoice covers them, and the monthly run does not go back for them.
+    Later: an invoice can have days that the horse was not here.
+    """
+    if stay.start_date < old_day:
+        return _earlier_arrival_notes(stay, stay.start_date, old_day - timedelta(days=1))
+    return _later_arrival_notes(stay, old_day, stay.start_date - timedelta(days=1))
+
+
+def _days(start, end):
+    first, last = f'{start.day} {start:%b %Y}', f'{end.day} {end:%b %Y}'
+    return first if start == end else f'{first} to {last}'
+
+
+def _payers_of(stay):
+    """The owners who pay for the stay (InvoiceService.calculate_livery_charges)."""
+    payers = [row.owner for row in stay.payers.select_related('owner')]
+    shares = [row.owner for row in stay.horse.ownership_shares.select_related('owner')]
+    return payers or (shares if len(shares) > 1 else [stay.owner])
+
+
+def _earlier_arrival_notes(stay, start, end):
+    from core.templatetags.ui_extras import gbp
+
+    from .services import InvoiceService
+
+    notes = []
+    for item in shortfalls(horse=stay.horse):
+        if item.invoice.period_start <= end and item.invoice.period_end >= start:
+            notes.append(
+                f'Invoice {item.invoice.invoice_number} does not have {gbp(item.amount)} of livery for the '
+                'earlier days. To bill it, go to Invoices and open Livery check.'
+            )
+    for owner in _payers_of(stay):
+        last = InvoiceService.last_invoiced_date(owner)
+        for gap_start, gap_end in InvoiceService.uncovered_periods(owner, start, end, horse=stay.horse):
+            if last and gap_end < last:
+                notes.append(
+                    f'No invoice to {owner.name} covers {_days(gap_start, gap_end)}. '
+                    'To bill those days, make an invoice for them.'
+                )
+    return notes
+
+
+def _later_arrival_notes(stay, start, end):
+    from billing.models import ExtraCharge
+    from core.templatetags.ui_extras import gbp
+
+    from .services import InvoiceService
+
+    notes = []
+    livery = models.Q(line_type=InvoiceLineItem.LineType.LIVERY, horse=stay.horse)
+    invoices = (
+        Invoice.objects.exclude(status__in=Invoice.NOT_OWED)
+        .filter(
+            period_start__lte=end, period_end__gte=start,
+            pk__in=InvoiceLineItem.objects.filter(livery).values('invoice'),
+        )
+        .select_related('owner').order_by('period_start', 'pk')
+    )
+    zero = Decimal('0.00')
+    for invoice in invoices:
+        billed = invoice.line_items.filter(livery).aggregate(total=models.Sum('line_total'))['total'] or zero
+        billed += ExtraCharge.objects.filter(adjusts_invoice=invoice, horse=stay.horse).aggregate(
+            total=models.Sum('amount'))['total'] or zero
+        due = sum((
+            charge['amount'] for charge in InvoiceService.calculate_livery_charges(
+                invoice.owner, invoice.period_start, invoice.period_end,
+            ) if charge['horse'].pk == stay.horse_id
+        ), zero)
+        if billed - due < Decimal('0.01'):
+            continue
+        what = (
+            'It is a draft: delete it and make it again.' if invoice.status == Invoice.Status.DRAFT
+            else 'To correct it, make a credit note.'
+        )
+        notes.append(
+            f'Invoice {invoice.invoice_number} has {gbp(billed - due)} of livery for days before the horse '
+            f'arrived. {what}'
+        )
+    return notes

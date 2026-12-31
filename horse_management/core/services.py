@@ -63,6 +63,29 @@ class OwnerChange:
 MAX_SUPERSEDE_TRIM_DAYS = 30
 
 
+class Visit:
+    """One time on the yard: the stays from an arrival to a departure.
+
+    A move, a rate change and a change of owners each end a stay and start
+    the next one the day after. So the arrival date is the start of the
+    first stay in the row, and not always of the current stay.
+    """
+
+    def __init__(self, stays):
+        self.stays = stays      # oldest first, at least one
+        self.first = stays[0]
+        self.last = stays[-1]
+
+    @property
+    def arrived(self):
+        return self.first.start_date
+
+    @property
+    def left(self):
+        """The day the horse left, or None while it is here."""
+        return self.last.end_date
+
+
 def _tell(event, horses, location, day):
     """Notify the yard of a horse movement once this transaction commits
     (notifications/centre.py). Never raises."""
@@ -123,6 +146,86 @@ class PlacementService:
         placement.save()
         _tell('arrived', [horse], location, arrival_date)
         return horse, placement
+
+    @staticmethod
+    def latest_visit(horse):
+        """The ``Visit`` the horse is on now, or its last one after it
+        left. None for a horse that was never placed."""
+        stays = list(
+            Placement.objects.filter(horse=horse).select_related('location').order_by('-start_date', '-pk')
+        )
+        if not stays:
+            return None
+        visit = stays[:1]
+        for earlier in stays[1:]:
+            # The same rule as core.horse_record.departures.
+            if earlier.end_date is None or earlier.end_date < visit[-1].start_date - timedelta(days=1):
+                break
+            visit.append(earlier)
+        return Visit(visit[::-1])
+
+    @staticmethod
+    def check_arrival_date(horse, day):
+        """Raise ValidationError when the latest visit cannot start on
+        ``day``. Returns the visit."""
+        visit = PlacementService.latest_visit(horse)
+        if visit is None:
+            raise ValidationError(f"{horse.name} has no arrival to change. Log an arrival first.")
+        if day == visit.arrived:
+            return visit
+        _refuse_future_date(day, 'An arrival')
+        first = visit.first
+        if first.end_date and day > first.end_date:
+            if first is visit.last:
+                raise ValidationError(
+                    f"{horse.name} left on {_long_date(first.end_date)}. The arrival can't be after that."
+                )
+            raise ValidationError(
+                f"{horse.name} has a move or a change of rate or owner on "
+                f"{_long_date(first.end_date + timedelta(days=1))}. The arrival must be before that day."
+            )
+        before = (
+            Placement.objects.filter(horse=horse, start_date__lt=first.start_date)
+            .order_by('-start_date', '-pk').first()
+        )
+        if before is not None and day <= before.end_date:
+            raise ValidationError(
+                f"{horse.name} was here before, until {_long_date(before.end_date)}. "
+                "The arrival must be after that day."
+            )
+        return visit
+
+    @staticmethod
+    @transaction.atomic
+    def change_arrival_date(horse, day):
+        """Correct the day the horse arrived on its latest visit.
+
+        Only the start of the first stay moves, so moves, rates and owners
+        after it stay as they are. Returns ``(stay, old_day)``, or None
+        when ``day`` is the date it already has.
+        """
+        from .models import StableStay, Turnout
+
+        # Locked before the read, as for a change of owners.
+        Horse.objects.select_for_update().filter(pk=horse.pk).first()
+        visit = PlacementService.check_arrival_date(horse, day)
+        stay, old_day = visit.first, visit.arrived
+        if day == old_day:
+            return None
+        stay.start_date = day
+        stay.save()
+        # A horse was in no stable, and in no paddock by day, before it came.
+        # Placement.save() looks after the stable of an open stay only.
+        for model in (StableStay, Turnout):
+            for row in model.objects.filter(horse=horse, start_date__gte=old_day, start_date__lt=day):
+                if row.end_date and row.end_date < day:
+                    row.delete()
+                else:
+                    row.start_date = day
+                    row.save(update_fields=['start_date'])
+        # The horse in hand can hold the stay as it was (cached_property).
+        horse.__dict__.pop('current_placement', None)
+        return stay, old_day
 
     @staticmethod
     @transaction.atomic
