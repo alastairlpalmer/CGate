@@ -6,6 +6,8 @@ party with no record of it going, so the scrubbing here is the point of the
 feature as much as the reporting is.
 """
 
+import re
+
 from django.test import SimpleTestCase, override_settings
 from django.urls import path
 
@@ -154,6 +156,104 @@ class WhatSentrySendsTests(SimpleTestCase):
         for personal in PERSONAL:
             self.assertNotIn(personal, sent)
         self.assertNotIn('data', event['request'])
+
+
+class PrivateLinkTests(SimpleTestCase):
+    """The key in the address of a private link does not leave the app."""
+
+    KEY = 'Ab3-_xYz' * 4
+
+    def private_addresses(self):
+        """Each address of the app with a text key or token in it. A regex
+        address is not one: the search engines' key file is public."""
+        from django.urls import get_resolver
+        from django.urls.resolvers import RoutePattern
+
+        def walk(resolver, before):
+            for entry in resolver.url_patterns:
+                address = before + str(entry.pattern)
+                if hasattr(entry, 'url_patterns'):
+                    if entry.app_name != 'admin':
+                        yield from walk(entry, address)
+                elif isinstance(entry.pattern, RoutePattern) and re.search(r'<(str:)?(key|token)>', address):
+                    yield address
+
+        return list(walk(get_resolver(), '/'))
+
+    def test_the_key_of_each_private_address_is_masked(self):
+        addresses = self.private_addresses()
+        self.assertGreaterEqual(len(addresses), 12)
+        for pattern in addresses:
+            address = re.sub(r'<(str:)?(key|token)>', self.KEY, pattern)
+            address = re.sub(r'<[^>]+>', '7', address)
+            with self.subTest(address=pattern):
+                event = monitoring.before_send({
+                    'request': {'url': f'https://yard.example{address}?a=1'},
+                    'logentry': {'message': f'Not Found: {address}'},
+                    'breadcrumbs': {'values': [{'message': f'GET {address}'}]},
+                }, {})
+                self.assertNotIn(self.KEY, str(event))
+                self.assertIn(monitoring.MASK, event['request']['url'])
+
+    def test_other_addresses_and_patterns_stay(self):
+        for text in ('https://yard.example/horses/12/edit/', '/farrier/who/', '/pay/{key}/', '/o/<str:key>/',
+                     '/accounts/reset/<uidb64>/<token>/', '/accounts/reset/done/', '/app/t/views.py'):
+            with self.subTest(text=text):
+                self.assertEqual(monitoring._scrub(text), text)
+
+    def sent(self, work):
+        """What the real SDK sends for ``work()``: [(type, text)]."""
+        import sentry_sdk
+        from unittest import mock
+
+        items = []
+
+        class Keep(sentry_sdk.transport.Transport):
+            def capture_envelope(self, envelope):
+                items.extend((item.type, item.get_bytes().decode()) for item in envelope.items)
+
+        real_init = sentry_sdk.init
+        with mock.patch('sentry_sdk.init', side_effect=lambda **kw: real_init(transport=Keep(), **kw)):
+            monitoring.init(dsn=FAKE_DSN, traces_sample_rate=1.0)
+        try:
+            work()
+            sentry_sdk.flush()
+        finally:
+            sentry_sdk.init(dsn='')
+        return items
+
+    def test_request_timings_use_the_same_rule(self):
+        import sentry_sdk
+
+        def work():
+            with sentry_sdk.traces.start_span(name=f'GET /pay/{self.KEY}/') as span:
+                span.set_attribute('url.full', f'https://yard.example/o/{self.KEY}/')
+
+        items = self.sent(work)
+        self.assertEqual([kind for kind, _ in items], ['span'])
+        self.assertIn('/pay/[Filtered]/', items[0][1])
+        self.assertNotIn(self.KEY, items[0][1])
+
+    def test_log_lines_are_not_sent(self):
+        import logging
+
+        log = logging.getLogger('invoicing')
+
+        def work():
+            log.info('A line for %s', 'hannah@example.com')
+            log.warning('A warning')
+
+        with self.assertLogs(log, 'INFO'):
+            self.assertEqual(self.sent(work), [])
+
+    def test_an_error_in_the_log_is_still_reported(self):
+        import logging
+
+        log = logging.getLogger('invoicing')
+        with self.assertLogs(log, 'ERROR'):
+            items = self.sent(lambda: log.error('A task failed'))
+        self.assertEqual([kind for kind, _ in items], ['event'])
+        self.assertIn('A task failed', items[0][1])
 
 
 class SensitiveKeyTests(SimpleTestCase):
