@@ -1,0 +1,8 @@
+{% comment %}The payments that make up one amount (ClientCredit.payments_made).{% endcomment %}
+{% load ui_extras %}
+{% with made=credit.payments_made %}{% if made %}
+<p class="text-xs text-charcoal-light mt-1">Paid in {{ made|length }} payments:</p>
+<ul class="text-xs text-charcoal-light" data-testid="payments-made">
+    {% for day, amount in made %}<li><span class="tabular-nums">{{ amount|gbp }}</span> on {{ day|date:"j M Y" }}</li>{% endfor %}
+</ul>
+{% endif %}{% endwith %}

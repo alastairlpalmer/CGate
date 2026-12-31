@@ -210,6 +210,26 @@ class HistoryTests(Base):
         credit = ClientCredit.objects.get()
         self.assertEqual((credit.to_check, credit.history.count()), (False, 1))
 
+    def test_an_invoice_paid_in_parts_shows_each_payment(self):
+        parts = [{'PaymentID': 'P-2', 'Amount': 200, 'Date': '2026-05-21'}, {'PaymentID': 'P-1', 'Amount': 100, 'Date': '2026-05-20'},
+                 {'PaymentID': 'P-3', 'Amount': 50, 'Date': '2026-05-22', 'Status': 'DELETED'}]
+        self.api({'A': [self.contact()]}, [('A', {**self.old(), 'Payments': parts})])
+        self.refresh()
+        credit = ClientCredit.objects.get()
+        made = [(date(2026, 5, 20), D('100')), (date(2026, 5, 21), D('200'))]
+        self.assertEqual((credit.amount, credit.payments_made), (D('300'), made))
+        self.assertContains(self.page(), 'Paid in 2 payments')
+        # Also while staff must check it, and after they set it aside. One
+        # that was read before EquiTab kept the parts gets them.
+        self.client.post(reverse('credit_bring_back', args=[credit.pk]))
+        self.refresh()
+        self.assertContains(self.page(), 'Paid in 2 payments')
+        self.client.post(reverse('credit_settle', args=[credit.pk]), {'action': 'aside'})
+        ClientCredit.objects.update(parts=None)
+        self.refresh()
+        self.assertEqual(ClientCredit.objects.get().payments_made, made)
+        self.assertContains(self.page(), 'Paid in 2 payments')
+
     def test_staff_can_use_one_and_the_next_read_keeps_that(self):
         self.api({'A': [self.contact()]}, [('A', self.old())])
         self.refresh()

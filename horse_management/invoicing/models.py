@@ -4,7 +4,7 @@ Invoice models — moved from core app.
 Uses db_table to keep original table names, avoiding database migration changes.
 """
 
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -856,6 +856,8 @@ class ClientCredit(models.Model):
     notes = models.TextField(blank=True)
     # Staff must say what this money is for. Until then it is not credit.
     to_check = models.BooleanField(default=False, db_default=False, editable=False)
+    # The payments that make up a source INVOICE amount: [["2026-03-05", "120.00"], ...].
+    parts = models.JSONField(null=True, blank=True, editable=False)
     # Xero's OverpaymentID, PrepaymentID, CreditNoteID or InvoiceID.
     xero_id = models.CharField(max_length=50, null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -876,6 +878,13 @@ class ClientCredit(models.Model):
 
     def __str__(self):
         return f'£{self.amount} credit for {self.owner} on {self.date}'
+
+    @property
+    def payments_made(self):
+        """Each payment as (date, amount), oldest first, when the client paid
+        this amount in more than one. Otherwise empty."""
+        made = [(date.fromisoformat(day), Decimal(amount)) for day, amount in self.parts or []]
+        return made if len(made) > 1 and sum(amount for _, amount in made) == self.amount else []
 
     @property
     def is_money(self):
