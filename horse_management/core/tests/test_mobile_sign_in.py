@@ -126,6 +126,42 @@ class ProfileTests(Base):
         self.assertEqual(self.number(), NUMBER)
         self.assertNotContains(self.client.get(reverse('profile')), 'Use this number to sign in')
 
+    def give_two_numbers(self):
+        """An Administrator set a sign-in number that is not the contact phone."""
+        self.give_number()
+        UserProfile.objects.filter(user=self.user).update(phone='07700 900456')
+
+    def test_the_page_does_not_say_that_the_contact_phone_signs_in(self):
+        self.give_two_numbers()
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('profile'))
+        self.assertFalse(response.context['form']['phone_signs_in'].value())
+        self.assertContains(response, f'You sign in with {NUMBER} now.')
+
+    def test_a_save_as_the_page_opened_keeps_the_other_sign_in_number(self):
+        self.give_two_numbers()
+        self.client.force_login(self.user)
+        ticked = self.client.get(reverse('profile')).context['form']['phone_signs_in'].value()
+        box = {'phone_signs_in': 'on'} if ticked else {}
+        self.assertEqual(self.save(phone='07700 900456', first_name='Joanna', **box).status_code, 302)
+        self.assertEqual(self.number(), NUMBER)
+        self.assertFalse(AuditEvent.objects.filter(detail__contains='sign in').exists())
+
+    def test_a_tick_changes_to_the_contact_phone_and_then_it_can_stop(self):
+        self.give_two_numbers()
+        self.save(phone='07700 900456', phone_signs_in='on')
+        self.assertEqual(self.number(), '+447700900456')
+        self.save(phone='07700 900456')
+        self.assertIsNone(self.number())
+
+    def test_the_same_number_typed_in_another_way_is_still_ticked(self):
+        self.give_number()
+        UserProfile.objects.filter(user=self.user).update(phone='07700 900 123')
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('profile'))
+        self.assertTrue(response.context['form']['phone_signs_in'].value())
+        self.assertNotContains(response, 'You sign in with')
+
 
 class UserSettingsTests(Base):
 
