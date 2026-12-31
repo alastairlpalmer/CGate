@@ -1836,17 +1836,58 @@ class HorseUpdateView(FeatureAccessMixin, UpdateView):
     def get_success_url(self):
         return reverse_lazy('horse_detail', kwargs={'pk': self.object.pk})
 
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), 'visit': _visit_to_correct(self.request, self.object)}
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['ownership_shares'] = _shares_for_summary(self.object)
         return context
 
     def form_valid(self, form):
-        self.object = form.save()
+        if not _save_horse_and_arrival(self.request, form):
+            return self.form_invalid(form)
+        self.object = form.instance
         messages.success(self.request, f"Horse '{self.object.name}' updated successfully.")
         _link_parents(self.request, self.object, form.changed_data)
         _warn_identity(self.request, self.object)
         return redirect(self.get_success_url())
+
+
+def _visit_to_correct(request, horse):
+    """The visit whose arrival date this person may correct on an edit
+    form, or None. The same right as "Edit" on the current placement."""
+    from ..services import PlacementService
+
+    if not has_feature_access(request.user, 'locations', LEVEL_FULL):
+        return None
+    return PlacementService.latest_visit(horse)
+
+
+def _save_horse_and_arrival(request, form):
+    """Save an edit form of a horse, with its arrival date when that was
+    changed, and say what the new date does to invoices. False: the date
+    clashed with a change made at the same time; the form has the error."""
+    from ..services import PlacementService
+
+    day = form.cleaned_data.get('arrival_date')
+    try:
+        with transaction.atomic():
+            horse = form.save()
+            changed = PlacementService.change_arrival_date(horse, day) if day else None
+    except ValidationError as error:
+        form.add_error('arrival_date', ' '.join(error.messages))
+        return False
+    if changed is not None:
+        stay, old_day = changed
+        messages.success(
+            request, f"{horse.name} arrived on {day.day} {day:%b %Y}. It was {old_day.day} {old_day:%b %Y}.",
+        )
+        if has_feature_access(request.user, 'invoices', LEVEL_VIEW):
+            from invoicing.adjustments import arrival_change_notes
+            for note in arrival_change_notes(stay, old_day):
+                messages.warning(request, note, extra_tags='stay')
+    return True
 
 
 def _link_parents(request, horse, changed=None):
@@ -2101,16 +2142,16 @@ def horse_quick_edit(request, pk):
     if not is_popup_request(request):
         return redirect('horse_update', pk=horse.pk)
 
+    visit = _visit_to_correct(request, horse)
     if request.method == 'POST':
-        form = QuickHorseForm(request.POST, request.FILES, instance=horse)
-        if form.is_valid():
-            form.save()
+        form = QuickHorseForm(request.POST, request.FILES, instance=horse, visit=visit)
+        if form.is_valid() and _save_horse_and_arrival(request, form):
             messages.success(request, f"Horse '{horse.name}' updated successfully.")
             _link_parents(request, horse, form.changed_data)
             _warn_identity(request, horse)
             return popup_saved_response()
     else:
-        form = QuickHorseForm(instance=horse)
+        form = QuickHorseForm(instance=horse, visit=visit)
 
     return render(request, 'horses/partials/quick_edit_form.html', {
         'horse': horse,

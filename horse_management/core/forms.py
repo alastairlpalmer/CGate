@@ -934,8 +934,19 @@ class HorseForm(forms.ModelForm):
             'is_active': forms.CheckboxInput(attrs={'class': 'form-checkbox'}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, visit=None, **kwargs):
+        """``visit``: the horse's latest visit (PlacementService.latest_visit),
+        for a person who may correct its arrival date. Without it the form
+        has no arrival date."""
         super().__init__(*args, **kwargs)
+        self.visit = visit
+        if visit is not None:
+            self.fields['arrival_date'] = forms.DateField(
+                required=False, label='Arrival date', initial=visit.arrived, input_formats=['%Y-%m-%d'],
+                widget=forms.DateInput(format='%Y-%m-%d', attrs={
+                    'class': 'form-input', 'type': 'date', 'max': timezone.localdate().isoformat(),
+                }),
+            )
         horse = self.instance
         if horse.pk and horse.date_of_birth and not horse.dob_is_exact:
             # A year-only date shows as a year, not as 1 January.
@@ -946,6 +957,18 @@ class HorseForm(forms.ModelForm):
         if horse.height_inches:
             self.initial['height'] = horse.height_display.removesuffix(' hh')
         live_identity_check(self, 'microchip', 'ueln')
+
+    def clean_arrival_date(self):
+        """None: the page did not send the box, so the date stays. The box
+        is sent only after "Change arrival date"."""
+        from .services import PlacementService
+        day = self.cleaned_data.get('arrival_date')
+        if day is None:
+            if self.add_prefix('arrival_date') in self.data:
+                raise forms.ValidationError('Enter the date the horse arrived.')
+            return None
+        PlacementService.check_arrival_date(self.instance, day)
+        return day
 
     def clean_photo(self):
         return heic_to_jpeg(self.cleaned_data.get('photo'))

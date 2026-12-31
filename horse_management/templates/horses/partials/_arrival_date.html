@@ -1,0 +1,31 @@
+{% comment %}
+The arrival date on the edit forms of a horse, with "Change arrival date".
+
+The button shows the date box. The form's own "Save changes" saves it, so
+there is one save. Until then the box is disabled and is not sent, so a
+save of other details never touches the date. HorseForm has the box only
+for a person who may correct the date (core.views.horses._visit_to_correct).
+Context: form.
+{% endcomment %}
+{% if form.visit and form.arrival_date %}
+{% with visit=form.visit field=form.arrival_date %}
+<fieldset class="border-t border-light-sage {{ box_class }} space-y-3" data-testid="arrival-date"
+          x-data="{ open: {% if field.errors %}true{% else %}false{% endif %} }">
+    <legend class="text-sm font-semibold text-charcoal mb-2">Arrival</legend>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-charcoal">
+            Arrived <span class="font-medium tabular-nums">{{ visit.arrived|date:"j M Y" }}</span>{% if visit.left %}, left <span class="tabular-nums">{{ visit.left|date:"j M Y" }}</span>{% endif %}
+        </p>
+        <button type="button" class="btn-secondary btn-sm" x-show="!open" data-testid="change-arrival-date"
+                @click="open = true; $nextTick(() => $refs.box.querySelector('input').focus())">Change arrival date</button>
+    </div>
+    <div x-ref="box" x-show="open" x-cloak>
+        <fieldset :disabled="!open" class="max-w-xs">
+            {% include "includes/form_field.html" with field=field label="New arrival date" %}
+        </fieldset>
+        <p class="mt-1 text-xs text-sage">Livery is billed from this date. If an invoice needs a correction, a message tells you after you save.</p>
+        <button type="button" class="btn-ghost btn-xs mt-2" @click="open = false">Keep {{ visit.arrived|date:"j M Y" }}</button>
+    </div>
+</fieldset>
+{% endwith %}
+{% endif %}
