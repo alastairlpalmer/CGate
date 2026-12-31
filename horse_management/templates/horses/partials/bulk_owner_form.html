@@ -1,0 +1,87 @@
+{% comment %}
+Change Owner: the ticked horses go to one owner, from a date. Opened from
+the bulk bar (health/partials/bulk_action_bar.html) through health's bulk
+views, which pass action_type=owner to core/bulk_owners.py.
+
+  rows         one for each horse: horse, owners (text), co_owned, seen,
+               invoiced_to, ticked
+  picked_ids   the ids of the ticked rows, as text
+  day, today   the date in the box, and today
+
+Every horse of the sheet travels in horse_ids and the ticked ones in
+picked, so an error shows the full list again.
+{% endcomment %}
+{{ picked_ids|json_script:"bulk-owner-picked" }}
+<form method="post" action="{% url 'bulk_health_apply' %}"
+      hx-post="{% url 'bulk_health_apply' %}" hx-target="#popup-body" hx-select="unset" hx-push-url="false" hx-swap="innerHTML"
+      data-testid="bulk-owner-form"
+      x-data="{
+          picked: JSON.parse(document.getElementById('bulk-owner-picked').textContent),
+          day: '{{ day|escapejs }}',
+          label() { return 'Change owner of ' + this.picked.length + ' horse' + (this.picked.length === 1 ? '' : 's'); }
+      }">
+    {% csrf_token %}
+    <input type="hidden" name="action_type" value="owner">
+    {% for row in rows %}
+    <input type="hidden" name="horse_ids" value="{{ row.horse.pk }}">
+    <input type="hidden" name="seen_{{ row.horse.pk }}" value="{{ row.seen }}">
+    {% endfor %}
+
+    <div class="px-4 py-3 space-y-4">
+        {% include 'includes/form_errors.html' with form=form intro="No owner was changed:" %}
+
+        <div{% if form.new_owner.errors %} class="field-invalid"{% endif %}>
+            <label for="{{ form.new_owner.id_for_label }}" class="block text-sm font-medium text-charcoal">New owner *</label>
+            {{ form.new_owner }}
+            {% if form.new_owner.errors %}
+            <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.new_owner.errors.0 }}</p>
+            {% endif %}
+        </div>
+
+        <div{% if form.from_date.errors %} class="field-invalid"{% endif %}>
+            <label for="{{ form.from_date.id_for_label }}" class="block text-sm font-medium text-charcoal">Owner changes from *</label>
+            {{ form.from_date }}
+            {% if form.from_date.errors %}
+            <p class="form-error mt-1 text-xs text-error-red" role="alert">{{ form.from_date.errors.0 }}</p>
+            {% endif %}
+            <p class="mt-1 text-xs text-charcoal-light">The new owner pays from this date. The owners as they were pay for the days before it.</p>
+        </div>
+
+        <fieldset>
+            <legend class="flex w-full items-baseline justify-between gap-3">
+                <span class="text-sm font-medium text-charcoal">Horses</span>
+                <span class="text-sm text-charcoal-light" aria-live="polite" data-testid="owner-count"
+                      x-text="picked.length + ' of {{ rows|length }} to change'">{{ picked_ids|length }} of {{ rows|length }} to change</span>
+            </legend>
+            <ul class="move-pick-list" data-testid="owner-pick-list">
+                {% for row in rows %}
+                <li>
+                    <label class="move-pick">
+                        <input type="checkbox" name="picked" value="{{ row.horse.pk }}" class="form-checkbox rounded"
+                               x-model="picked"{% if row.ticked %} checked{% endif %}>
+                        {% include 'horses/_coat_dot.html' with horse=row.horse %}
+                        <span class="min-w-0 flex-1">
+                            <span class="move-pick-name">{{ row.horse.name }}</span>
+                            <span class="move-pick-sub">Now: {{ row.owners }}</span>
+                            {% if row.co_owned %}
+                            <span class="move-pick-note" data-testid="owner-co-owned">More than one owner. Tick it to give 100% to the new owner.</span>
+                            {% endif %}
+                            {% if row.invoiced_to %}
+                            <span class="move-pick-note" x-show="day &amp;&amp; day &lt;= '{{ row.invoiced_to|date:'Y-m-d' }}'" x-cloak data-testid="owner-invoiced">Livery is on an invoice up to {{ row.invoiced_to|date:"j M Y" }} ({{ row.invoice_number }}).</span>
+                            {% endif %}
+                        </span>
+                    </label>
+                </li>
+                {% endfor %}
+            </ul>
+        </fieldset>
+    </div>
+
+    <div class="popup-footer">
+        <button type="button" class="btn-secondary" @click="$store.popup.close()">Cancel</button>
+        <button type="submit" class="btn-primary" data-testid="bulk-owner-submit"
+                :disabled="!picked.length" :class="!picked.length && 'opacity-50 cursor-not-allowed'">
+            <span x-text="label()">Change owner</span>
+        </button>
+    </div>
+</form>

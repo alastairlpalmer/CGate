@@ -495,15 +495,23 @@ class PlacementService:
         """``(last day, invoice number)`` of the horse's livery on a live
         invoice, or ``(None, '')``. The last day is the end of the invoice's
         period: livery has no "billed" mark for each day."""
+        return PlacementService.last_invoiced_livery_of([horse.pk]).get(horse.pk, (None, ''))
+
+    @staticmethod
+    def last_invoiced_livery_of(horse_ids):
+        """``last_invoiced_livery`` of many horses in one query:
+        ``{horse id: (last day, invoice number)}``. A horse with no livery
+        on a live invoice is not in it."""
         from invoicing.models import Invoice, InvoiceLineItem
 
-        line = (
-            InvoiceLineItem.objects.filter(horse=horse, line_type=InvoiceLineItem.LineType.LIVERY)
+        lines = (
+            InvoiceLineItem.objects.filter(horse__in=horse_ids, line_type=InvoiceLineItem.LineType.LIVERY)
             .exclude(invoice__status=Invoice.Status.CANCELLED)
-            .order_by('-invoice__period_end', '-invoice__pk')
-            .values_list('invoice__period_end', 'invoice__invoice_number').first()
+            .order_by('invoice__period_end', 'invoice__pk')
+            .values_list('horse_id', 'invoice__period_end', 'invoice__invoice_number')
         )
-        return line or (None, '')
+        # The latest invoice is last, so it is the one that stays.
+        return {horse_id: (day, number) for horse_id, day, number in lines}
 
     @staticmethod
     @transaction.atomic
@@ -621,6 +629,28 @@ class PlacementService:
         change.kept = len(earlier)
         change.charges_kept = PlacementService._keep_charge_payers(horse, before, from_date)
         return change
+
+    @staticmethod
+    @transaction.atomic
+    def give_to_owner(horse, owner, from_date=None):
+        """Make ``owner`` the only owner of the horse, with 100%, from a date.
+
+        The bulk "Change Owner" (core/bulk_owners.py) calls this for each
+        horse. The billing rules are those of ``change_owners``. Returns
+        False when the horse was the owner's already and nothing changed.
+        """
+        # Locked before the read, as in the Owners pop-up.
+        Horse.objects.select_for_update().filter(pk=horse.pk).first()
+        before = PlacementService.owner_arrangement(horse)
+        only_owner = [(row[0], row[1]) for row in before.shares] == [(owner.pk, 100)]
+        if not only_owner:
+            horse.ownership_shares.exclude(owner=owner).delete()
+            share = horse.ownership_shares.filter(owner=owner).first() or OwnershipShare(horse=horse, owner=owner)
+            share.share_percentage = 100
+            share.is_primary_contact = True
+            share.save()
+        change = PlacementService.change_owners(horse, before, from_date)
+        return change is not None or not only_owner
 
     @staticmethod
     def _charges_stay_with(horse, owner_was, from_date):
