@@ -22,7 +22,7 @@ and its button is beside the title.
     {% for group in section.groups %}
     <section data-testid="action-group"{% if not forloop.first %} class="border-t border-light-sage"{% endif %}>
         {% if not one_job %}
-        <div class="due-job" data-testid="due-job">
+        <div class="flex items-center justify-between gap-3 bg-sand-50 px-4 py-2 min-h-[44px]" data-testid="due-job">
             <h3 class="min-w-0 flex flex-wrap items-baseline gap-x-2 text-sm">
                 <span class="font-semibold text-charcoal">{{ group.type }}{% if group.detail %} · {{ group.detail }}{% endif %}</span>
                 <span class="text-charcoal-light font-normal whitespace-nowrap" data-testid="group-count">{{ group.horse_count }} horse{{ group.horse_count|pluralize }}</span>
@@ -35,28 +35,28 @@ and its button is beside the title.
         {% endif %}
         {% for line in group.lines %}
         {% if line.short %}
-        <div class="due-line" data-testid="due-line">
+        <div class="due-line border-t border-light-sage" data-testid="due-line">
             <div class="due-line-row">
-                <span class="due-line-when{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
-                <span class="due-line-date">{{ line.due_date|date:"j M Y" }}</span>
-                <span class="due-line-buttons">{% include 'health/partials/_due_horses.html' %}</span>
-                <span class="due-line-count">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
+                <span class="font-semibold whitespace-nowrap{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
+                <span class="text-xs text-sage whitespace-nowrap">{{ line.due_date|date:"j M Y" }}</span>
+                <span class="due-line-more flex flex-wrap gap-2 py-1 sm:py-0">{% include 'health/partials/_due_horses.html' %}</span>
+                <span class="ml-auto text-charcoal-light whitespace-nowrap">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
             </div>
         </div>
         {% else %}
-        <details class="due-line" data-testid="due-line">
-            <summary class="due-line-row">
-                <svg class="due-line-chev" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
-                <span class="due-line-when{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
-                <span class="due-line-date">{{ line.due_date|date:"j M Y" }}</span>
-                <span class="due-line-names">{{ line.preview }} and {{ line.more }} more</span>
-                <span class="due-line-count">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
+        <details class="due-line group border-t border-light-sage" data-testid="due-line">
+            <summary class="due-line-row cursor-pointer list-none hover:bg-hover-tint">
+                <svg class="w-3.5 h-3.5 shrink-0 text-sage transition-transform group-open:rotate-90" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                <span class="font-semibold whitespace-nowrap{% if section.overdue %} text-error-red{% endif %}">{{ line.due_date|due_label }}</span>
+                <span class="text-xs text-sage whitespace-nowrap">{{ line.due_date|date:"j M Y" }}</span>
+                <span class="due-line-more truncate text-charcoal-light group-open:hidden">{{ line.preview }} and {{ line.more }} more</span>
+                <span class="ml-auto text-charcoal-light whitespace-nowrap">{{ line.horse_count }} horse{{ line.horse_count|pluralize }}</span>
             </summary>
-            <div class="due-line-horses">
+            <div class="due-line-horses flex flex-wrap items-center gap-2 pb-3">
                 {% include 'health/partials/_due_horses.html' %}
                 {% if line.bulk_url %}
                 <a href="{{ line.bulk_url }}" hx-get="{{ line.bulk_url }}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false"
-                   data-popup-title="{{ line.bulk_title }}" data-popup-accent class="due-record-line" data-testid="record-line">Record these {{ line.horse_count }}</a>
+                   data-popup-title="{{ line.bulk_title }}" data-popup-accent class="inline-flex items-center px-2 min-h-[44px] sm:min-h-0 text-sm font-medium text-forest underline" data-testid="record-line">Record these {{ line.horse_count }}</a>
                 {% endif %}
             </div>
         </details>

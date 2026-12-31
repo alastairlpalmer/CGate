@@ -388,13 +388,13 @@ class FarrierDueTests(DashboardDataTestCase):
         self.farrier(self.horse('Farrier10'), 10)     # in: 14-day window
         self.farrier(self.horse('Farrier20'), 20)     # out
         due = attention.farrier_due(self.admin, today=self.today)
-        self.assertEqual([item.horse.name for item, _ in due], ['FarrierLate', 'Farrier10'])
+        self.assertEqual([entry['horse'].name for entry in due], ['FarrierLate', 'Farrier10'])
         self.client.force_login(self.admin)
         body = self.client.get(reverse('farrier_list')).content.decode()
         self.assertIn('data-farrier-due', body)
         self.assertIn('2 days overdue', body)
         self.assertIn('in 10 days', body)
-        self.assertNotIn('Farrier20', body.split('data-farrier-due', 1)[1].split('</ul>', 1)[0])
+        self.assertNotIn('Farrier20', body.split('data-farrier-due', 1)[1].split('health-table-area', 1)[0])
 
 
 class UpcomingTests(DashboardDataTestCase):

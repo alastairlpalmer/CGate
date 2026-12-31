@@ -178,7 +178,7 @@ class HealthOverviewTests(DashboardDataTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(self.figures(response)['overdue']['value'], 1)
         # A name opens the horse, not a form that the role cannot open.
-        self.assertContains(response, f'<a href="{reverse("horse_detail", args=[self.bella.pk])}" class="due-horse">')
+        self.assertContains(response, f'<a href="{reverse("horse_detail", args=[self.bella.pk])}" class="due-horse ')
         # No Record for all: the role cannot record health work.
         self.assertNotContains(response, 'data-testid="record-for-all"')
 
