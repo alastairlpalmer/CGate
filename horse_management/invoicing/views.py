@@ -129,6 +129,7 @@ class InvoiceListView(FeatureAccessMixin, ListView):
         context['summary_count'] = summary['count'] or 0
         context['summary_invoiced'] = summary['invoiced'] or Decimal('0.00')
         context['summary_outstanding'] = outstanding
+        context['xero_to_check'] = ClientCredit.objects.filter(to_check=True, voided_at__isnull=True).count()
         # Stays recorded or changed after their invoice (livery to add)
         # load after the list: livery_check_banner.
         return context

@@ -75,14 +75,15 @@ def sync_owner_credits(owner) -> list[dict]:
     return results
 
 
-def sync_client_credits(client=None, owner=None, conn=None) -> dict:
+def sync_client_credits(client=None, owner=None, conn=None, pushed=None) -> dict:
     """Read the open client credit in one Xero account (``conn``; None: the
     main business's), for the yard or for one client.
 
     It also reads the invoices made by hand in Xero (found.py). Returns
     ``{'credits': n, 'to_check': n, 'contacts': [names of the client's
     contacts], 'unmatched': [contact names]}``. Raises XeroAPIError, as the
-    other calls do, but only after it has read what it can.
+    other calls do, but only after it has read what it can. ``pushed``: see
+    found.sync_found_invoices.
     """
     conn = conn or XeroConnection.get_connection()
     client = client or XeroClient(conn)
@@ -106,11 +107,13 @@ def sync_client_credits(client=None, owner=None, conn=None) -> dict:
             # Go on: the paid invoices do not need this list.
             logger.warning('Xero %s could not be read: %s', KINDS[kind][0], exc)
             problem = problem or exc
-    to_check = sync_found_invoices(client, owner, contacts, conn, owners)
+    to_check = sync_found_invoices(client, owner, contacts, conn, owners, unmatched, pushed)
     if unmatched:
         logger.info('Xero client credit with no owner here: %s contact(s).', len(unmatched))
     if problem:
         raise problem
+    if owner is None:
+        conn.record_read(sorted(unmatched, key=str.lower)[:500])
     return {'credits': count, 'to_check': to_check, 'contacts': sorted(set(contacts.values())),
             'unmatched': sorted(unmatched)}
 

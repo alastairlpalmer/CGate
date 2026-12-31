@@ -794,6 +794,8 @@ CELERY_TASK_DEFAULT_QUEUE = 'celery'
 SLOW_QUEUE = 'slow'
 CELERY_TASK_ROUTES = {
     'xero_integration.tasks.sync_xero_invoice_statuses': {'queue': SLOW_QUEUE},
+    'xero_integration.tasks.read_payments_each_hour': {'queue': SLOW_QUEUE},
+    'xero_integration.tasks.read_payments_now': {'queue': SLOW_QUEUE},
     'xero_integration.tasks.push_invoices_to_xero': {'queue': SLOW_QUEUE},
     'xero_integration.tasks.send_payroll_month_to_xero': {'queue': SLOW_QUEUE},
 }
@@ -858,6 +860,7 @@ if STAGING:
 #   REMINDER_DAYS_OF_WEEK             — crontab day spec, e.g. 'mon-fri' or '*'
 #   INVOICE_STATUS_HOUR               — daily invoice status promotion
 #   XERO_SYNC_HOUR                    — nightly Xero payment-status sweep
+#   XERO_READ_HOURS                   — hours of the day to read Xero payments
 #   MONTHLY_INVOICE_HOUR              — draft generation on the 1st (at :30)
 # The reminder tasks are staggered 5 minutes apart from the base time.
 #
@@ -881,6 +884,7 @@ def _staggered(offset_minutes):
 REMINDER_DAYS_OF_WEEK = env('REMINDER_DAYS_OF_WEEK', default='mon-fri')
 INVOICE_STATUS_HOUR = env.int('INVOICE_STATUS_HOUR', default=6)
 XERO_SYNC_HOUR = env.int('XERO_SYNC_HOUR', default=5)
+XERO_READ_HOURS = env('XERO_READ_HOURS', default='7-20')
 MONTHLY_INVOICE_HOUR = env.int('MONTHLY_INVOICE_HOUR', default=5)
 
 CELERY_BEAT_SCHEDULE = {
@@ -929,6 +933,12 @@ CELERY_BEAT_SCHEDULE = {
     'sync-xero-invoice-statuses': {
         'task': 'xero_integration.tasks.sync_xero_invoice_statuses',
         'schedule': crontab(hour=XERO_SYNC_HOUR, minute=0),
+    },
+    # The payments of every client, in the day, so that each Payment history
+    # is up to date without a click. Not at night: the sweep above does it.
+    'read-xero-payments': {
+        'task': 'xero_integration.tasks.read_payments_each_hour',
+        'schedule': crontab(hour=XERO_READ_HOURS, minute=10),
     },
     # Create draft invoices for the month just ended, on the 1st.
     # Duplicate-safe (already-invoiced owners are skipped) and drafts-only;
@@ -1036,6 +1046,7 @@ CELERY_BEAT_SCHEDULE = {
 # Scheduled tasks that run every hour. core/jobs.py claims these once an
 # hour instead of once a day.
 HOURLY_SCHEDULED_TASKS = {
+    'xero_integration.tasks.read_payments_each_hour',
     'notifications.tasks.sync_action_notifications',
     'notifications.tasks.send_push_summaries',
 }
