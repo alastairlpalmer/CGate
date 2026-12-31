@@ -219,6 +219,10 @@ def send_overdue_invoice_reminders():
         overdue_reminder_count__lt=len(schedule),
         owner__pause_reminders=False,
     ).exclude(
+        # A payment opened it and nobody sent it (Invoice.not_sent_to_owner):
+        # do not chase an invoice that the owner has not had.
+        sent_how=Invoice.SentHow.PAYMENT,
+    ).exclude(
         # A payment in Xero that nobody has matched yet can be for this
         # invoice (xero_integration/found.py): do not chase until it is.
         owner__in=ClientCredit.objects.filter(to_check=True, voided_at__isnull=True).values('owner'),
