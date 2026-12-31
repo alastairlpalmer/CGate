@@ -1,7 +1,7 @@
 {% comment %}The newest invoices. Only for roles with Invoices access.
 Context: owner, invoices, invoice_count.{% endcomment %}
 {% load ui_extras %}
-<div class="card order-2 xl:order-none overflow-hidden scroll-mt-20" id="owner-invoices" data-testid="owner-invoices">
+<div data-place="2" class="card overflow-hidden scroll-mt-20" id="owner-invoices" data-testid="owner-invoices">
     <div class="section-header">
         <h2 class="section-title">Recent invoices</h2>
         {% if invoice_count > invoices|length %}<a href="{% url 'invoice_list' %}?owner={{ owner.pk }}" class="link text-xs tap-pad">See all {{ invoice_count }}</a>{% endif %}

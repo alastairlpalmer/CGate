@@ -1,0 +1,61 @@
+{% comment %}
+The style of the owner's page: the figures in one strip, then the money in
+two columns, then the horses. Each section has a teal heading band and a
+clear edge, as the boxes of the owner panel have. Only this page needs it,
+so it is here and not in styles.css, which every page loads
+(core/tests/test_phone_speed.py).
+{% endcomment %}
+<style>
+.owner-page { --edge: color-mix(in oklab, var(--color-sage, #4A7468) 35%, transparent); --band: color-mix(in oklab, var(--color-forest, #1C4A4A) 15%, transparent); }
+.owner-page .card, .owner-page .pane-section.is-boxed, .owner-page .summary-strip { border: 1px solid var(--edge); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.owner-page .section-header { background: var(--band); border-color: var(--edge); }
+.owner-page .section-header .btn-ghost { color: var(--color-forest, #1C4A4A); }
+/* A closed section is its band only. */
+.owner-page .section-header[aria-expanded="false"], .owner-page details:not([open]) > .section-header { border-bottom: 0; border-radius: 11px; }
+
+/* One box with a line between the figures. The gap is the line. */
+.owner-page .summary-strip { gap: 1px; overflow: hidden; border-radius: 12px; background: var(--edge); }
+.owner-page .summary-tile { border: 0; border-radius: 0; box-shadow: none; padding-block: .625rem; }
+.owner-page .summary-tile:hover .summary-tile-label { text-decoration: underline; text-underline-offset: 2px; }
+
+/* The contact details in short columns. */
+.owner-facts { display: grid; gap: .75rem 1.5rem; grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr)); }
+.owner-facts > .is-wide { grid-column: 1 / -1; }
+.owner-facts > div { min-width: 0; overflow-wrap: anywhere; }
+.owner-page #owner-credit li { padding-block: .5rem; }
+
+/* Two columns that each fill from the top. Below 80rem, one column: the
+   column boxes go away, and data-place gives the order. */
+.owner-columns { display: flex; flex-direction: column; gap: 1rem; }
+.owner-column { display: contents; }
+.owner-column > [data-place="2"] { order: 2; }
+.owner-column > [data-place="3"] { order: 3; }
+.owner-column > [data-place="4"] { order: 4; }
+.owner-column > [data-place="5"] { order: 5; }
+@media (max-width: 63.99rem) {
+    .owner-page .summary-tile:last-child:nth-child(odd) { grid-column: span 2; }
+}
+@media (min-width: 64rem) {
+    .owner-page .summary-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+@media (min-width: 80rem) {
+    .owner-columns { flex-direction: row; }
+    .owner-column { display: flex; flex-direction: column; gap: 1rem; flex: 1 1 0%; min-width: 0; }
+    .owner-column > [data-place] { order: 0; }
+    /* The last box of the shorter column fills it, so the two end level. */
+    .owner-column > :last-child { flex-grow: 1; }
+    .owner-column > :last-child > .pane-section { height: 100%; }
+    /* A long list scrolls in its box. */
+    .owner-page .pane-items.is-striped { max-height: 24rem; overflow-y: auto; }
+    #owner-unbilled > div:last-child { max-height: 20rem; overflow-y: auto; }
+}
+@media (max-width: 39.99rem) {
+    .owner-page .page-header > .owner-name { flex-wrap: nowrap; gap: .75rem; }
+    /* The five buttons in one row. */
+    .owner-page .page-header > .owner-actions { gap: .375rem; }
+    .owner-page .owner-actions :is(.btn-primary, .btn-secondary) { padding-inline: .625rem; gap: .375rem; }
+    .owner-page .page-header .more-menu-trigger > span { display: none; }
+    .owner-page .data-table-compact { --row-actions: 5.5rem; }
+    .owner-page .data-table-compact td[data-slot="action"] { right: 1rem; }
+}
+</style>

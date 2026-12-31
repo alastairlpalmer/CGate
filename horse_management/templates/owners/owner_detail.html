@@ -4,6 +4,7 @@
 {% block title %}{{ owner.name }} - EquiTab{% endblock %}
 
 {% block content %}
+{% include "owners/partials/_page_style.html" %}
 <div class="owner-page space-y-4" x-data="bulkActions">
 
     <!-- Back link, as on the horse page: the way out to the list -->
@@ -170,14 +171,14 @@
     {% comment %}The money first: payments beside invoices. From xl there are
     two columns, and each fills from the top by itself, so a short section
     leaves no hole beside a long one. Below xl the two are one column, in the
-    order of the order-N classes: payments, invoices, unbilled charges,
+    order of the data-place values: payments, invoices, unbilled charges,
     updates, contact. The horses are at the base, full width.{% endcomment %}
     <!-- Sections -->
     <div class="owner-columns">
         <div class="owner-column">
-            {% if credit_card %}<div class="order-1 xl:order-none">{% include "owners/partials/_credit_card.html" %}</div>{% endif %}
+            {% if credit_card %}<div data-place="1">{% include "owners/partials/_credit_card.html" %}</div>{% endif %}
             {# Contact is on the right when Updates is here: the two columns are then near the same height. #}
-            {% if owner_updates %}<div class="order-4 xl:order-none">{% include 'owner_updates/_owner_updates.html' %}</div>
+            {% if owner_updates %}<div data-place="4">{% include 'owner_updates/_owner_updates.html' %}</div>
             {% else %}{% include "owners/partials/_contact_card.html" %}{% endif %}
         </div>
         {% if feature_access.invoices.view or extra_charges and feature_access.charges.view or owner_updates %}

@@ -57,7 +57,7 @@ words, and an owner with no colours has no menu. Context: owner.
             {% if colours %}
             <div class="flex items-center gap-3 px-3.5 py-2">
                 <span class="w-12 h-12 shrink-0">{% silks_svg colours.silks %}</span>
-                <p class="max-w-[14rem] text-xs text-charcoal whitespace-normal" data-testid="racing-colours-words">{{ colours.words }}</p>
+                <p class="more-menu-note px-0 pb-0 text-charcoal" data-testid="racing-colours-words">{{ colours.words }}</p>
             </div>
             {% else %}
             <p class="more-menu-note">The door tags of this owner's horses show their colours.</p>

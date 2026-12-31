@@ -1,12 +1,12 @@
 {% comment %}Charges not on an invoice yet. Only for roles with Charges access.{% endcomment %}
 {% load ui_extras %}
 {% if extra_charges and feature_access.charges.view %}
-<div class="card order-3 xl:order-none overflow-hidden scroll-mt-20" id="owner-unbilled">
+<div data-place="3" class="card overflow-hidden scroll-mt-20" id="owner-unbilled">
     <div class="section-header">
         <h2 class="section-title">Unbilled charges</h2>
         <span class="badge-info">{{ extra_charges|length }}</span>
     </div>
-    <div class="overflow-x-auto xl:max-h-80 xl:overflow-y-auto">
+    <div class="overflow-x-auto">
         <table class="data-table data-table-cards">
             <thead>
                 <tr>
