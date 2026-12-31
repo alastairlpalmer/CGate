@@ -118,6 +118,7 @@ class InvoiceUpdateForm(forms.ModelForm):
         'overdue': {'overdue', 'paid', 'cancelled'},
         'paid': {'paid'},
         'cancelled': {'cancelled'},
+        'closed': {'closed'},  # invoicing/closing.py closes and reopens
     }
 
     class Meta:
@@ -133,6 +134,8 @@ class InvoiceUpdateForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.status != Invoice.Status.CLOSED:
+            self.fields['status'].choices = [c for c in self.fields['status'].choices if c[0] != Invoice.Status.CLOSED]
         # An empty date on a draft: the days to pay start when it is sent.
         self.due_from_sending = self.instance.due_from_sending
         # A draft can move to another business (invoicing/businesses.py).

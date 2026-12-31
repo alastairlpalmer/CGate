@@ -58,7 +58,7 @@ def _candidate_invoices(horse=None, owner=None, since=None):
     """Live invoices that overlap a stay changed after the invoice."""
     since = since or timezone.localdate() - timedelta(days=LOOKBACK_DAYS)
     invoices = (
-        Invoice.objects.exclude(status=Invoice.Status.CANCELLED)
+        Invoice.objects.exclude(status__in=Invoice.NOT_OWED)
         .filter(period_end__gte=since)
         .select_related('owner', 'horse')
     )

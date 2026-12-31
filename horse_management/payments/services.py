@@ -384,7 +384,7 @@ def email_pay_url(invoice):
         account = PaymentAccount.objects.first()
         if account is None or not account.can_take_payments:
             return None
-        if invoice.status in (Invoice.Status.CANCELLED, Invoice.Status.PAID):
+        if invoice.status in (*Invoice.NOT_OWED, Invoice.Status.PAID):
             return None
         if to_pence(invoice.balance_due) < MINIMUM_PENCE:
             return None

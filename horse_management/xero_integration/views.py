@@ -251,8 +251,8 @@ def xero_push_invoice(request, pk):
     """Push an invoice to Xero."""
     invoice = get_object_or_404(Invoice, pk=pk)
 
-    if invoice.status == Invoice.Status.CANCELLED:
-        messages.warning(request, 'Cannot push a cancelled invoice to Xero.')
+    if invoice.status in Invoice.NOT_OWED:
+        messages.warning(request, f'Cannot push a {invoice.get_status_display().lower()} invoice to Xero.')
         return redirect('invoice_detail', pk=pk)
 
     # "Push to Xero" with more than one account: the one that was chosen.

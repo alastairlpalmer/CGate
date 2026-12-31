@@ -54,6 +54,9 @@ and the pane another.
                 <span class="badge-info">{{ invoice.xero_sync.xero_label }}</span>
                 {% endif %}
             </div>
+            {% if invoice.status == 'closed' %}
+            <p class="mt-1.5 text-xs text-charcoal-light">Nothing owed{% if invoice.closed_note %} · {{ invoice.closed_note }}{% endif %}</p>
+            {% endif %}
             {% if invoice.draft_due_passed %}
             <p class="mt-1.5 text-xs font-medium text-saddle">Not sent · late</p>
             {% endif %}
@@ -99,7 +102,7 @@ and the pane another.
                data-popup-title="Record payment for {{ invoice.invoice_number }}" class="btn-primary">Record payment</a>
             {% endif %}
             <a href="{% url 'invoice_pdf' invoice.pk %}" hx-boost="false" class="btn-secondary" {% include 'invoicing/partials/_share_pdf.html' %}>Download PDF</a>
-            {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' %}
+            {% if can_edit and invoice.status != 'cancelled' and invoice.status != 'paid' and invoice.status != 'closed' %}
             <a href="{% url 'invoice_update' invoice.pk %}" hx-get="{% url 'invoice_update' invoice.pk %}" hx-target="#popup-body" hx-select="unset" hx-swap="innerHTML" hx-push-url="false" data-popup-title="Edit invoice" class="btn-secondary">Edit</a>
             {% endif %}
         </div>
@@ -111,7 +114,7 @@ and the pane another.
             <dl class="pane-list">
                 <div class="pane-row">
                     <dt class="pane-row-label">Due date</dt>
-                    <dd class="pane-row-value{% if invoice.is_overdue and invoice.status != 'paid' %} is-alert{% endif %}">{{ invoice.due_label }}</dd>
+                    <dd class="pane-row-value{% if invoice.is_overdue and invoice.status != 'paid' %} is-alert{% endif %}">{% if invoice.status == 'closed' %}Nothing owed{% else %}{{ invoice.due_label }}{% endif %}</dd>
                 </div>
                 <div class="pane-row">
                     <dt class="pane-row-label">Created</dt>

@@ -46,7 +46,7 @@ the payment link, and for each shared horse who has paid their part.
         <div class="border-t border-sage/20 pt-3 space-y-1" data-testid="payment-split">
             <h4 class="font-semibold text-forest">Who pays for {{ group.horse_name }}</h4>
             <ul class="space-y-0.5">
-                <li class="flex justify-between gap-3"><span>{{ invoice.owner.name }} · {{ group.share|floatformat:"-2" }}% · this invoice</span><span>{% if invoice.balance_due <= 0 or invoice.status == "paid" %}<span class="badge-success">Paid</span>{% else %}{{ invoice.balance_due|gbp }} to pay{% endif %}</span></li>
+                <li class="flex justify-between gap-3"><span>{{ invoice.owner.name }} · {{ group.share|floatformat:"-2" }}% · this invoice</span><span>{% if invoice.status == "closed" %}Nothing owed{% elif invoice.balance_due <= 0 or invoice.status == "paid" %}<span class="badge-success">Paid</span>{% else %}{{ invoice.balance_due|gbp }} to pay{% endif %}</span></li>
                 {% for co in group.co_owners %}
                 <li class="flex justify-between gap-3" data-testid="payment-co-owner">
                     <span>{{ co.name }} · {{ co.share|floatformat:"-2" }}%{% if co.invoice %} · <a class="link" href="{% url 'invoice_detail' co.invoice.pk %}">{{ co.invoice.invoice_number }}</a>{% endif %}</span>

@@ -13,6 +13,7 @@ from django.utils import timezone
 from billing.models import ExtraCharge
 from core.models import Horse, Owner
 from core.roles_testutils import make_admin
+from invoicing import closing
 from invoicing import credit as client_credit
 from invoicing.models import ClientCredit, Invoice, Payment
 from invoicing.pdf import generate_owner_statement_pdf
@@ -323,6 +324,26 @@ class FoundInXeroTests(Base):
         self.assertEqual(self.due(invoice), D('29.00'))
         with self.assertRaisesMessage(XeroAPIError, 'in Xero already'):
             push_invoice_to_xero(invoice, client=xero)
+
+    def test_a_match_that_pays_all_of_a_draft_makes_it_paid(self):
+        draft = self.invoice('INV00072', 671, status='draft')
+        part = self.invoice('INV00073', 900, status='draft', start=date(2026, 11, 1))
+        self.sync(FakeXero([xero_invoice(700)]))
+        client_credit.settle(ClientCredit.objects.get(), [draft, part])
+        draft.refresh_from_db()
+        part.refresh_from_db()
+        self.assertEqual((draft.status, draft.not_sent_to_owner, self.due(draft)), ('paid', False, D('0.00')))
+        self.assertEqual((part.status, self.due(part)), ('draft', D('871.00')))
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_a_payment_found_for_a_closed_draft_goes_to_staff(self):
+        closed = self.invoice('INV00072', 671, status='draft')
+        self.invoice('INV00073', 50)
+        closing.close(closed)
+        self.sync(FakeXero([xero_invoice(671, reference='re invoice 0072')]))
+        closed.refresh_from_db()
+        self.assertEqual(closed.status, 'closed')
+        self.assertTrue(ClientCredit.objects.get().to_check)
 
     def test_keep_as_credit(self):
         self.invoice('INV00072', 700, status='paid')
