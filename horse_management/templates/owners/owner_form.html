@@ -40,6 +40,7 @@
                     {% include "includes/form_field.html" with field=form.account_code help="For accounting systems (e.g. Xero)" %}
                     {% include "includes/form_field.html" with field=form.invoice_reference help=form.invoice_reference.help_text %}
                     {% include "includes/form_field.html" with field=form.invoice_per_horse help=form.invoice_per_horse.help_text span="2" %}
+                    {% include "includes/form_field.html" with field=form.billed_until help=form.billed_until.help_text span="2" %}
                     {% include "includes/form_field.html" with field=form.pause_reminders help=form.pause_reminders.help_text span="2" %}
                 </div>
             </fieldset>

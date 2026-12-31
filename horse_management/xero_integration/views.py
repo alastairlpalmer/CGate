@@ -28,7 +28,7 @@ from .client import (
     XeroTokenExpiredError,
     choose_tenant,
 )
-from .models import XeroConnection, XeroContactMapping, XeroInvoiceSync
+from .models import XeroConnection, XeroContactMapping, XeroFoundInvoice, XeroInvoiceSync
 from .services import (
     XeroNotConnectedError,
     check_xero_invoice_status,
@@ -140,7 +140,8 @@ def xero_callback(request):
         if conn.xero_tenant_id and conn.xero_tenant_id != tenant['tenantId']:
             # The pay item for hours is one of the old organisation's.
             conn.payroll_earnings_rate_id = conn.payroll_earnings_rate_name = ''
-            conn.payments_read_at = conn.unmatched_names = None
+            conn.payments_read_at = conn.unmatched_names = conn.found_read_at = None
+            XeroFoundInvoice.objects.filter(business=conn.business).delete()
         conn.xero_tenant_id = tenant['tenantId']
         conn.xero_tenant_name = tenant.get('tenantName', '')
         conn.connected_at = now
@@ -236,7 +237,8 @@ def xero_disconnect(request):
     conn.xero_tenant_name = ''
     conn.connected_at = None
     conn.last_refreshed_at = None
-    conn.payments_read_at = conn.unmatched_names = conn.reading_since = None
+    conn.payments_read_at = conn.unmatched_names = conn.reading_since = conn.found_read_at = None
+    XeroFoundInvoice.objects.filter(business=conn.business).delete()
     conn.is_active = False
     conn.save()
 

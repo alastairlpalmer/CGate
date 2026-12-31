@@ -108,6 +108,7 @@ MODEL_GROUPS = {
     'health.VisitPhoto': YARD_DATA,
     'health.WormEggCount': YARD_DATA,
     'health.WormingTreatment': YARD_DATA,
+    'invoicing.BulkInvoiceRun': YARD_DATA,
     'invoicing.ClientCredit': YARD_DATA,
     'invoicing.Invoice': YARD_DATA,
     'invoicing.InvoiceLineItem': YARD_DATA,
@@ -144,6 +145,7 @@ MODEL_GROUPS = {
     'xero_integration.XeroContactMapping': YARD_DATA,
     'xero_integration.XeroEmployeeMapping': YARD_DATA,
     'xero_integration.XeroTimesheetPush': YARD_DATA,
+    'xero_integration.XeroFoundInvoice': YARD_DATA,
     'xero_integration.XeroInvoiceSync': YARD_DATA,
     # YARD_SETTINGS
     'core.BusinessSettings': YARD_SETTINGS,

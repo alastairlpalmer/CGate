@@ -76,7 +76,7 @@ class OwnerForm(forms.ModelForm):
     class Meta:
         model = Owner
         fields = ['name', 'email', 'phone', 'preferred_channel', 'address',
-                  'invoice_email', 'business', 'account_code', 'invoice_reference', 'invoice_per_horse', 'pause_reminders',
+                  'invoice_email', 'business', 'account_code', 'invoice_reference', 'invoice_per_horse', 'billed_until', 'pause_reminders',
                   'updates_email', 'email_health_reminders', 'show_updates', 'notes']
         widgets = {
             'invoice_reference': forms.TextInput(attrs={'class': 'form-input', 'placeholder': 'e.g. PO-4471'}),
@@ -85,6 +85,7 @@ class OwnerForm(forms.ModelForm):
             'preferred_channel': forms.Select(attrs={'class': 'form-select'}),
             'invoice_email': forms.EmailInput(attrs={'class': 'form-input', 'placeholder': 'e.g. accounts@example.com'}),
             'business': forms.Select(attrs={'class': 'form-select'}),
+            'billed_until': forms.DateInput(attrs={'class': 'form-input', 'type': 'date', 'data-date-quick': 'off'}, format='%Y-%m-%d'),
             'updates_email': forms.EmailInput(attrs={'class': 'form-input'}),
             'show_updates': forms.CheckboxInput(attrs={'class': 'switch-input'}),
             'phone': forms.TextInput(attrs={'class': 'form-input', 'type': 'tel', 'autocomplete': 'tel'}),

@@ -51,6 +51,9 @@ class XeroConnection(OneRowForEachYard, models.Model):
     # and since when one is running (one at a time).
     payments_read_at = models.DateTimeField(null=True, blank=True, editable=False)
     unmatched_names = models.JSONField(null=True, blank=True, editable=False)
+    # When the list of invoices that EquiTab does not know was last complete
+    # (XeroFoundInvoice).
+    found_read_at = models.DateTimeField(null=True, blank=True, editable=False)
     reading_since = models.DateTimeField(null=True, blank=True, editable=False)
 
     # Timesheets go to this account. None marked: the main business's.
@@ -290,6 +293,35 @@ class XeroInvoiceSync(models.Model):
 
     def __str__(self):
         return f'{self.invoice.invoice_number} — {self.get_sync_status_display()}'
+
+
+class XeroFoundInvoice(models.Model):
+    """A client's invoice in Xero that EquiTab did not make, paid or not.
+
+    A copy for the Bulk invoices page, so that staff do not bill the same
+    days twice. Each read of an account writes it again (found.py). Xero has
+    no livery dates on an invoice, so this is a hint and not a rule.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    owner = models.ForeignKey('core.Owner', on_delete=models.CASCADE, related_name='xero_found_invoices')
+    # Whose Xero account it is in. Empty: the yard's main business.
+    business = models.ForeignKey('core.BillingBusiness', null=True, blank=True, on_delete=models.CASCADE, related_name='+')
+    xero_id = models.CharField(max_length=100)
+    number = models.CharField(max_length=100, blank=True)
+    reference = models.CharField(max_length=255, blank=True)
+    date = models.DateField()
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    is_paid = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['-date', '-pk']
+        constraints = [unique_in_yard('xero_id', name='xerofoundinvoice_id_unique_in_yard')]
+
+    def __str__(self):
+        return f'{self.number} in Xero'
 
 
 class XeroEmployeeMapping(models.Model):

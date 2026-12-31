@@ -91,7 +91,8 @@ def change_business(invoice, business, reload=True) -> None:
         locked.business = business
         locked.invoice_number = _number_for(locked, business)
         locked.vat_rate = locked.issuing_business.vat_rate
-        locked.save(update_fields=['business', 'invoice_number', 'vat_rate'])
+        locked.checked_at = None
+        locked.save(update_fields=['business', 'invoice_number', 'vat_rate', 'checked_at'])
         locked.recalculate_totals()
         client_credit.use_on(locked, automatic=True)
     else:
@@ -106,7 +107,7 @@ def change_business(invoice, business, reload=True) -> None:
     if reload:
         invoice.refresh_from_db()
         return
-    for name in ('business', 'invoice_number', 'vat_rate', 'subtotal', 'vat_amount', 'total', 'issuer'):
+    for name in ('business', 'invoice_number', 'vat_rate', 'subtotal', 'vat_amount', 'total', 'issuer', 'checked_at'):
         setattr(invoice, name, getattr(locked, name))
 
 

@@ -312,7 +312,10 @@ class ExtraCharge(SoftDeleteModel):
         from django.db.models import DecimalField, Q, Sum, Value
         from django.db.models.functions import Coalesce
 
-        charges = cls.objects.filter(invoiced=False).annotate(
+        # Billed outside EquiTab already (Owner.billed_until).
+        charges = cls.objects.filter(invoiced=False).exclude(
+            split_by_ownership=False, owner__billed_until__gte=models.F('date'),
+        ).annotate(
             billed=Coalesce(
                 Sum(
                     'invoice_items__line_total',

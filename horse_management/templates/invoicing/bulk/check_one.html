@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% load ui_extras %}
+
+{% block title %}Check {{ invoice.invoice_number }} - EquiTab{% endblock %}
+
+{% block content %}
+{% with query=run.pk %}
+<div class="max-w-3xl mx-auto space-y-4">
+    <div class="flex items-center justify-between gap-3 text-sm">
+        <a href="{{ list_address }}" class="link">All drafts</a>
+        <p class="text-charcoal-light" data-testid="checked-count">Draft {{ number }} of {{ count }} &middot; {{ checked }} checked</p>
+        <span class="flex gap-3">
+            {% if before %}<a href="{% url 'invoice_check_one' before %}{% if query %}?run={{ query }}{% endif %}" class="link">Previous</a>{% endif %}
+            {% if after %}<a href="{% url 'invoice_check_one' after %}{% if query %}?run={{ query }}{% endif %}" class="link">Skip</a>{% endif %}
+        </span>
+    </div>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{{ invoice.owner.name }}{% if invoice.horse %} &middot; {{ invoice.horse.name }}{% endif %}</h1>
+            <p class="page-subtitle"><a href="{% url 'invoice_detail' invoice.pk %}" class="link">{{ invoice.invoice_number }}</a>{% if invoice.business or business_choices %}, from {{ invoice.issuing_business.business_name }}{% endif %}</p>
+        </div>
+        <p class="text-2xl font-bold text-charcoal tabular-nums" data-testid="draft-total">{{ invoice.total|gbp }}</p>
+    </div>
+
+    {% if changes %}
+    <div class="alert-warning flex-wrap justify-between" data-testid="out-of-date">
+        <p><strong>Out of date.</strong> {{ changes|join:" " }}</p>
+        <form method="post">{% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}"><button type="submit" name="action" value="update" class="btn-secondary">Update draft</button></form>
+    </div>
+    {% endif %}
+    {% if xero_invoices %}
+    <div class="alert-error" data-testid="xero-invoices">
+        <div>
+            <p class="font-medium">Xero has invoices for this client that EquiTab did not make. Check that they are not for the same days.</p>
+            <ul class="mt-1 space-y-0.5">
+                {% for item in xero_invoices %}<li>{{ item.number|default:"No number" }}, {{ item.date|date:"j M Y" }}, {{ item.total|gbp }}, {% if item.is_paid %}paid{% else %}not paid{% endif %}{% if item.reference %}, "{{ item.reference }}"{% endif %}{% if business_choices %}, {% firstof item.business.business_name business_choices.0.1 %}{% endif %}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+    {% if not invoice.owner.billing_email %}<div class="alert-warning"><p>This client has no email address. <a href="{% url 'owner_update' invoice.owner.pk %}" class="link">Add one</a></p></div>{% endif %}
+
+    <section class="card">
+        <div class="section-header"><h2 class="section-title">Dates</h2></div>
+        {% if problem %}
+        <p class="px-4 py-3 text-sm text-charcoal">{{ invoice.period_start|date:"j M Y" }} &ndash; {{ invoice.period_end|date:"j M Y" }}. You cannot change the dates. {{ problem }}</p>
+        {% else %}
+        <form method="post" class="px-4 py-3 flex flex-wrap items-end gap-3">
+            {% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}">
+            <label class="block"><span class="dt-label mb-1">First day</span><input type="date" name="start" value="{{ invoice.period_start|date:'Y-m-d' }}" class="form-input" data-date-quick="off" required></label>
+            <label class="block"><span class="dt-label mb-1">Last day</span><input type="date" name="end" value="{{ invoice.period_end|date:'Y-m-d' }}" class="form-input" data-date-quick="off" required></label>
+            <button type="submit" name="action" value="dates" class="btn-secondary">Change dates</button>
+        </form>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="section-header"><h2 class="section-title">Lines</h2></div>
+        <div class="px-4 py-3 space-y-3 text-sm">
+            {% for group in horse_groups %}
+            <div>
+                <p class="font-medium text-charcoal">{{ group.horse_name }}</p>
+                <ul class="divide-y divide-light-sage">
+                    {% for item in group.items %}<li class="py-1.5 flex justify-between gap-4"><span class="min-w-0 text-charcoal-light">{% if item.charge %}{{ item.charge.date|date:"j M Y" }}: {% endif %}{{ item.description }}</span><span class="tabular-nums whitespace-nowrap">{{ item.line_total|gbp }}</span></li>{% endfor %}
+                </ul>
+            </div>
+            {% endfor %}
+            <dl class="border-t border-light-sage pt-2 space-y-1">
+                <div class="flex justify-between"><dt>Net</dt><dd class="tabular-nums">{{ invoice.subtotal|gbp }}</dd></div>
+                <div class="flex justify-between"><dt>VAT ({{ invoice.vat_rate|floatformat:"-2" }}%)</dt><dd class="tabular-nums">{{ invoice.vat_amount|gbp }}</dd></div>
+                {% if credit_used %}<div class="flex justify-between"><dt>Client credit</dt><dd class="tabular-nums">&minus;{{ credit_used|gbp }}</dd></div>{% endif %}
+                <div class="flex justify-between font-semibold"><dt>To pay, {{ invoice.due_label }}</dt><dd class="tabular-nums">{{ balance_due|gbp }}</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    {% if business_choices %}
+    <form method="post" class="card px-4 py-3 flex flex-wrap items-end gap-3">
+        {% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}">
+        <label class="block"><span class="dt-label mb-1">Invoice from</span><select name="business" class="form-select">{% for value, label in business_choices %}<option value="{{ value }}"{% if value == business_choice %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <button type="submit" name="action" value="business" class="btn-secondary">Change business</button>
+    </form>
+    {% endif %}
+
+    <form method="post" class="card px-4 py-3 space-y-2">
+        {% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}">
+        <label for="draft-notes" class="dt-label">Notes on the invoice</label>
+        <textarea id="draft-notes" name="notes" rows="2" class="form-textarea">{{ invoice.notes }}</textarea>
+        <button type="submit" name="action" value="notes" class="btn-secondary">Save notes</button>
+    </form>
+
+    <div class="flex flex-wrap items-center gap-4 text-sm">
+        <a href="{% url 'invoice_pdf' invoice.pk %}?inline=1" target="_blank" rel="noopener" hx-boost="false" class="link">See the PDF</a>
+        <a href="{% url 'invoice_close' %}?ids={{ invoice.pk }}&amp;next={{ list_address|urlencode }}" class="link">Close, nothing owed</a>
+        {% if can_delete %}
+        <form method="post" hx-confirm="Delete draft {{ invoice.invoice_number }}? Its days and charges can be billed again.">{% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}"><input type="hidden" name="action" value="delete"><button type="submit" class="text-error-red font-medium">Delete draft</button></form>
+        {% endif %}
+    </div>
+
+    <form method="post" class="card px-4 py-3 flex items-center justify-between gap-3 sticky bottom-20 lg:bottom-4 z-20 shadow-lg">
+        {% csrf_token %}<input type="hidden" name="run" value="{{ query|default_if_none:'' }}">
+        {% if invoice.checked_at %}
+        <span class="badge-success">Checked</span>
+        <span class="flex gap-2"><button type="submit" name="action" value="not_checked" class="btn-secondary">Not checked</button><button type="submit" name="action" value="checked" class="btn-primary">Next</button></span>
+        {% else %}
+        <span class="text-sm text-charcoal-light">Is this draft correct?</span>
+        <button type="submit" name="action" value="checked" class="btn-primary"{% if changes %} disabled{% endif %}>Checked, next</button>
+        {% endif %}
+    </form>
+</div>
+{% endwith %}
+{% endblock %}

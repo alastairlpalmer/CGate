@@ -112,6 +112,9 @@ class Invoice(models.Model):
     paid_at = models.DateTimeField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True, editable=False)
     closed_note = models.CharField(max_length=200, blank=True, default='', db_default='', editable=False)
+    # Staff looked at this draft and it is ready to send (invoicing/checking.py).
+    # A change to the draft empties it.
+    checked_at = models.DateTimeField(null=True, blank=True, editable=False)
     last_overdue_reminder_at = models.DateTimeField(null=True, blank=True)
     # How many overdue reminders have gone out; picks the wording and stops
     # after the final notice (notifications.tasks.send_overdue_invoice_reminders).
@@ -131,7 +134,7 @@ class Invoice(models.Model):
     # Who changed what, and when (core/audit.py shows it). send_queued_at
     # is a claim flag set and cleared by every bulk send: tracking it
     # would bury the real changes.
-    history = HistoricalRecords(excluded_fields=['send_queued_at', 'sent_how'])
+    history = HistoricalRecords(excluded_fields=['send_queued_at', 'sent_how', 'checked_at'])
 
     class Meta:
         constraints = [
@@ -919,3 +922,41 @@ class ClientCredit(models.Model):
         if self.source == self.Source.INVOICE:
             return f'Invoice {self.reference}'[:100]
         return f'Credit: {self.reference}'[:100] if self.reference else 'Credit from an earlier payment'
+
+
+class BulkInvoiceRun(models.Model):
+    """One press of "Make drafts" on the Bulk invoices page (invoicing/bulk.py).
+
+    ``rows`` is what staff ticked. ``results`` gets one entry for each row,
+    in the same order and in the same transaction as its draft, so a run
+    that stops half way goes on where it stopped.
+    """
+
+    organisation = organisation_key()
+    objects = OrgScopedManager()
+
+    until = models.DateField()
+    rows = models.JSONField(default=list)
+    results = models.JSONField(default=list)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+',
+    )
+
+    class Meta:
+        ordering = ['-pk']
+
+    def __str__(self):
+        return f'Bulk invoices up to {self.until}'
+
+    @property
+    def is_done(self):
+        return len(self.results) >= len(self.rows)
+
+    @property
+    def invoice_ids(self):
+        return [r['invoice'] for r in self.results if r.get('invoice')]
+
+    @property
+    def problems(self):
+        return [r for r in self.results if r.get('error')]

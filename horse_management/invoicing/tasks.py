@@ -45,6 +45,15 @@ def generate_monthly_draft_invoices():
     return summary
 
 
+@shared_task
+def make_bulk_drafts(run_pk):
+    """Make the drafts of one press of "Make drafts" (invoicing/bulk.py)."""
+    from .bulk import run
+
+    done = run(run_pk)
+    return f'{len(done.invoice_ids)} draft(s) made, {len(done.problems)} not made.'
+
+
 # A queued send that never ran (worker restarted mid-task, lost message)
 # would otherwise hold its claim forever and the invoice could never be
 # re-sent from the list. After this long the claim is treated as stale.

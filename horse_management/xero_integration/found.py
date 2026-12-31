@@ -38,7 +38,7 @@ from core.models import Owner
 from invoicing import credit as client_credit
 from invoicing.models import ClientCredit, Invoice
 
-from .models import XeroConnection, XeroInvoiceSync
+from .models import XeroConnection, XeroFoundInvoice, XeroInvoiceSync
 
 ZERO = Decimal('0.00')
 # Two invoices for the same amount are the same invoice only when they are
@@ -135,7 +135,7 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None,
         starts = {pk: day for pk, day in starts.items() if pk == owner.pk}
     known = set(XeroInvoiceSync.objects.exclude(xero_invoice_id='').filter(
         sync_status__in=LINKED).values_list('xero_invoice_id', flat=True))
-    whose_is, seen, to_check, new = {}, set(), 0, []
+    whose_is, seen, to_check, new, found = {}, set(), 0, [], []
     since = min([timezone.localdate() - timedelta(days=HISTORY_DAYS), *starts.values()])
     try:
         for item in client.sales_invoices(since, list(contacts)):
@@ -154,6 +154,7 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None,
                 if unmatched is not None and paid_on(item) > 0:
                     unmatched.add((contact.get('Name') or '').strip() or 'No name')
                 continue
+            found.append((item, whose, day))
             if whose.pk not in starts or (day and day < starts[whose.pk]):
                 if keep_for_history(item, whose, conn):
                     continue
@@ -166,10 +167,34 @@ def sync_found_invoices(client, owner=None, contacts=(), conn=None, owners=None,
             missing = missing.filter(owner=owner)
         for credit in missing.select_related('owner'):
             save_found(client.get_invoice(credit.xero_id), credit.owner, conn)
+        _keep_found(found, conn, owner)
     finally:
         # Also when Xero fails half way: next time they are not new.
         _tell_new(new)
     return to_check
+
+
+@transaction.atomic
+def _keep_found(found, conn, owner=None):
+    """Write the list of invoices that only Xero has (XeroFoundInvoice)."""
+    from .credits import _money
+
+    # save_found can have linked one just now: then EquiTab knows it.
+    linked = set(XeroInvoiceSync.objects.filter(
+        sync_status__in=LINKED, xero_invoice_id__in=[item['InvoiceID'] for item, _, _ in found],
+    ).values_list('xero_invoice_id', flat=True))
+    old = XeroFoundInvoice.objects.filter(business=conn.business)
+    (old if owner is None else old.filter(owner=owner)).delete()
+    rows = {item['InvoiceID']: (item, whose, day) for item, whose, day in found if day}
+    XeroFoundInvoice.objects.filter(xero_id__in=rows).delete()
+    XeroFoundInvoice.objects.bulk_create(XeroFoundInvoice(
+        owner=whose, business=conn.business, xero_id=xero_id, date=day, total=_money(item.get('Total')),
+        number=(item.get('InvoiceNumber') or '')[:100], reference=(item.get('Reference') or '')[:255],
+        is_paid=item.get('Status') == 'PAID',
+    ) for xero_id, (item, whose, day) in rows.items() if xero_id not in linked)
+    if owner is None:
+        conn.found_read_at = timezone.now()
+        XeroConnection.objects.filter(pk=conn.pk).update(found_read_at=conn.found_read_at)
 
 
 def _tell_new(credits):

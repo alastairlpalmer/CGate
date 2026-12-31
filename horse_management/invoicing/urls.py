@@ -4,12 +4,18 @@ URL configuration for invoicing app.
 
 from django.urls import path
 
-from . import credit_views, views
+from . import bulk_views, credit_views, views
 
 urlpatterns = [
     path('', views.InvoiceListView.as_view(), name='invoice_list'),
     path('create/', views.invoice_create, name='invoice_create'),
     path('generate/', views.invoice_generate_monthly, name='invoice_generate'),
+    path('bulk/', bulk_views.bulk_invoices, name='bulk_invoices'),
+    path('bulk/list/', bulk_views.bulk_list, name='bulk_list'),
+    path('bulk/row/', bulk_views.bulk_row, name='bulk_row'),
+    path('bulk/billed-until/<int:owner_pk>/', bulk_views.bulk_billed_until, name='bulk_billed_until'),
+    path('check/', bulk_views.invoice_check, name='invoice_check'),
+    path('check/<int:pk>/', bulk_views.invoice_check_one, name='invoice_check_one'),
     path('preview/', views.invoice_preview, name='invoice_preview'),
     path('<int:pk>/', views.InvoiceDetailView.as_view(), name='invoice_detail'),
     path('<int:pk>/pane/', views.invoice_pane, name='invoice_pane'),

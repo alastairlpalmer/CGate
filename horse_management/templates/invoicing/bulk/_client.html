@@ -1,0 +1,24 @@
+{% load ui_extras %}
+{# One client on the Bulk invoices list: each draft to make, and "Already billed until". #}
+<div id="bulk-client-{{ client.owner.pk }}" class="px-4 py-3 space-y-3" data-testid="bulk-client">
+    {% for row in client.rows %}{% include 'invoicing/bulk/_row.html' with error='' gone='' %}{% endfor %}
+    {% if not client.rows %}
+    <p class="text-sm text-charcoal"><strong>{{ client.owner.name }}</strong>: {{ client.reason }}</p>
+    {% endif %}
+    {% if billed_error %}<p class="text-sm text-error-red" role="alert">{{ billed_error }}</p>{% endif %}
+    {% if can_edit_owner %}
+    <details class="pl-8"{% if billed_error %} open{% endif %}>
+        <summary class="text-xs font-medium text-forest cursor-pointer">{% if client.owner.billed_until %}Already billed until {{ client.owner.billed_until|date:"j M Y" }}{% else %}Billed in Xero already?{% endif %}</summary>
+        <form class="mt-2 flex flex-wrap items-end gap-3" hx-post="{% url 'bulk_billed_until' client.owner.pk %}" hx-target="#bulk-client-{{ client.owner.pk }}" hx-select="unset" hx-swap="outerHTML" hx-push-url="false">
+            {% csrf_token %}
+            <input type="hidden" name="until" value="{{ until|date:'Y-m-d' }}">
+            <div>
+                <label for="billed-{{ client.owner.pk }}" class="dt-label mb-1">Already billed until</label>
+                <input type="date" id="billed-{{ client.owner.pk }}" name="billed_until" value="{{ client.owner.billed_until|date:'Y-m-d' }}" class="form-input" data-date-quick="off">
+            </div>
+            <button type="submit" class="btn-secondary">Save</button>
+            <p class="w-full text-xs text-sage">The last day that you billed outside EquiTab. EquiTab does not bill livery or charges up to that day. It keeps the date for this client.</p>
+        </form>
+    </details>
+    {% endif %}
+</div>
