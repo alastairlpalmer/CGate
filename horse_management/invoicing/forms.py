@@ -193,6 +193,15 @@ class InvoiceUpdateForm(forms.ModelForm):
                     "This invoice has payments or credit notes. Void them first, "
                     "then cancel the invoice."
                 )
+            # As for a delete (Invoice.deletion_blocker): the days are free
+            # again, and the next invoice has this livery already.
+            if new_status == Invoice.Status.CANCELLED and current_status == Invoice.Status.DRAFT:
+                adjusted_on = self.instance.adjusted_on
+                if adjusted_on:
+                    raise forms.ValidationError(
+                        f"{adjusted_on} bills livery that this draft missed. "
+                        f"Delete or cancel {adjusted_on} first."
+                    )
         return new_status
 
     def save(self, commit=True):

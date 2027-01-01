@@ -13,9 +13,10 @@ from django.utils import timezone
 from billing.models import ExtraCharge
 from core.models import BillingBusiness, BusinessSettings, Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin, make_viewer
+from core.services import PlacementService
 from xero_integration.models import XeroConnection, XeroFoundInvoice, XeroInvoiceSync
 
-from . import bulk, checking
+from . import adjustments, bulk, checking
 from .models import BulkInvoiceRun, ClientCredit, Invoice, Payment
 from .services import InvoiceService
 
@@ -384,3 +385,51 @@ class CheckTests(BulkTestCase):
         InvoiceService.create_invoices(self.amy, *OCT)
         with self.assertRaises(checking.RebuildRefused):
             checking.rebuild(self.one, OCT[0], NOV[1])
+
+    def test_livery_that_the_next_invoice_bills_is_not_billed_again(self):
+        late = self.stay('Late', self.amy, date(2026, 11, 21))
+        adjustments.add_charge(self.one.pk, late.pk)
+        # Not on an invoice yet: the draft takes the days, and the charge goes.
+        self.assertEqual(len(checking.changes(self.one)), 1)
+        following = InvoiceService.create_invoice(self.amy, date(2026, 12, 1), timezone.localdate())
+        self.assertEqual(checking.changes(self.one), [])
+        for action in ('update', 'delete'):
+            with self.subTest(action=action):
+                self.assertContains(self.act(self.one, action), f'{following.invoice_number} bills livery')
+        page = self.client.post(reverse('invoice_update', args=[self.one.pk]), {'status': 'cancelled', 'payment_terms_days': 30})
+        self.assertContains(page, f'{following.invoice_number} bills livery')
+        self.one.refresh_from_db()
+        self.assertEqual(self.one.subtotal, D('350.00'))
+        following.release_extra_charges()
+        following.delete()
+        self.act(self.one, 'update')
+        self.one.refresh_from_db()
+        self.assertEqual(self.one.subtotal, D('450.00'))
+        self.assertFalse(ExtraCharge.objects.filter(adjusts_invoice=self.one).exists())
+
+    def test_credit_that_staff_took_off_stays_off(self):
+        ClientCredit.objects.create(owner=self.bob, date=OCT[0], amount=D('20'), remaining=D('20'))
+        self.act(self.two, 'update')
+        self.assertEqual(self.two.balance_due, D('280.00'))
+        self.client.post(reverse('payment_void', args=[self.two.payments.get().pk]), {'reason': 'For January'})
+        self.act(self.two, 'update')
+        self.two.refresh_from_db()
+        self.assertEqual(self.two.balance_due, D('300.00'))
+        # The draft can still be deleted.
+        self.act(self.two, 'delete')
+        self.assertFalse(Invoice.objects.filter(pk=self.two.pk).exists())
+
+    def test_a_charge_from_before_a_sale_stays_with_the_old_owner(self):
+        OwnershipShare.objects.create(horse=self.storm, owner=self.amy, share_percentage=100)
+        shared = self.charge(self.storm, self.amy, date(2026, 11, 3), '80.00', split_by_ownership=True)
+        self.act(self.one, 'update')
+        PlacementService.give_to_owner(self.storm, self.bob, date(2026, 12, 1))
+        self.assertEqual(checking.changes(self.one), [])
+        self.act(self.one, 'dates', start='2026-11-01', end='2026-11-29')
+        self.one.refresh_from_db()
+        self.assertEqual(self.one.subtotal, D('420.00'))  # 29 days, 50.00 and 80.00
+        self.one.release_extra_charges()
+        self.one.delete()
+        until = timezone.localdate()
+        self.assertNotIn(shared, [c['charge'] for c in InvoiceService.get_unbilled_charges(self.bob, until)])
+        self.assertIn(shared, [c['charge'] for c in InvoiceService.get_unbilled_charges(self.amy, until)])

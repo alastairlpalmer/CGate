@@ -335,11 +335,11 @@ class ChargePayer(models.Model):
 
     A charge that is split by ownership is billed by the horse's shares
     as they are when the invoice is made. So a charge that was not yet
-    invoiced when the owners changed went to the new owners. When the
-    owners change from a date (``PlacementService.change_owners``), each
-    such charge dated before it gets its payers here: the owners as they
-    were, with their shares. The invoice run bills it to them
-    (``InvoiceService.get_unbilled_charges``).
+    invoiced when the owners changed, or that a deleted draft freed after
+    it, went to the new owners. When the owners change from a date
+    (``PlacementService.change_owners``), each such charge dated before it
+    gets its payers here: the owners as they were, with their shares. The
+    invoice run bills it to them (``InvoiceService.get_unbilled_charges``).
 
     The same idea as ``core.PlacementPayer`` for livery. A charge with no
     rows here is billed as before.

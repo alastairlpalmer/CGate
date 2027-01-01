@@ -128,15 +128,18 @@ def use_on_drafts(owner) -> Decimal:
     return sum((use_on(draft, automatic=True) for draft in drafts.order_by('period_start', 'pk')), ZERO)
 
 
-def release_from(invoice) -> None:
+def release_from(invoice, *, stays=False) -> None:
     """Give an invoice's credit back: it is cancelled, or a draft that goes.
 
     A draft's uses are deleted, because the database keeps an invoice that
     has payments. On an issued invoice they are voided, for the record.
+
+    ``stays``: the draft is only made again. Credit that staff took off it
+    keeps its voided use, so ``use_on`` does not put it back.
     """
     uses = Payment.all_objects.filter(invoice=invoice, method=Payment.Method.CREDIT)
     if invoice.status == Invoice.Status.DRAFT:
-        for use in uses:
+        for use in uses.filter(voided_at__isnull=True) if stays else uses:
             use.delete()
         return
     for use in uses.filter(voided_at__isnull=True):

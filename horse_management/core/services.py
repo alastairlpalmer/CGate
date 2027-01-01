@@ -638,8 +638,8 @@ class PlacementService:
         * each stay before ``from_date`` keeps the owners who pay for it
           (``PlacementPayer``): the shares as they were, or the stay's own
           owner for a horse that had one owner;
-        * each charge dated before ``from_date`` that is not fully invoiced
-          keeps its payers too (``_keep_charge_payers``);
+        * each charge dated before ``from_date`` keeps its payers too
+          (``_keep_charge_payers``);
         * each stay from ``from_date`` is billed by the new shares, and
           belongs to the new primary owner.
 
@@ -776,17 +776,20 @@ class PlacementService:
         A charge that is split by ownership (most are) is billed by the
         horse's shares on the day the invoice is made. Without this, a
         farrier visit from before the sale went on the new owner's
-        invoice. Each such charge that is not fully invoiced gets its
-        payers (``billing.ChargePayer``): the shares as they were; or, for
-        a horse that had one owner, that owner; or the charge's own owner
-        when the horse had no shares. Those are who the invoice run billed
-        before the change. Returns how many charges were kept.
+        invoice. Each such charge gets its payers (``billing.ChargePayer``):
+        the shares as they were; or, for a horse that had one owner, that
+        owner; or the charge's own owner when the horse had no shares. Those
+        are who the invoice run billed before the change. Returns how many
+        charges were kept.
+
+        A charge that is on an invoice gets them too: a draft that is
+        updated or deleted, or an invoice that is cancelled, frees it again.
         """
         from billing.models import ChargePayer, ExtraCharge
 
         # all_objects: a charge in Recently Deleted can be restored.
         charges = ExtraCharge.all_objects.filter(
-            horse=horse, invoiced=False, split_by_ownership=True,
+            horse=horse, split_by_ownership=True,
             date__lt=from_date, payers__isnull=True,
         )
         rows = []
