@@ -6,7 +6,7 @@ section 9, chosen on 16 December 2026). All prices exclude VAT.
 """
 
 from datetime import date
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 
 # The app's three areas (the side bar of templates/base.html). The Home page
 # and the feature pages group the features by area, in the app's words, so
@@ -419,7 +419,7 @@ FEATURE_VISUALS = {
 # it (RACING_ENABLED, on by default, and the yard's own switch, which we set
 # up), so the site says it is for racing yards. The example tag is drawn by
 # the app's own tag code (marketing/demo.py, door_tag): Copper Comet as on
-# Home (PEDIGREE) and the racing example. Every name is invented.
+# Home and the racing example. Every name is invented.
 DOOR_TAG = {
     'title': 'Door tags in your owners\' colours',
     'lead': 'Print a name tag for each stable door. EquiTab fills it from the horse\'s record, in the racing colours '
@@ -484,23 +484,6 @@ MOBILE = {
     'caption': 'EquiTab on a phone, in an example yard. In the list of horses, Fern is opened. Record, then Request '
                'charge: Extra hay, £4.50, from the price list, is sent to the Office to approve. In the Office it '
                'is approved, and it goes on Olivia Reed\'s next invoice.',
-}
-
-# The pedigree on Home (_pedigree_build.html): an invented racehorse and
-# its family, with racing-style names, as the horse page shows a pedigree
-# (templates/pedigree/_tree.html). None is a real horse we know of.
-PEDIGREE = {
-    'horse': {'name': 'Copper Comet', 'sfx': 'IRE', 'meta': '2023 · Bay filly'},
-    'sire': {'name': 'Kilbrook Star', 'sfx': 'IRE', 'meta': '2014 · Bay', 'rel': 'Sire'},
-    'dam': {'name': 'Silver Lark', 'sfx': 'GB', 'meta': '2015 · Chestnut', 'rel': 'Dam'},
-    'grand': [
-        {'name': 'Northern Ember', 'sfx': 'GB', 'meta': '2006 · Bay', 'rel': 'Sire\'s sire'},
-        {'name': 'Hollow Bay', 'sfx': 'IRE', 'meta': '2008 · Brown', 'rel': 'Sire\'s dam'},
-        {'name': 'Harbour Light', 'sfx': 'FR', 'meta': '2005 · Grey', 'rel': 'Dam\'s sire'},
-        {'name': 'Wild Meadow', 'sfx': 'GB', 'meta': '2009 · Bay', 'rel': 'Dam\'s dam'},
-    ],
-    'owner': 'Helen Marsh',
-    'place': 'Barn A, box 4',
 }
 
 # The section under the hero (your request of 15 December 2026): the two
