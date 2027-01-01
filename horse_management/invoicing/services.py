@@ -930,19 +930,19 @@ class InvoiceService:
 
         owners_via_shares = Owner.objects.filter(
             ownership_shares__horse__in=horses_with_placements
-        ).distinct()
+        )
 
         # Owners named directly on an overlapping placement (covers single-owner
         # horses and both sides of an ownership change).
         owners_via_placements = Owner.objects.filter(
             placements__in=overlapping_placements
-        ).distinct()
+        )
 
         # Owners who pay for a stay from before a change of owners
         # (PlacementPayer): they may own no horse on the yard any more.
         owners_via_payers = Owner.objects.filter(
             placement_payers__placement__in=overlapping_placements
-        ).distinct()
+        )
 
         # Owners with direct (non-split) unbilled charges, plus split charges
         # on share-less horses (billed 100% to the charge owner — see
@@ -953,7 +953,7 @@ class InvoiceService:
             extra_charges__invoiced=False,
             extra_charges__date__lte=period_end,
             extra_charges__deleted_at__isnull=True,
-        ).distinct()
+        )
 
         # Co-owners of horses with unbilled split charges, regardless of
         # whether the horse has a placement in the period — a vet bill
@@ -964,7 +964,7 @@ class InvoiceService:
             ownership_shares__horse__extra_charges__split_by_ownership=True,
             ownership_shares__horse__extra_charges__date__lte=period_end,
             ownership_shares__horse__extra_charges__deleted_at__isnull=True,
-        ).distinct()
+        )
 
         # Owners who pay for a charge from before a change of owners
         # (billing.ChargePayer).
@@ -973,23 +973,19 @@ class InvoiceService:
             charge_payers__charge__split_by_ownership=True,
             charge_payers__charge__date__lte=period_end,
             charge_payers__charge__deleted_at__isnull=True,
-        ).distinct()
-
-        owners = (
-            owners_via_shares
-            | owners_via_placements
-            | owners_via_charges
-            | owners_via_split_charges
-        ).distinct()
-        # The two payer groups are added by id, not with "|": each "|"
-        # joins one more table to the same query, and the rows multiply.
-        kept = set(owners_via_payers.values_list('pk', flat=True))
-        kept |= set(owners_via_charge_payers.values_list('pk', flat=True))
-        if not kept:
-            return owners
-        return Owner.objects.filter(
-            models.Q(pk__in=owners.values('pk')) | models.Q(pk__in=kept)
         )
+
+        # Each group is a subquery of its own. Joined with "|", the groups
+        # share one query, and its rows multiply: each horse of an owner,
+        # by each of their stays, by each of their charges.
+        groups = (
+            owners_via_shares, owners_via_placements, owners_via_payers,
+            owners_via_charges, owners_via_split_charges, owners_via_charge_payers,
+        )
+        in_a_group = models.Q()
+        for group in groups:
+            in_a_group |= models.Q(pk__in=group.values('pk'))
+        return Owner.objects.filter(in_a_group)
 
     @classmethod
     def uncovered_periods(cls, owner, period_start, period_end, horse=None):
