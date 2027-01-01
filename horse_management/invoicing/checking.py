@@ -41,6 +41,8 @@ def why_not(invoice):
         return 'It is in Xero. Delete it in Xero first.'
     if invoice.payments.exclude(method=Payment.Method.CREDIT).exists():
         return 'It has a payment.'
+    if invoice.adjusted_on:
+        return f'{invoice.adjusted_on} bills livery that this draft missed.'
     return ''
 
 
@@ -95,7 +97,7 @@ def rebuild(invoice, start=None, end=None):
         raise RebuildRefused(f'{other.invoice_number} already covers part of these days.')
 
     # Its charges and its client credit are free again, then its lines go.
-    locked.release_extra_charges()
+    locked.release_extra_charges(stays=True)
     locked.line_items.all().delete()
     livery = _livery(locked, start, end)
     extras = _for(locked, InvoiceService.get_unbilled_charges(owner, end))

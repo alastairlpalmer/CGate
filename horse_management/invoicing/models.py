@@ -428,7 +428,7 @@ class Invoice(models.Model):
         if self.status == self.Status.DRAFT and not self.is_send_queued and self.total > 0 and self.balance_due <= 0:
             self.mark_as_paid()
 
-    def release_extra_charges(self):
+    def release_extra_charges(self, *, stays=False):
         """Un-invoice extra charges tied to this invoice so a replacement
         invoice can bill them again.
 
@@ -446,10 +446,10 @@ class Invoice(models.Model):
         Returns the number of charges released.
 
         Client credit on the invoice goes back to the client in the same
-        step (invoicing/credit.py).
+        step (invoicing/credit.py). ``stays``: this draft is only made again.
         """
         from .credit import release_from
-        release_from(self)
+        release_from(self, stays=stays)
 
         from billing.models import ExtraCharge
         from core.audit import request_user
@@ -466,6 +466,17 @@ class Invoice(models.Model):
             id__in=charge_ids, invoiced=True
         ).update(invoiced=False, invoice=None)
         return released
+
+    @property
+    def adjusted_on(self):
+        """The number of the live invoice that bills livery this one missed
+        (invoicing/adjustments.py), or ''. To bill these days again would
+        bill that livery two times."""
+        return (
+            InvoiceLineItem.objects.filter(charge__adjusts_invoice=self)
+            .exclude(invoice__status=self.Status.CANCELLED)
+            .values_list('invoice__invoice_number', flat=True).first()
+        ) or ''
 
     @property
     def deletion_blocker(self):
@@ -496,6 +507,12 @@ class Invoice(models.Model):
             return (
                 f"{self.invoice_number} has payments recorded against it. "
                 "Remove them first, or cancel the invoice instead."
+            )
+        adjusted_on = self.adjusted_on
+        if adjusted_on:
+            return (
+                f"{adjusted_on} bills livery that {self.invoice_number} missed. "
+                f"Delete or cancel {adjusted_on} first."
             )
         try:
             sync = self.xero_sync

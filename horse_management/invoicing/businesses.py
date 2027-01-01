@@ -87,7 +87,7 @@ def change_business(invoice, business, reload=True) -> None:
     if problem:
         raise BusinessChangeRefused(problem)
     if locked.status == Invoice.Status.DRAFT:
-        client_credit.release_from(locked)
+        client_credit.release_from(locked, stays=True)
         locked.business = business
         locked.invoice_number = _number_for(locked, business)
         locked.vat_rate = locked.issuing_business.vat_rate
