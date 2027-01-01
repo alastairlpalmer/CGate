@@ -48,15 +48,15 @@ def _yard_of_the_qr_code(request, rows):
     farrier who works in other yards. A session with no yard in it is from
     before yards could be chosen: organisation 1.
     """
-    from core.permissions import is_provider_only, remember_role
+    from core.auth_backends import is_qr_farrier
+    from core.permissions import remember_role
 
     yard = request.session.get(SESSION_KEY, DEFAULT_ORGANISATION_ID)
     row = next((row for row in rows if row.organisation_id == yard), None)
     if row is None:
         return []
     remember_role(request.user, row.role, yard)
-    with organisation_context(yard):
-        return [row] if is_provider_only(request.user) else []
+    return [row] if is_qr_farrier(request.user, yard) else []
 
 
 def organisation_id_for_request(request):

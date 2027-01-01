@@ -89,6 +89,7 @@
             <p class="text-sm font-medium text-charcoal">This person also works at another yard</p>
             <p class="text-xs text-sage">Their sign-in is their own, not this yard's. Here you can change their role in this yard{% if can_reset_mfa %}, excuse them from two-step sign-in for this yard{% endif %}, or remove them from this yard. Their name, email and password stay as they are.</p>
         </div>
+        {% include "settings/_invite_again.html" %}
         {% include "settings/_two_step_excuse.html" %}
     </div>
     {% else %}
@@ -184,21 +185,7 @@
                 {% endif %}
             </div>
             {% endif %}
-            {% if can_be_invited %}
-            <div class="settings-row">
-                <div class="min-w-0">
-                    <p class="settings-row-title">No password yet</p>
-                    <p class="settings-row-meta">{% if object.last_login %}This user has no password, so they cannot sign in.{% else %}This user has not accepted their invitation.{% endif %} Send a new invitation if the link has expired or the email was lost. Links sent before stop working.</p>
-                </div>
-                <div class="settings-actions">
-                    <form method="post">
-                        {% csrf_token %}
-                        <input type="hidden" name="resend_invite" value="1">
-                        <button type="submit" class="btn-primary btn-sm">Send Invitation Again</button>
-                    </form>
-                </div>
-            </div>
-            {% endif %}
+            {% include "settings/_invite_again.html" %}
             <div class="settings-row">
                 <div class="min-w-0">
                     <p class="settings-row-title">{% if locked_out %}Locked out{% else %}Not locked out{% endif %}</p>

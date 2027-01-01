@@ -48,6 +48,28 @@ class FarrierQRYardTests(TestCase):
             session[SESSION_KEY] = yard_id
         session.save()
 
+    def test_a_farrier_of_the_second_yard_only_stays_signed_in(self):
+        with organisation_context(self.yard_b):
+            kim = make_user_with_access(username='kim', farrier_portal='full')
+            provider = ServiceProvider.objects.create(
+                name='Kim Shoe', provider_type=ServiceProvider.ProviderType.FARRIER, user=kim)
+            who_url = reverse('farrier:who_token', args=[farrier.qr_token()])
+        self.client.post(who_url, {'provider': provider.pk})
+        self.assertEqual(self.client.get(TODAY_URL).status_code, 200)
+        self.assertRedirects(self.client.get(self.horse_url), TODAY_URL, fetch_redirect_response=False)
+        self.assertEqual(self.client.get(TODAY_URL).status_code, 200)
+
+    def test_the_session_ends_when_the_yard_of_the_code_switches_the_farrier_off(self):
+        # Sam is a farrier in both yards, and signed in from the code of yard A.
+        with organisation_context(self.yard_b):
+            set_role(self.sam, Role.objects.create(name='Farrier B', access={'farrier_portal': 'full'}))
+            ServiceProvider.objects.create(
+                name='Sam Shoe', provider_type=ServiceProvider.ProviderType.FARRIER, user=self.sam)
+        self.pick_name()
+        ServiceProvider.objects.filter(pk=self.provider.pk).update(is_active=False)
+        self.client.get(TODAY_URL)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
     def test_a_door_tag_of_another_yard_shows_the_visitor_page(self):
         self.pick_name()
         response = self.client.get(self.scan_url)

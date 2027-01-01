@@ -78,6 +78,17 @@ def signed_in_by_farrier_qr(request) -> bool:
     return session is not None and session.get(BACKEND_SESSION_KEY) == FARRIER_QR_BACKEND
 
 
+def is_qr_farrier(user, organisation_id) -> bool:
+    """True when ``user`` is in that yard a farrier-only login with a
+    linked, active provider: the only login that a QR code signs in."""
+    from billing.models import ServiceProvider
+    from core.permissions import is_provider_only
+    from organisations.context import organisation_context
+
+    with organisation_context(organisation_id):
+        return is_provider_only(user) and ServiceProvider.objects.filter(user=user, is_active=True).exists()
+
+
 class FarrierQRBackend(BaseBackend):
     """The backend named on a session that signed in from the yard's QR
     code by picking a farrier's name (health/farrier_views.who).
@@ -98,12 +109,12 @@ class FarrierQRBackend(BaseBackend):
         return None
 
     def get_user(self, user_id):
-        from billing.models import ServiceProvider
-        from core.permissions import is_provider_only
+        # Django loads the user before the yard of the request is known. So
+        # this asks for a yard where they are such a farrier, and the
+        # middleware then checks the yard of the QR code itself.
+        from organisations.middleware import yards_of
 
         user = get_user_model()._default_manager.filter(pk=user_id, is_active=True).first()
-        if user is None or not is_provider_only(user):
-            return None
-        if not ServiceProvider.objects.filter(user=user, is_active=True).exists():
+        if user is None or not any(is_qr_farrier(user, yard) for yard in yards_of(user)):
             return None
         return user

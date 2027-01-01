@@ -2475,6 +2475,11 @@ class UserCreateForm(UserAccountForm):
         self.existing_user = person
         return email
 
+    def clean_mobile(self):
+        if self.existing_user is not None:
+            return ''  # their number stays theirs, as their name does (save)
+        return super().clean_mobile()
+
     def clean(self):
         cleaned = super().clean()
         if self.existing_user is not None:
@@ -2819,9 +2824,11 @@ class ProfileDetailsForm(forms.Form):
     def clean_email(self):
         from django.contrib.auth import get_user_model
         email = self.cleaned_data['email'].strip()
+        # The username too, as in Settings, Users: whoever has it is the
+        # person that this address signs in (core/sign_in_name.py).
         taken = (
             get_user_model().objects
-            .filter(email__iexact=email)
+            .filter(Q(email__iexact=email) | Q(username__iexact=email))
             .exclude(pk=self.user.pk)
             .exists()
         )

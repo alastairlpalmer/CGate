@@ -28,9 +28,17 @@ def give_the_phone_a_long_sign_in(sender, request, user, **kwargs):
     """
     from core.middleware import SESSION_ABSOLUTE_AGE_KEY
 
+    from organisations.context import organisation_context
+    from organisations.middleware import yards_of
+
     from .access import is_vet_only
 
     if request is None or not hasattr(request, 'session'):
         return
-    if is_vet_only(user):
+    # A sign-in page has no yard. The next page opens the first of the
+    # person's yards, so their role there decides.
+    yards = yards_of(user)
+    with organisation_context(yards[0] if yards else None):
+        vet_only = is_vet_only(user)
+    if vet_only:
         request.session[SESSION_ABSOLUTE_AGE_KEY] = settings.CVET_SESSION_ABSOLUTE_AGE

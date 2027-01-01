@@ -3,6 +3,7 @@
 from io import StringIO
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.core.management import call_command
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
@@ -322,6 +323,46 @@ class AddExistingPersonTests(YardTestCase):
         self.ann.refresh_from_db()
         self.assertTrue(self.ann.check_password('pw'))
         self.assertFalse(Membership.objects.filter(user=self.ann, organisation=self.yard_b).exists())
+
+
+    def test_their_own_mobile_number_does_not_stop_it(self):
+        from core.models import UserProfile
+
+        profile = UserProfile.get_for(self.ann)
+        profile.sign_in_phone = '+447700900123'
+        profile.save()
+        response = self.post(mobile='07700 900123')
+        self.assertRedirects(response, reverse('app_settings'), fetch_redirect_response=False)
+        self.assertEqual(role_in_yard(self.ann, self.yard_b.pk), self.groom)
+        profile.refresh_from_db()
+        self.assertEqual(profile.sign_in_phone, '+447700900123')
+
+    def test_a_person_with_a_sign_in_gets_no_invitation(self):
+        self.post()
+        self.assertEqual(mail.outbox, [])
+        page = self.client.get(reverse('user_update', args=[self.ann.pk]))
+        self.assertNotContains(page, 'Send Invitation Again')
+        self.client.post(reverse('user_update', args=[self.ann.pk]), {'resend_invite': '1'})
+        self.assertEqual(mail.outbox, [])
+        self.ann.refresh_from_db()
+        self.assertTrue(self.ann.check_password('pw'))
+
+    def test_a_person_who_has_not_accepted_yet_gets_an_invitation(self):
+        # Yard A invited Ann. Her link can be old, and she has no password.
+        self.ann.set_unusable_password()
+        self.ann.save()
+        self.post()
+        self.assertEqual([m.to for m in mail.outbox], [['ann@example.com']])
+        self.assertIn('/invite/', mail.outbox[0].body)
+
+        # Each of her yards can send it again.
+        url = reverse('user_update', args=[self.ann.pk])
+        for boss in (self.boss_b, make_admin('boss-a')):
+            self.client.force_login(boss)
+            mail.outbox.clear()
+            self.assertContains(self.client.get(url), 'Send Invitation Again')
+            self.client.post(url, {'resend_invite': '1'})
+            self.assertEqual([m.to for m in mail.outbox], [['ann@example.com']])
 
 
 class DeployCommandTests(YardTestCase):
