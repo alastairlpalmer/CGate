@@ -4,7 +4,6 @@ owner, yard news for every owner, one quick message about several horses,
 and the Contact part's preferences and notes (docs/OWNER_UPDATES.md)."""
 
 from datetime import timedelta
-from decimal import Decimal
 
 from django.core import mail
 from django.db import IntegrityError, transaction
@@ -19,7 +18,7 @@ from owner_updates import sending
 from owner_updates.models import OwnerLink, OwnerUpdate
 from owner_updates.privacy import export_rows, forget
 
-from .test_owner_updates import END, ON, TODAY, Yard, jpeg, m4a
+from .test_owner_updates import ON, TODAY, Yard, jpeg, m4a
 
 
 def pane(client, owner):

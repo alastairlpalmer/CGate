@@ -48,9 +48,9 @@ class Base(TestCase):
 class KindTests(Base):
     def test_a_condition_has_a_kind_and_a_body_part(self):
         old = MedicalCondition.objects.create(horse=self.kestrel, name='Sweet itch')
-        self.assertEqual((old.kind, old.body_part, old.kind_label, old.is_injury), ('other', '', 'Condition', False))
+        self.assertEqual((old.kind, old.body_part, old.kind_label), ('other', '', 'Condition'))
         new = MedicalCondition.objects.create(horse=self.kestrel, name='Cut', kind='injury', body_part='off_hind')
-        self.assertEqual((new.kind_label, new.get_body_part_display(), new.is_injury), ('Injury', 'Off hind', True))
+        self.assertEqual((new.kind_label, new.get_body_part_display()), ('Injury', 'Off hind'))
 
     def test_the_condition_form_takes_them(self):
         response = self.client.post(reverse('condition_create'), {

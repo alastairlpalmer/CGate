@@ -4,7 +4,7 @@ Invoice calculation and generation services.
 Supports fractional ownership: charges are split by OwnershipShare percentages.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import models, transaction
@@ -1104,7 +1104,6 @@ class InvoiceService:
                 owner, resolved['period_start'], resolved['period_end']
             )
         preview.update(resolved)
-        preview['requested_start'] = period_start
         preview['start_moved'] = (
             resolved['period_start'] is not None
             and resolved['period_start'] != period_start

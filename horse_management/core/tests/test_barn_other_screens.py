@@ -65,7 +65,7 @@ class BoardTests(OtherScreensTestCase):
         self.horse_in(self.barn, 'C')
         tile = next(
             t for t in board.sites_overview(site='Manor Farm')[0]['tiles'] if t['is_barn'])
-        self.assertEqual((tile['in_stables'], tile['no_stable'], tile['count']), (2, 1, 3))
+        self.assertEqual((tile['in_stables'], tile['count']), (2, 3))
 
     def test_a_barn_with_nobody_in_a_stable_reads_as_before(self):
         self.horse_in(self.barn)

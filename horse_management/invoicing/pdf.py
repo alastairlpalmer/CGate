@@ -12,8 +12,6 @@ from xml.sax.saxutils import escape as _xml_escape
 from django.template.loader import render_to_string
 from django.utils import timezone
 
-from core.models import BusinessSettings
-
 from .utils import group_line_items_by_horse
 from core.templatetags.ui_extras import gbp
 

@@ -230,7 +230,7 @@ class YardRecordsTests(BillingCase):
         cost = YardCost.objects.get()
         self.assertEqual((cost.category, cost.supplier, cost.amount, cost.vat_amount),
                          ('professional', 'Hill Vets', Decimal('54.17'), Decimal('10.83')))
-        self.assertEqual(cost.total_with_vat, Decimal('65.00'))
+        self.assertEqual(cost.amount + cost.vat_amount, Decimal('65.00'))
         self.assertIn('CV-0001', cost.description)
         self.assertEqual(Bill.objects.get().yard_cost, cost)
 
@@ -329,7 +329,8 @@ class MonthlyBillTests(BillingCase):
             [(first - timedelta(days=20), 'Bramble', 'Flu/Tet booster'), (first - timedelta(days=3), 'Clover', 'Sedation')],
         )
         # One cost and one email for the month, not one for each visit.
-        self.assertEqual(YardCost.objects.get().total_with_vat, Decimal('92.50'))
+        cost = YardCost.objects.get()
+        self.assertEqual(cost.amount + cost.vat_amount, Decimal('92.50'))
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('visits from', mail.outbox[0].alternatives[0][0])
 
@@ -398,7 +399,8 @@ class YardMarginTests(BillingCase):
         self.assertEqual(ExtraCharge.objects.get().amount, Decimal('71.50'))
         # The vet's bill and the yard's cost are what the vet charged.
         self.assertEqual(Bill.objects.get().total_inc_vat, Decimal('65.00'))
-        self.assertEqual(YardCost.objects.get().total_with_vat, Decimal('65.00'))
+        cost = YardCost.objects.get()
+        self.assertEqual(cost.amount + cost.vat_amount, Decimal('65.00'))
 
     def test_a_later_sync_from_cvet_does_not_undo_the_managers_change(self):
         visit_id = self.visit((self.horse, [line()], {}))

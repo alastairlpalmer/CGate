@@ -40,8 +40,8 @@ class CreditNoteTests(TestCase):
         self.assertEqual(credit.notes, 'Horse away 5 days')
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.balance_due, Decimal('250.00'))
-        self.assertEqual(self.invoice.amount_credited, Decimal('50.00'))
-        self.assertEqual(self.invoice.amount_received, Decimal('0.00'))
+        self.assertEqual(credit.amount, Decimal('50.00'))
+        self.assertEqual(self.invoice.amount_paid, Decimal('50.00'))
 
     def test_numbers_run_in_sequence(self):
         self._issue('10')

@@ -2,7 +2,7 @@
 the list's season summary and Active filter, and the operable cards on
 the mare's page."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.test import TestCase
 from django.urls import reverse

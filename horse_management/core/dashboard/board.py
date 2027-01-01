@@ -80,7 +80,6 @@ def sites_overview(*, site='', today=None, flagged=frozenset()):
             'is_barn': loc.is_barn,
             # A barn's tile says how its horses are housed.
             'in_stables': in_stables.get(loc.pk, 0),
-            'no_stable': max(loc.horse_count - in_stables.get(loc.pk, 0), 0),
             'rest_days': rest_days,
             'rest_since': period.start_date if rest_days is not None else None,
             # When the land use it has now began, whatever it is.

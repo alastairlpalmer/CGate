@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from invoicing.utils import _parse_address_lines, sales_account_code
 
-from .client import XeroClient, XeroAPIError, XeroTokenExpiredError
+from .client import XeroClient, XeroAPIError
 from .models import XeroConnection, XeroContactMapping, XeroInvoiceSync
 
 logger = logging.getLogger(__name__)

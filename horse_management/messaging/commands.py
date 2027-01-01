@@ -30,7 +30,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.models import Horse, Location
+from core.models import Horse
 from core.permissions import LEVEL_FULL, LEVEL_VIEW, has_feature_access
 
 from . import feed

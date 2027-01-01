@@ -479,10 +479,6 @@ class YardCost(SoftDeleteModel):
     def __str__(self):
         return f"{self.get_category_display()} - {self.description}: £{self.amount} ({self.date})"
 
-    @property
-    def total_with_vat(self):
-        return self.amount + self.vat_amount
-
 
 class ChargeRequest(models.Model):
     """A charge that waits for a person with Full on Charges to approve it.

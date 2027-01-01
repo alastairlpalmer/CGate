@@ -4,13 +4,12 @@ Races), the edit pop-up, each owner's updates in their panel and
 page (a note to them, draft now, send theirs), and each owner's page from
 a link (docs/OWNER_UPDATES.md)."""
 
-from datetime import timedelta
 from functools import wraps
 from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.contrib import messages
-from django.db.models import Max, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,13 +17,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from core.models import Horse, HorsePhoto, Owner, OwnershipShare, Placement, PRIMARY_SHARE_ORDER
+from core.models import Horse, HorsePhoto, Owner, OwnershipShare, Placement
 from core.permissions import LEVEL_FULL, LEVEL_VIEW, feature_required, has_feature_access
 from core.views._next import safe_next
 from core.views._popup import is_popup_request, popup_saved_response
 
 from . import sending, workspace
-from .attention import stale_horses
 from .drafting import draft_for_race, draft_weekly, horses_on_the_yard
 from .forms import OwnerUpdateForm, QuickUpdateForm, RaceEntryForm
 from .models import OwnerLink, OwnerUpdate, RaceEntry

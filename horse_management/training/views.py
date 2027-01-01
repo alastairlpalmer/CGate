@@ -846,7 +846,6 @@ def training_board(request, day=None):
                                   members=lot_members.get(lot_day.lot_id, [])) if can_change else []
         )
         lot_day.can_mark_done = lot_day.is_open and day <= today
-        lot_day.other_days = [other for other in lot_days if other.pk != lot_day.pk and other.is_open]
         # Board redesign: "2 of 7 done" while the lot is open (B3), and the
         # lot as text to send (D2). The text is the lot as this page shows it.
         lot_day.done_rows = sum(1 for r in lot_day.rows if r.status == Activity.Status.DONE)
@@ -886,7 +885,6 @@ def training_board(request, day=None):
         'day': day,
         'today': today,
         'is_today': day == today,
-        'is_future': day > today,
         'previous_day': day - timedelta(days=1),
         'next_day': day + timedelta(days=1),
         'lot_days': lot_days,
@@ -896,7 +894,6 @@ def training_board(request, day=None):
         'not_on_board': board.not_on_board_summary(day) if lot_days else [],
         'last_not_confirmed': last_not_confirmed if last_not_confirmed != day else None,
         'sources': [(v, dict(TrainingSettings.BoardSource.choices)[v]) for v in TrainingSettings.OFFERED_SOURCES],
-        'default_source': settings_row.board_source,
         'last_board': last_board,
         'reasons': Activity.Reason.choices,
         'riders': Rider.objects.active(),

@@ -855,10 +855,6 @@ class MedicalCondition(AddedBy):
         return 'Condition' if self.kind == self.Kind.OTHER else self.get_kind_display()
 
     @property
-    def is_injury(self):
-        return self.kind == self.Kind.INJURY
-
-    @property
     def start_date(self):
         """Day 0 for the photos: the date of the injury, else the date the
         record was made."""

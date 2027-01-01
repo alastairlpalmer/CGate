@@ -104,7 +104,7 @@ class NotConfirmedTests(Base):
         board.mark_lot_done(lot_day, user=self.user, today=self.today)
         self.assertIsNone(board.last_not_confirmed_before(self.today))
         overview = self.client.get(reverse('training_home')).context['attention']
-        self.assertEqual(overview['unconfirmed_lots'], 0)
+        self.assertNotIn('unconfirmed', [group.kind for group in overview['groups']])
 
 
 class CopyTests(Base):

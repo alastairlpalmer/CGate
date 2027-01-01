@@ -329,20 +329,6 @@ class Invoice(models.Model):
         )
 
     @property
-    def amount_credited(self):
-        """The part of amount_paid that came from credit notes, not money."""
-        return (
-            self.payments.filter(method=Payment.Method.CREDIT_NOTE)
-            .aggregate(total=models.Sum('amount'))['total']
-            or Decimal('0.00')
-        )
-
-    @property
-    def amount_received(self):
-        """Money actually received (payments without the credit notes)."""
-        return self.amount_paid - self.amount_credited
-
-    @property
     def payments_breakdown(self):
         """Each payment and credit note, oldest first, as the owner sees them.
 
