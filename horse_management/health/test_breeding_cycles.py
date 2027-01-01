@@ -364,7 +364,8 @@ class SeasonResultsTests(TestCase):
         add_covering(dot, date=base + timedelta(days=30))
         record_scan(dot, scan_type='14_day', scan_date=base + timedelta(days=44), result='in_foal')
         # This year: one open record, must not leak into last season.
-        BreedingRecord.objects.create(mare=mares[0], stallion_name='Hip Hop', date_covered=self.today - timedelta(days=3))
+        BreedingRecord.objects.create(mare=mares[0], stallion_name='Hip Hop',
+                                      date_covered=max(self.today - timedelta(days=3), date(self.today.year, 1, 1)))
 
     def test_results_page_figures(self):
         response = self.client.get(reverse('breeding_results'), {'season': self.year})

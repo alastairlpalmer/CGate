@@ -185,7 +185,7 @@ class OwnerPaneHorseRowsTests(OwnerPaneFixture):
             OwnershipShare.objects.create(horse=horse, owner=self.owner, share_percentage=Decimal('100'))
 
     def test_a_row_has_the_columns(self):
-        self.horse.date_of_birth = self.today.replace(year=self.today.year - 8) - timedelta(days=1)
+        self.horse.date_of_birth = self.today.replace(year=self.today.year - 8, month=1, day=1)
         self.horse.save()
         body = self.pane()
         self.assertIn('data-horse-name="antoinette"', body)

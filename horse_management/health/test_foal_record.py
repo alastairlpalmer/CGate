@@ -2,6 +2,7 @@
 dated notes and weaning (with optional move and re-rate)."""
 
 from datetime import timedelta
+from unittest import mock
 
 from django.test import TestCase
 from django.urls import reverse
@@ -45,15 +46,23 @@ class FoalRecordTestCase(TestCase):
     # ── Age helpers ──
 
     def test_age_labels(self):
+        # A day in the middle of the year: every horse is a year older from
+        # 1 January, and the labels then say so.
+        today = self.today.replace(month=9, day=1)
+        self.foal.date_of_birth = self.record.foal_dob = today - timedelta(days=12)
+        with mock.patch('django.utils.timezone.localdate', return_value=today):
+            self._check_age_labels(today)
+
+    def _check_age_labels(self, today):
         self.assertEqual(self.foal.days_old, 12)
         self.assertEqual(self.foal.age_label, '12 days old')
         self.assertTrue(self.foal.is_youngster)
         self.assertEqual(self.record.foal_age_label, '12 days old')
-        self.foal.date_of_birth = self.today - timedelta(days=30)
+        self.foal.date_of_birth = today - timedelta(days=30)
         self.assertEqual(self.foal.age_label, '4 weeks old')
-        self.foal.date_of_birth = self.today - timedelta(days=200)
+        self.foal.date_of_birth = today - timedelta(days=200)
         self.assertEqual(self.foal.age_label, '6 months old')
-        self.foal.date_of_birth = self.today - timedelta(days=800)
+        self.foal.date_of_birth = today - timedelta(days=800)
         self.assertEqual(self.foal.age_label, '2yo')
         self.assertFalse(self.foal.is_youngster)
         self.foal.date_of_birth = None
