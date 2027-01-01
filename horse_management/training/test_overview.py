@@ -196,7 +196,7 @@ class AttentionTests(Base):
         board.start_board(yesterday, user=self.user, source='lots')
         data = self.page().context['attention']
         self.assertEqual(data['groups'][0].kind, 'unconfirmed')
-        self.assertEqual(data['unconfirmed_lots'], 1)
+        self.assertEqual(len(data['groups'][0].entries), 1)
 
     def test_an_old_day_that_is_not_confirmed_shows_as_the_board_shows_it(self):
         self.horses(['Ballybrook'])

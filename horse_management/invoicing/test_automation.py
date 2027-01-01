@@ -2,7 +2,7 @@
 payment sync, and the bulk push-to-Xero action."""
 
 from contextlib import nullcontext
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 from unittest.mock import MagicMock, patch

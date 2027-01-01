@@ -13,7 +13,6 @@ from decimal import Decimal
 
 from django.core import mail
 from django.test import TestCase
-from django.urls import reverse
 from django.utils import timezone
 
 from core.dashboard import attention

@@ -16,8 +16,6 @@ from django.db.models import Q
 
 from .models import BreedingRecord
 
-EHV_MONTHS = (5, 7, 9)
-
 
 def seasons_with_foalings():
     """Foaling years that have at least one record due or born, newest first."""

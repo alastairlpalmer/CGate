@@ -20,7 +20,7 @@ from core.permissions import (
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Case, F, IntegerField, Q, Value, When
+from django.db.models import Case, F, IntegerField, Value, When
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -30,7 +30,7 @@ from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.dateformat import format as date_format
 from django.views.decorators.http import require_POST
-from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from django.views.generic import CreateView, ListView, UpdateView
 
 from billing import charge_requests
 from billing.forms import BulkChargeForm
@@ -428,15 +428,6 @@ BULK_FORM_MAP = {
     'move': BulkMoveForm,
     'restore': BulkRestoreForm,
     'charge': BulkChargeForm,
-}
-
-BULK_MODEL_MAP = {
-    'vaccination': Vaccination,
-    'farrier': FarrierVisit,
-    'worming': WormingTreatment,
-    'egg_count': WormEggCount,
-    'vet_visit': VetVisit,
-    'condition': MedicalCondition,
 }
 
 BULK_LABELS = {

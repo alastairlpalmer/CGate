@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin
-from health.models import BreedingRecord, Covering, PregnancyScan
+from health.models import BreedingRecord, Covering
 from health.services import (add_covering, record_foaling, record_scan,
                              record_weaning, update_foal_details)
 

@@ -13,7 +13,7 @@ from django.utils import timezone
 from simple_history.utils import bulk_update_with_history
 
 from . import charges
-from .models import Activity, HorseTraining, Lot, LotMember
+from .models import Activity, HorseTraining, LotMember
 
 CHANGED_FIELDS = ['status', 'reason', 'lot_action', 'updated_by', 'updated_at']
 

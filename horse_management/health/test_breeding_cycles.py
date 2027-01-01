@@ -13,7 +13,7 @@ from django.utils import timezone
 from core.dashboard import attention
 from core.models import Horse, Location, Owner, OwnershipShare, Placement, RateType
 from core.roles_testutils import make_admin
-from health.models import BreedingRecord, Covering, PregnancyScan, VetVisit
+from health.models import BreedingRecord, Covering, VetVisit
 from health.services import add_covering, record_foaling, record_scan
 from notifications.tasks import send_breeding_reminders
 

@@ -4,7 +4,6 @@ Email sending functions for notifications.
 
 import logging
 
-from django.conf import settings
 from django.template.loader import render_to_string
 from django.utils import timezone
 

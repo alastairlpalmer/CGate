@@ -235,7 +235,6 @@ def needs_attention(today, *, statuses, history, lot=None, rest=None):
         'groups': groups,
         'total': total,
         'grouped': total > ATTENTION_ROWS,
-        'unconfirmed_lots': len(unconfirmed.entries),
     }
 
 
