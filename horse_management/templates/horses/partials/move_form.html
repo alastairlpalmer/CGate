@@ -60,7 +60,7 @@ owner, rate and expected departure sit behind "More options".
             {# Always in the DOM so the value submits; only shown when picking. Visible without JS. #}
             <div x-show="pickDate" x-cloak class="mt-2">
                 <label for="id_move_date" class="sr-only">Move date</label>
-                <input type="date" name="move_date" id="id_move_date" required x-ref="moveDate"
+                <input type="date" name="move_date" id="id_move_date" required x-ref="moveDate" max="{{ today|date:'Y-m-d' }}"
                        class="form-input !mt-0" value="{{ form.move_date.value|date:'Y-m-d'|default:form.move_date.value|default_if_none:'' }}">
             </div>
             {% if form.move_date.errors %}

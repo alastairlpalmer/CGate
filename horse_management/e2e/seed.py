@@ -22,6 +22,7 @@ that one test does not change what another test counts:
 | the first mare | record_tiles (it reads the tiles and records nothing) |
 | the first horse with a place on the yard | phone_screens (it reads the screens and records nothing) |
 | none | push_settings (it changes only the notification choices and devices of the administrator) |
+| none | arrival_dates (it adds two horses of Alice Anderson in Ridge Field) |
 | none | month_end (it adds an owner with two invoices) |
 | none | training_day (it adds two lots, each with 16 horses, to the board of today) |
 | none | bulk_invoices (it adds four owners, each with a horse, and makes drafts for them) |
