@@ -59,6 +59,7 @@ the app gave no answer of 500.
 | `horse_popup` | A horse's record in the pop-up over the Locations page: the title, the foot, the address does not change, the arrows and the → key through three horses, Close, an action in the same sheet, Back on a phone. It puts three horses in a field of its own on the map. | 45 |
 | `invoice_livery_banner` | The invoice list's Livery check warning and the count on its button, which load after the list. | 4 |
 | `departure` | A departure from the page of a horse: the form does not cover the name, the stay or the pedigree, and the horse goes off the Needs action list at once. | 20 |
+| `arrival_dates` | A new arrival with a leaving date before the arrival: the reason is in view at the top and beside the box, "Tomorrow" is off for the arrival, and the corrected form saves. It adds two horses. | 16 |
 | `bulk_owner` | Change Owner in the bar for ticked horses: a horse with two owners is not ticked, a refusal keeps the ticks and the new owner, and the ticked horses have the new owner after the save. | 10 |
 | `month_end` | The question before many invoices are sent or marked paid, a payment that is made void, the statement of an owner. | 16 |
 | `bulk_invoices` | Bulk invoices: the list and its ticks, other dates for one client, "Already billed until", the drafts, and the check of each draft up to the button that sends the checked ones. | 22 |

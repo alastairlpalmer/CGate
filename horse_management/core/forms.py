@@ -9,6 +9,7 @@ from django import forms
 from django.conf import settings
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.validators import FileExtensionValidator
 from django.db.models import Q
@@ -1128,6 +1129,21 @@ class HorseIdentifierForm(forms.ModelForm):
         return ident
 
 
+def check_expected_departure(form, cleaned, start_field, event):
+    """A horse cannot be expected to leave before the stay begins.
+
+    Without this check a wrong year was saved. The horse was then
+    "overdue" on the list of what needs doing, and "Yes, it left" could
+    not close the stay on a day before it began. ``event`` names the day
+    in ``start_field`` ("the arrival", "the move")."""
+    start = cleaned.get(start_field)
+    leaves = cleaned.get('expected_departure')
+    if start and leaves and leaves < start:
+        form.add_error('expected_departure', (
+            f"This date is before {event}. Choose {date_format(start, 'j F Y')} or later, or leave it empty."
+        ))
+
+
 class PlacementForm(forms.ModelForm):
     class Meta:
         model = Placement
@@ -1173,6 +1189,10 @@ class PlacementForm(forms.ModelForm):
         end_date = cleaned_data.get('end_date')
         if start_date and end_date and end_date < start_date:
             raise forms.ValidationError("End date cannot be before start date.")
+        # Only when one of the two dates changed: an old stay that has such
+        # a date can still get a new note or a corrected rate.
+        if {'start_date', 'expected_departure'} & set(self.changed_data):
+            check_expected_departure(self, cleaned_data, 'start_date', 'the start of the stay')
         return cleaned_data
 
     # Note: no validate_unique override. Django's ModelForm._post_clean
@@ -1442,6 +1462,11 @@ class MoveHorseForm(NewOwnerMixin, StablePickerMixin, forms.Form):
         widget=forms.Textarea(attrs={'class': 'form-textarea', 'rows': 2})
     )
 
+    def clean(self):
+        cleaned = super().clean()
+        check_expected_departure(self, cleaned, 'move_date', 'the move')
+        return cleaned
+
 
 def move_destinations(exclude_pk=None):
     """Where a group can move to: ``(choices, room)``.
@@ -1643,6 +1668,8 @@ class ArrivalForm(NewOwnerMixin, forms.Form):
                 self.add_error('owner', f'Choose the owner of {names}. A horse with no location needs an owner.')
             if not cleaned.get('rate_type') and 'rate_type' not in self.errors:
                 self.add_error('rate_type', f'Choose the rate for {names}. A horse with no location needs a rate.')
+            # Horses that move keep their own date, so the box is not for them.
+            check_expected_departure(self, cleaned, 'arrival_date', 'the arrival')
         if cleaned.get('stable') is not None and len(horses) > 1:
             self.add_error('stable', (
                 'A stable is for one horse at a time. Leave it empty, '
@@ -1703,6 +1730,11 @@ class SingleArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
 
     def clean_arrival_date(self):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
+
+    def clean(self):
+        cleaned = super().clean()
+        check_expected_departure(self, cleaned, 'arrival_date', 'the arrival')
+        return cleaned
 
 
 class NewArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
@@ -1787,9 +1819,25 @@ class NewArrivalForm(NewOwnerMixin, StablePickerMixin, forms.Form):
         self.fields['location'].choices = get_grouped_location_choices()
         self.init_stable_picker()
         self.fields['rate_type'].queryset = RateType.objects.filter(is_active=True)
+        # No day after today: the save refuses it. The date box then does
+        # not offer it, and its "Tomorrow" button is off.
+        today = timezone.localdate().isoformat()
+        for name in ('arrival_date', 'date_of_birth'):
+            self.fields[name].widget.attrs['max'] = today
 
     def clean_arrival_date(self):
         return _arrival_not_in_the_future(self.cleaned_data.get('arrival_date'))
+
+    def clean_date_of_birth(self):
+        born = self.cleaned_data.get('date_of_birth')
+        if born and born > timezone.localdate():
+            raise forms.ValidationError("The foaling date can't be in the future.")
+        return born
+
+    def clean(self):
+        cleaned = super().clean()
+        check_expected_departure(self, cleaned, 'arrival_date', 'the arrival')
+        return cleaned
 
 
 class CoOwnerForm(NewOwnerMixin, forms.Form):

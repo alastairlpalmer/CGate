@@ -17,12 +17,24 @@
         <form method="post" class="divide-y divide-light-sage">
             {% csrf_token %}
 
-            {% if form.non_field_errors %}
-            <div class="p-4 pb-0">
-                <div class="p-3 bg-error-red-50 border border-error-red/20 rounded text-sm text-error-red">
-                    {% for error in form.non_field_errors %}
-                    <p>{{ error }}</p>
-                    {% endfor %}
+            {% comment %}The save button is at the foot of the screen and the page
+            opens again at the top, so each error is named here as well as beside
+            its box. Before, a person on a phone saw the same form and no reason.{% endcomment %}
+            {% if form.errors or co_owners.total_error_count %}
+            <div class="p-4">
+                <div class="alert-error" role="alert" data-testid="new-arrival-errors">
+                    <div>
+                        <p class="font-medium">The arrival wasn't saved:</p>
+                        {% for error in form.non_field_errors %}
+                        <p class="mt-1">{{ error }}</p>
+                        {% endfor %}
+                        {% for field in form %}{% if field.errors %}
+                        <p class="mt-1">{{ field.label }}: {{ field.errors.0 }}</p>
+                        {% endif %}{% endfor %}
+                        {% if co_owners.total_error_count %}
+                        <p class="mt-1">Other owners: correct the owners and the shares.</p>
+                        {% endif %}
+                    </div>
                 </div>
             </div>
             {% endif %}
@@ -37,6 +49,7 @@
                     <div class="sm:col-span-2">
                         <label for="id_microchip" class="block text-sm font-medium text-charcoal">Microchip</label>
                         {{ form.microchip }}
+                        {% if form.microchip.errors %}<p id="{{ form.microchip.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.microchip.errors.0 }}</p>{% endif %}
                         <p class="mt-1 text-xs text-sage">Scan or type it first. If the horse was here before, its old record shows here.</p>
                     </div>
                     <div class="sm:col-span-2">
@@ -50,22 +63,27 @@
                     <div>
                         <label for="id_sex" class="block text-sm font-medium text-charcoal">Sex</label>
                         {{ form.sex }}
+                        {% if form.sex.errors %}<p id="{{ form.sex.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.sex.errors.0 }}</p>{% endif %}
                     </div>
                     <div>
                         <label for="id_color" class="block text-sm font-medium text-charcoal">Colour</label>
                         {{ form.color }}
+                        {% if form.color.errors %}<p id="{{ form.color.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.color.errors.0 }}</p>{% endif %}
                     </div>
                     <div>
                         <label for="id_date_of_birth" class="block text-sm font-medium text-charcoal">Date of Birth</label>
                         {{ form.date_of_birth }}
+                        {% if form.date_of_birth.errors %}<p id="{{ form.date_of_birth.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.date_of_birth.errors.0 }}</p>{% endif %}
                     </div>
                     <div>
                         <label for="id_sire_name" class="block text-sm font-medium text-charcoal">Sire</label>
                         {{ form.sire_name }}
+                        {% if form.sire_name.errors %}<p id="{{ form.sire_name.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.sire_name.errors.0 }}</p>{% endif %}
                     </div>
                     <div>
                         <label for="id_passport_number" class="block text-sm font-medium text-charcoal">Passport Number</label>
                         {{ form.passport_number }}
+                        {% if form.passport_number.errors %}<p id="{{ form.passport_number.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.passport_number.errors.0 }}</p>{% endif %}
                     </div>
                     <div class="flex items-center gap-3 pt-5">
                         {{ form.has_passport }}
@@ -129,11 +147,13 @@
                     <div>
                         <label for="id_expected_departure" class="block text-sm font-medium text-charcoal">Expected Departure</label>
                         {{ form.expected_departure }}
+                        {% if form.expected_departure.errors %}<p id="{{ form.expected_departure.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.expected_departure.errors.0 }}</p>{% endif %}
                         <p class="mt-1 text-xs text-sage">When is this horse expected to leave?</p>
                     </div>
                     <div class="sm:col-span-2">
                         <label for="id_notes" class="block text-sm font-medium text-charcoal">Notes</label>
                         {{ form.notes }}
+                        {% if form.notes.errors %}<p id="{{ form.notes.auto_id }}_error" class="mt-1 text-sm text-error-red" role="alert">{{ form.notes.errors.0 }}</p>{% endif %}
                     </div>
                 </div>
             </fieldset>

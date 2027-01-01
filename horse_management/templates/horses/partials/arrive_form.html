@@ -36,7 +36,7 @@ partial: location and date lead (Today / Pick a date), the rest follows.
             </div>
             <div x-show="pickDate" x-cloak class="mt-2">
                 <label for="id_arrival_date" class="sr-only">Arrival date</label>
-                <input type="date" name="arrival_date" id="id_arrival_date" required x-ref="arrivalDate"
+                <input type="date" name="arrival_date" id="id_arrival_date" required x-ref="arrivalDate" max="{{ today|date:'Y-m-d' }}"
                        class="form-input !mt-0" value="{{ form.arrival_date.value|date:'Y-m-d'|default:form.arrival_date.value|default_if_none:'' }}">
             </div>
             {% if form.arrival_date.errors %}
