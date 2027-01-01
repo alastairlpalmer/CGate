@@ -4,7 +4,9 @@ from datetime import date, timedelta
 from decimal import Decimal as D
 from unittest.mock import patch
 
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -69,6 +71,42 @@ class ListTests(BulkTestCase):
         self.amy.save()
         [row] = self.of(self.amy).rows
         self.assertEqual((row.start, row.ticked), (NOV[0], True))
+
+    def test_the_clients_are_found_with_no_rows_multiplied(self):
+        # The groups of owners were joined in one query: horses by stays by
+        # charges. It took 23 seconds for 150 owners with 3 years of records.
+        ben, cara, dan, eve, fay = (Owner.objects.create(name=n) for n in ('Ben', 'Cara', 'Dan', 'Eve', 'Fay'))
+        shared = self.stay('Shared', ben, NOV[0])
+        for owner in (ben, cara):
+            OwnershipShare.objects.create(horse=shared, owner=owner, share_percentage=50)
+        # No stay in the period: one owner for each group of charges.
+        self.charge(Horse.objects.create(name='Alone'), dan, NOV[0], split_by_ownership=True)
+        gone = Horse.objects.create(name='Gone')
+        OwnershipShare.objects.create(horse=gone, owner=eve, share_percentage=100)
+        self.charge(gone, eve, NOV[0], split_by_ownership=True)
+        self.charge(gone, fay, NOV[0], deleted_at=timezone.now())
+        for day in range(1, 6):
+            self.charge(self.storm, self.amy, date(2026, 11, day))
+        with self.assertNumQueries(1):
+            owners = InvoiceService.get_owners_for_billing(*NOV)
+            self.assertEqual(sorted(o.name for o in owners), ['Amy', 'Ben', 'Cara', 'Dan', 'Eve'])
+        # Each group is a subquery: the query itself reads one table.
+        self.assertEqual([table for table, used in owners.query.alias_refcount.items() if used], ['core_owner'])
+
+    def test_the_list_has_a_query_limit_for_each_client(self):
+        def queries():
+            with CaptureQueriesContext(connection) as ctx:
+                self.assertEqual(self.client.get(reverse('bulk_list'), {'until': NOV[1].isoformat()}).status_code, 200)
+            return len(ctx.captured_queries)
+
+        queries()
+        before = queries()
+        for i in range(4):
+            self.stay(f'Horse {i}', Owner.objects.create(name=f'Client {i}'), NOV[0])
+        for day in range(1, 11):
+            self.charge(self.storm, self.amy, date(2026, 11, day))
+        # Measured 27 for each client. The new charges add none.
+        self.assertLessEqual(queries() - before, 4 * 30)
 
     def test_days_before_the_last_invoice_are_a_row_of_their_own(self):
         InvoiceService.create_invoice(self.amy, *NOV)
