@@ -49,6 +49,8 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from django.conf import settings
 from django.utils import timezone
 
+from core.web_address import plain_host
+
 logger = logging.getLogger(__name__)
 
 # The push services of the browsers people use. An address anywhere else
@@ -99,14 +101,9 @@ def unb64url(text: str) -> bytes:
 
 def allowed_endpoint(url: str) -> bool:
     """Is ``url`` an address at a push service we know?"""
-    try:
-        parts = urlsplit(url or '')
-        port = parts.port
-    except ValueError:
+    host = plain_host(url)
+    if not host:
         return False
-    if parts.scheme != 'https' or parts.username or parts.password or port not in (None, 443):
-        return False
-    host = (parts.hostname or '').lower()
     if host in PUSH_HOSTS or host in getattr(settings, 'WEB_PUSH_EXTRA_HOSTS', ()):
         return True
     return any(host.endswith(suffix) for suffix in PUSH_HOST_SUFFIXES)
