@@ -23,7 +23,7 @@ from decimal import Decimal
 from django.urls import reverse
 from django.utils import timezone
 
-from ..permissions import LEVEL_VIEW, has_feature_access
+from ..permissions import LEVEL_VIEW, documents_for, has_feature_access
 
 # Rows fetched per source; the merged log shows at most MAX_ROWS.
 DEFAULT_LIMIT = 14
@@ -258,7 +258,7 @@ def recent(user, *, site='', today=None, limit=DEFAULT_LIMIT, max_rows=MAX_ROWS,
         events.extend(_stable_events(limit, site))
 
         from ..models import Document
-        for doc in on_site(Document.objects).select_related('horse', 'owner').only(
+        for doc in on_site(documents_for(user, Document.objects.all())).select_related('horse', 'owner').only(
             'doc_type', 'title', 'uploaded_at', *HORSE, 'owner__name',
         ).order_by('-uploaded_at')[:limit]:
             if doc.horse_id:

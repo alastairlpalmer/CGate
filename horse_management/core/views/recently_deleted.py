@@ -8,7 +8,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from ..permissions import LEVEL_FULL, has_feature_access
+from ..permissions import LEVEL_FULL, documents_for, has_feature_access
 from core.templatetags.ui_extras import gbp
 
 
@@ -43,7 +43,8 @@ def recently_deleted(request):
             'restore_url': 'document_restore',
             'rows': [
                 (d, f"{d.title} ({d.get_doc_type_display()}, {d.horse or d.owner})")
-                for d in Document.all_objects.deleted().select_related('horse', 'owner', 'deleted_by').order_by('-deleted_at')
+                for d in documents_for(request.user, Document.all_objects.deleted(), LEVEL_FULL)
+                .select_related('horse', 'owner', 'deleted_by').order_by('-deleted_at')
             ],
         })
         sections.append({

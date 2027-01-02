@@ -27,7 +27,7 @@ from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
-from ..permissions import LEVEL_FULL, LEVEL_VIEW, has_feature_access
+from ..permissions import LEVEL_FULL, LEVEL_VIEW, documents_for, has_feature_access
 from core.templatetags.ui_extras import gbp
 
 HORIZON_DAYS = 14
@@ -659,16 +659,13 @@ def _documents(ctx):
     dealt with."""
     from ..models import Document, documents_needing_renewal
 
-    qs = documents_needing_renewal(Document.objects.filter(
+    # An owner's documents follow Owners access (as their files do).
+    qs = documents_needing_renewal(documents_for(ctx.user, Document.objects.all()).filter(
         expiry_date__isnull=False,
         expiry_date__lte=ctx.today + timedelta(days=30),
     ), today=ctx.today).select_related('horse', 'owner').order_by('expiry_date')
-    # An owner's documents follow Owners access (as their files do).
-    owners_ok = ctx.can('owners')
     items = []
     for doc in qs:
-        if not doc.horse_id and not owners_ok:
-            continue
         due = doc.expiry_date
         if doc.horse_id:
             location, site = ctx.where(doc.horse_id)

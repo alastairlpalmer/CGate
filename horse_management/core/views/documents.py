@@ -18,11 +18,15 @@ from ..models import Document, Horse, Owner
 
 
 def _attachment_target(request):
-    """Resolve the horse/owner a document is being attached to from GET/POST."""
+    """Resolve the horse/owner a document is being attached to from GET/POST.
+
+    One of the two: with a horse, the owner is not read. The access check
+    (``_document_feature``) is then for the record that gets the document.
+    """
     horse_id = request.POST.get('horse') or request.GET.get('horse', '')
     owner_id = request.POST.get('owner') or request.GET.get('owner', '')
     horse = get_object_or_404(Horse, pk=horse_id) if str(horse_id).isdigit() else None
-    owner = get_object_or_404(Owner, pk=owner_id) if str(owner_id).isdigit() else None
+    owner = get_object_or_404(Owner, pk=owner_id) if not horse and str(owner_id).isdigit() else None
     return horse, owner
 
 

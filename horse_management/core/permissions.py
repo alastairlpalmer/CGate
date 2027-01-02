@@ -152,6 +152,18 @@ def add_to_horse_required(view_func):
     return _wrapped
 
 
+def documents_for(user, documents, level=LEVEL_VIEW):
+    """The rows of ``documents`` that ``user`` may see (or change, with
+    LEVEL_FULL). An owner's documents follow Owners; a horse's, Horses. The
+    views that open or change one document ask the same
+    (``core.views.documents._document_feature``)."""
+    if not has_feature_access(user, 'owners', level):
+        documents = documents.filter(horse__isnull=False)
+    if not has_feature_access(user, 'horses', level):
+        documents = documents.filter(horse__isnull=True)
+    return documents
+
+
 def is_provider_only(user):
     """True for a visiting professional's login (the Farrier role).
 
