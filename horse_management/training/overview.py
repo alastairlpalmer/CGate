@@ -286,7 +286,6 @@ def today_block(today, lot_days, *, free=True):
     return {
         'lot_days': lot_days,
         'not_going': not_going,
-        'done_count': sum(1 for ld in lot_days if ld.status == LotDay.Status.DONE),
         'next': timed[0] if timed else (open_days[0] if open_days else None),
         'riders': rider_list,
         'lot_of_horse': {r.horse_id: lot_names.get(r.lot_day_id) for r in rows},

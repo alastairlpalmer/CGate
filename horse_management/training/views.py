@@ -881,7 +881,6 @@ def training_board(request, day=None):
         'planning': planning,
         'no_lots': no_lots,
         'free_rows': free,
-        'is_past': day < today,
         'day': day,
         'today': today,
         'is_today': day == today,
@@ -894,11 +893,9 @@ def training_board(request, day=None):
         'not_on_board': board.not_on_board_summary(day) if lot_days else [],
         'last_not_confirmed': last_not_confirmed if last_not_confirmed != day else None,
         'sources': [(v, dict(TrainingSettings.BoardSource.choices)[v]) for v in TrainingSettings.OFFERED_SOURCES],
-        'last_board': last_board,
         'reasons': Activity.Reason.choices,
         'riders': Rider.objects.active(),
         'rider_filter': rider_filter,
-        'my_rider': my_rider,
         'my_rows': my_rows,
         'can_change': can_change,
         'can_record_health': has_feature_access(request.user, 'health', LEVEL_FULL),
@@ -1201,24 +1198,6 @@ def lot_day_horses(request, pk):
         'lot_day': lot_day, 'candidates': candidates, 'error': _no_horse_ticked(request)})
 
 
-@training_enabled
-@feature_required('training')
-@require_POST
-def activity_move(request, pk):
-    """Move one row to another lot on the same date."""
-    activity = get_object_or_404(Activity.objects.select_related('horse'), pk=pk)
-    lot_day_id = request.POST.get('lot_day', '')
-    if not lot_day_id.isdigit():
-        return HttpResponseBadRequest('Choose a lot')
-    target = get_object_or_404(LotDay.objects.select_related('lot'), pk=int(lot_day_id))
-    try:
-        board.move_horse(activity, target, user=request.user)
-        messages.success(request, f"{activity.horse.name} moved to {target.lot.name} for the day.")
-    except board.BoardError as error:
-        messages.error(request, str(error))
-    return redirect(safe_next(request, _board_url(target.date, f'lot-day-{target.pk}')))
-
-
 # ─── Phase 3: venues, riders, the week plan ──────────────────────────
 
 class SetupFormViewMixin:
@@ -1383,9 +1362,7 @@ def horse_profile(request, horse_pk):
         'can_change': has_feature_access(request.user, 'training', LEVEL_FULL),
         'can_see_horse': has_feature_access(request.user, 'horses', LEVEL_VIEW),
         'can_change_health': has_feature_access(request.user, 'health', LEVEL_FULL),
-        'reasons': Activity.Reason.choices,
         'profile_url': request.get_full_path(),
-        'training_tab': '',
     })
 
 

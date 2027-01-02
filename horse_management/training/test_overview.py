@@ -99,7 +99,6 @@ class PageTests(Base):
         self.assertEqual((lot_day.total, lot_day.planned, lot_day.not_done), (3, 2, 1))
         self.assertContains(response, 'Not going out today')
         self.assertContains(response, 'Lame or sore')
-        self.assertEqual(response.context['today_data']['done_count'], 0)
 
     def test_no_price_shows(self):
         self.horses(['Ballybrook'])

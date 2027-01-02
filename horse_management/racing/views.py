@@ -72,9 +72,8 @@ def colours_edit(request, owner_pk):
 @require_POST
 def colours_preview(request, owner_pk):
     """The drawing and the words for the form as it is now. Saves nothing."""
-    owner = get_object_or_404(Owner, pk=owner_pk)
+    get_object_or_404(Owner, pk=owner_pk)
     return render(request, 'racing/_colours_preview.html', {
-        'owner': owner,
         'silks': silks_from_data(request.POST),
         'registered_words': request.POST.get('registered_words', '').strip()[:200],
         'in_sheet': request.POST.get('in_sheet') == '1',

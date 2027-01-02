@@ -76,7 +76,6 @@ def _row_response(request, provider, horse_pk, *, open_panel=False, error='', sa
     if open_panel:
         _open_panel(horse, list(farrier.price_list(provider)))
     return render(request, 'farrier/_horse_row_response.html', {
-        'provider': provider,
         'horse': horse,
         'open_pk': horse.pk if open_panel else None,
         'error': error,

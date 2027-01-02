@@ -1979,7 +1979,6 @@ def breeding_foaling(request, pk):
         'mare': record.mare,
         'form': form,
         'in_popup': in_popup,
-        'today': today,
     })
 
 
@@ -2046,7 +2045,6 @@ def breeding_scan(request, pk):
         'mare': record.mare,
         'form': form,
         'in_popup': in_popup,
-        'today': today,
     })
 
 
@@ -2109,7 +2107,6 @@ def breeding_covering_add(request, pk):
         'mare': record.mare,
         'form': form,
         'in_popup': in_popup,
-        'today': today,
     })
 
 

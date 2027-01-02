@@ -98,12 +98,6 @@ def _commands(d):
     return out
 
 
-@lru_cache(maxsize=1)
-def mark_commands():
-    """All of the mark's paths as one ``[(letter, [numbers]), ...]``."""
-    return [command for d in mark_paths() for command in _commands(d)]
-
-
 def _mark_svg_paths():
     return ''.join(f'<path fill="{colour}" d="{d}"/>' for colour, d in zip(MARK_COLOURS, mark_paths()))
 
