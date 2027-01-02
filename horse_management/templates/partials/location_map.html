@@ -11,6 +11,10 @@ Context:
             beside the map instead of opening its page
   highlight optional location pk to light up (compact: crop around it)
   pinned    optional pinned location pk (shows a pin marker on its badge)
+  data_of   optional variant of a second map of the same payload on this
+            page. That map carries the data and this one reads it there:
+            the outlines are the largest part of the page, and a phone
+            must not download them two times.
 
 Rendering rule (plan 2.2), applied by static/js/location_map.js per location:
   if boundary → polygon; else if point → circle sized by capacity; else nothing.
@@ -37,8 +41,8 @@ map button opens the Map tab.
 {% with site_slug=payload.site|slugify %}{% with map_id="map-data-"|add:site_slug|add:"-"|add:variant %}
 <div class="location-map is-{{ variant }}" data-map data-testid="location-map"
      x-data="locationMap({ variant: '{{ variant }}', picks: {{ picks|yesno:'true,false' }}, highlight: {{ highlight|default:'null' }} })"
-     data-site="{{ payload.site }}">
-    {{ payload|json_script:map_id }}
+     data-site="{{ payload.site }}"{% if data_of %} data-payload="map-data-{{ site_slug }}-{{ data_of }}"{% endif %}>
+    {% if not data_of %}{{ payload|json_script:map_id }}{% endif %}
     <div x-ref="map" class="absolute inset-0" role="img" aria-label="Map of {% if payload.sites %}all sites{% else %}{{ payload.site|default:'the site' }}{% endif %}"></div>
     <svg x-ref="leaders" class="location-map-leaders" aria-hidden="true"></svg>
     <div x-ref="hint" class="location-map-hint" hidden aria-live="polite"></div>
