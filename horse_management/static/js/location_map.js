@@ -131,7 +131,11 @@
                 init: function () {
                     var self = this;
                     if (window.Yardway && Yardway.volatile) { Yardway.volatile(this.$el); }
-                    var node = this.$el.querySelector('script[type="application/json"]');
+                    // The phone map reads the data of the wide map: the
+                    // page carries the outlines one time.
+                    var shared = this.$el.dataset.payload;
+                    var node = shared ? document.getElementById(shared)
+                        : this.$el.querySelector('script[type="application/json"]');
                     if (!node) return;
                     try { this.payload = JSON.parse(node.textContent); } catch (err) { return; }
                     this.$el.querySelectorAll('[data-map-badge]').forEach(function (a) { self.badges[a.dataset.mapBadge] = a; });

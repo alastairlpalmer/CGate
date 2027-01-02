@@ -7,6 +7,7 @@ widget, and the pin.
 """
 
 import json
+import re
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -227,6 +228,20 @@ class SiteBoardTests(TestCase):
         # A badge opens the location without JavaScript.
         self.assertContains(response, f'href="{reverse("location_detail", args=[self.a.pk])}" class="location-map-badge"')
         self.assertEqual(response.context['board_payload']['urls']['list'], reverse('location_list'))
+
+    def test_the_page_carries_the_outlines_one_time(self):
+        # The phone map and the wide map are both on the page, with the same
+        # data. A phone downloaded it two times.
+        Location.objects.create(name='L field', site='Somerford', boundary=concave_l(), capacity=3)
+        for site in ('Somerford', '_all'):
+            with self.subTest(site=site):
+                response = self.client.get(reverse('location_list') + f'?view=map&site={site}')
+                self.assertContains(response, 'data-testid="location-map"', count=2)
+                self.assertContains(response, '"boundary": {', count=1)
+                self.assertContains(response, 'type="application/json">{"urls"', count=1)
+                # The phone map names the element that has the data.
+                phone = re.search(r'data-payload="([^"]+)"', response.content.decode())
+                self.assertContains(response, f'<script id="{phone[1]}" type="application/json">', count=1)
 
     def test_old_map_tab_links_land_on_it(self):
         """Bookmarks and printed links kept their site."""

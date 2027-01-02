@@ -29,7 +29,7 @@ nothing.
     <!-- ── The map, or an honest account of why there isn't one ── -->
     <div class="loc-phone-map">
         {% if board_mapped %}
-        {% include 'partials/location_map.html' with payload=board_payload variant='phone' picks='1' pinned=board_pinned %}
+        {% include 'partials/location_map.html' with payload=board_payload variant='phone' data_of='full' picks='1' pinned=board_pinned %}
         {% if board_kinds.filter %}{% include 'locations/_kind_filter.html' with kinds=board_kinds on_map=True %}{% endif %}
         {% else %}
         <div class="loc-phone-nomap">
