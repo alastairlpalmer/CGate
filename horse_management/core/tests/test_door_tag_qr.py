@@ -2,6 +2,7 @@
 address ``/t/<key>/``, the scan, the page for visitors, the EquiTab code
 and the Quick log card."""
 
+import re
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -92,7 +93,7 @@ class BrandedCodeTests(SimpleTestCase):
         from racing import qr_brand
 
         self.assertEqual(len(qr_brand.mark_paths()), 2)
-        letters = {letter for letter, _ in qr_brand.mark_commands()}
+        letters = set(re.findall('[A-Za-z]', ''.join(qr_brand.mark_paths())))
         self.assertLessEqual(letters, {'M', 'L', 'C', 'Z'})
         self.assertIn('C', letters)
 

@@ -247,13 +247,12 @@ class RowTests(Base):
         self.start()
         kite = self.row(self.h('Red Kite'))
         target = self.lot_day(self.second)
-        self.client.post(reverse('training_activity_move', args=[kite.pk]), {'lot_day': target.pk})
+        board.move_horse(kite, target, user=self.user)
         kite.refresh_from_db()
         self.assertEqual((kite.lot_day, kite.work_type, kite.follows_lot), (target, self.walker, True))
         board.add_horses(self.lot_day(self.first), [self.h('Red Kite')], user=self.user)
-        response = self.client.post(reverse('training_activity_move', args=[kite.pk]),
-                                    {'lot_day': self.lot_day(self.first).pk}, follow=True)
-        self.assertEqual(response.status_code, 200)
+        with self.assertRaises(board.BoardError):
+            board.move_horse(kite, self.lot_day(self.first), user=self.user)
 
     def test_did_not_work_and_undo_on_one_row(self):
         self.start()

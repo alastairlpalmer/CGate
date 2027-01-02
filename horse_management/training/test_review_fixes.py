@@ -126,8 +126,3 @@ class InputTests(Base):
         for value in ('0001-01-01', '9999-12-31'):
             with self.subTest(value):
                 self.assertEqual(self.client.get(reverse('training_board_day', args=[value])).status_code, 404)
-
-    def test_move_with_a_bad_lot_is_400(self):
-        self.days(0)
-        response = self.client.post(reverse('training_activity_move', args=[self.row(0).pk]), {'lot_day': 'abc'})
-        self.assertEqual(response.status_code, 400)

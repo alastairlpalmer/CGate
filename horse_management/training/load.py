@@ -116,19 +116,6 @@ def fast_sessions_7(rows, day):
     return sum(1 for row in rows if start <= row.date <= day and is_fast(row))
 
 
-def _minutes(rows, day, days):
-    start = day - timedelta(days=days - 1)
-    return sum(row.minutes or 0 for row in rows if start <= row.date <= day and is_work(row))
-
-
-def minutes_7(rows, day):
-    return _minutes(rows, day, 7)
-
-
-def minutes_28(rows, day):
-    return _minutes(rows, day, 28)
-
-
 def fast_days_running(rows, day):
     """Days in a row with fast work, ending today or, if none today, yesterday."""
     fast = _work_dates(rows, day, is_fast)

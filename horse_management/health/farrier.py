@@ -286,7 +286,7 @@ def get_price(provider, pk):
 DUE_WITHIN_DAYS = 14
 
 
-def horse_rows(provider, *, search='', location_id=None, today=None):
+def horse_rows(provider, *, location_id=None, today=None):
     """Active horses for Today's visit, split into (due, others).
 
     Each horse carries its last farrier work (any farrier's, so the
@@ -329,8 +329,6 @@ def horse_rows(provider, *, search='', location_id=None, today=None):
     # The stable beside the barn's name: the farrier finds the horse by it.
     from core.stables import annotate_stable
     horses = annotate_stable(horses)
-    if search:
-        horses = horses.filter(name__icontains=search.strip())
     if location_id:
         horses = horses.filter(location_id=location_id)
         # One barn on the screen: list it in the order you walk it, the

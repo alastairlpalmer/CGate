@@ -43,7 +43,6 @@ class LoadFunctionTests(TestCase):
         self.assertIsNone(load.days_since_work(rows, FRIDAY))
         self.assertIsNone(load.days_since_fast(rows, FRIDAY))
         self.assertEqual((load.days_worked_7(rows, FRIDAY), load.fast_sessions_7(rows, FRIDAY)), (0, 0))
-        self.assertEqual((load.minutes_7(rows, FRIDAY), load.minutes_28(rows, FRIDAY)), (0, 0))
         self.assertEqual((load.fast_days_running(rows, FRIDAY), load.unconfirmed_days(rows, FRIDAY)), (0, 0))
         self.assertEqual(load.chips(rows, FRIDAY, threshold=3), [])
 
@@ -55,7 +54,6 @@ class LoadFunctionTests(TestCase):
         self.assertEqual(load.last_work_date(rows, FRIDAY), FRIDAY - timedelta(days=10))
         self.assertEqual(load.days_since_work(rows, FRIDAY), 10)
         self.assertEqual(load.days_worked_7(rows, FRIDAY), 0)
-        self.assertEqual((load.minutes_7(rows, FRIDAY), load.minutes_28(rows, FRIDAY)), (0, 40))
         self.assertEqual(load.chips(rows, FRIDAY, threshold=3), [{'text': 'No work for 10 days', 'tone': 'warn'}])
 
     def test_planned_days_in_the_gap_say_not_confirmed(self):
@@ -101,7 +99,6 @@ class LoadFunctionTests(TestCase):
         self.assertEqual(load.days_since_fast(rows, FRIDAY), 1)
         self.assertEqual(load.fast_sessions_7(rows, FRIDAY), 2)
         self.assertEqual(load.fast_days_running(rows, FRIDAY), 2)
-        self.assertEqual(load.minutes_7(rows, FRIDAY), 70)
         self.assertIn({'text': 'Fast work 2 days running', 'tone': 'info'}, load.chips(rows, FRIDAY, threshold=3))
 
     def test_first_work_after_a_long_gap(self):
