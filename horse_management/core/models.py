@@ -14,7 +14,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.conf import settings
 from django.core.validators import FileExtensionValidator, MinValueValidator, MaxValueValidator
 from django.db import models, transaction
-from django.db.models import Count, F, Q
+from django.db.models import Count, F, OuterRef, Q, Subquery
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
@@ -355,21 +356,23 @@ class LocationQuerySet(models.QuerySet):
         A field's ring shows the two together; a site's total counts
         residents only, because a turnout horse is already counted in its
         barn.
+
+        Each number is its own count of the open rows. One join to both
+        tables read every stay that a location ever had, each one times
+        every turnout it ever had.
         """
+        here = {'location': OuterRef('pk'), 'end_date__isnull': True}
+        residents = (
+            Placement.objects.filter(**here, horse__is_active=True)
+            .order_by().values('location').annotate(n=Count('horse', distinct=True))
+        )
+        out_by_day = (
+            Turnout.objects.filter(**here)
+            .order_by().values('location').annotate(n=Count('pk'))
+        )
         return self.annotate(
-            horse_count=Count(
-                'placements__horse',
-                filter=Q(
-                    placements__end_date__isnull=True,
-                    placements__horse__is_active=True,
-                ),
-                distinct=True,
-            ),
-            turnout_count=Count(
-                'turnouts',
-                filter=Q(turnouts__end_date__isnull=True),
-                distinct=True,
-            ),
+            horse_count=Coalesce(Subquery(residents.values('n')), 0),
+            turnout_count=Coalesce(Subquery(out_by_day.values('n')), 0),
         )
 
 

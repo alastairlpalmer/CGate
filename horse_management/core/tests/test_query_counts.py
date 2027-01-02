@@ -179,6 +179,70 @@ class QueryCountTestCase(TestCase):
         self.assertEqual(response.context['due_flag']['text'], whole_yard[horses[1].pk]['text'])
         self.assertLessEqual(len(ctx.captured_queries), 52)  # measured 49
 
+    @override_settings(LOCATION_MAPS_ENABLED=True, BARNS_ENABLED=True)
+    def test_locations_page_query_count(self):
+        # Measured 12 for the map and Usage and 13 for the cards: the same
+        # for one location with one stay and for many with a long history.
+        from core.models import LocationUsagePeriod, Stable, StableStay, Turnout
+
+        today = timezone.localdate()
+        barn = Location.objects.create(name='Barn', site='Main', location_type=Location.LocationType.BARN)
+        views = ('?view=map&site=Main', '?view=cards&site=_all', '?view=usage&site=Main')
+
+        def queries(query):
+            with CaptureQueriesContext(connection) as ctx:
+                response = self.client.get(reverse('location_list') + query)
+            self.assertEqual(response.status_code, 200)
+            return len(ctx.captured_queries)
+
+        def add_past(number):
+            # A stay that ended, in the barn and out by day, in each field.
+            place = Location.objects.create(name=f'Paddock {number}', site='Main')
+            LocationUsagePeriod.objects.create(location=place, usage='horses', start_date=today - timedelta(days=300))
+            stable = Stable.objects.create(location=barn, label=str(number), position=number)
+            for horse in Horse.objects.all()[:4]:
+                dates = {'start_date': today - timedelta(days=300), 'end_date': today - timedelta(days=200)}
+                StableStay.objects.create(horse=horse, stable=stable, **dates)
+                Turnout.objects.create(horse=horse, location=place, **dates)
+
+        add_past(1)
+        for query in views:
+            queries(query)  # makes the person's settings
+        few = [queries(query) for query in views]
+        for number in range(2, 8):
+            add_past(number)
+        self.assertEqual([queries(query) for query in views], few)
+        self.assertLessEqual(max(few), 14)
+
+    def test_the_count_of_horses_reads_only_who_is_there_now(self):
+        # One join to the stays and to the turnouts read every stay that a
+        # location ever had, each one times every turnout it ever had:
+        # 115,452 rows for 60 locations. Each number is a count of its own.
+        from core.models import Turnout
+
+        today = timezone.localdate()
+        place = Location.objects.get(name='Field 0')
+        others = list(Horse.objects.exclude(name='Horse 0').order_by('pk'))
+        past = {'start_date': today - timedelta(days=300), 'end_date': today - timedelta(days=200)}
+        rate = RateType.objects.get(name='Grass')
+        for horse in others[:5]:
+            Placement.objects.create(
+                horse=horse, owner=Owner.objects.first(), location=place, rate_type=rate, **past)
+            Turnout.objects.create(horse=horse, location=place, **past)
+        for horse in others[:3]:
+            Turnout.objects.create(horse=horse, location=place, start_date=today)
+        # It still has an open stay, but it is not an active horse.
+        Horse.objects.filter(name='Horse 1').update(is_active=False)
+
+        with CaptureQueriesContext(connection) as ctx:
+            rows = {loc.name: (loc.horse_count, loc.turnout_count)
+                    for loc in Location.objects.active().with_occupancy()}
+        self.assertEqual(rows['Field 0'], (1, 3))
+        self.assertEqual(rows['Field 1'], (0, 0))
+        self.assertEqual(rows['Field 2'], (1, 0))
+        self.assertEqual(len(ctx.captured_queries), 1)
+        self.assertNotIn('LEFT OUTER JOIN', ctx.captured_queries[0]['sql'])
+
     def test_dashboard_query_count(self):
         # Measured 17 after the chart queries moved to the Finances page,
         # +1 for the per-request session write (SESSION_SAVE_EVERY_REQUEST,
